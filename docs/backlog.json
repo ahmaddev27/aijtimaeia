@@ -1,0 +1,1341 @@
+{
+  "milestones": [
+    {
+      "key": "M0",
+      "title": "M0 التوثيق والتخطيط",
+      "days": 2,
+      "goal": "توثيق المتطلبات ونموذج البيانات وخطة التطوير وتجهيز GitHub قبل كتابة أي كود."
+    },
+    {
+      "key": "M1",
+      "title": "M1 تأسيس المشروع",
+      "days": 5,
+      "goal": "إنشاء مشروع Laravel وReact بهيكلة طبقية وواجهة RTL ودخول آمن وCI وصورة إنتاج مختبرة."
+    },
+    {
+      "key": "M2",
+      "title": "M2 المستخدمين والصلاحيات",
+      "days": 3,
+      "goal": "بناء كتالوج الصلاحيات والأدوار وإدارة المستخدمين وسجل التدقيق بشاشته وتصديره."
+    },
+    {
+      "key": "M3",
+      "title": "M3 الاستيراد والدمج",
+      "days": 6,
+      "goal": "إنشاء الجداول والفهارس ودمج الملفات الثلاثة في سجل أشخاص واحد بلا تعارض صامت مع قائمة مراجعة."
+    },
+    {
+      "key": "M4",
+      "title": "M4 الاستعلام والتفاصيل",
+      "days": 5,
+      "goal": "تقديم بحث وفلاتر سريعة على 100 ألف سجل مع صفحة تفاصيل وتعديل وتصدير Excel بالبث."
+    },
+    {
+      "key": "M5",
+      "title": "M5 دراسة الحالة",
+      "days": 5,
+      "goal": "إنشاء دراسات الحالة برقم صادر فريد وطباعة كتابها PDF مطابقاً للنموذج الموقّع."
+    },
+    {
+      "key": "M6",
+      "title": "M6 الاعتماد والصرف",
+      "days": 2,
+      "goal": "اعتماد الدراسات برقم الصادر وتسجيل الصرف أو الرفض أو التراجع بانتقالات محمية ومدققة."
+    },
+    {
+      "key": "M7",
+      "title": "M7 التقارير والتصدير",
+      "days": 4,
+      "goal": "توحيد التصدير وتقديم اللوحة الرئيسية وتقارير الأشخاص والدراسات والصرف بـ Excel وPDF."
+    },
+    {
+      "key": "M8",
+      "title": "M8 PWA والموبايل",
+      "days": 2,
+      "goal": "جعل النظام قابلاً للتثبيت على الهاتف دون تخزين بيانات شخصية ومراجعة كل الشاشات على الموبايل."
+    },
+    {
+      "key": "M9",
+      "title": "M9 الأداء والأمان والنشر",
+      "days": 5,
+      "goal": "التحقق من الأداء والأمان ونشر النظام بـ Docker Compose مع نسخ احتياطي ونقل البيانات وقبول المستخدمين."
+    }
+  ],
+  "issues": [
+    {
+      "key": "M0-01",
+      "milestone": "M0",
+      "title": "كتابة وثيقة المتطلبات SRS ونسختها docx للجنة",
+      "labels": [
+        "type:docs",
+        "area:devops",
+        "priority:critical"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [],
+      "srs_refs": [
+        "NFR-MNT-04"
+      ],
+      "body": "## الهدف\nتوثيق متطلبات النظام الوظيفية وغير الوظيفية بالعربية الفصحى المبسطة، بمعرّفات ثابتة تُربط بالـ Issues، لتعتمدها اللجنة الاجتماعية قبل البدء.\n\n## نطاق العمل\n- [ ] كتابة `docs/SRS.md` بهيكل IEEE 830: المقدمة، والوصف العام، ومصادر البيانات، والمتطلبات الوظيفية FR-*، وغير الوظيفية NFR-*، ونموذج البيانات، ودورة حياة الدراسة، والتقارير، والقبول، وخارج النطاق.\n- [ ] إضافة مخطط Mermaid للكيانات (`erDiagram`) ولحالات الدراسة (`stateDiagram-v2`).\n- [ ] إضافة ملحق مصفوفة التتبع بين العلامتين `<!-- TRACEABILITY:START -->` و`<!-- TRACEABILITY:END -->` ليملأه السكربت.\n- [ ] توليد `docs/SRS.docx` من `docs/SRS.md` بقالب RTL عربي لتسليمه للجنة.\n- [ ] جمع ملاحظات اللجنة وتحديث الإصدار حتى الاعتماد.\n\n## معايير القبول\n- [ ] لكل متطلب معرّف فريد وأولوية ومعايير قبول.\n- [ ] الوثيقة لا تحوي أي اسم أو رقم هوية أو جوال حقيقي، و`php scripts/check-sensitive-data.php --all` ينجح.\n- [ ] ملف `docs/SRS.docx` يُفتح في Word باتجاه RTL وجداول مقروءة.\n- [ ] اعتماد اللجنة مسجل في تعليق على الـ Issue مع رقم الإصدار المعتمد.\n\n## ملاحظات تقنية\n- الأرقام الواردة عن البيانات إجمالية فقط، كما تشترط قواعد حماية البيانات في `CLAUDE.md`.\n- `docs/SRS.docx` مستثنى صراحة في `.gitignore` وفي فحص البيانات الحساسة، ولا يُستثنى غيره.",
+      "number": 1,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/1"
+    },
+    {
+      "key": "M0-02",
+      "milestone": "M0",
+      "title": "توثيق نموذج البيانات وقواعد الدمج في DATA_MODEL.md",
+      "labels": [
+        "type:docs",
+        "area:database",
+        "area:import",
+        "priority:critical"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [],
+      "srs_refs": [],
+      "body": "## الهدف\nتوثيق الجداول والأعمدة والـ Enums والفهارس وقواعد الدمج والتطبيع بدقة تكفي لكتابة الـ migrations والمستورد دون تخمين.\n\n## نطاق العمل\n- [ ] توثيق جداول `persons` والجداول المرجعية و`person_roles` و`lookup_aliases` و`import_runs` و`source_records` و`data_reviews` و`case_studies` و`document_sequences` و`settings` وجداول المستخدمين والصلاحيات و`activity_log`.\n- [ ] توثيق كل فهرس مع الاستعلام الذي يخدمه (جدول الفهارس في الخطة المعتمدة).\n- [ ] توثيق قيم الـ Enums: `id_status`، وحالة الدراسة، وأنواع السكن، والعملات، والحالة الاجتماعية، وأنواع بنود المراجعة.\n- [ ] توثيق قواعد الدمج والتطبيع: مفتاح الهوية، وترتيب المصادر، وملء الفراغ فقط، والمكرر، والأسماء البديلة، و`search_name`.\n\n## معايير القبول\n- [ ] كل جدول مذكور في SRS له قسم فيه أعمدته وأنواعها وقيوده.\n- [ ] كل فهرس مرتبط باستعلام محدد، ولا يوجد فهرس بلا مستخدم.\n- [ ] الوثيقة تحوي أرقاماً إجمالية فقط، وفحص البيانات الحساسة ينجح.\n\n## ملاحظات تقنية\n- الوثيقة مرجع ملزم لـ M3 وM5: أي تغيير في الجداول لاحقاً يُحدّث الوثيقة في الـ PR نفسه.",
+      "number": 2,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/2"
+    },
+    {
+      "key": "M0-03",
+      "milestone": "M0",
+      "title": "خطة التطوير وشيت المراحل milestones.xlsx",
+      "labels": [
+        "type:docs",
+        "area:devops",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M0-01"
+      ],
+      "srs_refs": [],
+      "body": "## الهدف\nتوثيق خطة التنفيذ وشيت مراحل عربي تُحسب تواريخه تلقائياً لمتابعة التقدم.\n\n## نطاق العمل\n- [ ] كتابة `docs/DEVELOPMENT_PLAN.md`: المراحل M0 إلى M9، وترتيب المهام، وسير العمل (فرع لكل Issue، وPR فيه `Closes #n`، ومراجعة قبل الدمج).\n- [ ] توليد `docs/milestones.xlsx` باتجاه RTL من `docs/backlog.json`.\n- [ ] شيت «المراحل»: المرحلة، والهدف، والمدة، والبداية، والنهاية، والحالة، ونسبة الإنجاز.\n- [ ] شيت «المهام»: رقم الـ Issue، والعنوان، والمرحلة، والتقدير، والحالة، والرابط.\n- [ ] حساب التواريخ بمعادلات `WORKDAY.INTL` مع خلية لتاريخ البدء وخلية لأيام العطلة قابلتين للتعديل.\n\n## معايير القبول\n- [ ] تغيير تاريخ البدء أو أيام العطلة يعيد حساب كل التواريخ دون تعديل يدوي.\n- [ ] مجموع أيام المراحل يساوي مجموع تقديرات المهام لكل مرحلة.\n- [ ] الملف لا يحوي أي بيانات شخصية.\n\n## ملاحظات تقنية\n- `docs/milestones.xlsx` مستثنى صراحة في `.gitignore` وفي فحص البيانات الحساسة.",
+      "number": 3,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/3"
+    },
+    {
+      "key": "M0-04",
+      "milestone": "M0",
+      "title": "إعداد GitHub: Labels وMilestones وIssues وProject board",
+      "labels": [
+        "type:docs",
+        "area:devops",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M0-01",
+        "M0-03"
+      ],
+      "srs_refs": [
+        "NFR-MNT-04",
+        "NFR-PRIV-05"
+      ],
+      "body": "## الهدف\nتجهيز المستودع الخاص على GitHub بكل ما يلزم لتتبع العمل، انطلاقاً من `docs/backlog.json`.\n\n## نطاق العمل\n- [ ] إنشاء المستودع الخاص (Private) ورفع الوثائق.\n- [ ] إنشاء الـ Labels بثلاث مجموعات: `type:*` و`area:*` و`priority:*`.\n- [ ] إنشاء الـ Milestones من M0 إلى M9 بتواريخ شيت المراحل.\n- [ ] إنشاء الـ Issues من `docs/backlog.json` بالترتيب نفسه (#1 إلى #53)، مع إلحاق قسمي الاعتماديات ومراجع SRS آلياً.\n- [ ] ملء مصفوفة التتبع في ملحق SRS بين العلامتين، وتحديث روابط الـ Issues في `docs/milestones.xlsx`.\n- [ ] إنشاء Project board وربط كل الـ Issues به.\n\n## معايير القبول\n- [ ] عدد الـ Issues 53، ولكل منها milestone وlabels صحيحة.\n- [ ] كل متطلب FR/NFR في SRS مرتبط بـ Issue واحدة على الأقل في المصفوفة.\n- [ ] لا تحوي أي Issue أي بيانات حقيقية، وفحص البيانات الحساسة على نصوصها ينجح.\n- [ ] إعادة تشغيل السكربت لا تكرر الـ Labels ولا الـ Milestones ولا الـ Issues.\n\n## ملاحظات تقنية\n- البيانات الحقيقية ممنوعة في الـ Issues والـ commits والـ PRs.\n- تفعيل الـ hooks بعد الاستنساخ: `git config core.hooksPath .githooks`، وممنوع `--no-verify`.",
+      "number": 4,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/4"
+    },
+    {
+      "key": "M1-01",
+      "milestone": "M1",
+      "title": "إنشاء المشروع: Laravel 13 وReact kit وTS وTailwind RTL وخط محلي",
+      "labels": [
+        "type:infra",
+        "area:devops",
+        "area:ui",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M0-04"
+      ],
+      "srs_refs": [
+        "NFR-UX-02",
+        "NFR-L10N-01",
+        "NFR-PRIV-05",
+        "NFR-PRIV-06",
+        "NFR-OPS-05"
+      ],
+      "body": "## الهدف\nإنشاء مشروع Laravel 13 من الـ React starter kit الرسمي داخل المستودع القائم، بواجهة عربية RTL وخط عربي مستضاف محلياً.\n\n## نطاق العمل\n- [ ] توليد المشروع من الـ starter kit الرسمي (Inertia 2 وReact 19 وTypeScript) في مجلد مؤقت، ثم دمجه في جذر المستودع.\n- [ ] الدمج دون استبدال الملفات القائمة: `CLAUDE.md` و`README.md` و`.gitignore` و`.githooks/` و`scripts/check-sensitive-data.php` و`.github/workflows/sensitive-data.yml`. قواعد `.gitignore` الحالية تبقى، وتُضاف إليها قواعد Laravel.\n- [ ] إضافة `scripts/install-git-hooks.php` يشغّل `git config core.hooksPath .githooks` إذا وُجد مجلد `.git`، واستدعاؤه من `post-install-cmd` و`post-update-cmd` في `composer.json`.\n- [ ] ضبط `<html dir=\"rtl\" lang=\"ar\">`، و`APP_LOCALE=ar`، و`APP_TIMEZONE=UTC` (التخزين بـ UTC) مع منطقة عرض وحساب `Asia/Gaza` في `config` (SRS A15)، وملفات `lang/ar` لرسائل التحقق.\n- [ ] ضبط Tailwind 4 وshadcn/ui على RTL.\n- [ ] استضافة خط عربي بترخيص مفتوح (woff2) داخل المشروع بـ `@font-face`، دون أي CDN.\n- [ ] ملف `.env.example` لـ MySQL 8.4 (utf8mb4) وRedis، وخطوات تشغيل Laragon في `README.md`.\n\n## معايير القبول\n- [ ] `composer install` و`npm ci` و`npm run build` تنجح على Laragon، والصفحة الأولى عربية RTL.\n- [ ] بعد `composer install` على نسخة جديدة يعيد `git config core.hooksPath` القيمة `.githooks`، والأمر لا يفشل خارج git (مثل بناء Docker).\n- [ ] الملفات القائمة لم تُستبدل: فحص `git diff` يُظهر إضافات مقصودة فقط في `README.md` و`.gitignore`، وملفا الفحص والـ workflow دون تغيير.\n- [ ] تحميل الصفحة لا يطلب أي نطاق خارجي (تبويب Network في المتصفح).\n- [ ] `php scripts/check-sensitive-data.php --all` ينجح.\n- [ ] ضبط الوقت: التخزين بـ UTC، و«اليوم» و«الشهر» و«السنة» تُحسب بتوقيت `Asia/Gaza` (اختبار حدود منتصف الليل).\n\n## ملاحظات تقنية\n- كل نص عربي، و`<html dir=\"rtl\" lang=\"ar\">`، وخصائص منطقية فقط (`ms-*` و`pe-*` و`start-*` و`text-start`) دون left/right، وممنوع `dangerouslySetInnerHTML`.\n- ممنوع إرسال أي بيانات لخدمة خارجية: لا CDN ولا analytics ولا متتبع أخطاء خارجي.\n- أي اعتمادية جديدة تُذكر مع سببها في وصف الـ PR.\n- ملفات الإكسيل المصدرية تبقى خارج المستودع ولا تُنسخ إليه أبداً.",
+      "number": 5,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/5"
+    },
+    {
+      "key": "M1-02",
+      "milestone": "M1",
+      "title": "هيكلة Services وRepositories وEnums وSupport وتحديث CLAUDE.md",
+      "labels": [
+        "type:infra",
+        "area:devops",
+        "priority:critical"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M1-01"
+      ],
+      "srs_refs": [
+        "NFR-MNT-01",
+        "NFR-MNT-04"
+      ],
+      "body": "## الهدف\nتثبيت الهيكلة الطبقية للمشروع واختبارات معمارية تمنع مخالفتها من البداية.\n\n## نطاق العمل\n- [ ] إنشاء `app/Services` و`app/Repositories/Contracts` و`app/Repositories/Eloquent` و`app/Enums` و`app/Support`.\n- [ ] إنشاء `app/Providers/RepositoryServiceProvider.php` لربط كل interface بتنفيذه.\n- [ ] تعريف عقد `label()` للـ Enums (مثل interface `HasArabicLabel`).\n- [ ] اختبارات معمارية بـ Pest `arch()` في `tests/Arch`.\n- [ ] تحديث `CLAUDE.md` بالمسارات والأوامر الفعلية بعد إنشاء المشروع، دون حذف أي قاعدة.\n\n## معايير القبول\n- [ ] اختبار معماري يفشل إذا استخدم أي Controller `DB::` أو بنى استعلاماً مباشرة.\n- [ ] اختبار معماري يفشل إذا اعتمد Model على Service أو Repository.\n- [ ] كل Enum تحت `app/Enums` يطبق `label()`، واختبار يتحقق من ذلك.\n- [ ] كل interface في `app/Repositories/Contracts` مربوط، واختبار يحله من الـ container.\n\n## ملاحظات تقنية\n- الهيكلة: Controllers رفيعة ← Services ← Repositories (interface في `app/Repositories/Contracts` وتنفيذ Eloquent مربوط في service provider) ← Models بـ `$fillable` صريح وبلا منطق أعمال.\n- الحالات والقوائم الثابتة PHP backed enums، ولكل منها `label()` يعيد النص العربي.\n- إعادة استخدام أدوات `app/Support` (`ArabicNormalizer` و`NationalId` و`PhoneNormalizer` و`ArabicNumberWords` و`ArabicDate`) وعدم إعادة كتابتها.",
+      "number": 6,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/6"
+    },
+    {
+      "key": "M1-03",
+      "milestone": "M1",
+      "title": "Redis بثلاث قواعد وHorizon وPulse ومنع N+1 والاستعلامات البطيئة",
+      "labels": [
+        "type:infra",
+        "area:cache-queue",
+        "area:database",
+        "priority:critical"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M1-01"
+      ],
+      "srs_refs": [
+        "NFR-PERF-09",
+        "NFR-PERF-10",
+        "NFR-OPS-03",
+        "NFR-OPS-06",
+        "NFR-SEC-08",
+        "NFR-PRIV-02"
+      ],
+      "body": "## الهدف\nتجهيز Redis والطوابير والمراقبة الداخلية، وكشف N+1 والاستعلامات البطيئة مبكراً.\n\n## نطاق العمل\n- [ ] اتصالات Redis منفصلة في `config/database.php`: `cache` و`sessions` و`queues`، كل منها بقاعدة مختلفة، عبر `phpredis` (و`predis` محلياً عند غياب الإضافة فقط).\n- [ ] ضبط `CACHE_STORE=redis` و`SESSION_DRIVER=redis` و`QUEUE_CONNECTION=redis` على الاتصالات الثلاثة.\n- [ ] تعريف الطوابير `critical` و`default` و`low`، وضبط `config/horizon.php` للإنتاج، وتشغيل `php artisan queue:work --queue=critical,default,low` محلياً.\n- [ ] تثبيت Horizon على ويندوز بضبط `config.platform` لـ `ext-pcntl` و`ext-posix` في `composer.json` دون تشغيله محلياً.\n- [ ] تثبيت Pulse مع عتبة الاستعلام البطيء 500ms والطلب البطيء 1000ms.\n- [ ] حصر لوحتي Horizon وPulse بالسوبر أدمن عبر gates `viewHorizon` و`viewPulse`.\n- [ ] `Model::preventLazyLoading(! app()->isProduction())` في `AppServiceProvider`.\n- [ ] تسجيل الاستعلامات فوق 0.5 ثانية بنص SQL دون bindings، والطلبات فوق ثانية باسم الـ route ورقم المستخدم الداخلي فقط.\n\n## معايير القبول\n- [ ] اختبار: بعد `php artisan cache:clear` تبقى الجلسة والـ Job المطابَر كما هما.\n- [ ] فتح `/horizon` و`/pulse` بمستخدم غير السوبر أدمن يعيد 403.\n- [ ] اختبار يثبت أن التحميل الكسول يرمي `LazyLoadingViolationException` خارج الإنتاج.\n- [ ] سطر الاستعلام البطيء في اللوج لا يحوي قيم الـ bindings.\n- [ ] `php artisan queue:work` يعالج Jobs الطوابير الثلاثة محلياً.\n\n## ملاحظات تقنية\n- الطوابير `critical` و`default` و`low`، وكل Job يعلن `tries` و`backoff`.\n- لا هويات ولا أسماء ولا جوالات في اللوجات أو الاستثناءات أو حمولات الطوابير؛ المعرّفات الداخلية فقط.\n- ممنوع الاستعلام داخل لوب، و`Model::preventLazyLoading()` يفشّل أي N+1 في الاختبارات. اختيار أعمدة صريح دون `SELECT *`.\n- Telescope وDebugbar، إن استُخدما، في `require-dev` فقط ومعطلان في الإنتاج.",
+      "number": 7,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/7"
+    },
+    {
+      "key": "M1-04",
+      "milestone": "M1",
+      "title": "الواجهة الأساسية RTL والمكونات العامة",
+      "labels": [
+        "type:feature",
+        "area:ui",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M1-01"
+      ],
+      "srs_refs": [
+        "NFR-UX-01",
+        "NFR-UX-02",
+        "NFR-UX-03",
+        "NFR-UX-04",
+        "NFR-PERF-07",
+        "NFR-L10N-02",
+        "NFR-L10N-03"
+      ],
+      "body": "## الهدف\nبناء هيكل الواجهة والمكونات المشتركة التي تعيد استخدامها كل الشاشات.\n\n## نطاق العمل\n- [ ] تخطيط عام: قائمة جانبية للكمبيوتر وشريط سفلي للموبايل، مع إظهار العناصر حسب صلاحيات المستخدم.\n- [ ] مكونات عامة: غلاف `DataTable` على TanStack Table، ورأس صفحة، ونافذة تأكيد، وتنبيهات، وحالة فارغة، وskeleton loaders، وحقول فورم برسائل خطأ عربية.\n- [ ] أدوات تنسيق في `resources/js/lib/format.ts`: أرقام غربية، وتاريخ `dd-mm-yyyy`، ومبلغ مع عملته.\n- [ ] تحويل الأرقام الهندية إلى غربية في حقول الإدخال الرقمية.\n- [ ] code splitting لكل صفحة عبر `import.meta.glob`، وفحص حجم الحزمة الأولية في `npm run build`.\n- [ ] قاعدة ESLint أو فحص يمنع الأصناف الفيزيائية (`ml-*` و`mr-*` و`pl-*` و`pr-*` و`left-*` و`right-*` و`text-left` و`text-right`).\n\n## معايير القبول\n- [ ] حجم JavaScript الأولي أقل من 250KB gzip، ويفشل البناء إذا تجاوزه.\n- [ ] التخطيط سليم على عرض 360px و1280px دون تمرير أفقي.\n- [ ] استخدام صنف فيزيائي (left/right) يفشّل `npm run lint`.\n- [ ] اختبارات وحدة لأدوات التنسيق والتحويل.\n\n## ملاحظات تقنية\n- كل نص عربي، و`<html dir=\"rtl\" lang=\"ar\">`، وخصائص منطقية فقط (`ms-*` و`pe-*` و`start-*` و`text-start`) دون left/right، وممنوع `dangerouslySetInnerHTML`.\n- Mobile-first: الجداول كروت على الشاشات الصغيرة، وحقول الهوية `inputmode=\"numeric\"`، وأهداف لمس كبيرة.\n- التنقل بـ Inertia partial reloads و`preserveState`.",
+      "number": 8,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/8"
+    },
+    {
+      "key": "M1-05",
+      "milestone": "M1",
+      "title": "الدخول باسم المستخدم و2FA الإجباري والقفل وإلغاء التسجيل",
+      "labels": [
+        "type:security",
+        "area:auth",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M1-02",
+        "M1-04"
+      ],
+      "srs_refs": [
+        "FR-AUTH-01",
+        "FR-AUTH-02",
+        "FR-AUTH-03",
+        "FR-AUTH-04",
+        "FR-AUTH-06",
+        "FR-AUTH-07"
+      ],
+      "body": "## الهدف\nدخول آمن باسم المستخدم عبر Fortify، مع تحقق ثنائي إجباري وقفل بعد المحاولات الفاشلة، ودون تسجيل عام أو استرجاع بالبريد.\n\n## نطاق العمل\n- [ ] ضبط Fortify على `username` بدل البريد، وتعديل جدول `users` حسب `docs/DATA_MODEL.md` (اسم مستخدم فريد، وحالة التفعيل، وإعفاء 2FA)، مع عمود `must_change_password` لوجوب تغيير كلمة المرور، وعمود `ui_preferences` (JSON) لتفضيلات الواجهة. العمودان معرّفان في `docs/DATA_MODEL.md`.\n- [ ] تعطيل ميزات `registration` و`resetPasswords` و`emailVerification`، وحذف مساراتها وصفحاتها من الـ starter kit.\n- [ ] تفعيل `twoFactorAuthentication` مع `confirm`، وصفحات عربية للإعداد والتحدي ورموز الاسترداد.\n- [ ] عرض رمز QR كصورة `data:` لا بـ `dangerouslySetInnerHTML`.\n- [ ] middleware يوجّه من لم يفعّل 2FA (وغير المُعفى) إلى صفحة التفعيل، ومن عليه تغيير كلمة المرور إلى صفحة التغيير.\n- [ ] limiter للدخول بمفتاح اسم المستخدم وعنوان IP: 5 محاولات ثم قفل 15 دقيقة.\n- [ ] منع دخول المستخدم المعطل، وصفحة الملف الشخصي لتغيير كلمة المرور بعد إدخال الحالية.\n- [ ] قاعدة قوة كلمة المرور: 10 أحرف على الأقل وتحتوي حروفاً وأرقاماً (SRS A30).\n\n## معايير القبول\n- [ ] `/register` و`/forgot-password` و`/reset-password/{token}` تعيد 404.\n- [ ] مستخدم بلا 2FA يُوجَّه إلى صفحة التفعيل من أي route، والمستخدم المُعفى لا يُوجَّه.\n- [ ] المحاولة السادسة تُرفض برسالة عربية فيها مدة الانتظار، ولو كانت كلمة المرور صحيحة.\n- [ ] رمز الاسترداد يعمل مرة واحدة فقط.\n- [ ] المستخدم المعطل لا يدخل.\n- [ ] اختبارات Feature لكل ما سبق.\n- [ ] كلمة مرور أقل من 10 أحرف أو بلا أرقام أو بلا حروف تُرفض برسالة عربية.\n\n## ملاحظات تقنية\n- كل كتابة تمر عبر FormRequest برسائل تحقق عربية.\n- كل نص عربي، و`<html dir=\"rtl\" lang=\"ar\">`، وخصائص منطقية فقط (`ms-*` و`pe-*` و`start-*` و`text-start`) دون left/right، وممنوع `dangerouslySetInnerHTML`.\n- تسجيل الدخول والخروج والمحاولات الفاشلة في سجل التدقيق يُربط في M2-04 عبر أحداث المصادقة، دون كلمة المرور أبداً.",
+      "number": 9,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/9"
+    },
+    {
+      "key": "M1-06",
+      "milestone": "M1",
+      "title": "رؤوس الأمان وCSP وHSTS وإعدادات الجلسات",
+      "labels": [
+        "type:security",
+        "area:auth",
+        "priority:critical"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M1-03",
+        "M1-05"
+      ],
+      "srs_refs": [
+        "FR-AUTH-05",
+        "NFR-SEC-02",
+        "NFR-SEC-03",
+        "NFR-PRIV-03"
+      ],
+      "body": "## الهدف\nفرض رؤوس الأمان وسياسة المحتوى الصارمة، وحماية الجلسات مع انتهائها بعد 30 دقيقة خمول.\n\n## نطاق العمل\n- [ ] middleware `SecurityHeaders`: CSP صارم من `'self'` مع nonce عبر `Vite::useCspNonce()`، و`img-src 'self' data:`، و`frame-ancestors 'none'`.\n- [ ] رؤوس `X-Frame-Options: DENY` و`X-Content-Type-Options: nosniff` و`Referrer-Policy` و`Permissions-Policy`، وHSTS في الإنتاج.\n- [ ] الجلسات على اتصال Redis `sessions`، و`SESSION_LIFETIME=30`، وكوكيز `secure` و`http_only` و`same_site`.\n- [ ] middleware يضيف `Cache-Control: no-store` لكل رد بعد الدخول.\n- [ ] معالجة انتهاء الجلسة (419) في Inertia بإعادة التوجيه إلى الدخول برسالة عربية.\n\n## معايير القبول\n- [ ] اختبار Feature يتحقق من كل الرؤوس على صفحة بعد الدخول، وCSP لا يحوي أي نطاق خارجي.\n- [ ] كوكي الجلسة يحمل Secure وHttpOnly وSameSite.\n- [ ] اختبار بتقديم الوقت 31 دقيقة: الطلب التالي يُعاد إلى الدخول.\n- [ ] كل رد بعد الدخول يحمل `Cache-Control: no-store`.\n- [ ] لا تظهر مخالفات CSP في console المتصفح على الصفحات الأساسية.\n\n## ملاحظات تقنية\n- أي رد فيه بيانات شخصية يحمل `Cache-Control: no-store`.\n- ممنوع إرسال أي بيانات لخدمة خارجية: لا CDN ولا analytics ولا متتبع أخطاء خارجي.\n- ممنوع `dangerouslySetInnerHTML`، وCSP يمنع أي inline script بلا nonce.",
+      "number": 10,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/10"
+    },
+    {
+      "key": "M1-07",
+      "milestone": "M1",
+      "title": "CI: الاختبارات والتحليل الثابت والفحوص الأمنية على MySQL 8.4",
+      "labels": [
+        "type:infra",
+        "area:devops",
+        "priority:critical"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M1-02"
+      ],
+      "srs_refs": [
+        "NFR-MNT-02",
+        "NFR-MNT-03",
+        "NFR-SEC-07",
+        "NFR-PRIV-05",
+        "NFR-PERF-09"
+      ],
+      "body": "## الهدف\nCI على GitHub Actions يمنع دمج أي تغيير يفشل في الاختبارات أو الجودة أو الأمان.\n\n## نطاق العمل\n- [ ] إنشاء `.github/workflows/ci.yml`: PHP 8.4 بإضافات `redis` و`pdo_mysql` و`intl` و`zip` و`gd`، مع خدمتي MySQL 8.4 وRedis 7.\n- [ ] خطوات الخادم: `vendor/bin/pint --test`، و`vendor/bin/phpstan analyse` (Larastan بمستوى 6 على الأقل)، و`composer test` (Pest) على MySQL.\n- [ ] خطوات الواجهة: `npm ci`، و`npm run types` (`tsc --noEmit`)، و`npm run lint` (ESLint)، و`npm run build`.\n- [ ] الفحوص الأمنية: `composer audit` و`npm audit --audit-level=high`.\n- [ ] إعادة استخدام `.github/workflows/sensitive-data.yml` و`scripts/check-sensitive-data.php` كما هما دون إعادة كتابة.\n- [ ] أداة EXPLAIN في `tests/Support/ExplainAssertions.php` (مثل `assertUsesIndex()` و`assertNoFullScan()`) مع أول اختبار على الفهرس الفريد لـ `users.username`.\n- [ ] حماية الفرع `main`: كل الفحوص إلزامية قبل الدمج.\n\n## معايير القبول\n- [ ] فشل أي خطوة (Pint أو PHPStan أو tsc أو ESLint أو الاختبارات أو audit) يفشّل الـ PR.\n- [ ] اختبارات EXPLAIN تعمل على MySQL 8.4 لا SQLite، واختبار للأداة نفسها يثبت فشلها على استعلام بلا فهرس.\n- [ ] workflow البيانات الحساسة دون تغيير ومطلوب للدمج.\n- [ ] زمن الـ CI الكلي أقل من 10 دقائق.\n\n## ملاحظات تقنية\n- بوابات الجودة قبل الـ PR: `composer test`، و`vendor/bin/pint --test`، والتحليل الثابت، و`npm run types`، و`npm run lint`، و`npm run build`، و`php scripts/check-sensitive-data.php --all`.\n- كل نمط استعلام جديد يضيف اختبار EXPLAIN تحت `tests/Feature/Explain` يفشل عند full scan.\n- ممنوع أي بيانات حقيقية في الكود أو الاختبارات أو الـ commits. الاختبارات ببيانات Faker عربية، والهويات الوهمية بخانة تحقق صحيحة من factory helper، وأي سطر فيه قيمة وهمية حرفية يحمل `@fake-pii`.",
+      "number": 11,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/11"
+    },
+    {
+      "key": "M1-08",
+      "milestone": "M1",
+      "title": "Dockerfile للإنتاج وبناء الصورة واختبارها داخل CI",
+      "labels": [
+        "type:infra",
+        "area:devops",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M1-03",
+        "M1-07"
+      ],
+      "srs_refs": [
+        "NFR-OPS-01",
+        "NFR-OPS-02",
+        "NFR-OPS-04",
+        "NFR-SEC-06"
+      ],
+      "body": "## الهدف\nصورة إنتاج واحدة متعددة المراحل يبنيها الـ CI ويشغّل الاختبارات داخلها، فيظهر أي فرق بين Laragon والخادم قبل النشر.\n\n## نطاق العمل\n- [ ] `docker/Dockerfile` متعدد المراحل: Composer دون dev وبـ autoloader محسّن، ثم بناء الواجهة بـ Vite، ثم صورة تشغيل PHP-FPM 8.4 صغيرة.\n- [ ] إضافات الصورة: `pdo_mysql` و`redis` و`intl` و`zip` و`gd` و`pcntl` و`opcache`.\n- [ ] مرحلة `test` فوق مرحلة التشغيل نفسها تضيف dev dependencies والاختبارات فقط.\n- [ ] التشغيل بمستخدم غير root، و`docker/php/*.ini` أولية لـ OPcache (تُضبط نهائياً في M9-02).\n- [ ] `docker/entrypoint.sh` يشغّل `php artisan optimize` عند تشغيل الحاوية لا عند البناء، ويدعم أوامر `horizon` و`scheduler` من الصورة نفسها.\n- [ ] `.dockerignore` يستبعد `.env` و`node_modules` و`vendor` و`.git`.\n- [ ] job في CI يبني المرحلتين ويشغّل `composer test` داخل صورة `test` مع MySQL 8.4 وRedis.\n\n## معايير القبول\n- [ ] `docker build --target prod -f docker/Dockerfile .` ينجح، و`id -u` داخل الحاوية لا يساوي 0.\n- [ ] صورة الإنتاج لا تحوي `.env` ولا الاختبارات ولا `node_modules` ولا dev dependencies.\n- [ ] `php -m` داخل الصورة يُظهر كل الإضافات المطلوبة.\n- [ ] فشل الاختبارات داخل الصورة يمنع الدمج.\n\n## ملاحظات تقنية\n- الأسرار تأتي من `.env` الخادم وقت التشغيل ولا تُبنى داخل الصورة أبداً.\n- أي اعتمادية جديدة تُذكر مع سببها في وصف الـ PR.",
+      "number": 12,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/12"
+    },
+    {
+      "key": "M2-01",
+      "milestone": "M2",
+      "title": "كتالوج الصلاحيات والأدوار الجاهزة وأمر إنشاء السوبر أدمن",
+      "labels": [
+        "type:security",
+        "area:permissions",
+        "priority:critical"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M1-05"
+      ],
+      "srs_refs": [
+        "FR-USR-05",
+        "FR-USR-06",
+        "FR-USR-09",
+        "FR-USR-10",
+        "NFR-SEC-01"
+      ],
+      "body": "## الهدف\nتعريف كل صلاحيات النظام بأسماء عربية، والأدوار الخمسة الجاهزة، وحساب السوبر أدمن، مع إطار اختبار يضمن 403 لكل route.\n\n## نطاق العمل\n- [ ] تثبيت `spatie/laravel-permission`، وكاش الصلاحيات على اتصال Redis `cache`.\n- [ ] `app/Enums/Permission.php`: كل صلاحيات الكتالوج (`persons.*` و`case_studies.*` و`disbursements.*` و`reports.*` والإدارية) مع `label()` عربي وتجميع حسب المجموعة.\n- [ ] `RolesAndPermissionsSeeder` قابل لإعادة التشغيل: ينشئ الصلاحيات دائماً، وينشئ الأدوار الخمسة بصلاحياتها الافتراضية (جدول SRS 2.3) إذا لم تكن موجودة، دون مسح تعديلات المدير.\n- [ ] `Gate::before` يمنح السوبر أدمن كل شيء.\n- [ ] أمر `php artisan users:create-super-admin` يطلب الاسم واسم المستخدم وكلمة مرور مخفية الإدخال ويتحقق من قوتها.\n- [ ] منع تعطيل آخر سوبر أدمن أو سحب صفته.\n- [ ] اختبار `tests/Feature/Authorization/RoutePermissionsTest.php` بـ dataset يربط كل route بصلاحيته ويتحقق من 403 بدونها، ويفشل إذا أُضيف route محمي غير موجود في الـ dataset.\n\n## معايير القبول\n- [ ] تشغيل الـ seeder مرتين ينتج عدد صلاحيات يساوي الكتالوج وخمسة أدوار، دون تكرار.\n- [ ] كل صلاحية تظهر في الواجهة باسمها العربي فقط.\n- [ ] السوبر أدمن يصل إلى كل route دون صلاحيات مباشرة (اختبار).\n- [ ] إضافة route محمي دون إدخاله في الـ dataset يفشّل الاختبار.\n- [ ] الأمر لا يطبع كلمة المرور، ويرفض اسم مستخدم مكرراً.\n\n## ملاحظات تقنية\n- الصلاحية تُفحص على الخادم لكل route عبر Policy أو permission، مع اختبار 403 لكل route بدون صلاحيته. إخفاء الزر لا يكفي.\n- الحالات والقوائم الثابتة PHP backed enums، ولكل منها `label()` يعيد النص العربي.\n- كاش الصلاحيات دائم ويُمسح بعد الـ commit عند أي تعديل.",
+      "number": 13,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/13"
+    },
+    {
+      "key": "M2-02",
+      "milestone": "M2",
+      "title": "إدارة المستخدمين: الإنشاء والتعطيل وإعادة كلمة المرور و2FA",
+      "labels": [
+        "type:feature",
+        "area:admin",
+        "area:permissions",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M2-01"
+      ],
+      "srs_refs": [
+        "FR-USR-01",
+        "FR-USR-02",
+        "FR-USR-03",
+        "FR-USR-04",
+        "FR-USR-08",
+        "FR-AUTH-03"
+      ],
+      "body": "## الهدف\nشاشات إدارة المستخدمين لمن يملك `users.manage`: الإنشاء والتعطيل وإعادة كلمة المرور والتحقق الثنائي والأدوار والصلاحيات المباشرة.\n\n## نطاق العمل\n- [ ] `UserController` رفيع و`app/Services/UserService.php` و`UserRepository`، مع FormRequests للإنشاء والتعديل.\n- [ ] قائمة المستخدمين مع بحث وفلاتر (الدور، والحالة)، وصفحات `resources/js/Pages/Admin/Users/*`.\n- [ ] الإنشاء بكلمة مرور مؤقتة مع ضبط `must_change_password` (من M1-05) لتغييرها عند أول دخول.\n- [ ] التعطيل والتفعيل، مع middleware يُخرج المستخدم المعطل في طلبه التالي.\n- [ ] إعادة كلمة المرور المؤقتة، وإعادة 2FA بمسح السر ورموز الاسترداد وتاريخ التأكيد.\n- [ ] إعفاء مستخدم من 2FA وإلغاء الإعفاء، للسوبر أدمن فقط.\n- [ ] إسناد الأدوار والصلاحيات المباشرة، وعرض الصلاحيات الفعلية مع مصدر كل منها.\n\n## معايير القبول\n- [ ] اسم المستخدم المكرر يعيد 422 برسالة عربية.\n- [ ] المستخدم المعطل يُخرج في طلبه التالي ولا يستطيع الدخول.\n- [ ] بعد إعادة 2FA يُطلب من المستخدم إعداده من جديد، ورموز الاسترداد القديمة لا تعمل.\n- [ ] تبديل الإعفاء بغير السوبر أدمن يعيد 403.\n- [ ] اختبار 403 لكل route بدون `users.manage`.\n\n## ملاحظات تقنية\n- الهيكلة: Controllers رفيعة ← Services ← Repositories (interface في `app/Repositories/Contracts` وتنفيذ Eloquent مربوط في service provider) ← Models بـ `$fillable` صريح وبلا منطق أعمال.\n- كل كتابة تمر عبر FormRequest برسائل تحقق عربية.\n- الصلاحية تُفحص على الخادم لكل route عبر Policy أو permission، مع اختبار 403 لكل route بدون صلاحيته. إخفاء الزر لا يكفي.\n- تسجيل هذه الإجراءات في سجل التدقيق يُربط في M2-04.",
+      "number": 14,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/14"
+    },
+    {
+      "key": "M2-03",
+      "milestone": "M2",
+      "title": "مصفوفة صلاحيات الأدوار",
+      "labels": [
+        "type:feature",
+        "area:permissions",
+        "area:admin",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M2-01"
+      ],
+      "srs_refs": [
+        "FR-USR-06",
+        "FR-USR-07"
+      ],
+      "body": "## الهدف\nشاشة مصفوفة يعدّل فيها من يملك `roles.manage` صلاحيات كل دور ويُنشئ أدواراً جديدة.\n\n## نطاق العمل\n- [ ] `RoleController` و`RoleService`: إنشاء دور، وتغيير اسمه، وحذفه إذا لم يُسند لأي مستخدم.\n- [ ] صفحة المصفوفة: الأدوار أعمدة، والصلاحيات صفوف مجمعة بأسمائها العربية، وخانة اختيار لكل تقاطع.\n- [ ] حفظ الفروق فقط في transaction واحدة، ومسح كاش الصلاحيات بعد الـ commit.\n\n## معايير القبول\n- [ ] الحفظ يطبق على المستخدمين من طلبهم التالي (اختبار).\n- [ ] حذف دور مُسند يُرفض برسالة عربية.\n- [ ] تحميل المصفوفة بثلاثة استعلامات على الأكثر، دون N+1.\n- [ ] اختبار 403 بدون `roles.manage`.\n\n## ملاحظات تقنية\n- الهيكلة: Controllers رفيعة ← Services ← Repositories (interface في `app/Repositories/Contracts` وتنفيذ Eloquent مربوط في service provider) ← Models بـ `$fillable` صريح وبلا منطق أعمال.\n- الصلاحية تُفحص على الخادم لكل route عبر Policy أو permission، مع اختبار 403 لكل route بدون صلاحيته. إخفاء الزر لا يكفي.\n- ممنوع الاستعلام داخل لوب، و`Model::preventLazyLoading()` يفشّل أي N+1 في الاختبارات. اختيار أعمدة صريح دون `SELECT *`.\n- إبطال الكاش وزيادة نسخة البيانات وإطلاق الـ Jobs تتم بعد نجاح الـ commit فقط (`afterCommit`).",
+      "number": 15,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/15"
+    },
+    {
+      "key": "M2-04",
+      "milestone": "M2",
+      "title": "سجل التدقيق وشاشته وتصديره",
+      "labels": [
+        "type:feature",
+        "area:audit",
+        "area:export",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M2-02",
+        "M2-03"
+      ],
+      "srs_refs": [
+        "FR-AUD-01",
+        "FR-AUD-03",
+        "FR-AUD-04",
+        "FR-EXP-02",
+        "NFR-PRIV-01"
+      ],
+      "body": "## الهدف\nتسجيل كل عملية مهمة في سجل تدقيق دقيق، مع شاشة عرض فقط وتصدير Excel بالبث.\n\n## نطاق العمل\n- [ ] تثبيت `spatie/laravel-activitylog`، وفهارس `(subject_type, subject_id)` و`causer_id` و`created_at` و`(log_name, created_at)` على `activity_log`.\n- [ ] خدمة `app/Services/Audit/AuditLogger.php`: إنشاء، وتعديل بالقيم القديمة والجديدة للحقول المتغيرة فقط، وحذف، وتغيير حالة، وتصدير، ودخول، بأسماء السجل (`log_name`) `person` و`person_view` و`case_study` و`export` و`auth` و`user` و`settings` و`lookup` و`data_review` و`import`. لا تُسجَّل أبداً الحقول `search_name` و`password` وأسرار 2FA و`remember_token` و`person_snapshot` و`raw_data`، وتصدير يسجّل مفاتيح الفلاتر فقط (والنص الحر طولاً فقط).\n- [ ] listeners لأحداث المصادقة: الدخول، والفشل، والخروج، والقفل، دون كلمة المرور.\n- [ ] ربط إجراءات M2-02 وM2-03 بالسجل داخل transactions الإجراءات نفسها.\n- [ ] Job `RecordPersonView` على طابور `low` لتسجيل عرض تفاصيل الشخص (يُستدعى في M4-04).\n- [ ] شاشة `resources/js/Pages/Admin/Audit/Index.tsx`: فلاتر المستخدم، ونوع العملية، ونوع الكائن، والفترة، وعرض الفروق، دون أي إجراء تعديل أو حذف.\n- [ ] أول نسخة من `app/Services/Export/ExcelStreamWriter.php` على OpenSpout: ورقة RTL ورأس فيه اسم الجدول والفلاتر واسم المصدّر والوقت (تُوحَّد في M7-01).\n\n## معايير القبول\n- [ ] التعديل وسجله يُحفظان معاً، وفشل أحدهما يلغي الآخر (اختبار).\n- [ ] الدخول والفشل والخروج والقفل تُسجَّل دون كلمة المرور.\n- [ ] لا يوجد أي route لتعديل سجل تدقيق أو حذفه، والشاشة تعيد 403 بدون `audit.view`.\n- [ ] التصدير يعيد `.xlsx` بالبث، والورقة RTL، وعدد الصفوف يساوي العدد المفلتر، ولا يُنشأ أي ملف في `storage/`.\n- [ ] اختبارات EXPLAIN لفلاتر الكائن والمستخدم والفترة ونوع العملية تستخدم فهارسها (`(log_name, created_at)` و`causer_id` و`created_at`، والفترة مطبّقة دائماً).\n- [ ] تصدير السجل يتطلب `audit.view`.\n\n## ملاحظات تقنية\n- التعديل وتغيير الحالة وسجل التدقيق الخاص بهما متزامنة داخل الـ transaction نفسها، ولا تُرسل إلى الطابور.\n- الملف المولَّد يُبث بـ `StreamedResponse` ولا يُكتب في `storage/` أبداً.\n- لا هويات ولا أسماء ولا جوالات في اللوجات أو الاستثناءات أو حمولات الطوابير؛ المعرّفات الداخلية فقط.\n- كل نمط استعلام جديد يضيف اختبار EXPLAIN تحت `tests/Feature/Explain` يفشل عند full scan.",
+      "number": 16,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/16"
+    },
+    {
+      "key": "M3-01",
+      "milestone": "M3",
+      "title": "Migrations والفهارس لجداول الأشخاص والمراجع والاستيراد",
+      "labels": [
+        "type:infra",
+        "area:database",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M0-02",
+        "M1-02"
+      ],
+      "srs_refs": [
+        "FR-IMP-07",
+        "FR-IMP-08",
+        "NFR-PERF-09"
+      ],
+      "body": "## الهدف\nإنشاء جداول الأشخاص والجداول المرجعية والأدوار والاستيراد بفهارس تطابق جدول الفهارس في الخطة، دون فهرس زائد.\n\n## نطاق العمل\n- [ ] migrations حسب `docs/DATA_MODEL.md`: `governorates` و`sectors` و`regions` و`org_tasks` و`committees` و`lookup_aliases` و`persons` و`person_roles` و`import_runs` و`source_records` و`data_reviews`.\n- [ ] فهارس `persons` بأسمائها في `docs/DATA_MODEL.md`: UNIQUE `national_id` (`uq_persons_national_id`)، وFULLTEXT `search_name` (`ft_persons_search_name`)، و`(governorate_id, sector_id, region_id)`، و`sector_id`، و`region_id`، و`org_task_id`، و`phone_primary`، و`phone_secondary`، و`is_leadership`، و`in_allowance_list`، و`id_status`، و`full_name`، و`created_by`، و`updated_by`. لا فهرس على `is_verified` ولا `gender` ولا `source`. والحذف الناعم (`deleted_at`) على `persons`.\n- [ ] UNIQUE `(person_id, source, title_normalized, committee_key)` حيث `committee_key` عمود مولَّد `IFNULL(committee_id,0)` وفهرس `committee_id` على `person_roles`، و`(status, type)` و`person_id` على `data_reviews` مع UNIQUE `review_key` (`CHAR(40) ascii_bin`) وفهارس FK الأخرى. وعلى `source_records`: UNIQUE `(source, sheet_name, row_number)` وفهرس `row_hash` وفهرس `person_id` و`import_run_id`. وعلى `import_runs`: `(status, started_at)` و`started_by`.\n- [ ] UNIQUE `name_normalized` لـ `governorates` و`org_tasks` و`committees`، وUNIQUE `(governorate_id, name_normalized)` لـ `sectors`، وUNIQUE `(sector_id, name_normalized)` لـ `regions`، وUNIQUE `(type, scope_id, alias_normalized)` لـ `lookup_aliases`، وفهرس لكل Foreign Key.\n- [ ] Models بـ `$fillable` صريح وcasts وعلاقات، وEnums تحت `App\\Enums` كلها `string` backed بـ `label()`: `IdStatus` (`valid` و`invalid_checksum` و`invalid_format` و`missing`) و`PersonSource` (`import` و`manual`) و`Gender` و`MaritalStatus` و`DataReviewType` (10 أنواع) و`DataReviewStatus` (`open` و`resolved` و`dismissed`) و`RoleSource` (`main` و`allowance` و`leadership` و`manual`) و`ImportRunStatus` (`running` و`completed` و`failed`).\n\n## معايير القبول\n- [ ] `php artisan migrate:fresh` و`migrate:rollback` ينجحان على MySQL 8.4.\n- [ ] اختبار يقارن `SHOW INDEX` بقائمة الفهارس المتوقعة لكل جدول، ويفشل عند أي فهرس ناقص أو زائد.\n- [ ] كل Foreign Key له فهرس، وقواعد `ON DELETE` كما في DATA_MODEL: `RESTRICT` للأب بالهرم، و`SET NULL` للمراجع والمنشئين، و`CASCADE` لـ `person_roles` و`source_records`.\n- [ ] لكل Enum اختبار وحدة يتأكد أن لكل case تسمية عربية غير فارغة.\n- [ ] اختبار معماري يتحقق من `$fillable` الصريح في كل Model.\n\n## ملاحظات تقنية\n- كل نمط استعلام جديد يضيف اختبار EXPLAIN تحت `tests/Feature/Explain` يفشل عند full scan.\n- الحالات والقوائم الثابتة PHP backed enums، ولكل منها `label()` يعيد النص العربي.\n- لكل فهرس استعلام يخدمه، وما في فهارس زيادة تبطّئ الكتابة.\n- الـ collation كما في `docs/DATA_MODEL.md` (`ascii_bin` للهوية والجوال، و`utf8mb4_bin` للأعمدة المطبّعة المقارَنة بالمطابقة التامة).\n",
+      "number": 17,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/17"
+    },
+    {
+      "key": "M3-02",
+      "milestone": "M3",
+      "title": "أدوات التطبيع ArabicNormalizer وNationalId وPhoneNormalizer",
+      "labels": [
+        "type:feature",
+        "area:import",
+        "area:search",
+        "priority:critical"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M3-01"
+      ],
+      "srs_refs": [
+        "FR-IMP-02",
+        "FR-IMP-03",
+        "FR-QRY-02",
+        "NFR-L10N-02"
+      ],
+      "body": "## الهدف\nأدوات تطبيع موحدة للأسماء والهويات والجوالات يعتمد عليها الاستيراد والبحث والإدخال، وفق مواصفات `docs/DATA_MODEL.md` القسم 5.\n\n## نطاق العمل\n- [ ] `app/Support/ArabicNormalizer.php` بدالتين نقيتين (بلا قاعدة بيانات) تقبلان `mixed` ولا تعيدان `null` أبداً: `forSearch()` و`forDisplay()`.\n- [ ] `forSearch()` بالترتيب الإلزامي: NFKC، وحذف الرموز المخفية (ZWSP وZWNJ وZWJ وLRM وRLM وBOM وغيرها)، وحذف التشكيل والتطويل، وأ/إ/آ/ٱ ← ا، وة ← ه، وى ← ي، وؤ ← و، وئ ← ي، وحذف «ء» المنفردة، والفارسية ی ← ي وک ← ك، والأرقام الهندية والفارسية ← غربية، وحروف لاتينية صغيرة، واستبدال الرموز بمسافة، وطيّ المسافات، ثم دمج «عبد ال…» ثم دمج «ابو» بالكلمة التالية (بهذا الترتيب).\n- [ ] `forDisplay()`: NFC، وحذف الرموز المخفية والتشكيل والتطويل، والفارسية ی ک، والأرقام ← غربية، وطيّ المسافات، مع الإبقاء على الهمزات والتاء المربوطة والألف المقصورة، ودون دمج «عبد ال» و«ابو».\n- [ ] `app/Support/NationalId.php`: `inspect(mixed): NationalIdResult` (`normalized` و`status` من `IdStatus` و`raw`) بالتنظيف: الرموز المخفية، وكل المسافات، والأرقام الهندية، و`.0`، والصيغة العلمية كاملة الدقة فقط، وقيم إكسيل التي تبدأ بـ `#`؛ و`hasValidChecksum(string)` بأوزان 1,2,1,2 من اليسار.\n- [ ] `tests/Support/FakeNationalId.php` بدالة `withChecksum()` لتوليد هويات وهمية بخانة تحقق صحيحة (أو خاطئة عمداً).\n- [ ] `app/Support/PhoneNormalizer.php`: `normalize(mixed): ?string` يعيد `05XXXXXXXX` أو `null`، و`extract(mixed, int $max = 2): list<string>` لخلية فيها أكثر من رقم. يعيد الصفر الضائع (9 أرقام تبدأ بـ 5)، ويحذف بادئات `+970` و`00970` و`970` و`972`، ويعيد `null` للنصوص التي فيها حروف وللتواريخ وللأرضي `08...` ولأي طول آخر وللرقم المكرر الأرقام (`05` ثم ثمانية أصفار). لا يعيد سبباً: عدّ المهمَل في `import_runs.phones_discarded` مسؤولية الاستيراد (M3-04).\n- [ ] `PersonFactory` بأسماء Faker عربية وهويات من `FakeNationalId::withChecksum()`.\n- [ ] اختبارات وحدة بـ Pest datasets تنفّذ جداول «دخل ← خرج» في DATA_MODEL (5.1 و5.3 و5.4) كما هي.\n\n## معايير القبول\n- [ ] `forSearch`: «إبراهيم» و«ابراهيم» ← `ابراهيم`، و«عبد الله» و«عبدالله» ← `عبدالله`، و«أبو علي» و«أبوعلي» ← `ابوعلي`، و«مؤمن» و«مومن» ← `مومن`، و«أبو عبد الله» ← `ابوعبدالله`، و«عبد ربه» تبقى `عبد ربه`.\n- [ ] `forSearch(forSearch(x)) === forSearch(x)` لكل مدخلات الجدول، و`null` يعيد سلسلة فارغة.\n- [ ] `forDisplay`: «إبراهيم» تبقى بهمزتها، و«مُحَمَّد» ← «محمد».\n- [ ] الهوية الصالحة بأرقام هندية أو بـ `.0` أو بمسافة داخلية ورمز مخفي أو كـ int/float ← `valid` بأرقام غربية. و8 أو 10 أرقام أو «30» أو `#VALUE!` أو نص أو صيغة علمية فاقدة الدقة أو تسعة أرقام متطابقة ← `invalid_format` (التسمية «صيغة غلط») و`normalized = null` والقيمة المنظَّفة في `raw`، بلا حشو ولا قص. و9 أرقام بخانة خاطئة ← `invalid_checksum` («خانة تحقق غلط») مع `normalized` بالأرقام. والفارغ أو المسافات ← `missing`.\n- [ ] الجوال: `59XXXXXXX` ← `059XXXXXXX`، و`+970 59XXXXXXX` و`00970 59XXXXXXX` و`970 59XXXXXXX` ← `059XXXXXXX`، و«لم تستلم» وكائن تاريخ و`08...` و11 رقماً ← `null`، و`extract` تعيد رقمين لخلية فيها فاصل `/`.\n- [ ] تغطية أسطر 100% للأصناف الثلاثة.\n- [ ] لا تحوي الاختبارات أي بيانات حقيقية.\n\n## ملاحظات تقنية\n- إعادة استخدام أدوات `app/Support` (`ArabicNormalizer` و`NationalId` و`PhoneNormalizer` و`ArabicNumberWords` و`ArabicDate`) وعدم إعادة كتابتها.\n- ممنوع أي بيانات حقيقية في الكود أو الاختبارات أو الـ commits. الاختبارات ببيانات Faker عربية، والهويات الوهمية بخانة تحقق صحيحة من factory helper، وأي سطر فيه قيمة وهمية حرفية يحمل `@fake-pii`.\n- الأصناف في `app/Support` بلا اعتماد على قاعدة البيانات، فهي قابلة لاختبار الوحدة مباشرة.",
+      "number": 18,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/18"
+    },
+    {
+      "key": "M3-03",
+      "milestone": "M3",
+      "title": "قراءة الملفات الثلاثة بكل الشيتات ومولّد ملفات اختبار وهمية",
+      "labels": [
+        "type:feature",
+        "area:import",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M3-02"
+      ],
+      "srs_refs": [
+        "FR-IMP-01",
+        "NFR-PRIV-04",
+        "NFR-PRIV-05"
+      ],
+      "body": "## الهدف\nقراءة كل أوراق الملفات الثلاثة بالبث، والتعرف على الرؤوس والأعمدة رغم اختلافها، مع ملفات وهمية تغطي كل الحالات الصعبة.\n\n## نطاق العمل\n- [ ] في `app/Services/Import/`: `SheetReader` على `OpenSpout\\Reader\\XLSX\\Reader` بالبث (`shouldPreserveEmptyRows(false)` وأرقام الأسطر هي أرقام إكسيل الحقيقية)، و`RowMapper` لكل مصدر (`main` و`allowance` و`leadership`) يُخرج `MappedRow` (المصدر، والورقة، ورقم السطر، والخلايا الأصلية بعناوينها أو `col_<n>` لغير المعنونة، و`row_hash` = sha256 لمحتوى الصف المنظَّف).\n- [ ] `HeaderDetector::detect()` يقرأ أول 5 أسطر: الرأس هو أول سطر يطابق فيه عمودان على الأقل من مرادفات العناوين ومنها «الاسم»، ويكون في السطر 1 إلى 3 (رأس أوراق اللجان في الثاني أو الثالث). السطر العلوي ذو الخلية الواحدة يُتخطى ويُحفظ نصه احتياطاً لاسم اللجنة. ورقة بلا رأس تُفشل الأمر بخطأ واضح (لا استيراد جزئي صامت)، وورقة بلا بيانات بعد الرأس تُتخطى بتحذير.\n- [ ] مرادفات العناوين (بعد `forSearch`)، وعمود الجوال: إن وُجد «الهوية» و«رقم الوطنية» معاً في الورقة فـ«رقم الوطنية» هو `phone_primary`، وإن وُجد «رقم الوطنية» وحده أو عمود بلا عنوان فيُحسم بالمحتوى بـ `ColumnContentClassifier` (أول 200 خلية غير فارغة، وعتبة 80%: جوال، أو هوية من 9 أرقام، أو نص غير رقمي ← لجنة في ملف النثرية)، وغير ذلك يُتجاهل بتحذير. عمود «م» يُتجاهل، وعمود «الحالة» بقيمة «تم التحقق» ← `is_verified`.\n- [ ] عمود «المسمى التنظيمي» المكرر: أول ظهور `org_title` والثاني `org_title_2` (يصيران دورين لاحقاً). اللجنة من عمود اللجنة، وإلا من اسم الورقة، وإلا من نص السطر العلوي، مع التعامل مع عمود اللجنة بلا عنوان في ملف النثرية.\n- [ ] قراءة ورقة «كلي» وأوراق اللجان العشرين، بما فيها من ليسوا في «كلي».\n- [ ] مولّد `tests/Support/ImportFixtures/FakeWorkbookFactory.php` يكتب ملفات xlsx في مجلد مؤقت وقت الاختبار ويحذفها بعده.\n- [ ] الحالات في الملفات الوهمية: رأس في السطر 2 أو 3، وعنوان جوال خاطئ أو فارغ، وعمود مكرر، وهويات خاطئة («30»، و#VALUE!، و8 أو 10 أرقام، وخانة تحقق خاطئة)، وهويات مكررة باسم مطابق ومختلف، وأرقام هندية، وجوالات بلا صفر، ونصوص في خانة الجوال، وسجلات بلا قاطع أو منطقة.\n\n## معايير القبول\n- [ ] على الملفات الوهمية: الرأس الصحيح لكل ورقة، وعمود الجوال مكتشف في الحالتين (بالعنوان مع «الهوية»، وبالمحتوى)، وكل الأوراق مقروءة (21 ورقة في ملف القيادة: «كلي» و20 لجنة)، وعدد الأسطر مطابق.\n- [ ] نتيجة الاكتشاف تُطبع بالأرقام وأسماء الحقول فقط (اسم الورقة، ورقم سطر الرأس، والأعمدة المحلولة بالعنوان وبالمحتوى).\n- [ ] قراءة ملف وهمي من 100 ألف سطر تبقى تحت 128MB ذاكرة.\n- [ ] لا يقرأ أي اختبار ملفاً خارج المجلد المؤقت، ولا يوجد مسار ملف حقيقي في الكود أو الاختبارات.\n- [ ] لا يُضاف أي ملف xlsx إلى المستودع.\n\n## ملاحظات تقنية\n- ممنوع أي بيانات حقيقية في الكود أو الاختبارات أو الـ commits. الاختبارات ببيانات Faker عربية، والهويات الوهمية بخانة تحقق صحيحة من factory helper، وأي سطر فيه قيمة وهمية حرفية يحمل `@fake-pii`.\n- الاستيراد الحقيقي (`php artisan persons:import`) يعمل محلياً فقط وعند طلب صريح، ومخرجاته أرقام إجمالية فقط.\n- الاختبارات لا تستخدم الملفات الحقيقية أبداً.",
+      "number": 19,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/19"
+    },
+    {
+      "key": "M3-04",
+      "milestone": "M3",
+      "title": "محرك الدمج بدفعات upsert مع --dry-run وتقرير إجمالي",
+      "labels": [
+        "type:feature",
+        "area:import",
+        "area:database",
+        "priority:critical"
+      ],
+      "estimate_days": 1.5,
+      "depends_on": [
+        "M3-03"
+      ],
+      "srs_refs": [
+        "FR-IMP-04",
+        "FR-IMP-05",
+        "FR-IMP-06",
+        "FR-IMP-07",
+        "FR-IMP-08",
+        "FR-IMP-09",
+        "NFR-PRIV-02"
+      ],
+      "body": "## الهدف\nدمج المصادر الثلاثة في سجل أشخاص واحد بقاعدة ملء الفراغ فقط، وإرسال كل اختلاف إلى المراجعة، مع تشغيل تجريبي وإعادة تشغيل آمنة. القواعد التفصيلية في `docs/DATA_MODEL.md` القسم 6.\n\n## نطاق العمل\n- [ ] أمر `php artisan persons:import --path= [--dry-run] [--memory=512M] [--format=json]` (مع `--main= --allowance= --leadership=` عند اختلاف أسماء الملفات) يستدعي `app/Services/Import/ImportCommandService.php`. يرفض التشغيل إذا `APP_ENV=production`، ويمنع تشغيلين متزامنين بـ `Cache::lock('persons-import')`، ويرفض ملفاً ناقصاً قبل أي قراءة.\n- [ ] المكوّنات: `MergeEngine` (القواعد)، و`ImportState` (خرائط الذاكرة)، و`LookupResolver`، و`PersonWriter` بتنفيذين `DatabasePersonWriter` و`NullPersonWriter`، و`ImportReport`. والأسماء البديلة تُزرع قبل القراءة بـ `LookupAliasSeeder`.\n- [ ] ترتيب المصادر: الأساسي (`main`)، ثم النثرية (`allowance`)، ثم القيادة (`leadership`: «كلي» أولاً ثم شيتات اللجان)، متتابعة بالكامل. المفتاح هو `national_id` من `NationalId::inspect()`، والقيمة الموجودة لا تتغير.\n- [ ] ملء الفراغ فقط: كل اختلاف في الاسم أو المحافظة أو القاطع أو المنطقة أو الجنس أو الجوال يُسجَّل في `data_reviews` بنوعه (`name_conflict` و`governorate_conflict` و`sector_conflict` و`region_conflict` و`gender_conflict` و`phone_conflict`) وبالحقل والقيمتين والمصدرين. تعارض الاسم بين ملفين يُبقي الاسم الحالي ويُدمج الصف رغم ذلك (الأدوار والعلامات والملء). الجوال المختلف يملأ `phone_secondary` إن كان فارغاً بلا مراجعة، و`is_verified` بـ OR.\n- [ ] الهوية المكررة داخل الملف نفسه: بالاسم المطبَّع نفسه تُدمج وتُعدّ مرة لكل هوية في `duplicate_id_groups`؛ وباسم مختلف يبقى الأول ويُسجَّل الثاني `outcome = duplicate_not_merged` ومراجعة `duplicate_id_different_name`، بلا أدوار ولا علامات ولا ملء.\n- [ ] الهويات غير السليمة تُستورد ولا تُرفض: `invalid_checksum` تُخزَّن في `national_id` ومراجعة `invalid_id`، و`invalid_format` تُخزَّن في `national_id_raw` مع `national_id = NULL` ومراجعة `invalid_id`، و`missing` بمراجعة `missing_id`. الصف بلا هوية صالحة يُطابَق بالترتيب: الموضع، ثم `row_hash`، ثم `search_name` و`phone_primary` معاً، وإلا شخص جديد، ولا مطابقة بالاسم وحده أبداً. الصف بلا اسم يُرفض (`rows_rejected`).\n- [ ] الأدوار إلى `person_roles` بمفتاح `(person_id, source, title_normalized, committee_key)`، والعلامتان `is_leadership` و`in_allowance_list` (OR فقط ولا تعودان إلى 0)، والجنس من ملف القيادة فقط، و`org_task_id` الأساسية من `main` ثم النثرية ثم القيادة.\n- [ ] ربط المحافظة والقاطع والمنطقة (المنطقة بالقاطع والاسم معاً) والمهمة واللجنة عبر `LookupResolver` بالترتيب: alias مقيَّد بالنطاق، ثم alias عام، ثم اسم داخل الأب، ثم اسم فريد عالمياً. الملف الأساسي ينشئ القيمة المرجعية غير المحلولة، أما النثرية والقيادة فتبقى القيمة فيهما فارغة مع مراجعة `lookup_unresolved` (الاستثناء: اللجان تُنشأ من ملف القيادة). السجلات بلا قاطع أو منطقة (3,144 سجلاً في المصادر) تُستورد عادياً.\n- [ ] الجوال بـ `PhoneNormalizer::extract()` لخلية الجوال الأساسي و`normalize()` للثاني. الجوال غير الصالح يصير `NULL` ويُحصى في `phones_discarded` دون صف مراجعة (SRS A28).\n- [ ] `import_runs` (الحالات `running` ثم `completed` أو `failed` مع `error_message` بلا بيانات شخصية، والعدادات تُحدَّث بعد كل دفعة) و`source_records` بالموضع `(source, sheet_name, row_number)` وبـ `row_hash` لإعادة التشغيل الآمنة، بنتائج `created` و`merged` و`unchanged` و`duplicate_not_merged` و`rejected`. `search_name` من `ArabicNormalizer::forSearch()` يحسبه `DatabasePersonWriter` صراحة لأن `upsert` لا يشغّل الـ observer، مع اختبار أن `search_name` لشخص مستورد يساوي `forSearch(full_name)`.\n- [ ] تحميل الخرائط مرة واحدة قبل القراءة (`personsByNationalId` بما فيها المحذوفة soft، و`personsWithoutId`، و`sourceByPosition`، و`sourceByHash`، والقيم المرجعية والأسماء البديلة والأدوار ومفاتيح المراجعة)، ثم الكتابة بدفعات 1000 بـ `upsert` في transaction لكل دفعة.\n- [ ] `--dry-run` يشغّل المحرك نفسه بـ `NullPersonWriter`: قراءة القاعدة مسموحة والكتابة ممنوعة (لا `import_runs` ولا `source_records` ولا قيم مرجعية ولا كاش) ويطبع التقرير.\n- [ ] تقرير بالأرقام فقط (وبصيغة JSON مع `--format=json`): لكل ملف وورقة (الصفوف والجدد والمدموجون والمرفوضون)، وتعارضات الأسماء والمحافظات، ومجموعات الهوية المكررة، والهويات غير الصالحة، والجوالات المهمَلة، والقيم المرجعية المنشأة، والأوراق ذات تحذيرات الاكتشاف.\n- [ ] بعد التشغيل الفعلي وبعد الـ commit: مسح كاش الخرائط المرجعية وزيادة `data_version`.\n\n## معايير القبول\n- [ ] على الملفات الوهمية: الأرقام مطابقة تماماً للمتوقع (الأشخاص الجدد والمدموجون، وكل نوع مراجعة، والهويات حسب الحالة، والجوالات المهمَلة، والقيم المنشأة) في اختبار.\n- [ ] التشغيل مرة ثانية يعطي `persons_created = 0` و`reviews_created = 0` وكل الصفوف `unchanged`، ولا يتغير عدد `persons` ولا `person_roles` ولا `source_records` ولا `data_reviews`.\n- [ ] `--dry-run` لا يغير أي جدول (مقارنة عدد الصفوف قبل وبعد، ولا صف في `import_runs`) ولا الكاش، وأرقامه تطابق التشغيل الفعلي على قاعدة فارغة.\n- [ ] لا تتغير قيمة موجودة بسبب مصدر لاحق (اختبار)، والاختلاف يُسجَّل بالقيمتين والمصدرين.\n- [ ] هوية مكررة باسم مختلف داخل الملف لا تضيف أدواراً ولا علامات، وبالاسم نفسه تُدمج (اختبار).\n- [ ] 8 أو 10 أرقام تُخزَّن `invalid_format` بلا حشو ولا قص، والصف بلا قاطع أو منطقة يُستورد بلا خطأ.\n- [ ] مخرجات الأمر واللوج لا تحوي أي اسم أو هوية أو جوال من الملفات الوهمية (اختبار على المخرجات)، والتشغيل مع `APP_ENV=production` يُرفض.\n- [ ] استيراد ملف وهمي من 100 ألف سطر في أقل من 10 دقائق وبذاكرة ضمن حد `--memory=512M`.\n- [ ] عند طلب صريح، `--dry-run` محلياً على الملفات الحقيقية يعطي (DATA_MODEL 6.14): الأشخاص نحو 97,916 (± 100)، والمضافون من النثرية نحو 471، ومن القيادة نحو 12، و`name_conflict` نحو 1,789 (± 3%)، و`governorate_conflict` بين 11 و20، ومجموعات الهوية المكررة في الملف الأساسي 3 بالضبط، والهويات غير الصالحة نحو 220 (± 15)، و`org_tasks` 612 والمحافظات 5 واللجان 19، وإعادة التشغيل المباشرة `persons_created = 0`.\n- [ ] تقرير الـ dry-run يسرد اللجنة المكتشفة لكل شيت قيادة (أسماء اللجان فقط)، لحسم فرق 20 شيتاً مقابل 19 لجنة: يُربط الشيت الزائد بلجنته بـ alias في `lookup_aliases` أو يُذكر في التقرير كشيت ليس لجنة.\n\n## ملاحظات تقنية\n- الكتابة الجماعية بدفعات 1000 بـ `upsert`، وtransaction لكل دفعة.\n- ممنوع الاستعلام داخل لوب، و`Model::preventLazyLoading()` يفشّل أي N+1 في الاختبارات. اختيار أعمدة صريح دون `SELECT *`.\n- الاستيراد الحقيقي (`php artisan persons:import`) يعمل محلياً فقط وعند طلب صريح، ومخرجاته أرقام إجمالية فقط.\n- لا هويات ولا أسماء ولا جوالات في اللوجات أو الاستثناءات أو حمولات الطوابير؛ المعرّفات الداخلية فقط.",
+      "number": 20,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/20"
+    },
+    {
+      "key": "M3-05",
+      "milestone": "M3",
+      "title": "شاشة مراجعة البيانات وحل البنود",
+      "labels": [
+        "type:feature",
+        "area:import",
+        "area:admin",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M2-04",
+        "M3-04"
+      ],
+      "srs_refs": [
+        "FR-IMP-10"
+      ],
+      "body": "## الهدف\nشاشة يحل فيها المستخدم المخول بنود المراجعة التي أنتجها الدمج، فيُصحح بيانات الشخص بأثر مسجل.\n\n## نطاق العمل\n- [ ] `DataReviewController` رفيع و`DataReviewService` و`DataReviewRepository` (interface وتنفيذ Eloquent)، والصلاحية `data_review.manage`.\n- [ ] قائمة بفلاتر النوع (`DataReviewType`) والحالة (`DataReviewStatus`، والافتراضي `open`) والحقل، بترتيب `id` وترقيم بحد 100، تعرض الحقل والقيمتين والمصدرين (`RoleSource`) والشخص.\n- [ ] إجراءات الحل (`resolution`): `keep_existing` «إبقاء الحالي»، و`use_incoming` «استخدام الوارد» (يطبّق الحقل على الشخص عبر `PersonService` فيمر بالتطبيع وبالتدقيق)، و`manual_edit` «تعديل يدوي» لقيمة صحيحة تمر عبر `ArabicNormalizer` و`NationalId` و`PhoneNormalizer` حسب الحقل، و`dismissed` «تجاهل». الحالة بعد الحل `resolved` للثلاثة الأولى و`dismissed` للتجاهل. البند بلا شخص (`person_id = NULL`) يقبل التجاهل فقط.\n- [ ] الحل يحدّث الشخص والبند (`status` و`resolution` و`resolution_note` و`resolved_by` و`resolved_at`) وسجل التدقيق (`log_name = data_review`) في transaction واحدة، وبعد الـ commit تُزاد `data_version` إن طُبِّقت قيمة.\n- [ ] تصدير القائمة Excel بفلاتر النوع والحالة والحقل عبر `ExcelStreamWriter`، بصلاحية `data_review.manage`.\n\n## معايير القبول\n- [ ] اختبار 403 بدون `data_review.manage` للقائمة والحل والتصدير.\n- [ ] `use_incoming` يحدّث حقل الشخص والبند معاً، والبند المحلول يختفي من القائمة المفتوحة ويبقى عند فلتر `resolved`، وحل بند محلول مسبقاً يُرفض.\n- [ ] إعادة تشغيل الاستيراد لا تعيد فتح بند محلول أو متجاهَل (`review_key` موجود).\n- [ ] القيمة اليدوية غير الصالحة (مثل هوية تخص شخصاً آخر أو جوال بصيغة خاطئة) ترفض بـ 422 وبرسالة عربية.\n- [ ] اختبار EXPLAIN: القائمة المفتوحة تستخدم `idx_data_reviews_status_type` (`type=ref`).\n\n## ملاحظات تقنية\n- الهيكلة: Controllers رفيعة ← Services ← Repositories (interface في `app/Repositories/Contracts` وتنفيذ Eloquent مربوط في service provider) ← Models بـ `$fillable` صريح وبلا منطق أعمال.\n- التعديل وتغيير الحالة وسجل التدقيق الخاص بهما متزامنة داخل الـ transaction نفسها، ولا تُرسل إلى الطابور.\n- كل كتابة تمر عبر FormRequest برسائل تحقق عربية.\n- الترتيب من قائمة أعمدة مفهرسة مسموحة على الخادم فقط، وحجم الصفحة 100 كحد أقصى.",
+      "number": 21,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/21"
+    },
+    {
+      "key": "M3-06",
+      "milestone": "M3",
+      "title": "إدارة الجداول المرجعية والأسماء البديلة مع التطبيق بالطابور",
+      "labels": [
+        "type:feature",
+        "area:admin",
+        "area:cache-queue",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M3-04"
+      ],
+      "srs_refs": [
+        "FR-ADM-01",
+        "FR-ADM-02",
+        "NFR-OPS-06",
+        "NFR-PERF-10"
+      ],
+      "body": "## الهدف\nإدارة المحافظات والقواطع والمناطق والمهام واللجان والأسماء البديلة، مع تطبيق الربط على آلاف السجلات في الخلفية.\n\n## نطاق العمل\n- [ ] شاشات إضافة وتعديل لـ `governorates` و`sectors` و`regions` و`org_tasks` و`committees`، مع تعطيل بـ `is_active` (المعطّل لا يظهر بالقوائم الجديدة ويبقى بالبيانات القديمة)، ومنع حذف قيمة مرتبطة بأشخاص أو أدوار. `name_normalized` يحسبه الـ Model ولا يُكتب يدوياً.\n- [ ] شاشة الأسماء البديلة `lookup_aliases`: النوع (`governorate` و`sector` و`region` و`org_task` و`committee`)، و`scope_id` (0 للعام، ومعرّف المحافظة للقاطع، ومعرّف القاطع للمنطقة)، والكتابة البديلة، والهدف `target_id`. يتحقق `LookupAliasService` بالتطبيع (لا FK) أن الهدف موجود ومن النوع نفسه ومنسجم مع النطاق.\n- [ ] `ApplyLookupAliasJob` على طابور `low` يطبق الربط على الأشخاص بدفعات 1000 حسب نطاقات المعرّف، دون ربطه بإعادة حساب `search_name`.\n- [ ] `RecomputeSearchNamesJob` على طابور `low` يعيد حساب `persons.search_name` بدفعات 1000 حسب `id`، ولا يُطلق إلا بأمر `persons:recompute-search-names` بعد تغيير قواعد `ArabicNormalizer`، ويرفع `data_version` مرة واحدة في النهاية، ولا يعتمد على القيم المرجعية ولا الأسماء البديلة.\n- [ ] `LookupCache`: خرائط id→name دائمة (`lookup:governorates` و`lookup:sectors` و`lookup:regions` و`lookup:org_tasks` و`lookup:committees` و`lookup:tree`) تُمسح بعد الـ commit عند أي تعديل أو تطبيق ربط، ومعها تُزاد `data_version`. وتسجيل التعديلات في التدقيق (`log_name = lookup`).\n\n## معايير القبول\n- [ ] اختبار 403 بدون `lookups.manage`.\n- [ ] الاسم المكرر (بعد التطبيع) تحت الأب نفسه يعيد 422 برسالة عربية، وكذلك الكتابة البديلة المكررة بالنوع والنطاق نفسهما (فلا تُربط بقيمتين)، بينما يُسمح بكتابة عامة (`scope_id = 0`) إلى جانب كتابة مقيَّدة بالنص نفسه.\n- [ ] حذف قيمة مرتبطة بأشخاص يُرفض برسالة عربية.\n- [ ] إضافة اسم بديل ثم تشغيل الـ Job يحدّث الأشخاص المطابقين (اختبار).\n- [ ] حمولة الـ Job معرّفات فقط، وتعلن `tries` و`backoff`.\n- [ ] بعد التعديل تظهر القيمة الجديدة في الفلاتر فوراً.\n\n## ملاحظات تقنية\n- الطوابير `critical` و`default` و`low`، وكل Job يعلن `tries` و`backoff`.\n- الكتابة الجماعية بدفعات 1000 بـ `upsert`، وtransaction لكل دفعة.\n- إبطال الكاش وزيادة نسخة البيانات وإطلاق الـ Jobs تتم بعد نجاح الـ commit فقط (`afterCommit`).\n- أسماء الجداول المرجعية تأتي من خرائط id→name مكاشة لا من JOIN، فصفحة 100 شخص = استعلامان: الصفوف والعدد.",
+      "number": 22,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/22"
+    },
+    {
+      "key": "M3-07",
+      "milestone": "M3",
+      "title": "Seeder لـ100 ألف شخص وهمي و20 ألف دراسة حالة",
+      "labels": [
+        "type:performance",
+        "area:database",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M3-02"
+      ],
+      "srs_refs": [
+        "NFR-PERF-02",
+        "NFR-MNT-02"
+      ],
+      "body": "## الهدف\nبيانات وهمية بحجم الإنتاج لقياس أهداف الأداء واختبارها.\n\n## نطاق العمل\n- [ ] `database/seeders/PerformanceSeeder.php` ببذرة Faker ثابتة، وأسماء عربية وهمية بتوزيع واقعي لأجزاء الاسم.\n- [ ] توزيع الأشخاص على المحافظات والقواطع والمناطق والمهام، ونسب واقعية للعلامات وحالات الهوية والأدوار.\n- [ ] إدخال جماعي بدفعات 1000 دون إنشاء Model لكل صف. و`search_name` يُحسب صراحة بـ `ArabicNormalizer::forSearch()` لأن الإدخال الجماعي لا يشغّل الـ observer.\n- [ ] تصميم الـ Seeder بأجزاء مستقلة. جزء 20 ألف دراسة حالة يُكمل في M5-01 بعد إنشاء جدول `case_studies`.\n- [ ] رفض التشغيل في الإنتاج.\n\n## معايير القبول\n- [ ] `php artisan db:seed --class=PerformanceSeeder` ينشئ 100,000 شخص في أقل من 5 دقائق على Laragon.\n- [ ] كل الهويات غير الفارغة فريدة وكلها من المولد الوهمي، وتلك بحالة `valid` تجتاز فحص خانة التحقق، والباقي (نحو 0.2%) بحالات `invalid_checksum` و`invalid_format` و`missing` مع `national_id`/`national_id_raw` المناسبين.\n- [ ] التشغيل في بيئة production يتوقف برسالة واضحة.\n\n## ملاحظات تقنية\n- ممنوع أي بيانات حقيقية في الكود أو الاختبارات أو الـ commits. الاختبارات ببيانات Faker عربية، والهويات الوهمية بخانة تحقق صحيحة من factory helper، وأي سطر فيه قيمة وهمية حرفية يحمل `@fake-pii`.\n- الكتابة الجماعية بدفعات 1000 بـ `upsert`، وtransaction لكل دفعة.",
+      "number": 23,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/23"
+    },
+    {
+      "key": "M3-08",
+      "milestone": "M3",
+      "title": "اختبارات EXPLAIN لكل فهارس جدول 11.2",
+      "labels": [
+        "type:test",
+        "area:database",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M1-07",
+        "M2-04",
+        "M3-01"
+      ],
+      "srs_refs": [
+        "NFR-PERF-09",
+        "NFR-MNT-02"
+      ],
+      "body": "## الهدف\nالتأكد آلياً من أن كل استعلام أساسي يستخدم فهرسه، وأن أي full scan يفشّل الـ CI.\n\n## نطاق العمل\n- [ ] اختبارات في `tests/Feature/Explain` على أداة EXPLAIN من M1-07، مع بيانات وهمية كافية و`ANALYZE TABLE` قبل الفحص.\n- [ ] اختبار لكل فهرس في جداول `persons` و`person_roles` و`data_reviews` و`source_records` و`import_runs` والجداول المرجعية و`lookup_aliases` و`activity_log`، على أنماط DATA_MODEL 7.1 (Q1 وQ2a وQ2b وQ3 وQ4 وQ5a إلى Q5d وQ6 وQ7a إلى Q7c وQ12 وQ13 وQ15 وQ16 وQ17) بصيغة SQL الموثقة فيه، لأن خدمة البحث تأتي في M4-01.\n- [ ] اختبار فلاتر الهيكل بالمحافظة وحدها، ومع القاطع، ومع المنطقة.\n- [ ] توثيق الاستثناء الوحيد: البحث بكلمات قصيرة فقط بـ LIKE.\n- [ ] فهارس `case_studies` تُختبر في M5-01 بالأداة نفسها.\n\n## معايير القبول\n- [ ] كل فهرس في جدول 11.2 لهذه الجداول له اختبار يتحقق من `key` المتوقع وأن `type` ليس `ALL`.\n- [ ] حذف أي فهرس تجريبياً يفشّل اختباره (تحقق مرة واحدة).\n- [ ] أنواع الوصول المقبولة `const` و`eq_ref` و`ref` و`range` و`fulltext` و`index_merge`، و`index` فقط للترتيب بالاسم بلا فلتر وللعدّ والتجميع المغطى (`Using index`)، ومسار «كل الكلمات قصيرة» هو الوحيد الذي يسمح بـ `ALL`.\n- [ ] الاختبارات تعمل في CI على MySQL 8.4 في أقل من 60 ثانية.\n\n## ملاحظات تقنية\n- كل نمط استعلام جديد يضيف اختبار EXPLAIN تحت `tests/Feature/Explain` يفشل عند full scan.\n- ممنوع أي بيانات حقيقية في الكود أو الاختبارات أو الـ commits. الاختبارات ببيانات Faker عربية، والهويات الوهمية بخانة تحقق صحيحة من factory helper، وأي سطر فيه قيمة وهمية حرفية يحمل `@fake-pii`.",
+      "number": 24,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/24"
+    },
+    {
+      "key": "M4-01",
+      "milestone": "M4",
+      "title": "خدمة البحث والفلاتر: FULLTEXT وdeferred join",
+      "labels": [
+        "type:feature",
+        "area:search",
+        "area:database",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M3-02",
+        "M3-08"
+      ],
+      "srs_refs": [
+        "FR-QRY-01",
+        "FR-QRY-02",
+        "FR-QRY-03",
+        "FR-QRY-04",
+        "FR-QRY-05",
+        "NFR-PERF-01",
+        "NFR-PERF-02",
+        "NFR-SEC-04",
+        "NFR-SEC-05"
+      ],
+      "body": "## الهدف\nخدمة بحث واحدة تحدد نوع البحث من المدخل وتطبق كل الفلاتر بفهارسها، وتبقى سريعة حتى في الصفحات البعيدة.\n\n## نطاق العمل\n- [ ] `app/Services/PersonSearchService.php` و`PersonSearchRepository` (interface وتنفيذ Eloquent)، و`PersonSearchCriteria` من `PersonSearchRequest`.\n- [ ] `SearchQueryClassifier::classify()` تحدد النوع بعد تحويل الأرقام الهندية وحذف المسافات والفواصل: 9 أرقام ← `national_id` بالضبط دائماً (دون بحث بالجوال)، وإن لم توجد يظهر تلميح «إن كان المقصود رقم جوال فأدخله كاملاً»؛ و10 أرقام تبدأ بـ 05 ← جوال كامل على `phone_primary` أو `phone_secondary`؛ و3 إلى 8 أرقام تبدأ بـ 05 ← بداية رقم جوال؛ وأي أرقام أخرى تُرفض برسالة «أدخل 9 أرقام للهوية أو رقم جوال»؛ وغير ذلك ← اسم.\n- [ ] الاسم عبر `ArabicNormalizer::forSearch()`: الكلمات من 3 حروف فأكثر بـ `MATCH(search_name) AGAINST('+كلمة*' IN BOOLEAN MODE)`، والأقصر بشرط `(search_name LIKE 'كلمة%' OR search_name LIKE '% كلمة%')` (بادئة الكلمة لا `%كلمة%`، مع تهريب `%` و`_` و`\\`)، وكلها قصيرة ← LIKE وحده بحد أدنى حرفان، ولا يشترط فلتراً (الاستثناء الوحيد المسموح من منع المسح الكامل).\n- [ ] تنظيف رموز الوضع المنطقي (`+ - < > ( ) ~ * \" @`) من مدخل المستخدم قبل بناء شرط FULLTEXT.\n- [ ] فلاتر الهيكل المترابطة، والمهمة، واللجنة (`EXISTS` على `person_roles.committee_id`)، وهيئة القيادة، وكشف النثرية، والتحقق، وحالة الهوية، والجنس، والمصدر. فلتر «عنده دراسات حالة» يُضاف في M5-05.\n- [ ] deferred join: IDs الصفحة من الفهرس أولاً، ثم الصفوف بالـ PK بأعمدة صريحة، واستعلام عدد مستقل.\n- [ ] الترتيب من قائمة مسموحة (`full_name` و`national_id` و`id`)، و`per_page` من 25 أو 50 أو 100 فقط.\n- [ ] rate limiter باسم `search` على الـ route، وصلاحية `persons.view`.\n- [ ] الفلاتر الثانوية (`is_verified` والجنس والمصدر) لا تُقبل منفردة: تُرفض بـ 422 إلا مع فلتر مفهرس آخر أو بحث.\n\n## معايير القبول\n- [ ] 9 أرقام تعيد المطابق فقط، والجوال يطابق الأساسي والثاني، والاسم بأي ترتيب للكلمات، وكلمة قصيرة مثل «عز» تعمل.\n- [ ] صفحة من 100 شخص تنفذ استعلامين فقط على قاعدة البيانات (سجل الاستعلامات في الاختبار).\n- [ ] على بيانات `PerformanceSeeder`: البحث بالهوية أقل من 50ms، والبحث بالاسم مع فلاتر p95 أقل من 300ms (مجموعة اختبارات `perf`).\n- [ ] اختبارات EXPLAIN لكل نوع بحث وكل فلتر وللـ deferred join.\n- [ ] `per_page=500` أو ترتيب غير مسموح يعيد 422، وتجاوز الحد يعيد 429، وبدون الصلاحية 403.\n- [ ] محاولات حقن SQL في صندوق البحث لا تسبب خطأ ولا تعيد صفوفاً إضافية.\n- [ ] 9 أرقام لا توجد في الهويات لا تُعاد بالجوال أبداً ويظهر التلميح؛ والجوال الكامل وبدايته يعملان؛ وأي أرقام أخرى (من 1 إلى 2، أو من 3 إلى 8 لا تبدأ بـ 05، أو 10 أرقام لا تبدأ بـ 05، أو 11 فأكثر) تُرفض برسالة عربية.\n- [ ] الاسم من كلمات قصيرة كلها (مثل «عز») يعمل دون أي فلتر، وإدخال أقل من حرفين بعد التطبيع يُرفض 422 برسالة عربية مع الفلاتر أو بدونها، وعندما تكون كل الكلمات أقل من 3 أحرف يعمل LIKE مع أي فلاتر مُعطاة دون اشتراط فلتر؛ وفلتر ثانوي وحده (تحقق أو جنس أو مصدر دون فلتر آخر أو استعلام) يعيد 422.\n- [ ] rate limiter `search` بحد 120 طلباً في الدقيقة للمستخدم.\n\n## ملاحظات تقنية\n- الهيكلة: Controllers رفيعة ← Services ← Repositories (interface في `app/Repositories/Contracts` وتنفيذ Eloquent مربوط في service provider) ← Models بـ `$fillable` صريح وبلا منطق أعمال.\n- ممنوع الاستعلام داخل لوب، و`Model::preventLazyLoading()` يفشّل أي N+1 في الاختبارات. اختيار أعمدة صريح دون `SELECT *`.\n- أسماء الجداول المرجعية تأتي من خرائط id→name مكاشة لا من JOIN، فصفحة 100 شخص = استعلامان: الصفوف والعدد.\n- الترتيب من قائمة أعمدة مفهرسة مسموحة على الخادم فقط، وحجم الصفحة 100 كحد أقصى.\n- كل نمط استعلام جديد يضيف اختبار EXPLAIN تحت `tests/Feature/Explain` يفشل عند full scan.\n- الـ LIKE على كلمات قصيرة فقط هو الاستثناء الوحيد المسموح من منع الـ full scan.",
+      "number": 25,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/25"
+    },
+    {
+      "key": "M4-02",
+      "milestone": "M4",
+      "title": "كاش نتائج البحث (IDs والعدد) بنسخة البيانات",
+      "labels": [
+        "type:performance",
+        "area:search",
+        "area:cache-queue",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M4-01"
+      ],
+      "srs_refs": [
+        "NFR-PERF-10",
+        "NFR-PRIV-03"
+      ],
+      "body": "## الهدف\nتسريع تكرار البحث بتخزين أرقام الصفحة والعدد الكلي فقط، مع إبطال تلقائي عند أي تغيير في البيانات.\n\n## نطاق العمل\n- [ ] `app/Services/Search/SearchResultCache.php`: المفتاح `search:{v}:{hash}` حيث `v` نسخة البيانات و`hash` هو sha256 مقتطع إلى 32 حرفاً لـ JSON قانوني من المدخل المطبّع والفلاتر والترتيب والاتجاه والصفحة وحجم الصفحة (فلا يظهر نص البحث ولا المستخدم في المفتاح)، والقيمة `{\"ids\":[...],\"total\":n}` لمدة 300 ثانية. قراءة الكاش داخل `try/catch`: فشل Redis يُنفّذ الاستعلام ولا يكسر البحث.\n- [ ] `app/Services/DataVersion.php`: المفتاح الدائم `data_version` (يُنشأ بـ `Cache::add('data_version', 1)` إن غاب) و`DataVersion::bump()` بعد الـ commit مع أي كتابة على شخص أو دراسة.\n- [ ] ربط الزيادة بكتابات `PersonService` (إنشاء وتعديل وحذف واستعادة وتغيير الأدوار) ونهاية الاستيراد وحل مراجعة طُبِّقت قيمتها وتطبيق الأسماء البديلة وتعديل القيم المرجعية، ولاحقاً بدراسات الحالة (M5).\n- [ ] جلب الصفوف دائماً طازجة بالـ PK.\n\n## معايير القبول\n- [ ] تكرار البحث نفسه خلال 5 دقائق لا ينفذ استعلام العدد (سجل الاستعلامات).\n- [ ] بعد تعديل شخص تتغير نتيجة البحث نفسه فوراً (اختبار).\n- [ ] قيمة الكاش أرقام صحيحة فقط، دون أي اسم أو هوية أو جوال (اختبار يقرأ القيمة من Redis).\n- [ ] transaction تُلغى لا تزيد نسخة البيانات (اختبار).\n- [ ] تعطيل Redis أثناء الاختبار لا يكسر البحث (يعود للاستعلام).\n\n## ملاحظات تقنية\n- إبطال الكاش وزيادة نسخة البيانات وإطلاق الـ Jobs تتم بعد نجاح الـ commit فقط (`afterCommit`).\n- ممنوع تخزين أي بيانات شخصية في الكاش؛ IDs والعدد فقط.",
+      "number": 26,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/26"
+    },
+    {
+      "key": "M4-03",
+      "milestone": "M4",
+      "title": "جدول النتائج مثل الإكسيل وكروت الموبايل",
+      "labels": [
+        "type:feature",
+        "area:search",
+        "area:ui",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M1-04",
+        "M4-01"
+      ],
+      "srs_refs": [
+        "FR-QRY-06",
+        "FR-QRY-07",
+        "FR-QRY-08",
+        "FR-QRY-09",
+        "NFR-UX-03",
+        "NFR-UX-04"
+      ],
+      "body": "## الهدف\nواجهة استعلام تشبه الإكسيل على الكمبيوتر، وكروت سهلة على الموبايل، مع فلاتر ترتبط بالرابط.\n\n## نطاق العمل\n- [ ] `resources/js/Pages/Persons/Index.tsx` على TanStack Table: رأس ثابت، وترتيب بالأعمدة المسموحة، وإظهار وإخفاء الأعمدة.\n- [ ] حفظ اختيار الأعمدة في `users.ui_preferences` (عمود JSON معرَّف في `docs/DATA_MODEL.md` ويُنشأ في M1-05)، وإرسال الأعمدة الظاهرة فقط.\n- [ ] صندوق البحث بـ debounce 300ms وإلغاء الطلب السابق، ولوحة فلاتر بقوائم الهيكل المترابطة وقائمة مهام فيها بحث.\n- [ ] الفلاتر في رابط الصفحة، والترقيم 25/50/100 مع العدد الكلي.\n- [ ] كروت تحت 768px فيها الاسم والهوية والجوال والمحافظة.\n- [ ] prefetch لصفحة التفاصيل عند مرور الماوس على الاسم، وskeleton loaders وحالة فارغة.\n\n## معايير القبول\n- [ ] اختيار الأعمدة يبقى بعد الخروج والدخول ومن جهاز آخر.\n- [ ] إعادة تحميل الصفحة بالرابط تعيد النتيجة نفسها.\n- [ ] الكتابة السريعة ترسل طلباً واحداً بعد التوقف، والرد القديم لا يستبدل الأحدث.\n- [ ] على عرض 360px تظهر الكروت دون تمرير أفقي.\n- [ ] الرجوع من التفاصيل يعيد الفلاتر والصفحة.\n- [ ] اختبار Feature: props الصفحة تحوي الأعمدة الظاهرة فقط.\n- [ ] حفظ التفضيلات لا يُسجَّل في التدقيق ولا يزيد `data_version`، ويُرفض 422 اسم عمود خارج القائمة المسموحة.\n\n## ملاحظات تقنية\n- كل نص عربي، و`<html dir=\"rtl\" lang=\"ar\">`، وخصائص منطقية فقط (`ms-*` و`pe-*` و`start-*` و`text-start`) دون left/right، وممنوع `dangerouslySetInnerHTML`.\n- Mobile-first: الجداول كروت على الشاشات الصغيرة، وحقول الهوية `inputmode=\"numeric\"`، وأهداف لمس كبيرة.\n- التنقل بـ Inertia partial reloads (يرجع الجدول فقط) و`preserveState`.\n- الأعمدة المختارة تُحفظ في `users.ui_preferences` (JSON) من قائمة مسموحة، ولا يُقبل اسم عمود خارجها.\n",
+      "number": 27,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/27"
+    },
+    {
+      "key": "M4-04",
+      "milestone": "M4",
+      "title": "صفحة تفاصيل الشخص بالتبويبات وdeferred props",
+      "labels": [
+        "type:feature",
+        "area:persons",
+        "area:ui",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M2-04",
+        "M4-01"
+      ],
+      "srs_refs": [
+        "FR-PER-01",
+        "FR-AUD-02",
+        "NFR-PERF-03",
+        "NFR-SEC-04"
+      ],
+      "body": "## الهدف\nصفحة تفاصيل سريعة تعرض بيانات الشخص فوراً وتحمّل التبويبات الثقيلة بعدها، مع تسجيل كل عرض.\n\n## نطاق العمل\n- [ ] `PersonController@show` يستدعي `PersonService::details()`.\n- [ ] التبويبات: البيانات، والأدوار التنظيمية، ودراسات الحالة (تُملأ في M5-05)، وسجل التعديلات، والمصادر.\n- [ ] سجل التعديلات والمصادر deferred props مع ترقيم، والمصادر لمن يملك `persons.view_sources` فقط.\n- [ ] إظهار حالة الهوية وعلامة «بحاجة مراجعة».\n- [ ] إطلاق `RecordPersonView` على طابور `low` بمعرّفي المستخدم والشخص فقط.\n- [ ] rate limiter على الـ route، و`Cache-Control: no-store`.\n\n## معايير القبول\n- [ ] زمن الطلب الأول أقل من 200ms على بيانات `PerformanceSeeder`.\n- [ ] فتح التفاصيل يطلق Job واحداً على `low` حمولته معرّفات فقط (`Queue::fake`).\n- [ ] تبويب المصادر غائب ومساره يعيد 403 بدون `persons.view_sources`.\n- [ ] التحميل الأول بثلاثة استعلامات على الأكثر.\n- [ ] بدون `persons.view` يعيد 403، وتجاوز الحد يعيد 429.\n- [ ] تحميل `prefetch` عند مرور الماوس لا يطلق `RecordPersonView` ولا يُحتسب من حد التفاصيل.\n\n## ملاحظات تقنية\n- الهيكلة: Controllers رفيعة ← Services ← Repositories (interface في `app/Repositories/Contracts` وتنفيذ Eloquent مربوط في service provider) ← Models بـ `$fillable` صريح وبلا منطق أعمال.\n- أي رد فيه بيانات شخصية يحمل `Cache-Control: no-store`.\n- ممنوع الاستعلام داخل لوب، و`Model::preventLazyLoading()` يفشّل أي N+1 في الاختبارات. اختيار أعمدة صريح دون `SELECT *`.\n- لا هويات ولا أسماء ولا جوالات في اللوجات أو الاستثناءات أو حمولات الطوابير؛ المعرّفات الداخلية فقط.",
+      "number": 28,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/28"
+    },
+    {
+      "key": "M4-05",
+      "milestone": "M4",
+      "title": "تعديل بيانات الشخص وإضافة شخص يدوياً",
+      "labels": [
+        "type:feature",
+        "area:persons",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M4-02",
+        "M4-04"
+      ],
+      "srs_refs": [
+        "FR-PER-02",
+        "FR-PER-03",
+        "FR-PER-04",
+        "NFR-SEC-05"
+      ],
+      "body": "## الهدف\nتعديل بيانات الشخص وإضافة شخص جديد بأثر كامل في سجل التدقيق.\n\n## نطاق العمل\n- [ ] `PersonService::update()` و`create()` عبر `PersonRepository`، مع `UpdatePersonRequest` و`StorePersonRequest`.\n- [ ] التطبيع بأدوات `app/Support`، وحساب `id_status` بـ `NationalId::inspect()` والجوال بـ `PhoneNormalizer`، و`search_name` يحسبه Observer `Person::saving` (ممنوع كتابته يدوياً)، والمصدر `PersonSource::Manual` للإضافة.\n- [ ] تسجيل القيم القديمة والجديدة للحقول المتغيرة فقط (`log_name = person`: إنشاء وتعديل وحذف واستعادة) في الـ transaction نفسها، وزيادة نسخة البيانات بعد الـ commit.\n- [ ] حذف ناعم بصلاحية `persons.delete`. شرط منع حذف من له دراسة حالة يُفعّل في M5-01.\n- [ ] استعادة شخص محذوف ناعماً بالهوية نفسها عند إعادة إضافته، بصلاحية `persons.delete`.\n\n## معايير القبول\n- [ ] التعديل يظهر في تبويب سجل التعديلات بالقيمتين.\n- [ ] الهوية المكررة في الإضافة أو التعديل تعيد 422 برسالة عربية.\n- [ ] الشخص المضاف يظهر في البحث فوراً.\n- [ ] اختبارات 403 للإضافة والتعديل والحذف بدون صلاحياتها.\n- [ ] نص XSS في الاسم يُحفظ نصاً ويُعرض مهرَّباً.\n- [ ] إضافة هوية محذوفة ناعماً تعرض خيار الاستعادة لمن يملك `persons.delete` فقط، وغيره يتلقى 422 بلا استعادة.\n\n## ملاحظات تقنية\n- الهيكلة: Controllers رفيعة ← Services ← Repositories (interface في `app/Repositories/Contracts` وتنفيذ Eloquent مربوط في service provider) ← Models بـ `$fillable` صريح وبلا منطق أعمال.\n- كل كتابة تمر عبر FormRequest برسائل تحقق عربية.\n- التعديل وتغيير الحالة وسجل التدقيق الخاص بهما متزامنة داخل الـ transaction نفسها، ولا تُرسل إلى الطابور.\n- إبطال الكاش وزيادة نسخة البيانات وإطلاق الـ Jobs تتم بعد نجاح الـ commit فقط (`afterCommit`).\n- إعادة استخدام أدوات `app/Support` (`ArabicNormalizer` و`NationalId` و`PhoneNormalizer` و`ArabicNumberWords` و`ArabicDate`) وعدم إعادة كتابتها.",
+      "number": 29,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/29"
+    },
+    {
+      "key": "M4-06",
+      "milestone": "M4",
+      "title": "تصدير نتائج الاستعلام Excel بالبث مع حد التزامن",
+      "labels": [
+        "type:feature",
+        "area:export",
+        "area:search",
+        "area:cache-queue",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M2-04",
+        "M4-03"
+      ],
+      "srs_refs": [
+        "FR-EXP-01",
+        "FR-EXP-04",
+        "FR-EXP-05",
+        "NFR-PERF-05",
+        "NFR-PRIV-01"
+      ],
+      "body": "## الهدف\nتصدير نتائج الاستعلام بفلاترها وأعمدتها الظاهرة إلى Excel بالبث، دون إرهاق الخادم.\n\n## نطاق العمل\n- [ ] `PersonExportService` على `ExcelStreamWriter`، بالمعايير والأعمدة الظاهرة نفسها.\n- [ ] المرور على النتائج بدفعات 1000 بالمعرّف (دون offset)، والأسماء المرجعية من الخرائط المكاشة.\n- [ ] `app/Services/Export/ExportConcurrencyGuard.php`: قفل Redis لكل مستخدم، و3 مقاعد على مستوى النظام، وتحرير في `finally` حتى عند انقطاع العميل، ومهلة أمان للقفل.\n- [ ] rate limiter باسم `export`، وصلاحية `persons.export`.\n- [ ] تسجيل كل تصدير ناجح أو مرفوض بالحد في سجل التدقيق (`log_name = export`): النوع والصيغة والأعمدة وعدد الصفوف ومفاتيح الفلاتر فقط، والنص الحر يُسجَّل طولاً فقط.\n\n## معايير القبول\n- [ ] تصدير 100 ألف سجل وهمي في أقل من 60 ثانية، وذروة الذاكرة أقل من 128MB.\n- [ ] عدد صفوف الملف يساوي العدد الكلي، والورقة RTL، ولا يُنشأ أي ملف في `storage/`.\n- [ ] طلب ثانٍ من المستخدم نفسه أثناء التصدير يُرفض برسالة «لديك تصدير قيد التنفيذ»، والطلب الرابع على النظام يُرفض برسالة «حاول بعد قليل».\n- [ ] القفل يتحرر بعد استثناء أو انقطاع (اختبار).\n- [ ] اختبار 403 بدون `persons.export`.\n- [ ] rate limiter `export` بحد 10 طلبات في الساعة للمستخدم.\n\n## ملاحظات تقنية\n- التصدير بالبث ولا يُرسل إلى الطابور، ومحمي بأقفال Redis: تصدير واحد لكل مستخدم و3 للنظام كله.\n- الملف المولَّد يُبث بـ `StreamedResponse` ولا يُكتب في `storage/` أبداً.\n- لا هويات ولا أسماء ولا جوالات في اللوجات أو الاستثناءات أو حمولات الطوابير؛ المعرّفات الداخلية فقط.",
+      "number": 30,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/30"
+    },
+    {
+      "key": "M5-01",
+      "milestone": "M5",
+      "title": "جدول دراسات الحالة وخدمة رقم الصادر",
+      "labels": [
+        "type:feature",
+        "area:case-study",
+        "area:database",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M3-07",
+        "M4-05"
+      ],
+      "srs_refs": [
+        "FR-CS-07",
+        "FR-PER-04",
+        "NFR-REL-04",
+        "NFR-PERF-09"
+      ],
+      "body": "## الهدف\nجدول دراسات الحالة بفهارسه، ورقم صادر فريد في كل سنة لا يتكرر مع الحفظ المتزامن.\n\n## نطاق العمل\n- [ ] migrations `case_studies` و`document_sequences` حسب `docs/DATA_MODEL.md`، مع حذف ناعم للدراسات.\n- [ ] الفهارس: UNIQUE `(outgoing_number, outgoing_year)`، و`(person_id, status)`، و`(status, created_at)`، و`(governorate_id, status, letter_date)`، و`disbursed_at`، و`rejected_at`، و`letter_date`، و`(created_by, created_at)`، وفهرس لكل Foreign Key (`updated_by` و`disbursed_by` و`rejected_by`).\n- [ ] Enums: `CaseStudyStatus` و`HousingType` (6 أنواع) و`Currency` (USD/ILS) بأسماء عربية، وmigration جدول `settings` حسب `docs/DATA_MODEL.md`.\n- [ ] `app/Services/OutgoingNumberService.php` بالدالة `next()`: داخل transaction الحفظ نفسها وفي آخر خطوة منها (بعد التحقق وبناء اللقطة): `INSERT IGNORE` لصف `(name = case_study_outgoing, year, last_number = 0)`، ثم `SELECT ... FOR UPDATE` (`lockForUpdate`) على صف السنة، ثم `last_number + 1`، ثم إدخال الدراسة؛ فيُلغى الرقم مع الحفظ إن فشل. السنة هي سنة `letter_date` بتوقيت `Asia/Gaza`، و`last_number` لا ينقص أبداً.\n- [ ] اختبار تزامن بـ `Process::pool()`: 20 عملية متوازية تحجز 50 رقماً لكل منها.\n- [ ] اختبارات EXPLAIN لكل فهارس `case_studies`.\n- [ ] إكمال `PerformanceSeeder` بـ 20 ألف دراسة موزعة على الحالات والعملتين.\n- [ ] تفعيل منع حذف شخص له دراسة حالة.\n\n## معايير القبول\n- [ ] اختبار التزامن ينتج 1000 رقم فريد متسلسل، والقيد الفريد يحمي من أي تكرار.\n- [ ] أول دراسة في سنة جديدة تأخذ الرقم 1 (اختبار بتقديم الوقت).\n- [ ] كل اختبارات EXPLAIN لفهارس `case_studies` تنجح.\n- [ ] الـ Seeder يضيف 20,000 دراسة.\n- [ ] حذف شخص له دراسة حية (غير محذوفة) يُرفض برسالة عربية.\n- [ ] رقم صادر دراسة محذوفة (soft) لا يُعاد استخدامه، والدراسة التالية تأخذ رقماً أكبر.\n- [ ] السنة تُحسب بتوقيت `Asia/Gaza`: دراسة في 23:30 UTC من 31 ديسمبر تأخذ رقماً من السنة الجديدة (اختبار).\n- [ ] فشل الحفظ بعد حجز الرقم لا يستهلكه (اختبار rollback).\n\n## ملاحظات تقنية\n- كل نمط استعلام جديد يضيف اختبار EXPLAIN تحت `tests/Feature/Explain` يفشل عند full scan.\n- الحالات والقوائم الثابتة PHP backed enums، ولكل منها `label()` يعيد النص العربي.\n- رقم الصادر يُولَّد بقفل صف واحد فقط داخل transaction قصيرة.",
+      "number": 31,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/31"
+    },
+    {
+      "key": "M5-02",
+      "milestone": "M5",
+      "title": "فورم إنشاء دراسة الحالة: الهوية والإدخال اليدوي والتنبيهات",
+      "labels": [
+        "type:feature",
+        "area:case-study",
+        "area:ui",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M4-04",
+        "M5-01"
+      ],
+      "srs_refs": [
+        "FR-CS-01",
+        "FR-CS-02",
+        "FR-CS-03",
+        "FR-CS-04",
+        "FR-PER-05"
+      ],
+      "body": "## الهدف\nفورم دراسة الحالة بترتيب الكتاب، يعبئ بيانات الشخص من هويته وينبه بكتبه السابقة، أو يفتح الإدخال اليدوي.\n\n## نطاق العمل\n- [ ] `resources/js/Pages/CaseStudies/Create.tsx` بالأقسام: بيانات الشخص، والأسرة والسكن، ووصف الحالة، والمبلغ والعملة.\n- [ ] endpoint للبحث بالهوية يعيد بيانات الشخص وكتبه السابقة ودراساته قيد الانتظار، مع rate limit و`no-store`.\n- [ ] تعبئة المهمة من أدوار الشخص مع إمكانية تعديلها.\n- [ ] لوحة تنبيه بالكتب السابقة (رقم الصادر، والتاريخ، والمبلغ وعملته، والحالة) وبالدراسة قيد الانتظار، دون منع المتابعة.\n- [ ] الإدخال اليدوي عند عدم وجود الهوية، مع حساب حالة الهوية فوراً والتنبيه إن كانت غير سليمة.\n- [ ] حقلا الإيجار وعملته يظهران عند «إيجار» فقط، و`StoreCaseStudyRequest` يفرض الحقول الإجبارية.\n- [ ] زر «إنشاء دراسة حالة» في صفحة تفاصيل الشخص يفتح الفورم معبأً.\n- [ ] السماح بإنشاء دراسة لشخص هويته مفقودة أو غير صالحة مع تحذير ظاهر (SRS A32).\n\n## معايير القبول\n- [ ] هوية موجودة تعبئ البيانات وتظهر التنبيهات، وهوية غير موجودة تفتح الإدخال اليدوي.\n- [ ] حقل الهوية `inputmode=\"numeric\"` ويقبل الأرقام الهندية.\n- [ ] endpoint البحث بالهوية يعيد 403 بدون `case_studies.create`، والإدخال اليدوي يتطلب `persons.create` أيضاً.\n- [ ] اختبار EXPLAIN: البحث بالهوية والكتب السابقة يستخدمان `national_id` و`(person_id, status)`.\n- [ ] الجنس والحالة الاجتماعية وعدد الأفراد (1 إلى 99) والمبلغ والعملة ونوع السكن ووصف الحالة إجبارية، والناقص يعيد 422. نوع السكن من القيم الست (`HousingType`)، و`rent_amount` و`rent_currency` معاً وإلزاميان عند `rented` فقط.\n\n## ملاحظات تقنية\n- كل كتابة تمر عبر FormRequest برسائل تحقق عربية.\n- Mobile-first: الجداول كروت على الشاشات الصغيرة، وحقول الهوية `inputmode=\"numeric\"`، وأهداف لمس كبيرة.\n- أي رد فيه بيانات شخصية يحمل `Cache-Control: no-store`.\n- كل مبلغ يظهر مع عملته (USD/ILS)، وممنوع جمع العملتين في رقم واحد.",
+      "number": 32,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/32"
+    },
+    {
+      "key": "M5-03",
+      "milestone": "M5",
+      "title": "زرّا إنشاء الدراسة وتحديث بيانات الشخص في Transaction واحدة",
+      "labels": [
+        "type:feature",
+        "area:case-study",
+        "area:persons",
+        "priority:critical"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M5-02"
+      ],
+      "srs_refs": [
+        "FR-CS-05",
+        "FR-CS-06",
+        "FR-CS-07",
+        "NFR-PERF-04",
+        "NFR-REL-04"
+      ],
+      "body": "## الهدف\nحفظ الدراسة بزرين: الأول يقفل حقول الشخص المعبأة ويحفظ الفارغة، والثاني يحدّث كل بيانات الشخص بصلاحية التعديل.\n\n## نطاق العمل\n- [ ] `CaseStudyService::createWithFilledBlanks()`: يرفض على الخادم أي تغيير لحقل شخص له قيمة، ويحفظ الحقول الفارغة في الشخص.\n- [ ] `CaseStudyService::createWithPersonUpdate()`: يتطلب `persons.update` ويحدّث كل الحقول.\n- [ ] transaction واحدة: إنشاء الشخص اليدوي إن لزم، ثم تحديثه، ثم رقم الصادر، ثم الدراسة بلقطة الشخص والمرسل إليه والموقّع، ثم سجل التدقيق.\n- [ ] `letter_date` = تاريخ الإنشاء بتوقيت `Asia/Gaza` ولا يُعدَّل يدوياً، و`outgoing_year` من سنته، ورقم الصادر يُحجز في آخر خطوة قبل إدخال الدراسة.\n- [ ] بعد الـ commit: زيادة نسخة البيانات.\n- [ ] التحويل إلى صفحة الدراسة مع رقم الصادر وزر «تحميل الكتاب PDF».\n\n## معايير القبول\n- [ ] الزر الأول مع تغيير حقل معبأ يعيد 422، والحقول الفارغة تُحفظ وتظهر في سجل التعديلات.\n- [ ] الزر الثاني بدون `persons.update` يعيد 403.\n- [ ] استثناء مُفتعل بعد تحديث الشخص يلغي التحديث والدراسة ورقم الصادر معاً (اختبار).\n- [ ] زمن الحفظ أقل من 300ms على بيانات `PerformanceSeeder`.\n- [ ] الدراسة الجديدة «قيد الانتظار» ومعها رقم صادر ولقطة بيانات.\n\n## ملاحظات تقنية\n- الهيكلة: Controllers رفيعة ← Services ← Repositories (interface في `app/Repositories/Contracts` وتنفيذ Eloquent مربوط في service provider) ← Models بـ `$fillable` صريح وبلا منطق أعمال.\n- التعديل وتغيير الحالة وسجل التدقيق الخاص بهما متزامنة داخل الـ transaction نفسها، ولا تُرسل إلى الطابور.\n- إبطال الكاش وزيادة نسخة البيانات وإطلاق الـ Jobs تتم بعد نجاح الـ commit فقط (`afterCommit`).\n- كل كتابة تمر عبر FormRequest برسائل تحقق عربية.\n- اللقطة تحفظ `national_id ?? national_id_raw` والأسماء نصاً، والمرسل إليه من `config/letter.php` حتى M5-06.\n",
+      "number": 33,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/33"
+    },
+    {
+      "key": "M5-04",
+      "milestone": "M5",
+      "title": "كتاب دراسة الحالة PDF مطابق للنموذج الموقّع",
+      "labels": [
+        "type:feature",
+        "area:case-study",
+        "area:export",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M5-03"
+      ],
+      "srs_refs": [
+        "FR-LTR-01",
+        "FR-LTR-02",
+        "FR-LTR-03",
+        "FR-LTR-04",
+        "FR-LTR-05",
+        "FR-LTR-06",
+        "FR-LTR-07",
+        "FR-LTR-08",
+        "FR-LTR-09",
+        "NFR-PERF-06",
+        "NFR-L10N-03",
+        "NFR-L10N-04"
+      ],
+      "body": "## الهدف\nتوليد كتاب دراسة الحالة PDF عربياً مطابقاً للنموذج الموقّع، لحظياً ودون حفظه على الخادم.\n\n## نطاق العمل\n- [ ] `app/Support/ArabicNumberWords.php`: عدد الأفراد (من 1 إلى 99) بالكلمات مع المعدود الصحيح (فرد، فردان، أفراد، فرداً).\n- [ ] `app/Support/ArabicDate.php`: اسم اليوم بالعربية وتاريخ `dd-mm-yyyy` بتوقيت `Asia/Gaza`.\n- [ ] `app/Services/Pdf/LetterPhraseBuilder.php`: الصيغ حسب الجنس (الأخ/الأخت، المذكور/ة، صاحب/ة، أسرته/ها) والحالة الاجتماعية (متزوج/ة، أعزب/آنسة، أرمل/ة، مطلق/ة).\n- [ ] `app/Services/Pdf/CaseStudyLetterRenderer.php` على mPDF بخط عربي مدمج، والقالب `resources/views/pdf/case-study-letter.blade.php` بترتيب SRS (FR-LTR-02).\n- [ ] الترويسة (مساحة فارغة افتراضياً أو صورة) وحجم الورق (A4 افتراضياً أو A5) يُطبَّقان من الإعدادات الحالية وقت الطباعة، بقيم افتراضية في `config/letter.php` حتى M5-06. أما المرسل إليه ومسماه والموقّع فمن أعمدة الدراسة المجمّدة وقت إنشائها.\n- [ ] جدول الكتب السابقة للشخص: الدراسات الحية (غير المحذوفة) ذات المعرّف الأصغر من الحالية بكل حالاتها، وآخر 50 منها، بحالتها الحالية ومبلغها وعملتها، المنشأة قبل هذه الدراسة، أو «لم يسجل طرفنا أي مساعدة اجتماعية».\n- [ ] عدم طباعة مبلغ الدراسة الحالية، والتوليد من لقطة البيانات.\n- [ ] البث بـ `StreamedResponse` باسم ملف فيه رقم الصادر والسنة فقط، بصلاحية `case_studies.print`، وتحت `ExportConcurrencyGuard` (تصدير واحد للمستخدم و3 للنظام). الكتاب المفرد لا يُحتسب ضمن حد 10 تصديرات في الساعة (SRS A29) ويخضع لحد 120 طلباً في الدقيقة.\n\n## معايير القبول\n- [ ] الاستجابة `application/pdf`، ومجلد `storage/` لا يتغير.\n- [ ] زمن التوليد أقل من ثانيتين.\n- [ ] اختبارات وحدة لكل جنس مع كل حالة اجتماعية، وللأعداد من 1 إلى 30 وعينات من 31 إلى 99.\n- [ ] اختبار على HTML القالب قبل التحويل: الجمل صحيحة، ولا يوجد مبلغ الدراسة الحالية.\n- [ ] الكتاب الأول يطبع «لم يسجل طرفنا أي مساعدة اجتماعية»، والثاني يعرض الأول مع مبلغه وعملته.\n- [ ] مقارنة بصرية يدوية مع النموذج الموقّع: الحروف موصولة والترتيب مطابق.\n- [ ] اختبار 403 بدون `case_studies.print`.\n- [ ] رقم الصادر يظهر بصيغة `رقم/سنة` (مثل `15/2026`) في الكتاب، وفي اسم الملف بشرطة (`15-2026.pdf`) لأن `/` لا يصح في اسم ملف، ولا يحوي اسم الملف اسم الشخص.\n\n## ملاحظات تقنية\n- الملف المولَّد يُبث بـ `StreamedResponse` ولا يُكتب في `storage/` أبداً.\n- إعادة استخدام أدوات `app/Support` (`ArabicNormalizer` و`NationalId` و`PhoneNormalizer` و`ArabicNumberWords` و`ArabicDate`) وعدم إعادة كتابتها.\n- كل مبلغ يظهر مع عملته (USD/ILS)، وممنوع جمع العملتين في رقم واحد.\n- مجلد mPDF المؤقت للخطوط فقط، والملف الناتج لا يُكتب على القرص.",
+      "number": 34,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/34"
+    },
+    {
+      "key": "M5-05",
+      "milestone": "M5",
+      "title": "قائمة دراسات الحالة وصفحة الدراسة وتعديلها",
+      "labels": [
+        "type:feature",
+        "area:case-study",
+        "area:ui",
+        "priority:high"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M5-03"
+      ],
+      "srs_refs": [
+        "FR-CS-08",
+        "FR-CS-09",
+        "FR-CS-10",
+        "FR-QRY-05",
+        "NFR-L10N-04"
+      ],
+      "body": "## الهدف\nقائمة دراسات بفلاتر وتصدير، وصفحة لكل دراسة تسمح بالتعديل والحذف وهي قيد الانتظار فقط.\n\n## نطاق العمل\n- [ ] صفحة القائمة (`case_studies.view`): فلاتر الحالة، والتاريخ، والمحافظة، والمُنشئ، ورقم الصادر، والعملة، مع ترقيم بحد 100 وترتيب مسموح.\n- [ ] تصدير القائمة Excel بصلاحية `case_studies.export` عبر `ExcelStreamWriter` و`ExportConcurrencyGuard`.\n- [ ] صفحة الدراسة: الحالة، والسجل، وتحميل الكتاب (`case_studies.print`)، والتعديل (`case_studies.update`) والحذف الناعم (`case_studies.delete`) للدراسة قيد الانتظار فقط.\n- [ ] التعديل يحدّث الدراسة ولقطتها، ويُسجل القيم القديمة والجديدة.\n- [ ] تعبئة تبويب «دراسات الحالة» في صفحة الشخص، وإضافة فلتر «عنده دراسات حالة» حسب الحالة إلى الاستعلام.\n\n## معايير القبول\n- [ ] تعديل دراسة مصروفة أو مرفوضة يُرفض على الخادم برسالة عربية (اختبار للحالتين).\n- [ ] حذف الدراسة قيد الانتظار فقط، ورقمها لا يُعاد استخدامه (الفريد يشمل المحذوف و`last_number` لا ينقص)، وحذف المصروفة أو المرفوضة يُرفض.\n- [ ] اختبارات EXPLAIN لفلاتر القائمة (Q8 وQ10b وQ10c وQ10d) ولفلتر «عنده دراسات حالة» (Q5e).\n- [ ] المبالغ تظهر مع عملتها دون جمع العملتين.\n- [ ] اختبارات 403 لكل route بدون صلاحيته.\n- [ ] الترتيب المسموح: `letter_date` و`id` فقط، والبحث برقم الصادر وحده يعني السنة الحالية بتوقيت `Asia/Gaza`، ومع سنة يطابق الاثنين.\n\n## ملاحظات تقنية\n- الهيكلة: Controllers رفيعة ← Services ← Repositories (interface في `app/Repositories/Contracts` وتنفيذ Eloquent مربوط في service provider) ← Models بـ `$fillable` صريح وبلا منطق أعمال.\n- التعديل وتغيير الحالة وسجل التدقيق الخاص بهما متزامنة داخل الـ transaction نفسها، ولا تُرسل إلى الطابور.\n- الترتيب من قائمة أعمدة مفهرسة مسموحة على الخادم فقط، وحجم الصفحة 100 كحد أقصى.\n- كل مبلغ يظهر مع عملته (USD/ILS)، وممنوع جمع العملتين في رقم واحد.\n- التصدير بالبث ولا يُرسل إلى الطابور، ومحمي بأقفال Redis: تصدير واحد لكل مستخدم و3 للنظام كله.",
+      "number": 35,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/35"
+    },
+    {
+      "key": "M5-06",
+      "milestone": "M5",
+      "title": "إعدادات الكتاب: المرسل إليه والموقّع والترويسة وحجم الورق",
+      "labels": [
+        "type:feature",
+        "area:admin",
+        "area:case-study",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M5-04"
+      ],
+      "srs_refs": [
+        "FR-ADM-03",
+        "FR-ADM-04",
+        "NFR-PRIV-01"
+      ],
+      "body": "## الهدف\nشاشة إعدادات يضبط فيها المدير بيانات الكتاب ورقم الصادر التالي.\n\n## نطاق العمل\n- [ ] `app/Services/SettingsService.php` على جدول `settings` بكاش دائم يُمسح بعد الـ commit.\n- [ ] المفاتيح: `letter.recipient_name` و`letter.recipient_title` و`letter.signatory_name` و`letter.header_mode` (`blank` أو `image`) و`letter.paper_size` (`A4` أو `A5`، والافتراضي `A4`) و`letter.header_image`.\n- [ ] رفع صورة الترويسة PNG أو JPG بحجم أقصى 1MB وحفظها في قاعدة البيانات، لا في نظام الملفات.\n- [ ] ضبط رقم الصادر التالي N للسنة الحالية فقط: يُقبل إذا N > `last_number` وأكبر من أكبر `outgoing_number` مستخدم في السنة (بما فيه المحذوف soft)، ويُخزَّن `last_number = N - 1` تحت `FOR UPDATE`، ويُنشأ صف السنة إن لم يوجد.\n- [ ] تسجيل كل تغيير في سجل التدقيق (`log_name = settings`) دون قيمة صورة الترويسة، ولرقم الصادر التالي بالقيمتين.\n- [ ] مفتاح `export.max_pdf_rows` (افتراضي 1000، من 100 إلى 5000) في الإعدادات.\n- [ ] التحقق من صورة الترويسة من بايتاتها الفعلية (PNG أو JPG حتى 1MB، ويُرفض SVG)، وتخزينها بمفتاح كاش مستقل خارج `settings:all`.\n\n## معايير القبول\n- [ ] اختبار 403 بدون `settings.manage`.\n- [ ] الإعدادات الجديدة تظهر في الدراسات الجديدة فقط، والكتب السابقة لا تتغير (اختبار).\n- [ ] صورة أكبر من 1MB أو ملف غير صورة يعيد 422، ومجلد `storage/` لا يتغير بعد الرفع.\n- [ ] رقم صادر تالٍ لا يتجاوز أكبر رقم مستخدم في السنة (بما فيه رقم دراسة محذوفة) يعيد 422، ولا يمكن إنقاص التسلسل.\n- [ ] الدراسة التالية بعد ضبط N تأخذ الرقم N بالضبط، وأرقام الدراسات المحذوفة لا تُعاد.\n- [ ] `export.max_pdf_rows` خارج المدى 100 إلى 5000 يعيد 422.\n\n## ملاحظات تقنية\n- كل كتابة تمر عبر FormRequest برسائل تحقق عربية.\n- إبطال الكاش وزيادة نسخة البيانات وإطلاق الـ Jobs تتم بعد نجاح الـ commit فقط (`afterCommit`).\n- الإعدادات تُقرأ من كاش دائم، لا من قاعدة البيانات في كل طلب.",
+      "number": 36,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/36"
+    },
+    {
+      "key": "M6-01",
+      "milestone": "M6",
+      "title": "البحث برقم الصادر وبطاقة الدراسة",
+      "labels": [
+        "type:feature",
+        "area:approval",
+        "priority:critical"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M5-05"
+      ],
+      "srs_refs": [
+        "FR-APR-01",
+        "NFR-PERF-01"
+      ],
+      "body": "## الهدف\nواجهة اعتماد يبدأ فيها المستخدم برقم الصادر فتظهر بطاقة الدراسة كاملة مع الإجراءات المسموحة له.\n\n## نطاق العمل\n- [ ] `DisbursementController` رفيع و`app/Services/DisbursementService.php` مع `findByOutgoingNumber()`.\n- [ ] قراءة المدخل: «رقم» للسنة الحالية أو «رقم/سنة»، مع تحويل الأرقام الهندية.\n- [ ] البطاقة: الشخص، والمبلغ وعملته، والوصف، والحالة، والكتب السابقة، والمُنشئ والتاريخ.\n- [ ] إظهار أزرار الإجراءات حسب الصلاحية والحالة.\n- [ ] صلاحية `disbursements.view`، وrate limit، و`no-store`.\n\n## معايير القبول\n- [ ] البحث برقم الصادر أقل من 50ms على بيانات `PerformanceSeeder`.\n- [ ] اختبار EXPLAIN: البحث يستخدم UNIQUE `(outgoing_number, outgoing_year)`.\n- [ ] الرقم غير الموجود يعرض «لا توجد دراسة بهذا الرقم».\n- [ ] اختبار 403 بدون `disbursements.view`.\n- [ ] رقم الصادر يُعرض `رقم/سنة` في القائمة والتفاصيل.\n\n## ملاحظات تقنية\n- الهيكلة: Controllers رفيعة ← Services ← Repositories (interface في `app/Repositories/Contracts` وتنفيذ Eloquent مربوط في service provider) ← Models بـ `$fillable` صريح وبلا منطق أعمال.\n- أي رد فيه بيانات شخصية يحمل `Cache-Control: no-store`.\n- كل مبلغ يظهر مع عملته (USD/ILS)، وممنوع جمع العملتين في رقم واحد.\n- Mobile-first: الجداول كروت على الشاشات الصغيرة، وحقول الهوية `inputmode=\"numeric\"`، وأهداف لمس كبيرة.",
+      "number": 37,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/37"
+    },
+    {
+      "key": "M6-02",
+      "milestone": "M6",
+      "title": "صرف ورفض وتراجع مع التحقق من الانتقالات والتدقيق",
+      "labels": [
+        "type:feature",
+        "area:approval",
+        "area:audit",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M6-01"
+      ],
+      "srs_refs": [
+        "FR-APR-02",
+        "FR-APR-03",
+        "FR-APR-04",
+        "FR-APR-05",
+        "FR-AUD-01",
+        "NFR-REL-04"
+      ],
+      "body": "## الهدف\nتنفيذ انتقالات حالة الدراسة على الخادم وفق جدول SRS (القسم 7) فقط، مع تسجيل كل انتقال في المعاملة نفسها.\n\n## نطاق العمل\n- [ ] خريطة الانتقالات في `CaseStudyStatus::canTransitionTo()`.\n- [ ] `DisbursementService::approve()` و`reject()` و`revert()`: كل منها transaction بـ `lockForUpdate` على صف الدراسة، ثم التحقق من الانتقال، ثم الحقول، ثم سجل التدقيق.\n- [ ] الصرف يسجل `disbursed_at/by`، والرفض يسجل `rejected_at/by` والسبب، والتراجع يمسحها بسبب إجباري.\n- [ ] `RejectCaseStudyRequest` و`RevertCaseStudyRequest` بسبب إجباري.\n- [ ] Policies بالصلاحيات `disbursements.approve` و`disbursements.reject` و`disbursements.revert`.\n- [ ] الواجهة: نافذة تأكيد للصرف، ونافذة سبب للرفض والتراجع، وتعطيل الزر أثناء الإرسال.\n- [ ] بعد الـ commit: زيادة نسخة البيانات، وإطلاق `RefreshDashboardStatsJob` (يُنشأ في M7-04؛ قبله يُكتفى بزيادة النسخة ويُربط الإطلاق عند اكتمال M7-04).\n- [ ] التراجع: السبب إجباري حتى 500 حرف، ويُحفظ في `activity_log.properties` مع الحالة السابقة كاملة (بما فيها سبب الرفض ومن صرف ومتى)، ويُمسح `rejection_reason` من الدراسة.\n\n## معايير القبول\n- [ ] اختبار جدولي لكل زوج حالات: المسموح ينجح، والممنوع يُرفض برسالة عربية.\n- [ ] الصرف بلا تأكيد صريح يعيد 422، والرفض أو التراجع بلا سبب يعيد 422، والتراجع بدون `disbursements.revert` يعيد 403.\n- [ ] طلبا صرف متزامنان على الدراسة نفسها: ينجح واحد فقط (اختبار بـ `Process::pool()`).\n- [ ] كل انتقال ينتج سجل تدقيق واحداً فيه الحالة السابقة والجديدة والسبب، وفشل أحدهما يلغي الآخر.\n- [ ] بعد التراجع تُمسح بيانات الصرف من الدراسة وتبقى في سجل التدقيق.\n- [ ] نقرتان متتاليتان على الصرف أو التراجع تنفذان مرة واحدة والثانية ترفض بسبب الحالة (idempotent).\n- [ ] التراجع بسبب أطول من 500 حرف يعيد 422، والصلاحية `disbursements.revert` افتراضياً لمدير النظام وحده.\n\n## ملاحظات تقنية\n- التعديل وتغيير الحالة وسجل التدقيق الخاص بهما متزامنة داخل الـ transaction نفسها، ولا تُرسل إلى الطابور.\n- الصلاحية تُفحص على الخادم لكل route عبر Policy أو permission، مع اختبار 403 لكل route بدون صلاحيته. إخفاء الزر لا يكفي.\n- كل كتابة تمر عبر FormRequest برسائل تحقق عربية.\n- إبطال الكاش وزيادة نسخة البيانات وإطلاق الـ Jobs تتم بعد نجاح الـ commit فقط (`afterCommit`).",
+      "number": 38,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/38"
+    },
+    {
+      "key": "M6-03",
+      "milestone": "M6",
+      "title": "قائمة «قيد الانتظار» مع الفلاتر",
+      "labels": [
+        "type:feature",
+        "area:approval",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M6-02"
+      ],
+      "srs_refs": [
+        "FR-APR-06"
+      ],
+      "body": "## الهدف\nقائمة عمل لمعتمد الصرف بالدراسات قيد الانتظار، الأقدم أولاً.\n\n## نطاق العمل\n- [ ] صفحة القائمة: فلاتر المحافظة، والفترة، والعملة، والمُنشئ، وترقيم بحد 100.\n- [ ] الضغط على دراسة يفتح بطاقتها مع أزرار الإجراءات المسموحة.\n- [ ] تصدير القائمة Excel (وPDF في M7-02).\n- [ ] كروت على الموبايل.\n\n## معايير القبول\n- [ ] اختبار EXPLAIN: القائمة تستخدم `(status, created_at)`.\n- [ ] الترتيب `created_at` ثم `id` تصاعدياً (الأقدم أولاً)، بلا `Using filesort`.\n- [ ] تصدير القائمة يتطلب `case_studies.export` إضافة إلى `disbursements.view`، ويعيد 403 بدونها.\n- [ ] اختبار 403 بدون `disbursements.view`.\n\n## ملاحظات تقنية\n- الترتيب من قائمة أعمدة مفهرسة مسموحة على الخادم فقط، وحجم الصفحة 100 كحد أقصى.\n- Mobile-first: الجداول كروت على الشاشات الصغيرة، وحقول الهوية `inputmode=\"numeric\"`، وأهداف لمس كبيرة.\n- التصدير بالبث ولا يُرسل إلى الطابور، ومحمي بأقفال Redis: تصدير واحد لكل مستخدم و3 للنظام كله.",
+      "number": 39,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/39"
+    },
+    {
+      "key": "M7-01",
+      "milestone": "M7",
+      "title": "محرك تصدير موحّد لكل جداول النظام",
+      "labels": [
+        "type:feature",
+        "area:export",
+        "priority:high"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M4-06",
+        "M5-05",
+        "M6-03"
+      ],
+      "srs_refs": [
+        "FR-EXP-01",
+        "FR-EXP-02",
+        "FR-EXP-04",
+        "FR-EXP-05"
+      ],
+      "body": "## الهدف\nتوحيد كل عمليات التصدير في محرك واحد، فيصبح لكل جدول تعريف تصدير بدل تكرار المنطق. النطاق هو الجداول والقوائم الاثنا عشر في SRS القسم 8 فقط، وقوائم المستخدمين والأدوار والجداول المرجعية لا تُصدَّر في هذا الإصدار (SRS A33).\n\n## نطاق العمل\n- [ ] `app/Services/Export/ExportManager.php` وinterface `ExportDefinition`: الأعمدة بعناوين عربية، والاستعلام من الـ repository بالمعايير، وتحويل الصف، والصلاحية.\n- [ ] نقل تصديرات سجل التدقيق ومراجعة البيانات والأشخاص ودراسات الحالة وقيد الانتظار إلى المحرك دون تكرار.\n- [ ] رأس موحد: اسم الجدول، والفلاتر بالعربية، واسم المصدّر، والوقت. الورقة RTL، والمبلغ والعملة في عمودين.\n- [ ] تطبيق `ExportConcurrencyGuard` والـ rate limit وسجل التدقيق مركزياً.\n- [ ] كتابة القيم النصية التي تبدأ بـ `=` أو `+` أو `-` أو `@` كنص، لمنع حقن المعادلات في Excel.\n- [ ] `ExportController@download` رفيع يستقبل نوع التصدير.\n\n## معايير القبول\n- [ ] اختبار معماري: لا يستخدم `ExcelStreamWriter` إلا `ExportManager`.\n- [ ] لكل نوع تصدير اختبار: عدد الصفوف يساوي المفلتر، والورقة RTL، والرأس موجود.\n- [ ] تصدير 100 ألف سجل يبقى أقل من 60 ثانية و128MB.\n- [ ] كل تصدير مسجل بمفاتيح الفلاتر فقط (النص الحر طولاً)، و403 لكل نوع بدون صلاحيته.\n\n## ملاحظات تقنية\n- التصدير بالبث ولا يُرسل إلى الطابور، ومحمي بأقفال Redis: تصدير واحد لكل مستخدم و3 للنظام كله.\n- الملف المولَّد يُبث بـ `StreamedResponse` ولا يُكتب في `storage/` أبداً.\n- كل مبلغ يظهر مع عملته (USD/ILS)، وممنوع جمع العملتين في رقم واحد.\n- الهيكلة: Controllers رفيعة ← Services ← Repositories (interface في `app/Repositories/Contracts` وتنفيذ Eloquent مربوط في service provider) ← Models بـ `$fillable` صريح وبلا منطق أعمال.",
+      "number": 40,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/40"
+    },
+    {
+      "key": "M7-02",
+      "milestone": "M7",
+      "title": "تصدير التقارير والقوائم PDF بحد أقصى للصفوف",
+      "labels": [
+        "type:feature",
+        "area:reports",
+        "area:export",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M5-04",
+        "M7-01"
+      ],
+      "srs_refs": [
+        "FR-EXP-03",
+        "NFR-PRIV-01"
+      ],
+      "body": "## الهدف\nإضافة صيغة PDF عربية للتقارير والقوائم ضمن المحرك الموحد، مع توجيه الكميات الكبيرة إلى Excel.\n\n## نطاق العمل\n- [ ] `app/Services/Pdf/ReportPdfRenderer.php` على mPDF بخط عربي مدمج وRTL، واتجاه أفقي للجداول العريضة.\n- [ ] قالب عام `resources/views/pdf/report.blade.php`: الرأس الموحد، وترقيم الصفحات.\n- [ ] حد الصفوف من الإعداد `export.max_pdf_rows` (الافتراضي 1,000)، وما زاد يُرفض قبل التوليد برسالة تقترح Excel.\n- [ ] دعم PDF لقائمة دراسات الحالة وقائمة قيد الانتظار والتقارير.\n\n## معايير القبول\n- [ ] قائمة حتى 1,000 صف تعيد `application/pdf` بحروف موصولة.\n- [ ] أكثر من الحد المضبوط (الافتراضي 1,000، ويتغير بتغيير `export.max_pdf_rows`) يعيد 422 برسالة تقترح Excel، ولا يُولَّد أي ملف.\n- [ ] توليد 1,000 صف في أقل من 10 ثوانٍ.\n- [ ] مجلد `storage/` لا يتغير، وكل تصدير مسجل.\n\n## ملاحظات تقنية\n- الملف المولَّد يُبث بـ `StreamedResponse` ولا يُكتب في `storage/` أبداً.\n- التصدير بالبث ولا يُرسل إلى الطابور، ومحمي بأقفال Redis: تصدير واحد لكل مستخدم و3 للنظام كله.\n- كل نص عربي، و`<html dir=\"rtl\" lang=\"ar\">`، وخصائص منطقية فقط (`ms-*` و`pe-*` و`start-*` و`text-start`) دون left/right، وممنوع `dangerouslySetInnerHTML`.",
+      "number": 41,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/41"
+    },
+    {
+      "key": "M7-03",
+      "milestone": "M7",
+      "title": "اللوحة الرئيسية",
+      "labels": [
+        "type:feature",
+        "area:reports",
+        "area:ui",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M6-02"
+      ],
+      "srs_refs": [
+        "FR-RPT-01",
+        "NFR-L10N-04"
+      ],
+      "body": "## الهدف\nلوحة رئيسية تعطي صورة سريعة عن العمل: الأشخاص، وقيد الانتظار، والمصروف لكل عملة، والمرفوض.\n\n## نطاق العمل\n- [ ] `DashboardController` يستدعي `app/Services/Reports/DashboardStatsService.php`، ويقرأ الإحصائيات من المفتاح الدائم `stats:dashboard` (ومعه `stats:dashboard:meta` فيه `computed_at` و`data_version`) ويحسبها عند غيابها.\n- [ ] البطاقات: عدد الأشخاص، والدراسات قيد الانتظار، والمصروف هذا الشهر بالدولار وبالشيكل منفصلين، والمرفوض هذا الشهر.\n- [ ] الأرقام لمن يملك `reports.view`، واختصارات للشاشات المسموحة لغيره.\n- [ ] تخطيط مناسب للموبايل.\n\n## معايير القبول\n- [ ] مع كاش دافئ تفتح اللوحة دون أي استعلام على الإحصائيات (سجل الاستعلامات).\n- [ ] مجموع الدولار ومجموع الشيكل منفصلان، وصحيحان على بيانات اختبار معروفة.\n- [ ] بدون `reports.view` لا تظهر الأرقام، ومسار الإحصائيات يعيد 403.\n\n## ملاحظات تقنية\n- كل مبلغ يظهر مع عملته (USD/ILS)، وممنوع جمع العملتين في رقم واحد.\n- الهيكلة: Controllers رفيعة ← Services ← Repositories (interface في `app/Repositories/Contracts` وتنفيذ Eloquent مربوط في service provider) ← Models بـ `$fillable` صريح وبلا منطق أعمال.\n- Mobile-first: الجداول كروت على الشاشات الصغيرة، وحقول الهوية `inputmode=\"numeric\"`، وأهداف لمس كبيرة.\n- حدود الشهر والفترات تُحسب بتوقيت `Asia/Gaza` ثم تُحوَّل إلى UTC للاستعلام.\n",
+      "number": 42,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/42"
+    },
+    {
+      "key": "M7-04",
+      "milestone": "M7",
+      "title": "Job تحديث الإحصائيات في الخلفية مع كاشها",
+      "labels": [
+        "type:performance",
+        "area:reports",
+        "area:cache-queue",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M7-03"
+      ],
+      "srs_refs": [
+        "FR-RPT-02",
+        "NFR-OPS-06",
+        "NFR-PERF-10"
+      ],
+      "body": "## الهدف\nتحديث إحصائيات اللوحة والتقارير في الخلفية بعد كل تغيير، بطلب واحد مهما تكررت التغييرات.\n\n## نطاق العمل\n- [ ] `app/Jobs/RefreshDashboardStatsJob.php` يطبق `ShouldQueue` و`ShouldBeUniqueUntilProcessing` (`uniqueFor` 60 ثانية، وتأخير نحو 5 ثوانٍ) على طابور `default`، مع `afterCommit`.\n- [ ] إطلاقه من `PersonService` و`CaseStudyService` و`DisbursementService` ونهاية الاستيراد.\n- [ ] حساب المجاميع باستعلامات تستخدم `(status, created_at)` و`(governorate_id, status, letter_date)` و`disbursed_at` و`rejected_at`، وحدود الشهر والسنة بتوقيت `Asia/Gaza`.\n- [ ] تخزين النتيجة في `stats:dashboard` مع `stats:dashboard:meta` (وقت الحساب)، و`tries` = 3 و`backoff` = `[10, 60, 300]` ثانية.\n- [ ] كاش التقارير `stats:report` بمدة 900 ثانية ومفتاح فيه نسخة البيانات.\n\n## معايير القبول\n- [ ] 10 كتابات متتالية تطلق Job واحداً فقط (اختبار).\n- [ ] transaction تُلغى لا تطلق الـ Job (اختبار).\n- [ ] مع تشغيل الـ worker، تتحدث اللوحة خلال دقيقة من التغيير.\n- [ ] اختبارات EXPLAIN لاستعلامات المجاميع، وحمولة الـ Job بلا بيانات شخصية.\n- [ ] تغيير حالة دراسة يُبطل كاش التقارير بتغيّر نسخة البيانات، والمجاميع تحترم حدود الشهر بتوقيت غزة.\n\n## ملاحظات تقنية\n- الطوابير `critical` و`default` و`low`، وكل Job يعلن `tries` و`backoff`.\n- إبطال الكاش وزيادة نسخة البيانات وإطلاق الـ Jobs تتم بعد نجاح الـ commit فقط (`afterCommit`).\n- لا هويات ولا أسماء ولا جوالات في اللوجات أو الاستثناءات أو حمولات الطوابير؛ المعرّفات الداخلية فقط.",
+      "number": 43,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/43"
+    },
+    {
+      "key": "M7-05",
+      "milestone": "M7",
+      "title": "تقارير الأشخاص حسب الهيكل والمهمة والقوائم وجودة البيانات",
+      "labels": [
+        "type:feature",
+        "area:reports",
+        "area:persons",
+        "priority:medium"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M7-02",
+        "M7-04"
+      ],
+      "srs_refs": [
+        "FR-RPT-03",
+        "FR-RPT-04",
+        "FR-RPT-07"
+      ],
+      "body": "## الهدف\nتقارير أعداد الأشخاص حسب الهيكل والمهمة والقوائم، وتقرير جودة البيانات، مع التصدير.\n\n## نطاق العمل\n- [ ] تقرير الهيكل: محافظة ← قاطع ← منطقة، مع بند «غير محدد» لمن لا قاطع أو منطقة له.\n- [ ] تقرير المهام، وتقرير القوائم: هيئة القيادة ولجانها، وكشف النثرية وأمناء السر.\n- [ ] تقرير الجودة: الأشخاص حسب حالة الهوية، وبنود المراجعة حسب النوع والحالة، والقيم غير المربوطة.\n- [ ] فلاتر كل تقرير، والتصدير Excel وPDF عبر المحرك الموحد.\n- [ ] كل رقم رابط إلى القائمة المفلترة المقابلة.\n\n## معايير القبول\n- [ ] مجموع أرقام تقرير الهيكل يساوي عدد الأشخاص في الفلتر نفسه.\n- [ ] استعلامات التجميع تستخدم الفهارس دون `type=ALL` (EXPLAIN).\n- [ ] اختبار 403 بدون `reports.view`، والتصدير يتطلب `reports.export`، وتقرير الجودة يتطلب كذلك `data_review.manage` (SRS القسم 8).\n\n## ملاحظات تقنية\n- أسماء الجداول المرجعية تأتي من خرائط id→name مكاشة لا من JOIN، فصفحة 100 شخص = استعلامان: الصفوف والعدد.\n- كل نمط استعلام جديد يضيف اختبار EXPLAIN تحت `tests/Feature/Explain` يفشل عند full scan.\n- الهيكلة: Controllers رفيعة ← Services ← Repositories (interface في `app/Repositories/Contracts` وتنفيذ Eloquent مربوط في service provider) ← Models بـ `$fillable` صريح وبلا منطق أعمال.",
+      "number": 44,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/44"
+    },
+    {
+      "key": "M7-06",
+      "milestone": "M7",
+      "title": "تقارير دراسات الحالة والصرف بمجموع لكل عملة",
+      "labels": [
+        "type:feature",
+        "area:reports",
+        "area:approval",
+        "priority:high"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M7-02",
+        "M7-04"
+      ],
+      "srs_refs": [
+        "FR-RPT-05",
+        "FR-RPT-06",
+        "NFR-L10N-04"
+      ],
+      "body": "## الهدف\nتقريرا دراسات الحالة والصرف بالفترة والمحافظة والحالة، مع العدد والمجموع لكل عملة على حدة.\n\n## نطاق العمل\n- [ ] تقرير الدراسات حسب تاريخ الكتاب والمحافظة والحالة: العدد ومجموع كل عملة.\n- [ ] تقرير الصرف حسب `disbursed_at` والمحافظة: العدد ومجموع كل عملة.\n- [ ] التصدير Excel وPDF عبر المحرك الموحد.\n\n## معايير القبول\n- [ ] المجاميع تطابق قائمة الدراسات بالفلاتر نفسها (اختبار).\n- [ ] لا يوجد أي مجموع يجمع الدولار والشيكل.\n- [ ] الدراسة المُتراجع عن صرفها لا تُحسب في تقرير الصرف.\n- [ ] اختبارات EXPLAIN تستخدم `(governorate_id, status, letter_date)` و`disbursed_at` و`letter_date` عند الفترة وحدها.\n- [ ] اختبارات 403 بدون الصلاحيات.\n\n## ملاحظات تقنية\n- كل مبلغ يظهر مع عملته (USD/ILS)، وممنوع جمع العملتين في رقم واحد.\n- كل نمط استعلام جديد يضيف اختبار EXPLAIN تحت `tests/Feature/Explain` يفشل عند full scan.\n- الهيكلة: Controllers رفيعة ← Services ← Repositories (interface في `app/Repositories/Contracts` وتنفيذ Eloquent مربوط في service provider) ← Models بـ `$fillable` صريح وبلا منطق أعمال.",
+      "number": 45,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/45"
+    },
+    {
+      "key": "M8-01",
+      "milestone": "M8",
+      "title": "Manifest وService Worker وصفحة «لا يوجد اتصال»",
+      "labels": [
+        "type:feature",
+        "area:pwa",
+        "priority:high"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M1-06",
+        "M4-03"
+      ],
+      "srs_refs": [
+        "FR-PWA-01",
+        "FR-PWA-02",
+        "FR-PWA-03",
+        "NFR-PRIV-03"
+      ],
+      "body": "## الهدف\nجعل النظام قابلاً للتثبيت على الهاتف، مع Service Worker لا يخزن إلا الملفات الثابتة.\n\n## نطاق العمل\n- [ ] ضبط `vite-plugin-pwa`: manifest عربي (`dir: rtl` و`lang: ar` و`display: standalone`)، وأيقونات 192 و512 وmaskable.\n- [ ] مكون زر التثبيت (`beforeinstallprompt`)، وتلميح للتثبيت على iOS.\n- [ ] Workbox: precache للملفات الثابتة ذات الـ hash فقط (JS وCSS والخطوط والأيقونات)، وNetworkOnly لكل الصفحات وطلبات Inertia والبيانات.\n- [ ] صفحة `offline.html` عربية ثابتة بلا بيانات، مع زر إعادة المحاولة، تظهر عند فشل التنقل.\n- [ ] إضافة `worker-src 'self'` و`manifest-src 'self'` إلى CSP.\n- [ ] تحديث الـ Service Worker تلقائياً بعد كل نشر.\n\n## معايير القبول\n- [ ] فحص Lighthouse يؤكد قابلية التثبيت، والتطبيق المثبت يفتح standalone وRTL.\n- [ ] بعد جلسة كاملة (بحث، وتفاصيل، ودراسة، وكتاب PDF) لا يحوي Cache Storage أي صفحة HTML أو رد Inertia أو بيانات شخصية (لقطة شاشة في الـ PR).\n- [ ] اختبار آلي على إعداد Workbox: لا يوجد `runtimeCaching` لغير الملفات الثابتة.\n- [ ] فصل الإنترنت ثم التنقل يعرض «لا يوجد اتصال» دون أي بيانات.\n- [ ] لا توجد مخالفات CSP بسبب الـ Service Worker.\n\n## ملاحظات تقنية\n- أي رد فيه بيانات شخصية يحمل `Cache-Control: no-store`.\n- كل نص عربي، و`<html dir=\"rtl\" lang=\"ar\">`، وخصائص منطقية فقط (`ms-*` و`pe-*` و`start-*` و`text-start`) دون left/right، وممنوع `dangerouslySetInnerHTML`.\n- الـ Service Worker يخزن الملفات الثابتة فقط، والصفحات والبيانات NetworkOnly.",
+      "number": 46,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/46"
+    },
+    {
+      "key": "M8-02",
+      "milestone": "M8",
+      "title": "مراجعة كل الشاشات على الموبايل",
+      "labels": [
+        "type:feature",
+        "area:ui",
+        "area:pwa",
+        "priority:high"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M7-06",
+        "M8-01"
+      ],
+      "srs_refs": [
+        "FR-PWA-04",
+        "NFR-UX-01",
+        "NFR-UX-03"
+      ],
+      "body": "## الهدف\nالتأكد من أن كل شاشة سهلة الاستخدام على الهاتف، وإصلاح ما يظهر من مشكلات.\n\n## نطاق العمل\n- [ ] قائمة فحص لكل شاشة: الدخول و2FA، واللوحة، والاستعلام، والتفاصيل، وفورم الدراسة وقائمتها وصفحتها، والاعتماد وقائمة الانتظار، والتقارير، وشاشات الإدارة، وسجل التدقيق، والإعدادات.\n- [ ] الفحص على عرض 360px و768px، على Chrome في Android وSafari في iOS.\n- [ ] الشريط السفلي، والكروت بدل الجداول، ولوحة الأرقام لحقول الهوية ورقم الصادر، والنوافذ المنبثقة.\n- [ ] تنزيل PDF وExcel من الهاتف.\n- [ ] إصلاح كل مشكلة تظهر في الـ PR نفسه.\n\n## معايير القبول\n- [ ] قائمة الفحص مكتملة مع لقطة شاشة لكل شاشة في الـ PR.\n- [ ] لا يوجد تمرير أفقي على عرض 360px في أي شاشة.\n- [ ] كل حقول الهوية ورقم الصادر تفتح لوحة الأرقام.\n- [ ] أهداف اللمس لا تقل عن 44px.\n- [ ] تنزيل الملفات يعمل على Android وiOS.\n- [ ] Lighthouse للموبايل: الأداء 90 على الأقل في صفحة الاستعلام.\n\n## ملاحظات تقنية\n- Mobile-first: الجداول كروت على الشاشات الصغيرة، وحقول الهوية `inputmode=\"numeric\"`، وأهداف لمس كبيرة.\n- كل نص عربي، و`<html dir=\"rtl\" lang=\"ar\">`، وخصائص منطقية فقط (`ms-*` و`pe-*` و`start-*` و`text-start`) دون left/right، وممنوع `dangerouslySetInnerHTML`.\n- لقطات الشاشة من بيانات وهمية فقط.",
+      "number": 47,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/47"
+    },
+    {
+      "key": "M9-01",
+      "milestone": "M9",
+      "title": "اختبار حمل k6 بعشرين مستخدماً متزامناً وضبط الفهارس",
+      "labels": [
+        "type:performance",
+        "area:database",
+        "area:search",
+        "priority:high"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M1-08",
+        "M8-02"
+      ],
+      "srs_refs": [
+        "NFR-PERF-01",
+        "NFR-PERF-02",
+        "NFR-PERF-03",
+        "NFR-PERF-04",
+        "NFR-PERF-05",
+        "NFR-PERF-06",
+        "NFR-PERF-07",
+        "NFR-PERF-08"
+      ],
+      "body": "## الهدف\nإثبات تحقق أهداف الأداء تحت حمل 20 مستخدماً متزامناً على بيانات بحجم الإنتاج، وضبط الفهارس عند الحاجة.\n\n## نطاق العمل\n- [ ] سكربت `tests/k6/search-and-details.js` بـ 20 مستخدماً افتراضياً: بحث بالهوية والجوال والاسم مع فلاتر، وصفحات بعيدة، وتفاصيل، وحفظ دراسة، وكتاب PDF، وبحث برقم الصادر.\n- [ ] thresholds في السكربت مطابقة لجدول NFR-PERF.\n- [ ] التشغيل على بيئة تجريبية من صورة الإنتاج نفسها، فيها `PerformanceSeeder` (100 ألف شخص و20 ألف دراسة) وحسابات اختبار وهمية.\n- [ ] جمع الاستعلامات البطيئة من Pulse والـ slow log، وضبط الفهارس مع تحديث اختبارات EXPLAIN و`docs/DATA_MODEL.md`.\n- [ ] قياس منفصل لتصدير 100 ألف سجل ولحجم JavaScript الأولي.\n\n## معايير القبول\n- [ ] thresholds الـ k6 كلها تنجح: الهوية ورقم الصادر أقل من 50ms، والاسم مع فلاتر p95 أقل من 300ms، والتفاصيل أقل من 200ms، والحفظ أقل من 300ms، والـ PDF أقل من ثانيتين.\n- [ ] تصدير 100 ألف سجل أقل من 60 ثانية وذاكرة أقل من 128MB، وJavaScript الأولي أقل من 250KB gzip.\n- [ ] لا أخطاء غير متوقعة أثناء الاختبار (الردود 429 المقصودة مستثناة).\n- [ ] لا يظهر أي استعلام فوق 0.5 ثانية في الـ slow log أثناء الاختبار.\n- [ ] نتائج القياس قبل الضبط وبعده في وصف الـ PR.\n\n## ملاحظات تقنية\n- كل نمط استعلام جديد يضيف اختبار EXPLAIN تحت `tests/Feature/Explain` يفشل عند full scan.\n- ممنوع أي بيانات حقيقية في الكود أو الاختبارات أو الـ commits. الاختبارات ببيانات Faker عربية، والهويات الوهمية بخانة تحقق صحيحة من factory helper، وأي سطر فيه قيمة وهمية حرفية يحمل `@fake-pii`.\n- لكل فهرس استعلام يخدمه، وما في فهارس زيادة تبطّئ الكتابة.",
+      "number": 48,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/48"
+    },
+    {
+      "key": "M9-02",
+      "milestone": "M9",
+      "title": "ضبط MySQL وPHP-FPM وOPcache وCaddy",
+      "labels": [
+        "type:performance",
+        "area:devops",
+        "area:database",
+        "priority:high"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M9-01"
+      ],
+      "srs_refs": [
+        "NFR-OPS-03",
+        "NFR-OPS-04"
+      ],
+      "body": "## الهدف\nضبط إعدادات الخادم للإنتاج بحيث تثبت أهداف الأداء ويعمل التصدير بالبث دون انقطاع.\n\n## نطاق العمل\n- [ ] `docker/mysql/my.cnf`: `innodb_buffer_pool_size` يكفي البيانات (1-2GB)، و`slow_query_log=1` و`long_query_time=0.5`، وutf8mb4.\n- [ ] `docker/php/*.ini`: OPcache مع `validate_timestamps=0` وJIT وpreload، وعدد workers لـ PHP-FPM حسب الذاكرة.\n- [ ] `docker/Caddyfile`: HTTP/2 و3، وضغط zstd/gzip، وكاش طويل `immutable` للملفات ذات الـ hash، وtimeouts وflush مناسبة للتصدير بالبث.\n- [ ] autoloader محسّن (`--classmap-authoritative`)، والتأكد من `php artisan optimize` عند تشغيل الحاوية.\n\n## معايير القبول\n- [ ] إعادة اختبار k6 بعد الضبط تحافظ على النتائج أو تحسنها.\n- [ ] تصدير 100 ألف سجل عبر Caddy يكتمل دون قطع.\n- [ ] نسبة إصابة OPcache أعلى من 99%.\n- [ ] الملفات الثابتة تحمل `Cache-Control: public, max-age=31536000, immutable`، وردود البيانات الشخصية `no-store`.\n\n## ملاحظات تقنية\n- أي رد فيه بيانات شخصية يحمل `Cache-Control: no-store`.\n- ممنوع إرسال أي بيانات لخدمة خارجية: لا CDN ولا analytics ولا متتبع أخطاء خارجي.",
+      "number": 49,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/49"
+    },
+    {
+      "key": "M9-03",
+      "milestone": "M9",
+      "title": "مراجعة أمنية وفق OWASP Top 10",
+      "labels": [
+        "type:security",
+        "area:auth",
+        "area:permissions",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M9-01"
+      ],
+      "srs_refs": [
+        "NFR-SEC-01",
+        "NFR-SEC-02",
+        "NFR-SEC-03",
+        "NFR-SEC-04",
+        "NFR-SEC-05",
+        "NFR-SEC-06",
+        "NFR-SEC-07",
+        "NFR-SEC-08",
+        "NFR-PRIV-02",
+        "NFR-PRIV-03",
+        "NFR-PRIV-06"
+      ],
+      "body": "## الهدف\nمراجعة أمنية شاملة قبل الإطلاق، وإغلاق كل ثغرة عالية الخطورة.\n\n## نطاق العمل\n- [ ] قائمة OWASP Top 10: التحكم بالوصول (مصفوفة 403 والوصول لمعرّفات غير مسموحة)، والتشفير، والحقن (SQL وXSS ورموز FULLTEXT)، والتصميم (حدود الطلبات والتصدير)، والإعدادات (الرؤوس و`APP_DEBUG=false` ولوحات المراقبة)، والمكتبات، والمصادقة، وسلامة البناء، والسجلات، وSSRF.\n- [ ] فحص حقن المعادلات في ملفات Excel (القيم التي تبدأ بـ `=` أو `+` أو `-` أو `@`).\n- [ ] منع mPDF من تحميل أي مورد خارجي.\n- [ ] فحص OWASP ZAP baseline محلياً على البيئة التجريبية.\n- [ ] فحص اللوجات بعد تشغيل الاختبارات كاملة بحثاً عن أي هوية أو اسم أو جوال وهمي.\n- [ ] إصلاح الثغرات العالية في الـ PR نفسه، وفتح Issues للمتوسطة والمنخفضة.\n\n## معايير القبول\n- [ ] تقرير في الـ PR بحالة كل بند من القائمة.\n- [ ] لا توجد ثغرة عالية أو حرجة مفتوحة، وفحص ZAP بلا تنبيهات عالية.\n- [ ] اختبار: خلية تبدأ بـ `=` تُصدَّر نصاً لا معادلة.\n- [ ] اختبار: mPDF لا يجلب رابطاً خارجياً.\n- [ ] اللوجات خالية من البيانات الشخصية الوهمية بعد تشغيل الاختبارات.\n\n## ملاحظات تقنية\n- الصلاحية تُفحص على الخادم لكل route عبر Policy أو permission، مع اختبار 403 لكل route بدون صلاحيته. إخفاء الزر لا يكفي.\n- لا هويات ولا أسماء ولا جوالات في اللوجات أو الاستثناءات أو حمولات الطوابير؛ المعرّفات الداخلية فقط.\n- ممنوع إرسال أي بيانات لخدمة خارجية: لا CDN ولا analytics ولا متتبع أخطاء خارجي.\n- ممنوع `dangerouslySetInnerHTML` والـ SQL الخام المبني من مدخلات المستخدم.",
+      "number": 50,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/50"
+    },
+    {
+      "key": "M9-04",
+      "milestone": "M9",
+      "title": "تجهيز VPS بـ Docker Compose والنشر من GHCR عبر CI",
+      "labels": [
+        "type:infra",
+        "area:devops",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M9-02",
+        "M9-03"
+      ],
+      "srs_refs": [
+        "NFR-OPS-01",
+        "NFR-OPS-02",
+        "NFR-SEC-06",
+        "NFR-REL-03"
+      ],
+      "body": "## الهدف\nتشغيل النظام على VPS مقوّى بـ Docker Compose، مع نشر آلي من GHCR ورجوع سهل لنسخة سابقة.\n\n## نطاق العمل\n- [ ] تقوية الخادم: Ubuntu LTS، وSSH بمفتاح فقط، وUFW، وfail2ban، وتحديثات أمنية تلقائية، وتشفير القرص إن دعمه المزوّد.\n- [ ] `docker/compose.prod.yml` بالخدمات `caddy` و`app` و`horizon` و`scheduler` و`mysql` و`redis`. المنشور 80 و443 من `caddy` فقط.\n- [ ] شبكة داخلية (`internal: true`) لـ MySQL وRedis، ومستخدم MySQL للتطبيق بأقل الصلاحيات، وRedis بكلمة مرور وAOF.\n- [ ] `restart: unless-stopped` وhealthchecks لكل خدمة، وتدوير اللوجات، وكل الحاويات بمستخدم غير root (Caddy مع `NET_BIND_SERVICE`).\n- [ ] workflow نشر: بناء الصورة واختبارها، ثم رفعها إلى GHCR خاص بوسم الـ commit، ثم سحبها وتشغيلها على الخادم.\n- [ ] `php artisan migrate --force` خطوة نشر منفصلة، لا تلقائية مع كل تشغيل.\n- [ ] حاوية `scheduler` تشغّل `php artisan schedule:work` للمهام المجدولة (النسخ الاحتياطي المشفّر و`queue:prune-failed`، ولا تنظيف للجلسات لأنها في Redis وتنتهي بالـ TTL)، وحاوية `horizon` تعود تلقائياً إذا توقفت.\n- [ ] `docs/DEPLOYMENT.md`: التشغيل، والرجوع بوسم صورة سابق، والنقل لسيرفر جديد.\n\n## معايير القبول\n- [ ] فحص من خارج الخادم: المنفذان المفتوحان للعموم 80 و443 فقط، وSSH مغلق للعموم ومفتوح لعناوين IP الإدارة فقط (SRS A31 وNFR-SEC-06)، وMySQL وRedis غير مكشوفين.\n- [ ] `id -u` لا يساوي 0 في كل حاوية، وكل الـ healthchecks سليمة.\n- [ ] إيقاف أي حاوية قسراً يعيدها للعمل تلقائياً.\n- [ ] الرجوع لوسم سابق مجرَّب مرة واحدة بنجاح.\n- [ ] الصورة لا تحوي `.env` ولا أسراراً (`docker history` و`docker inspect`).\n- [ ] HTTPS بشهادة صالحة، وطلب HTTP يُحوَّل إلى HTTPS.\n\n## ملاحظات تقنية\n- Docker يتجاوز UFW لأي بورت منشور، فلا يُنشر غير 80 و443 أبداً.\n- الأسرار في `.env` على الخادم فقط.",
+      "number": 51,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/51"
+    },
+    {
+      "key": "M9-05",
+      "milestone": "M9",
+      "title": "نسخ احتياطي يومي مشفّر خارج السيرفر وتجربة استرجاع",
+      "labels": [
+        "type:infra",
+        "area:devops",
+        "area:database",
+        "priority:critical"
+      ],
+      "estimate_days": 0.5,
+      "depends_on": [
+        "M9-04"
+      ],
+      "srs_refs": [
+        "NFR-REL-01",
+        "NFR-REL-02",
+        "NFR-OPS-06"
+      ],
+      "body": "## الهدف\nنسخة احتياطية يومية مشفرة خارج الخادم، وتجربة استرجاع كاملة مثبتة قبل الإطلاق.\n\n## نطاق العمل\n- [ ] مهمة يومية في حاوية `scheduler`: `mysqldump --single-transaction` ثم ضغط ثم تشفير بمفتاح عام عبر pipe، ثم رفع إلى تخزين خاص خارج الخادم.\n- [ ] النسخة غير المشفرة لا تُكتب على القرص أبداً.\n- [ ] الاحتفاظ بـ 30 نسخة يومية على الأقل.\n- [ ] المفتاح الخاص لفك التشفير محفوظ خارج الخادم.\n- [ ] سكربت `scripts/restore-backup.sh` وخطوات استرجاع موثقة في `docs/DEPLOYMENT.md`.\n- [ ] تجربة استرجاع كاملة على خادم تجريبي قبل الإطلاق.\n\n## معايير القبول\n- [ ] نسخة جديدة مشفرة تظهر في التخزين الخارجي كل يوم.\n- [ ] لا يوجد ملف dump غير مشفر على الخادم في أي لحظة (فحص أثناء التشغيل).\n- [ ] تجربة الاسترجاع تنجح خلال 4 ساعات، وأعداد الصفوف تطابق الأصل.\n- [ ] فشل مهمة النسخ يظهر في Horizon كـ Job فاشل.\n\n## ملاحظات تقنية\n- الطوابير `critical` و`default` و`low`، وكل Job يعلن `tries` و`backoff`.\n- لا تُرسل أي بيانات غير مشفرة خارج الخادم.",
+      "number": 52,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/52"
+    },
+    {
+      "key": "M9-06",
+      "milestone": "M9",
+      "title": "نقل البيانات بـ dump مشفّر وقبول المستخدمين ودليل الاستخدام",
+      "labels": [
+        "type:docs",
+        "area:devops",
+        "area:database",
+        "priority:critical"
+      ],
+      "estimate_days": 1,
+      "depends_on": [
+        "M9-05"
+      ],
+      "srs_refs": [
+        "NFR-PRIV-04",
+        "NFR-OPS-05",
+        "NFR-UX-01",
+        "FR-IMP-09"
+      ],
+      "body": "## الهدف\nنقل البيانات الحقيقية إلى الإنتاج بأمان، وتسليم النظام للجنة بعد اختبار القبول ودليل الاستخدام.\n\n## نطاق العمل\n- [ ] محلياً وبطلب صريح: تشغيل `php artisan persons:import` على الملفات الحقيقية، ومراجعة الأرقام الإجمالية مقابل أهداف DATA_MODEL 6.14 (نحو 97,916 شخصاً، و612 مهمة، و5 محافظات، و19 لجنة)، ومطابقة 20 شخصاً عشوائياً مع الإكسيل دون طباعة أي بيانات.\n- [ ] `mysqldump` محلياً ثم تشفير ونقل عبر SSH، ثم الاسترجاع على الخادم.\n- [ ] حذف الـ dump بأمان من الجهاز المحلي ومن الخادم بعد الاسترجاع. ملفات الإكسيل لا تغادر الجهاز المحلي.\n- [ ] إنشاء السوبر أدمن بـ `php artisan users:create-super-admin`، ثم المستخدمين حسب الأدوار.\n- [ ] تنفيذ سيناريوهات القبول في SRS (القسم 9) مع اللجنة، وتسجيل الاعتماد.\n- [ ] دليل استخدام عربي `docs/USER_GUIDE.md` لكل دور، بلقطات شاشة من بيانات وهمية فقط، وجلسة تدريب.\n\n## معايير القبول\n- [ ] أعداد الجداول على الخادم تطابق النسخة المحلية.\n- [ ] لا يوجد على الخادم أي ملف إكسيل أو dump غير مشفر (فحص `find`).\n- [ ] كل سيناريوهات القبول تنجح، والاعتماد مسجل في الـ Issue.\n- [ ] الدليل يغطي مهام كل دور، و`php scripts/check-sensitive-data.php --all` ينجح عليه.\n- [ ] بعد أول نشر: لوحة Pulse تعمل، ولا استعلام بطيء في slow log للاستعلامات الرئيسية، ويُسجَّل ذلك في `docs/DEPLOYMENT.md`.\n\n## ملاحظات تقنية\n- الاستيراد الحقيقي (`php artisan persons:import`) يعمل محلياً فقط وعند طلب صريح، ومخرجاته أرقام إجمالية فقط.\n- ممنوع أي بيانات حقيقية في الكود أو الاختبارات أو الـ commits. الاختبارات ببيانات Faker عربية، والهويات الوهمية بخانة تحقق صحيحة من factory helper، وأي سطر فيه قيمة وهمية حرفية يحمل `@fake-pii`.\n- ملفات الإكسيل لا تصل الخادم أبداً، والبيانات الحقيقية لا تدخل المستودع ولا الـ Issues.",
+      "number": 53,
+      "url": "https://github.com/ahmaddev27/aijtimaeia/issues/53"
+    }
+  ]
+}
