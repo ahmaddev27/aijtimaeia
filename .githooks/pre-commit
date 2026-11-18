@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuses commits that contain data files, national IDs or phone numbers.
+exec php scripts/check-sensitive-data.php --staged

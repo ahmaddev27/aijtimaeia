@@ -1,0 +1,42 @@
+# Real personal data must never enter the repository.
+# The source Excel files live outside this folder; generated exports and PDFs are streamed, never stored.
+*.xlsx
+*.xlsm
+*.xlsb
+*.xls
+*.ods
+*.csv
+*.tsv
+*.docx
+*.doc
+*.odt
+*.rtf
+*.pdf
+*.sql
+*.sql.gz
+*.dump
+*.bak
+*.sqlite
+*.sqlite3
+*.zip
+*.rar
+*.7z
+
+# Planning documents generated from docs/*.md and docs/backlog.json (no personal data)
+!docs/SRS.docx
+!docs/milestones.xlsx
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS and editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp

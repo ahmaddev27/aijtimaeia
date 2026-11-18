@@ -1,0 +1,121 @@
+# CLAUDE.md — aijtimaeia
+
+Arabic-only (RTL) web system for the Social Committee to manage social-aid case studies (دراسات الحالة) and their disbursement (الصرف). The person registry holds ~100K members merged from three Excel files.
+
+Read before working on any issue:
+- `docs/SRS.md`: requirements, with IDs such as FR-QRY-01 and NFR-PERF-01.
+- `docs/DATA_MODEL.md`: tables, columns, indexes, enums, merge and normalization rules.
+- `docs/DEVELOPMENT_PLAN.md`: milestones, issue order and workflow.
+- The GitHub issue you are working on, including its acceptance criteria.
+
+## 1. Data safety rules (non-negotiable)
+- The source Excel files in the parent folder (`d:\aijtimaeia\*.xlsx`) and the templates in `d:\aijtimaeia\دراسة حالة\` contain REAL personal data of people in Gaza.
+  - Never copy them into this repository.
+  - Never quote real names, national IDs or phone numbers anywhere: code, tests, fixtures, seeders, docs, commits, issues, PRs or console output.
+  - When inspecting the data, print only aggregate counts and column names.
+- Tests and seeders use fake Arabic data only.
+  - Generate national IDs with a valid check digit via a factory helper, not literals.
+  - A line that must hold a fake ID or phone literal carries the marker `@fake-pii`.
+- `scripts/check-sensitive-data.php` runs in the pre-commit hook, the commit-msg hook and CI.
+  - Enable the hooks once per clone: `git config core.hooksPath .githooks`.
+  - Never bypass the hooks (`--no-verify`).
+- No generated file is ever stored on the server. PDFs and Excel exports are produced on request and streamed to the browser (`StreamedResponse`). Never write them to `storage/`.
+- Logs, exceptions and queue payloads must not contain national IDs, names or phone numbers. Log internal IDs only.
+- Do not send project data to any external service (no external error trackers, no CDNs, no analytics).
+- The real-data import (`php artisan persons:import`) runs only locally, and only when a task explicitly asks for it.
+
+## 2. Stack
+- **Backend:** Laravel 13 on PHP 8.4.
+- **Frontend:** Inertia 2 + React 19 + TypeScript, Tailwind CSS 4 (RTL), shadcn/ui, TanStack Table.
+- **Data:** MySQL 8.4 (utf8mb4). Redis with separate databases for cache, sessions and queues.
+- **Packages:**
+  - Fortify: username login, TOTP 2FA.
+  - `spatie/laravel-permission`, `spatie/laravel-activitylog`.
+  - `openspout/openspout`: streaming Excel read and write.
+  - `mpdf/mpdf`: Arabic PDF.
+  - Laravel Horizon (production only), Laravel Pulse.
+  - `vite-plugin-pwa`.
+- **Dependencies:** do not add a new one without stating the reason in the PR.
+- **Environments:**
+  - Development: Laragon on Windows (PHP 8.4, MySQL 8.4, Redis). Run `php artisan queue:work` instead of Horizon, which needs Linux.
+  - Production: Docker Compose (`docker/`) with Caddy, app (PHP-FPM), horizon, scheduler, mysql and redis. Only ports 80 and 443 are published.
+
+## 3. Architecture
+Controllers → Services → Repositories → Models.
+- **Controllers:** thin. Validate with a FormRequest, authorize, call one service method, return an Inertia response or a stream.
+- **Services:** hold the business logic and transactions, e.g. `app/Services/CaseStudyService.php`.
+- **Repositories:** hold all query building. Each is an interface in `app/Repositories/Contracts` with an Eloquent implementation, bound in a service provider.
+- **Models:** relations, casts and explicit `$fillable` only. No business logic.
+- **Enums:** PHP backed enums for statuses and fixed lists, each with a `label()` that returns the Arabic text.
+- **Helpers:** reuse those in `app/Support` and never re-implement them: `ArabicNormalizer`, `NationalId`, `PhoneNormalizer`, `ArabicNumberWords`, `ArabicDate`.
+- **Authorization:** checked on the server for every route via policies and permissions (`persons.view`, `case_studies.create`, ...). Hiding a button is never enough. The super admin passes through `Gate::before`.
+- **Code style:** small focused methods, meaningful names, no deep nesting, no duplication. Comments explain why, not what.
+
+## 4. Database and performance
+- **Indexes:** every query pattern has an index that serves it (docs/DATA_MODEL.md). Every new pattern adds an EXPLAIN test under `tests/Feature/Explain`, which fails on a full table scan.
+- **Columns:** select explicit columns; never `SELECT *` on large tables.
+- **No queries inside loops.** `Model::preventLazyLoading()` is enabled outside production, so N+1 fails loudly.
+- **Lookup names** (governorates, sectors, regions, org tasks, committees) come from cached id→name maps, not JOINs. A page of 100 people costs 2 queries: rows and count.
+- **Sorting and paging:** sort only by allow-listed indexed columns; page size is at most 100.
+- **Far pages:** use a deferred join (IDs from the index first, then rows by primary key).
+- **Name search:**
+  - Uses `search_name`, the name after ArabicNormalizer.
+  - Words of 3+ letters use FULLTEXT in boolean mode (`+word*`); shorter words add a LIKE condition.
+  - If every word is short, LIKE alone. This is the only allowed full-scan exception.
+- **Bulk writes:** chunks of 1000 with `upsert`, one transaction per chunk.
+- **Outgoing number (رقم الصادر):** generated with `lockForUpdate` on `document_sequences` inside a short transaction. It is unique on `(outgoing_number, outgoing_year)`.
+
+## 5. Caching and queues
+- **Search cache:** only the page's IDs and the total count, for 5 minutes. The key holds a hash of the filters and the current data version. Rows are always fetched fresh.
+- **Data version:** any write to a person or case study bumps it after commit.
+- **No personal data in the cache.**
+- **Long-lived cache:** lookups, settings and permissions are cached forever and cleared when an admin edits them.
+- **After commit:** cache invalidation, data-version bumps and job dispatch all happen only after the transaction commits.
+- **Queues:** `critical`, `default`, `low`. Jobs declare tries and backoff.
+- **Never queued:**
+  - Edits, status changes and their audit entries: synchronous, in the same transaction.
+  - Exports: streamed, never queued.
+- **Export limits:** Redis locks allow 1 concurrent export per user and 3 system-wide.
+- **Responses with personal data:** `Cache-Control: no-store`.
+
+## 6. Security
+- **Login and sessions:**
+  - Username login; TOTP 2FA is mandatory unless the super admin exempts a user.
+  - No public registration, no password reset by email.
+  - Lockout after 5 failed attempts; sessions expire after 30 idle minutes.
+- **Headers:** strict CSP (self-hosted assets only, no CDNs), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`.
+- **Rate limits:** on search, person details and exports.
+- **Audit log:** create, update, delete, status change, export, person-details view (queued, low priority) and login.
+- **Never:**
+  - `dangerouslySetInnerHTML`.
+  - Raw SQL built from user input (always bindings).
+  - Mass assignment without `$fillable`.
+
+## 7. Arabic, RTL and UI
+- **Language:**
+  - All UI text, validation messages, enum labels, PDFs and Excel exports are in Arabic.
+  - `<html dir="rtl" lang="ar">`.
+  - Excel sheets are RTL.
+- **Layout:** use logical utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`), never left/right.
+- **Fonts:** a self-hosted Arabic font with an open license. PDFs embed an Arabic font so letters shape correctly.
+- **Formatting:** Western digits in the UI. Letter dates are `dd-mm-yyyy`. Amounts always show their currency (USD/ILS) and are never summed across currencies.
+- **Mobile-first:**
+  - Tables become cards on small screens.
+  - ID fields use `inputmode="numeric"`.
+  - Touch targets are large.
+- **PWA service worker:** caches static assets only. Pages and API data are NetworkOnly.
+
+## 8. Quality gates (run before every PR)
+- **Tests:** `composer test` (Pest), including EXPLAIN tests against MySQL.
+- **PHP:** `vendor/bin/pint --test` and static analysis.
+- **Frontend:** `npm run types`, `npm run lint`, `npm run build`.
+- **Data safety:** `php scripts/check-sensitive-data.php --all`.
+- **New behaviour comes with tests:** unit tests for helpers and services, feature tests for routes, including a 403 test for every route without its permission.
+
+## 9. Git workflow
+- **Branches:** one per issue, `<type>/<issue-number>-<slug>`, e.g. `feat/23-person-search`.
+- **Commits:** Conventional Commits in English, e.g. `feat(search): add deferred join paging`.
+- **PRs:**
+  - The body contains `Closes #<n>`, what changed, how it was tested and any new dependency with its reason.
+  - Reviewed before a squash merge into `main`.
+- **Never commit:** `.env`, data files, generated exports, or anything the sensitive-data check rejects.

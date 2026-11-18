@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuses commit messages that contain national IDs or phone numbers.
+exec php scripts/check-sensitive-data.php --file="$1"
