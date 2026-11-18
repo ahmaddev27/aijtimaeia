@@ -40,3 +40,7 @@ desktop.ini
 .idea/
 .vscode/
 *.swp
+
+# Python bytecode from tools/planning
+__pycache__/
+*.pyc
