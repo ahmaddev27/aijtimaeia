@@ -38,6 +38,11 @@ Read before working on any issue:
 - **Dependencies:** do not add a new one without stating the reason in the PR.
 - **Environments:**
   - Development: Laragon on Windows (PHP 8.4, MySQL 8.4, Redis). Run `php artisan queue:work` instead of Horizon, which needs Linux.
+  - Dev commands:
+    - Setup once: `composer install`, `npm ci`, copy `.env.example` to `.env`, `php artisan key:generate`, `php artisan migrate`, `php artisan wayfinder:generate` (the generated `resources/js/{routes,actions}` are gitignored; `npm run types` and `npm run lint` fail without them).
+    - Server: `php artisan serve` (or `composer dev`, which also runs `queue:listen`, `pail` and Vite); front-end only: `npm run dev`.
+    - Queue worker: `php artisan queue:work --queue=critical,default,low`.
+    - Tests use their own database whose name ends in `_testing` (or `_testing_<suffix>`); `tests/TestCase.php` refuses any other name. Example: `DB_DATABASE=aijtimaeia_testing composer test`.
   - Production: Docker Compose (`docker/`) with Caddy, app (PHP-FPM), horizon, scheduler, mysql and redis. Only ports 80 and 443 are published.
 
 ## 3. Architecture
@@ -50,6 +55,16 @@ Controllers → Services → Repositories → Models.
 - **Helpers:** reuse those in `app/Support` and never re-implement them: `ArabicNormalizer`, `NationalId`, `PhoneNormalizer`, `ArabicNumberWords`, `ArabicDate`.
 - **Authorization:** checked on the server for every route via policies and permissions (`persons.view`, `case_studies.create`, ...). Hiding a button is never enough. The super admin passes through `Gate::before`.
 - **Code style:** small focused methods, meaningful names, no deep nesting, no duplication. Comments explain why, not what.
+- **Where things live:**
+  - `app/Services/*Service.php`, `app/Repositories/Contracts/*Repository.php` (interfaces), `app/Repositories/Eloquent/*Repository.php` (implementations), `app/Enums`, `app/Support`, `app/Models`, `app/Http/Controllers`, `app/Http/Requests`.
+  - Every new repository: add one `Contract::class => Implementation::class` line to `RepositoryServiceProvider::BINDINGS` (`app/Providers/RepositoryServiceProvider.php`).
+  - Every enum implements `App\Enums\Contracts\HasArabicLabel` (`label()` returns Arabic).
+- **Architecture tests** (`tests/Arch`, Pest `arch()`) fail the build when:
+  - a controller uses `DB`, an Eloquent builder, a model or a repository;
+  - a model uses a service, a repository or HTTP classes;
+  - a service uses HTTP classes;
+  - a repository contract is not bound, or an Eloquent repository implements no contract;
+  - an enum lacks `label()`, or `dd`, `dump`, `ray` or `var_dump` is left in the code.
 
 ## 4. Database and performance
 - **Indexes:** every query pattern has an index that serves it (docs/DATA_MODEL.md). Every new pattern adds an EXPLAIN test under `tests/Feature/Explain`, which fails on a full table scan.
@@ -106,9 +121,10 @@ Controllers → Services → Repositories → Models.
 - **PWA service worker:** caches static assets only. Pages and API data are NetworkOnly.
 
 ## 8. Quality gates (run before every PR)
-- **Tests:** `composer test` (Pest), including EXPLAIN tests against MySQL.
-- **PHP:** `vendor/bin/pint --test` and static analysis.
-- **Frontend:** `npm run types`, `npm run lint`, `npm run build`.
+- **Tests:** `composer test` (clears config, runs `pint --test`, then `php artisan test` with Pest), including `tests/Arch` and EXPLAIN tests against MySQL. Run it against your own `*_testing` database.
+- **PHP:** `vendor/bin/pint --test` (`composer lint` fixes) and static analysis.
+- **Frontend:** `npm run types`, `npm run lint` (`npm run lint:check` only checks), `npm run build`; also `npm run format:check`.
+- **Everything at once:** `composer ci:check`.
 - **Data safety:** `php scripts/check-sensitive-data.php --all`.
 - **New behaviour comes with tests:** unit tests for helpers and services, feature tests for routes, including a 403 test for every route without its permission.
 
