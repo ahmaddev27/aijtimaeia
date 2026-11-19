@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Providers;
+
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * Binds each repository contract to its Eloquent implementation.
+ *
+ * Add one `Contract::class => Implementation::class` line per repository.
+ * tests/Arch/RepositoryBindingTest.php fails when a contract has no binding.
+ */
+class RepositoryServiceProvider extends ServiceProvider
+{
+    /**
+     * @var array<class-string, class-string>
+     */
+    public const BINDINGS = [];
+
+    public function register(): void
+    {
+        foreach (self::BINDINGS as $contract => $implementation) {
+            $this->app->bind($contract, $implementation);
+        }
+    }
+}
