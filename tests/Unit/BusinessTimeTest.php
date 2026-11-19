@@ -61,3 +61,22 @@ it('converts a stored UTC moment to the business zone', function () {
     expect($local->toDateString())->toBe('2025-01-11')
         ->and($local->format('H:i'))->toBe('00:30');
 });
+
+it('rolls the day at the DST start in spring', function () {
+    freezeUtc('2025-04-11 22:30:00');
+
+    expect(BusinessTime::today()->toDateString())->toBe('2025-04-12');
+});
+
+it('rolls the day at the DST end in autumn', function () {
+    freezeUtc('2025-10-24 21:30:00');
+
+    expect(BusinessTime::today()->toDateString())->toBe('2025-10-25');
+});
+
+it('converts a stored UTC moment in summer', function () {
+    $local = BusinessTime::fromUtc(CarbonImmutable::parse('2025-07-10 21:30:00', 'UTC'));
+
+    expect($local->toDateString())->toBe('2025-07-11')
+        ->and($local->format('H:i'))->toBe('00:30');
+});
