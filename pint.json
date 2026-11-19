@@ -1,0 +1,6 @@
+{
+    "preset": "laravel",
+    "notPath": [
+        "scripts/check-sensitive-data.php"
+    ]
+}

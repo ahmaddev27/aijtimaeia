@@ -1,0 +1,63 @@
+<?php
+
+use App\Support\BusinessTime;
+use Carbon\CarbonImmutable;
+
+afterEach(fn () => CarbonImmutable::setTestNow());
+
+function freezeUtc(string $utc): void
+{
+    CarbonImmutable::setTestNow(CarbonImmutable::parse($utc, 'UTC'));
+}
+
+it('stores in UTC and uses Asia/Gaza for business dates', function () {
+    expect(config('app.timezone'))->toBe('UTC')
+        ->and(BusinessTime::zone())->toBe('Asia/Gaza');
+});
+
+it('is already the next day in winter at 22:30 UTC', function () {
+    freezeUtc('2025-01-10 22:30:00');
+
+    expect(BusinessTime::now()->utcOffset())->toBe(120)
+        ->and(BusinessTime::today()->toDateString())->toBe('2025-01-11');
+});
+
+it('is still the same day in winter at 21:30 UTC', function () {
+    freezeUtc('2025-01-10 21:30:00');
+
+    expect(BusinessTime::today()->toDateString())->toBe('2025-01-10');
+});
+
+it('is already the next day in summer at 21:30 UTC', function () {
+    freezeUtc('2025-07-10 21:30:00');
+
+    expect(BusinessTime::now()->utcOffset())->toBe(180)
+        ->and(BusinessTime::today()->toDateString())->toBe('2025-07-11');
+});
+
+it('is still the same day in summer at 20:59 UTC', function () {
+    freezeUtc('2025-07-10 20:59:00');
+
+    expect(BusinessTime::today()->toDateString())->toBe('2025-07-10');
+});
+
+it('rolls the month at the boundary', function () {
+    freezeUtc('2025-01-31 22:30:00');
+
+    expect(BusinessTime::month())->toBe(2)
+        ->and(BusinessTime::year())->toBe(2025);
+});
+
+it('rolls the year at the boundary', function () {
+    freezeUtc('2025-12-31 22:30:00');
+
+    expect(BusinessTime::month())->toBe(1)
+        ->and(BusinessTime::year())->toBe(2026);
+});
+
+it('converts a stored UTC moment to the business zone', function () {
+    $local = BusinessTime::fromUtc(CarbonImmutable::parse('2025-01-10 22:30:00', 'UTC'));
+
+    expect($local->toDateString())->toBe('2025-01-11')
+        ->and($local->format('H:i'))->toBe('00:30');
+});
