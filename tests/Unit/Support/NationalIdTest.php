@@ -23,7 +23,10 @@ it('computes the documented worked example', function () {
 });
 
 it('accepts a valid id in all the dirty spellings', function (Closure $make) {
-    $id = FakeNationalId::withChecksum();
+    // int and float spellings cannot carry a leading zero, so draw ids that do not start with one.
+    do {
+        $id = FakeNationalId::withChecksum();
+    } while ($id[0] === '0');
     $result = NationalId::inspect($make($id));
 
     expect($result->status)->toBe(IdStatus::Valid)
