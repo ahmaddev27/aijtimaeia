@@ -1,0 +1,71 @@
+import type { LucideIcon } from 'lucide-react';
+import {
+    BarChart3,
+    ClipboardList,
+    HandCoins,
+    LayoutGrid,
+    Search,
+    Settings,
+} from 'lucide-react';
+import { dashboard } from '@/routes';
+import type { NavItem } from '@/types';
+
+export type PermissionNavItem = Omit<NavItem, 'href' | 'icon'> & {
+    /** Permission required to see the item; null means any signed-in user. */
+    permission: string | null;
+    /** Null until the section's route exists: such items are never rendered. */
+    href: NavItem['href'] | null;
+    icon: LucideIcon;
+};
+
+/**
+ * The planned sections. A section gets its `href` in the issue that adds its
+ * route; until then it stays hidden for everyone.
+ */
+export const navigationItems: PermissionNavItem[] = [
+    {
+        title: 'الرئيسية',
+        href: dashboard(),
+        icon: LayoutGrid,
+        permission: null,
+    },
+    {
+        title: 'الاستعلام',
+        href: null,
+        icon: Search,
+        permission: 'persons.view',
+    },
+    {
+        title: 'دراسات الحالة',
+        href: null,
+        icon: ClipboardList,
+        permission: 'case_studies.view',
+    },
+    {
+        title: 'الاعتماد والصرف',
+        href: null,
+        icon: HandCoins,
+        permission: 'disbursements.view',
+    },
+    {
+        title: 'التقارير',
+        href: null,
+        icon: BarChart3,
+        permission: 'reports.view',
+    },
+    { title: 'الإدارة', href: null, icon: Settings, permission: 'admin.view' },
+];
+
+export type VisibleNavItem = NavItem & { icon: LucideIcon };
+
+/** Keeps the items the user may see and whose route exists. */
+export function visibleNavItems(
+    items: PermissionNavItem[],
+    permissions: string[],
+): VisibleNavItem[] {
+    return items.flatMap(({ permission, href, ...item }) => {
+        const allowed = permission === null || permissions.includes(permission);
+
+        return allowed && href !== null ? [{ ...item, href }] : [];
+    });
+}

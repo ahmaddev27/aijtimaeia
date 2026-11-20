@@ -118,6 +118,10 @@ export default [
             'resources/js/wayfinder/**',
         ],
     },
+    {
+        files: ['scripts/**/*.mjs', 'vitest.config.ts'],
+        languageOptions: { globals: { ...globals.node } },
+    },
     prettier, // Turn off all rules that might conflict with Prettier
     {
         plugins: {
