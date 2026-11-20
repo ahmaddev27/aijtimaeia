@@ -200,7 +200,7 @@ erDiagram
 
 | البند | القرار |
 |---|---|
-| `created_at` / `updated_at` | `TIMESTAMP NULL` على كل الجداول، ما عدا `source_records` (فقط `created_at`) و`activity_log` (حسب الحزمة). |
+| `created_at` / `updated_at` | `TIMESTAMP NULL` على كل الجداول، ما عدا `activity_log` (حسب الحزمة). |
 | المنطقة الزمنية | التخزين UTC، والعرض `Asia/Gaza`. لذلك `APP_TIMEZONE=UTC` ويُضاف إعداد عرض `Asia/Gaza` تستعمله `ArabicDate` وأدوات التنسيق. كل مفهوم «اليوم» و«السنة الحالية» و«هذا الشهر» (تاريخ الكتاب، سنة رقم الصادر، لوحة الأرقام، فترات التقارير) يُحسب بتوقيت `Asia/Gaza` ثم يُحوَّل حدّا الفترة إلى UTC قبل الاستعلام على أعمدة `DATETIME`. |
 | `deleted_at` (soft delete) | على `persons`، `case_studies`، `users` فقط. |
 | بدون soft delete | الجداول المرجعية (تُعطَّل بـ `is_active`)، `person_roles`، `source_records`، `data_reviews`، `import_runs`، `document_sequences`، `settings`. |
@@ -329,7 +329,7 @@ FK: `fk_regions_sector` → `sectors(id)` ON DELETE RESTRICT.
 
 #### 3.1.5 `committees` (اللجان)
 
-الغرض: لجان هيئة قيادة الساحة (19 لجنة بحسب عمود «اللجنة»). قائمة مسطحة. نفس أعمدة `org_tasks` مع `name VARCHAR(150)` و`id SMALLINT UNSIGNED`.
+الغرض: لجان هيئة القيادة (19 لجنة بحسب عمود «اللجنة»). قائمة مسطحة. نفس أعمدة `org_tasks` مع `name VARCHAR(150)` و`id SMALLINT UNSIGNED`.
 
 الفهرس: `uq_committees_name` UNIQUE `(name_normalized)`.
 
@@ -383,7 +383,7 @@ FK: `fk_lookup_aliases_created_by` → `users(id)` SET NULL.
 | region_id | INT UNSIGNED | نعم | NULL | FK |
 | org_task_id | INT UNSIGNED | نعم | NULL | FK: المهمة الأساسية |
 | is_verified | TINYINT(1) | لا | 0 | «تم التحقق» من الملف الأساسي |
-| is_leadership | TINYINT(1) | لا | 0 | عضو هيئة قيادة الساحة |
+| is_leadership | TINYINT(1) | لا | 0 | عضو هيئة القيادة |
 | in_allowance_list | TINYINT(1) | لا | 0 | ضمن كشف النثرية وأمناء السر |
 | source | VARCHAR(10) | لا | `import` | `PersonSource` |
 | created_by | BIGINT UNSIGNED | نعم | NULL | FK → users (NULL للاستيراد) |
@@ -433,7 +433,7 @@ FKs: `fk_persons_governorate`، `fk_persons_sector`، `fk_persons_region`، `fk_
 | title_normalized | VARCHAR(190) utf8mb4_bin | لا | '' | `forSearch(title)` |
 | org_task_id | INT UNSIGNED | نعم | NULL | FK: المهمة المرجعية إن طابقت |
 | committee_id | SMALLINT UNSIGNED | نعم | NULL | FK: اللجنة |
-| committee_key | SMALLINT UNSIGNED STORED GENERATED | لا | `IFNULL(committee_id,0)` | عمود مولّد لجعل UNIQUE يعمل مع NULL |
+| committee_key | SMALLINT UNSIGNED VIRTUAL GENERATED | لا | `IFNULL(committee_id,0)` | عمود مولّد لجعل UNIQUE يعمل مع NULL. VIRTUAL لا STORED، لأن MySQL يرفض (خطأ 1215) `ON DELETE SET NULL` على العمود الأساسي لعمود STORED مولّد |
 | created_at / updated_at | TIMESTAMP | نعم | NULL | |
 
 | الاسم | الأعمدة | النوع | يخدم |
@@ -777,7 +777,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 |---|---|
 | `main` | الملف الأساسي |
 | `allowance` | كشف النثرية وأمناء السر |
-| `leadership` | هيئة قيادة الساحة |
+| `leadership` | هيئة القيادة |
 | `manual` | يدوي |
 
 ### 4.9 `App\Enums\DataReviewType`
@@ -1073,7 +1073,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 |---|---|---|---|---|
 | 1 | `main` | الملف الأساسي (8-7-2023) | شيت واحد، 97,443 سجلاً | الأحدث، وينشئ القيم المرجعية |
 | 2 | `allowance` | كشف النثرية وأمناء السر | شيت واحد، 17,084 سجلاً | يملأ الفراغات ويضيف 471 شخصاً |
-| 3 | `leadership` | هيئة قيادة الساحة (24-5-2023) | 21 شيتاً (`كلي` + 20 شيت لجنة) | الأقدم؛ مصدر الجنس الوحيد؛ يضيف 12 شخصاً |
+| 3 | `leadership` | هيئة القيادة (24-5-2023) | 21 شيتاً (`كلي` + 20 شيت لجنة) | الأقدم؛ مصدر الجنس الوحيد؛ يضيف 12 شخصاً |
 
 داخل ملف القيادة: شيت `كلي` أولاً، ثم شيتات اللجان بترتيبها بالملف. الملفات تُعالَج **متتابعة بالكامل** (لا تداخل) لأن أسبقية القيمة تعتمد على من سبق.
 

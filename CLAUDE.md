@@ -9,7 +9,7 @@ Read before working on any issue:
 - The GitHub issue you are working on, including its acceptance criteria.
 
 ## 1. Data safety rules (non-negotiable)
-- The source Excel files in the parent folder (`d:\aijtimaeia\*.xlsx`) and the templates in `d:\aijtimaeia\دراسة حالة\` contain REAL personal data of people in Gaza.
+- The source Excel files in the parent folder (`d:\aijtimaeia\*.xlsx`) and the templates in `d:\aijtimaeia\دراسة حالة\` contain REAL personal data of people in the area.
   - Never copy them into this repository.
   - Never quote real names, national IDs or phone numbers anywhere: code, tests, fixtures, seeders, docs, commits, issues, PRs or console output.
   - When inspecting the data, print only aggregate counts and column names.
