@@ -1,0 +1,31 @@
+<?php
+
+namespace Tests\Support;
+
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Vite;
+
+/** Lets feature tests render app.blade.php without running `npm run build`. */
+final class FakeViteManifest
+{
+    private const DIRECTORY = 'build-testing';
+
+    public static function install(): void
+    {
+        $entries = ['resources/js/app.tsx', 'resources/js/pages/dashboard.tsx', 'resources/js/pages/auth/login.tsx'];
+        $manifest = [];
+
+        foreach ($entries as $entry) {
+            $manifest[$entry] = ['file' => 'assets/'.basename($entry, '.tsx').'.js', 'isEntry' => true, 'src' => $entry];
+        }
+
+        File::ensureDirectoryExists(public_path(self::DIRECTORY));
+        File::put(public_path(self::DIRECTORY.'/manifest.json'), json_encode($manifest, JSON_THROW_ON_ERROR));
+        Vite::useBuildDirectory(self::DIRECTORY);
+    }
+
+    public static function remove(): void
+    {
+        File::deleteDirectory(public_path(self::DIRECTORY));
+    }
+}

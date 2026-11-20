@@ -1,0 +1,68 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\FakeViteManifest;
+
+uses(RefreshDatabase::class);
+
+beforeEach(fn () => FakeViteManifest::install());
+afterEach(fn () => FakeViteManifest::remove());
+
+function loggedInDashboard(): TestResponse
+{
+    User::factory()->create(['username' => 'amal.test']);
+    test()->post(route('login.store'), ['username' => 'amal.test', 'password' => 'password']);
+
+    return test()->get(route('dashboard'));
+}
+
+it('sends the hardening headers on a page after login', function () {
+    $response = loggedInDashboard()->assertOk();
+
+    $response->assertHeader('X-Frame-Options', 'DENY');
+    $response->assertHeader('X-Content-Type-Options', 'nosniff');
+    $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    expect($response->headers->get('Permissions-Policy'))->toContain('camera=()');
+});
+
+it('builds a strict CSP with no external domain', function () {
+    $csp = (string) loggedInDashboard()->headers->get('Content-Security-Policy');
+
+    expect($csp)
+        ->toContain("default-src 'self'")
+        ->toContain("img-src 'self' data:")
+        ->toContain("frame-ancestors 'none'")
+        ->toContain("object-src 'none'")
+        ->not->toContain('unsafe-inline')
+        ->not->toContain('unsafe-eval')
+        ->not->toMatch('#https?://#');
+});
+
+it('puts the CSP nonce on every inline script and style', function () {
+    $response = loggedInDashboard();
+    preg_match("/'nonce-([^']+)'/", (string) $response->headers->get('Content-Security-Policy'), $match);
+    $html = $response->getContent();
+
+    expect($match[1] ?? '')->not->toBe('');
+    preg_match_all('/<(script|style)\b[^>]*>/', $html, $tags);
+    foreach ($tags[0] as $tag) {
+        if (! str_contains($tag, ' src=')) {
+            expect($tag)->toContain('nonce="'.$match[1].'"');
+        }
+    }
+});
+
+it('uses a fresh nonce for every response', function () {
+    $nonce = fn () => $this->get(route('login'))->headers->get('Content-Security-Policy');
+
+    expect($nonce())->not->toBe($nonce());
+});
+
+it('sends HSTS only in production', function () {
+    $this->get(route('login'))->assertHeaderMissing('Strict-Transport-Security');
+
+    $this->app['env'] = 'production';
+    $this->get(route('login'))->assertHeader('Strict-Transport-Security');
+});
