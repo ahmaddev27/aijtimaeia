@@ -1,0 +1,14 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 6
+    paths:
+        - app
+        - bootstrap
+        - config
+        - database
+        - routes
+    excludePaths:
+        # Published verbatim by laravel/pulse; its match expressions are the package's own.
+        - database/migrations/*_create_pulse_tables.php

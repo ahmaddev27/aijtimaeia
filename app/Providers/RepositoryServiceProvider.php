@@ -19,7 +19,7 @@ class RepositoryServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        foreach (self::BINDINGS as $contract => $implementation) {
+        foreach (static::BINDINGS as $contract => $implementation) {
             $this->app->bind($contract, $implementation);
         }
     }

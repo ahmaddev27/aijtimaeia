@@ -39,7 +39,12 @@ beforeEach(function () {
 
     try {
         Redis::connection('cache')->ping();
-    } catch (Throwable) {
+    } catch (Throwable $e) {
+        // CI sets REQUIRE_REDIS so the separation can never pass unproven.
+        if (filter_var(env('REQUIRE_REDIS', false), FILTER_VALIDATE_BOOL)) {
+            throw $e;
+        }
+
         $this->markTestSkipped('Redis is not reachable.');
     }
 

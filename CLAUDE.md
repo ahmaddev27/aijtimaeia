@@ -122,9 +122,13 @@ Controllers → Services → Repositories → Models.
 
 ## 8. Quality gates (run before every PR)
 - **Tests:** `composer test` (clears config, runs `pint --test`, then `php artisan test` with Pest), including `tests/Arch` and EXPLAIN tests against MySQL. Run it against your own `*_testing` database.
-- **PHP:** `vendor/bin/pint --test` (`composer lint` fixes) and static analysis.
-- **Frontend:** `npm run types`, `npm run lint` (`npm run lint:check` only checks), `npm run build`; also `npm run format:check`.
+- **PHP:** `vendor/bin/pint --test` (`composer lint` fixes) and `vendor/bin/phpstan analyse` (Larastan, level 6, config in `phpstan.neon`; also `composer analyse`). No baseline: fix the code.
+- **Routes first:** run `php artisan wayfinder:generate --with-form` before `npm run types`, `npm run lint` and `npm run build`; they fail on a fresh tree without the generated routes.
+- **Frontend:** `npm test` (Vitest), `npm run types`, `npm run lint` (`npm run lint:check` only checks), `npm run build`; also `npm run format:check`.
 - **Everything at once:** `composer ci:check`.
+- **Audits:** `composer audit` and `npm audit --audit-level=high`.
+- **CI:** `.github/workflows/ci.yml` runs all of the above on MySQL 8.4 and Redis 7 (test database `aijtimaeia_testing`, `REQUIRE_REDIS=true` so the Redis separation test cannot skip). The sensitive-data workflow stays separate.
+- **EXPLAIN tests:** use the `Tests\Support\ExplainAssertions` trait (`assertUsesIndex()`, `assertNoFullScan()`) in `tests/Feature/Explain`.
 - **Data safety:** `php scripts/check-sensitive-data.php --all`.
 - **New behaviour comes with tests:** unit tests for helpers and services, feature tests for routes, including a 403 test for every route without its permission.
 
