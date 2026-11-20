@@ -1,9 +1,10 @@
 export type User = {
     id: number;
     name: string;
-    email: string;
+    username: string;
+    email: string | null;
     avatar?: string;
-    email_verified_at: string | null;
+    must_change_password: boolean;
     two_factor_enabled?: boolean;
     created_at: string;
     updated_at: string;
@@ -16,8 +17,7 @@ export type Auth = {
 };
 
 export type TwoFactorSetupData = {
-    svg: string;
-    url: string;
+    src: string;
 };
 
 export type TwoFactorSecretKey = {

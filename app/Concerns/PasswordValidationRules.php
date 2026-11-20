@@ -2,25 +2,22 @@
 
 namespace App\Concerns;
 
-use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 trait PasswordValidationRules
 {
     /**
-     * Get the validation rules used to validate passwords.
+     * SRS A30: at least 10 characters, with letters and digits.
      *
-     * @return array<int, Rule|array<mixed>|string>
+     * @return array<int, mixed>
      */
     protected function passwordRules(): array
     {
-        return ['required', 'string', Password::default(), 'confirmed'];
+        return ['required', 'string', Password::min(10)->letters()->numbers(), 'confirmed'];
     }
 
     /**
-     * Get the validation rules used to validate the current password.
-     *
-     * @return array<int, Rule|array<mixed>|string>
+     * @return array<int, string>
      */
     protected function currentPasswordRules(): array
     {

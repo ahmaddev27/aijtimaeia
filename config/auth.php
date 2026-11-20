@@ -114,4 +114,18 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Local Development Seed User
+    |--------------------------------------------------------------------------
+    |
+    | Credentials used only by DatabaseSeeder in the local environment.
+    |
+    */
+
+    'dev_seed' => [
+        'username' => env('DEV_SEED_USERNAME'),
+        'password' => env('DEV_SEED_PASSWORD'),
+    ],
+
 ];

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { qrCode, recoveryCodes, secretKey } from '@/routes/two-factor';
+import { qrCode } from '@/routes/security';
+import { recoveryCodes, secretKey } from '@/routes/two-factor';
 import type { TwoFactorSecretKey, TwoFactorSetupData } from '@/types';
 
 export type UseTwoFactorAuthReturn = {
-    qrCodeSvg: string | null;
+    qrCodeSrc: string | null;
     manualSetupKey: string | null;
     recoveryCodesList: string[];
     hasSetupData: boolean;
@@ -31,20 +32,20 @@ const fetchJson = async <T>(url: string): Promise<T> => {
 };
 
 export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
-    const [qrCodeSvg, setQrCodeSvg] = useState<string | null>(null);
+    const [qrCodeSrc, setQrCodeSrc] = useState<string | null>(null);
     const [manualSetupKey, setManualSetupKey] = useState<string | null>(null);
     const [recoveryCodesList, setRecoveryCodesList] = useState<string[]>([]);
     const [errors, setErrors] = useState<string[]>([]);
 
-    const hasSetupData = qrCodeSvg !== null && manualSetupKey !== null;
+    const hasSetupData = qrCodeSrc !== null && manualSetupKey !== null;
 
     const fetchQrCode = async (): Promise<void> => {
         try {
-            const { svg } = await fetchJson<TwoFactorSetupData>(qrCode.url());
-            setQrCodeSvg(svg);
+            const { src } = await fetchJson<TwoFactorSetupData>(qrCode.url());
+            setQrCodeSrc(src);
         } catch {
-            setErrors((prev) => [...prev, 'Failed to fetch QR code']);
-            setQrCodeSvg(null);
+            setErrors((prev) => [...prev, 'تعذّر تحميل رمز QR']);
+            setQrCodeSrc(null);
         }
     };
 
@@ -55,7 +56,7 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
             );
             setManualSetupKey(key);
         } catch {
-            setErrors((prev) => [...prev, 'Failed to fetch a setup key']);
+            setErrors((prev) => [...prev, 'تعذّر تحميل مفتاح الإعداد']);
             setManualSetupKey(null);
         }
     };
@@ -66,7 +67,7 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
 
     const clearSetupData = (): void => {
         setManualSetupKey(null);
-        setQrCodeSvg(null);
+        setQrCodeSrc(null);
         clearErrors();
     };
 
@@ -76,7 +77,7 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
             const codes = await fetchJson<string[]>(recoveryCodes.url());
             setRecoveryCodesList(codes);
         } catch {
-            setErrors((prev) => [...prev, 'Failed to fetch recovery codes']);
+            setErrors((prev) => [...prev, 'تعذّر تحميل رموز الاسترداد']);
             setRecoveryCodesList([]);
         }
     };
@@ -86,13 +87,13 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
             clearErrors();
             await Promise.all([fetchQrCode(), fetchSetupKey()]);
         } catch {
-            setQrCodeSvg(null);
+            setQrCodeSrc(null);
             setManualSetupKey(null);
         }
     };
 
     return {
-        qrCodeSvg,
+        qrCodeSrc,
         manualSetupKey,
         recoveryCodesList,
         hasSetupData,

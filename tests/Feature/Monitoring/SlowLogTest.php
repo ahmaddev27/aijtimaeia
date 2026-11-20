@@ -41,6 +41,6 @@ it('logs a slow request with the route name and internal user id only', function
             && $context['route'] === 'dashboard'
             && $context['user_id'] === $user->id
             && ! str_contains(json_encode($context, JSON_UNESCAPED_UNICODE), $user->name)
-            && ! str_contains(json_encode($context), $user->email);
+            && ! str_contains(json_encode($context), $user->username);
     })->once();
 });
