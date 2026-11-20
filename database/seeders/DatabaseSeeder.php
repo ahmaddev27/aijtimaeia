@@ -10,10 +10,12 @@ use RuntimeException;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Creates the local development user. Registration is disabled, so this is the only way in locally.
+     * Seeds the permission catalog and roles everywhere, then the local development user. Registration is disabled, so this is the only way in locally.
      */
     public function run(): void
     {
+        $this->call(RolesAndPermissionsSeeder::class);
+
         if (! app()->environment('local')) {
             return;
         }

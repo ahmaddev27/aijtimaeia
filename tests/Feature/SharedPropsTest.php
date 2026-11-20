@@ -2,21 +2,48 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Permission;
+use App\Enums\RoleName;
 use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\AuthorizationHelpers;
 use Tests\TestCase;
 
 class SharedPropsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_permissions_are_shared_as_an_empty_list_until_roles_exist()
+    public function test_a_user_without_roles_has_no_permissions()
     {
         $this->actingAs(User::factory()->create());
 
         $this->get(route('dashboard'))->assertInertia(
             fn (Assert $page) => $page->where('auth.permissions', [])
+        );
+    }
+
+    public function test_a_user_gets_the_names_of_the_role_and_direct_permissions()
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $user = User::factory()->create()->assignRole(RoleName::ReportsViewer->value);
+        $user->givePermissionTo(Permission::AuditView->value);
+        $this->actingAs($user);
+
+        $this->get(route('dashboard'))->assertInertia(
+            fn (Assert $page) => $page->where('auth.permissions', fn ($names) => collect($names)->sort()->values()->all() === [
+                Permission::AuditView->value, Permission::ReportsExport->value, Permission::ReportsView->value,
+            ])
+        );
+    }
+
+    public function test_the_super_admin_gets_every_permission_name()
+    {
+        $this->actingAs(AuthorizationHelpers::superAdmin());
+
+        $this->get(route('dashboard'))->assertInertia(
+            fn (Assert $page) => $page->where('auth.permissions', Permission::values())
         );
     }
 }

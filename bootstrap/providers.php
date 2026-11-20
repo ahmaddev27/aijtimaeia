@@ -1,6 +1,7 @@
 <?php
 
 use App\Providers\AppServiceProvider;
+use App\Providers\AuthorizationServiceProvider;
 use App\Providers\FortifyServiceProvider;
 use App\Providers\HorizonServiceProvider;
 use App\Providers\RepositoryServiceProvider;
@@ -10,4 +11,5 @@ return [
     FortifyServiceProvider::class,
     RepositoryServiceProvider::class,
     HorizonServiceProvider::class,
+    AuthorizationServiceProvider::class,
 ];
