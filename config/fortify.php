@@ -45,7 +45,7 @@ return [
     |
     */
 
-    'username' => 'email',
+    'username' => 'username',
 
     'email' => 'email',
 
@@ -115,7 +115,8 @@ return [
     */
 
     'limiters' => [
-        'login' => 'login',
+        // null: Fortify's own login limiter runs (see App\Support\LoginThrottle), so a lockout is a validation error.
+        'login' => null,
         'two-factor' => 'two-factor',
     ],
 
@@ -144,9 +145,6 @@ return [
     */
 
     'features' => [
-        Features::registration(),
-        Features::resetPasswords(),
-        Features::emailVerification(),
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,

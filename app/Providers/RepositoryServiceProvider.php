@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Repositories\Contracts\UserRepository;
+use App\Repositories\Eloquent\EloquentUserRepository;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -15,7 +17,9 @@ class RepositoryServiceProvider extends ServiceProvider
     /**
      * @var array<class-string, class-string>
      */
-    public const BINDINGS = [];
+    public const BINDINGS = [
+        UserRepository::class => EloquentUserRepository::class,
+    ];
 
     public function register(): void
     {

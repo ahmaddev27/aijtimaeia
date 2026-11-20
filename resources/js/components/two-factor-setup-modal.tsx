@@ -50,13 +50,13 @@ function GridScanIcon() {
 }
 
 function TwoFactorSetupStep({
-    qrCodeSvg,
+    qrCodeSrc,
     manualSetupKey,
     buttonText,
     onNextStep,
     errors,
 }: {
-    qrCodeSvg: string | null;
+    qrCodeSrc: string | null;
     manualSetupKey: string | null;
     buttonText: string;
     onNextStep: () => void;
@@ -75,12 +75,11 @@ function TwoFactorSetupStep({
                     <div className="mx-auto flex max-w-md overflow-hidden">
                         <div className="mx-auto aspect-square w-64 rounded-lg border border-border">
                             <div className="z-10 flex h-full w-full items-center justify-center p-5">
-                                {qrCodeSvg ? (
-                                    <div
-                                        className="aspect-square w-full rounded-lg bg-white p-2 [&_svg]:size-full"
-                                        dangerouslySetInnerHTML={{
-                                            __html: qrCodeSvg,
-                                        }}
+                                {qrCodeSrc ? (
+                                    <img
+                                        src={qrCodeSrc}
+                                        alt="رمز QR لإعداد المصادقة بخطوتين"
+                                        className="aspect-square w-full rounded-lg bg-white p-2"
                                         style={{
                                             filter:
                                                 resolvedAppearance === 'dark'
@@ -104,7 +103,7 @@ function TwoFactorSetupStep({
                     <div className="relative flex w-full items-center justify-center">
                         <div className="absolute inset-0 top-1/2 h-px w-full bg-border" />
                         <span className="relative bg-card px-2 py-1">
-                            or, enter the code manually
+                            أو أدخل الرمز يدوياً
                         </span>
                     </div>
 
@@ -120,6 +119,7 @@ function TwoFactorSetupStep({
                                         type="text"
                                         readOnly
                                         value={manualSetupKey}
+                                        dir="ltr"
                                         className="h-full w-full bg-background p-3 text-foreground outline-none"
                                     />
                                     <button
@@ -209,7 +209,7 @@ function TwoFactorVerificationStep({
                                 onClick={onBack}
                                 disabled={processing}
                             >
-                                Back
+                                رجوع
                             </Button>
                             <Button
                                 type="submit"
@@ -218,7 +218,7 @@ function TwoFactorVerificationStep({
                                     processing || code.length < OTP_MAX_LENGTH
                                 }
                             >
-                                Confirm
+                                تأكيد
                             </Button>
                         </div>
                     </div>
@@ -233,7 +233,7 @@ type Props = {
     onClose: () => void;
     requiresConfirmation: boolean;
     twoFactorEnabled: boolean;
-    qrCodeSvg: string | null;
+    qrCodeSrc: string | null;
     manualSetupKey: string | null;
     clearSetupData: () => void;
     fetchSetupData: () => Promise<void>;
@@ -245,7 +245,7 @@ export default function TwoFactorSetupModal({
     onClose,
     requiresConfirmation,
     twoFactorEnabled,
-    qrCodeSvg,
+    qrCodeSrc,
     manualSetupKey,
     clearSetupData,
     fetchSetupData,
@@ -261,27 +261,26 @@ export default function TwoFactorSetupModal({
     }>(() => {
         if (twoFactorEnabled) {
             return {
-                title: 'Two-factor authentication enabled',
+                title: 'تم تفعيل التحقق بخطوتين',
                 description:
-                    'Two-factor authentication is now enabled. Scan the QR code or enter the setup key in your authenticator app.',
-                buttonText: 'Close',
+                    'تم تفعيل التحقق بخطوتين. امسح رمز QR أو أدخل مفتاح الإعداد في تطبيق المصادقة.',
+                buttonText: 'إغلاق',
             };
         }
 
         if (showVerificationStep) {
             return {
-                title: 'Verify authentication code',
-                description:
-                    'Enter the 6-digit code from your authenticator app',
-                buttonText: 'Continue',
+                title: 'تأكيد رمز المصادقة',
+                description: 'أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة',
+                buttonText: 'متابعة',
             };
         }
 
         return {
-            title: 'Enable two-factor authentication',
+            title: 'تفعيل التحقق بخطوتين',
             description:
-                'To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app',
-            buttonText: 'Continue',
+                'لإكمال التفعيل، امسح رمز QR أو أدخل مفتاح الإعداد في تطبيق المصادقة',
+            buttonText: 'متابعة',
         };
     }, [twoFactorEnabled, showVerificationStep]);
 
@@ -305,10 +304,10 @@ export default function TwoFactorSetupModal({
     }, [twoFactorEnabled, clearSetupData]);
 
     useEffect(() => {
-        if (isOpen && !qrCodeSvg) {
+        if (isOpen && !qrCodeSrc) {
             fetchSetupData();
         }
-    }, [isOpen, qrCodeSvg, fetchSetupData]);
+    }, [isOpen, qrCodeSrc, fetchSetupData]);
 
     const handleClose = useCallback(() => {
         resetModalState();
@@ -334,7 +333,7 @@ export default function TwoFactorSetupModal({
                         />
                     ) : (
                         <TwoFactorSetupStep
-                            qrCodeSvg={qrCodeSvg}
+                            qrCodeSrc={qrCodeSrc}
                             manualSetupKey={manualSetupKey}
                             buttonText={modalConfig.buttonText}
                             onNextStep={handleModalNextStep}
