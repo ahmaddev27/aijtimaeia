@@ -5,7 +5,10 @@ namespace Database\Factories;
 use App\Enums\IdStatus;
 use App\Enums\PersonSource;
 use App\Models\Person;
+use App\Support\ArabicNormalizer;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Tests\Support\FakeNationalId;
+use Tests\Support\FakePhone;
 
 /** @extends Factory<Person> */
 class PersonFactory extends Factory
@@ -13,19 +16,19 @@ class PersonFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
-        $name = fake()->unique()->numerify('فلان الفلاني ######');
+        $name = fake('ar_SA')->name();
 
         return [
-            'national_id' => FakeIdentifiers::nationalId(),
+            'national_id' => FakeNationalId::withChecksum(),
             'national_id_raw' => null,
             'id_status' => IdStatus::Valid,
             'full_name' => $name,
-            'search_name' => $name,
+            'search_name' => ArabicNormalizer::forSearch($name),
             'gender' => null,
             'birth_date' => null,
             'marital_status' => null,
             'address' => null,
-            'phone_primary' => FakeIdentifiers::phone(),
+            'phone_primary' => FakePhone::local(),
             'phone_secondary' => null,
             'governorate_id' => null,
             'sector_id' => null,
