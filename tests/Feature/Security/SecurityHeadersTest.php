@@ -54,6 +54,14 @@ it('puts the CSP nonce on every inline script and style', function () {
     }
 });
 
+it('exposes the CSP nonce in a meta tag for runtime-injected styles', function () {
+    $response = loggedInDashboard();
+    preg_match("/'nonce-([^']+)'/", (string) $response->headers->get('Content-Security-Policy'), $header);
+    preg_match('/<meta name="csp-nonce" content="([^"]+)"/', $response->getContent(), $meta);
+
+    expect($meta[1] ?? '')->not->toBe('')->toBe($header[1] ?? null);
+});
+
 it('uses a fresh nonce for every response', function () {
     $nonce = fn () => $this->get(route('login'))->headers->get('Content-Security-Policy');
 

@@ -8,6 +8,16 @@ import '../css/app.css';
 import { initializeTheme } from '@/hooks/use-appearance';
 import { login } from '@/routes';
 
+// react-remove-scroll / react-style-singleton (Radix Dialog, Dropdown, Select) inject <style>
+// tags at runtime and read this global (via get-nonce) so the CSP nonce covers them.
+const cspNonce = document
+    .querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')
+    ?.getAttribute('content');
+
+if (cspNonce) {
+    (globalThis as { __webpack_nonce__?: string }).__webpack_nonce__ = cspNonce;
+}
+
 const appName = import.meta.env.VITE_APP_NAME || 'إدارة المساعدات الاجتماعية';
 
 createInertiaApp({
@@ -32,6 +42,7 @@ createInertiaApp({
     },
     progress: {
         color: '#4B5563',
+        includeCSS: false,
     },
 });
 
