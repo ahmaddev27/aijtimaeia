@@ -15,11 +15,35 @@ class LoginThrottle extends LoginRateLimiter
 
     public function tooManyAttempts($request)
     {
-        return $this->limiter->tooManyAttempts($this->throttleKey($request), self::MAX_ATTEMPTS);
+        return $this->limiter->tooManyAttempts($this->lockKey($request), 1);
     }
 
     public function increment($request)
     {
-        $this->limiter->hit($this->throttleKey($request), self::LOCK_SECONDS);
+        $key = $this->throttleKey($request);
+
+        $this->limiter->hit($key, self::LOCK_SECONDS);
+
+        // The counter's expiry is fixed by the first failure, so the lock gets its own key that
+        // starts at the failure that reached the limit and lasts the full window from that moment.
+        if ($this->limiter->attempts($key) >= self::MAX_ATTEMPTS) {
+            $this->limiter->hit($this->lockKey($request), self::LOCK_SECONDS);
+        }
+    }
+
+    public function availableIn($request)
+    {
+        return $this->limiter->availableIn($this->lockKey($request));
+    }
+
+    public function clear($request)
+    {
+        parent::clear($request);
+        $this->limiter->clear($this->lockKey($request));
+    }
+
+    private function lockKey($request): string
+    {
+        return $this->throttleKey($request).':lock';
     }
 }

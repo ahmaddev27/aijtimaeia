@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class DatabaseSeeder extends Seeder
@@ -24,7 +25,7 @@ class DatabaseSeeder extends Seeder
         }
 
         User::query()->updateOrCreate(
-            ['username' => env('DEV_SEED_USERNAME') ?: 'dev'],
+            ['username' => Str::lower((string) (env('DEV_SEED_USERNAME') ?: 'dev'))],
             [
                 'name' => 'مستخدم التطوير',
                 'password' => $password,

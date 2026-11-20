@@ -35,3 +35,13 @@ it('creates an active 2FA-exempt dev user locally', function () {
     $user = User::where('username', 'dev')->firstOrFail();
     expect($user->is_active)->toBeTrue()->and($user->two_factor_exempt)->toBeTrue();
 });
+
+it('lowercases the dev username so it can log in', function () {
+    app()->detectEnvironment(fn () => 'local');
+    putenv('DEV_SEED_PASSWORD=seed-pass-12345');
+    putenv('DEV_SEED_USERNAME=Dev.Mixed');
+
+    (new DatabaseSeeder)->run();
+
+    expect(User::where('username', 'dev.mixed')->exists())->toBeTrue();
+});

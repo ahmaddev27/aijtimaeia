@@ -102,3 +102,21 @@ it('returns 404 for removed public routes', function (string $method, string $ur
     ['POST', '/reset-password'],
     ['GET', '/email/verify'],
 ]);
+
+it('keeps the lock for 15 minutes from the fifth failure, not the first', function () {
+    User::factory()->create(['username' => 'amal.test']);
+
+    attemptLogin('amal.test', 'wrong-password');
+    $this->travel(14)->minutes();
+
+    foreach (range(1, 4) as $ignored) {
+        attemptLogin('amal.test', 'wrong-password');
+    }
+
+    $this->travel(10)->minutes();
+    attemptLogin('amal.test')->assertSessionHasErrors('username');
+    $this->assertGuest();
+
+    $this->travel(6)->minutes();
+    attemptLogin('amal.test')->assertRedirect(route('dashboard', absolute: false));
+});

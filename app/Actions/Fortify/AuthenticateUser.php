@@ -15,7 +15,16 @@ class AuthenticateUser
     {
         $user = $this->users->findByUsername((string) $request->input('username'));
 
-        if ($user === null || ! Hash::check((string) $request->input('password'), $user->password)) {
+        $password = (string) $request->input('password');
+
+        if ($user === null) {
+            // One hash of equal cost keeps response time similar for unknown usernames.
+            Hash::make($password);
+
+            return null;
+        }
+
+        if (! Hash::check($password, $user->password)) {
             return null;
         }
 
