@@ -329,7 +329,7 @@ FK: `fk_regions_sector` → `sectors(id)` ON DELETE RESTRICT.
 
 #### 3.1.5 `committees` (اللجان)
 
-الغرض: لجان هيئة قيادة الساحة (19 لجنة بحسب عمود «اللجنة»). قائمة مسطحة. نفس أعمدة `org_tasks` مع `name VARCHAR(150)` و`id SMALLINT UNSIGNED`.
+الغرض: لجان هيئة القيادة (19 لجنة بحسب عمود «اللجنة»). قائمة مسطحة. نفس أعمدة `org_tasks` مع `name VARCHAR(150)` و`id SMALLINT UNSIGNED`.
 
 الفهرس: `uq_committees_name` UNIQUE `(name_normalized)`.
 
@@ -383,7 +383,7 @@ FK: `fk_lookup_aliases_created_by` → `users(id)` SET NULL.
 | region_id | INT UNSIGNED | نعم | NULL | FK |
 | org_task_id | INT UNSIGNED | نعم | NULL | FK: المهمة الأساسية |
 | is_verified | TINYINT(1) | لا | 0 | «تم التحقق» من الملف الأساسي |
-| is_leadership | TINYINT(1) | لا | 0 | عضو هيئة قيادة الساحة |
+| is_leadership | TINYINT(1) | لا | 0 | عضو هيئة القيادة |
 | in_allowance_list | TINYINT(1) | لا | 0 | ضمن كشف النثرية وأمناء السر |
 | source | VARCHAR(10) | لا | `import` | `PersonSource` |
 | created_by | BIGINT UNSIGNED | نعم | NULL | FK → users (NULL للاستيراد) |
@@ -777,7 +777,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 |---|---|
 | `main` | الملف الأساسي |
 | `allowance` | كشف النثرية وأمناء السر |
-| `leadership` | هيئة قيادة الساحة |
+| `leadership` | هيئة القيادة |
 | `manual` | يدوي |
 
 ### 4.9 `App\Enums\DataReviewType`
@@ -1073,7 +1073,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 |---|---|---|---|---|
 | 1 | `main` | الملف الأساسي (8-7-2023) | شيت واحد، 97,443 سجلاً | الأحدث، وينشئ القيم المرجعية |
 | 2 | `allowance` | كشف النثرية وأمناء السر | شيت واحد، 17,084 سجلاً | يملأ الفراغات ويضيف 471 شخصاً |
-| 3 | `leadership` | هيئة قيادة الساحة (24-5-2023) | 21 شيتاً (`كلي` + 20 شيت لجنة) | الأقدم؛ مصدر الجنس الوحيد؛ يضيف 12 شخصاً |
+| 3 | `leadership` | هيئة القيادة (24-5-2023) | 21 شيتاً (`كلي` + 20 شيت لجنة) | الأقدم؛ مصدر الجنس الوحيد؛ يضيف 12 شخصاً |
 
 داخل ملف القيادة: شيت `كلي` أولاً، ثم شيتات اللجان بترتيبها بالملف. الملفات تُعالَج **متتابعة بالكامل** (لا تداخل) لأن أسبقية القيمة تعتمد على من سبق.
 
