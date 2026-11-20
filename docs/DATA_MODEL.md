@@ -200,7 +200,7 @@ erDiagram
 
 | البند | القرار |
 |---|---|
-| `created_at` / `updated_at` | `TIMESTAMP NULL` على كل الجداول، ما عدا `source_records` (فقط `created_at`) و`activity_log` (حسب الحزمة). |
+| `created_at` / `updated_at` | `TIMESTAMP NULL` على كل الجداول، ما عدا `activity_log` (حسب الحزمة). |
 | المنطقة الزمنية | التخزين UTC، والعرض `Asia/Gaza`. لذلك `APP_TIMEZONE=UTC` ويُضاف إعداد عرض `Asia/Gaza` تستعمله `ArabicDate` وأدوات التنسيق. كل مفهوم «اليوم» و«السنة الحالية» و«هذا الشهر» (تاريخ الكتاب، سنة رقم الصادر، لوحة الأرقام، فترات التقارير) يُحسب بتوقيت `Asia/Gaza` ثم يُحوَّل حدّا الفترة إلى UTC قبل الاستعلام على أعمدة `DATETIME`. |
 | `deleted_at` (soft delete) | على `persons`، `case_studies`، `users` فقط. |
 | بدون soft delete | الجداول المرجعية (تُعطَّل بـ `is_active`)، `person_roles`، `source_records`، `data_reviews`، `import_runs`، `document_sequences`، `settings`. |
@@ -433,7 +433,7 @@ FKs: `fk_persons_governorate`، `fk_persons_sector`، `fk_persons_region`، `fk_
 | title_normalized | VARCHAR(190) utf8mb4_bin | لا | '' | `forSearch(title)` |
 | org_task_id | INT UNSIGNED | نعم | NULL | FK: المهمة المرجعية إن طابقت |
 | committee_id | SMALLINT UNSIGNED | نعم | NULL | FK: اللجنة |
-| committee_key | SMALLINT UNSIGNED STORED GENERATED | لا | `IFNULL(committee_id,0)` | عمود مولّد لجعل UNIQUE يعمل مع NULL |
+| committee_key | SMALLINT UNSIGNED VIRTUAL GENERATED | لا | `IFNULL(committee_id,0)` | عمود مولّد لجعل UNIQUE يعمل مع NULL. VIRTUAL لا STORED، لأن MySQL يرفض (خطأ 1215) `ON DELETE SET NULL` على العمود الأساسي لعمود STORED مولّد |
 | created_at / updated_at | TIMESTAMP | نعم | NULL | |
 
 | الاسم | الأعمدة | النوع | يخدم |
