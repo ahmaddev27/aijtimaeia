@@ -6,11 +6,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-afterEach(function () {
-    putenv('DEV_SEED_PASSWORD');
-    putenv('DEV_SEED_USERNAME');
-});
-
 it('does nothing outside the local environment', function () {
     app()->detectEnvironment(fn () => 'production');
 
@@ -21,14 +16,14 @@ it('does nothing outside the local environment', function () {
 
 it('stops with an Arabic message when the password is empty', function () {
     app()->detectEnvironment(fn () => 'local');
-    putenv('DEV_SEED_PASSWORD=');
+    config(['auth.dev_seed.password' => '']);
 
     expect(fn () => (new DatabaseSeeder)->run())->toThrow(RuntimeException::class, 'DEV_SEED_PASSWORD');
 });
 
 it('creates an active 2FA-exempt dev user locally', function () {
     app()->detectEnvironment(fn () => 'local');
-    putenv('DEV_SEED_PASSWORD=seed-pass-12345');
+    config(['auth.dev_seed.password' => 'seed-pass-12345']);
 
     (new DatabaseSeeder)->run();
 
@@ -38,8 +33,8 @@ it('creates an active 2FA-exempt dev user locally', function () {
 
 it('lowercases the dev username so it can log in', function () {
     app()->detectEnvironment(fn () => 'local');
-    putenv('DEV_SEED_PASSWORD=seed-pass-12345');
-    putenv('DEV_SEED_USERNAME=Dev.Mixed');
+    config(['auth.dev_seed.password' => 'seed-pass-12345']);
+    config(['auth.dev_seed.username' => 'Dev.Mixed']);
 
     (new DatabaseSeeder)->run();
 

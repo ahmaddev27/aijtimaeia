@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Http\Request;
 use Laravel\Fortify\LoginRateLimiter;
 
 /**
@@ -42,7 +43,7 @@ class LoginThrottle extends LoginRateLimiter
         $this->limiter->clear($this->lockKey($request));
     }
 
-    private function lockKey($request): string
+    private function lockKey(Request $request): string
     {
         return $this->throttleKey($request).':lock';
     }

@@ -18,14 +18,14 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        $password = (string) env('DEV_SEED_PASSWORD', '');
+        $password = (string) config('auth.dev_seed.password', '');
 
         if ($password === '') {
             throw new RuntimeException('عيّن DEV_SEED_PASSWORD في ملف .env قبل تشغيل البذر.');
         }
 
         User::query()->updateOrCreate(
-            ['username' => Str::lower((string) (env('DEV_SEED_USERNAME') ?: 'dev'))],
+            ['username' => Str::lower((string) (config('auth.dev_seed.username') ?: 'dev'))],
             [
                 'name' => 'مستخدم التطوير',
                 'password' => $password,
