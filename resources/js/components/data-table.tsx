@@ -26,7 +26,11 @@ type Props<TData> = {
 };
 
 function columnTitle<TData>(column: ColumnDef<TData, any>): string {
-    return typeof column.header === 'string' ? column.header : '';
+    if (typeof column.header === 'string') {
+        return column.header;
+    }
+
+    return column.meta?.label ?? '';
 }
 
 function RowCard<TData>({ row }: { row: Row<TData> }) {

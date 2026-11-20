@@ -1,3 +1,4 @@
+import type { RowData } from '@tanstack/react-table';
 import type { Auth } from '@/types/auth';
 
 declare module '@inertiajs/core' {
@@ -8,5 +9,13 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             [key: string]: unknown;
         };
+    }
+}
+
+declare module '@tanstack/react-table' {
+    // Plain-text field label, used by the mobile cards when `header` is not a string.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- type parameters must match the library declaration
+    interface ColumnMeta<TData extends RowData, TValue> {
+        label?: string;
     }
 }

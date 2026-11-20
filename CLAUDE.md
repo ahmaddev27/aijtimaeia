@@ -19,6 +19,7 @@ Read before working on any issue:
 - `scripts/check-sensitive-data.php` runs in the pre-commit hook, the commit-msg hook and CI.
   - Enable the hooks once per clone: `git config core.hooksPath .githooks`.
   - Never bypass the hooks (`--no-verify`).
+- Fake IDs for tests come from the factory helper `Database\Factories\FakeIdentifiers`; never write an ID literal.
 - No generated file is ever stored on the server. PDFs and Excel exports are produced on request and streamed to the browser (`StreamedResponse`). Never write them to `storage/`.
 - Logs, exceptions and queue payloads must not contain national IDs, names or phone numbers. Log internal IDs only.
 - Do not send project data to any external service (no external error trackers, no CDNs, no analytics).
@@ -41,7 +42,9 @@ Read before working on any issue:
   - Dev commands:
     - Setup once: `composer install`, `npm ci`, copy `.env.example` to `.env`, `php artisan key:generate`, `php artisan migrate`, `php artisan wayfinder:generate` (the generated `resources/js/{routes,actions}` are gitignored; `npm run types` and `npm run lint` fail without them).
     - Server: `php artisan serve` (or `composer dev`, which also runs `queue:listen`, `pail` and Vite); front-end only: `npm run dev`.
-    - Queue worker: `php artisan queue:work --queue=critical,default,low`.
+    - Queue worker: `php artisan queue:work --queue=critical,default,low` (the three queues in priority order).
+    - Local Redis uses the predis client: `REDIS_CLIENT=predis` (the local PHP has no `redis` extension).
+    - Routes for the front end: `php artisan wayfinder:generate --with-form`.
     - Tests use their own database whose name ends in `_testing` (or `_testing_<suffix>`); `tests/TestCase.php` refuses any other name. Example: `DB_DATABASE=aijtimaeia_testing composer test`.
   - Production: Docker Compose (`docker/`) with Caddy, app (PHP-FPM), horizon, scheduler, mysql and redis. Only ports 80 and 443 are published.
 
@@ -49,7 +52,7 @@ Read before working on any issue:
 Controllers → Services → Repositories → Models.
 - **Controllers:** thin. Validate with a FormRequest, authorize, call one service method, return an Inertia response or a stream.
 - **Services:** hold the business logic and transactions, e.g. `app/Services/CaseStudyService.php`.
-- **Repositories:** hold all query building. Each is an interface in `app/Repositories/Contracts` with an Eloquent implementation, bound in a service provider.
+- **Repositories:** hold all query building. `UserRepository` is the first example. Each is an interface in `app/Repositories/Contracts` with an Eloquent implementation, bound in a service provider.
 - **Models:** relations, casts and explicit `$fillable` only. No business logic.
 - **Enums:** PHP backed enums for statuses and fixed lists, each with a `label()` that returns the Arabic text.
 - **Helpers:** reuse those in `app/Support` and never re-implement them: `ArabicNormalizer`, `NationalId`, `PhoneNormalizer`, `ArabicNumberWords`, `ArabicDate`.
@@ -86,7 +89,7 @@ Controllers → Services → Repositories → Models.
 - **No personal data in the cache.**
 - **Long-lived cache:** lookups, settings and permissions are cached forever and cleared when an admin edits them.
 - **After commit:** cache invalidation, data-version bumps and job dispatch all happen only after the transaction commits.
-- **Queues:** `critical`, `default`, `low`. Jobs declare tries and backoff.
+- **Queues:** `critical`, `default`, `low`. Every Job declares `tries` and `backoff` (Horizon supervisors in `config/horizon.php` set both).
 - **Never queued:**
   - Edits, status changes and their audit entries: synchronous, in the same transaction.
   - Exports: streamed, never queued.
@@ -97,7 +100,7 @@ Controllers → Services → Repositories → Models.
 - **Login and sessions:**
   - Username login; TOTP 2FA is mandatory unless the super admin exempts a user.
   - No public registration, no password reset by email.
-  - Lockout after 5 failed attempts; sessions expire after 30 idle minutes.
+  - Lockout after 5 failed attempts per username+IP, then 15 minutes (`App\Support\LoginThrottle`); sessions expire after 30 idle minutes.
 - **Headers:** strict CSP (self-hosted assets only, no CDNs), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`.
 - **Rate limits:** on search, person details and exports.
 - **Audit log:** create, update, delete, status change, export, person-details view (queued, low priority) and login.
@@ -124,11 +127,12 @@ Controllers → Services → Repositories → Models.
 - **Tests:** `composer test` (clears config, runs `pint --test`, then `php artisan test` with Pest), including `tests/Arch` and EXPLAIN tests against MySQL. Run it against your own `*_testing` database.
 - **PHP:** `vendor/bin/pint --test` (`composer lint` fixes) and `vendor/bin/phpstan analyse` (Larastan, level 6, config in `phpstan.neon`; also `composer analyse`). No baseline: fix the code.
 - **Routes first:** run `php artisan wayfinder:generate --with-form` before `npm run types`, `npm run lint` and `npm run build`; they fail on a fresh tree without the generated routes.
-- **Frontend:** `npm test` (Vitest), `npm run types`, `npm run lint` (`npm run lint:check` only checks), `npm run build`; also `npm run format:check`.
+- **Frontend:** `npm test` (Vitest), `npm run types`, `npm run lint` (`npm run lint:check` only checks; it also rejects physical Tailwind classes such as `ml-*`, `text-left`), `npm run build` (also checks the initial-JS bundle budget); also `npm run format:check`.
 - **Everything at once:** `composer ci:check`.
 - **Audits:** `composer audit` and `npm audit --audit-level=high`.
 - **CI:** `.github/workflows/ci.yml` runs all of the above on MySQL 8.4 and Redis 7 (test database `aijtimaeia_testing`, `REQUIRE_REDIS=true` so the Redis separation test cannot skip). The sensitive-data workflow stays separate.
 - **EXPLAIN tests:** use the `Tests\Support\ExplainAssertions` trait (`assertUsesIndex()`, `assertNoFullScan()`) in `tests/Feature/Explain`.
+- **Tests with a logged-in user:** use `User::factory()` (2FA-exempt by default); add `->requiresTwoFactor()` for setup flows.
 - **Data safety:** `php scripts/check-sensitive-data.php --all`.
 - **New behaviour comes with tests:** unit tests for helpers and services, feature tests for routes, including a 403 test for every route without its permission.
 
