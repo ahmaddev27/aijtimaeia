@@ -78,6 +78,7 @@ USER root
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 ENV COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_HOME=/tmp/composer
 RUN composer install --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress
+COPY --chown=www-data:www-data resources/js/pages ./resources/js/pages
 COPY --chown=www-data:www-data tests ./tests
 COPY --chown=www-data:www-data scripts ./scripts
 COPY --chown=www-data:www-data phpunit.xml pint.json phpstan.neon ./
