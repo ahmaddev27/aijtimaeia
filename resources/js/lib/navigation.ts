@@ -7,8 +7,10 @@ import {
     Search,
     Settings,
     ShieldCheck,
+    Users,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
+import { index as usersIndex } from '@/routes/admin/users';
 import { index as rolesIndex } from '@/routes/roles';
 import type { NavItem } from '@/types';
 
@@ -61,6 +63,12 @@ export const navigationItems: PermissionNavItem[] = [
         href: rolesIndex(),
         icon: ShieldCheck,
         permission: 'roles.manage',
+    },
+    {
+        title: 'المستخدمون',
+        href: usersIndex(),
+        icon: Users,
+        permission: 'users.manage',
     },
 ];
 

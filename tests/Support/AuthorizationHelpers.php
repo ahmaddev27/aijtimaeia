@@ -35,6 +35,29 @@ final class AuthorizationHelpers
             'roles matrix save' => ['roles.matrix.update', 'roles.manage', []],
             'roles rename' => ['roles.update', 'roles.manage', ['role' => 999999]],
             'roles delete' => ['roles.destroy', 'roles.manage', ['role' => 999999]],
+            'users list' => ['admin.users.index', 'users.manage', []],
+            'users create form' => ['admin.users.create', 'users.manage', []],
+        ];
+    }
+
+    /**
+     * Guarded routes that need a route parameter or a request body, so the shared dataset cannot
+     * call them. Each is covered by its own 403 test (see tests/Feature/Admin/UserRoutePermissionsTest.php).
+     *
+     * @return list<string>
+     */
+    public static function guardedRoutesTestedElsewhere(): array
+    {
+        return [
+            'admin.users.store',
+            'admin.users.show',
+            'admin.users.update',
+            'admin.users.access.update',
+            'admin.users.activate',
+            'admin.users.deactivate',
+            'admin.users.reset-password',
+            'admin.users.reset-two-factor',
+            'admin.users.two-factor-exemption.update',
         ];
     }
 

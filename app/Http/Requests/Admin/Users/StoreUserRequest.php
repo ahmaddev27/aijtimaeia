@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Http\Requests\Admin\Users;
+
+use App\Models\User;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreUserRequest extends FormRequest
+{
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:150'],
+            'username' => [
+                'required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/',
+                Rule::unique(User::class, 'username'),
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'username.unique' => trans('users.validation.username_unique'),
+            'username.regex' => trans('users.validation.username_format'),
+        ];
+    }
+}

@@ -5,6 +5,11 @@ namespace App\Repositories\Eloquent;
 use App\Enums\RoleName;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepository;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 class EloquentUserRepository implements UserRepository
@@ -44,5 +49,90 @@ class EloquentUserRepository implements UserRepository
             ->pluck('id')
             ->map(fn ($id): int => (int) $id)
             ->all();
+    }
+
+    public function paginate(array $filters, int $perPage): LengthAwarePaginator
+    {
+        return User::query()
+            ->select([
+                'id', 'name', 'username', 'email', 'is_active', 'two_factor_exempt',
+                'must_change_password', 'two_factor_confirmed_at', 'last_login_at', 'created_at',
+            ])
+            ->with('roles:id,name')
+            ->when($filters['search'] ?? null, fn (Builder $query, string $term) => $this->matchingTerm($query, $term))
+            ->when($filters['role'] ?? null, fn (Builder $query, string $role) => $query->whereHas(
+                'roles',
+                fn (Builder $roles) => $roles->where('name', $role),
+            ))
+            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('is_active', $status === 'active'))
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    public function update(User $user, array $attributes): User
+    {
+        $user->fill($attributes)->save();
+
+        return $user;
+    }
+
+    public function resetCredentials(User $user, string $password): void
+    {
+        $user->forceFill([
+            'password' => $password,
+            'must_change_password' => true,
+            'remember_token' => Str::random(60),
+        ])->save();
+    }
+
+    public function loadAccess(User $user): User
+    {
+        return $user->load(['roles.permissions:id,name', 'permissions:id,name']);
+    }
+
+    public function syncRoles(User $user, array $roleNames): void
+    {
+        foreach ($roleNames as $name) {
+            Role::findOrCreate($name, 'web');
+        }
+
+        $user->syncRoles($roleNames);
+    }
+
+    public function syncDirectPermissions(User $user, array $permissionNames): void
+    {
+        foreach ($permissionNames as $name) {
+            Permission::findOrCreate($name, 'web');
+        }
+
+        $user->syncPermissions($permissionNames);
+    }
+
+    public function clearTwoFactor(User $user): void
+    {
+        $user->forceFill([
+            'two_factor_secret' => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => null,
+        ])->save();
+    }
+
+    public function roleNames(): Collection
+    {
+        return Role::query()->orderBy('id')->pluck('name');
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    private function matchingTerm(Builder $query, string $term): Builder
+    {
+        $like = '%'.addcslashes($term, '%_\\').'%';
+
+        return $query->where(
+            fn (Builder $inner) => $inner->where('name', 'like', $like)->orWhere('username', 'like', $like),
+        );
     }
 }

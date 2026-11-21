@@ -11,3 +11,4 @@ Route::middleware('auth')->group(function () {
 require __DIR__.'/settings.php';
 
 require __DIR__.'/admin/roles.php';
+require __DIR__.'/admin/users.php';
