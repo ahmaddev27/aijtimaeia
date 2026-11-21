@@ -19,7 +19,7 @@ Read before working on any issue:
 - `scripts/check-sensitive-data.php` runs in the pre-commit hook, the commit-msg hook and CI.
   - Enable the hooks once per clone: `git config core.hooksPath .githooks`.
   - Never bypass the hooks (`--no-verify`).
-- Fake IDs for tests come from the factory helper `Database\Factories\FakeIdentifiers`; never write an ID literal.
+- Fake IDs for tests come from `Tests\Support\FakeNationalId::withChecksum()` (`PersonFactory` uses it); never write an ID literal.
 - No generated file is ever stored on the server. PDFs and Excel exports are produced on request and streamed to the browser (`StreamedResponse`). Never write them to `storage/`.
 - Logs, exceptions and queue payloads must not contain national IDs, names or phone numbers. Log internal IDs only.
 - Do not send project data to any external service (no external error trackers, no CDNs, no analytics).
@@ -102,6 +102,10 @@ Controllers → Services → Repositories → Models.
   - No public registration, no password reset by email.
   - Lockout after 5 failed attempts per username+IP, then 15 minutes (`App\Support\LoginThrottle`); sessions expire after 30 idle minutes.
 - **Headers:** strict CSP (self-hosted assets only, no CDNs), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`.
+  - Every inline `<script>`/`<style>` carries the CSP nonce (`Vite::cspNonce()`). Libraries that inject styles at
+    runtime get it through `__webpack_nonce__`, set in `resources/js/app.tsx` from the `csp-nonce` meta tag.
+- **Route permissions:** every route guarded by `permission:` or `can:` gets a row in
+  `Tests\Support\AuthorizationHelpers::guardedRoutes()` in the same commit, or `RoutePermissionsTest` fails.
 - **Rate limits:** on search, person details and exports.
 - **Audit log:** create, update, delete, status change, export, person-details view (queued, low priority) and login.
 - **Never:**
