@@ -82,6 +82,7 @@ COPY --chown=www-data:www-data tests ./tests
 COPY --chown=www-data:www-data scripts ./scripts
 COPY --chown=www-data:www-data phpunit.xml pint.json phpstan.neon ./
 RUN composer dump-autoload --no-scripts --optimize \
+    \&\& APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" php artisan package:discover --ansi 
     && chown -R www-data:www-data vendor bootstrap/cache storage
 USER www-data
 ENV COMPOSER_ALLOW_SUPERUSER=0
