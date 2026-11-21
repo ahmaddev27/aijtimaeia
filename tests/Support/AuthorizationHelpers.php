@@ -30,6 +30,11 @@ final class AuthorizationHelpers
             'horizon dashboard' => ['horizon.index', null, []],
             'horizon stats api' => ['horizon.stats.index', null, []],
             'pulse dashboard' => ['pulse', null, []],
+            'roles matrix' => ['roles.index', 'roles.manage', []],
+            'roles create' => ['roles.store', 'roles.manage', []],
+            'roles matrix save' => ['roles.matrix.update', 'roles.manage', []],
+            'roles rename' => ['roles.update', 'roles.manage', ['role' => 999999]],
+            'roles delete' => ['roles.destroy', 'roles.manage', ['role' => 999999]],
         ];
     }
 

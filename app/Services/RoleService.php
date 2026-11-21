@@ -1,0 +1,185 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\Permission;
+use App\Enums\PermissionGroup;
+use App\Enums\RoleName;
+use App\Exceptions\RoleOperationException;
+use App\Repositories\Contracts\RoleRepository;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
+
+class RoleService
+{
+    public function __construct(private readonly RoleRepository $roles) {}
+
+    /**
+     * Everything the matrix screen needs, from 2 queries.
+     *
+     * @return array{roles: list<array<string, mixed>>, groups: list<array<string, mixed>>}
+     */
+    public function matrix(): array
+    {
+        $roles = $this->roles->allWithPermissions()
+            ->sortBy(fn (Role $role): array => $this->sortKey($role))
+            ->values();
+
+        return [
+            'roles' => $roles->map(fn (Role $role): array => $this->describe($role))->all(),
+            'groups' => $this->groups(),
+        ];
+    }
+
+    public function create(string $name): void
+    {
+        DB::transaction(fn () => $this->roles->create($name));
+    }
+
+    public function rename(int $id, string $name): void
+    {
+        DB::transaction(function () use ($id, $name): void {
+            $role = $this->lockedRole($id);
+            $this->ensureNotBuiltIn($role);
+            $this->roles->rename($role, $name);
+        });
+    }
+
+    public function delete(int $id): void
+    {
+        DB::transaction(function () use ($id): void {
+            $role = $this->lockedRole($id);
+            $this->ensureNotBuiltIn($role);
+            $this->ensureUnassigned($role);
+            $this->roles->delete($role);
+            $this->flushAfterCommit();
+        });
+    }
+
+    /**
+     * Saves only what changed. Each entry is the full desired permission list of one role;
+     * the stored difference is computed here, so a stale or replayed request cannot
+     * rewrite untouched rows.
+     *
+     * @param  array<int|string, list<string>>  $desiredByRole
+     */
+    public function syncMatrix(array $desiredByRole): void
+    {
+        DB::transaction(function () use ($desiredByRole): void {
+            foreach ($desiredByRole as $id => $desired) {
+                $this->syncRole((int) $id, $desired);
+            }
+            $this->flushAfterCommit();
+        });
+    }
+
+    public function nameTaken(string $name, ?int $exceptId = null): bool
+    {
+        return $this->roles->nameExists($name, $exceptId);
+    }
+
+    /**
+     * @param  list<string>  $desired
+     */
+    private function syncRole(int $id, array $desired): void
+    {
+        $role = $this->lockedRole($id);
+        $this->ensureNotSuperAdmin($role);
+
+        $current = $this->roles->permissionNames($role);
+        $grant = array_values(array_diff($desired, $current));
+        $revoke = array_values(array_diff($current, $desired));
+
+        if ($grant !== []) {
+            $this->roles->grant($role, $grant);
+        }
+        if ($revoke !== []) {
+            $this->roles->revoke($role, $revoke);
+        }
+    }
+
+    // The registrar also flushes inside the transaction, but a concurrent request could
+    // re-cache the old rows before the commit; this second flush closes that window.
+    private function flushAfterCommit(): void
+    {
+        DB::afterCommit(fn () => $this->roles->flushPermissionCache());
+    }
+
+    private function lockedRole(int $id): Role
+    {
+        return $this->roles->findForUpdate($id)
+            ?? throw (new ModelNotFoundException)->setModel(Role::class, [$id]);
+    }
+
+    private function ensureNotSuperAdmin(Role $role): void
+    {
+        if ($role->name === RoleName::SuperAdmin->value) {
+            throw RoleOperationException::superAdminLocked();
+        }
+    }
+
+    // Built-in names are keys the code looks up, so they are neither renamed nor deleted.
+    private function ensureNotBuiltIn(Role $role): void
+    {
+        $this->ensureNotSuperAdmin($role);
+
+        if (RoleName::tryFrom($role->name) !== null) {
+            throw RoleOperationException::builtInLocked();
+        }
+    }
+
+    private function ensureUnassigned(Role $role): void
+    {
+        $count = $this->roles->assignedUsersCount($role);
+
+        if ($count > 0) {
+            throw RoleOperationException::assigned($count);
+        }
+    }
+
+    /**
+     * @return array{0: int, 1: int, 2: string}
+     */
+    private function sortKey(Role $role): array
+    {
+        $builtIn = RoleName::tryFrom($role->name);
+        $position = $builtIn === null ? 0 : (int) array_search($builtIn, RoleName::cases(), true);
+
+        return [$builtIn === null ? 1 : 0, $position, $role->name];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function describe(Role $role): array
+    {
+        $builtIn = RoleName::tryFrom($role->name);
+        $isSuperAdmin = $builtIn === RoleName::SuperAdmin;
+
+        return [
+            'id' => $role->id,
+            'label' => $builtIn?->label() ?? $role->name,
+            'built_in' => $builtIn !== null,
+            'locked' => $isSuperAdmin,
+            'users_count' => (int) $role->users_count,
+            // The super admin holds no rows: Gate::before grants everything, so show it as all-granted.
+            'permissions' => $isSuperAdmin ? Permission::values() : $role->permissions->pluck('name')->values()->all(),
+        ];
+    }
+
+    /**
+     * @return list<array{key: string, label: string, permissions: list<array{name: string, label: string}>}>
+     */
+    private function groups(): array
+    {
+        return array_map(fn (PermissionGroup $group): array => [
+            'key' => $group->value,
+            'label' => $group->label(),
+            'permissions' => array_map(
+                fn (Permission $permission): array => ['name' => $permission->value, 'label' => $permission->label()],
+                Permission::inGroup($group),
+            ),
+        ], PermissionGroup::cases());
+    }
+}

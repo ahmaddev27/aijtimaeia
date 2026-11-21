@@ -6,8 +6,10 @@ import {
     LayoutGrid,
     Search,
     Settings,
+    ShieldCheck,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
+import { index as rolesIndex } from '@/routes/roles';
 import type { NavItem } from '@/types';
 
 export type PermissionNavItem = Omit<NavItem, 'href' | 'icon'> & {
@@ -54,6 +56,12 @@ export const navigationItems: PermissionNavItem[] = [
         permission: 'reports.view',
     },
     { title: 'الإدارة', href: null, icon: Settings, permission: 'admin.view' },
+    {
+        title: 'الأدوار والصلاحيات',
+        href: rolesIndex(),
+        icon: ShieldCheck,
+        permission: 'roles.manage',
+    },
 ];
 
 export type VisibleNavItem = NavItem & { icon: LucideIcon };
