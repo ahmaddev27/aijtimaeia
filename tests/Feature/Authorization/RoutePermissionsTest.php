@@ -1,0 +1,72 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
+use Spatie\Permission\Models\Permission;
+use Tests\Support\AuthorizationHelpers;
+
+uses(RefreshDatabase::class);
+
+/**
+ * @param  array<string, mixed>  $params
+ */
+function requestRoute(string $name, array $params = []): TestResponse
+{
+    $route = Route::getRoutes()->getByName($name);
+
+    return test()->call($route->methods()[0], route($name, $params));
+}
+
+it('answers 403 to a signed-in user without the route permission', function (string $name, ?string $permission, array $params) {
+    test()->actingAs(User::factory()->create());
+
+    requestRoute($name, $params)->assertForbidden();
+})->with(fn () => AuthorizationHelpers::guardedRoutes());
+
+it('gives the super admin access to every listed route with no direct permissions', function (string $name, ?string $permission, array $params) {
+    $admin = AuthorizationHelpers::superAdmin();
+    test()->actingAs($admin);
+
+    expect($admin->getDirectPermissions())->toHaveCount(0)
+        ->and(requestRoute($name, $params)->getStatusCode())->toBe(200);
+})->with(fn () => AuthorizationHelpers::guardedRoutes());
+
+it('lets a user holding exactly the route permission through', function () {
+    $withPermission = array_filter(AuthorizationHelpers::guardedRoutes(), fn (array $row) => $row[1] !== null);
+
+    foreach ($withPermission as [$name, $permission, $params]) {
+        Permission::findOrCreate($permission, 'web');
+        test()->actingAs(User::factory()->create()->givePermissionTo($permission));
+
+        expect(requestRoute($name, $params)->getStatusCode())->not->toBe(403);
+    }
+
+    expect(true)->toBeTrue();
+});
+
+it('lists only routes that exist', function () {
+    $missing = array_filter(
+        array_column(AuthorizationHelpers::guardedRoutes(), 0),
+        fn (string $name) => ! Route::has($name),
+    );
+
+    expect($missing)->toBe([]);
+});
+
+it('has a dataset row for every route guarded by a permission middleware', function () {
+    $listed = array_column(AuthorizationHelpers::guardedRoutes(), 0);
+
+    expect(array_values(array_diff(AuthorizationHelpers::protectedRouteNames(), $listed)))->toBe([]);
+});
+
+it('fails the check when a guarded route is added without a dataset row', function () {
+    Route::middleware(['web', 'auth', 'permission:persons.view'])
+        ->get('/__probe', fn () => 'ok')
+        ->name('probe.guarded');
+
+    $listed = array_column(AuthorizationHelpers::guardedRoutes(), 0);
+
+    expect(array_values(array_diff(AuthorizationHelpers::protectedRouteNames(), $listed)))->toBe(['probe.guarded']);
+});

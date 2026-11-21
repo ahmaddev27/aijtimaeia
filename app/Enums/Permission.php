@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Enums;
+
+use App\Enums\Contracts\HasArabicLabel;
+
+/**
+ * The permission catalog (SRS §4.2). The backed value is the key stored in the
+ * `permissions` table and checked on the server; label() is the only text the UI shows.
+ */
+enum Permission: string implements HasArabicLabel
+{
+    case PersonsView = 'persons.view';
+    case PersonsCreate = 'persons.create';
+    case PersonsUpdate = 'persons.update';
+    case PersonsDelete = 'persons.delete';
+    case PersonsExport = 'persons.export';
+    case PersonsViewSources = 'persons.view_sources';
+
+    case CaseStudiesView = 'case_studies.view';
+    case CaseStudiesCreate = 'case_studies.create';
+    case CaseStudiesUpdate = 'case_studies.update';
+    case CaseStudiesDelete = 'case_studies.delete';
+    case CaseStudiesExport = 'case_studies.export';
+    case CaseStudiesPrint = 'case_studies.print';
+
+    case DisbursementsView = 'disbursements.view';
+    case DisbursementsApprove = 'disbursements.approve';
+    case DisbursementsReject = 'disbursements.reject';
+    case DisbursementsRevert = 'disbursements.revert';
+
+    case ReportsView = 'reports.view';
+    case ReportsExport = 'reports.export';
+
+    case DataReviewManage = 'data_review.manage';
+    case LookupsManage = 'lookups.manage';
+    case UsersManage = 'users.manage';
+    case RolesManage = 'roles.manage';
+    case SettingsManage = 'settings.manage';
+    case AuditView = 'audit.view';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::PersonsView => 'عرض الأشخاص',
+            self::PersonsCreate => 'إضافة شخص',
+            self::PersonsUpdate => 'تعديل بيانات شخص',
+            self::PersonsDelete => 'حذف شخص',
+            self::PersonsExport => 'تصدير الأشخاص',
+            self::PersonsViewSources => 'عرض مصادر البيانات',
+            self::CaseStudiesView => 'عرض الدراسات',
+            self::CaseStudiesCreate => 'إنشاء دراسة',
+            self::CaseStudiesUpdate => 'تعديل دراسة',
+            self::CaseStudiesDelete => 'حذف دراسة',
+            self::CaseStudiesExport => 'تصدير الدراسات',
+            self::CaseStudiesPrint => 'طباعة الكتاب',
+            self::DisbursementsView => 'عرض الاعتماد والصرف',
+            self::DisbursementsApprove => 'تأكيد الصرف',
+            self::DisbursementsReject => 'رفض الدراسة',
+            self::DisbursementsRevert => 'التراجع عن الصرف أو الرفض',
+            self::ReportsView => 'عرض التقارير',
+            self::ReportsExport => 'تصدير التقارير',
+            self::DataReviewManage => 'إدارة مراجعة البيانات',
+            self::LookupsManage => 'إدارة الجداول المرجعية',
+            self::UsersManage => 'إدارة المستخدمين',
+            self::RolesManage => 'إدارة الأدوار',
+            self::SettingsManage => 'إدارة الإعدادات',
+            self::AuditView => 'عرض سجل التدقيق',
+        };
+    }
+
+    public function group(): PermissionGroup
+    {
+        return match (true) {
+            str_starts_with($this->value, 'persons.') => PermissionGroup::Persons,
+            str_starts_with($this->value, 'case_studies.') => PermissionGroup::CaseStudies,
+            str_starts_with($this->value, 'disbursements.') => PermissionGroup::Disbursements,
+            str_starts_with($this->value, 'reports.') => PermissionGroup::Reports,
+            default => PermissionGroup::Administration,
+        };
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function values(): array
+    {
+        return array_map(fn (self $permission): string => $permission->value, self::cases());
+    }
+
+    /**
+     * Permissions of one group, in catalog order.
+     *
+     * @return list<self>
+     */
+    public static function inGroup(PermissionGroup $group): array
+    {
+        return array_values(array_filter(
+            self::cases(),
+            fn (self $permission): bool => $permission->group() === $group,
+        ));
+    }
+}
