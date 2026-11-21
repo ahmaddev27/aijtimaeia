@@ -209,6 +209,7 @@ return [
             'maxJobs' => 0,
             'memory' => 128,
             'tries' => 3,
+            'backoff' => [10, 60, 300],
             'timeout' => 60,
             'nice' => 0,
         ],

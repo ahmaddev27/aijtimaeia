@@ -1,11 +1,13 @@
 <?php
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 arch('controllers do not touch the database directly')
     ->expect('App\Http\Controllers')
-    ->not->toUse([DB::class, Builder::class, 'App\Models', 'App\Repositories']);
+    ->not->toUse([DB::class, Builder::class, QueryBuilder::class, Model::class, 'App\Models', 'App\Repositories']);
 
 arch('models hold no business logic')
     ->expect('App\Models')
