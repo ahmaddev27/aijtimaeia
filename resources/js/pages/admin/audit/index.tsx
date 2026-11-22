@@ -214,7 +214,9 @@ export default function AuditIndex({ entries, filters, options }: Props) {
                                     <TableCell>{entry.user}</TableCell>
                                     <TableCell>{entry.log}</TableCell>
                                     <TableCell>{entry.event}</TableCell>
-                                    <TableCell>{entry.subject ?? '—'}</TableCell>
+                                    <TableCell>
+                                        {entry.subject ?? '—'}
+                                    </TableCell>
                                     <TableCell>
                                         <Diff entry={entry} />
                                     </TableCell>

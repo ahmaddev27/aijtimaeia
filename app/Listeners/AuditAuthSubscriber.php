@@ -8,6 +8,7 @@ use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Events\Dispatcher;
 
 /**
@@ -20,14 +21,22 @@ class AuditAuthSubscriber
 
     public function subscribe(Dispatcher $events): void
     {
-        $events->listen(Login::class, fn (Login $e) => $this->record(AuditEvent::Login, $e->user->getAuthIdentifier()));
-        $events->listen(Failed::class, fn (Failed $e) => $this->record(AuditEvent::LoginFailed, $e->user->getAuthIdentifier()));
-        $events->listen(Logout::class, fn (Logout $e) => $this->record(AuditEvent::Logout, $e->user->getAuthIdentifier()));
+        $events->listen(Login::class, fn (Login $e) => $this->record(AuditEvent::Login, $this->idOf($e->user)));
+        $events->listen(Failed::class, fn (Failed $e) => $this->record(AuditEvent::LoginFailed, $this->idOf($e->user)));
+        $events->listen(Logout::class, fn (Logout $e) => $this->record(AuditEvent::Logout, $this->idOf($e->user)));
         $events->listen(Lockout::class, fn (Lockout $e) => $this->record(AuditEvent::Lockout, null));
     }
 
-    private function record(AuditEvent $event, mixed $userId): void
+    // Failed and Logout can carry no user (unknown username, expired session).
+    private function idOf(?Authenticatable $user): ?int
     {
-        $this->logger->auth($event, $userId === null ? null : (int) $userId, request()->ip());
+        $id = $user?->getAuthIdentifier();
+
+        return $id === null ? null : (int) $id;
+    }
+
+    private function record(AuditEvent $event, ?int $userId): void
+    {
+        $this->logger->auth($event, $userId, request()->ip());
     }
 }
