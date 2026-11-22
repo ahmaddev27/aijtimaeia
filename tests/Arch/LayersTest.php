@@ -30,8 +30,9 @@ arch('services are classes with a Service suffix')
     ->expect('App\Services')
     ->toBeClasses()
     ->toHaveSuffix('Service')
-    // The import readers (SheetReader, RowMapper, ...) are helpers of one service family, named after their role.
-    ->ignoring('App\Services\Import');
+    // The import readers (SheetReader, RowMapper, ...) and the audit and export writers (AuditLogger,
+    // ExcelStreamWriter) are helpers of one service family, named after their role.
+    ->ignoring(['App\Services\Import', 'App\Services\Audit', 'App\Services\Export']);
 
 arch('no debugging helpers are left in the code')
     ->expect(['dd', 'dump', 'ray', 'var_dump'])

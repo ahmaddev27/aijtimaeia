@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Repositories\Contracts\AuditLogRepository;
 use App\Repositories\Contracts\RoleRepository;
 use App\Repositories\Contracts\UserRepository;
+use App\Repositories\Eloquent\EloquentAuditLogRepository;
 use App\Repositories\Eloquent\EloquentRoleRepository;
 use App\Repositories\Eloquent\EloquentUserRepository;
 use Illuminate\Support\ServiceProvider;
@@ -22,6 +24,7 @@ class RepositoryServiceProvider extends ServiceProvider
     public const BINDINGS = [
         UserRepository::class => EloquentUserRepository::class,
         RoleRepository::class => EloquentRoleRepository::class,
+        AuditLogRepository::class => EloquentAuditLogRepository::class,
     ];
 
     public function register(): void

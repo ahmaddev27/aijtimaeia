@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Services\Audit;
+
+use App\Enums\AuditEvent;
+use App\Enums\AuditLogName;
+use App\Enums\AuditSubjectType;
+use App\Repositories\Contracts\AuditLogRepository;
+use App\Services\Export\ExcelStreamWriter;
+use Carbon\CarbonImmutable;
+
+/** Reads the audit trail for the screen and its export (FR-AUD-03, FR-AUD-04). It never changes an entry. */
+class AuditLogService
+{
+    private const PER_PAGE = 50;
+
+    public function __construct(
+        private readonly AuditLogRepository $entries,
+        private readonly AuditRowPresenter $presenter,
+        private readonly ExcelStreamWriter $writer,
+        private readonly AuditLogger $logger,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function screen(AuditFilters $filters): array
+    {
+        $page = $this->entries->paginate($filters, self::PER_PAGE);
+
+        return [
+            'entries' => $page->through($this->presenter->forScreen(...)),
+            'filters' => $this->filtersForForm($filters),
+            'options' => $this->options(),
+        ];
+    }
+
+    /**
+     * Streams the filtered entries as .xlsx to $output and records the export itself.
+     */
+    public function export(AuditFilters $filters, string $exporter, string $output = 'php://output'): int
+    {
+        $this->logger->exported('activity_log', $filters->used(), $this->entries->count($filters));
+
+        return $this->writer->write(
+            $output,
+            __('audit.export_title'),
+            $this->filterLines($filters),
+            $exporter,
+            CarbonImmutable::now(),
+            array_values(__('audit.columns')),
+            $this->entries->stream($filters)->map($this->presenter->forExport(...)),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function filtersForForm(AuditFilters $filters): array
+    {
+        return [
+            'from' => $filters->from->toDateString(),
+            'to' => $filters->to->toDateString(),
+            'log_name' => $filters->logName?->value,
+            'event' => $filters->event?->value,
+            'causer_id' => $filters->causerId,
+            'subject_type' => $filters->subjectType?->value,
+        ];
+    }
+
+    /**
+     * @return array<string, list<array{value: string|int, label: string}>>
+     */
+    private function options(): array
+    {
+        return [
+            'log_names' => array_map(fn (AuditLogName $c): array => ['value' => $c->value, 'label' => $c->label()], AuditLogName::cases()),
+            'events' => array_map(fn (AuditEvent $c): array => ['value' => $c->value, 'label' => $c->label()], AuditEvent::cases()),
+            'subject_types' => array_map(fn (AuditSubjectType $c): array => ['value' => $c->value, 'label' => $c->label()], AuditSubjectType::cases()),
+            'users' => array_map(fn (array $u): array => ['value' => $u['id'], 'label' => $u['name']], $this->entries->causerOptions()),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function filterLines(AuditFilters $filters): array
+    {
+        $values = [
+            'from' => $filters->from->toDateString(),
+            'to' => $filters->to->toDateString(),
+            'log_name' => $filters->logName?->label(),
+            'event' => $filters->event?->label(),
+            'causer_id' => $filters->causerId,
+            'subject_type' => $filters->subjectType?->label(),
+        ];
+
+        $lines = [];
+        foreach (array_filter($values, fn (mixed $v): bool => $v !== null) as $key => $value) {
+            $lines[] = __("audit.filters.$key").' '.$value;
+        }
+
+        return $lines;
+    }
+}
