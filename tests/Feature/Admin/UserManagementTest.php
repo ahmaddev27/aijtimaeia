@@ -242,6 +242,18 @@ it('stops a non super admin from handing out the super admin role', function () 
     expect($target->fresh()->hasRole(RoleName::SuperAdmin->value))->toBeFalse();
 });
 
+it('stops a non super admin from changing their own roles or permissions', function () {
+    $manager = manager();
+    Role::findOrCreate(RoleName::ReportsViewer->value, 'web');
+
+    $this->actingAs($manager)->put(route('admin.users.access.update', $manager), [
+        'roles' => [RoleName::ReportsViewer->value], 'permissions' => ['users.manage', 'persons.view'],
+    ])->assertForbidden();
+
+    expect($manager->fresh()->getDirectPermissions()->pluck('name')->all())->toBe(['users.manage'])
+        ->and($manager->fresh()->roles)->toBeEmpty();
+});
+
 it('stops a non super admin from managing a super admin account', function () {
     $admin = AuthorizationHelpers::superAdmin();
 

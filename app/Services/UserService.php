@@ -102,10 +102,11 @@ class UserService
      * @param  list<string>  $roles
      * @param  list<string>  $permissions
      *
-     * @throws AuthorizationException when a non super admin changes the super admin role
+     * @throws AuthorizationException when a non super admin changes their own access or the super admin role
      */
     public function syncAccess(User $user, User $actor, array $roles, array $permissions): void
     {
+        $this->guardSelfEscalation($user, $actor);
         $this->guardSuperAdminRole($user, $actor, $roles);
 
         $this->refusingLastSuperAdmin(function () use ($user, $roles, $permissions): void {
@@ -179,6 +180,13 @@ class UserService
         }
 
         return $sources;
+    }
+
+    private function guardSelfEscalation(User $user, User $actor): void
+    {
+        if ($user->is($actor) && ! $this->isSuperAdmin($actor)) {
+            throw new AuthorizationException(trans('users.cannot_change_own_access'));
+        }
     }
 
     /**
