@@ -44,6 +44,8 @@ class SecurityHeaders
             "img-src 'self' data:",
             "font-src 'self'{$dev}",
             "connect-src 'self'{$dev}".($dev !== '' ? ' ws:' : ''),
+            "worker-src 'self'",
+            "manifest-src 'self'",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",

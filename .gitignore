@@ -72,3 +72,6 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# PWA output of vite-plugin-pwa
+/public/sw.js

@@ -1,0 +1,67 @@
+import type { VitePWAOptions } from 'vite-plugin-pwa';
+
+/**
+ * Static files only: the service worker precaches hashed build assets and the
+ * offline shell. Pages, Inertia requests and data are never cached
+ * (no runtimeCaching, no navigateFallback), so no personal data reaches Cache Storage.
+ */
+export const pwaOptions: Partial<VitePWAOptions> = {
+    registerType: 'autoUpdate',
+    injectRegister: false,
+    // sw.js must sit at the site root to control the whole scope.
+    outDir: 'public',
+    filename: 'sw.js',
+    manifestFilename: 'manifest.webmanifest',
+    includeManifestIcons: false,
+    manifest: {
+        name: 'إدارة المساعدات الاجتماعية',
+        short_name: 'المساعدات',
+        description: 'نظام إدارة دراسات الحالة والمساعدات الاجتماعية',
+        lang: 'ar',
+        dir: 'rtl',
+        display: 'standalone',
+        start_url: '/',
+        scope: '/',
+        theme_color: '#0f766e',
+        background_color: '#ffffff',
+        icons: [
+            { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+            {
+                src: '/icons/icon-maskable-512.png',
+                sizes: '512x512',
+                type: 'image/png',
+                purpose: 'maskable',
+            },
+        ],
+    },
+    workbox: {
+        globDirectory: 'public/build',
+        globPatterns: ['assets/**/*.{js,css,woff,woff2}'],
+        modifyURLPrefix: { '': '/build/' },
+        additionalManifestEntries: [
+            { url: '/offline.html', revision: '1' },
+            { url: '/offline.css', revision: '1' },
+            { url: '/offline.js', revision: '1' },
+            { url: '/icons/icon-192.png', revision: '1' },
+            { url: '/icons/icon-512.png', revision: '1' },
+            { url: '/icons/icon-maskable-512.png', revision: '1' },
+        ],
+        // The plugin adds the manifest at the site root, but it is served from /build/.
+        manifestTransforms: [
+            (entries) => ({
+                manifest: entries.filter(
+                    (entry) => entry.url !== 'manifest.webmanifest',
+                ),
+                warnings: [],
+            }),
+        ],
+        runtimeCaching: [],
+        navigateFallback: undefined,
+        importScripts: ['/sw-offline.js'],
+        cleanupOutdatedCaches: true,
+        inlineWorkboxRuntime: true,
+        skipWaiting: true,
+        clientsClaim: true,
+    },
+};
