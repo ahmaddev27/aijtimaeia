@@ -6,8 +6,12 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\AuthorizationHelpers;
+use Tests\Support\FakeViteManifest;
 
 uses(RefreshDatabase::class);
+
+beforeEach(fn () => FakeViteManifest::install());
+afterEach(fn () => FakeViteManifest::remove());
 
 /**
  * @param  array<string, mixed>  $params
@@ -55,7 +59,7 @@ it('lets a user holding exactly the route permission through', function () {
 
 it('lists only routes that exist', function () {
     $missing = array_filter(
-        array_column(AuthorizationHelpers::guardedRoutes(), 0),
+        [...array_column(AuthorizationHelpers::guardedRoutes(), 0), ...AuthorizationHelpers::guardedRoutesTestedElsewhere()],
         fn (string $name) => ! Route::has($name),
     );
 
@@ -63,7 +67,7 @@ it('lists only routes that exist', function () {
 });
 
 it('has a dataset row for every route guarded by a permission middleware', function () {
-    $listed = array_column(AuthorizationHelpers::guardedRoutes(), 0);
+    $listed = [...array_column(AuthorizationHelpers::guardedRoutes(), 0), ...AuthorizationHelpers::guardedRoutesTestedElsewhere()];
 
     expect(array_values(array_diff(AuthorizationHelpers::protectedRouteNames(), $listed)))->toBe([]);
 });
@@ -73,7 +77,7 @@ it('fails the check when a guarded route is added without a dataset row', functi
         ->get('/__probe', fn () => 'ok')
         ->name('probe.guarded');
 
-    $listed = array_column(AuthorizationHelpers::guardedRoutes(), 0);
+    $listed = [...array_column(AuthorizationHelpers::guardedRoutes(), 0), ...AuthorizationHelpers::guardedRoutesTestedElsewhere()];
 
     expect(array_values(array_diff(AuthorizationHelpers::protectedRouteNames(), $listed)))->toBe(['probe.guarded']);
 });

@@ -4,6 +4,8 @@ namespace App\Repositories\Contracts;
 
 use App\Enums\RoleName;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 interface UserRepository
 {
@@ -27,4 +29,49 @@ interface UserRepository
      * @return list<int>
      */
     public function lockActiveIdsWithRole(RoleName $role): array;
+
+    /**
+     * One page of users, newest first, without secret columns. Roles are eager loaded.
+     *
+     * @param  array{search?: ?string, role?: ?string, status?: ?string}  $filters
+     * @return LengthAwarePaginator<int, User>
+     */
+    public function paginate(array $filters, int $perPage): LengthAwarePaginator;
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function update(User $user, array $attributes): User;
+
+    /**
+     * Sets a new password, flags it for a forced change and invalidates remember-me cookies.
+     */
+    public function resetCredentials(User $user, string $password): void;
+
+    /**
+     * Loads the roles (with their permissions) and the direct permissions in 3 queries.
+     */
+    public function loadAccess(User $user): User;
+
+    /**
+     * @param  list<string>  $roleNames
+     */
+    public function syncRoles(User $user, array $roleNames): void;
+
+    /**
+     * @param  list<string>  $permissionNames
+     */
+    public function syncDirectPermissions(User $user, array $permissionNames): void;
+
+    /**
+     * Wipes the TOTP secret, the recovery codes and the confirmation date.
+     */
+    public function clearTwoFactor(User $user): void;
+
+    /**
+     * Names of every role, in creation order.
+     *
+     * @return Collection<int, string>
+     */
+    public function roleNames(): Collection;
 }
