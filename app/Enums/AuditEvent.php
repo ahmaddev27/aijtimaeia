@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Enums;
+
+use App\Enums\Contracts\HasArabicLabel;
+
+/** The `event` values of the audit trail: what happened to the subject. */
+enum AuditEvent: string implements HasArabicLabel
+{
+    case Created = 'created';
+    case Updated = 'updated';
+    case Deleted = 'deleted';
+    case Restored = 'restored';
+    case StatusChanged = 'status_changed';
+    case Viewed = 'viewed';
+    case Exported = 'exported';
+    case Login = 'login';
+    case LoginFailed = 'login_failed';
+    case Logout = 'logout';
+    case Lockout = 'lockout';
+    case Deactivated = 'deactivated';
+    case Activated = 'activated';
+    case PasswordReset = 'password_reset';
+    case TwoFactorReset = 'two_factor_reset';
+    case TwoFactorExempted = 'two_factor_exempted';
+    case RolesChanged = 'roles_changed';
+    case PermissionsChanged = 'permissions_changed';
+    case Resolved = 'resolved';
+    case Started = 'started';
+    case Finished = 'finished';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Created => 'إنشاء',
+            self::Updated => 'تعديل',
+            self::Deleted => 'حذف',
+            self::Restored => 'استعادة',
+            self::StatusChanged => 'تغيير حالة',
+            self::Viewed => 'عرض',
+            self::Exported => 'تصدير',
+            self::Login => 'دخول',
+            self::LoginFailed => 'محاولة دخول فاشلة',
+            self::Logout => 'خروج',
+            self::Lockout => 'قفل بعد محاولات فاشلة',
+            self::Deactivated => 'تعطيل',
+            self::Activated => 'تفعيل',
+            self::PasswordReset => 'إعادة كلمة المرور',
+            self::TwoFactorReset => 'إعادة المصادقة الثنائية',
+            self::TwoFactorExempted => 'إعفاء من المصادقة الثنائية',
+            self::RolesChanged => 'تغيير الأدوار',
+            self::PermissionsChanged => 'تغيير الصلاحيات',
+            self::Resolved => 'حل',
+            self::Started => 'بداية',
+            self::Finished => 'نهاية',
+        };
+    }
+}
