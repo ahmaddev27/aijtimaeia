@@ -1,0 +1,342 @@
+import { Head, router, usePage } from '@inertiajs/react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { AppAlert } from '@/components/app-alert';
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { FormField } from '@/components/form-field';
+import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import AppLayout from '@/layouts/app-layout';
+import { changedRoles, toggleSelection } from '@/lib/role-matrix';
+import type { Selection } from '@/lib/role-matrix';
+import { destroy, index, store, update } from '@/routes/roles';
+import { update as updateMatrix } from '@/routes/roles/matrix';
+import type { BreadcrumbItem } from '@/types';
+
+type RoleRow = {
+    id: number;
+    label: string;
+    built_in: boolean;
+    locked: boolean;
+    users_count: number;
+    permissions: string[];
+};
+
+type Group = {
+    key: string;
+    label: string;
+    permissions: { name: string; label: string }[];
+};
+
+type Props = { roles: RoleRow[]; groups: Group[] };
+
+type NameDialog = { mode: 'create' } | { mode: 'rename'; role: RoleRow };
+
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: 'مصفوفة صلاحيات الأدوار', href: index() },
+];
+
+const toSelection = (roles: RoleRow[]): Selection =>
+    Object.fromEntries(roles.map((role) => [role.id, role.permissions]));
+
+export default function RolesIndex({ roles, groups }: Props) {
+    const { errors } = usePage().props;
+    const saved = useMemo(() => toSelection(roles), [roles]);
+    const [edits, setEdits] = useState<Selection>({});
+    const draft = useMemo(() => ({ ...saved, ...edits }), [saved, edits]);
+    const [processing, setProcessing] = useState(false);
+    const [nameDialog, setNameDialog] = useState<NameDialog | null>(null);
+    const [toDelete, setToDelete] = useState<RoleRow | null>(null);
+
+    const changes = changedRoles(saved, draft);
+    const dirty = Object.keys(changes).length > 0;
+
+    const save = () =>
+        router.put(
+            updateMatrix.url(),
+            { permissions: changes },
+            {
+                preserveScroll: true,
+                onStart: () => setProcessing(true),
+                onFinish: () => setProcessing(false),
+                onSuccess: () => setEdits({}),
+            },
+        );
+
+    const remove = () => {
+        if (!toDelete) {
+            return;
+        }
+
+        router.delete(destroy.url(toDelete.id), {
+            preserveScroll: true,
+            onFinish: () => setToDelete(null),
+        });
+    };
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="مصفوفة صلاحيات الأدوار" />
+            <div className="flex flex-1 flex-col gap-4 p-4">
+                <PageHeader
+                    title="مصفوفة صلاحيات الأدوار"
+                    description="الأدوار أعمدة والصلاحيات صفوف. تُطبَّق التغييرات على المستخدمين من طلبهم التالي."
+                    actions={
+                        <>
+                            <Button
+                                variant="secondary"
+                                onClick={() =>
+                                    setNameDialog({ mode: 'create' })
+                                }
+                            >
+                                <Plus />
+                                دور جديد
+                            </Button>
+                            <Button
+                                onClick={save}
+                                disabled={!dirty || processing}
+                            >
+                                حفظ التغييرات
+                            </Button>
+                        </>
+                    }
+                />
+
+                {errors.role && <AppAlert tone="error">{errors.role}</AppAlert>}
+
+                <div className="overflow-x-auto rounded-xl border">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="min-w-48">
+                                    الصلاحية
+                                </TableHead>
+                                {roles.map((role) => (
+                                    <RoleHead
+                                        key={role.id}
+                                        role={role}
+                                        onRename={() =>
+                                            setNameDialog({
+                                                mode: 'rename',
+                                                role,
+                                            })
+                                        }
+                                        onDelete={() => setToDelete(role)}
+                                    />
+                                ))}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {groups.map((group) => (
+                                <GroupRows
+                                    key={group.key}
+                                    group={group}
+                                    roles={roles}
+                                    draft={draft}
+                                    onToggle={(roleId, name, on) =>
+                                        setEdits(
+                                            changedRoles(
+                                                saved,
+                                                toggleSelection(
+                                                    draft,
+                                                    roleId,
+                                                    name,
+                                                    on,
+                                                ),
+                                            ),
+                                        )
+                                    }
+                                />
+                            ))}
+                        </TableBody>
+                    </Table>
+                </div>
+            </div>
+
+            {nameDialog && (
+                <NameFormDialog
+                    dialog={nameDialog}
+                    onClose={() => setNameDialog(null)}
+                />
+            )}
+
+            <ConfirmDialog
+                open={toDelete !== null}
+                onOpenChange={(open) => !open && setToDelete(null)}
+                onConfirm={remove}
+                title="حذف الدور"
+                description={`سيُحذف الدور «${toDelete?.label ?? ''}» نهائياً. لا يمكن حذف دور مُسند إلى مستخدمين.`}
+                confirmLabel="حذف"
+                destructive
+            />
+        </AppLayout>
+    );
+}
+
+type RoleHeadProps = {
+    role: RoleRow;
+    onRename: () => void;
+    onDelete: () => void;
+};
+
+function RoleHead({ role, onRename, onDelete }: RoleHeadProps) {
+    return (
+        <TableHead className="min-w-32 text-center align-top">
+            <div className="flex flex-col items-center gap-1 py-1">
+                <span className="font-semibold">{role.label}</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                    {role.users_count} مستخدم
+                </span>
+                {!role.built_in && (
+                    <div className="flex gap-1">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`إعادة تسمية ${role.label}`}
+                            onClick={onRename}
+                        >
+                            <Pencil />
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`حذف ${role.label}`}
+                            onClick={onDelete}
+                        >
+                            <Trash2 />
+                        </Button>
+                    </div>
+                )}
+            </div>
+        </TableHead>
+    );
+}
+
+type GroupRowsProps = {
+    group: Group;
+    roles: RoleRow[];
+    draft: Selection;
+    onToggle: (roleId: number, name: string, on: boolean) => void;
+};
+
+function GroupRows({ group, roles, draft, onToggle }: GroupRowsProps) {
+    return (
+        <>
+            <TableRow className="bg-muted/50 hover:bg-muted/50">
+                <TableCell colSpan={roles.length + 1} className="font-semibold">
+                    {group.label}
+                </TableCell>
+            </TableRow>
+            {group.permissions.map((permission) => (
+                <TableRow key={permission.name}>
+                    <TableCell>{permission.label}</TableCell>
+                    {roles.map((role) => (
+                        <TableCell key={role.id} className="text-center">
+                            <Checkbox
+                                checked={(draft[role.id] ?? []).includes(
+                                    permission.name,
+                                )}
+                                disabled={role.locked}
+                                aria-label={`${permission.label} — ${role.label}`}
+                                onCheckedChange={(on) =>
+                                    onToggle(
+                                        role.id,
+                                        permission.name,
+                                        on === true,
+                                    )
+                                }
+                            />
+                        </TableCell>
+                    ))}
+                </TableRow>
+            ))}
+        </>
+    );
+}
+
+function NameFormDialog({
+    dialog,
+    onClose,
+}: {
+    dialog: NameDialog;
+    onClose: () => void;
+}) {
+    const { errors } = usePage().props;
+    const [name, setName] = useState(
+        dialog.mode === 'rename' ? dialog.role.label : '',
+    );
+    const [processing, setProcessing] = useState(false);
+
+    const submit = () => {
+        const options = {
+            preserveScroll: true,
+            onStart: () => setProcessing(true),
+            onFinish: () => setProcessing(false),
+            onSuccess: onClose,
+        };
+
+        if (dialog.mode === 'create') {
+            router.post(store.url(), { name }, options);
+        } else {
+            router.put(update.url(dialog.role.id), { name }, options);
+        }
+    };
+
+    return (
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>
+                        {dialog.mode === 'rename'
+                            ? 'إعادة تسمية الدور'
+                            : 'دور جديد'}
+                    </DialogTitle>
+                    <DialogDescription>
+                        اسم الدور يظهر في المصفوفة وعند إسناده للمستخدمين.
+                    </DialogDescription>
+                </DialogHeader>
+                <FormField
+                    label="اسم الدور"
+                    htmlFor="role-name"
+                    error={errors.name}
+                >
+                    <Input
+                        id="role-name"
+                        value={name}
+                        maxLength={60}
+                        onChange={(event) => setName(event.target.value)}
+                    />
+                </FormField>
+                <DialogFooter className="gap-2">
+                    <Button variant="secondary" onClick={onClose}>
+                        إلغاء
+                    </Button>
+                    <Button
+                        onClick={submit}
+                        disabled={processing || !name.trim()}
+                    >
+                        حفظ
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}

@@ -29,8 +29,15 @@ it('gives the super admin access to every listed route with no direct permission
     $admin = AuthorizationHelpers::superAdmin();
     test()->actingAs($admin);
 
-    expect($admin->getDirectPermissions())->toHaveCount(0)
-        ->and(requestRoute($name, $params)->getStatusCode())->toBe(200);
+    $status = requestRoute($name, $params)->getStatusCode();
+    $isRead = in_array(Route::getRoutes()->getByName($name)->methods()[0], ['GET', 'HEAD'], true);
+
+    expect($admin->getDirectPermissions())->toHaveCount(0);
+
+    // A write route called with no body ends in a validation redirect, a 422 or a 404 for its fake id.
+    $isRead
+        ? expect($status)->toBe(200)
+        : expect($status)->toBeIn([200, 201, 204, 302, 404, 422]);
 })->with(fn () => AuthorizationHelpers::guardedRoutes());
 
 it('lets a user holding exactly the route permission through', function () {
