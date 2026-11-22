@@ -9,7 +9,8 @@ arch('every enum implements the Arabic label contract')
 
 it('returns an Arabic label for every case of every enum', function () {
     $labels = [];
-    foreach (appClasses('Enums', 'App\\Enums') as $enum) {
+    // app/Enums also holds the HasArabicLabel contract, which has no cases().
+    foreach (array_filter(appClasses('Enums', 'App\\Enums'), 'enum_exists') as $enum) {
         foreach ($enum::cases() as $case) {
             $labels[] = $case->label();
         }
