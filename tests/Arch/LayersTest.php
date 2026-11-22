@@ -29,7 +29,9 @@ arch('eloquent repositories are classes with a Repository suffix')
 arch('services are classes with a Service suffix')
     ->expect('App\Services')
     ->toBeClasses()
-    ->toHaveSuffix('Service');
+    ->toHaveSuffix('Service')
+    // The import readers (SheetReader, RowMapper, ...) are helpers of one service family, named after their role.
+    ->ignoring('App\Services\Import');
 
 arch('no debugging helpers are left in the code')
     ->expect(['dd', 'dump', 'ray', 'var_dump'])
