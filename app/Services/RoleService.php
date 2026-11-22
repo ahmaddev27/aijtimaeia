@@ -2,18 +2,24 @@
 
 namespace App\Services;
 
+use App\Enums\AuditEvent;
+use App\Enums\AuditLogName;
 use App\Enums\Permission;
 use App\Enums\PermissionGroup;
 use App\Enums\RoleName;
 use App\Exceptions\RoleOperationException;
 use App\Repositories\Contracts\RoleRepository;
+use App\Services\Audit\AuditLogger;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 
 class RoleService
 {
-    public function __construct(private readonly RoleRepository $roles) {}
+    public function __construct(
+        private readonly RoleRepository $roles,
+        private readonly AuditLogger $audit,
+    ) {}
 
     /**
      * Everything the matrix screen needs, from 2 queries.
@@ -34,7 +40,10 @@ class RoleService
 
     public function create(string $name): void
     {
-        DB::transaction(fn () => $this->roles->create($name));
+        DB::transaction(function () use ($name): void {
+            $role = $this->roles->create($name);
+            $this->audit->created(AuditLogName::Settings, $role, ['name' => $name]);
+        });
     }
 
     public function rename(int $id, string $name): void
@@ -42,7 +51,9 @@ class RoleService
         DB::transaction(function () use ($id, $name): void {
             $role = $this->lockedRole($id);
             $this->ensureNotBuiltIn($role);
+            $old = $role->name;
             $this->roles->rename($role, $name);
+            $this->audit->updated(AuditLogName::Settings, $role, ['name' => $old], ['name' => $name]);
         });
     }
 
@@ -52,6 +63,7 @@ class RoleService
             $role = $this->lockedRole($id);
             $this->ensureNotBuiltIn($role);
             $this->ensureUnassigned($role);
+            $this->audit->deleted(AuditLogName::Settings, $role);
             $this->roles->delete($role);
             $this->flushAfterCommit();
         });
@@ -96,6 +108,9 @@ class RoleService
         }
         if ($revoke !== []) {
             $this->roles->revoke($role, $revoke);
+        }
+        if ($grant !== [] || $revoke !== []) {
+            $this->audit->event(AuditLogName::Settings, AuditEvent::PermissionsChanged, $role, ['granted' => $grant, 'revoked' => $revoke]);
         }
     }
 

@@ -34,6 +34,8 @@ return [
         'filter_keys' => 'الفلاتر المستخدمة',
         'text_lengths' => 'أطوال النصوص',
         'rows' => 'عدد الصفوف',
+        'granted' => 'صلاحيات أُضيفت',
+        'revoked' => 'صلاحيات سُحبت',
     ],
     'system' => 'النظام',
     'change' => ':field: :old ← :new',
