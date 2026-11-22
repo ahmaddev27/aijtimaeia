@@ -150,7 +150,11 @@ final class DatabasePersonWriter implements PersonWriter
         }
     }
 
-    /** One multi-row insert gets consecutive ids; the first one is `lastInsertId`. */
+    /**
+     * One multi-row insert gets consecutive ids; the first one is `lastInsertId`.
+     *
+     * @param  list<PersonState>  $chunk
+     */
     private function insertWithoutId(array $chunk): void
     {
         $step = (int) (DB::selectOne('select @@auto_increment_increment as step')->step ?? 1);
@@ -246,7 +250,7 @@ final class DatabasePersonWriter implements PersonWriter
                 'existing_source' => $r->existingSource?->value, 'incoming_source' => $r->incomingSource->value,
                 'import_run_id' => $this->runId,
                 'source_record_id' => $recordIds[$r->incomingSource->value.'|'.$r->sheet.'|'.$r->rowNumber] ?? null,
-                'review_key' => $r->key($r->person?->id ?? 0), 'created_at' => $now, 'updated_at' => $now,
+                'review_key' => $r->key($r->person->id ?? 0), 'created_at' => $now, 'updated_at' => $now,
             ], $chunk);
 
             DB::table('data_reviews')->upsert($rows, ['review_key'], ['review_key']);

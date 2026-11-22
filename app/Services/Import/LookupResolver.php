@@ -127,7 +127,10 @@ final class LookupResolver
         return $created;
     }
 
-    /** @param  array<int, int>  $map  temporary id => real id, after the writer has inserted them */
+    /**
+     * @param  array<int, int>  $map  temporary id => real id, after the writer has inserted them
+     * @param  list<LookupDraft>  $drafts
+     */
     public function remap(array $map, array $drafts): void
     {
         foreach ($drafts as $draft) {
