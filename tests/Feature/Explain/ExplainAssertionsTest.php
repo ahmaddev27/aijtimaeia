@@ -62,3 +62,20 @@ it('fails assertUsesIndex on a query without an index', function () {
     expect(fn () => $this->assertUsesIndex($sql, 'explain_selftest_indexed_code_unique', [1500]))
         ->toThrow(AssertionFailedError::class, 'not used');
 });
+
+it('asserts the index and access type of one table', function () {
+    $sql = 'select id from '.EXPLAIN_SELFTEST_TABLE.' where indexed_code = ?';
+
+    $this->assertAccessPath($sql, EXPLAIN_SELFTEST_TABLE, 'explain_selftest_indexed_code_unique', ['const'], [1500]);
+
+    expect(fn () => $this->assertAccessPath($sql, EXPLAIN_SELFTEST_TABLE, 'another_index', ['const'], [1500]))
+        ->toThrow(AssertionFailedError::class, 'should use [another_index]')
+        ->and(fn () => $this->assertAccessPath($sql, EXPLAIN_SELFTEST_TABLE, 'explain_selftest_indexed_code_unique', ['range'], [1500]))
+        ->toThrow(AssertionFailedError::class, 'is not in [range]');
+});
+
+it('does not treat the temporary UNION RESULT row as a table scan', function () {
+    $sql = 'select id from '.EXPLAIN_SELFTEST_TABLE.' where indexed_code = ? union select id from '.EXPLAIN_SELFTEST_TABLE.' where indexed_code = ?';
+
+    $this->assertNoFullScan($sql, [10, 20]);
+});
