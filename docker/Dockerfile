@@ -53,7 +53,7 @@ COPY --chown=www-data:www-data artisan composer.json composer.lock ./
 COPY --chown=www-data:www-data app ./app
 COPY --chown=www-data:www-data bootstrap ./bootstrap
 COPY --chown=www-data:www-data config ./config
-COPY --chown=www-data:www-data database ./database
+COPY --chown=www-data:www-data database/migrations ./database/migrations
 COPY --chown=www-data:www-data lang ./lang
 COPY --chown=www-data:www-data routes ./routes
 COPY --chown=www-data:www-data storage ./storage
@@ -79,6 +79,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 ENV COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_HOME=/tmp/composer
 RUN apk add --no-cache git && composer install --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress
 COPY --chown=www-data:www-data resources/js/pages ./resources/js/pages
+COPY --chown=www-data:www-data database/factories ./database/factories
+COPY --chown=www-data:www-data database/seeders ./database/seeders
 COPY --chown=www-data:www-data tests ./tests
 COPY --chown=www-data:www-data scripts ./scripts
 COPY --chown=www-data:www-data phpunit.xml pint.json phpstan.neon ./

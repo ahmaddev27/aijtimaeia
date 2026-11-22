@@ -170,7 +170,7 @@ jobs:
   docker:
     name: Docker image (build, verify, test)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     services:
       mysql:
         image: mysql:8.4
@@ -218,7 +218,7 @@ jobs:
             echo "$modules" | grep -qix "$ext" || { echo "missing extension: $ext"; exit 1; }
           done
           run 'test ! -e .env && test ! -e tests && test ! -e node_modules && test ! -e phpunit.xml'
-          run 'test ! -e vendor/pestphp && test ! -e vendor/phpunit && test ! -e vendor/laravel/pint && test ! -e vendor/larastan'
+          run 'test ! -e vendor/pestphp && test ! -e vendor/phpunit && test ! -e vendor/laravel/pint && test ! -e vendor/larastan && test ! -e vendor/fakerphp && test ! -e vendor/mockery'
           run 'test -f public/build/manifest.json'
 
       - name: Build test image
