@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
     BarChart3,
+    ClipboardCheck,
     ClipboardList,
     HandCoins,
     LayoutGrid,
@@ -11,6 +12,7 @@ import {
     Users,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
+import { index as dataReviewsIndex } from '@/routes/admin/data-reviews';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as auditIndex } from '@/routes/audit';
 import { index as personsIndex } from '@/routes/persons';
@@ -78,6 +80,12 @@ export const navigationItems: PermissionNavItem[] = [
         href: auditIndex(),
         icon: ScrollText,
         permission: 'audit.view',
+    },
+    {
+        title: 'مراجعة البيانات',
+        href: dataReviewsIndex(),
+        icon: ClipboardCheck,
+        permission: 'data_review.manage',
     },
 ];
 
