@@ -35,6 +35,20 @@ export const pwaOptions: Partial<VitePWAOptions> = {
             },
         ],
     },
+    integration: {
+        // The plugin precaches the manifest at the site root (/manifest.webmanifest, a 404:
+        // it is served from /build/), which makes the whole service worker install fail.
+        beforeBuildServiceWorker: (options) => {
+            const workbox = options.workbox;
+            workbox.additionalManifestEntries = (
+                workbox.additionalManifestEntries ?? []
+            ).filter(
+                (entry) =>
+                    typeof entry === 'string' ||
+                    entry.url !== 'manifest.webmanifest',
+            );
+        },
+    },
     workbox: {
         globDirectory: 'public/build',
         globPatterns: ['assets/**/*.{js,css,woff,woff2}'],
@@ -46,15 +60,6 @@ export const pwaOptions: Partial<VitePWAOptions> = {
             { url: '/icons/icon-192.png', revision: '1' },
             { url: '/icons/icon-512.png', revision: '1' },
             { url: '/icons/icon-maskable-512.png', revision: '1' },
-        ],
-        // The plugin adds the manifest at the site root, but it is served from /build/.
-        manifestTransforms: [
-            (entries) => ({
-                manifest: entries.filter(
-                    (entry) => entry.url !== 'manifest.webmanifest',
-                ),
-                warnings: [],
-            }),
         ],
         runtimeCaching: [],
         navigateFallback: undefined,

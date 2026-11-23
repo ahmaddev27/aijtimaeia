@@ -49,11 +49,42 @@ describe('workbox config', () => {
 
     it('keeps a built service worker free of runtime routes', () => {
         if (!existsSync('public/sw.js')) {
+            // Locally the worker only exists after a build; CI must always have it.
+            expect(process.env.CI).toBeUndefined();
+
             return;
         }
 
         const sw = readFileSync('public/sw.js', 'utf8');
         expect(sw).not.toContain('NavigationRoute');
         expect(sw).not.toMatch(/StaleWhileRevalidate|NetworkFirst|CacheFirst/);
+    });
+
+    it('does not precache the manifest at a root URL that does not exist', async () => {
+        const options = {
+            workbox: {
+                additionalManifestEntries: [
+                    { url: 'manifest.webmanifest', revision: 'x' },
+                    { url: '/offline.html', revision: '1' },
+                ],
+            },
+        };
+        await pwaOptions.integration!.beforeBuildServiceWorker!(
+            options as never,
+        );
+
+        expect(options.workbox.additionalManifestEntries).toEqual([
+            { url: '/offline.html', revision: '1' },
+        ]);
+    });
+
+    it('precaches no root-relative manifest in the built service worker', () => {
+        if (!existsSync('public/sw.js')) {
+            return;
+        }
+
+        expect(readFileSync('public/sw.js', 'utf8')).not.toContain(
+            'url:"manifest.webmanifest"',
+        );
     });
 });
