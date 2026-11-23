@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import '../css/app.css';
 import { initializeTheme } from '@/hooks/use-appearance';
+import { registerServiceWorker } from '@/lib/pwa';
 import { login } from '@/routes';
 
 // react-remove-scroll / react-style-singleton (Radix Dialog, Dropdown, Select) inject <style>
@@ -48,6 +49,8 @@ createInertiaApp({
 
 // This will set light / dark mode on load...
 initializeTheme();
+
+registerServiceWorker();
 
 // Fallback for a 419 the server could not turn into a redirect (e.g. a proxy page).
 router.on('invalid', (event) => {

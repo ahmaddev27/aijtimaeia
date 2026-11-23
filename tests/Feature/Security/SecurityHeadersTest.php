@@ -74,3 +74,15 @@ it('sends HSTS only in production', function () {
     $this->app['env'] = 'production';
     $this->get(route('login'))->assertHeader('Strict-Transport-Security');
 });
+
+it('allows only same-origin service workers and manifests in the CSP', function () {
+    $csp = (string) loggedInDashboard()->headers->get('Content-Security-Policy');
+
+    expect($csp)
+        ->toContain("worker-src 'self'")
+        ->toContain("manifest-src 'self'");
+});
+
+it('links the web app manifest from the page', function () {
+    expect(loggedInDashboard()->getContent())->toContain('<link rel="manifest" href="/build/manifest.webmanifest">');
+});
