@@ -163,7 +163,9 @@ it('is idempotent: a second run creates nothing and leaves every table as it was
     expect($second['counters']['persons_created'])->toBe(0)->and($second['counters']['reviews_created'])->toBe(0)
         ->and($second['counters']['lookups_created'])->toBe(0)
         ->and(tableCounts())->toBe([...$before, 'runs' => 2]);
-    expect($second['counters']['persons_merged'])->toBe(0)->and($second['counters']['rows_skipped_unchanged'])->toBeGreaterThan(0);
+    expect($second['counters']['persons_merged'])->toBe(0)
+        ->and($second['counters']['rows_skipped_unchanged'])->toBeGreaterThan(0)
+        ->and($second['counters']['rows_skipped_unchanged'])->toBe($second['counters']['rows_read']);
 });
 
 it('changes nothing in dry-run mode and reports the numbers of a real run', function () {
@@ -221,23 +223,31 @@ it('bumps data_version and drops the reference caches after a real run', functio
 });
 
 it('prints and logs no name, id or phone from the files', function () {
-    Log::spy();
+    $logged = '';
+    $capture = function (...$args) use (&$logged) {
+        $logged .= json_encode($args, JSON_UNESCAPED_UNICODE);
+    };
+    Log::shouldReceive('info')->andReturnUsing($capture);
+    Log::shouldReceive('error')->andReturnUsing($capture);
     Artisan::call('persons:import', $this->scenario->options(['--format' => 'text']));
     $text = Artisan::output();
     $json = json_encode(runImport($this->scenario, ['--dry-run' => true]), JSON_UNESCAPED_UNICODE);
-    $logged = '';
-    Log::shouldReceive('info')->andReturnUsing(function (...$args) use (&$logged) {
-        $logged .= json_encode($args, JSON_UNESCAPED_UNICODE);
-    });
 
     $s = $this->scenario;
     foreach ([$s->idA, $s->idB, $s->idBadChecksum, $s->phoneA, $s->phoneA2, $s->name(1), $s->name(2), $s->name(41)] as $secret) {
-        expect($text)->not->toContain($secret)->and($json)->not->toContain($secret);
+        expect($text)->not->toContain($secret)->and($json)->not->toContain($secret)->and($logged)->not->toContain($secret);
     }
+    expect($logged)->not->toBe('');
 });
 
 it('stores a failed run with a message free of personal data', function () {
     $secret = $this->scenario->idA;
+    $logged = '';
+    $capture = function (...$args) use (&$logged) {
+        $logged .= json_encode($args, JSON_UNESCAPED_UNICODE);
+    };
+    Log::shouldReceive('info')->andReturnUsing($capture);
+    Log::shouldReceive('error')->andReturnUsing($capture);
     DB::listen(function ($query) use ($secret) {
         str_contains($query->sql, 'insert into `person_roles`') && throw new RuntimeException('boom '.$secret);
     });
@@ -246,5 +256,17 @@ it('stores a failed run with a message free of personal data', function () {
 
     $run = ImportRun::query()->firstOrFail();
     expect($run->status->value)->toBe('failed')->and($run->error_message)->not->toBeEmpty()->and($run->error_message)->not->toContain($secret)
-        ->and(Person::query()->count())->toBe(0);
+        ->and(Person::query()->count())->toBe(0)
+        ->and($logged)->toContain('persons:import failed')->and($logged)->not->toContain($secret);
+});
+
+it('refreshes caches and data_version even when a run fails', function () {
+    Cache::put('lookup:tree', ['x'], 60);
+    $version = DataVersion::current();
+    DB::listen(function ($query) {
+        str_contains($query->sql, 'insert into `person_roles`') && throw new RuntimeException('boom');
+    });
+
+    expect(Artisan::call('persons:import', $this->scenario->options()))->toBe(1)
+        ->and(DataVersion::current())->toBe($version + 1)->and(Cache::has('lookup:tree'))->toBeFalse();
 });

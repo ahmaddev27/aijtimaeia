@@ -41,6 +41,8 @@ final class ImportCommandService
     /** @param  array<string, string>  $files */
     private function execute(ImportOptions $options, array $files): ImportReport
     {
+        // Known limitation: a dry run does not apply the alias seeder (it writes), so on a database that lacks
+        // the seeded aliases its lookup numbers can differ slightly from the real run.
         $options->dryRun || app(LookupAliasSeeder::class)->run();
 
         $discovery = new DiscoveryReport;
@@ -56,7 +58,15 @@ final class ImportCommandService
         $engine = $this->engine($state, $lookups, $report);
         $writer->startRun($this->fileInfo($files));
 
-        $this->process($files, $engine, $writer, $report, $discovery);
+        try {
+            $this->process($files, $engine, $writer, $report, $discovery);
+        } catch (ImportException $e) {
+            // Earlier batches stay committed, so caches and data_version must still be refreshed.
+            $options->dryRun || $this->afterCommit();
+
+            throw $e;
+        }
+
         $writer->finish($report);
         $options->dryRun || $this->afterCommit();
         Log::info('persons:import finished', ['dry_run' => $options->dryRun] + $report->counters());
