@@ -1,0 +1,314 @@
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Play, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { FormField } from '@/components/form-field';
+import { LookupTabs } from '@/components/lookup-tabs';
+import type { LookupTab } from '@/components/lookup-tabs';
+import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import AppLayout from '@/layouts/app-layout';
+import { index as lookupsIndex } from '@/routes/admin/lookups';
+import { apply, destroy, index, store } from '@/routes/admin/lookups/aliases';
+import type { BreadcrumbItem } from '@/types';
+
+type Option = { id: number; name: string };
+type AliasRow = {
+    id: number;
+    alias: string;
+    scope_id: number;
+    target_id: number;
+};
+type Result = { applied: number; finished_at: string };
+
+type Props = {
+    type: string;
+    types: LookupTab[];
+    search: string;
+    rows: AliasRow[];
+    pagination: { current: number; last: number; total: number };
+    targets: Option[];
+    scopes: Option[];
+    scopeLabel: string | null;
+    results: Record<string, Result>;
+};
+
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: 'الجداول المرجعية', href: lookupsIndex() },
+    { title: 'الأسماء البديلة', href: index() },
+];
+
+export default function LookupAliases(props: Props) {
+    const { type, targets, scopes, rows, results } = props;
+    const [creating, setCreating] = useState(false);
+    const [toDelete, setToDelete] = useState<AliasRow | null>(null);
+    const targetNames = new Map(
+        targets.map((option) => [option.id, option.name]),
+    );
+    const scopeNames = new Map(
+        scopes.map((option) => [option.id, option.name]),
+    );
+
+    const remove = () => {
+        if (!toDelete) {
+            return;
+        }
+
+        router.delete(destroy.url(toDelete.id), {
+            preserveScroll: true,
+            onFinish: () => setToDelete(null),
+        });
+    };
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="الأسماء البديلة" />
+            <div className="flex flex-1 flex-col gap-4 p-4">
+                <PageHeader
+                    title="الأسماء البديلة"
+                    description="تُربط الكتابة البديلة بقيمة واحدة فقط ضمن النوع والنطاق، ويُطبَّق الربط على الأشخاص في الخلفية."
+                    actions={
+                        <>
+                            <Button variant="secondary" asChild>
+                                <Link
+                                    href={lookupsIndex.url({ query: { type } })}
+                                >
+                                    الجداول المرجعية
+                                </Link>
+                            </Button>
+                            <Button onClick={() => setCreating(true)}>
+                                <Plus />
+                                إضافة اسم بديل
+                            </Button>
+                        </>
+                    }
+                />
+
+                <LookupTabs
+                    tabs={props.types}
+                    active={type}
+                    hrefFor={(value) => index.url({ query: { type: value } })}
+                />
+
+                <div className="overflow-x-auto rounded-xl border">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>الكتابة البديلة</TableHead>
+                                {props.scopeLabel && (
+                                    <TableHead>{props.scopeLabel}</TableHead>
+                                )}
+                                <TableHead>القيمة الهدف</TableHead>
+                                <TableHead>آخر تطبيق</TableHead>
+                                <TableHead className="w-28" />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {rows.map((row) => (
+                                <TableRow key={row.id}>
+                                    <TableCell>{row.alias}</TableCell>
+                                    {props.scopeLabel && (
+                                        <TableCell>
+                                            {row.scope_id === 0
+                                                ? 'عام'
+                                                : (scopeNames.get(
+                                                      row.scope_id,
+                                                  ) ?? '—')}
+                                        </TableCell>
+                                    )}
+                                    <TableCell>
+                                        {targetNames.get(row.target_id) ?? '—'}
+                                    </TableCell>
+                                    <TableCell>
+                                        {results[row.id]
+                                            ? `${results[row.id].applied} شخص`
+                                            : 'بانتظار التطبيق'}
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="flex gap-1">
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                aria-label={`تطبيق الربط ${row.alias}`}
+                                                onClick={() =>
+                                                    router.post(
+                                                        apply.url(row.id),
+                                                        {},
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
+                                                }
+                                            >
+                                                <Play />
+                                            </Button>
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                aria-label={`حذف ${row.alias}`}
+                                                onClick={() => setToDelete(row)}
+                                            >
+                                                <Trash2 />
+                                            </Button>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                    الإجمالي: {props.pagination.total}
+                </p>
+            </div>
+
+            {creating && (
+                <AliasDialog
+                    type={type}
+                    targets={targets}
+                    scopes={scopes}
+                    scopeLabel={props.scopeLabel}
+                    onClose={() => setCreating(false)}
+                />
+            )}
+
+            <ConfirmDialog
+                open={toDelete !== null}
+                onOpenChange={(open) => !open && setToDelete(null)}
+                onConfirm={remove}
+                title="حذف الاسم البديل"
+                description={`سيُحذف «${toDelete?.alias ?? ''}». لا يتراجع ذلك عن ربط الأشخاص الذين طُبّق عليهم.`}
+                confirmLabel="حذف"
+                destructive
+            />
+        </AppLayout>
+    );
+}
+
+type DialogProps = {
+    type: string;
+    targets: Option[];
+    scopes: Option[];
+    scopeLabel: string | null;
+    onClose: () => void;
+};
+
+function AliasDialog({
+    type,
+    targets,
+    scopes,
+    scopeLabel,
+    onClose,
+}: DialogProps) {
+    const { errors } = usePage().props;
+    const [alias, setAlias] = useState('');
+    const [scopeId, setScopeId] = useState(0);
+    const [targetId, setTargetId] = useState(targets[0]?.id ?? 0);
+    const [processing, setProcessing] = useState(false);
+
+    const submit = () =>
+        router.post(
+            store.url(),
+            { type, scope_id: scopeId, alias, target_id: targetId },
+            {
+                preserveScroll: true,
+                onStart: () => setProcessing(true),
+                onFinish: () => setProcessing(false),
+                onSuccess: onClose,
+            },
+        );
+
+    return (
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>إضافة اسم بديل</DialogTitle>
+                    <DialogDescription>
+                        بعد الحفظ يبدأ تطبيق الربط على الأشخاص في الخلفية.
+                    </DialogDescription>
+                </DialogHeader>
+                <FormField
+                    label="الكتابة البديلة"
+                    htmlFor="alias-text"
+                    error={errors.alias}
+                    required
+                >
+                    <Input
+                        id="alias-text"
+                        value={alias}
+                        maxLength={190}
+                        onChange={(event) => setAlias(event.target.value)}
+                    />
+                </FormField>
+                {scopeLabel && (
+                    <FormField
+                        label={`النطاق (${scopeLabel})`}
+                        htmlFor="alias-scope"
+                        error={errors.scope_id}
+                    >
+                        <select
+                            id="alias-scope"
+                            className="h-9 rounded-md border bg-background px-3 text-sm"
+                            value={scopeId}
+                            onChange={(event) =>
+                                setScopeId(Number(event.target.value))
+                            }
+                        >
+                            <option value={0}>عام</option>
+                            {scopes.map((scope) => (
+                                <option key={scope.id} value={scope.id}>
+                                    {scope.name}
+                                </option>
+                            ))}
+                        </select>
+                    </FormField>
+                )}
+                <FormField
+                    label="القيمة الهدف"
+                    htmlFor="alias-target"
+                    error={errors.target_id}
+                >
+                    <select
+                        id="alias-target"
+                        className="h-9 rounded-md border bg-background px-3 text-sm"
+                        value={targetId}
+                        onChange={(event) =>
+                            setTargetId(Number(event.target.value))
+                        }
+                    >
+                        {targets.map((target) => (
+                            <option key={target.id} value={target.id}>
+                                {target.name}
+                            </option>
+                        ))}
+                    </select>
+                </FormField>
+                <DialogFooter className="gap-2">
+                    <Button variant="secondary" onClick={onClose}>
+                        إلغاء
+                    </Button>
+                    <Button onClick={submit} disabled={processing}>
+                        حفظ
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
