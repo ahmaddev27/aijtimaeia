@@ -13,6 +13,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as auditIndex } from '@/routes/audit';
+import { index as personsIndex } from '@/routes/persons';
 import { index as rolesIndex } from '@/routes/roles';
 import type { NavItem } from '@/types';
 
@@ -37,7 +38,7 @@ export const navigationItems: PermissionNavItem[] = [
     },
     {
         title: 'الاستعلام',
-        href: null,
+        href: personsIndex(),
         icon: Search,
         permission: 'persons.view',
     },

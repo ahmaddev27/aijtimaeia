@@ -37,6 +37,7 @@ final class AuthorizationHelpers
             'audit screen' => ['audit.index', 'audit.view', []],
             'audit export' => ['audit.export', 'audit.view', []],
             'roles delete' => ['roles.destroy', 'roles.manage', ['role' => 999999]],
+            'person search' => ['persons.index', 'persons.view', []],
             'users list' => ['admin.users.index', 'users.manage', []],
             'users create form' => ['admin.users.create', 'users.manage', []],
         ];

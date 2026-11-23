@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\SearchType;
+use App\Models\Person;
+use App\Repositories\Contracts\PersonSearchRepository;
+use App\Services\Lookups\LookupMapCache;
+use App\Services\Search\PersonSearchCriteria;
+use App\Services\Search\PersonSearchResult;
+
+class PersonSearchService
+{
+    public function __construct(
+        private readonly PersonSearchRepository $people,
+        private readonly LookupMapCache $lookups,
+    ) {}
+
+    public function search(PersonSearchCriteria $criteria): PersonSearchResult
+    {
+        if ($criteria->isEmpty()) {
+            return PersonSearchResult::empty($criteria);
+        }
+
+        $page = $this->people->search($criteria);
+
+        return new PersonSearchResult(
+            $this->present($page->rows),
+            $page->total,
+            $criteria->page,
+            $criteria->perPage,
+            $this->hint($criteria, $page->total),
+        );
+    }
+
+    /** A nine-digit search never falls back to phones, so tell the user how to search by phone. */
+    private function hint(PersonSearchCriteria $criteria, int $total): ?string
+    {
+        return $total === 0 && $criteria->query->type === SearchType::NationalId
+            ? __('persons.hints.phone_full')
+            : null;
+    }
+
+    /**
+     * @param  list<Person>  $people
+     * @return list<array<string, mixed>>
+     */
+    private function present(array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+
+        $governorates = $this->lookups->governorates();
+        $sectors = $this->lookups->sectors();
+        $regions = $this->lookups->regions();
+        $tasks = $this->lookups->orgTasks();
+
+        return array_map(fn (Person $person): array => [
+            'id' => $person->id,
+            'full_name' => $person->full_name,
+            'national_id' => $person->national_id,
+            'id_status' => ['value' => $person->id_status->value, 'label' => $person->id_status->label()],
+            'gender' => $person->gender?->label(),
+            'phone_primary' => $person->phone_primary,
+            'phone_secondary' => $person->phone_secondary,
+            'governorate' => $governorates[$person->governorate_id] ?? null,
+            'sector' => $sectors[$person->sector_id][0] ?? null,
+            'region' => $regions[$person->region_id][0] ?? null,
+            'org_task' => $tasks[$person->org_task_id] ?? null,
+            'is_verified' => $person->is_verified,
+            'is_leadership' => $person->is_leadership,
+            'in_allowance_list' => $person->in_allowance_list,
+            'source' => $person->source->label(),
+        ], $people);
+    }
+}

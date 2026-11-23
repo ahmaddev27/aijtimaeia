@@ -13,7 +13,7 @@ final class FakeViteManifest
     public static function install(): void
     {
         $entries = ['resources/js/app.tsx', 'resources/js/pages/dashboard.tsx', 'resources/js/pages/auth/login.tsx',
-            'resources/js/pages/admin/users/index.tsx', 'resources/js/pages/admin/users/create.tsx', 'resources/js/pages/admin/users/show.tsx', 'resources/js/pages/admin/roles/index.tsx', 'resources/js/pages/admin/audit/index.tsx'];
+            'resources/js/pages/admin/users/index.tsx', 'resources/js/pages/admin/users/create.tsx', 'resources/js/pages/admin/users/show.tsx', 'resources/js/pages/admin/roles/index.tsx', 'resources/js/pages/admin/audit/index.tsx', 'resources/js/pages/persons/index.tsx'];
         $manifest = [];
 
         foreach ($entries as $entry) {
