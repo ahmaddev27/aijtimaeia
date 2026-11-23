@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\LookupType;
 use App\Models\Committee;
 use App\Models\Governorate;
 use App\Models\LookupAlias;
@@ -9,9 +10,13 @@ use App\Models\PersonRole;
 use App\Models\Region;
 use App\Models\Sector;
 use App\Models\User;
+use App\Services\Lookups\LookupMapCache;
+use App\Services\Lookups\LookupService;
 use App\Support\ArabicNormalizer;
 use App\Support\DataVersion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\FakeViteManifest;
@@ -163,4 +168,26 @@ it('filters the list by a name search', function () {
 
     $this->actingAs(lookupManager())->get(route('admin.lookups.index', ['type' => 'org_task', 'search' => 'ألفا']))
         ->assertInertia(fn (Assert $page) => $page->has('rows', 1)->where('rows.0.name', 'مهمة ألفا'));
+});
+
+it('drops the cached lookup maps after a change so the new value shows at once', function () {
+    $maps = app(LookupMapCache::class);
+    expect($maps->committees())->toBe([]);
+
+    $this->actingAs(lookupManager())->post(route('admin.lookups.store', ['type' => 'committee']), ['name' => 'لجنة الخريطة']);
+
+    expect(array_values($maps->committees()))->toBe(['لجنة الخريطة']);
+});
+
+it('keeps the lookup map cache untouched while the transaction is still open', function () {
+    $maps = app(LookupMapCache::class);
+    $maps->committees();
+
+    DB::transaction(function () {
+        app(LookupService::class)->create(LookupType::Committee, ['name' => 'لجنة داخل المعاملة']);
+
+        expect(Cache::has('lookup:committees'))->toBeTrue();
+    });
+
+    expect(Cache::has('lookup:committees'))->toBeFalse();
 });
