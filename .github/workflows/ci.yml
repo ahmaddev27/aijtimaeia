@@ -221,6 +221,50 @@ jobs:
           run 'test ! -e vendor/pestphp && test ! -e vendor/phpunit && test ! -e vendor/laravel/pint && test ! -e vendor/larastan && test ! -e vendor/fakerphp && test ! -e vendor/mockery'
           run 'test -f public/build/manifest.json'
 
+      - name: Verify PHP tuning in the prod image
+        run: |
+          set -eu
+          ini="$(docker run --rm --entrypoint php aijtimaeia:prod -i)"
+          for setting in 'opcache.validate_timestamps => 0' 'opcache.jit => tracing' 'max_execution_time => 600'; do
+            echo "$ini" | grep -q "^$setting" || { echo "missing PHP setting: $setting"; exit 1; }
+          done
+          echo "$ini" | grep -qi 'opcache.preload => no value' || { echo "preload must stay off"; exit 1; }
+          docker run --rm --entrypoint sh aijtimaeia:prod -c 'php-fpm -t'
+
+      - name: Validate the Caddyfile and MySQL config
+        run: |
+          set -eu
+          docker run --rm -v "$PWD/docker/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          docker run --rm -v "$PWD/docker/mysql/my.cnf:/etc/mysql/conf.d/app.cnf:ro" mysql:8.4 \
+            mysqld --validate-config
+
+      - name: Measure the OPcache hit rate after a warm-up
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/opcache"
+          cat > "$RUNNER_TEMP/opcache/router.php" <<'PHP'
+          <?php
+          if ($_SERVER['REQUEST_URI'] === '/__opcache') {
+              header('Content-Type: application/json');
+              echo json_encode(opcache_get_status(false)['opcache_statistics']);
+              return true;
+          }
+          return false;
+          PHP
+          docker run -d --name warm -p 8000:8000 \
+            -v "$RUNNER_TEMP/opcache/router.php:/tmp/router.php:ro" \
+            -e APP_ENV=production -e APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+            -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: \
+            -e CACHE_STORE=array -e SESSION_DRIVER=array -e QUEUE_CONNECTION=sync \
+            --entrypoint php aijtimaeia:prod -d opcache.enable_cli=1 -S 0.0.0.0:8000 -t public /tmp/router.php
+          sleep 3
+          for _ in $(seq 1 300); do curl -s -o /dev/null http://127.0.0.1:8000/login || true; done
+          stats="$(curl -s http://127.0.0.1:8000/__opcache)"
+          echo "$stats"
+          docker rm -f warm >/dev/null
+          echo "$stats" | php -r '$s = json_decode(stream_get_contents(STDIN), true); $r = (float) ($s["opcache_hit_rate"] ?? 0); echo "hit rate: $r\n"; exit($r > 99 ? 0 : 1);'
+
       - name: Build test image
         uses: docker/build-push-action@v6
         with:
