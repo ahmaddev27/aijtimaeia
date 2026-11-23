@@ -12,8 +12,12 @@ use PHPUnit\Framework\Assert;
  */
 trait ExplainAssertions
 {
+    /** @var list<string> */
+    private const ACCEPTED_ACCESS_TYPES = ['const', 'eq_ref', 'ref', 'range', 'fulltext', 'index_merge'];
+
     /**
      * Fails when any table in the plan is read with a full table scan.
+     * Internal temporary tables (<union1,2>, <subquery2>) are not base tables and are skipped.
      *
      * @param  array<int, mixed>  $bindings
      */
@@ -21,7 +25,7 @@ trait ExplainAssertions
     {
         $fullScans = array_filter(
             $this->explainRows($query, $bindings),
-            fn (object $row): bool => ($row->type ?? null) === 'ALL',
+            fn (object $row): bool => ($row->type ?? null) === 'ALL' && ! str_starts_with((string) $row->table, '<'),
         );
 
         Assert::assertEmpty(
@@ -46,10 +50,39 @@ trait ExplainAssertions
     }
 
     /**
+     * Fails unless every plan row that reads $table uses $index with an accepted access type
+     * (DATA_MODEL 7: const, eq_ref, ref, range, fulltext, index_merge; index only where the caller allows it).
+     *
+     * @param  list<string>  $types
+     * @param  array<int, mixed>  $bindings
+     */
+    protected function assertAccessPath(
+        string|BuilderContract $query,
+        string $table,
+        string $index,
+        array $types = self::ACCEPTED_ACCESS_TYPES,
+        array $bindings = [],
+    ): void {
+        $rows = array_values(array_filter(
+            $this->explainRows($query, $bindings),
+            fn (object $row): bool => ($row->table ?? null) === $table,
+        ));
+
+        Assert::assertNotEmpty($rows, "Table [{$table}] is not read by the plan.");
+
+        foreach ($rows as $row) {
+            Assert::assertSame($index, $row->key ?? null, "Table [{$table}] should use [{$index}], plan used [".($row->key ?? 'none').'].');
+            Assert::assertContains($row->type ?? null, $types, 'Access type ['.($row->type ?? '').'] on ['.$table.'] is not in ['.implode(', ', $types).'].');
+        }
+    }
+
+    /**
+     * The plan rows, for assertions on key_len, rows or Extra that the helpers above do not cover.
+     *
      * @param  array<int, mixed>  $bindings
      * @return array<int, object>
      */
-    private function explainRows(string|BuilderContract $query, array $bindings): array
+    protected function explainRows(string|BuilderContract $query, array $bindings): array
     {
         if ($query instanceof BuilderContract) {
             $bindings = $query->getBindings();
