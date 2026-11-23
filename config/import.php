@@ -27,4 +27,25 @@ return [
 
     /** The sheet of the leadership file that holds everyone and belongs to no committee. */
     'total_sheet' => 'كلي',
+
+    /** Rows handled and written per batch (one transaction each). */
+    'batch_size' => 1000,
+
+    /** Default memory limit of the persons:import command. */
+    'memory_limit' => '512M',
+
+    /** How long the persons-import lock lives if the process dies without releasing it. */
+    'lock_seconds' => 14400,
+
+    /** File name patterns used to find the three workbooks inside --path (docs/DATA_MODEL.md 6.1). */
+    'file_patterns' => [
+        'main' => 'المحافظات*.xlsx',
+        'allowance' => 'يتقاضى*.xlsx',
+        'leadership' => 'هيئة قيادة*.xlsx',
+    ],
+
+    /** Reference cache keys dropped after a real run (docs/DATA_MODEL.md section 8). */
+    'lookup_cache_keys' => [
+        'lookup:governorates', 'lookup:sectors', 'lookup:regions', 'lookup:org_tasks', 'lookup:committees', 'lookup:tree',
+    ],
 ];
