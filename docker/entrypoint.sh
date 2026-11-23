@@ -1,0 +1,33 @@
+#!/bin/sh
+# Container entrypoint. Usage: <image> [php-fpm | horizon | scheduler | <any command>]
+# Caches are built here, at start, never at image build: they depend on the runtime .env.
+set -eu
+
+cd /var/www/html
+
+optimize() {
+    if [ "${SKIP_OPTIMIZE:-false}" = "true" ]; then
+        return 0
+    fi
+    php artisan optimize
+}
+
+command="${1:-php-fpm}"
+
+case "$command" in
+    php-fpm)
+        optimize
+        exec php-fpm
+        ;;
+    horizon)
+        optimize
+        exec php artisan horizon
+        ;;
+    scheduler)
+        optimize
+        exec php artisan schedule:work
+        ;;
+    *)
+        exec "$@"
+        ;;
+esac

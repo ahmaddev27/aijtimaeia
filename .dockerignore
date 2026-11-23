@@ -1,0 +1,42 @@
+# Secrets and local state never enter the build context.
+.env
+.env.*
+!.env.example
+.git
+.github
+.githooks
+.idea
+.vscode
+
+# Rebuilt inside the image.
+vendor
+node_modules
+public/build
+public/hot
+resources/js/routes
+resources/js/actions
+resources/js/wayfinder
+
+# Runtime data and caches.
+storage/app/*
+!storage/app/.gitignore
+!storage/app/private
+!storage/app/public
+storage/app/private/*
+!storage/app/private/.gitignore
+storage/app/public/*
+!storage/app/public/.gitignore
+storage/framework/testing/*
+!storage/framework/testing/.gitignore
+storage/pail
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+bootstrap/cache/*.php
+
+# Not needed to build or run.
+docs
+briefs
+*.md
+!README.md

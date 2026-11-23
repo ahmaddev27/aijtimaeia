@@ -166,3 +166,81 @@ jobs:
 
       - name: npm audit
         run: npm audit --audit-level=high
+
+  docker:
+    name: Docker image (build, verify, test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: aijtimaeia_testing
+          MYSQL_CHARACTER_SET_SERVER: utf8mb4
+          MYSQL_COLLATION_SERVER: utf8mb4_0900_ai_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build prod image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: prod
+          load: true
+          tags: aijtimaeia:prod
+          cache-from: type=gha,scope=docker-prod
+          cache-to: type=gha,scope=docker-prod,mode=max
+
+      - name: Verify prod image
+        run: |
+          set -eu
+          run() { docker run --rm --entrypoint sh aijtimaeia:prod -c "$1"; }
+          uid="$(run 'id -u')"
+          test "$uid" != "0" || { echo "container runs as root"; exit 1; }
+          modules="$(docker run --rm --entrypoint php aijtimaeia:prod -m)"
+          for ext in pdo_mysql redis intl zip gd pcntl 'Zend OPcache'; do
+            echo "$modules" | grep -qix "$ext" || { echo "missing extension: $ext"; exit 1; }
+          done
+          run 'test ! -e .env && test ! -e tests && test ! -e node_modules && test ! -e phpunit.xml'
+          run 'test ! -e vendor/pestphp && test ! -e vendor/phpunit && test ! -e vendor/laravel/pint && test ! -e vendor/larastan && test ! -e vendor/fakerphp && test ! -e vendor/mockery'
+          run 'test -f public/build/manifest.json'
+
+      - name: Build test image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: test
+          load: true
+          tags: aijtimaeia:test
+          cache-from: |
+            type=gha,scope=docker-prod
+            type=gha,scope=docker-test
+          cache-to: type=gha,scope=docker-test,mode=max
+
+      - name: Run composer test inside the test image
+        run: |
+          docker run --rm --network host \
+            -e APP_ENV=testing \
+            -e DB_CONNECTION=mysql -e DB_HOST=127.0.0.1 -e DB_PORT=3306 \
+            -e DB_DATABASE=aijtimaeia_testing -e DB_USERNAME=root -e DB_PASSWORD=root \
+            -e DB_CHARSET=utf8mb4 -e DB_COLLATION=utf8mb4_0900_ai_ci \
+            -e REDIS_CLIENT=phpredis -e REDIS_HOST=127.0.0.1 -e REDIS_PORT=6379 \
+            -e REQUIRE_REDIS=true \
+            aijtimaeia:test
