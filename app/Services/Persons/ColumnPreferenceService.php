@@ -17,7 +17,7 @@ class ColumnPreferenceService
     /** @return list<string> */
     public function visibleFor(User $user): array
     {
-        return PersonColumns::resolve($user->ui_preferences['person_columns'] ?? null);
+        return PersonColumns::resolve(data_get($user->ui_preferences, 'person_columns'));
     }
 
     /**

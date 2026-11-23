@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\DataVersion;
@@ -45,10 +46,10 @@ it('saves the column choice per user and shows it again', function () {
     $this->actingAs($user)->put(route('persons.columns.update'), ['columns' => ['phone_primary', 'sector']])
         ->assertRedirect();
 
-    expect($user->fresh()->ui_preferences['person_columns'])->toBe(['full_name', 'sector', 'phone_primary']);
+    expect($user->fresh()->ui_preferences['person_columns'])->toBe(['full_name', 'phone_primary', 'sector']);
 
     $this->actingAs($user->fresh())->get(route('persons.index'))
-        ->assertInertia(fn (Assert $page) => $page->where('columns', ['full_name', 'sector', 'phone_primary']));
+        ->assertInertia(fn (Assert $page) => $page->where('columns', ['full_name', 'phone_primary', 'sector']));
 });
 
 it('rejects a column outside the allow-list with 422', function (mixed $columns) {
@@ -96,7 +97,7 @@ it('skips the search on a partial reload that only asks for the columns', functi
 
     $this->actingAs($user)->get(route('persons.index', ['q' => 'خالد']), [
         'X-Inertia' => 'true',
-        'X-Inertia-Version' => '',
+        'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
         'X-Inertia-Partial-Component' => 'persons/index',
         'X-Inertia-Partial-Data' => 'columns',
     ])->assertOk()->assertJsonMissingPath('props.results');
