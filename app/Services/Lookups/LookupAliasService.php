@@ -2,11 +2,13 @@
 
 namespace App\Services\Lookups;
 
+use App\Enums\AuditLogName;
 use App\Enums\LookupType;
 use App\Jobs\ApplyLookupAliasJob;
 use App\Models\LookupAlias;
 use App\Repositories\Contracts\LookupAliasRepository;
 use App\Repositories\Contracts\LookupRepository;
+use App\Services\Audit\AuditLogger;
 use App\Support\ArabicNormalizer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +27,7 @@ class LookupAliasService
         private readonly LookupAliasRepository $aliases,
         private readonly LookupRepository $lookups,
         private readonly LookupChangeNotifier $notifier,
+        private readonly AuditLogger $audit,
     ) {}
 
     /** @return LengthAwarePaginator<int, LookupAlias> */
@@ -83,6 +86,7 @@ class LookupAliasService
                 'target_id' => $data['target_id'],
                 'created_by' => $userId,
             ]);
+            $this->audit->created(AuditLogName::Lookup, $alias, ['type' => $type->value, 'scope_id' => $alias->scope_id, 'alias' => $alias->alias, 'target_id' => $alias->target_id]);
             $this->notifier->changed();
             $this->queueApply($alias->id);
 
@@ -93,7 +97,9 @@ class LookupAliasService
     public function delete(int $id): void
     {
         DB::transaction(function () use ($id): void {
-            $this->aliases->delete($this->find($id));
+            $alias = $this->find($id);
+            $this->aliases->delete($alias);
+            $this->audit->deleted(AuditLogName::Lookup, $alias);
             $this->notifier->changed();
         });
     }

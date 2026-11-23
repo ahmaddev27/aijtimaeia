@@ -2,8 +2,10 @@
 
 namespace App\Services\Lookups;
 
+use App\Enums\AuditLogName;
 use App\Enums\LookupType;
 use App\Repositories\Contracts\LookupRepository;
+use App\Services\Audit\AuditLogger;
 use App\Support\ArabicNormalizer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +21,7 @@ class LookupService
     public function __construct(
         private readonly LookupRepository $lookups,
         private readonly LookupChangeNotifier $notifier,
+        private readonly AuditLogger $audit,
     ) {}
 
     /** @return LengthAwarePaginator<int, Model> */
@@ -85,6 +88,7 @@ class LookupService
     {
         return DB::transaction(function () use ($type, $data): Model {
             $row = $this->lookups->create($type, $this->attributes($type, $data));
+            $this->audit->created(AuditLogName::Lookup, $row, $this->auditFields($type, $row));
             $this->notifier->changed();
 
             return $row;
@@ -96,7 +100,9 @@ class LookupService
     {
         return DB::transaction(function () use ($type, $id, $data): Model {
             $row = $this->lockedRow($type, $id);
+            $old = $this->auditFields($type, $row);
             $this->lookups->update($row, array_intersect_key($data, ['name' => 1, 'is_active' => 1]));
+            $this->audit->updated(AuditLogName::Lookup, $row, $old, $this->auditFields($type, $row));
             $this->notifier->changed();
 
             return $row;
@@ -109,6 +115,7 @@ class LookupService
             $row = $this->lockedRow($type, $id);
             $this->ensureDeletable($type, $row);
             $this->lookups->delete($type, $row);
+            $this->audit->deleted(AuditLogName::Lookup, $row);
             $this->notifier->changed();
         });
     }
@@ -123,6 +130,15 @@ class LookupService
         $attributes = ['name' => $data['name'], 'is_active' => $data['is_active'] ?? true];
 
         return $parentColumn === null ? $attributes : $attributes + [$parentColumn => $data['parent_id'] ?? null];
+    }
+
+    /** @return array<string, mixed> */
+    private function auditFields(LookupType $type, Model $row): array
+    {
+        $fields = ['type' => $type->value, 'name' => $row->getAttribute('name'), 'is_active' => (bool) $row->getAttribute('is_active')];
+        $column = $type->parentColumn();
+
+        return $column === null ? $fields : $fields + [$column => $row->getAttribute($column)];
     }
 
     private function lockedRow(LookupType $type, int $id): Model

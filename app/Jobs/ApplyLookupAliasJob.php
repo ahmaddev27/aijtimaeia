@@ -2,7 +2,10 @@
 
 namespace App\Jobs;
 
+use App\Enums\AuditEvent;
+use App\Enums\AuditLogName;
 use App\Models\LookupAlias;
+use App\Services\Audit\AuditLogger;
 use App\Services\Lookups\LookupAliasApplier;
 use App\Services\Lookups\LookupAliasService;
 use App\Services\Lookups\LookupChangeNotifier;
@@ -25,7 +28,7 @@ class ApplyLookupAliasJob implements ShouldQueue
         $this->afterCommit();
     }
 
-    public function handle(LookupAliasApplier $applier, LookupAliasService $aliases, LookupChangeNotifier $notifier): void
+    public function handle(LookupAliasApplier $applier, LookupAliasService $aliases, LookupChangeNotifier $notifier, AuditLogger $audit): void
     {
         $alias = LookupAlias::query()->find($this->aliasId);
 
@@ -35,6 +38,7 @@ class ApplyLookupAliasJob implements ShouldQueue
 
         $applied = $applier->apply($alias);
         $aliases->rememberResult($alias->id, $applied);
+        $audit->event(AuditLogName::Lookup, AuditEvent::Finished, $alias, ['applied' => $applied]);
         $applied > 0 && $notifier->changed();
     }
 }

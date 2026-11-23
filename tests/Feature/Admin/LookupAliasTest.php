@@ -13,6 +13,7 @@ use App\Models\PersonRole;
 use App\Models\Region;
 use App\Models\Sector;
 use App\Models\User;
+use App\Services\Audit\AuditLogger;
 use App\Services\Lookups\LookupAliasApplier;
 use App\Services\Lookups\LookupAliasService;
 use App\Services\Lookups\LookupChangeNotifier;
@@ -20,6 +21,7 @@ use App\Support\ArabicNormalizer;
 use App\Support\DataVersion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\FakeViteManifest;
 
@@ -53,6 +55,7 @@ function runApply(LookupAlias $alias): void
         app(LookupAliasApplier::class),
         app(LookupAliasService::class),
         app(LookupChangeNotifier::class),
+        app(AuditLogger::class),
     );
 }
 
@@ -213,4 +216,29 @@ it('deletes an alias and applies one on demand', function () {
 
     $this->delete(route('admin.lookups.aliases.destroy', $alias->id))->assertRedirect();
     expect(LookupAlias::query()->count())->toBe(0);
+});
+
+it('writes lookup audit entries for create, update, delete and alias changes', function () {
+    Queue::fake();
+    $this->actingAs(aliasManager());
+
+    $this->post(route('admin.lookups.store', ['type' => 'committee']), ['name' => 'لجنة التدقيق']);
+    $committee = Committee::query()->firstOrFail();
+    $this->put(route('admin.lookups.update', ['type' => 'committee', 'id' => $committee->id]), ['name' => 'لجنة التدقيق', 'is_active' => false]);
+    $this->post(route('admin.lookups.aliases.store'), ['type' => 'committee', 'alias' => 'تدقيق', 'target_id' => $committee->id]);
+    $alias = LookupAlias::query()->firstOrFail();
+    $this->delete(route('admin.lookups.aliases.destroy', $alias->id));
+    $this->delete(route('admin.lookups.destroy', ['type' => 'committee', 'id' => $committee->id]));
+
+    expect(Activity::query()->where('log_name', 'lookup')->orderBy('id')->pluck('event')->all())
+        ->toBe(['created', 'updated', 'created', 'deleted', 'deleted']);
+});
+
+it('records the end of an apply run in the audit log with counts only', function () {
+    $alias = LookupAlias::factory()->create();
+
+    runApply($alias);
+
+    $entry = Activity::query()->where('log_name', 'lookup')->where('event', 'finished')->firstOrFail();
+    expect($entry->properties->get('applied'))->toBe(0);
 });
