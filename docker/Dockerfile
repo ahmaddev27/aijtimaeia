@@ -35,7 +35,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY resources ./resources
 COPY scripts ./scripts
-COPY vite.config.ts tsconfig.json components.json ./
+COPY vite.config.ts pwa.config.ts tsconfig.json components.json ./
 RUN mkdir -p storage/framework/views storage/framework/cache storage/framework/sessions bootstrap/cache
 RUN APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" php artisan wayfinder:generate --with-form \
     && APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" npm run build
