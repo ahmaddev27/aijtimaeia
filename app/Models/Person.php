@@ -73,6 +73,12 @@ class Person extends Model
         return $this->hasMany(PersonRole::class);
     }
 
+    /** @return HasMany<CaseStudy, $this> */
+    public function caseStudies(): HasMany
+    {
+        return $this->hasMany(CaseStudy::class);
+    }
+
     /** @return HasMany<SourceRecord, $this> */
     public function sourceRecords(): HasMany
     {

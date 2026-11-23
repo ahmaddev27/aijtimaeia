@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Database\Seeders\Performance\ArabicNameGenerator;
+use Database\Seeders\Performance\CaseStudyRowGenerator;
 use Database\Seeders\Performance\FakeIdGenerator;
 use Database\Seeders\Performance\LookupSeeder;
 use Database\Seeders\Performance\LookupSet;
@@ -10,14 +11,13 @@ use Database\Seeders\Performance\PersonRowGenerator;
 use Faker\Factory;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 /**
  * Production-sized fake data for measuring the performance targets (NFR-PERF-02).
  * Run explicitly: php artisan db:seed --class=PerformanceSeeder. It is not part of DatabaseSeeder.
  *
- * Independent parts: lookups, persons (with roles), case studies (hook, finished in M5-01).
+ * Independent parts: lookups, persons (with roles), case studies.
  */
 class PerformanceSeeder extends Seeder
 {
@@ -27,11 +27,22 @@ class PerformanceSeeder extends Seeder
 
     private const FAKER_SEED = 20260101;
 
+    public const DEFAULT_CASE_STUDY_COUNT = 20_000;
+
     private int $count = self::DEFAULT_COUNT;
+
+    private ?int $caseStudyCount = null;
 
     public function withCount(int $count): static
     {
         $this->count = max(1, $count);
+
+        return $this;
+    }
+
+    public function withCaseStudyCount(int $count): static
+    {
+        $this->caseStudyCount = max(0, $count);
 
         return $this;
     }
@@ -84,11 +95,45 @@ class PerformanceSeeder extends Seeder
         });
     }
 
-    /** Hook: the 20K case studies are added in M5-01, once the case_studies table exists. */
-    protected function seedCaseStudies(): void
+    private function seedCaseStudies(): void
     {
-        if (! Schema::hasTable('case_studies')) {
-            $this->command?->warn('جدول دراسات الحالة غير موجود بعد، تم تخطي بذر دراسات الحالة (M5-01).');
+        $total = $this->caseStudyTotal();
+        $generator = new CaseStudyRowGenerator($this->governorates(), $this->count);
+
+        for ($first = 0; $first < $total; $first += self::BATCH_SIZE) {
+            $last = min($first + self::BATCH_SIZE, $total);
+            DB::table('case_studies')->insert(array_map($generator->row(...), range($first, $last - 1)));
+        }
+
+        $this->storeSequences($generator->lastNumbers());
+        $this->command?->info("تم إنشاء {$total} دراسة حالة وهمية.");
+    }
+
+    /** The full 100K run gets the 20K studies; a smaller run keeps the same one-in-five ratio. */
+    private function caseStudyTotal(): int
+    {
+        return $this->caseStudyCount ?? ($this->count === self::DEFAULT_COUNT
+            ? self::DEFAULT_CASE_STUDY_COUNT
+            : intdiv($this->count, 5));
+    }
+
+    /** @return array<int, int|null> person id => governorate id */
+    private function governorates(): array
+    {
+        return DB::table('persons')->pluck('governorate_id', 'id')->all();
+    }
+
+    /** The next real save must continue after the seeded numbers instead of colliding with them.
+     *
+     * @param  array<int, int>  $lastNumbers  year => last number
+     */
+    private function storeSequences(array $lastNumbers): void
+    {
+        foreach ($lastNumbers as $year => $last) {
+            DB::table('document_sequences')->updateOrInsert(
+                ['name' => 'case_study_outgoing', 'year' => $year],
+                ['last_number' => $last, 'updated_at' => now(), 'created_at' => now()],
+            );
         }
     }
 }

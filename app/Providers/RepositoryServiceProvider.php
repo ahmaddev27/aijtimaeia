@@ -8,6 +8,7 @@ use App\Repositories\Contracts\LookupAliasRepository;
 use App\Repositories\Contracts\LookupApplyRepository;
 use App\Repositories\Contracts\LookupRepository;
 use App\Repositories\Contracts\PersonRepository;
+use App\Repositories\Contracts\DocumentSequenceRepository;
 use App\Repositories\Contracts\PersonSearchRepository;
 use App\Repositories\Contracts\RoleRepository;
 use App\Repositories\Contracts\UserRepository;
@@ -17,6 +18,7 @@ use App\Repositories\Eloquent\EloquentLookupAliasRepository;
 use App\Repositories\Eloquent\EloquentLookupApplyRepository;
 use App\Repositories\Eloquent\EloquentLookupRepository;
 use App\Repositories\Eloquent\EloquentPersonRepository;
+use App\Repositories\Eloquent\EloquentDocumentSequenceRepository;
 use App\Repositories\Eloquent\EloquentPersonSearchRepository;
 use App\Repositories\Eloquent\EloquentRoleRepository;
 use App\Repositories\Eloquent\EloquentUserRepository;
@@ -43,6 +45,7 @@ class RepositoryServiceProvider extends ServiceProvider
         LookupRepository::class => EloquentLookupRepository::class,
         LookupAliasRepository::class => EloquentLookupAliasRepository::class,
         LookupApplyRepository::class => EloquentLookupApplyRepository::class,
+        DocumentSequenceRepository::class => EloquentDocumentSequenceRepository::class,
     ];
 
     public function register(): void

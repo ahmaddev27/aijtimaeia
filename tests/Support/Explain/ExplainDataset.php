@@ -40,11 +40,13 @@ final class ExplainDataset
 
     private const RUNS = 200;
 
+    private const CASE_STUDIES = 6000;
+
     private const ALIASES = 1000;
 
     /** Tables emptied by purge(), children first. */
     private const TABLES = [
-        'data_reviews', 'source_records', 'import_runs', 'person_roles', 'persons',
+        'case_studies', 'data_reviews', 'source_records', 'import_runs', 'person_roles', 'persons',
         'lookup_aliases', 'regions', 'sectors', 'governorates', 'org_tasks', 'committees',
     ];
 
@@ -147,6 +149,7 @@ final class ExplainDataset
             $this->seedImportRuns();
             $this->seedSourceRecords();
             $this->seedReviews();
+            $this->seedCaseStudies();
         });
         self::analyze();
 
@@ -317,6 +320,54 @@ final class ExplainDataset
         }
         $this->insert('data_reviews', $rows);
         $this->probe['review_key'] = sha1('review500');
+    }
+
+    private function seedCaseStudies(): void
+    {
+        $rows = [];
+        for ($i = 1; $i <= self::CASE_STUDIES; $i++) {
+            $rows[] = $this->caseStudyRow($i);
+        }
+        $this->insert('case_studies', $rows);
+
+        $this->probe['case_study_person_id'] = 778;
+        $this->probe['case_study_number'] = 777;
+        $this->probe['case_study_user_id'] = $this->userIds[777 % 5];
+        $this->probe['case_study_governorate_id'] = 777 % self::GOVERNORATES + 1;
+    }
+
+    /** @return array<string, mixed> */
+    private function caseStudyRow(int $i): array
+    {
+        $status = ['pending', 'pending', 'pending', 'disbursed', 'rejected'][$i % 5];
+        $user = $this->userIds[$i % 5];
+        $day = now()->startOfYear()->addDays($i % 300);
+
+        return [
+            'person_id' => $i % self::PERSONS + 1,
+            'outgoing_number' => $i,
+            'outgoing_year' => 2026,
+            'letter_date' => $day->toDateString(),
+            'recipient_name' => 'r',
+            'signatory_name' => 's',
+            'person_snapshot' => '{}',
+            'governorate_id' => $i % self::GOVERNORATES + 1,
+            'family_size' => $i % 9 + 1,
+            'housing_type' => 'owned',
+            'case_description' => 'd',
+            'amount' => $i % 500 + 10,
+            'currency' => $i % 2 === 0 ? 'USD' : 'ILS',
+            'status' => $status,
+            'disbursed_at' => $status === 'disbursed' ? $day : null,
+            'disbursed_by' => $status === 'disbursed' ? $user : null,
+            'rejected_at' => $status === 'rejected' ? $day : null,
+            'rejected_by' => $status === 'rejected' ? $user : null,
+            'rejection_reason' => $status === 'rejected' ? 'r' : null,
+            'created_by' => $user,
+            'updated_by' => $i % 4 === 0 ? $user : null,
+            'created_at' => now()->subSeconds($i),
+            'updated_at' => now(),
+        ];
     }
 
     /** @return list<array<string, mixed>> */
