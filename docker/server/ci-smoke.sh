@@ -44,6 +44,7 @@ cleanup() {
     sudo rm -rf "$work"
 }
 
+# shellcheck disable=SC2016  # the braces are a docker template, not shell expansions
 check_published_ports() {
     local ports
     ports="$(docker ps -q --filter label=com.docker.compose.project=aijtimaeia \
@@ -82,7 +83,7 @@ check_restart_after_kill() {
     for service in app redis; do
         id="$("${compose[@]}" ps -q "$service")"
         docker kill "$id" > /dev/null
-        for i in $(seq 1 40); do
+        for _ in $(seq 1 40); do
             status="$(docker inspect -f '{{.State.Status}}/{{.State.Health.Status}}' "$id" 2> /dev/null || true)"
             [[ "$status" == "running/healthy" ]] && break
             sleep 3
