@@ -74,4 +74,9 @@ interface UserRepository
      * @return Collection<int, string>
      */
     public function roleNames(): Collection;
+
+    /**
+     * Sets one key of the user's UI preferences, keeping the others. Quiet: no model events.
+     */
+    public function saveUiPreference(User $user, string $key, mixed $value): void;
 }

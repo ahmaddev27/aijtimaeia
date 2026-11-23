@@ -1,67 +1,125 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
+import { EmptyState } from '@/components/empty-state';
+import { ColumnPicker } from '@/components/persons/column-picker';
+import { FilterPanel } from '@/components/persons/filter-panel';
+import { PaginationBar } from '@/components/persons/pagination-bar';
+import { PersonCards } from '@/components/persons/person-cards';
+import { ResultsTable } from '@/components/persons/results-table';
+import { CardSkeleton, TableSkeleton } from '@/components/skeletons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { usePersonSearch } from '@/hooks/use-person-search';
 import AppLayout from '@/layouts/app-layout';
+import type {
+    ColumnOption,
+    FilterValue,
+    Lookups,
+    Results,
+    SearchState,
+} from '@/lib/persons';
+import { nextSort, withFilter, withReset } from '@/lib/persons';
 import { index } from '@/routes/persons';
+import { update as saveColumns } from '@/routes/persons/columns';
 import type { BreadcrumbItem } from '@/types';
-
-type PersonRow = {
-    id: number;
-    full_name: string;
-    national_id: string | null;
-    phone_primary: string | null;
-    governorate: string | null;
-    sector: string | null;
-    region: string | null;
-};
-
-type Results = {
-    data: PersonRow[];
-    total: number;
-    current_page: number;
-    last_page: number;
-    hint: string | null;
-};
 
 type Props = {
     results: Results;
+    columns: string[];
+    columnOptions: ColumnOption[];
+    sortable: string[];
+    lookups: Lookups;
     query: string;
-    filters: Record<string, string | number | boolean>;
+    filters: Record<string, FilterValue>;
+    sort: string;
+    dir: 'asc' | 'desc';
 };
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'الاستعلام', href: index() }];
 
-export default function PersonsIndex({ results, query, filters }: Props) {
-    const [text, setText] = useState(query);
+export default function PersonsIndex(props: Props) {
+    const { results, columns, columnOptions, sortable, lookups } = props;
     const errors = usePage().props.errors as Record<string, string>;
-
-    const go = (params: Record<string, string | number | boolean>) =>
-        router.get(index.url(), params, {
-            preserveState: true,
-            replace: true,
-        });
-
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-        go({ ...filters, q: text });
+    const [text, setText] = useState(props.query);
+    const [showFilters, setShowFilters] = useState(
+        Object.keys(props.filters).length > 0,
+    );
+    const current: SearchState = {
+        q: props.query,
+        filters: props.filters,
+        sort: props.sort,
+        dir: props.dir,
+        page: results.current_page,
+        perPage: results.per_page,
     };
+    const { loading, typed, go } = usePersonSearch(current);
+
+    const change = (patch: Partial<SearchState>) =>
+        go(withReset({ ...current, q: text }, patch));
+
+    const onType = (value: string) => {
+        setText(value);
+        typed(withReset(current, { q: value }));
+    };
+
+    const saveVisibleColumns = (next: string[]) =>
+        router.put(
+            saveColumns.url(),
+            { columns: next },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                only: ['columns', 'results'],
+            },
+        );
+
+    const hasCriteria =
+        props.query !== '' || Object.keys(props.filters).length > 0;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="الاستعلام" />
             <div className="flex flex-col gap-4 p-4">
-                <form onSubmit={submit} className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     <Input
                         value={text}
-                        onChange={(event) => setText(event.target.value)}
+                        onChange={(event) => onType(event.target.value)}
                         placeholder="ابحث بالاسم أو الهوية أو الجوال"
                         inputMode="search"
                         maxLength={100}
+                        aria-label="بحث"
+                        className="min-h-11 min-w-0 flex-1 basis-60"
                     />
-                    <Button type="submit">بحث</Button>
-                </form>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-11"
+                        aria-expanded={showFilters}
+                        onClick={() => setShowFilters((open) => !open)}
+                    >
+                        <SlidersHorizontal aria-hidden />
+                        الفلاتر
+                    </Button>
+                    <ColumnPicker
+                        options={columnOptions}
+                        visible={columns}
+                        onChange={saveVisibleColumns}
+                    />
+                </div>
+
+                {showFilters && (
+                    <FilterPanel
+                        lookups={lookups}
+                        filters={props.filters}
+                        onChange={(key, value) =>
+                            change({
+                                filters: withFilter(props.filters, key, value),
+                            })
+                        }
+                        onClear={() => change({ filters: {} })}
+                    />
+                )}
 
                 {Object.values(errors).map((message) => (
                     <p key={message} className="text-sm text-destructive">
@@ -74,61 +132,48 @@ export default function PersonsIndex({ results, query, filters }: Props) {
                     </p>
                 )}
 
-                <p className="text-sm text-muted-foreground">
-                    عدد النتائج: {results.total}
-                </p>
-                <ul className="divide-y rounded-md border">
-                    {results.data.map((person) => (
-                        <li key={person.id} className="p-3">
-                            <span className="font-medium">
-                                {person.full_name}
-                            </span>
-                            <span className="ms-3 text-sm text-muted-foreground">
-                                {[
-                                    person.national_id,
-                                    person.phone_primary,
-                                    person.governorate,
-                                    person.sector,
-                                    person.region,
-                                ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
+                {loading ? (
+                    <>
+                        <div className="hidden md:block">
+                            <TableSkeleton rows={8} columns={columns.length} />
+                        </div>
+                        <div className="md:hidden">
+                            <CardSkeleton count={4} />
+                        </div>
+                    </>
+                ) : results.data.length === 0 ? (
+                    <EmptyState
+                        title={
+                            hasCriteria ? 'لا توجد نتائج مطابقة' : 'ابدأ بالبحث'
+                        }
+                        description={
+                            hasCriteria
+                                ? 'جرّب تعديل نص البحث أو الفلاتر.'
+                                : 'اكتب اسماً أو رقم هوية أو جوال، أو اختر فلتراً.'
+                        }
+                    />
+                ) : (
+                    <>
+                        <ResultsTable
+                            rows={results.data}
+                            columns={columns}
+                            options={columnOptions}
+                            sortable={sortable}
+                            sort={props.sort}
+                            dir={props.dir}
+                            onSort={(column) => change(nextSort(props, column))}
+                        />
+                        <PersonCards rows={results.data} columns={columns} />
+                    </>
+                )}
 
-                <nav className="flex items-center gap-2">
-                    {results.current_page > 1 && (
-                        <Link
-                            href={index.url({
-                                query: {
-                                    ...filters,
-                                    q: query,
-                                    page: results.current_page - 1,
-                                },
-                            })}
-                        >
-                            السابق
-                        </Link>
-                    )}
-                    <span className="text-sm">
-                        {results.current_page} / {results.last_page}
-                    </span>
-                    {results.current_page < results.last_page && (
-                        <Link
-                            href={index.url({
-                                query: {
-                                    ...filters,
-                                    q: query,
-                                    page: results.current_page + 1,
-                                },
-                            })}
-                        >
-                            التالي
-                        </Link>
-                    )}
-                </nav>
+                {results.total > 0 && (
+                    <PaginationBar
+                        results={results}
+                        onPage={(page) => change({ page })}
+                        onPerPage={(perPage) => change({ perPage })}
+                    />
+                )}
             </div>
         </AppLayout>
     );

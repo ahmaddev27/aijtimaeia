@@ -135,4 +135,9 @@ class EloquentUserRepository implements UserRepository
             fn (Builder $inner) => $inner->where('name', 'like', $like)->orWhere('username', 'like', $like),
         );
     }
+
+    public function saveUiPreference(User $user, string $key, mixed $value): void
+    {
+        $user->forceFill(['ui_preferences' => [...($user->ui_preferences ?? []), $key => $value]])->saveQuietly();
+    }
 }
