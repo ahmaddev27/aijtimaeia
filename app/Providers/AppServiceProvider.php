@@ -65,6 +65,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('search', fn (Request $request): Limit => Limit::perMinute(120)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('persons.errors.throttled'), 429, $headers)));
+
+        // 60 opened details pages a minute per user. A prefetch (mouse over a link) is not an opened page, so it is not counted.
+        RateLimiter::for('details', fn (Request $request): Limit => $request->prefetch()
+            ? Limit::none()
+            : Limit::perMinute(60)
+                ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+                ->response(fn (Request $request, array $headers) => response(__('persons.errors.details_throttled'), 429, $headers)));
     }
 
     /**

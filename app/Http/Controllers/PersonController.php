@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Persons\PersonSearchRequest;
 use App\Services\Persons\PersonIndexService;
+use App\Http\Requests\Persons\PersonShowRequest;
+use App\Services\Persons\PersonDetailsService;
 use App\Services\PersonSearchService;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,6 +28,30 @@ class PersonController extends Controller
             'dir' => $criteria->direction,
             // A closure, so a partial reload that does not ask for the table skips the search.
             'results' => fn (): array => $index->results($criteria, $columns),
+        ]);
+    }
+
+    public function show(PersonShowRequest $request, PersonDetailsService $persons, int $person): Response
+    {
+        $loaded = null;
+        $details = function () use (&$loaded, $persons, $person): array {
+            return $loaded ??= $persons->details($person) ?? abort(404);
+        };
+
+        // Paging history or sources (a partial reload) and a prefetch are not a new view of the person.
+        if (! $request->isPartialReload() && ! $request->prefetch()) {
+            $details();
+            $persons->recordView($person, $request->user()?->getAuthIdentifier());
+        }
+
+        return Inertia::render('persons/show', [
+            'person' => fn (): array => $details()['person'],
+            'roles' => fn (): array => $details()['roles'],
+            'history' => Inertia::defer(fn (): array => $persons->history($person, $request->historyPage()), 'history'),
+            ...($request->canViewSources()
+                ? ['sources' => Inertia::defer(fn (): array => $persons->sources($person, $request->sourcesPage()), 'sources')]
+                : []),
+            'can_view_sources' => $request->canViewSources(),
         ]);
     }
 }
