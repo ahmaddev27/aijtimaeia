@@ -94,7 +94,9 @@ class PersonService
 
     private function gender(mixed $value): string
     {
-        return (is_string($value) ? Gender::tryFrom($value) : null)?->value ?? throw $this->invalid('gender', 'gender_invalid');
+        $gender = is_string($value) ? Gender::tryFrom($value) : null;
+
+        return $gender === null ? throw $this->invalid('gender', 'gender_invalid') : $gender->value;
     }
 
     private function lookupId(string $column, mixed $value): int

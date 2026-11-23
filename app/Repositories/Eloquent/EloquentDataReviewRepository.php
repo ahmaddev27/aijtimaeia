@@ -15,6 +15,7 @@ class EloquentDataReviewRepository implements DataReviewRepository
         'existing_source', 'incoming_source', 'resolution', 'resolution_note', 'resolved_at',
     ];
 
+    /** @return LengthAwarePaginator<int, DataReview> */
     public function paginate(DataReviewFilters $filters): LengthAwarePaginator
     {
         return $this->filtered($filters)

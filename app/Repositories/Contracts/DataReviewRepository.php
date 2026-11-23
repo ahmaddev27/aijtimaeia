@@ -9,6 +9,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 interface DataReviewRepository
 {
     /** One page of the list, ordered by id, with each item's person (id and name only). */
+    /** @return LengthAwarePaginator<int, DataReview> */
     public function paginate(DataReviewFilters $filters): LengthAwarePaginator;
 
     /**

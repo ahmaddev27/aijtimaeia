@@ -33,6 +33,7 @@ class DataReviewService
         private readonly ExcelStreamWriter $writer,
     ) {}
 
+    /** @return LengthAwarePaginator<int, DataReview> */
     public function list(DataReviewFilters $filters): LengthAwarePaginator
     {
         return $this->reviews->paginate($filters);

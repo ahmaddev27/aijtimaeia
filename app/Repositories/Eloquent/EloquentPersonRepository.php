@@ -8,6 +8,7 @@ use App\Models\Region;
 use App\Models\Sector;
 use App\Repositories\Contracts\PersonRepository;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class EloquentPersonRepository implements PersonRepository
 {
@@ -60,7 +61,7 @@ class EloquentPersonRepository implements PersonRepository
         return $sectorFits && $regionFits;
     }
 
-    /** @param  Builder<Governorate|Sector|Region>  $query */
+    /** @param  Builder<covariant Model>  $query */
     private function onlyId(Builder $query): ?int
     {
         $ids = $query->limit(2)->pluck('id');
