@@ -34,6 +34,8 @@ final class AuthorizationHelpers
             'roles create' => ['roles.store', 'roles.manage', []],
             'roles matrix save' => ['roles.matrix.update', 'roles.manage', []],
             'roles rename' => ['roles.update', 'roles.manage', ['role' => 999999]],
+            'audit screen' => ['audit.index', 'audit.view', []],
+            'audit export' => ['audit.export', 'audit.view', []],
             'roles delete' => ['roles.destroy', 'roles.manage', ['role' => 999999]],
             'users list' => ['admin.users.index', 'users.manage', []],
             'users create form' => ['admin.users.create', 'users.manage', []],

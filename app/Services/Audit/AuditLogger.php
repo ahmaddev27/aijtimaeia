@@ -1,0 +1,170 @@
+<?php
+
+namespace App\Services\Audit;
+
+use App\Enums\AuditEvent;
+use App\Enums\AuditLogName;
+use App\Models\Person;
+use App\Models\User;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Models\Activity;
+
+/**
+ * The single writer of the audit trail (FR-AUD-01).
+ *
+ * Writes are synchronous so an action and its entry commit or roll back together when the caller
+ * wraps both in one transaction. Entries carry internal ids and field values only: the fields in
+ * `activitylog.default_except_attributes` never reach the table, and an export keeps filter keys,
+ * never filter values.
+ */
+class AuditLogger
+{
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function created(AuditLogName $log, Model $subject, array $attributes = []): void
+    {
+        $this->write($log, AuditEvent::Created, $subject, ['attributes' => $this->scrub($attributes)]);
+    }
+
+    /**
+     * Stores the old and new value of the fields that actually changed; nothing when none did.
+     *
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
+     */
+    public function updated(AuditLogName $log, Model $subject, array $old, array $new): void
+    {
+        $changed = array_keys(array_filter(
+            $this->scrub($new),
+            fn (mixed $value, string $key): bool => ! array_key_exists($key, $old) || $old[$key] !== $value,
+            ARRAY_FILTER_USE_BOTH,
+        ));
+
+        if ($changed === []) {
+            return;
+        }
+
+        $this->write($log, AuditEvent::Updated, $subject, [
+            'old' => array_intersect_key($old, array_flip($changed)),
+            'attributes' => array_intersect_key($new, array_flip($changed)),
+        ]);
+    }
+
+    public function deleted(AuditLogName $log, Model $subject): void
+    {
+        $this->write($log, AuditEvent::Deleted, $subject);
+    }
+
+    public function statusChanged(AuditLogName $log, Model $subject, string $from, string $to): void
+    {
+        $this->write($log, AuditEvent::StatusChanged, $subject, ['old' => ['status' => $from], 'attributes' => ['status' => $to]]);
+    }
+
+    /**
+     * A subject-level event with no field diff (deactivated, password reset, roles changed, ...).
+     *
+     * @param  array<string, mixed>  $properties
+     */
+    public function event(AuditLogName $log, AuditEvent $event, ?Model $subject = null, array $properties = []): void
+    {
+        $this->write($log, $event, $subject, [], $properties);
+    }
+
+    /**
+     * Logs an export: the table, the filter keys in use, the length of free text (never the text), the row count.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function exported(string $table, array $filters, int $rows): void
+    {
+        $used = array_filter($filters, fn (mixed $value): bool => $value !== null && $value !== '' && $value !== []);
+
+        $this->write(AuditLogName::Export, AuditEvent::Exported, null, [], [
+            'table' => $table,
+            'filter_keys' => array_keys($used),
+            'text_lengths' => array_map(
+                fn (string $text): int => mb_strlen($text),
+                array_filter($used, 'is_string'),
+            ),
+            'rows' => $rows,
+        ]);
+    }
+
+    /**
+     * An authentication event. Only an internal user id and the address are stored, never the password or the typed username.
+     */
+    public function auth(AuditEvent $event, ?int $userId, ?string $ip): void
+    {
+        $this->insert([
+            'log_name' => AuditLogName::Auth->value,
+            'event' => $event->value,
+            'subject_type' => $userId === null ? null : User::class,
+            'subject_id' => $userId,
+            'causer_type' => $userId === null ? null : User::class,
+            'causer_id' => $userId,
+            'properties' => ['ip' => $ip],
+        ]);
+    }
+
+    /**
+     * Records that a user opened a person's details (queued by RecordPersonView).
+     */
+    public function personViewed(int $personId, ?int $userId, CarbonInterface $at): void
+    {
+        $this->insert([
+            'log_name' => AuditLogName::PersonView->value,
+            'event' => AuditEvent::Viewed->value,
+            'subject_type' => Person::class,
+            'subject_id' => $personId,
+            'causer_type' => $userId === null ? null : User::class,
+            'causer_id' => $userId,
+            'created_at' => $at,
+            'updated_at' => $at,
+        ]);
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $changes
+     * @param  array<string, mixed>  $properties
+     */
+    private function write(AuditLogName $log, AuditEvent $event, ?Model $subject, array $changes = [], array $properties = []): void
+    {
+        $causer = auth()->user();
+
+        $this->insert([
+            'log_name' => $log->value,
+            'event' => $event->value,
+            'subject_type' => $subject?->getMorphClass(),
+            'subject_id' => $subject?->getKey(),
+            'causer_type' => $causer?->getMorphClass(),
+            'causer_id' => $causer?->getAuthIdentifier(),
+            'attribute_changes' => $changes === [] ? null : array_map($this->scrub(...), $changes),
+            'properties' => $properties === [] ? null : $properties,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private function insert(array $row): void
+    {
+        if (! config('activitylog.enabled')) {
+            return;
+        }
+
+        $row['description'] = $row['log_name'].'.'.$row['event'];
+
+        Activity::query()->create($row);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private function scrub(array $attributes): array
+    {
+        return array_diff_key($attributes, array_flip(config('activitylog.default_except_attributes')));
+    }
+}

@@ -8,6 +8,7 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Support\AuthorizationHelpers;
@@ -168,4 +169,24 @@ it('shows the matrix page with its props', function () {
         ->component('admin/roles/index')
         ->has('roles', 6)
         ->has('groups', 5));
+});
+
+it('audits role creation, rename, deletion and permission changes in the same transaction', function () {
+    $service = app(RoleService::class);
+    $service->create('دور مراقبة');
+    $role = Role::findByName('دور مراقبة', 'web');
+    $service->rename($role->id, 'دور مراقبة 2');
+    $service->syncMatrix([$role->id => ['audit.view']]);
+    $service->delete($role->id);
+
+    expect(Activity::query()->where('log_name', 'settings')->orderBy('id')->pluck('event')->all())
+        ->toBe(['created', 'updated', 'permissions_changed', 'deleted']);
+});
+
+it('keeps no audit entry when the matrix save fails', function () {
+    $before = Activity::query()->count();
+    $viewer = roleNamed('super_admin');
+
+    expect(fn () => app(RoleService::class)->syncMatrix([$viewer->id => ['audit.view']]))->toThrow(Exception::class);
+    expect(Activity::query()->count())->toBe($before);
 });
