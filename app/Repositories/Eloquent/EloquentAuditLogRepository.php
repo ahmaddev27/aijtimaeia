@@ -21,11 +21,6 @@ class EloquentAuditLogRepository implements AuditLogRepository
             ->withQueryString();
     }
 
-    public function count(AuditFilters $filters): int
-    {
-        return $this->filtered($filters)->toBase()->count();
-    }
-
     public function stream(AuditFilters $filters, int $chunk = 1000): LazyCollection
     {
         return $this->filtered($filters)

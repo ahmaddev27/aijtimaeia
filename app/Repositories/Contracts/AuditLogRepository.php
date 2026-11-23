@@ -15,8 +15,6 @@ interface AuditLogRepository
      */
     public function paginate(AuditFilters $filters, int $perPage): Paginator;
 
-    public function count(AuditFilters $filters): int;
-
     /**
      * Newest first, read in id-bounded chunks so memory stays flat.
      *

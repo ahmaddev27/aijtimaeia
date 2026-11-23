@@ -36,13 +36,11 @@ class AuditLogService
     }
 
     /**
-     * Streams the filtered entries as .xlsx to $output and records the export itself.
+     * Streams the filtered entries as .xlsx to $output then records the export itself with the rows written.
      */
     public function export(AuditFilters $filters, string $exporter, string $output = 'php://output'): int
     {
-        $this->logger->exported('activity_log', $filters->used(), $this->entries->count($filters));
-
-        return $this->writer->write(
+        $rows = $this->writer->write(
             $output,
             __('audit.export_title'),
             $this->filterLines($filters),
@@ -51,6 +49,10 @@ class AuditLogService
             array_values(__('audit.columns')),
             $this->entries->stream($filters)->map($this->presenter->forExport(...)),
         );
+        // Logged after the stream so the export entry is not part of its own sheet and `rows` matches the file.
+        $this->logger->exported('activity_log', $filters->used(), $rows);
+
+        return $rows;
     }
 
     /**

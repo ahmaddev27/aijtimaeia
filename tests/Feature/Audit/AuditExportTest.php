@@ -102,3 +102,21 @@ it('logs the export itself with filter keys only', function () {
         ->and($entry->properties['rows'])->toBe(3)
         ->and(json_encode($entry->properties))->not->toContain('"user"');
 });
+
+it('keeps the sheet and the logged rows equal to the filtered count when unfiltered or filtered by export', function (array $input, ?string $logName) {
+    app(AuditLogger::class)->exported('persons', ['q' => 1], 5);
+    $expectedRows = Activity::query()->when($logName, fn ($q) => $q->where('log_name', $logName))->count();
+    $path = tempnam(sys_get_temp_dir(), 'audit');
+
+    $written = app(AuditLogService::class)->export(AuditFilters::fromInput($input), 'مصدّر', $path);
+    $rows = readSheet($path);
+    unlink($path);
+
+    $entry = Activity::query()->where('log_name', 'export')->latest('id')->first();
+    expect($written)->toBe($expectedRows)
+        ->and($rows)->toHaveCount(5 + $expectedRows)
+        ->and($entry->properties['rows'])->toBe($expectedRows);
+})->with([
+    'no filter' => [[], null],
+    'export log' => [['log_name' => 'export'], 'export'],
+]);

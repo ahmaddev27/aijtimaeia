@@ -37,6 +37,8 @@ return [
         'granted' => 'صلاحيات أُضيفت',
         'revoked' => 'صلاحيات سُحبت',
     ],
+    'yes' => 'نعم',
+    'no' => 'لا',
     'system' => 'النظام',
     'change' => ':field: :old ← :new',
 ];

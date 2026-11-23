@@ -105,7 +105,7 @@ class AuditRowPresenter
     {
         return match (true) {
             $value === null => '—',
-            is_bool($value) => $value ? 'نعم' : 'لا',
+            is_bool($value) => __($value ? 'audit.yes' : 'audit.no'),
             is_scalar($value) => (string) $value,
             default => (string) json_encode($value, JSON_UNESCAPED_UNICODE),
         };

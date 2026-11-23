@@ -1,5 +1,7 @@
 <?php
 
+use App\Repositories\Contracts\AuditLogRepository;
+use App\Services\Audit\AuditFilters;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\ExplainAssertions;
 
@@ -69,3 +71,31 @@ it('serves Q17 by user and period with the causer index', function () {
     $this->assertUsesIndex($query, 'idx_activity_log_causer', $bindings);
     $this->assertNoFullScan($query, $bindings);
 });
+
+it('serves the object filter with period, newest first, without a full scan', function () {
+    $query = 'select * from activity_log where subject_type = ? and created_at between ? and ? order by id desc limit 50';
+    $bindings = ['App\Models\Person', now()->subDays(5), now()];
+
+    $this->assertNoFullScan($query, $bindings);
+});
+
+it('plans the repository queries for the screen and the export without a full scan', function (array $input) {
+    $filters = AuditFilters::fromInput($input);
+    $repository = app(AuditLogRepository::class);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $repository->paginate($filters, 50);
+    $repository->stream($filters, 100)->first();
+    $selects = array_filter(DB::getQueryLog(), fn (array $q): bool => str_starts_with($q['query'], 'select * from `activity_log`'));
+    DB::disableQueryLog();
+
+    expect($selects)->toHaveCount(2);
+    foreach ($selects as $select) {
+        $this->assertNoFullScan($select['query'], $select['bindings']);
+    }
+})->with([
+    'period only' => [[]],
+    'object and period' => [['subject_type' => 'person']],
+    'log name' => [['log_name' => 'auth']],
+]);
