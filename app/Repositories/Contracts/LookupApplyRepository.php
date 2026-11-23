@@ -14,13 +14,13 @@ interface LookupApplyRepository
     /**
      * Open lookup_unresolved reviews of the type that have a person, with ids from $from to $to.
      *
-     * @return Collection<int, object{id: int, person_id: int, incoming_value: ?string, incoming_source: ?string}>
+     * @return Collection<int, object> rows with id, person_id, incoming_value, incoming_source
      */
     public function reviewBatch(LookupType $type, int $from, int $to): Collection;
 
     /**
      * @param  list<int>  $ids
-     * @return Collection<int, object{id: int, governorate_id: ?int, sector_id: ?int, region_id: ?int, org_task_id: ?int}>
+     * @return Collection<int|string, object> rows with id, governorate_id, sector_id, region_id, org_task_id, keyed by id
      */
     public function persons(array $ids): Collection;
 

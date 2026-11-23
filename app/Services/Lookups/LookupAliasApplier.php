@@ -62,8 +62,11 @@ class LookupAliasApplier
         return $eligible->pluck('person_id')->unique()->count();
     }
 
-    /** @param Collection<int, object> $eligible */
-    private function write(LookupAlias $alias, LookupType $type, array $implied, $eligible): void
+    /**
+     * @param  array<string, int>  $implied
+     * @param  Collection<int, object>  $eligible
+     */
+    private function write(LookupAlias $alias, LookupType $type, array $implied, Collection $eligible): void
     {
         if ($eligible->isEmpty()) {
             return;

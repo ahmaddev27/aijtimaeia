@@ -4,7 +4,7 @@ namespace App\Repositories\Contracts;
 
 use App\Enums\LookupType;
 use App\Models\LookupAlias;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 interface LookupAliasRepository
 {

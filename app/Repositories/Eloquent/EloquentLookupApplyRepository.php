@@ -19,6 +19,7 @@ class EloquentLookupApplyRepository implements LookupApplyRepository
         return $row === null || $row->low === null ? null : [(int) $row->low, (int) $row->high];
     }
 
+    /** @return Collection<int, object> */
     public function reviewBatch(LookupType $type, int $from, int $to): Collection
     {
         return $this->openReviews($type)
@@ -29,6 +30,7 @@ class EloquentLookupApplyRepository implements LookupApplyRepository
             ->get();
     }
 
+    /** @return Collection<int|string, object> */
     public function persons(array $ids): Collection
     {
         return DB::table('persons')
