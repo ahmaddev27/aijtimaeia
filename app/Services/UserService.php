@@ -2,11 +2,14 @@
 
 namespace App\Services;
 
+use App\Enums\AuditEvent;
+use App\Enums\AuditLogName;
 use App\Enums\Permission;
 use App\Enums\RoleName;
 use App\Exceptions\LastSuperAdminException;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepository;
+use App\Services\Audit\AuditLogger;
 use App\Support\RoleLabel;
 use App\Support\TemporaryPassword;
 use Closure;
@@ -22,6 +25,7 @@ class UserService
     public function __construct(
         private readonly UserRepository $users,
         private readonly SuperAdminService $superAdmins,
+        private readonly AuditLogger $audit,
     ) {}
 
     /**
@@ -43,14 +47,19 @@ class UserService
     {
         $password = TemporaryPassword::generate();
 
-        $user = $this->users->create([
-            'name' => $data['name'],
-            'username' => $data['username'],
-            'password' => $password,
-            'is_active' => true,
-            'two_factor_exempt' => false,
-            'must_change_password' => true,
-        ]);
+        $user = DB::transaction(function () use ($data, $password): User {
+            $user = $this->users->create([
+                'name' => $data['name'],
+                'username' => $data['username'],
+                'password' => $password,
+                'is_active' => true,
+                'two_factor_exempt' => false,
+                'must_change_password' => true,
+            ]);
+            $this->audit->event(AuditLogName::User, AuditEvent::Created, $user);
+
+            return $user;
+        });
 
         return ['user' => $user, 'password' => $password];
     }
@@ -60,12 +69,29 @@ class UserService
      */
     public function update(User $user, array $data): User
     {
-        return $this->users->update($user, ['name' => $data['name'], 'username' => $data['username']]);
+        return DB::transaction(function () use ($user, $data): User {
+            $changed = array_keys(array_filter(
+                ['name' => $data['name'], 'username' => $data['username']],
+                fn (string $value, string $field): bool => $user->{$field} !== $value,
+                ARRAY_FILTER_USE_BOTH,
+            ));
+            $updated = $this->users->update($user, ['name' => $data['name'], 'username' => $data['username']]);
+
+            // Field names only: staff names and usernames stay out of the trail.
+            if ($changed !== []) {
+                $this->audit->event(AuditLogName::User, AuditEvent::Updated, $updated, ['fields' => $changed]);
+            }
+
+            return $updated;
+        });
     }
 
     public function activate(User $user): void
     {
-        $this->users->update($user, ['is_active' => true]);
+        DB::transaction(function () use ($user): void {
+            $this->users->update($user, ['is_active' => true]);
+            $this->audit->event(AuditLogName::User, AuditEvent::Activated, $user);
+        });
     }
 
     public function deactivate(User $user, User $actor): void
@@ -74,7 +100,12 @@ class UserService
             throw ValidationException::withMessages(['user' => trans('users.cannot_deactivate_self')]);
         }
 
-        $this->refusingLastSuperAdmin(fn () => $this->superAdmins->deactivate($user));
+        $this->refusingLastSuperAdmin(function () use ($user): void {
+            DB::transaction(function () use ($user): void {
+                $this->superAdmins->deactivate($user);
+                $this->audit->event(AuditLogName::User, AuditEvent::Deactivated, $user);
+            });
+        });
     }
 
     /**
@@ -83,19 +114,28 @@ class UserService
     public function resetPassword(User $user): string
     {
         $password = TemporaryPassword::generate();
-        $this->users->resetCredentials($user, $password);
+        DB::transaction(function () use ($user, $password): void {
+            $this->users->resetCredentials($user, $password);
+            $this->audit->event(AuditLogName::User, AuditEvent::PasswordReset, $user);
+        });
 
         return $password;
     }
 
     public function resetTwoFactor(User $user): void
     {
-        $this->users->clearTwoFactor($user);
+        DB::transaction(function () use ($user): void {
+            $this->users->clearTwoFactor($user);
+            $this->audit->event(AuditLogName::User, AuditEvent::TwoFactorReset, $user);
+        });
     }
 
     public function setTwoFactorExempt(User $user, bool $exempt): void
     {
-        $this->users->update($user, ['two_factor_exempt' => $exempt]);
+        DB::transaction(function () use ($user, $exempt): void {
+            $this->users->update($user, ['two_factor_exempt' => $exempt]);
+            $this->audit->event(AuditLogName::User, AuditEvent::TwoFactorExempted, $user, ['exempt' => $exempt]);
+        });
     }
 
     /**
@@ -114,6 +154,7 @@ class UserService
                 $this->ensureSuperAdminRemainsIfDropped($user, $roles);
                 $this->users->syncRoles($user, $roles);
                 $this->users->syncDirectPermissions($user, $permissions);
+                $this->audit->event(AuditLogName::User, AuditEvent::RolesChanged, $user, ['roles' => $roles, 'permissions' => $permissions]);
             });
         });
     }
