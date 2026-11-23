@@ -8,7 +8,7 @@ use App\Services\Search\PersonSearchFilters;
 use App\Services\Search\SearchQueryClassifier;
 use Database\Seeders\PerformanceSeeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Tests\Support\CommittedData;
 use Tests\Support\ExplainAssertions;
 
 uses(ExplainAssertions::class);
@@ -19,21 +19,14 @@ uses(ExplainAssertions::class);
 const EXPLAIN_PERSONS = 6000;
 
 beforeEach(function () {
+    CommittedData::track();
     if (DB::table('persons')->count() === 0) {
         (new PerformanceSeeder)->withCount(EXPLAIN_PERSONS)->run();
         DB::statement('ANALYZE TABLE persons, person_roles');
     }
 });
 
-afterAll(function () {
-    Schema::disableForeignKeyConstraints();
-    foreach (Schema::getTableListing(schemaQualified: false) as $table) {
-        if ($table !== 'migrations') {
-            DB::table($table)->truncate();
-        }
-    }
-    Schema::enableForeignKeyConstraints();
-});
+afterAll(fn () => CommittedData::purge());
 
 /**
  * Runs a search and returns every persons query it sent, as [sql, bindings].

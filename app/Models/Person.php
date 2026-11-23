@@ -14,6 +14,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * @property IdStatus $id_status
+ * @property Gender|null $gender
+ * @property PersonSource $source
+ */
 #[Fillable(['national_id', 'national_id_raw', 'id_status', 'full_name', 'search_name', 'gender', 'birth_date', 'marital_status', 'address', 'phone_primary', 'phone_secondary', 'governorate_id', 'sector_id', 'region_id', 'org_task_id', 'is_verified', 'is_leadership', 'in_allowance_list', 'source', 'created_by', 'updated_by'])]
 class Person extends Model
 {

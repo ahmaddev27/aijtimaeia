@@ -13,25 +13,19 @@ use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\CommittedData;
 use Tests\Support\FakeNationalId;
 use Tests\Support\FakePhone;
 
 // InnoDB FULLTEXT only sees committed rows, so these tests cannot run inside a rolled-back transaction.
 uses(DatabaseTruncation::class);
 
+beforeEach(fn () => CommittedData::track());
+
 // Truncation only runs before each test: leave the tables empty for the transaction-based suites that follow.
-afterAll(function () {
-    Schema::disableForeignKeyConstraints();
-    foreach (Schema::getTableListing(schemaQualified: false) as $table) {
-        if ($table !== 'migrations') {
-            DB::table($table)->truncate();
-        }
-    }
-    Schema::enableForeignKeyConstraints();
-});
+afterAll(fn () => CommittedData::purge());
 
 function searcher(): User
 {
