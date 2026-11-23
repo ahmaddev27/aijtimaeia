@@ -1,4 +1,25 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { VitePWAOptions } from 'vite-plugin-pwa';
+
+const STATIC_FILES = [
+    'offline.html',
+    'offline.css',
+    'offline.js',
+    'icons/icon-192.png',
+    'icons/icon-512.png',
+    'icons/icon-maskable-512.png',
+];
+
+/** Content hash, so Workbox refetches a precached file only when it changed. */
+export const contentRevision = (file: string, root = 'public'): string =>
+    createHash('md5').update(readFileSync(`${root}/${file}`)).digest('hex');
+
+export const staticEntries = (root = 'public') =>
+    STATIC_FILES.map((file) => ({
+        url: `/${file}`,
+        revision: contentRevision(file, root),
+    }));
 
 /**
  * Static files only: the service worker precaches hashed build assets and the
@@ -53,14 +74,7 @@ export const pwaOptions: Partial<VitePWAOptions> = {
         globDirectory: 'public/build',
         globPatterns: ['assets/**/*.{js,css,woff,woff2}'],
         modifyURLPrefix: { '': '/build/' },
-        additionalManifestEntries: [
-            { url: '/offline.html', revision: '1' },
-            { url: '/offline.css', revision: '1' },
-            { url: '/offline.js', revision: '1' },
-            { url: '/icons/icon-192.png', revision: '1' },
-            { url: '/icons/icon-512.png', revision: '1' },
-            { url: '/icons/icon-maskable-512.png', revision: '1' },
-        ],
+        additionalManifestEntries: staticEntries(),
         runtimeCaching: [],
         navigateFallback: undefined,
         importScripts: ['/sw-offline.js'],

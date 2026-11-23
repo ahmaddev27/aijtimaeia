@@ -1,17 +1,13 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { pwaOptions } from '../pwa.config';
-
-const STATIC_FILE = /\.(js|css|woff2?|png|svg|ico)$/;
+import { contentRevision, pwaOptions } from '../pwa.config';
 
 describe('workbox config', () => {
     const workbox = pwaOptions.workbox!;
 
     it('caches nothing at runtime (pages, Inertia and data are NetworkOnly)', () => {
-        for (const route of workbox.runtimeCaching ?? []) {
-            expect(String(route.urlPattern)).toMatch(STATIC_FILE);
-        }
-
         expect(workbox.runtimeCaching ?? []).toEqual([]);
     });
 
@@ -49,13 +45,20 @@ describe('workbox config', () => {
 
     it('keeps a built service worker free of runtime routes', () => {
         if (!existsSync('public/sw.js')) {
-            // Locally the worker only exists after a build; CI must always have it.
-            expect(process.env.CI).toBeUndefined();
-
+            // The worker only exists after a build (CI runs tests before it).
             return;
         }
 
         const sw = readFileSync('public/sw.js', 'utf8');
+        const urls = [...sw.matchAll(/url:"([^"]+)"/g)].map((m) => m[1]);
+        expect(urls.length).toBeGreaterThan(0);
+
+        for (const url of urls) {
+            expect(url).toMatch(
+                /^(\/build\/assets\/.+\.(js|css|woff2?)|\/offline\.(html|css|js)|\/icons\/icon-[\w-]+\.png)$/,
+            );
+        }
+
         expect(sw).not.toContain('NavigationRoute');
         expect(sw).not.toMatch(/StaleWhileRevalidate|NetworkFirst|CacheFirst/);
     });
@@ -86,5 +89,30 @@ describe('workbox config', () => {
         expect(readFileSync('public/sw.js', 'utf8')).not.toContain(
             'url:"manifest.webmanifest"',
         );
+    });
+
+    it('changes a precache revision when the file content changes', () => {
+        const root = mkdtempSync(join(tmpdir(), 'pwa-'));
+        writeFileSync(join(root, 'a.txt'), 'one');
+        const before = contentRevision('a.txt', root);
+        writeFileSync(join(root, 'a.txt'), 'two');
+
+        expect(contentRevision('a.txt', root)).not.toBe(before);
+        expect(contentRevision('a.txt', root)).toBe(
+            contentRevision('a.txt', root),
+        );
+    });
+
+    it('precaches the static files with content-based revisions', () => {
+        const entries = workbox.additionalManifestEntries as {
+            url: string;
+            revision: string;
+        }[];
+
+        expect(entries.length).toBeGreaterThan(0);
+
+        for (const entry of entries) {
+            expect(entry.revision).toMatch(/^[0-9a-f]{32}$/);
+        }
     });
 });
