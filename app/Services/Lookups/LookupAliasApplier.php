@@ -9,6 +9,7 @@ use App\Repositories\Contracts\LookupRepository;
 use App\Support\ArabicNormalizer;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /**
  * Applies one alias to the people whose import left the matching value unresolved: batches of 1000 review ids,
@@ -48,14 +49,14 @@ class LookupAliasApplier
     private function applyBatch(LookupAlias $alias, LookupType $type, array $implied, int $from, int $to): int
     {
         $reviews = $this->apply->reviewBatch($type, $from, $to)
-            ->filter(fn (object $review): bool => ArabicNormalizer::forSearch($review->incoming_value) === $alias->alias_normalized);
+            ->filter(fn (stdClass $review): bool => ArabicNormalizer::forSearch($review->incoming_value) === $alias->alias_normalized);
 
         if ($reviews->isEmpty()) {
             return 0;
         }
 
         $persons = $this->apply->persons($reviews->pluck('person_id')->unique()->all());
-        $eligible = $reviews->filter(fn (object $review): bool => $this->eligible($persons->get($review->person_id), $alias, $type, $implied));
+        $eligible = $reviews->filter(fn (stdClass $review): bool => $this->eligible($persons->get($review->person_id), $alias, $type, $implied));
 
         $this->write($alias, $type, $implied, $eligible);
 
@@ -64,7 +65,7 @@ class LookupAliasApplier
 
     /**
      * @param  array<string, int>  $implied
-     * @param  Collection<int, object>  $eligible
+     * @param  Collection<int, stdClass>  $eligible
      */
     private function write(LookupAlias $alias, LookupType $type, array $implied, Collection $eligible): void
     {
@@ -75,7 +76,7 @@ class LookupAliasApplier
         $personIds = $eligible->pluck('person_id')->unique()->values()->all();
 
         $type === LookupType::Committee
-            ? $this->apply->addCommitteeRoles($eligible->map(fn (object $r): array => ['person_id' => $r->person_id, 'source' => (string) $r->incoming_source])->unique()->values()->all(), $alias->target_id)
+            ? $this->apply->addCommitteeRoles($eligible->map(fn (stdClass $r): array => ['person_id' => $r->person_id, 'source' => (string) $r->incoming_source])->unique()->values()->all(), $alias->target_id)
             : $this->apply->fillPersons($type, $personIds, $alias->target_id, $implied);
 
         $this->apply->resolveReviews($eligible->pluck('id')->all(), __('lookups.messages.resolved_by_alias'));
@@ -86,7 +87,7 @@ class LookupAliasApplier
      *
      * @param  array<string, int>  $implied
      */
-    private function eligible(?object $person, LookupAlias $alias, LookupType $type, array $implied): bool
+    private function eligible(?stdClass $person, LookupAlias $alias, LookupType $type, array $implied): bool
     {
         if ($person === null || ($type->personColumn() !== null && $person->{$type->personColumn()} !== null)) {
             return false;

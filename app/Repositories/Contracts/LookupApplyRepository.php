@@ -4,6 +4,7 @@ namespace App\Repositories\Contracts;
 
 use App\Enums\LookupType;
 use Illuminate\Support\Collection;
+use stdClass;
 
 /** The queries behind ApplyLookupAliasJob: open "unresolved value" reviews and the people they point at. */
 interface LookupApplyRepository
@@ -14,13 +15,13 @@ interface LookupApplyRepository
     /**
      * Open lookup_unresolved reviews of the type that have a person, with ids from $from to $to.
      *
-     * @return Collection<int, object> rows with id, person_id, incoming_value, incoming_source
+     * @return Collection<int, stdClass> rows with id, person_id, incoming_value, incoming_source
      */
     public function reviewBatch(LookupType $type, int $from, int $to): Collection;
 
     /**
      * @param  list<int>  $ids
-     * @return Collection<int|string, object> rows with id, governorate_id, sector_id, region_id, org_task_id, keyed by id
+     * @return Collection<int|string, stdClass> rows with id, governorate_id, sector_id, region_id, org_task_id, keyed by id
      */
     public function persons(array $ids): Collection;
 

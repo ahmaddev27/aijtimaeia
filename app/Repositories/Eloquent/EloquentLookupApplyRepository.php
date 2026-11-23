@@ -9,6 +9,7 @@ use App\Repositories\Contracts\LookupApplyRepository;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 class EloquentLookupApplyRepository implements LookupApplyRepository
 {
@@ -19,7 +20,7 @@ class EloquentLookupApplyRepository implements LookupApplyRepository
         return $row === null || $row->low === null ? null : [(int) $row->low, (int) $row->high];
     }
 
-    /** @return Collection<int, object> */
+    /** @return Collection<int, stdClass> */
     public function reviewBatch(LookupType $type, int $from, int $to): Collection
     {
         return $this->openReviews($type)
@@ -30,7 +31,7 @@ class EloquentLookupApplyRepository implements LookupApplyRepository
             ->get();
     }
 
-    /** @return Collection<int|string, object> */
+    /** @return Collection<int|string, stdClass> */
     public function persons(array $ids): Collection
     {
         return DB::table('persons')

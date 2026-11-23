@@ -5,9 +5,9 @@ namespace App\Repositories\Eloquent;
 use App\Enums\LookupType;
 use App\Models\LookupAlias;
 use App\Repositories\Contracts\LookupRepository;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
