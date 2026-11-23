@@ -8,5 +8,6 @@ Route::middleware(['auth', 'permission:data_review.manage'])
     ->name('admin.data-reviews.')
     ->group(function () {
         Route::get('/', [DataReviewController::class, 'index'])->name('index');
+        Route::get('export', [DataReviewController::class, 'export'])->middleware('throttle:10,1')->name('export');
         Route::put('{review}/resolve', [DataReviewController::class, 'resolve'])->whereNumber('review')->name('resolve');
     });

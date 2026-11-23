@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Enums\AuditLogName;
 use App\Enums\Gender;
 use App\Enums\IdStatus;
 use App\Models\Person;
 use App\Repositories\Contracts\PersonRepository;
+use App\Services\Audit\AuditLogger;
 use App\Support\ArabicNormalizer;
 use App\Support\NationalId;
 use App\Support\PhoneNormalizer;
@@ -19,15 +21,18 @@ class PersonService
 {
     private const LOOKUP_COLUMNS = ['governorate_id', 'sector_id', 'region_id'];
 
-    public function __construct(private readonly PersonRepository $persons) {}
+    public function __construct(
+        private readonly PersonRepository $persons,
+        private readonly AuditLogger $audit,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $attributes  column => new value, for the columns this service supports
-     * @return array{person: Person, old: array<string, mixed>, new: array<string, mixed>} the stored person and what changed
+     * @return Person the stored person; one audit entry holds the old and new value of each field that changed
      *
      * @throws ValidationException with the Arabic message under the offending column
      */
-    public function update(Person $person, array $attributes): array
+    public function update(Person $person, array $attributes): Person
     {
         $changes = [];
         foreach ($attributes as $column => $value) {
@@ -40,8 +45,9 @@ class PersonService
         $changes = array_filter($changes, fn (mixed $value, string $column): bool => (string) ($old[$column] ?? '') !== (string) $value, ARRAY_FILTER_USE_BOTH);
 
         $this->persons->update($person, $this->withDerived($changes));
+        $this->audit->updated(AuditLogName::Person, $person, array_intersect_key($old, $changes), $changes);
 
-        return ['person' => $person, 'old' => array_intersect_key($old, $changes), 'new' => $changes];
+        return $person;
     }
 
     /** @return array<string, mixed> */

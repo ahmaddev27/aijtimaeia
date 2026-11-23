@@ -11,11 +11,15 @@ use App\Http\Requests\Admin\DataReviews\ResolveDataReviewRequest;
 use App\Http\Resources\Admin\DataReviewResource;
 use App\Services\DataReviewService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DataReviewController extends Controller
 {
+    private const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
     public function __construct(private readonly DataReviewService $reviews) {}
 
     public function index(IndexDataReviewsRequest $request): Response
@@ -35,6 +39,18 @@ class DataReviewController extends Controller
                     ->values(),
             ],
         ]);
+    }
+
+    public function export(IndexDataReviewsRequest $request): StreamedResponse
+    {
+        $filters = $request->filters();
+        $exporter = (string) $request->user()?->name;
+
+        return response()->streamDownload(
+            fn () => $this->reviews->export($filters, $exporter),
+            'data-reviews-'.Carbon::now()->format('Ymd-His').'.xlsx',
+            ['Content-Type' => self::XLSX, 'Cache-Control' => 'no-store'],
+        );
     }
 
     public function resolve(ResolveDataReviewRequest $request, int $review): RedirectResponse

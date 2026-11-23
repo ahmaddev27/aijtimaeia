@@ -40,6 +40,7 @@ final class AuthorizationHelpers
             'users list' => ['admin.users.index', 'users.manage', []],
             'users create form' => ['admin.users.create', 'users.manage', []],
             'data reviews list' => ['admin.data-reviews.index', 'data_review.manage', []],
+            'data reviews export' => ['admin.data-reviews.export', 'data_review.manage', []],
         ];
     }
 
