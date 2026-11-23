@@ -1,0 +1,178 @@
+<?php
+
+use App\Enums\IdStatus;
+use App\Models\Person;
+use App\Services\PersonSearchService;
+use App\Services\Search\PersonSearchCriteria;
+use App\Services\Search\PersonSearchFilters;
+use App\Services\Search\SearchQueryClassifier;
+use Database\Seeders\PerformanceSeeder;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\CommittedData;
+use Tests\Support\ExplainAssertions;
+
+uses(ExplainAssertions::class);
+
+// DATA_MODEL 7 and 11.2: every query the person search runs must use an index. The optimizer only
+// picks one on a realistic table, so a seeded volume is committed (FULLTEXT only sees committed rows)
+// and purged in afterAll so the transaction-based suites that follow start empty.
+const EXPLAIN_PERSONS = 6000;
+
+beforeEach(function () {
+    CommittedData::track();
+    if (DB::table('persons')->count() === 0) {
+        (new PerformanceSeeder)->withCount(EXPLAIN_PERSONS)->run();
+        DB::statement('ANALYZE TABLE persons, person_roles');
+    }
+});
+
+afterAll(fn () => CommittedData::purge());
+
+/**
+ * Runs a search and returns every persons query it sent, as [sql, bindings].
+ *
+ * @return list<array{0: string, 1: array<int, mixed>}>
+ */
+function searchStatements(string $query, ?PersonSearchFilters $filters = null, string $sort = 'full_name', int $page = 1): array
+{
+    $criteria = new PersonSearchCriteria(
+        app(SearchQueryClassifier::class)->classify($query),
+        $filters ?? new PersonSearchFilters,
+        $sort,
+        'asc',
+        $page,
+        50,
+    );
+    $captured = [];
+    DB::listen(function ($executed) use (&$captured) {
+        if (str_contains($executed->sql, 'from `persons`')) {
+            $captured[] = [$executed->sql, $executed->bindings];
+        }
+    });
+    app(PersonSearchService::class)->search($criteria);
+
+    return $captured;
+}
+
+/**
+ * A plan row read as a full scan: a base table with type ALL (derived tables are named <derivedN>).
+ *
+ * @param  array<int, mixed>  $bindings
+ * @return list<object>
+ */
+function fullScans(string $sql, array $bindings): array
+{
+    return array_values(array_filter(
+        DB::select('EXPLAIN '.$sql, $bindings),
+        fn (object $row): bool => $row->type === 'ALL' && ! str_starts_with((string) $row->table, '<'),
+    ));
+}
+
+/** @param  list<array{0: string, 1: array<int, mixed>}>  $statements */
+function expectNoFullScan(array $statements): void
+{
+    expect($statements)->not->toBeEmpty();
+
+    foreach ($statements as [$sql, $bindings]) {
+        expect(fullScans($sql, $bindings))->toBeEmpty("Full scan in: {$sql}");
+    }
+}
+
+/** @param  list<array{0: string, 1: array<int, mixed>}>  $statements */
+function plans(array $statements): string
+{
+    return json_encode(array_map(fn (array $s): array => array_map(
+        fn (object $row): array => [$row->table, $row->type, $row->key],
+        DB::select('EXPLAIN '.$s[0], $s[1]),
+    ), $statements));
+}
+
+function sample(string $column): mixed
+{
+    return Person::query()->whereNotNull($column)->orderBy('id')->offset(700)->value($column);
+}
+
+it('looks a person up by national id through the unique index', function () {
+    $statements = searchStatements(sample('national_id'));
+
+    expectNoFullScan($statements);
+    expect(plans($statements))->toContain('uq_persons_national_id');
+});
+
+it('looks a full phone up through both phone indexes', function () {
+    $statements = searchStatements(sample('phone_primary'));
+
+    expectNoFullScan($statements);
+    expect(plans($statements))->toContain('idx_persons_phone_primary')->toContain('idx_persons_phone_secondary');
+});
+
+it('looks a phone prefix up with a range on both phone indexes', function () {
+    $statements = searchStatements(substr(sample('phone_primary'), 0, 6));
+
+    expectNoFullScan($statements);
+    expect(plans($statements))->toContain('idx_persons_phone_primary')->toContain('idx_persons_phone_secondary');
+});
+
+it('searches a name through the fulltext index', function () {
+    $words = explode(' ', sample('search_name'));
+    $statements = searchStatements($words[0].' '.last($words));
+
+    expectNoFullScan($statements);
+    expect(plans($statements))->toContain('ft_persons_search_name');
+});
+
+it('keeps the fulltext index when a short word is added', function () {
+    $statements = searchStatements(explode(' ', sample('search_name'))[0].' عز');
+
+    expectNoFullScan($statements);
+    expect(plans($statements))->toContain('ft_persons_search_name');
+});
+
+// The single documented exception (DATA_MODEL 7.3): every word shorter than 3 letters means LIKE only.
+it('allows a full scan only when every word is short', function () {
+    $statements = searchStatements('عز');
+
+    $scans = array_merge(...array_map(fn (array $s): array => fullScans($s[0], $s[1]), $statements));
+    expect($scans)->not->toBeEmpty();
+});
+
+it('serves each indexed filter without a full scan', function (string $filter) {
+    $value = Person::query()->orderBy('id')->offset(500)->value($filter);
+    $filters = new PersonSearchFilters(...[(string) str($filter)->camel() => $value]);
+
+    expectNoFullScan(searchStatements('', $filters));
+})->with(['governorate_id', 'sector_id', 'region_id', 'org_task_id']);
+
+it('serves the leadership and allowance flags with their indexes', function () {
+    expectNoFullScan(searchStatements('', new PersonSearchFilters(isLeadership: true)));
+    expectNoFullScan(searchStatements('', new PersonSearchFilters(inAllowanceList: true)));
+});
+
+it('serves the committee filter through person_roles', function () {
+    $committee = DB::table('person_roles')->whereNotNull('committee_id')->value('committee_id');
+    $statements = searchStatements('', new PersonSearchFilters(committeeId: $committee));
+
+    expectNoFullScan($statements);
+    expect(plans($statements))->toContain('person_roles');
+});
+
+it('serves a review id status through its index (valid is a secondary filter)', function () {
+    expectNoFullScan(searchStatements('', new PersonSearchFilters(idStatus: IdStatus::Missing)));
+});
+
+it('adds secondary filters on top of an indexed search without a full scan', function () {
+    $person = Person::query()->orderBy('id')->offset(900)->first();
+    $filters = new PersonSearchFilters(governorateId: $person->governorate_id, isVerified: $person->is_verified, gender: $person->gender, source: $person->source);
+
+    expectNoFullScan(searchStatements(sample('national_id'), $filters));
+});
+
+it('pages with a deferred join that reads rows by primary key', function (string $sort) {
+    $statements = searchStatements('', new PersonSearchFilters(governorateId: 1), $sort, 20);
+
+    expectNoFullScan($statements);
+    $rowsQuery = collect($statements)->first(fn (array $s): bool => str_contains($s[0], 'inner join (select'));
+    expect($rowsQuery)->not->toBeNull();
+    $rows = collect(DB::select('EXPLAIN '.$rowsQuery[0], $rowsQuery[1]))->where('table', 'persons')->first();
+    expect($rows->type)->toBe('eq_ref')->and($rows->key)->toBe('PRIMARY');
+})->with(['full_name', 'national_id', 'id']);

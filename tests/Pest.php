@@ -2,7 +2,7 @@
 
 use Tests\TestCase;
 
-pest()->extend(TestCase::class)->in('Feature', 'Unit', 'Arch');
+pest()->extend(TestCase::class)->in('Feature', 'Unit', 'Arch', 'Perf');
 
 /**
  * Class names found under app/<directory>, including its sub-folders, for tests that scan a layer.

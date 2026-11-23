@@ -3,6 +3,7 @@
 namespace App\Services\Import;
 
 use App\Enums\RoleSource;
+use App\Services\Lookups\LookupMapCache;
 use App\Support\DataVersion;
 use Database\Seeders\LookupAliasSeeder;
 use Illuminate\Support\Facades\Cache;
@@ -20,6 +21,7 @@ final class ImportCommandService
     public function __construct(
         private readonly SheetReader $reader,
         private readonly ImportFileLocator $locator,
+        private readonly LookupMapCache $lookups,
     ) {}
 
     /** @throws ImportException */
@@ -146,11 +148,9 @@ final class ImportCommandService
         DataVersion::bump();
     }
 
-    /** The reference maps of docs/DATA_MODEL.md section 8; LookupMapCache::forgetAll() replaces this once it is on main. */
+    /** The reference maps of docs/DATA_MODEL.md section 8. */
     private function forgetLookupCaches(): void
     {
-        foreach ((array) config('import.lookup_cache_keys') as $key) {
-            Cache::forget($key);
-        }
+        $this->lookups->forgetAll();
     }
 }

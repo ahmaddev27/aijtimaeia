@@ -5,6 +5,7 @@ import { visibleNavItems } from '@/lib/navigation';
 
 vi.mock('@/routes', () => ({ dashboard: () => '/dashboard' }));
 vi.mock('@/routes/admin/users', () => ({ index: () => '/admin/users' }));
+vi.mock('@/routes/persons', () => ({ index: () => '/persons' }));
 
 const fixture: PermissionNavItem[] = [
     { title: 'عام', href: '/open', icon: Home, permission: null },
