@@ -193,7 +193,7 @@ it('pages deep results without repeating rows', function () {
         ->and(array_column($first['data'], 'id'))->not->toContain(...array_column($second['data'], 'id'));
 });
 
-it('runs exactly two persons queries for a page of 100', function () {
+it('runs exactly three persons queries for a page of 100 on a cold cache and one when it repeats', function () {
     Person::factory()->count(120)->create(['full_name' => 'خالد سالم', 'search_name' => 'خالد سالم']);
     $user = searcher();
     $lookups = app(LookupMapCache::class);
@@ -207,8 +207,12 @@ it('runs exactly two persons queries for a page of 100', function () {
     $this->actingAs($user)->get(route('persons.index', ['q' => 'خالد', 'per_page' => 100]))
         ->assertInertia(fn (Assert $page) => $page->where('results.total', 120)->has('results.data', 100));
 
-    $personQueries = array_filter(DB::getQueryLog(), fn (array $entry): bool => str_contains($entry['query'], '`persons`'));
-    expect($personQueries)->toHaveCount(2);
+    $personQueries = fn () => array_filter(DB::getQueryLog(), fn (array $entry): bool => str_contains($entry['query'], '`persons`'));
+    expect($personQueries())->toHaveCount(3);
+
+    DB::flushQueryLog();
+    $this->actingAs($user)->get(route('persons.index', ['q' => 'خالد', 'per_page' => 100]))->assertOk();
+    expect($personQueries())->toHaveCount(1);
 });
 
 it('does not fail or widen the result for SQL injection attempts', function (string $input) {

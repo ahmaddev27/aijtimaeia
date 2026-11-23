@@ -167,12 +167,12 @@ it('adds secondary filters on top of an indexed search without a full scan', fun
     expectNoFullScan(searchStatements(sample('national_id'), $filters));
 });
 
-it('pages with a deferred join that reads rows by primary key', function (string $sort) {
+it('pages ids from the index and then reads the rows by primary key', function (string $sort) {
     $statements = searchStatements('', new PersonSearchFilters(governorateId: 1), $sort, 20);
 
     expectNoFullScan($statements);
-    $rowsQuery = collect($statements)->first(fn (array $s): bool => str_contains($s[0], 'inner join (select'));
+    $rowsQuery = collect($statements)->first(fn (array $s): bool => str_contains($s[0], '`persons`.`id` in ('));
     expect($rowsQuery)->not->toBeNull();
     $rows = collect(DB::select('EXPLAIN '.$rowsQuery[0], $rowsQuery[1]))->where('table', 'persons')->first();
-    expect($rows->type)->toBe('eq_ref')->and($rows->key)->toBe('PRIMARY');
+    expect($rows->type)->toBe('range')->and($rows->key)->toBe('PRIMARY');
 })->with(['full_name', 'national_id', 'id']);

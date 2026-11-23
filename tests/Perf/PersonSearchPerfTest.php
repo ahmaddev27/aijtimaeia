@@ -67,3 +67,16 @@ it('searches names with filters at a p95 under 300 ms', function () {
 
     expect(percentile95($times))->toBeLessThan(NAME_P95_BUDGET_MS);
 })->group('perf');
+
+it('answers a repeated common-word search from the cache', function () {
+    $common = DB::table('persons')->selectRaw("SUBSTRING_INDEX(search_name, ' ', 1) as word, COUNT(*) as hits")
+        ->groupBy('word')->orderByDesc('hits')->limit(3)->pluck('word')->all();
+    $query = implode(' ', array_slice($common, 0, 2));
+    Cache::flush();
+
+    $first = searchMs($query);
+    $cached = array_map(fn (): float => searchMs($query), range(1, 10));
+    fwrite(STDERR, sprintf("\n[perf] common words '%s' first run = %.1f ms, cached repeat median = %.1f ms\n", $query, $first, $cached[5]));
+
+    expect($cached[5])->toBeLessThan($first);
+})->group('perf');
