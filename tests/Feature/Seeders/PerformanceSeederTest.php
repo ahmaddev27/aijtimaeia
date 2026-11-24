@@ -26,6 +26,7 @@ it('is reproducible for a fixed seed', function () {
     seedPersons(300);
     $first = DB::table('persons')->orderBy('id')->pluck('national_id', 'full_name')->all();
 
+    DB::table('case_studies')->delete();
     DB::table('person_roles')->delete();
     DB::table('persons')->delete();
     seedPersons(300);
@@ -113,4 +114,17 @@ it('refuses to run when persons already exist', function () {
 
 it('is not part of the default seeder', function () {
     expect(file_get_contents(database_path('seeders/DatabaseSeeder.php')))->not->toContain('PerformanceSeeder');
+});
+
+it('adds case studies over every status and both currencies and continues the number sequence', function () {
+    (new PerformanceSeeder)->withCount(500)->withCaseStudyCount(1000)->run();
+
+    expect(DB::table('case_studies')->count())->toBe(1000)
+        ->and(DB::table('case_studies')->distinct()->pluck('status')->count())->toBe(3)
+        ->and(DB::table('case_studies')->distinct()->pluck('currency')->sort()->values()->all())->toBe(['ILS', 'USD']);
+
+    $perYear = DB::table('case_studies')->selectRaw('outgoing_year, MAX(outgoing_number) m')->groupBy('outgoing_year')->pluck('m', 'outgoing_year');
+    foreach ($perYear as $year => $max) {
+        expect((int) DB::table('document_sequences')->where('year', $year)->value('last_number'))->toBe((int) $max);
+    }
 });

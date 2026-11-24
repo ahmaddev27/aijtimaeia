@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\CaseStudyStatus;
+use App\Enums\Currency;
+use App\Enums\HousingType;
+use Database\Factories\CaseStudyFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * @property HousingType $housing_type
+ * @property Currency $currency
+ * @property Currency|null $rent_currency
+ * @property CaseStudyStatus $status
+ */
+#[Fillable(['person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'recipient_name', 'recipient_title', 'signatory_name', 'person_snapshot', 'governorate_id', 'task_title', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description', 'amount', 'currency', 'status', 'disbursed_at', 'disbursed_by', 'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'updated_by'])]
+class CaseStudy extends Model
+{
+    /** @use HasFactory<CaseStudyFactory> */
+    use HasFactory, SoftDeletes;
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'letter_date' => 'date',
+            'person_snapshot' => 'array',
+            'housing_type' => HousingType::class,
+            'rent_currency' => Currency::class,
+            'currency' => Currency::class,
+            'status' => CaseStudyStatus::class,
+            'rent_amount' => 'decimal:2',
+            'amount' => 'decimal:2',
+            'disbursed_at' => 'datetime',
+            'rejected_at' => 'datetime',
+        ];
+    }
+
+    /** @return BelongsTo<Person, $this> */
+    public function person(): BelongsTo
+    {
+        return $this->belongsTo(Person::class);
+    }
+
+    /** @return BelongsTo<Governorate, $this> */
+    public function governorate(): BelongsTo
+    {
+        return $this->belongsTo(Governorate::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function disburser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'disbursed_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function rejecter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by');
+    }
+}

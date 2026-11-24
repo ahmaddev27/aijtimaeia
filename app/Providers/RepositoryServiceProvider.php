@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Repositories\Contracts\AuditLogRepository;
 use App\Repositories\Contracts\DataReviewRepository;
+use App\Repositories\Contracts\DocumentSequenceRepository;
 use App\Repositories\Contracts\LookupAliasRepository;
 use App\Repositories\Contracts\LookupApplyRepository;
 use App\Repositories\Contracts\LookupRepository;
@@ -13,6 +14,7 @@ use App\Repositories\Contracts\RoleRepository;
 use App\Repositories\Contracts\UserRepository;
 use App\Repositories\Eloquent\EloquentAuditLogRepository;
 use App\Repositories\Eloquent\EloquentDataReviewRepository;
+use App\Repositories\Eloquent\EloquentDocumentSequenceRepository;
 use App\Repositories\Eloquent\EloquentLookupAliasRepository;
 use App\Repositories\Eloquent\EloquentLookupApplyRepository;
 use App\Repositories\Eloquent\EloquentLookupRepository;
@@ -43,6 +45,7 @@ class RepositoryServiceProvider extends ServiceProvider
         LookupRepository::class => EloquentLookupRepository::class,
         LookupAliasRepository::class => EloquentLookupAliasRepository::class,
         LookupApplyRepository::class => EloquentLookupApplyRepository::class,
+        DocumentSequenceRepository::class => EloquentDocumentSequenceRepository::class,
     ];
 
     public function register(): void

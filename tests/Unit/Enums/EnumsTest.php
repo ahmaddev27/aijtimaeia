@@ -1,8 +1,11 @@
 <?php
 
+use App\Enums\CaseStudyStatus;
+use App\Enums\Currency;
 use App\Enums\DataReviewStatus;
 use App\Enums\DataReviewType;
 use App\Enums\Gender;
+use App\Enums\HousingType;
 use App\Enums\IdStatus;
 use App\Enums\ImportRunStatus;
 use App\Enums\MaritalStatus;
@@ -17,6 +20,9 @@ dataset('enums', [
     DataReviewStatus::class => [DataReviewStatus::class, ['open', 'resolved', 'dismissed']],
     RoleSource::class => [RoleSource::class, ['main', 'allowance', 'leadership', 'manual']],
     ImportRunStatus::class => [ImportRunStatus::class, ['running', 'completed', 'failed']],
+    CaseStudyStatus::class => [CaseStudyStatus::class, ['pending', 'disbursed', 'rejected']],
+    HousingType::class => [HousingType::class, ['owned', 'rented', 'displaced_tent', 'displaced_shelter', 'hosted_by_relatives', 'destroyed']],
+    Currency::class => [Currency::class, ['USD', 'ILS']],
     DataReviewType::class => [DataReviewType::class, [
         'name_conflict', 'duplicate_id_different_name', 'governorate_conflict', 'sector_conflict', 'region_conflict',
         'phone_conflict', 'gender_conflict', 'invalid_id', 'missing_id', 'lookup_unresolved',
