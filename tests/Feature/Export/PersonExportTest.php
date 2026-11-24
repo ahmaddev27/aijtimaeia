@@ -120,7 +120,7 @@ it('exports the visible columns of the user and always the name first', function
 it('keeps the id and phone columns as text columns', function () {
     $columns = PersonExportColumns::for(null, app(LookupMapCache::class));
 
-    expect($columns->keys)->toBe(PersonExportColumns::DEFAULTS)
+    expect($columns->keys)->toBe(PersonColumns::DEFAULTS)
         ->and($columns->textColumns())->toBe([1, 2]);
 });
 
@@ -195,7 +195,7 @@ it('logs the type, format, columns, row count and filter keys, and the length of
     $entry = Activity::query()->where('log_name', 'export')->sole();
     expect($entry->properties['type'])->toBe('persons')
         ->and($entry->properties['format'])->toBe('xlsx')
-        ->and($entry->properties['columns'])->toBe(PersonExportColumns::DEFAULTS)
+        ->and($entry->properties['columns'])->toBe(PersonColumns::DEFAULTS)
         ->and($entry->properties['filter_keys'])->toBe(['q', 'governorate_id'])
         ->and($entry->properties['text_lengths'])->toBe(['q' => 4])
         ->and(json_encode($entry->properties, JSON_UNESCAPED_UNICODE))->not->toContain('سامر');

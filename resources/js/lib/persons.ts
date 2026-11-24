@@ -134,3 +134,14 @@ export function personLink(id: number): {
 } {
     return { href: show.url(id), prefetch: 'hover' };
 }
+
+/** The search criteria only: an export covers every match, so the sort and the page do not apply. */
+export function exportParams(state: SearchState): Record<string, FilterValue> {
+    return buildParams({
+        ...state,
+        sort: DEFAULT_SORT,
+        dir: 'asc',
+        page: 1,
+        perPage: PER_PAGE_OPTIONS[0],
+    });
+}

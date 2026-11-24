@@ -4,24 +4,16 @@ namespace App\Services\Export;
 
 use App\Models\Person;
 use App\Services\Lookups\LookupMapCache;
+use App\Services\Search\PersonColumns;
 
 /**
- * The columns the person export can carry. The keys are those of the results table, so the user's visible
- * columns pass straight through; unknown keys are dropped and the name column is always first.
+ * The columns the person export can carry. The keys and labels are those of the results table (PersonColumns), so the
+ * user's visible columns pass straight through.
  */
 final class PersonExportColumns
 {
-    public const REQUIRED = 'full_name';
-
-    public const DEFAULTS = ['full_name', 'national_id', 'phone_primary', 'governorate', 'sector', 'region'];
-
     /** Columns whose digits must stay text so a leading zero survives (national ID, phones). */
     private const TEXT = ['national_id', 'phone_primary', 'phone_secondary'];
-
-    private const ORDER = [
-        'full_name', 'national_id', 'id_status', 'gender', 'phone_primary', 'phone_secondary', 'governorate',
-        'sector', 'region', 'org_task', 'is_verified', 'is_leadership', 'in_allowance_list', 'source',
-    ];
 
     /**
      * @param  list<string>  $keys  in display order, already cleaned
@@ -29,14 +21,10 @@ final class PersonExportColumns
      */
     private function __construct(public readonly array $keys, private readonly array $maps) {}
 
-    /** @param  mixed  $requested  any list of column keys, normally the user's saved visible columns */
+    /** @param  mixed  $requested  the user's saved visible columns; PersonColumns cleans them like the results table does */
     public static function for(mixed $requested, LookupMapCache $lookups): self
     {
-        $wanted = is_array($requested) && $requested !== [] ? $requested : self::DEFAULTS;
-        $keys = array_values(array_filter(
-            self::ORDER,
-            fn (string $key): bool => $key === self::REQUIRED || in_array($key, $wanted, true),
-        ));
+        $keys = PersonColumns::resolve($requested);
 
         return new self($keys, [
             'governorate' => $lookups->governorates(),
@@ -49,7 +37,7 @@ final class PersonExportColumns
     /** @return list<string> */
     public function headings(): array
     {
-        return array_map(fn (string $key): string => (string) __("export.person_columns.$key"), $this->keys);
+        return array_map(fn (string $key): string => PersonColumns::LABELS[$key], $this->keys);
     }
 
     /** @return list<int> zero-based positions of the text columns */
