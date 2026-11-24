@@ -8,7 +8,7 @@ use App\Repositories\Contracts\PersonSearchRepository;
 use App\Services\Search\NameSearchTerms;
 use App\Services\Search\PersonSearchCriteria;
 use App\Services\Search\PersonSearchFilters;
-use App\Services\Search\PersonSearchPage;
+use App\Services\Search\PersonSearchIds;
 use App\Services\Search\SearchQuery;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -28,35 +28,33 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
         'id' => 'persons.id',
     ];
 
-    public function search(PersonSearchCriteria $criteria): PersonSearchPage
+    public function matchingIds(PersonSearchCriteria $criteria): PersonSearchIds
     {
         $total = $this->matching($criteria)->count();
 
         if ($total === 0 || $criteria->offset() >= $total) {
-            return new PersonSearchPage([], $total);
+            return new PersonSearchIds([], $total);
         }
 
-        return new PersonSearchPage($this->pageRows($criteria), $total);
-    }
-
-    /**
-     * Deferred join: the page ids come from the index in a derived table,
-     * then only those rows are read by primary key, in a single statement.
-     *
-     * @return list<Person>
-     */
-    private function pageRows(PersonSearchCriteria $criteria): array
-    {
         $ids = $this->ordered($this->matching($criteria)->select('persons.id'), $criteria)
             ->limit($criteria->perPage)
-            ->offset($criteria->offset());
+            ->offset($criteria->offset())
+            ->pluck('id')
+            ->map(fn (mixed $id): int => (int) $id)
+            ->all();
 
-        $rows = $this->ordered(
-            Person::query()->select(self::COLUMNS)->joinSub($ids, 'page', 'page.id', '=', 'persons.id'),
-            $criteria,
-        )->get();
+        return new PersonSearchIds($ids, $total);
+    }
 
-        return $rows->all();
+    public function findByIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $byId = Person::query()->select(self::COLUMNS)->whereIn('persons.id', $ids)->get()->keyBy('id');
+
+        return array_values(array_filter(array_map(fn (int $id): ?Person => $byId->get($id), $ids)));
     }
 
     /**

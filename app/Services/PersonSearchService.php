@@ -8,12 +8,14 @@ use App\Repositories\Contracts\PersonSearchRepository;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\Search\PersonSearchCriteria;
 use App\Services\Search\PersonSearchResult;
+use App\Services\Search\SearchResultCache;
 
 class PersonSearchService
 {
     public function __construct(
         private readonly PersonSearchRepository $people,
         private readonly LookupMapCache $lookups,
+        private readonly SearchResultCache $cache,
     ) {}
 
     public function search(PersonSearchCriteria $criteria): PersonSearchResult
@@ -22,14 +24,14 @@ class PersonSearchService
             return PersonSearchResult::empty($criteria);
         }
 
-        $page = $this->people->search($criteria);
+        $matches = $this->cache->remember($criteria, fn () => $this->people->matchingIds($criteria));
 
         return new PersonSearchResult(
-            $this->present($page->rows),
-            $page->total,
+            $this->present($this->people->findByIds($matches->ids)),
+            $matches->total,
             $criteria->page,
             $criteria->perPage,
-            $this->hint($criteria, $page->total),
+            $this->hint($criteria, $matches->total),
         );
     }
 
