@@ -25,9 +25,9 @@ it('hands out 1000 unique consecutive numbers to 20 parallel processes', functio
     $script = base_path('tests/Support/Scripts/reserve_outgoing_numbers.php');
     $environment = ['APP_ENV' => 'testing', 'DB_DATABASE' => DB::connection()->getDatabaseName(), 'CACHE_STORE' => 'array'];
 
-    $results = Process::path(base_path())->timeout(300)->env($environment)->pool(function (Pool $pool) use ($script, $personId) {
+    $results = Process::pool(function (Pool $pool) use ($script, $personId, $environment) {
         for ($worker = 1; $worker <= WORKERS; $worker++) {
-            $pool->as("worker-{$worker}")->command([PHP_BINARY, $script, $personId, NUMBERS_PER_WORKER, '2026-06-15 10:00:00']);
+            $pool->as("worker-{$worker}")->path(base_path())->timeout(300)->env($environment)->command([PHP_BINARY, $script, $personId, NUMBERS_PER_WORKER, '2026-06-15 10:00:00']);
         }
     })->start()->wait();
 
@@ -41,4 +41,4 @@ it('hands out 1000 unique consecutive numbers to 20 parallel processes', functio
         ->and(CaseStudy::query()->where('outgoing_year', 2026)->count())->toBe($total)
         ->and(CaseStudy::query()->distinct()->count('outgoing_number'))->toBe($total)
         ->and(DocumentSequence::query()->where('year', 2026)->value('last_number'))->toBe($total);
-})->timeout(300);
+});

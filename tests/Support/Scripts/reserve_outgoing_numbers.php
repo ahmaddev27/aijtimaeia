@@ -37,6 +37,6 @@ for ($i = 0; $i < (int) $count; $i++) {
         ]);
 
         return $reserved->number;
-    });
+    }, 5); // like the real save: the very first reservation of a year can deadlock once, then retries
     echo $number, "\n";
 }

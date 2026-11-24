@@ -26,6 +26,7 @@ it('is reproducible for a fixed seed', function () {
     seedPersons(300);
     $first = DB::table('persons')->orderBy('id')->pluck('national_id', 'full_name')->all();
 
+    DB::table('case_studies')->delete();
     DB::table('person_roles')->delete();
     DB::table('persons')->delete();
     seedPersons(300);
