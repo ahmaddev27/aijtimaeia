@@ -4,6 +4,14 @@
  * Static checks of the production tuning files (M9-02). The running behaviour is verified by
  * the Docker CI job; these tests stop a settings regression from reaching it unnoticed.
  */
+
+// The Docker test image carries no docker/ directory; the Backend CI job checks these files.
+beforeEach(function () {
+    if (! is_dir(base_path('docker'))) {
+        $this->markTestSkipped('docker/ is not part of this image.');
+    }
+});
+
 function tuningFile(string $path): string
 {
     return (string) file_get_contents(base_path($path));
