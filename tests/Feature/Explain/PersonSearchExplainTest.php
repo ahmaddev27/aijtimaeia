@@ -168,7 +168,8 @@ it('adds secondary filters on top of an indexed search without a full scan', fun
 });
 
 it('pages ids from the index and then reads the rows by primary key', function (string $sort) {
-    $statements = searchStatements('', new PersonSearchFilters(governorateId: 1), $sort, 20);
+    $governorateId = (int) DB::table('persons')->value('governorate_id');
+    $statements = searchStatements('', new PersonSearchFilters(governorateId: $governorateId), $sort, 20);
 
     expectNoFullScan($statements);
     $rowsQuery = collect($statements)->first(fn (array $s): bool => str_contains($s[0], '`persons`.`id` in ('));

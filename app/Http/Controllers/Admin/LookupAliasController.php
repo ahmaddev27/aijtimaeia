@@ -7,7 +7,6 @@ use App\Http\Requests\Admin\Lookups\LookupIndexRequest;
 use App\Http\Requests\Admin\Lookups\StoreLookupAliasRequest;
 use App\Services\Lookups\LookupAliasService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,7 +33,7 @@ class LookupAliasController extends Controller
         return back();
     }
 
-    public function apply(Request $request, int $alias): RedirectResponse
+    public function apply(int $alias): RedirectResponse
     {
         $this->aliases->apply($alias);
 
