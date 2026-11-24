@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Persons\PersonSearchRequest;
-use App\Services\Persons\PersonIndexService;
 use App\Http\Requests\Persons\PersonShowRequest;
 use App\Services\Persons\PersonDetailsService;
+use App\Services\Persons\PersonIndexService;
 use App\Services\PersonSearchService;
 use App\Services\PersonService;
 use Inertia\Inertia;
