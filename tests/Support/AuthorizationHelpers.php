@@ -43,6 +43,14 @@ final class AuthorizationHelpers
             'users create form' => ['admin.users.create', 'users.manage', []],
             'data reviews list' => ['admin.data-reviews.index', 'data_review.manage', []],
             'data reviews export' => ['admin.data-reviews.export', 'data_review.manage', []],
+            'lookups list' => ['admin.lookups.index', 'lookups.manage', []],
+            'lookup aliases list' => ['admin.lookups.aliases.index', 'lookups.manage', []],
+            'lookup create' => ['admin.lookups.store', 'lookups.manage', ['type' => 'org_task']],
+            'lookup update' => ['admin.lookups.update', 'lookups.manage', ['type' => 'org_task', 'id' => 999999]],
+            'lookup delete' => ['admin.lookups.destroy', 'lookups.manage', ['type' => 'org_task', 'id' => 999999]],
+            'lookup alias create' => ['admin.lookups.aliases.store', 'lookups.manage', []],
+            'lookup alias delete' => ['admin.lookups.aliases.destroy', 'lookups.manage', ['alias' => 999999]],
+            'lookup alias apply' => ['admin.lookups.aliases.apply', 'lookups.manage', ['alias' => 999999]],
         ];
     }
 

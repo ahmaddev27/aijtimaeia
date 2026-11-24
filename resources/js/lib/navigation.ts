@@ -3,6 +3,7 @@ import {
     BarChart3,
     ClipboardCheck,
     ClipboardList,
+    Database,
     HandCoins,
     LayoutGrid,
     Search,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { dashboard } from '@/routes';
 import { index as dataReviewsIndex } from '@/routes/admin/data-reviews';
+import { index as lookupsIndex } from '@/routes/admin/lookups';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as auditIndex } from '@/routes/audit';
 import { index as personsIndex } from '@/routes/persons';
@@ -86,6 +88,12 @@ export const navigationItems: PermissionNavItem[] = [
         href: dataReviewsIndex(),
         icon: ClipboardCheck,
         permission: 'data_review.manage',
+    },
+    {
+        title: 'الجداول المرجعية',
+        href: lookupsIndex(),
+        icon: Database,
+        permission: 'lookups.manage',
     },
 ];
 

@@ -161,9 +161,9 @@ it('refuses use_incoming when there is no incoming value or the field takes none
 })->with([['full_name', null], ['org_task', 'مهمة'], ['committee', 'لجنة']]);
 
 it('applies a governorate, sector and region by name inside their parents', function () {
-    $governorate = Governorate::factory()->create(['name_normalized' => ArabicNormalizer::forSearch('غزة')]);
-    $sector = Sector::factory()->create(['governorate_id' => $governorate->id, 'name_normalized' => ArabicNormalizer::forSearch('الشمال')]);
-    $region = Region::factory()->create(['sector_id' => $sector->id, 'name_normalized' => ArabicNormalizer::forSearch('الرمال')]);
+    $governorate = Governorate::factory()->create(['name' => 'غزة']);
+    $sector = Sector::factory()->create(['governorate_id' => $governorate->id, 'name' => 'الشمال']);
+    $region = Region::factory()->create(['sector_id' => $sector->id, 'name' => 'الرمال']);
     $person = Person::factory()->create();
 
     resolveReview(reviewFor($person, 'governorate', 'غزة'), 'use_incoming')->assertRedirect();
@@ -177,7 +177,7 @@ it('applies a governorate, sector and region by name inside their parents', func
 it('rejects a sector name that sits under another governorate', function () {
     $own = Governorate::factory()->create();
     $other = Governorate::factory()->create();
-    Sector::factory()->create(['governorate_id' => $other->id, 'name_normalized' => ArabicNormalizer::forSearch('الشرق')]);
+    Sector::factory()->create(['governorate_id' => $other->id, 'name' => 'الشرق']);
     $person = Person::factory()->create(['governorate_id' => $own->id]);
 
     resolveReview(reviewFor($person, 'sector', 'الشرق'), 'use_incoming')
