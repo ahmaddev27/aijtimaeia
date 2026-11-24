@@ -62,3 +62,43 @@ describe('createRequestScheduler', () => {
         expect(send).not.toHaveBeenCalled();
     });
 });
+
+describe('createRequestScheduler with a request cancelled from outside', () => {
+    it('keeps the ticket current, so its finish handler can reset loading', () => {
+        const tickets: Ticket[] = [];
+        const abort = vi.fn();
+        const scheduler = createRequestScheduler<string>(
+            300,
+            (_value, ticket) => {
+                tickets.push(ticket);
+
+                return abort;
+            },
+        );
+
+        scheduler.flush('أ');
+        // Another visit (the column-save PUT) cancels the request without going through the scheduler.
+        expect(tickets[0].isCurrent()).toBe(true);
+        expect(abort).not.toHaveBeenCalled();
+    });
+
+    it('still aborts and marks it stale when the next search starts after the outside cancel', () => {
+        const tickets: Ticket[] = [];
+        const abort = vi.fn();
+        const scheduler = createRequestScheduler<string>(
+            300,
+            (_value, ticket) => {
+                tickets.push(ticket);
+
+                return abort;
+            },
+        );
+
+        scheduler.flush('أ');
+        scheduler.flush('ب');
+
+        expect(abort).toHaveBeenCalledTimes(1);
+        expect(tickets[0].isCurrent()).toBe(false);
+        expect(tickets[1].isCurrent()).toBe(true);
+    });
+});
