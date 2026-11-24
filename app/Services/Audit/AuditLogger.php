@@ -76,8 +76,9 @@ class AuditLogger
      * Logs an export: the table, the filter keys in use, the length of free text (never the text), the row count.
      *
      * @param  array<string, mixed>  $filters
+     * @param  array<string, mixed>  $details  more facts to keep with the entry, e.g. the format and the columns
      */
-    public function exported(string $table, array $filters, int $rows): void
+    public function exported(string $table, array $filters, int $rows, array $details = []): void
     {
         $used = array_filter($filters, fn (mixed $value): bool => $value !== null && $value !== '' && $value !== []);
 
@@ -89,15 +90,16 @@ class AuditLogger
                 array_filter($used, 'is_string'),
             ),
             'rows' => $rows,
-        ]);
+        ] + $details);
     }
 
     /**
      * Logs an export the concurrency limit refused: same shape as a finished one, no rows, and the reason.
      *
      * @param  array<string, mixed>  $filters
+     * @param  array<string, mixed>  $details
      */
-    public function exportRefused(string $table, array $filters, string $reason): void
+    public function exportRefused(string $table, array $filters, string $reason, array $details = []): void
     {
         $used = array_filter($filters, fn (mixed $value): bool => $value !== null && $value !== '' && $value !== []);
 
@@ -106,7 +108,7 @@ class AuditLogger
             'filter_keys' => array_keys($used),
             'rows' => 0,
             'refused' => $reason,
-        ]);
+        ] + $details);
     }
 
     /**

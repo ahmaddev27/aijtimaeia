@@ -57,6 +57,17 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
         return array_values(array_filter(array_map(fn (int $id): ?Person => $byId->get($id), $ids)));
     }
 
+    public function exportBatch(PersonSearchCriteria $criteria, int $afterId, int $limit): array
+    {
+        return $this->matching($criteria)
+            ->select(self::COLUMNS)
+            ->where('persons.id', '>', $afterId)
+            ->orderBy('persons.id')
+            ->limit($limit)
+            ->get()
+            ->all();
+    }
+
     /**
      * @param  Builder<Person>  $query
      * @return Builder<Person>
