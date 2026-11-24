@@ -53,6 +53,7 @@ final class AuthorizationHelpers
             'lookup alias create' => ['admin.lookups.aliases.store', 'lookups.manage', []],
             'lookup alias delete' => ['admin.lookups.aliases.destroy', 'lookups.manage', ['alias' => 999999]],
             'lookup alias apply' => ['admin.lookups.aliases.apply', 'lookups.manage', ['alias' => 999999]],
+            'case study letter' => ['case-studies.letter', 'case_studies.print', ['caseStudy' => 999999]],
         ];
     }
 
