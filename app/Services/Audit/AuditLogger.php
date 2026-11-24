@@ -93,6 +93,23 @@ class AuditLogger
     }
 
     /**
+     * Logs an export the concurrency limit refused: same shape as a finished one, no rows, and the reason.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function exportRefused(string $table, array $filters, string $reason): void
+    {
+        $used = array_filter($filters, fn (mixed $value): bool => $value !== null && $value !== '' && $value !== []);
+
+        $this->write(AuditLogName::Export, AuditEvent::Exported, null, [], [
+            'table' => $table,
+            'filter_keys' => array_keys($used),
+            'rows' => 0,
+            'refused' => $reason,
+        ]);
+    }
+
+    /**
      * An authentication event. Only an internal user id and the address are stored, never the password or the typed username.
      */
     public function auth(AuditEvent $event, ?int $userId, ?string $ip): void

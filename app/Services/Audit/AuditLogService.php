@@ -5,8 +5,10 @@ namespace App\Services\Audit;
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\AuditSubjectType;
+use App\Exceptions\ExportLimitReached;
 use App\Repositories\Contracts\AuditLogRepository;
 use App\Services\Export\ExcelStreamWriter;
+use App\Services\Export\ExportConcurrencyGuard;
 use Carbon\CarbonImmutable;
 
 /** Reads the audit trail for the screen and its export (FR-AUD-03, FR-AUD-04). It never changes an entry. */
@@ -19,6 +21,7 @@ class AuditLogService
         private readonly AuditRowPresenter $presenter,
         private readonly ExcelStreamWriter $writer,
         private readonly AuditLogger $logger,
+        private readonly ExportConcurrencyGuard $guard,
     ) {}
 
     /**
@@ -53,6 +56,25 @@ class AuditLogService
         $this->logger->exported('activity_log', $filters->used(), $rows);
 
         return $rows;
+    }
+
+    /**
+     * The export as a stream callback that already holds the user's lock and a system slot (FR-EXP-04), so a
+     * refusal is answered, and logged, before the response starts.
+     *
+     * @return \Closure(): mixed
+     *
+     * @throws ExportLimitReached
+     */
+    public function guardedExport(AuditFilters $filters, string $exporter, int $userId): \Closure
+    {
+        try {
+            return $this->guard->guarded($userId, fn () => $this->export($filters, $exporter));
+        } catch (ExportLimitReached $refused) {
+            $this->logger->exportRefused('activity_log', $filters->used(), $refused->reason);
+
+            throw $refused;
+        }
     }
 
     /**

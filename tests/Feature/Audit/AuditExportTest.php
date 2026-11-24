@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Audit\AuditFilters;
 use App\Services\Audit\AuditLogger;
 use App\Services\Audit\AuditLogService;
+use App\Services\Export\ExportConcurrencyGuard;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use OpenSpout\Reader\XLSX\Reader;
@@ -120,3 +121,23 @@ it('keeps the sheet and the logged rows equal to the filtered count when unfilte
     'no filter' => [[], null],
     'export log' => [['log_name' => 'export'], 'export'],
 ]);
+
+it('refuses a second audit export of the same user with 429 and logs the refusal', function () {
+    $lease = app(ExportConcurrencyGuard::class)->lease($this->viewer->id);
+
+    test()->actingAs($this->viewer)->get(route('audit.export', ['log_name' => 'user']))
+        ->assertStatus(429)
+        ->assertSee('لديك تصدير قيد التنفيذ');
+    $lease->release();
+
+    $entry = Activity::query()->where('log_name', 'export')->sole();
+    expect($entry->properties['refused'])->toBe('user_busy')
+        ->and($entry->properties['rows'])->toBe(0)
+        ->and($entry->properties['filter_keys'])->toContain('log_name');
+});
+
+it('frees the export lease once the audit export finished', function () {
+    test()->actingAs($this->viewer)->get(route('audit.export'))->streamedContent();
+
+    expect(app(ExportConcurrencyGuard::class)->run($this->viewer->id, fn () => 'free'))->toBe('free');
+});

@@ -27,8 +27,10 @@ class AuditLogController extends Controller
         $filters = $request->filters();
         $exporter = (string) $request->user()?->name;
 
+        $stream = $this->audit->guardedExport($filters, $exporter, (int) $request->user()?->getAuthIdentifier());
+
         return response()->streamDownload(
-            fn () => $this->audit->export($filters, $exporter),
+            $stream,
             'audit-log-'.Carbon::now()->format('Ymd-His').'.xlsx',
             ['Content-Type' => self::XLSX, 'Cache-Control' => 'no-store'],
         );

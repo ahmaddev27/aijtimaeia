@@ -63,3 +63,18 @@ it('exposes the reason of a refusal', function () {
         }
     });
 });
+
+it('holds the lease from guarded() until the wrapped closure finishes, then frees it', function () {
+    $run = $this->guard->guarded(1, fn () => 'streamed');
+
+    expect(fn () => $this->guard->guarded(1, fn () => null))->toThrow(ExportLimitReached::class, 'لديك تصدير قيد التنفيذ');
+    expect($run())->toBe('streamed');
+    expect($this->guard->run(1, fn () => 'again'))->toBe('again');
+});
+
+it('frees the lease of a guarded closure that throws', function () {
+    $run = $this->guard->guarded(1, fn () => throw new RuntimeException('writer failed'));
+
+    expect($run)->toThrow(RuntimeException::class);
+    expect($this->guard->run(1, fn () => 'again'))->toBe('again');
+});

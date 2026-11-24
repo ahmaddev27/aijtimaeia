@@ -59,7 +59,7 @@ class AppServiceProvider extends ServiceProvider
         );
     }
 
-    /** 120 searches a minute per user (NFR-SEC-04). */
+    /** 120 searches a minute and 10 exports an hour per user (NFR-SEC-04, FR-EXP-04). */
     protected function configureRateLimiting(): void
     {
         RateLimiter::for('search', fn (Request $request): Limit => Limit::perMinute(120)
@@ -72,6 +72,10 @@ class AppServiceProvider extends ServiceProvider
             : Limit::perMinute(60)
                 ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
                 ->response(fn (Request $request, array $headers) => response(__('persons.errors.details_throttled'), 429, $headers)));
+
+        RateLimiter::for('export', fn (Request $request): Limit => Limit::perHour(10)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response(__('export.errors.throttled'), 429, $headers)));
     }
 
     /**
