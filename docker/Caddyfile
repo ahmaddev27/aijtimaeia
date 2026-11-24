@@ -42,11 +42,13 @@
 	}
 
 	log {
-		# Access logs carry method, path and status only; no cookies or headers.
+		# Access logs carry no headers or cookies, and the query string is stripped from the URI
+		# so searched names or national IDs (GET /persons?...) never reach the logs.
 		format filter {
 			wrap json
 			fields {
 				request>headers delete
+				request>uri regexp \?.* ""
 			}
 		}
 	}

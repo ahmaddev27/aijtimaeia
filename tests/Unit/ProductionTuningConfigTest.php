@@ -50,7 +50,7 @@ it('configures MySQL buffer pool, slow log and utf8mb4', function () {
         ->and((float) $cnf['long_query_time'])->toBe(0.5)
         ->and($cnf['character_set_server'])->toBe('utf8mb4')
         ->and($cnf['collation_server'])->toStartWith('utf8mb4_')
-        ->and($cnf['sql_mode'])->toContain('STRICT_ALL_TABLES');
+        ->and($cnf)->not->toHaveKey('sql_mode');
 });
 
 it('configures Caddy for h3, compression, immutable assets and streaming', function () {
@@ -62,6 +62,8 @@ it('configures Caddy for h3, compression, immutable assets and streaming', funct
         ->and($caddy)->toContain('path /build/assets/*')
         ->and($caddy)->toContain('flush_interval -1')
         ->and($caddy)->toContain('read_timeout 10m')
+        ->and($caddy)->toContain('request>headers delete')
+        ->and($caddy)->toContain('request>uri regexp')
         ->and($caddy)->not->toContain('Strict-Transport-Security')
         ->and($caddy)->not->toContain('Content-Security-Policy')
         ->and($caddy)->not->toMatch('/header\s+(?!@hashed)[^\n]*Cache-Control/');

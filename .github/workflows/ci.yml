@@ -225,8 +225,8 @@ jobs:
         run: |
           set -eu
           ini="$(docker run --rm --entrypoint php aijtimaeia:prod -i)"
-          for setting in 'opcache.validate_timestamps => 0' 'opcache.jit => tracing' 'max_execution_time => 600'; do
-            echo "$ini" | grep -q "^$setting" || { echo "missing PHP setting: $setting"; exit 1; }
+          for setting in 'opcache.validate_timestamps => (Off|0)' 'opcache.jit => tracing' 'max_execution_time => 600'; do
+            echo "$ini" | grep -Eq "^$setting" || { echo "missing PHP setting: $setting"; exit 1; }
           done
           echo "$ini" | grep -qi 'opcache.preload => no value' || { echo "preload must stay off"; exit 1; }
           docker run --rm --entrypoint sh aijtimaeia:prod -c 'php-fpm -t'
