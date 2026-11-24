@@ -8,6 +8,7 @@ use App\Services\Export\ExportConcurrencyGuard;
 use App\Services\Export\PersonExportColumns;
 use App\Services\Export\PersonExportService;
 use App\Services\Lookups\LookupMapCache;
+use App\Services\Search\PersonColumns;
 use App\Services\Search\PersonSearchCriteria;
 use App\Services\Search\PersonSearchFilters;
 use App\Services\Search\SearchQuery;
