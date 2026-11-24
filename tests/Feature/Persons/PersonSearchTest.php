@@ -268,3 +268,19 @@ it('forgets every lookup key', function () {
 
     expect(Cache::has('lookup:governorates'))->toBeFalse();
 });
+
+it('finds a long name by any subset of its parts in any order, and folds hamza letters', function (string $query) {
+    makePerson('أحمد سهيل عبد الرحيم جبر');
+    makePerson('سامر يوسف');
+
+    expect(searchNames(['q' => $query]))->toBe(['أحمد سهيل عبد الرحيم جبر']);
+})->with(['احمد جبر', 'جبر احمد', 'احمد عبد الرحيم']);
+
+it('finds a name stored with hamza under alef by a query with a plain alef', function (string $stored, string $query) {
+    makePerson($stored);
+
+    expect(searchNames(['q' => $query]))->toBe([$stored]);
+})->with([
+    'إ' => ['إسماعيل خالد', 'اسماعيل خالد'],
+    'آ' => ['آمنة سالم', 'امنة سالم'],
+]);
