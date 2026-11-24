@@ -80,6 +80,7 @@ Controllers → Services → Repositories → Models.
   - Uses `search_name`, the name after ArabicNormalizer.
   - Words of 3+ letters use FULLTEXT in boolean mode (`+word*`); shorter words add a LIKE condition.
   - If every word is short, LIKE alone. This is the only allowed full-scan exception.
+  - Every name search anywhere (persons, case-study lists, the pending list, reports, any admin screen that filters by a person) reuses this same normalisation and matching: any word order, any subset of the name's parts, `ArabicNormalizer::forSearch` (أ=ا=إ=آ, ة=ه, ى=ي). Never a raw `LIKE` on `full_name`.
 - **Bulk writes:** chunks of 1000 with `upsert`, one transaction per chunk.
 - **Outgoing number (رقم الصادر):** generated with `lockForUpdate` on `document_sequences` inside a short transaction. It is unique on `(outgoing_number, outgoing_year)`.
 
@@ -117,7 +118,12 @@ Controllers → Services → Repositories → Models.
 - **Language:**
   - All UI text, validation messages, enum labels, PDFs and Excel exports are in Arabic.
   - `<html dir="rtl" lang="ar">`.
-  - Excel sheets are RTL.
+  - Excel sheets are RTL. All Excel formatting comes from `ExcelStreamWriter` (`config/export.php`); never restyle per export:
+    - font Sakkal Majalla, size 16, for all text (the name is only written into the file, never embedded);
+    - header row bold on a yellow fill (`FFFF00`);
+    - every cell centred horizontally and vertically;
+    - national ID and phone columns written as text (the `$textColumns` argument), so the leading zero stays.
+  - PDFs are RTL (`dir="rtl"`) and embed an Arabic font with correct letter joining (mPDF `autoArabic`/OTL). Never commit a font without an open licence. A licensed font such as Sakkal Majalla may be used only from a server path set in config, never committed.
 - **Layout:** use logical utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`), never left/right.
 - **Fonts:** a self-hosted Arabic font with an open license. PDFs embed an Arabic font so letters shape correctly.
 - **Formatting:** Western digits in the UI. Letter dates are `dd-mm-yyyy`. Amounts always show their currency (USD/ILS) and are never summed across currencies.
