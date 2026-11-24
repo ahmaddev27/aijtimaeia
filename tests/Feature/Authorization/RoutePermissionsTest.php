@@ -39,8 +39,9 @@ it('gives the super admin access to every listed route with no direct permission
     expect($admin->getDirectPermissions())->toHaveCount(0);
 
     // A write route called with no body ends in a validation redirect, a 422 or a 404 for its fake id.
+    // A read route with a fake id (a details page) answers 404 once the permission check has passed.
     $isRead
-        ? expect($status)->toBe(200)
+        ? expect($status)->toBeIn($params === [] ? [200] : [200, 404])
         : expect($status)->toBeIn([200, 201, 204, 302, 404, 422]);
 })->with(fn () => AuthorizationHelpers::guardedRoutes());
 
