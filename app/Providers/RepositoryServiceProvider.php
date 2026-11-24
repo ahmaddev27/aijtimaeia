@@ -3,10 +3,14 @@
 namespace App\Providers;
 
 use App\Repositories\Contracts\AuditLogRepository;
+use App\Repositories\Contracts\DataReviewRepository;
+use App\Repositories\Contracts\PersonRepository;
 use App\Repositories\Contracts\PersonSearchRepository;
 use App\Repositories\Contracts\RoleRepository;
 use App\Repositories\Contracts\UserRepository;
 use App\Repositories\Eloquent\EloquentAuditLogRepository;
+use App\Repositories\Eloquent\EloquentDataReviewRepository;
+use App\Repositories\Eloquent\EloquentPersonRepository;
 use App\Repositories\Eloquent\EloquentPersonSearchRepository;
 use App\Repositories\Eloquent\EloquentRoleRepository;
 use App\Repositories\Eloquent\EloquentUserRepository;
@@ -28,6 +32,8 @@ class RepositoryServiceProvider extends ServiceProvider
         RoleRepository::class => EloquentRoleRepository::class,
         AuditLogRepository::class => EloquentAuditLogRepository::class,
         PersonSearchRepository::class => EloquentPersonSearchRepository::class,
+        DataReviewRepository::class => EloquentDataReviewRepository::class,
+        PersonRepository::class => EloquentPersonRepository::class,
     ];
 
     public function register(): void

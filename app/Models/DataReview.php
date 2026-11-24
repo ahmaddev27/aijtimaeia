@@ -10,7 +10,15 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property DataReviewType $type
+ * @property DataReviewStatus $status
+ * @property ?RoleSource $existing_source
+ * @property ?RoleSource $incoming_source
+ * @property ?Carbon $resolved_at
+ */
 #[Fillable(['type', 'status', 'person_id', 'field', 'existing_value', 'incoming_value', 'existing_source', 'incoming_source', 'import_run_id', 'source_record_id', 'review_key', 'resolution', 'resolution_note', 'resolved_by', 'resolved_at'])]
 class DataReview extends Model
 {

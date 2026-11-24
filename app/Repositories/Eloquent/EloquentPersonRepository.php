@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Repositories\Eloquent;
+
+use App\Models\Governorate;
+use App\Models\Person;
+use App\Models\Region;
+use App\Models\Sector;
+use App\Repositories\Contracts\PersonRepository;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+class EloquentPersonRepository implements PersonRepository
+{
+    public function lockById(int $id): Person
+    {
+        return Person::withTrashed()->lockForUpdate()->findOrFail($id);
+    }
+
+    public function nationalIdTakenByOther(string $nationalId, int $exceptPersonId): bool
+    {
+        return Person::withTrashed()
+            ->where('national_id', $nationalId)
+            ->where('id', '!=', $exceptPersonId)
+            ->exists();
+    }
+
+    public function update(Person $person, array $attributes): Person
+    {
+        $person->fill($attributes)->save();
+
+        return $person;
+    }
+
+    public function governorateIdByName(string $normalizedName): ?int
+    {
+        return $this->onlyId(Governorate::query()->where('name_normalized', $normalizedName));
+    }
+
+    public function sectorIdByName(string $normalizedName, ?int $governorateId): ?int
+    {
+        return $this->onlyId(Sector::query()
+            ->where('name_normalized', $normalizedName)
+            ->when($governorateId, fn (Builder $query, int $id) => $query->where('governorate_id', $id)));
+    }
+
+    public function regionIdByName(string $normalizedName, ?int $sectorId): ?int
+    {
+        return $this->onlyId(Region::query()
+            ->where('name_normalized', $normalizedName)
+            ->when($sectorId, fn (Builder $query, int $id) => $query->where('sector_id', $id)));
+    }
+
+    public function hierarchyIsConsistent(?int $governorateId, ?int $sectorId, ?int $regionId): bool
+    {
+        $sectorFits = $sectorId === null || $governorateId === null
+            || Sector::query()->whereKey($sectorId)->where('governorate_id', $governorateId)->exists();
+        $regionFits = $regionId === null || $sectorId === null
+            || Region::query()->whereKey($regionId)->where('sector_id', $sectorId)->exists();
+
+        return $sectorFits && $regionFits;
+    }
+
+    /** @param  Builder<covariant Model>  $query */
+    private function onlyId(Builder $query): ?int
+    {
+        $ids = $query->limit(2)->pluck('id');
+
+        return $ids->count() === 1 ? (int) $ids->first() : null;
+    }
+}

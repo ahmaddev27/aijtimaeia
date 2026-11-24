@@ -40,6 +40,8 @@ final class AuthorizationHelpers
             'person search' => ['persons.index', 'persons.view', []],
             'users list' => ['admin.users.index', 'users.manage', []],
             'users create form' => ['admin.users.create', 'users.manage', []],
+            'data reviews list' => ['admin.data-reviews.index', 'data_review.manage', []],
+            'data reviews export' => ['admin.data-reviews.export', 'data_review.manage', []],
         ];
     }
 
@@ -61,6 +63,7 @@ final class AuthorizationHelpers
             'admin.users.reset-password',
             'admin.users.reset-two-factor',
             'admin.users.two-factor-exemption.update',
+            'admin.data-reviews.resolve',
         ];
     }
 
