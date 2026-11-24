@@ -30,11 +30,10 @@
 		# Stream exports to the client as they are produced instead of buffering them.
 		flush_interval -1
 
-		transport fastcgi {
-			dial_timeout 5s
-			read_timeout 10m
-			write_timeout 10m
-		}
+		# php_fastcgi already sets the fastcgi transport, so its timeouts are given directly.
+		dial_timeout 5s
+		read_timeout 10m
+		write_timeout 10m
 	}
 
 	file_server {
