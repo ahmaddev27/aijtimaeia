@@ -1,4 +1,5 @@
 import { cellValue } from '@/components/persons/cell-value';
+import { PersonNameLink } from '@/components/persons/person-name-link';
 import type { PersonRow } from '@/lib/persons';
 
 const FIELDS: [key: string, label: string][] = [
@@ -25,7 +26,7 @@ export function PersonCards({
                     className="space-y-2 rounded-lg border p-4 text-sm"
                 >
                     <p className="text-base font-semibold break-words">
-                        {row.full_name}
+                        <PersonNameLink id={row.id} name={row.full_name} />
                     </p>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                         {fields.map(([key, label]) => (

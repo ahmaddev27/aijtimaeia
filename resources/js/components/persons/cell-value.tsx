@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 const EMPTY = '—';
 
-/** Text shown for one cell. The name stays plain text until the details page exists. */
+/** Text shown for one cell. */
 export function cellValue(value: unknown): ReactNode {
     if (value === null || value === undefined || value === '') {
         return EMPTY;
