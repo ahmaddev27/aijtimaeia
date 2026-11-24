@@ -7,6 +7,7 @@ use App\Services\Persons\PersonIndexService;
 use App\Http\Requests\Persons\PersonShowRequest;
 use App\Services\Persons\PersonDetailsService;
 use App\Services\PersonSearchService;
+use App\Services\PersonService;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,11 +32,11 @@ class PersonController extends Controller
         ]);
     }
 
-    public function show(PersonShowRequest $request, PersonDetailsService $persons, int $person): Response
+    public function show(PersonShowRequest $request, PersonService $service, PersonDetailsService $persons, int $person): Response
     {
         $loaded = null;
-        $details = function () use (&$loaded, $persons, $person): array {
-            return $loaded ??= $persons->details($person) ?? abort(404);
+        $details = function () use (&$loaded, $service, $person): array {
+            return $loaded ??= $service->details($person) ?? abort(404);
         };
 
         // Paging history or sources (a partial reload) and a prefetch are not a new view of the person.
