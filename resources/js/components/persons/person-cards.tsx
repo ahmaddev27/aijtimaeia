@@ -1,0 +1,46 @@
+import { cellValue } from '@/components/persons/cell-value';
+import type { PersonRow } from '@/lib/persons';
+
+const FIELDS: [key: string, label: string][] = [
+    ['national_id', 'الهوية'],
+    ['phone_primary', 'الجوال'],
+    ['governorate', 'المحافظة'],
+];
+
+/** Mobile layout, under 768px: name, ID, phone and governorate; a field the user hid is not sent, so it is not shown. */
+export function PersonCards({
+    rows,
+    columns,
+}: {
+    rows: PersonRow[];
+    columns: string[];
+}) {
+    const fields = FIELDS.filter(([key]) => columns.includes(key));
+
+    return (
+        <ul className="space-y-3 md:hidden">
+            {rows.map((row) => (
+                <li
+                    key={row.id}
+                    className="space-y-2 rounded-lg border p-4 text-sm"
+                >
+                    <p className="text-base font-semibold break-words">
+                        {row.full_name}
+                    </p>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                        {fields.map(([key, label]) => (
+                            <div key={key} className="contents">
+                                <dt className="text-muted-foreground">
+                                    {label}
+                                </dt>
+                                <dd className="min-w-0 break-words">
+                                    {cellValue(row[key])}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                </li>
+            ))}
+        </ul>
+    );
+}

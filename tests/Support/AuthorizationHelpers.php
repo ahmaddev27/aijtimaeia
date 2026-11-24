@@ -38,6 +38,7 @@ final class AuthorizationHelpers
             'audit export' => ['audit.export', 'audit.view', []],
             'roles delete' => ['roles.destroy', 'roles.manage', ['role' => 999999]],
             'person search' => ['persons.index', 'persons.view', []],
+            'person columns update' => ['persons.columns.update', 'persons.view', []],
             'users list' => ['admin.users.index', 'users.manage', []],
             'users create form' => ['admin.users.create', 'users.manage', []],
             'data reviews list' => ['admin.data-reviews.index', 'data_review.manage', []],

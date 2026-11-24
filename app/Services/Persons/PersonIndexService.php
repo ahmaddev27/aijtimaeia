@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Services\Persons;
+
+use App\Models\User;
+use App\Services\Lookups\LookupMapCache;
+use App\Services\PersonSearchService;
+use App\Services\Search\PersonColumns;
+use App\Services\Search\PersonRowPresenter;
+use App\Services\Search\PersonSearchCriteria;
+
+/** What the results page needs besides the search itself: visible columns, lookups and shaped rows. */
+class PersonIndexService
+{
+    public function __construct(
+        private readonly PersonSearchService $search,
+        private readonly ColumnPreferenceService $preferences,
+        private readonly PersonRowPresenter $presenter,
+        private readonly LookupMapCache $lookups,
+    ) {}
+
+    /** @return list<string> */
+    public function visibleColumns(User $user): array
+    {
+        return $this->preferences->visibleFor($user);
+    }
+
+    /** @return list<array{key: string, label: string, required: bool}> */
+    public function columnOptions(): array
+    {
+        return PersonColumns::options();
+    }
+
+    /** @return list<string> Columns the server may sort by (the search allow-list, shown as columns). */
+    public function sortableColumns(): array
+    {
+        return array_values(array_intersect(PersonSearchCriteria::SORTS, PersonColumns::allowed()));
+    }
+
+    /**
+     * @param  list<string>  $columns
+     * @return array<string, mixed>
+     */
+    public function results(PersonSearchCriteria $criteria, array $columns): array
+    {
+        $result = $this->search->search($criteria)->toArray();
+        $result['data'] = $this->presenter->only($result['data'], $columns);
+
+        return $result;
+    }
+
+    /**
+     * Lists for the cascading filters, as id/name pairs ordered by name.
+     *
+     * @return array{governorates: list<array>, sectors: list<array>, regions: list<array>, orgTasks: list<array>}
+     */
+    public function lookups(): array
+    {
+        return [
+            'governorates' => $this->named($this->lookups->governorates()),
+            'sectors' => $this->nested($this->lookups->sectors(), 'governorate_id'),
+            'regions' => $this->nested($this->lookups->regions(), 'sector_id'),
+            'orgTasks' => $this->named($this->lookups->orgTasks()),
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $names
+     * @return list<array{id: int, name: string}>
+     */
+    private function named(array $names): array
+    {
+        $items = array_map(fn (int $id, string $name): array => ['id' => $id, 'name' => $name], array_keys($names), $names);
+
+        return $this->byName($items);
+    }
+
+    /**
+     * @param  array<int, array{0: string, 1: int}>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function nested(array $rows, string $parentKey): array
+    {
+        $items = array_map(
+            fn (int $id, array $row): array => ['id' => $id, 'name' => $row[0], $parentKey => $row[1]],
+            array_keys($rows),
+            $rows,
+        );
+
+        return $this->byName($items);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private function byName(array $items): array
+    {
+        usort($items, fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
+
+        return $items;
+    }
+}
