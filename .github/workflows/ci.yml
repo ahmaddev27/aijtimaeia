@@ -238,8 +238,8 @@ jobs:
           set -eu
           docker run --rm -v "$PWD/docker/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 \
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-          docker run --rm -v "$PWD/docker/mysql/my.cnf:/etc/mysql/conf.d/app.cnf:ro" mysql:8.4 \
-            mysqld --validate-config
+          docker run --rm --entrypoint mysqld -v "$PWD/docker/mysql/my.cnf:/etc/mysql/conf.d/app.cnf:ro" mysql:8.4 \
+            --validate-config
 
       - name: Measure the OPcache hit rate after a warm-up
         run: |
