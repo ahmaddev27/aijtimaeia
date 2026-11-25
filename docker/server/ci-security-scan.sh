@@ -79,9 +79,14 @@ create_fake_accounts() {
 require 'vendor/autoload.php';
 $app = require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-// Autoload-dev is not in the production image, so load the seeder file by hand.
-require 'database/seeders/RolesAndPermissionsSeeder.php';
-(new DatabaseSeedersRolesAndPermissionsSeeder())->run();
+// The production image has no seeders (only migrations), so make the roles here from the app's own enums.
+foreach (App\Enums\Permission::cases() as $permission) {
+    Spatie\Permission\Models\Permission::findOrCreate($permission->value, 'web');
+}
+foreach (App\Enums\RoleName::cases() as $roleName) {
+    Spatie\Permission\Models\Role::findOrCreate($roleName->value, 'web')->syncPermissions($roleName->defaultPermissions());
+}
+app(Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 foreach (['zap-admin' => 'super_admin', 'zap-viewer' => 'reports_viewer'] as $username => $role) {
     $user = App\Models\User::query()->create([
         'name' => 'حساب فحص '.$username,
