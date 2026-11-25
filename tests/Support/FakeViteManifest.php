@@ -14,8 +14,7 @@ final class FakeViteManifest
     {
         $entries = ['resources/js/app.tsx', 'resources/js/pages/dashboard.tsx', 'resources/js/pages/auth/login.tsx',
             'resources/js/pages/admin/users/index.tsx', 'resources/js/pages/admin/users/create.tsx', 'resources/js/pages/admin/users/show.tsx', 'resources/js/pages/admin/roles/index.tsx', 'resources/js/pages/admin/audit/index.tsx', 'resources/js/pages/persons/index.tsx', 'resources/js/pages/admin/data-reviews/index.tsx',
-            'resources/js/pages/admin/lookups/index.tsx', 'resources/js/pages/admin/lookups/aliases.tsx', 'resources/js/pages/persons/show.tsx', 'resources/js/pages/admin/letter-settings/index.tsx', 'resources/js/pages/persons/create.tsx', 'resources/js/pages/persons/edit.tsx', 'resources/js/pages/case-studies/index.tsx'];
-            'resources/js/pages/admin/lookups/index.tsx', 'resources/js/pages/admin/lookups/aliases.tsx', 'resources/js/pages/persons/show.tsx', 'resources/js/pages/admin/letter-settings/index.tsx', 'resources/js/pages/persons/create.tsx', 'resources/js/pages/persons/edit.tsx',
+            'resources/js/pages/admin/lookups/index.tsx', 'resources/js/pages/admin/lookups/aliases.tsx', 'resources/js/pages/persons/show.tsx', 'resources/js/pages/admin/letter-settings/index.tsx', 'resources/js/pages/persons/create.tsx', 'resources/js/pages/persons/edit.tsx', 'resources/js/pages/case-studies/index.tsx',
             'resources/js/pages/reports/persons/structure.tsx', 'resources/js/pages/reports/persons/tasks.tsx', 'resources/js/pages/reports/persons/lists.tsx', 'resources/js/pages/reports/persons/quality.tsx'];
         $manifest = [];
 
