@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
 import { LookupTabs } from '@/components/lookup-tabs';
@@ -130,74 +131,89 @@ export default function LookupsIndex(props: Props) {
                     </Button>
                 </form>
 
-                <div className="overflow-x-auto rounded-xl border">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>الاسم</TableHead>
-                                {props.parentLabel && (
-                                    <TableHead>{props.parentLabel}</TableHead>
-                                )}
-                                <TableHead>الحالة</TableHead>
-                                <TableHead className="w-28" />
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {rows.map((row) => (
-                                <TableRow key={row.id}>
-                                    <TableCell>{row.name}</TableCell>
+                {rows.length === 0 ? (
+                    <EmptyState
+                        title="لا توجد قيم مطابقة"
+                        action={
+                            <Button
+                                variant="secondary"
+                                onClick={() => setEditing({ mode: 'create' })}
+                            >
+                                <Plus />
+                                إضافة
+                            </Button>
+                        }
+                    />
+                ) : (
+                    <div className="overflow-x-auto rounded-xl border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>الاسم</TableHead>
                                     {props.parentLabel && (
-                                        <TableCell>
-                                            {parentNames.get(
-                                                row.parent_id ?? 0,
-                                            ) ?? '—'}
-                                        </TableCell>
+                                        <TableHead>{props.parentLabel}</TableHead>
                                     )}
-                                    <TableCell>
-                                        <Badge
-                                            variant={
-                                                row.is_active
-                                                    ? 'default'
-                                                    : 'secondary'
-                                            }
-                                        >
-                                            {row.is_active ? 'فعّال' : 'معطّل'}
-                                        </Badge>
-                                    </TableCell>
-                                    <TableCell>
-                                        <div className="flex gap-1">
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="size-11 md:size-9"
-                                                aria-label={`تعديل ${row.name}`}
-                                                onClick={() =>
-                                                    setEditing({
-                                                        mode: 'edit',
-                                                        row,
-                                                    })
+                                    <TableHead>الحالة</TableHead>
+                                    <TableHead className="w-28" />
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {rows.map((row) => (
+                                    <TableRow key={row.id}>
+                                        <TableCell>{row.name}</TableCell>
+                                        {props.parentLabel && (
+                                            <TableCell>
+                                                {parentNames.get(
+                                                    row.parent_id ?? 0,
+                                                ) ?? '—'}
+                                            </TableCell>
+                                        )}
+                                        <TableCell>
+                                            <Badge
+                                                variant={
+                                                    row.is_active
+                                                        ? 'default'
+                                                        : 'secondary'
                                                 }
                                             >
-                                                <Pencil />
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="size-11 md:size-9"
-                                                aria-label={`حذف ${row.name}`}
-                                                onClick={() => setToDelete(row)}
-                                            >
-                                                <Trash2 />
-                                            </Button>
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
+                                                {row.is_active ? 'فعّال' : 'معطّل'}
+                                            </Badge>
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex gap-1">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="size-11 md:size-9"
+                                                    aria-label={`تعديل ${row.name}`}
+                                                    onClick={() =>
+                                                        setEditing({
+                                                            mode: 'edit',
+                                                            row,
+                                                        })
+                                                    }
+                                                >
+                                                    <Pencil />
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="size-11 md:size-9"
+                                                    aria-label={`حذف ${row.name}`}
+                                                    onClick={() => setToDelete(row)}
+                                                >
+                                                    <Trash2 />
+                                                </Button>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                )}
 
-                <div className="flex items-center justify-between text-sm text-muted-foreground">
+                <div className="flex items-center justify-between text-sm text-muted-foreground tabular-nums">
                     <span>الإجمالي: {pagination.total}</span>
                     <div className="flex items-center gap-2">
                         <Button

@@ -3,6 +3,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
 import { PageContainer } from '@/components/page-container';
@@ -116,53 +117,70 @@ export default function RolesIndex({ roles, groups }: Props) {
 
                 {errors.role && <AppAlert tone="error">{errors.role}</AppAlert>}
 
-                <div className="overflow-x-auto rounded-xl border">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="min-w-48">
-                                    الصلاحية
-                                </TableHead>
-                                {roles.map((role) => (
-                                    <RoleHead
-                                        key={role.id}
-                                        role={role}
-                                        onRename={() =>
-                                            setNameDialog({
-                                                mode: 'rename',
-                                                role,
-                                            })
+                {roles.length === 0 ? (
+                    <EmptyState
+                        title="لا توجد أدوار بعد"
+                        action={
+                            <Button
+                                variant="secondary"
+                                onClick={() =>
+                                    setNameDialog({ mode: 'create' })
+                                }
+                            >
+                                <Plus />
+                                دور جديد
+                            </Button>
+                        }
+                    />
+                ) : (
+                    <div className="overflow-x-auto rounded-xl border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="min-w-48">
+                                        الصلاحية
+                                    </TableHead>
+                                    {roles.map((role) => (
+                                        <RoleHead
+                                            key={role.id}
+                                            role={role}
+                                            onRename={() =>
+                                                setNameDialog({
+                                                    mode: 'rename',
+                                                    role,
+                                                })
+                                            }
+                                            onDelete={() => setToDelete(role)}
+                                        />
+                                    ))}
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {groups.map((group) => (
+                                    <GroupRows
+                                        key={group.key}
+                                        group={group}
+                                        roles={roles}
+                                        draft={draft}
+                                        onToggle={(roleId, name, on) =>
+                                            setEdits(
+                                                changedRoles(
+                                                    saved,
+                                                    toggleSelection(
+                                                        draft,
+                                                        roleId,
+                                                        name,
+                                                        on,
+                                                    ),
+                                                ),
+                                            )
                                         }
-                                        onDelete={() => setToDelete(role)}
                                     />
                                 ))}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {groups.map((group) => (
-                                <GroupRows
-                                    key={group.key}
-                                    group={group}
-                                    roles={roles}
-                                    draft={draft}
-                                    onToggle={(roleId, name, on) =>
-                                        setEdits(
-                                            changedRoles(
-                                                saved,
-                                                toggleSelection(
-                                                    draft,
-                                                    roleId,
-                                                    name,
-                                                    on,
-                                                ),
-                                            ),
-                                        )
-                                    }
-                                />
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
+                            </TableBody>
+                        </Table>
+                    </div>
+                )}
             </PageContainer>
 
             {nameDialog && (

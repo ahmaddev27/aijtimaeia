@@ -35,7 +35,7 @@ export const navigationGroups: NavigationGroup[] = [
     {
         id: 'disbursements',
         label: 'الاعتماد والصرف',
-        titles: ['الاعتماد والصرف'],
+        titles: ['الاعتماد والصرف', 'قيد الانتظار'],
     },
     {
         id: 'reports',
@@ -46,6 +46,8 @@ export const navigationGroups: NavigationGroup[] = [
             'تقرير المهام',
             'تقرير القوائم',
             'تقرير جودة البيانات',
+            'تقرير الدراسات',
+            'تقرير الصرف',
         ],
     },
     {

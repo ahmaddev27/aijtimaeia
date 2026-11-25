@@ -1,8 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useState } from 'react';
-import { AppAlert } from '@/components/app-alert';
 import { DataTable } from '@/components/data-table';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,7 +30,6 @@ type Props = {
     reviews: { data: DataReviewItem[]; meta: { links: PaginationLink[] } };
     filters: ReviewFilters;
     options: ReviewOptions;
-    status: string | null;
 };
 
 const ALL = 'all';
@@ -101,7 +100,6 @@ export default function DataReviewsIndex({
     reviews,
     filters,
     options,
-    status,
 }: Props) {
     const [selected, setSelected] = useState<DataReviewItem | null>(null);
 
@@ -170,6 +168,7 @@ export default function DataReviewsIndex({
                     <Button
                         size="sm"
                         variant="outline"
+                        className="max-md:min-h-11"
                         onClick={() => setSelected(row.original)}
                     >
                         حل
@@ -182,13 +181,11 @@ export default function DataReviewsIndex({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="مراجعة البيانات" />
 
-            <div className="space-y-6 p-4">
+            <PageContainer className="gap-6">
                 <PageHeader
                     title="مراجعة البيانات"
                     description="بنود أنتجها الدمج وتحتاج قراراً: إبقاء الحالي أو استخدام الوارد أو تعديل يدوي أو تجاهل."
                 />
-
-                {status && <AppAlert tone="success">{status}</AppAlert>}
 
                 <div className="grid gap-3 sm:grid-cols-3">
                     <FilterSelect
@@ -222,7 +219,7 @@ export default function DataReviewsIndex({
                 />
 
                 <Pager links={reviews.meta.links} />
-            </div>
+            </PageContainer>
 
             <ResolveDialog
                 review={selected}
