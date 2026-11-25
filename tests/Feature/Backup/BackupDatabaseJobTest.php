@@ -1,0 +1,128 @@
+<?php
+
+use App\Jobs\BackupDatabaseJob;
+use App\Services\Backup\BackupFailedException;
+use App\Services\Backup\DatabaseBackupService;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Process\PendingProcess;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Queue;
+
+const FAKE_AGE_KEY = 'age1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq';
+
+beforeEach(function () {
+    config([
+        'backup.remote' => 'offsite:backups/aijtimaeia',
+        'backup.age_recipient' => FAKE_AGE_KEY,
+        'backup.retention' => 3,
+    ]);
+    Carbon::setTestNow('2026-11-25 00:30:00');
+});
+
+afterEach(fn () => Carbon::setTestNow());
+
+it('declares the critical queue, tries, backoff and an overlap guard', function () {
+    $job = new BackupDatabaseJob;
+
+    expect($job->queue)->toBe('critical')
+        ->and($job->tries)->toBe(3)
+        ->and($job->backoff)->toBe([60, 300])
+        ->and($job->timeout)->toBeGreaterThan((int) config('backup.timeout'))
+        ->and($job->middleware()[0])->toBeInstanceOf(WithoutOverlapping::class);
+});
+
+it('names the object from the UTC timestamp only', function () {
+    expect(app(DatabaseBackupService::class)->objectName())->toBe('aijtimaeia-20261125T003000Z.sql.gz.age');
+});
+
+it('runs one static pipeline with every value passed through the environment', function () {
+    Process::fake(['*' => Process::result('1024')]);
+
+    app(DatabaseBackupService::class)->run();
+
+    Process::assertRan(function (PendingProcess $process) {
+        $env = $process->environment;
+
+        return str_starts_with($process->command, "bash -o pipefail -c 'mysqldump")
+            && str_contains($process->command, '--single-transaction --quick --routines --triggers --no-tablespaces')
+            && str_contains($process->command, '| gzip | age -r "$BACKUP_AGE_RECIPIENT" | rclone rcat "$BACKUP_TARGET"')
+            && ! str_contains($process->command, FAKE_AGE_KEY)
+            && $env['BACKUP_AGE_RECIPIENT'] === FAKE_AGE_KEY
+            && $env['BACKUP_TARGET'] === 'offsite:backups/aijtimaeia/aijtimaeia-20261125T003000Z.sql.gz.age';
+    });
+});
+
+it('throws, and removes the partial object, when the pipeline exits non-zero', function () {
+    Process::fake([
+        '*rcat*' => Process::result(errorOutput: 'dump failed', exitCode: 2),
+        '*' => Process::result(),
+    ]);
+
+    expect(fn () => app(DatabaseBackupService::class)->run())->toThrow(BackupFailedException::class, 'exit 2');
+
+    Process::assertRan(fn (PendingProcess $p) => str_contains($p->command, 'rclone deletefile')
+        && str_contains($p->command, 'aijtimaeia-20261125T003000Z.sql.gz.age'));
+});
+
+it('refuses to run without a remote or with a malformed public key', function (string $key, mixed $value) {
+    config([$key => $value]);
+    Process::fake();
+
+    expect(fn () => app(DatabaseBackupService::class)->run())->toThrow(BackupFailedException::class);
+    Process::assertNothingRan();
+})->with([
+    'no remote' => ['backup.remote', null],
+    'bad key' => ['backup.age_recipient', 'not-a-key; rm -rf /'],
+]);
+
+it('keeps the newest N objects and deletes older ones only after the upload', function () {
+    $listing = implode("\n", [
+        'aijtimaeia-20261120T003000Z.sql.gz.age',
+        'aijtimaeia-20261121T003000Z.sql.gz.age',
+        'aijtimaeia-20261122T003000Z.sql.gz.age',
+        'aijtimaeia-20261124T003000Z.sql.gz.age',
+        'notes.txt',
+    ]);
+    Process::fake([
+        '*lsf --files-only*' => Process::result($listing),
+        '*' => Process::result('2048'),
+    ]);
+
+    $result = app(DatabaseBackupService::class)->run();
+
+    expect($result->pruned)->toBe(2)->and($result->bytes)->toBe(2048);
+    Process::assertRan(fn (PendingProcess $p) => str_contains($p->command, 'deletefile') && str_contains($p->command, '20261120T'));
+    Process::assertRan(fn (PendingProcess $p) => str_contains($p->command, 'deletefile') && str_contains($p->command, '20261121T'));
+    Process::assertNotRan(fn (PendingProcess $p) => str_contains($p->command, 'deletefile') && str_contains($p->command, '20261124T'));
+    Process::assertNotRan(fn (PendingProcess $p) => str_contains($p->command, 'notes.txt'));
+});
+
+it('fails when the uploaded object is empty', function () {
+    Process::fake(['*' => Process::result('')]);
+
+    expect(fn () => app(DatabaseBackupService::class)->run())->toThrow(BackupFailedException::class);
+});
+
+it('queues the job on critical, and runs the service inline with --sync', function () {
+    Queue::fake();
+    $this->artisan('backup:run')->assertSuccessful();
+    Queue::assertPushedOn('critical', BackupDatabaseJob::class);
+
+    Process::fake(['*' => Process::result('512')]);
+    $this->artisan('backup:run --sync')->assertSuccessful();
+    Queue::assertPushed(BackupDatabaseJob::class, 1);
+});
+
+it('schedules the backup and the failed-job pruning daily in the business timezone', function () {
+    $events = collect(app(Schedule::class)->events());
+    $backup = $events->first(fn ($e) => str_contains($e->command, 'backup:run'));
+    $prune = $events->first(fn ($e) => str_contains($e->command, 'queue:prune-failed --hours=720'));
+
+    expect($backup)->not->toBeNull()
+        ->and($backup->expression)->toBe('30 2 * * *')
+        ->and($backup->timezone)->toBe('Asia/Gaza')
+        ->and($prune)->not->toBeNull()
+        ->and($prune->timezone)->toBe('Asia/Gaza');
+});

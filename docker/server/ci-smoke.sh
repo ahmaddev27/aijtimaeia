@@ -14,6 +14,9 @@ app_key="base64:$(openssl rand -base64 32)"
 failures=0
 compose=()
 
+# shellcheck source=docker/server/ci-backup-drill.sh
+source "$repo_root/docker/server/ci-backup-drill.sh"
+
 fail() {
     echo "FAIL: $*" >&2
     failures=$((failures + 1))
@@ -40,6 +43,7 @@ ENV
 
 cleanup() {
     "${compose[@]}" logs --no-color --tail=60 || true
+    docker rm -f "$drill_restore_container" > /dev/null 2>&1 || true
     "${compose[@]}" down -v --remove-orphans || true
     sudo rm -rf "$work"
 }
@@ -120,6 +124,7 @@ main() {
     prepare
     trap cleanup EXIT
     "${compose[@]}" config --quiet
+    backup_drill_prepare
     "${compose[@]}" up -d --wait --wait-timeout 240
     check_published_ports
     check_non_root
@@ -127,6 +132,7 @@ main() {
     check_https_redirect
     check_slow_log_private
     check_image_has_no_secrets
+    check_backup_roundtrip
     check_restart_after_kill
     [[ "$failures" -eq 0 ]] || { echo "$failures check(s) failed" >&2; exit 1; }
     echo "all smoke checks passed"

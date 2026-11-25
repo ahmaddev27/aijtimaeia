@@ -42,6 +42,9 @@ RUN APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" php artisan wayfinder:g
 
 # ---- prod: small runtime image, non-root, no secrets ---------------------------------------
 FROM base AS prod
+# Backup toolchain (docs/DEPLOYMENT.md, section 7): bash for pipefail, the MySQL client for mysqldump, age and rclone.
+# Versions are the Alpine release's; the image tag already pins them for a given build.
+RUN apk add --no-cache bash age rclone mariadb-client
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY docker/php/php.ini "$PHP_INI_DIR/conf.d/90-app.ini"
 COPY docker/php/opcache.ini "$PHP_INI_DIR/conf.d/91-opcache.ini"

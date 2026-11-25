@@ -100,14 +100,74 @@ cd /opt/aijtimaeia && docker/server/deploy.sh <الوسم> ghcr.io/<المالك
 - الحالة: `docker compose --env-file .env --env-file .deploy.env -f docker/compose.prod.yml ps`
 - اللوجات (مدوّرة 10MB × 5 لكل حاوية): نفس الأمر مع `logs --tail=100 app`.
 - سجل MySQL البطيء `slow.log` يحوي نص SQL (قد يتضمن أسماء أو هويات بحث)، فهو بصلاحية 600 لمستخدم `mysql` ويُدوَّر بـ `docker/server/rotate-slow-log.sh` (نسخ ثم تفريغ، 7 نسخ). يعمل بعد كل نشر، وأضف تشغيله يومياً: `0 3 * * * INSTALL_DIR=/opt/aijtimaeia /opt/aijtimaeia/docker/server/rotate-slow-log.sh`. لا يُرسل الملف خارج الخادم، ويفحصه `ci-smoke.sh`.
-- مهمة `queue:prune-failed` المجدولة مؤجلة مع النسخ الاحتياطي (#52) لأن `routes/console.php` كود تطبيق خارج نطاق هذه المهمة؛ حتى ذلك الحين تُنظَّف يدوياً: `php artisan queue:prune-failed --hours=168`.
 - كل الحاويات `restart: unless-stopped` وبلا root، ولكل خدمة healthcheck.
 
 ## 7. النسخ الاحتياطي والاستعادة
-يُستكمل في المهمة #52 (نسخ احتياطي مشفّر خارج الخادم، واختبار الاستعادة). لا تنفّذ migration على بيانات حقيقية قبل وجود نسخة.
+
+### 7.1 كيف يعمل
+- مهمة `BackupDatabaseJob` (طابور `critical`) تُجدول يومياً الساعة 02:30 بتوقيت `Asia/Gaza` (يغيّرها `BACKUP_SCHEDULE_AT`) عبر `backup:run`، وتنفّذ في سلسلة واحدة: `mysqldump --single-transaction` ثم `gzip` ثم `age` ثم `rclone rcat`. لا يُكتب شيء غير مشفّر على القرص أبداً (لا ملف مؤقت ولا `tee`)، وفشل أي مرحلة يُفشل المهمة فتظهر Job فاشلة في Horizon بعد 3 محاولات.
+- اسم الكائن `aijtimaeia-<UTC>.sql.gz.age`. يُحتفظ بأحدث 30 كائناً (`BACKUP_RETENTION`، لا أقل من 30)، ولا يُحذف القديم إلا بعد نجاح رفع الجديد. كائن ناقص من نسخة فاشلة يُحذف.
+- مهمة `queue:prune-failed --hours=720` مجدولة يومياً الساعة 03:30.
+- تشغيل يدوي: `docker compose ... exec scheduler php artisan backup:run` (يضعها في الطابور) أو `--sync` (فوراً، لتجربة الاستعادة).
+- لا تُسجَّل بيانات شخصية: يُسجَّل فقط اسم الكائن وعدد البايتات والمدة.
+
+### 7.2 الإعداد (في `/opt/aijtimaeia/.env` على الخادم فقط)
+| المتغير | ملاحظة |
+|---|---|
+| `BACKUP_RCLONE_REMOTE` | `<اسم_الوجهة>:<المسار>` مثل `offsite:aijtimaeia-backups` |
+| `BACKUP_AGE_RECIPIENT` | المفتاح العام `age1...` |
+| `RCLONE_CONFIG_<الاسم>_*` | تعريف الوجهة بمتغيرات rclone، الاسم بحروف كبيرة |
+
+لا يُكتب مزوّد محدد في الكود. أمثلة (قيم وهمية، اكتب قيمك على الخادم فقط):
+```bash
+# S3 متوافق
+BACKUP_RCLONE_REMOTE=offsite:example-bucket/aijtimaeia
+RCLONE_CONFIG_OFFSITE_TYPE=s3
+RCLONE_CONFIG_OFFSITE_PROVIDER=Other
+RCLONE_CONFIG_OFFSITE_ENDPOINT=https://s3.example.invalid
+RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID=<access-key>
+RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY=<secret-key>
+
+# SFTP
+BACKUP_RCLONE_REMOTE=offsite:/backups/aijtimaeia
+RCLONE_CONFIG_OFFSITE_TYPE=sftp
+RCLONE_CONFIG_OFFSITE_HOST=backup.example.invalid
+RCLONE_CONFIG_OFFSITE_USER=<user>
+RCLONE_CONFIG_OFFSITE_KEY_FILE=<مسار مفتاح SSH داخل الحاوية>
+```
+أنشئ زوج المفاتيح على جهاز الإدارة لا على الخادم: `age-keygen -o backup-key.txt`، وضع السطر `# public key: age1...` في `BACKUP_AGE_RECIPIENT`. **المفتاح الخاص (الملف كله) يُحفظ خارج الخادم دائماً: نسختان غير متصلتين بالشبكة في مكانين مختلفين** (مثلاً مدير كلمات مرور مشفّر وقرص USB في خزنة). فقدانه يعني أن كل النسخ غير قابلة للاسترجاع.
+
+بعد تغيير `.env` أعد إنشاء الحاويات: `docker/server/deploy.sh <الوسم>`. ثم نفّذ `backup:run --sync` مرة وتأكد أن الكائن ظهر في الوجهة.
+
+### 7.3 الاسترجاع
+على جهاز يحوي المفتاح الخاص وأدوات `rclone` و`age` وعميل MySQL (جهاز الإدارة أو خادم تجريبي، وليس خادم الإنتاج)، وبنفس متغيرات `RCLONE_CONFIG_*`:
+```bash
+export MYSQL_PWD=<root-password-of-the-target>
+scripts/restore-backup.sh --latest offsite:aijtimaeia-backups --identity backup-key.txt \
+    --database aijtimaeia_restore --host 127.0.0.1 --user root
+```
+- `--object <remote:path/name>` بدل `--latest` لاختيار نسخة بعينها.
+- السكربت يرفض قاعدة فيها جداول إلا مع `--force`.
+- في النهاية يطبع عدد الصفوف لكل جدول؛ قارنه بالأصل (نفس الاستعلام `SELECT COUNT(*)` لكل جدول).
+- لاستبدال قاعدة الإنتاج بعد كارثة: أوقف `app` و`horizon` و`scheduler`، استرجع إلى قاعدة جديدة، تحقق من الأعداد، ثم وجّه `DB_DATABASE` إليها أو انقل محتواها، وأعد التشغيل.
+
+### 7.4 تجربة الاسترجاع قبل الإطلاق (المطلوب: أقل من 4 ساعات)
+1. سجّل وقت البدء. شغّل `backup:run --sync` على الإنتاج (أو الخادم التجريبي ببيانات تجريبية) وتأكد من ظهور كائن جديد مشفّر في الوجهة.
+2. على خادم تجريبي نظيف: ثبّت `rclone` و`age` وMySQL 8.4، وضع `RCLONE_CONFIG_*`، وانسخ المفتاح الخاص من مخزنه غير المتصل.
+3. نفّذ `scripts/restore-backup.sh` كما في 7.3 وسجّل الزمن.
+4. قارن أعداد الصفوف لكل جدول مع الأصل (يجب أن تتطابق).
+5. شغّل التطبيق على القاعدة المسترجعة وافتح شاشة البحث وتأكد من ظهور البيانات.
+6. تحقق أن كائنات الأيام السابقة موجودة وأن الاحتفاظ لا يتجاوز 30.
+7. تحقق أثناء تشغيل النسخ أنه لا ملف `*.sql*` على الخادم: `docker compose ... exec scheduler find /tmp /var/www/html/storage -name '*.sql*'` (يجب ألا يُرجع شيئاً). يفحص CI هذا آلياً أيضاً.
+8. سجّل الزمن الكلي في تذكرة الإطلاق (الحد 4 ساعات).
+
+يفحص CI (مهمة `compose-smoke`) الدورة كاملة بمفتاح مؤقت ووجهة مجلد محلي: نسخ، رأس age، عدم وجود dump، استرجاع إلى قاعدة جديدة، تطابق الأعداد.
+
+لا تنفّذ migration على بيانات حقيقية قبل وجود نسخة (`backup:run --sync`).
 
 ## 8. ما يحتاج الخادم الحقيقي للتحقق
 - فحص المنافذ من خارج الخادم (المفتوح 80 و443 فقط، وSSH لعناوين الإدارة فقط).
 - HTTPS بشهادة صالحة وتحويل HTTP إلى HTTPS.
 - تجربة الرجوع لوسم سابق مرة واحدة.
 - تشفير القرص عند المزوّد.
+- النسخ الاحتياطي الفعلي إلى الوجهة الحقيقية، وظهور كائن جديد كل يوم، وتجربة الاسترجاع الكاملة على خادم تجريبي (القسم 7.4).
