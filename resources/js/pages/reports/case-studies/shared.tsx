@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
@@ -30,7 +30,12 @@ export type Breakdown = {
     name: string;
     count: number;
     currencies: CurrencyRow[];
+    governorate_id?: number | null;
+    status?: string;
 };
+
+/** The list the number opens, or null when the row has no matching list filter. */
+export type RowHref = (row: Breakdown, currency?: string) => string | null;
 
 export type Filters = Record<string, string | number | undefined>;
 
@@ -202,12 +207,27 @@ export function TotalsCards({ totals }: { totals: Totals }) {
     );
 }
 
-function Amounts({ rows }: { rows: CurrencyRow[] }) {
+function CountLink(props: { href: string | null; children: string }) {
+    return props.href ? (
+        <Link href={props.href} className="underline underline-offset-4">
+            {props.children}
+        </Link>
+    ) : (
+        <>{props.children}</>
+    );
+}
+
+function Amounts(props: { row: Breakdown; href?: RowHref }) {
     return (
         <ul className="space-y-1">
-            {rows.map((row) => (
-                <li key={row.currency}>
-                    {formatNumber(row.count)} - {money(row)}
+            {props.row.currencies.map((currency) => (
+                <li key={currency.currency}>
+                    <CountLink
+                        href={props.href?.(props.row, currency.currency) ?? null}
+                    >
+                        {formatNumber(currency.count)}
+                    </CountLink>{' '}
+                    - {money(currency)}
                 </li>
             ))}
         </ul>
@@ -220,6 +240,7 @@ export function BreakdownList(props: {
     firstColumn: string;
     rows: Breakdown[];
     totals: Totals;
+    href?: RowHref;
 }) {
     return (
         <section className="space-y-2" aria-label={props.title}>
@@ -237,9 +258,13 @@ export function BreakdownList(props: {
                         {props.rows.map((row) => (
                             <TableRow key={row.name}>
                                 <TableCell>{row.name}</TableCell>
-                                <TableCell>{formatNumber(row.count)}</TableCell>
                                 <TableCell>
-                                    <Amounts rows={row.currencies} />
+                                    <CountLink href={props.href?.(row) ?? null}>
+                                        {formatNumber(row.count)}
+                                    </CountLink>
+                                </TableCell>
+                                <TableCell>
+                                    <Amounts row={row} href={props.href} />
                                 </TableCell>
                             </TableRow>
                         ))}
@@ -257,9 +282,13 @@ export function BreakdownList(props: {
                 {props.rows.map((row) => (
                     <li key={row.name} className="rounded-xl border p-3">
                         <div className="font-medium">
-                            {row.name} ({formatNumber(row.count)})
+                            {row.name} (
+                            <CountLink href={props.href?.(row) ?? null}>
+                                {formatNumber(row.count)}
+                            </CountLink>
+                            )
                         </div>
-                        <Amounts rows={row.currencies} />
+                        <Amounts row={row} href={props.href} />
                     </li>
                 ))}
                 {props.totals.currencies.map((row) => (

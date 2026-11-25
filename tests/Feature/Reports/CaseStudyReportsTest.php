@@ -4,6 +4,8 @@ use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
 use App\Models\Governorate;
 use App\Models\User;
+use App\Repositories\Contracts\CaseStudyListRepository;
+use App\Services\CaseStudies\CaseStudyListFilters;
 use App\Services\Reports\CaseStudyReportFilters;
 use App\Services\Reports\CaseStudyReportService;
 use App\Support\BusinessTime;
@@ -143,3 +145,36 @@ it('refreshes the cached report after a data version bump and not before', funct
     DataVersion::bump();
     expect($service->report($filters)['totals']['count'])->toBe(2);
 });
+
+it('matches the case-study list: the same filters give the same count and the same total per currency', function (array $listInput) {
+    $gaza = Governorate::factory()->create();
+    $north = Governorate::factory()->create();
+    foreach ([[$gaza, 'USD', 10.10, 'pending'], [$gaza, 'ILS', 20.20, 'pending'], [$gaza, 'USD', 30.30, 'rejected'], [$north, 'USD', 40.40, 'pending'], [null, 'ILS', 50.50, 'pending']] as [$governorate, $currency, $amount, $status]) {
+        studyOn('2026-03-10', ['governorate_id' => $governorate?->id, 'currency' => Currency::from($currency), 'amount' => $amount, 'status' => CaseStudyStatus::from($status)]);
+    }
+    studyOn('2026-04-10', ['governorate_id' => $gaza->id, 'amount' => 99]);
+    studyOn('2026-03-11', ['governorate_id' => $gaza->id, 'amount' => 99])->delete();
+    $input = ['date_from' => '2026-03-01', 'date_to' => '2026-03-31', ...array_map(fn ($value) => $value === 'gaza' ? $gaza->id : $value, $listInput)];
+
+    $listFilters = CaseStudyListFilters::fromInput($input);
+    $list = app(CaseStudyListRepository::class);
+    $expected = $list->stream($listFilters)->groupBy(fn ($study) => $study->currency->value)
+        ->map(fn ($studies) => ['count' => $studies->count(), 'cents' => $studies->sum(fn ($study) => (int) round((float) $study->amount * 100))]);
+
+    $report = app(CaseStudyReportService::class)->report(CaseStudyReportFilters::fromInput([
+        'from' => $input['date_from'], 'to' => $input['date_to'], 'governorate_id' => $input['governorate_id'] ?? null,
+        'status' => $input['status'] ?? null, 'currency' => $input['currency'] ?? null,
+    ]));
+
+    expect($report['totals']['count'])->toBe($list->paginate($listFilters, 'id', 'desc', 15)->total())
+        ->and($report['totals']['count'])->toBe($expected->sum('count'));
+    foreach ($report['totals']['currencies'] as $row) {
+        expect($row['count'])->toBe($expected->get($row['currency'])['count'] ?? 0)
+            ->and($row['total'])->toBe(number_format(($expected->get($row['currency'])['cents'] ?? 0) / 100, 2, '.', ''));
+    }
+})->with([
+    'period only' => [[]],
+    'governorate' => [['governorate_id' => 'gaza']],
+    'status' => [['status' => 'pending']],
+    'governorate, status and currency' => [['governorate_id' => 'gaza', 'status' => 'pending', 'currency' => 'USD']],
+]);

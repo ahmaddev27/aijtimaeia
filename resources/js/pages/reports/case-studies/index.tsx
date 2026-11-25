@@ -1,9 +1,10 @@
 import { Head } from '@inertiajs/react';
 import { PageHeader } from '@/components/page-header';
 import AppLayout from '@/layouts/app-layout';
+import { index as studiesIndex } from '@/routes/case-studies';
 import { caseStudies } from '@/routes/reports';
 import type { BreadcrumbItem } from '@/types';
-import type { Breakdown, Filters, Option, Totals } from './shared';
+import type { Breakdown, Filters, Option, RowHref, Totals } from './shared';
 import {
     BreakdownList,
     ExportButtons,
@@ -24,22 +25,44 @@ type Props = {
         statuses: Option[];
     };
     canExport: boolean;
+    canViewList: boolean;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'تقرير الدراسات', href: caseStudies() },
 ];
 
+/** Opens the case-study list with the filters of the report plus the row's own. */
+function listHref(filters: Filters): RowHref {
+    return (row, currency) => {
+        const query = Object.fromEntries(
+            Object.entries({
+                date_from: filters.from,
+                date_to: filters.to,
+                governorate_id: row.governorate_id ?? filters.governorate_id,
+                status: row.status ?? filters.status,
+                currency: currency ?? filters.currency,
+            }).filter(([, value]) => value !== undefined && value !== ''),
+        );
+
+        return row.governorate_id === null
+            ? null
+            : studiesIndex.url({ query });
+    };
+}
+
 export default function CaseStudiesReport({
     report,
     filters,
     options,
     canExport,
+    canViewList,
 }: Props) {
     const byStatus = report.by_status.map((row) => ({
         ...row,
         name: row.label,
     }));
+    const href = canViewList ? listHref(filters) : undefined;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -69,12 +92,14 @@ export default function CaseStudiesReport({
                     firstColumn="الحالة"
                     rows={byStatus}
                     totals={report.totals}
+                    href={href}
                 />
                 <BreakdownList
                     title="حسب المحافظة"
                     firstColumn="المحافظة"
                     rows={report.by_governorate}
                     totals={report.totals}
+                    href={href}
                 />
             </div>
         </AppLayout>

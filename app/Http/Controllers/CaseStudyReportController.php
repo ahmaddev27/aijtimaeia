@@ -24,6 +24,8 @@ class CaseStudyReportController extends Controller
             'filters' => $filters->toArray(),
             'options' => $this->options->all(withStatus: true),
             'canExport' => $request->user()?->can(Permission::ReportsExport->value) ?? false,
+            // The numbers link to the case-study list, which has its own permission.
+            'canViewList' => $request->user()?->can(Permission::CaseStudiesView->value) ?? false,
         ]);
     }
 
