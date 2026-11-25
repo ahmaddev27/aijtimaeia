@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\PermissionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Lang;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -47,10 +48,18 @@ class HandleInertiaRequests extends Middleware
             ],
             'flash' => [
                 // Only the status message: one-time secrets such as the generated password are never shared here.
-                'status' => fn () => $request->session()->get('status'),
+                'status' => fn () => $this->statusMessage($request->session()->get('status')),
                 'error' => fn () => $request->session()->get('error'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /** A Fortify status slug becomes its Arabic text; any other message is already text. */
+    private function statusMessage(mixed $status): mixed
+    {
+        $key = 'auth.status.'.$status;
+
+        return is_string($status) && Lang::has($key) ? __($key) : $status;
     }
 }

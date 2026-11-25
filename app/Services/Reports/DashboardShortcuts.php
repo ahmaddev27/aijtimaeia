@@ -25,7 +25,7 @@ class DashboardShortcuts
         foreach (self::SCREENS as $permission => $route) {
             $user->can($permission) && $shortcuts[] = [
                 'key' => $permission,
-                'label' => __('dashboard.shortcuts.'.$permission),
+                'label' => __('dashboard.shortcuts.'.str_replace('.', '_', $permission)),
                 'href' => route($route, absolute: false),
             ];
         }

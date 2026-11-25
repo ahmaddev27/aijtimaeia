@@ -1,0 +1,18 @@
+{
+    "The provided password was incorrect.": "كلمة المرور غير صحيحة.",
+    "The provided two factor authentication code was invalid.": "رمز التحقق بخطوتين غير صالح.",
+    "The provided two factor recovery code was invalid.": "رمز الاسترداد غير صالح.",
+    "This action is unauthorized.": "غير مصرّح لك بتنفيذ هذا الإجراء.",
+    "Unauthenticated.": "يجب تسجيل الدخول أولاً.",
+    "The given data was invalid.": "البيانات المدخلة غير صالحة.",
+    "Too Many Attempts.": "محاولات كثيرة، حاول بعد قليل.",
+    "Unauthorized": "غير مصرّح",
+    "Payment Required": "مطلوب دفع",
+    "Forbidden": "ممنوع",
+    "Not Found": "الصفحة غير موجودة",
+    "Page Expired": "انتهت صلاحية الصفحة",
+    "Too Many Requests": "طلبات كثيرة",
+    "Server Error": "خطأ في الخادم",
+    "Service Unavailable": "الخدمة غير متاحة حاليًا",
+    "Whoops!": "عذرًا!"
+}
