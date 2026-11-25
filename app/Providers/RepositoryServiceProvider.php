@@ -3,10 +3,10 @@
 namespace App\Providers;
 
 use App\Repositories\Contracts\AuditLogRepository;
-use App\Repositories\Contracts\CaseStudyRepository;
-use App\Repositories\Contracts\DashboardStatsRepository;
 use App\Repositories\Contracts\CaseStudyEditRepository;
 use App\Repositories\Contracts\CaseStudyListRepository;
+use App\Repositories\Contracts\CaseStudyRepository;
+use App\Repositories\Contracts\DashboardStatsRepository;
 use App\Repositories\Contracts\DataReviewRepository;
 use App\Repositories\Contracts\DocumentSequenceRepository;
 use App\Repositories\Contracts\LookupAliasRepository;
@@ -19,10 +19,10 @@ use App\Repositories\Contracts\RoleRepository;
 use App\Repositories\Contracts\SettingsRepository;
 use App\Repositories\Contracts\UserRepository;
 use App\Repositories\Eloquent\EloquentAuditLogRepository;
-use App\Repositories\Eloquent\EloquentCaseStudyRepository;
-use App\Repositories\Eloquent\EloquentDashboardStatsRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyEditRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyListRepository;
+use App\Repositories\Eloquent\EloquentCaseStudyRepository;
+use App\Repositories\Eloquent\EloquentDashboardStatsRepository;
 use App\Repositories\Eloquent\EloquentDataReviewRepository;
 use App\Repositories\Eloquent\EloquentDocumentSequenceRepository;
 use App\Repositories\Eloquent\EloquentLookupAliasRepository;
