@@ -36,7 +36,7 @@ seed_fake_rows() {
 }
 
 counts_only() {
-    grep -P '^[a-z_]+\t[0-9]+$' | sort
+    grep -P '^[a-z0-9_]+\t[0-9]+$' | sort
 }
 
 main() {
