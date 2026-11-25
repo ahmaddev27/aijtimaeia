@@ -7,6 +7,7 @@ use App\Exceptions\ExportTooLarge;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Pdf\ReportPdfRenderer;
+use App\Services\SettingsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\RecordNotFoundException;
@@ -26,6 +27,7 @@ class ExportManager
         private readonly ReportPdfRenderer $pdf,
         private readonly ExportConcurrencyGuard $guard,
         private readonly AuditLogger $audit,
+        private readonly SettingsService $settings,
     ) {}
 
     /**
@@ -152,7 +154,7 @@ class ExportManager
             return;
         }
 
-        $limit = (int) config('export.max_pdf_rows');
+        $limit = (int) $this->settings->get(SettingsService::MAX_PDF_ROWS);
         $rows = $definition->count($criteria);
 
         if ($rows > $limit) {

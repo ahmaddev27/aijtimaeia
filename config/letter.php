@@ -17,8 +17,11 @@ return [
     /** `blank` keeps the space for pre-printed paper; `image` prints the uploaded header image. */
     'header_mode' => 'blank',
 
-    /** Default of `export.max_pdf_rows` (100..5000); its consumer is M7. */
-    'max_pdf_rows' => 1000,
+    /**
+     * Default of the `export.max_pdf_rows` setting (FR-EXP-03), clamped to 100..5000. ExportManager reads the setting
+     * through SettingsService, so the settings screen overrides this.
+     */
+    'max_pdf_rows' => max(100, min(5000, (int) env('EXPORT_MAX_PDF_ROWS', 1000))),
 
     /** A4 (default) or A5. */
     'paper' => env('LETTER_PAPER', 'A4'),

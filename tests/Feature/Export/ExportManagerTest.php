@@ -12,6 +12,7 @@ use App\Services\Export\ExportHeader;
 use App\Services\Export\ExportManager;
 use App\Services\Export\ExportRegistry;
 use App\Services\Pdf\ReportPdfRenderer;
+use App\Services\SettingsService;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -104,7 +105,7 @@ it('writes the file name from the stem, the time and the format', function () {
 });
 
 it('refuses a pdf above the row limit before generating, audits it and keeps the lock free', function () {
-    config(['export.max_pdf_rows' => 2]);
+    config(['letter.max_pdf_rows' => 2]);
     $before = StorageSnapshot::files();
 
     expect(fn () => $this->manager->prepare(new FakeExportDefinition(rowCount: 3), ExportFormat::Pdf, $this->criteria, $this->actor))
@@ -121,18 +122,31 @@ it('refuses a pdf above the row limit before generating, audits it and keeps the
 it('moves the pdf refusal threshold with export.max_pdf_rows', function () {
     $definition = new FakeExportDefinition(rowCount: 3);
 
-    config(['export.max_pdf_rows' => 3]);
+    config(['letter.max_pdf_rows' => 3]);
     $allowed = $this->manager->prepare($definition, ExportFormat::Pdf, $this->criteria, $this->actor);
     ob_start();
     ($allowed->stream)();
     ob_end_clean();
 
-    config(['export.max_pdf_rows' => 2]);
+    config(['letter.max_pdf_rows' => 2]);
+    expect(fn () => $this->manager->prepare($definition, ExportFormat::Pdf, $this->criteria, $this->actor))->toThrow(ExportTooLarge::class);
+});
+
+it('moves the pdf refusal threshold with the saved export.max_pdf_rows setting', function () {
+    $definition = new FakeExportDefinition(rowCount: 150);
+
+    app(SettingsService::class)->update([SettingsService::MAX_PDF_ROWS => 200], $this->user->id);
+    $allowed = $this->manager->prepare($definition, ExportFormat::Pdf, $this->criteria, $this->actor);
+    ob_start();
+    ($allowed->stream)();
+    ob_end_clean();
+
+    app(SettingsService::class)->update([SettingsService::MAX_PDF_ROWS => 100], $this->user->id);
     expect(fn () => $this->manager->prepare($definition, ExportFormat::Pdf, $this->criteria, $this->actor))->toThrow(ExportTooLarge::class);
 });
 
 it('defaults the pdf row limit to 1000', function () {
-    expect(config('export.max_pdf_rows'))->toBe(1000);
+    expect(app(SettingsService::class)->get(SettingsService::MAX_PDF_ROWS))->toBe(1000);
 });
 
 it('refuses the pdf of a definition without one', function () {

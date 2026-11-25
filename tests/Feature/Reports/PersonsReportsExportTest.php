@@ -112,7 +112,7 @@ it('streams a PDF of a report and writes nothing under storage', function () {
 });
 
 it('refuses a PDF above the row limit', function () {
-    config(['export.max_pdf_rows' => 1]);
+    config(['letter.max_pdf_rows' => 1]);
     $governorate = Governorate::factory()->create();
     Person::factory()->count(2)->create(['governorate_id' => $governorate->id]);
     Person::factory()->count(2)->create();
