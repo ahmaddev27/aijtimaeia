@@ -44,14 +44,10 @@ class DisbursementCardService
             'governorate' => $study->governorate_id === null ? null : ($this->lookups->governorates()[$study->governorate_id] ?? null),
             'status' => ['value' => $study->status->value, 'label' => $study->status->label()],
             'creator' => $study->creator?->name,
-            'created_at' => $this->moment($study->created_at),
-            'letter_date' => $study->letter_date->format('d-m-Y'),
-            'disbursed' => $study->disbursed_at === null ? null : ['by' => $study->disburser?->name, 'at' => $this->moment($study->disbursed_at)],
-            'rejected' => $study->rejected_at === null ? null : [
-                'by' => $study->rejecter?->name,
-                'at' => $this->moment($study->rejected_at),
-                'reason' => $study->rejection_reason,
-            ],
+            'created_at' => $this->moment($study->getAttribute('created_at')),
+            'letter_date' => $this->day($study->getAttribute('letter_date')),
+            'disbursed' => $this->outcome($study, 'disbursed_at', $study->disburser?->name),
+            'rejected' => $this->outcome($study, 'rejected_at', $study->rejecter?->name, $study->rejection_reason),
             'previous_letters' => $this->previousLetters($study),
             'actions' => $this->actions($study, $viewer),
             'can_print' => $viewer->can('case_studies.print'),
@@ -80,13 +76,30 @@ class DisbursementCardService
                 'amount' => (string) $previous->amount,
                 'currency' => $previous->currency->value,
                 'status' => $previous->status->label(),
-                'date' => $previous->letter_date->format('d-m-Y'),
+                'date' => $this->day($previous->getAttribute('letter_date')),
             ])
             ->all();
     }
 
-    private function moment(?CarbonInterface $at): ?string
+    /** @return array<string, string|null>|null who and when (and why), or null when the study has no such outcome */
+    private function outcome(CaseStudy $study, string $column, ?string $by, ?string $reason = null): ?array
     {
-        return $at === null ? null : BusinessTime::fromUtc($at)->format('d-m-Y H:i');
+        $at = $study->getAttribute($column);
+
+        if (! $at instanceof CarbonInterface) {
+            return null;
+        }
+
+        return ['by' => $by, 'at' => $this->moment($at)] + ($reason === null ? [] : ['reason' => $reason]);
+    }
+
+    private function moment(mixed $at): ?string
+    {
+        return $at instanceof CarbonInterface ? BusinessTime::fromUtc($at)->format('d-m-Y H:i') : null;
+    }
+
+    private function day(mixed $date): string
+    {
+        return $date instanceof CarbonInterface ? $date->format('d-m-Y') : '';
     }
 }

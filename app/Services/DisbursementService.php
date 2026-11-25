@@ -11,6 +11,7 @@ use App\Repositories\Contracts\DisbursementRepository;
 use App\Services\Audit\AuditLogger;
 use App\Support\DataVersion;
 use App\Support\OutgoingNumberInput;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -99,9 +100,14 @@ class DisbursementService
             'status' => $study->status->value,
             'rejection_reason' => $study->rejection_reason,
             'disbursed_by' => $study->disbursed_by,
-            'disbursed_at' => $study->disbursed_at?->toIso8601String(),
+            'disbursed_at' => self::iso($study->getAttribute('disbursed_at')),
             'rejected_by' => $study->rejected_by,
-            'rejected_at' => $study->rejected_at?->toIso8601String(),
+            'rejected_at' => self::iso($study->getAttribute('rejected_at')),
         ];
+    }
+
+    private static function iso(mixed $moment): ?string
+    {
+        return $moment instanceof CarbonInterface ? $moment->toIso8601String() : null;
     }
 }
