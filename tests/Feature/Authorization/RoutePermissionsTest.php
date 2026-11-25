@@ -18,6 +18,9 @@ afterEach(fn () => FakeViteManifest::remove());
  */
 function requestRoute(string $name, array $params = []): TestResponse
 {
+    // A bound model must exist, or the 404 would hide the permission check: params may be closures.
+    $params = array_map(fn ($value) => $value instanceof Closure ? $value() : $value, $params);
+
     $route = Route::getRoutes()->getByName($name);
 
     return test()->call($route->methods()[0], route($name, $params));
