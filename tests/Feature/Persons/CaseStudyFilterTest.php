@@ -2,6 +2,7 @@
 
 use App\Enums\CaseStudyStatus;
 use App\Models\CaseStudy;
+use App\Models\Governorate;
 use App\Models\Person;
 use App\Models\User;
 use App\Services\Export\Definitions\PersonsExport;
@@ -64,10 +65,11 @@ it('ignores the status filter for a user without case_studies.view, so it cannot
 });
 
 it('does not reuse a filtered cached result for a user without case_studies.view', function () {
-    $person = Person::factory()->create(['full_name' => 'خالد سالم']);
-    Person::factory()->create(['full_name' => 'خالد عمر']);
+    $governorate = Governorate::factory()->create();
+    $person = Person::factory()->create(['governorate_id' => $governorate->id]);
+    Person::factory()->create(['governorate_id' => $governorate->id]);
     CaseStudy::factory()->create(['person_id' => $person->id]);
-    $params = ['q' => 'خالد', 'case_study_status' => 'pending'];
+    $params = ['governorate_id' => $governorate->id, 'case_study_status' => 'pending'];
 
     $withPermission = $this->actingAs(studyFilterViewer())->get(route('persons.index', $params))->viewData('page')['props']['results']['total'];
     $without = $this->actingAs(studyFilterUser(['persons.view']))->get(route('persons.index', $params))->viewData('page')['props']['results']['total'];
