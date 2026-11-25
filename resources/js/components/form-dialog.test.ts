@@ -42,18 +42,15 @@ type Props = Partial<ComponentProps<typeof FormDialog>>;
 
 const render = (props: Props = {}) =>
     renderToStaticMarkup(
-        createElement(
-            FormDialog,
-            {
-                open: true,
-                onOpenChange: () => {},
-                title: 'دور جديد',
-                description: 'وصف النافذة',
-                onSubmit: () => {},
-                ...props,
-            },
-            createElement('p', { role: 'alert' }, 'الاسم مطلوب'),
-        ),
+        createElement(FormDialog, {
+            open: true,
+            onOpenChange: () => {},
+            title: 'دور جديد',
+            description: 'وصف النافذة',
+            onSubmit: () => {},
+            children: createElement('p', { role: 'alert' }, 'الاسم مطلوب'),
+            ...props,
+        } as ComponentProps<typeof FormDialog>),
     );
 
 const fakeEvent = () => ({ preventDefault: vi.fn() }) as unknown as Event;
