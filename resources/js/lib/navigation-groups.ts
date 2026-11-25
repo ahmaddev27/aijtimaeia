@@ -26,16 +26,15 @@ export const FALLBACK_GROUP: NavigationGroup = {
 /** Kept apart from navigation.ts so parallel features can add items without touching the grouping. */
 export const navigationGroups: NavigationGroup[] = [
     { id: 'home', label: 'الرئيسية', titles: ['الرئيسية'], hideLabel: true },
-    { id: 'persons', label: 'الأشخاص', titles: ['الاستعلام'] },
     {
-        id: 'case-studies',
-        label: 'دراسات الحالة',
-        titles: ['دراسات الحالة'],
+        id: 'persons',
+        label: 'الهيكل',
+        titles: ['الاستعلام', 'مراجعة البيانات'],
     },
     {
-        id: 'disbursements',
-        label: 'الاعتماد والصرف',
-        titles: ['الاعتماد والصرف', 'قيد الانتظار'],
+        id: 'case-studies',
+        label: 'دراسات الحالة والصرف',
+        titles: ['دراسات الحالة', 'الاعتماد والصرف', 'قيد الانتظار'],
     },
     {
         id: 'reports',
@@ -57,7 +56,6 @@ export const navigationGroups: NavigationGroup[] = [
             'المستخدمون',
             'الأدوار والصلاحيات',
             'الجداول المرجعية',
-            'مراجعة البيانات',
             'إعدادات الكتاب',
             'سجل التدقيق',
         ],

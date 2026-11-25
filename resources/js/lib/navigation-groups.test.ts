@@ -40,9 +40,8 @@ describe('navigationGroups', () => {
     it('keeps the agreed group order', () => {
         expect(navigationGroups.map((group) => group.label)).toEqual([
             'الرئيسية',
-            'الأشخاص',
-            'دراسات الحالة',
-            'الاعتماد والصرف',
+            'الهيكل',
+            'دراسات الحالة والصرف',
             'التقارير',
             'الإدارة',
         ]);
@@ -77,8 +76,14 @@ describe('navigationGroups', () => {
 describe('navigation titles added by later features', () => {
     const groupOf = (title: string) => groupVisibleNav([item(title)])[0].id;
 
-    it('puts the pending list under approval and disbursement', () => {
-        expect(groupOf('قيد الانتظار')).toBe('disbursements');
+    it('keeps case studies, approval and the pending list in one group', () => {
+        expect(groupOf('دراسات الحالة')).toBe('case-studies');
+        expect(groupOf('الاعتماد والصرف')).toBe('case-studies');
+        expect(groupOf('قيد الانتظار')).toBe('case-studies');
+    });
+
+    it('puts the data review next to the persons search', () => {
+        expect(groupOf('مراجعة البيانات')).toBe('persons');
     });
 
     it('puts the case-study and disbursement reports under reports', () => {
