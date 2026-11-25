@@ -5,7 +5,6 @@ namespace App\Services\Import;
 use App\Enums\RoleSource;
 use App\Services\Lookups\LookupMapCache;
 use App\Support\DataVersion;
-use Database\Seeders\LookupAliasSeeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -43,9 +42,7 @@ final class ImportCommandService
     /** @param  array<string, string>  $files */
     private function execute(ImportOptions $options, array $files): ImportReport
     {
-        // Known limitation: a dry run does not apply the alias seeder (it writes), so on a database that lacks
-        // the seeded aliases its lookup numbers can differ slightly from the real run.
-        $options->dryRun || app(LookupAliasSeeder::class)->run();
+        $entries = $this->aliasEntries($options);
 
         $discovery = new DiscoveryReport;
         $report = new ImportReport($options->dryRun, $discovery);
@@ -55,6 +52,7 @@ final class ImportCommandService
 
         (new ImportStateLoader)->load($state);
         $lookups->load();
+        $lookups->useAliasEntries($entries);
         $state->files = array_map(basename(...), $files);
 
         $engine = $this->engine($state, $lookups, $report);
@@ -69,11 +67,26 @@ final class ImportCommandService
             throw $e;
         }
 
+        $report->note(ImportReport::ALIASES_FROM_FILE, $lookups->localAliasesApplied());
+        $writer->persistAliases($lookups->persistableAliases());
         $writer->finish($report);
         $options->dryRun || $this->afterCommit();
         Log::info('persons:import finished', ['dry_run' => $options->dryRun] + $report->counters());
 
         return $report;
+    }
+
+    /**
+     * The seeded entries, then the local file's, which replace a seeded entry with the same key. Read first, so a bad
+     * file fails the run before anything is written.
+     *
+     * @return list<AliasEntry>
+     */
+    private function aliasEntries(ImportOptions $options): array
+    {
+        $loader = new AliasEntryLoader;
+
+        return [...$loader->seeded(), ...($options->aliases === null ? [] : $loader->fromCsv($options->aliases))];
     }
 
     private function engine(ImportState $state, LookupResolver $lookups, ImportReport $report): MergeEngine

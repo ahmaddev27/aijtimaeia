@@ -26,4 +26,10 @@ final class ImportException extends RuntimeException
     {
         return new self("فشل الاستيراد في الملف {$source} عند الدفعة {$batch}.");
     }
+
+    /** @param  string  $reason  one of the fixed phrases of AliasEntryLoader, never a value from the file */
+    public static function aliasFile(string $reason): self
+    {
+        return new self("ملف الأسماء البديلة غير صالح: {$reason}.");
+    }
 }

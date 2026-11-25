@@ -20,6 +20,14 @@ interface PersonWriter
     /** Called after each batch so a failed run still shows how far it got. */
     public function progress(ImportReport $report): void;
 
+    /**
+     * Keeps the alias entries of the run in lookup_aliases once their targets exist; an existing row (for example one an
+     * admin added) is never overwritten.
+     *
+     * @param  list<array{type: string, scope_id: int, alias: string, alias_normalized: string, target_id: int}>  $aliases
+     */
+    public function persistAliases(array $aliases): void;
+
     public function finish(ImportReport $report): void;
 
     /** @param  string  $message  never contains personal data */

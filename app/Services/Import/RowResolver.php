@@ -15,7 +15,7 @@ final class RowResolver
         private readonly ImportReport $report,
     ) {}
 
-    public function resolve(RowInput $input): ResolvedRow
+    public function resolve(RowInput $input, ?PersonState $person = null): ResolvedRow
     {
         $source = $input->row->source;
         $fields = $input->row->fields;
@@ -27,6 +27,7 @@ final class RowResolver
         [$region, $sector, $governorate] = $sectorMiss
             ? [null, null, $governorate]
             : $this->region($fields['region'], $sector, $governorate, $create);
+        $region ??= $sector === null && ! $sectorMiss && ! $create ? $this->regionInKnownSector($fields['region'], $governorate, $person) : null;
         $task = $this->lookup(LookupResolver::TASK, $fields['task'], 0, $create);
         $committee = $this->lookup(LookupResolver::COMMITTEE, $fields['committee'], 0, $source === RoleSource::Leadership);
 
@@ -78,11 +79,28 @@ final class RowResolver
         return [null, $sector, $governorate];
     }
 
+    /**
+     * The row's sector did not resolve, but the person already has one and the row names the same governorate:
+     * the region is looked up inside the person's sector, by exact name only. The sector itself stays unresolved.
+     */
+    private function regionInKnownSector(?string $raw, ?int $governorate, ?PersonState $person): ?int
+    {
+        if ($person?->sectorId === null || $governorate === null || $governorate !== $person->governorateId) {
+            return null;
+        }
+
+        return $this->lookups->find(LookupResolver::REGION, LookupResolver::normalize($raw), $person->sectorId);
+    }
+
     /** A value needs its parent: a sector without a governorate, or a region without a sector, cannot be created. */
     private function lookup(string $type, ?string $raw, ?int $scope, bool $create): ?int
     {
         $normalized = LookupResolver::normalize($raw);
         $id = $this->lookups->find($type, $normalized, $scope);
+
+        if ($id === null && ! $create) {
+            $id = $this->closeMatch($type, (string) $raw, $normalized, $scope);
+        }
 
         if ($id !== null || $normalized === '' || ! $create || $scope === null) {
             return $id;
@@ -91,5 +109,11 @@ final class RowResolver
         $this->report->lookupCreated($type);
 
         return $this->lookups->create($type, (string) $raw, $scope === 0 ? null : $scope);
+    }
+
+    /** Automatic rules for the files that may not create values; each accepts exactly one candidate inside the parent. */
+    private function closeMatch(string $type, string $raw, string $normalized, ?int $scope): ?int
+    {
+        return $this->lookups->findQualified($type, $raw, $scope) ?? $this->lookups->findLoose($type, $normalized, $scope);
     }
 }

@@ -17,8 +17,16 @@ final class ImportReport
         'duplicate_id_groups', 'invalid_ids', 'missing_ids', 'phones_discarded', 'lookups_created', 'reviews_created',
     ];
 
+    /** Extra figures that are reported but not stored in import_runs columns. */
+    public const ALIASES_FROM_FILE = 'aliases_applied_from_file';
+
+    public const UNRESOLVED_ON_KNOWN_FIELD = 'lookup_unresolved_on_known_field';
+
     /** @var array<string, int> */
     private array $counters;
+
+    /** @var array<string, int> */
+    private array $notes = [self::ALIASES_FROM_FILE => 0, self::UNRESOLVED_ON_KNOWN_FIELD => 0];
 
     /** @var array<string, array{source: string, sheet: string, rows: int, created: int, merged: int, rejected: int, unchanged: int, duplicate_not_merged: int}> */
     private array $sheets = [];
@@ -47,6 +55,16 @@ final class ImportReport
     public function count(string $counter, int $by = 1): void
     {
         $this->counters[$counter] += $by;
+    }
+
+    public function note(string $name, int $by = 1): void
+    {
+        $this->notes[$name] += $by;
+    }
+
+    public function noted(string $name): int
+    {
+        return $this->notes[$name];
     }
 
     public function counter(string $counter): int
@@ -108,6 +126,7 @@ final class ImportReport
         return [
             'dry_run' => $this->dryRun,
             'counters' => $this->counters,
+            'notes' => $this->notes,
             'duplicate_not_merged' => $this->duplicateNotMerged,
             'created_by_source' => $this->createdBySource(),
             'id_statuses' => $this->idStatuses,
@@ -177,6 +196,8 @@ final class ImportReport
             $lines[] = "{$label} | {$this->counters[$counter]}";
         }
 
+        $lines[] = 'أسماء بديلة طُبّقت من الملف المحلي | '.$this->notes[self::ALIASES_FROM_FILE];
+        $lines[] = 'مراجعات قيم مرجعية على حقل يملكه الشخص | '.$this->notes[self::UNRESOLVED_ON_KNOWN_FIELD];
         $lines[] = 'شيتات بتحذيرات اكتشاف | '.count($this->sheetsWithWarnings());
 
         foreach ($this->committees as $sheet => $names) {
