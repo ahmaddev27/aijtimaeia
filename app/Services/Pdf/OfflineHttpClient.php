@@ -4,6 +4,7 @@ namespace App\Services\Pdf;
 
 use InvalidArgumentException;
 use Mpdf\Http\ClientInterface;
+use Psr\Http\Message\RequestInterface;
 
 /**
  * The HTTP client mPDF gets instead of its curl one: every remote fetch (an image, a stylesheet, a font) is refused
@@ -12,7 +13,7 @@ use Mpdf\Http\ClientInterface;
  */
 final class OfflineHttpClient implements ClientInterface
 {
-    public function sendRequest(\Psr\Http\Message\RequestInterface $request)
+    public function sendRequest(RequestInterface $request)
     {
         throw new InvalidArgumentException('Remote resources are not allowed in a PDF.');
     }

@@ -3,6 +3,7 @@
 use App\Services\Pdf\MpdfFactory;
 use App\Services\Pdf\OfflineHttpClient;
 use Mpdf\Http\ClientInterface;
+use Mpdf\PsrHttpMessageShim\Request;
 use Psr\Http\Message\RequestInterface;
 
 function offlineMpdfConfig(): array
@@ -14,8 +15,7 @@ function offlineMpdfConfig(): array
 }
 
 it('never lets mPDF request a remote image, stylesheet or font', function () {
-    $spy = new class implements ClientInterface
-    {
+    $spy = new class implements ClientInterface {
         /** @var list<string> */
         public array $requested = [];
 
@@ -37,7 +37,7 @@ it('never lets mPDF request a remote image, stylesheet or font', function () {
 });
 
 it('refuses every request with the default client, before a connection is opened', function () {
-    $request = new Mpdf\PsrHttpMessageShim\Request('GET', 'http://remote.invalid/a.png');
+    $request = new Request('GET', 'http://remote.invalid/a.png');
 
     expect(fn () => (new OfflineHttpClient)->sendRequest($request))->toThrow(InvalidArgumentException::class);
 });
