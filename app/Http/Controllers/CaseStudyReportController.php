@@ -26,10 +26,6 @@ class CaseStudyReportController extends Controller
             'canExport' => $request->user()?->can(Permission::ReportsExport->value) ?? false,
             // The numbers link to the case-study list, which has its own permission.
             'canViewList' => $request->user()?->can(Permission::CaseStudiesView->value) ?? false,
-            // The numbers link to the case-study list, which has its own permission.
-            'canViewList' => $request->user()?->can(Permission::CaseStudiesView->value) ?? false,
-            // The numbers link to the case-study list, which has its own permission.
-            'canViewList' => $request->user()?->can(Permission::CaseStudiesView->value) ?? false,
         ]);
     }
 

@@ -2,8 +2,6 @@ import { Head } from '@inertiajs/react';
 import { PageHeader } from '@/components/page-header';
 import AppLayout from '@/layouts/app-layout';
 import { index as studiesIndex } from '@/routes/case-studies';
-import { index as studiesIndex } from '@/routes/case-studies';
-import { index as studiesIndex } from '@/routes/case-studies';
 import { caseStudies } from '@/routes/reports';
 import type { BreadcrumbItem } from '@/types';
 import type { Breakdown, Filters, Option, RowHref, Totals } from './shared';
@@ -95,16 +93,12 @@ export default function CaseStudiesReport({
                     rows={byStatus}
                     totals={report.totals}
                     href={href}
-                    href={href}
-                    href={href}
                 />
                 <BreakdownList
                     title="حسب المحافظة"
                     firstColumn="المحافظة"
                     rows={report.by_governorate}
                     totals={report.totals}
-                    href={href}
-                    href={href}
                     href={href}
                 />
             </div>
