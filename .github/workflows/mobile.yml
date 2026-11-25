@@ -1,0 +1,152 @@
+name: Mobile review
+
+# M8-02 (#47): every screen at 360px and 768px, against a throw-away stack with fake data only.
+# The script fails on horizontal scroll, an ID field without a numeric keypad and a touch target under 44px,
+# then Lighthouse measures the persons search page. The fake accounts come from MobileReviewSeeder, which refuses
+# to run outside a local or testing environment; nothing here touches production.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'resources/js/**'
+      - 'resources/css/**'
+      - 'tests/mobile/**'
+      - '.github/workflows/mobile.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The Playwright image and the npm package must be the same version.
+  PLAYWRIGHT_VERSION: '1.55.0'
+  LIGHTHOUSE_VERSION: '12.6.1'
+
+jobs:
+  mobile:
+    name: Mobile screens (360px, 768px) and Lighthouse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: aijtimaeia_testing
+          MYSQL_CHARACTER_SET_SERVER: utf8mb4
+          MYSQL_COLLATION_SERVER: utf8mb4_0900_ai_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      APP_ENV: testing
+      APP_URL: http://127.0.0.1:8000
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: aijtimaeia_testing
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_CHARSET: utf8mb4
+      DB_COLLATION: utf8mb4_0900_ai_ci
+      SESSION_DRIVER: file
+      SESSION_SECURE_COOKIE: 'false'
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: redis, pdo_mysql, intl, zip, gd
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+          php artisan wayfinder:generate --with-form
+          npm run build
+          php artisan migrate --force
+
+      - name: Seed fake data and fake accounts
+        run: |
+          PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$PASSWORD"
+          echo "MOBILE_REVIEW_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+          MOBILE_REVIEW_PASSWORD="$PASSWORD" php artisan db:seed --class=MobileReviewSeeder --force
+
+      - name: Start the app
+        run: |
+          PHP_CLI_SERVER_WORKERS=4 nohup php artisan serve --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -fsS -o /dev/null http://127.0.0.1:8000/login && exit 0
+            sleep 1
+          done
+          cat serve.log
+          exit 1
+
+      - name: Review every screen
+        run: |
+          mkdir -p mobile-out
+          docker run --rm --network host --ipc=host --user root \
+            -v "$PWD:/work" \
+            -e BASE_URL=http://127.0.0.1:8000 -e OUT_DIR=/work/mobile-out -e COOKIE_FILE=/work/cookie.txt \
+            -e MOBILE_REVIEW_PASSWORD -e REVIEW_USERNAME=mobile.review -e TWO_FACTOR_USERNAME=mobile.review.2fa \
+            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble" \
+            bash -c "mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} && cp /work/tests/mobile/screens.mjs . && node screens.mjs"
+
+      - name: Lighthouse mobile performance (persons search)
+        if: ${{ !cancelled() && hashFiles('cookie.txt') != '' }}
+        run: |
+          status=0
+          docker run --rm --network host --ipc=host --user root \
+            -v "$PWD:/work" -e BASE_URL=http://127.0.0.1:8000 \
+            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble" \
+            bash -c "mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} lighthouse@${LIGHTHOUSE_VERSION} && bash /work/tests/mobile/lighthouse.sh" || status=$?
+          [ -f lighthouse.md ] && cat lighthouse.md >> "$GITHUB_STEP_SUMMARY" || true
+          exit "$status"
+
+      - name: Summary
+        if: always()
+        run: |
+          rm -f cookie.txt
+          [ -f mobile-out/report.md ] && cat mobile-out/report.md >> "$GITHUB_STEP_SUMMARY" || true
+          [ -f serve.log ] && tail -n 30 serve.log || true
+          tail -n 40 storage/logs/laravel.log 2>/dev/null | cut -c1-300 || true
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-screenshots
+          path: mobile-out/
+          if-no-files-found: ignore
+          retention-days: 14
