@@ -59,6 +59,7 @@ class UserController extends Controller
             'permissionGroups' => $this->permissionGroups(),
             'effectivePermissions' => $this->users->effectivePermissions($user),
             'canToggleExemption' => $this->users->isSuperAdmin($actor),
+            'twoFactorRequired' => (bool) config('auth.two_factor_required'),
             'isSelf' => $actor->is($user),
             'status' => $request->session()->get('status'),
             'generatedPassword' => $request->session()->get('generated_password'),

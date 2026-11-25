@@ -123,6 +123,13 @@ return [
     |
     */
 
+    /*
+    | Whether every user without an exemption must enable two-factor before using the app.
+    | Optional in the MVP (product owner decision); users can still enable it themselves.
+    */
+
+    'two_factor_required' => (bool) env('TWO_FACTOR_REQUIRED', false),
+
     'dev_seed' => [
         'username' => env('DEV_SEED_USERNAME'),
         'password' => env('DEV_SEED_PASSWORD'),

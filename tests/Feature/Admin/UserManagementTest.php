@@ -176,6 +176,7 @@ it('sends a user whose two-factor was reset to set it up again, and old recovery
     $this->actingAs(manager())->post(route('admin.users.reset-two-factor', $user));
     auth()->logout();
 
+    config(['auth.two_factor_required' => true]);
     $this->post(route('login.store'), ['username' => 'redo.fake', 'password' => 'password']);
     $this->get(route('dashboard'))->assertRedirect(route('security.edit'));
 
@@ -274,7 +275,7 @@ it('shows every permission as coming from the role for a super admin', function 
     $admin = AuthorizationHelpers::superAdmin();
 
     $this->actingAs($admin)->get(route('admin.users.show', $admin))->assertInertia(
-        fn (Assert $page) => $page->has('effectivePermissions', count(App\Enums\Permission::cases()))->where('canToggleExemption', true),
+        fn (Assert $page) => $page->has('effectivePermissions', count(App\Enums\Permission::cases()))->where('canToggleExemption', true)->where('twoFactorRequired', false),
     );
 });
 

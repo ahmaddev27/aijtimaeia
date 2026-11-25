@@ -101,7 +101,7 @@ Controllers → Services → Repositories → Models.
 
 ## 6. Security
 - **Login and sessions:**
-  - Username login; TOTP 2FA is mandatory unless the super admin exempts a user.
+  - Username login; TOTP 2FA is optional in the MVP (`TWO_FACTOR_REQUIRED`, default false); when true it is mandatory unless the super admin exempts a user.
   - No public registration, no password reset by email.
   - Lockout after 5 failed attempts per username+IP, then 15 minutes (`App\Support\LoginThrottle`); sessions expire after 30 idle minutes.
 - **Headers:** strict CSP (self-hosted assets only, no CDNs), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`.
@@ -144,7 +144,7 @@ Controllers → Services → Repositories → Models.
 - **Audits:** `composer audit` and `npm audit --audit-level=high`.
 - **CI:** `.github/workflows/ci.yml` runs all of the above on MySQL 8.4 and Redis 7 (test database `aijtimaeia_testing`, `REQUIRE_REDIS=true` so the Redis separation test cannot skip). The sensitive-data workflow stays separate.
 - **EXPLAIN tests:** use the `Tests\Support\ExplainAssertions` trait (`assertUsesIndex()`, `assertNoFullScan()`) in `tests/Feature/Explain`.
-- **Tests with a logged-in user:** use `User::factory()` (2FA-exempt by default); add `->requiresTwoFactor()` for setup flows.
+- **Tests with a logged-in user:** use `User::factory()` (2FA-exempt by default); add `->requiresTwoFactor()` for setup flows (and `config(['auth.two_factor_required' => true])` when testing the mandatory mode).
 - **Data safety:** `php scripts/check-sensitive-data.php --all`.
 - **New behaviour comes with tests:** unit tests for helpers and services, feature tests for routes, including a 403 test for every route without its permission.
 
