@@ -78,6 +78,8 @@ final class AuthorizationHelpers
             'disbursements approve' => ['disbursements.approve', 'disbursements.approve', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
             'disbursements reject' => ['disbursements.reject', 'disbursements.reject', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
             'disbursements revert' => ['disbursements.revert', 'disbursements.revert', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
+            'case study create form' => ['case-studies.create', 'case_studies.create', []],
+            'case study show' => ['case-studies.show', 'case_studies.view', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
         ];
     }
 
@@ -102,6 +104,9 @@ final class AuthorizationHelpers
             'admin.data-reviews.resolve',
             'exports.download',
             'reports.quality',
+            'case-studies.store',
+            'case-studies.lookup-person',
+            'case-studies.store-with-update',
         ];
     }
 

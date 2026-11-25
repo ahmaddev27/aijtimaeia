@@ -73,3 +73,8 @@ jobs:
           vendor/bin/pest --group=perf tests/Perf/PersonExportPerfTest.php 2>&1 | tee perf.log
           vendor/bin/pest --group=perf tests/Perf/ExportEnginePerfTest.php 2>&1 | tee -a perf.log
           grep '\[perf\]' perf.log >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Case study save perf test
+        run: |
+          vendor/bin/pest --group=perf tests/Perf/CaseStudyCreatePerfTest.php 2>&1 | tee perf-case-study.log
+          grep '\[perf\]' perf-case-study.log >> "$GITHUB_STEP_SUMMARY"

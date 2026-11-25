@@ -1,0 +1,54 @@
+<?php
+
+return [
+    'attributes' => [
+        'person_id' => 'الشخص',
+        'national_id' => 'رقم الهوية',
+        'person' => 'بيانات الشخص',
+        'person.full_name' => 'الاسم',
+        'person.national_id' => 'رقم الهوية',
+        'person.gender' => 'الجنس',
+        'person.birth_date' => 'تاريخ الميلاد',
+        'person.marital_status' => 'الحالة الاجتماعية',
+        'person.address' => 'العنوان',
+        'person.phone_primary' => 'رقم الجوال',
+        'person.governorate_id' => 'المحافظة',
+        'person.sector_id' => 'القاطع',
+        'person.region_id' => 'المنطقة',
+        'person.org_task_id' => 'المهمة التنظيمية',
+        'task_title' => 'المهمة',
+        'family_size' => 'عدد أفراد الأسرة',
+        'housing_type' => 'نوع السكن',
+        'housing_condition' => 'حالة السكن',
+        'rent_amount' => 'قيمة الإيجار',
+        'rent_currency' => 'عملة الإيجار',
+        'case_description' => 'وصف الحالة',
+        'amount' => 'المبلغ',
+        'currency' => 'العملة',
+    ],
+
+    'lookup' => [
+        'found' => 'تم العثور على الشخص.',
+        'not_found' => 'لا يوجد شخص بهذه الهوية. يمكنك إدخال بياناته يدوياً وسيُضاف شخصاً جديداً مع الدراسة.',
+        'deleted' => 'هذه الهوية تخص شخصاً محذوفاً من السجل، ولا يمكن إنشاء دراسة له من هنا.',
+        'id_not_valid' => 'رقم الهوية غير سليم (:status). يمكنك المتابعة، وسيُسجَّل كما أُدخل.',
+        'throttled' => 'عدد كبير من عمليات البحث، حاول بعد قليل.',
+    ],
+
+    'errors' => [
+        'person_missing' => 'الشخص المحدد غير موجود.',
+        'person_deleted' => 'الشخص المحدد محذوف من السجل.',
+        'field_locked' => 'هذا الحقل له قيمة محفوظة ولا يمكن تغييره بهذا الزر.',
+        'update_forbidden' => 'لا تملك صلاحية تعديل بيانات الشخص.',
+        'create_person_forbidden' => 'لا تملك صلاحية إضافة شخص جديد.',
+        'person_required' => 'اختر الشخص أولاً.',
+    ],
+
+    'saved' => 'تم إنشاء دراسة الحالة برقم الصادر :number.',
+    'status_pending' => 'قيد الانتظار',
+
+    'show' => [
+        'title' => 'دراسة الحالة :number',
+        'not_available' => 'غير متوفر',
+    ],
+];

@@ -1,0 +1,52 @@
+import { AppAlert } from '@/components/app-alert';
+import { Badge } from '@/components/ui/badge';
+import type { AlertRow } from '@/lib/case-study';
+
+function Rows({ rows }: { rows: AlertRow[] }) {
+    return (
+        <ul className="mt-2 grid gap-2">
+            {rows.map((row) => (
+                <li
+                    key={row.id}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border bg-background/60 p-3 text-sm"
+                >
+                    <span className="font-medium" dir="ltr">
+                        {row.number}
+                    </span>
+                    <span>{row.date}</span>
+                    <span>
+                        {row.amount} {row.currency_label}
+                    </span>
+                    <Badge variant="secondary">{row.status_label}</Badge>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+type Props = {
+    previous: AlertRow[];
+    pending: AlertRow[];
+};
+
+/** Warns about earlier letters and studies still waiting; it never blocks the save (FR-CS-02). */
+export function CreateAlerts({ previous, pending }: Props) {
+    if (previous.length === 0 && pending.length === 0) {
+        return null;
+    }
+
+    return (
+        <div className="grid gap-3">
+            {pending.length > 0 && (
+                <AppAlert tone="warning" title="لهذا الشخص دراسة قيد الانتظار">
+                    <Rows rows={pending} />
+                </AppAlert>
+            )}
+            {previous.length > 0 && (
+                <AppAlert tone="info" title="الكتب السابقة لهذا الشخص">
+                    <Rows rows={previous} />
+                </AppAlert>
+            )}
+        </div>
+    );
+}

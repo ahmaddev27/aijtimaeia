@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Listeners\AuditAuthSubscriber;
+use App\Services\CaseStudies\LetterPartiesProvider;
+use App\Services\CaseStudies\SettingsLetterPartiesProvider;
 use App\Support\SlowQueryLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -23,7 +25,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(LetterPartiesProvider::class, SettingsLetterPartiesProvider::class);
     }
 
     /**
@@ -85,6 +87,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('disbursement-write', fn (Request $request): Limit => Limit::perMinute(30)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('disbursements.errors.throttled'), 429, $headers)));
+
+        // The case-study form looks a person up by national id: 60 a minute per user keeps the id list from being walked.
+        RateLimiter::for('case-study-lookup', fn (Request $request): Limit => Limit::perMinute(60)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response()->json(['message' => __('case_study_create.lookup.throttled')], 429, $headers)));
     }
 
     /**
