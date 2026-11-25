@@ -6,6 +6,7 @@ import {
     Database,
     FileText,
     HandCoins,
+    Hourglass,
     LayoutGrid,
     Search,
     ScrollText,
@@ -20,7 +21,10 @@ import { index as lookupsIndex } from '@/routes/admin/lookups';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as auditIndex } from '@/routes/audit';
 import { index as caseStudiesIndex } from '@/routes/case-studies';
-import { index as disbursementsIndex } from '@/routes/disbursements';
+import {
+    index as disbursementsIndex,
+    pending as pendingList,
+} from '@/routes/disbursements';
 import { index as personsIndex } from '@/routes/persons';
 import {
     lists as reportsLists,
@@ -148,6 +152,12 @@ export const navigationItems: PermissionNavItem[] = [
         href: reportsDisbursements(),
         icon: BarChart3,
         permission: 'reports.view',
+    },
+    {
+        title: 'قيد الانتظار',
+        href: pendingList(),
+        icon: Hourglass,
+        permission: 'disbursements.view',
     },
 ];
 

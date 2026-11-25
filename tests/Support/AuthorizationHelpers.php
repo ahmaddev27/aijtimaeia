@@ -82,6 +82,7 @@ final class AuthorizationHelpers
             'case study show' => ['case-studies.show', 'case_studies.view', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
             'case study report' => ['reports.case-studies', 'reports.view', []],
             'disbursement report' => ['reports.disbursements', 'reports.view', []],
+            'pending list' => ['disbursements.pending', 'disbursements.view', []],
         ];
     }
 
