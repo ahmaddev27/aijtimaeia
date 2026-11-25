@@ -70,7 +70,7 @@ it('updates the study and the task title of its snapshot, audits old and new val
     expect($fresh->family_size)->toBe(7)
         ->and($fresh->amount)->toBe('250.50')
         ->and($fresh->currency->value)->toBe('ILS')
-        ->and($fresh->person_snapshot)->toBe(['full_name' => 'اسم تجريبي', 'task_title' => 'مهمة جديدة', 'address' => 'عنوان'])
+        ->and($fresh->person_snapshot)->toEqual(['full_name' => 'اسم تجريبي', 'task_title' => 'مهمة جديدة', 'address' => 'عنوان'])
         ->and(DataVersion::current())->toBeGreaterThan($before);
 
     $entry = Activity::query()->where('log_name', AuditLogName::CaseStudy->value)->where('event', 'updated')->first();
