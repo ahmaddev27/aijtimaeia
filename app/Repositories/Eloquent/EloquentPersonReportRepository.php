@@ -83,9 +83,7 @@ class EloquentPersonReportRepository implements PersonReportRepository
         $counts = [];
 
         foreach (self::UNLINKED as $key => $column) {
-            $rows = $this->active([], function (Builder $query) use ($column, $governorateId): void {
-                $query->whereNull($column)->when($governorateId !== null, fn (Builder $q) => $q->where('governorate_id', $governorateId));
-            });
+            $rows = $this->active([], fn (Builder $query) => $this->unlinkedScope($query, $column, $governorateId));
             $counts[$key] = $rows[0]['total'] ?? 0;
         }
 
@@ -99,12 +97,35 @@ class EloquentPersonReportRepository implements PersonReportRepository
             ->when($type !== null, fn (Builder $q) => $q->where('type', $type))
             ->when($status !== null, fn (Builder $q) => $q->where('status', $status))
             ->when($governorateId !== null, fn (Builder $q) => $q->whereIn('person_id', Person::query()->select('id')->where('governorate_id', $governorateId)))
+            ->when($governorateId === null, fn (Builder $q) => $q->where(fn (Builder $w) => $w->whereNull('person_id')
+                // The exact expression of the functional index idx_persons_is_deleted.
+                ->orWhereNotIn('person_id', Person::withTrashed()->select('id')->whereRaw('(deleted_at IS NOT NULL) = 1'))))
             ->groupBy('type', 'status')
             ->selectRaw('type, status, COUNT(*) as total')
             ->toBase()
             ->get()
             ->map(fn (object $row): array => ['type' => (string) $row->type, 'status' => (string) $row->status, 'total' => (int) $row->total])
             ->all();
+    }
+
+    /**
+     * Within a governorate every person is linked to it, so its row counts the people whose sector or region is not
+     * linked; the other rows count their own NULL values inside the governorate.
+     *
+     * @param  Builder<Person>  $query
+     */
+    private function unlinkedScope(Builder $query, string $column, ?int $governorateId): void
+    {
+        if ($governorateId === null) {
+            $query->whereNull($column);
+
+            return;
+        }
+
+        $query->where('governorate_id', $governorateId);
+        $column === 'governorate_id'
+            ? $query->where(fn (Builder $q) => $q->whereNull('sector_id')->orWhereNull('region_id'))
+            : $query->whereNull($column);
     }
 
     private function flagCount(string $column, ?int $governorateId): int
