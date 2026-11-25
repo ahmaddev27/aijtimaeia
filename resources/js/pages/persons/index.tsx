@@ -1,5 +1,5 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { SlidersHorizontal } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Plus, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { ColumnPicker } from '@/components/persons/column-picker';
@@ -21,7 +21,7 @@ import type {
     SearchState,
 } from '@/lib/persons';
 import { exportParams, nextSort, withFilter, withReset } from '@/lib/persons';
-import { index } from '@/routes/persons';
+import { create, index } from '@/routes/persons';
 import { update as saveColumns } from '@/routes/persons/columns';
 import type { Auth, BreadcrumbItem } from '@/types';
 
@@ -43,9 +43,9 @@ export default function PersonsIndex(props: Props) {
     const { results, columns, columnOptions, sortable, lookups } = props;
     const page = usePage();
     const errors = page.props.errors as Record<string, string>;
-    const canExport = (page.props.auth as Auth).permissions.includes(
-        'persons.export',
-    );
+    const permissions = (page.props.auth as Auth).permissions;
+    const canExport = permissions.includes('persons.export');
+    const canCreate = permissions.includes('persons.create');
     const [text, setText] = useState(props.query);
     const [showFilters, setShowFilters] = useState(
         Object.keys(props.filters).length > 0,
@@ -106,6 +106,14 @@ export default function PersonsIndex(props: Props) {
                         <SlidersHorizontal aria-hidden />
                         الفلاتر
                     </Button>
+                    {canCreate && (
+                        <Button asChild className="min-h-11">
+                            <Link href={create()}>
+                                <Plus aria-hidden />
+                                إضافة شخص
+                            </Link>
+                        </Button>
+                    )}
                     <ColumnPicker
                         options={columnOptions}
                         visible={columns}

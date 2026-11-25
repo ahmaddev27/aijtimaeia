@@ -6,9 +6,11 @@ use App\Enums\Gender;
 use App\Enums\IdStatus;
 use App\Enums\MaritalStatus;
 use App\Enums\PersonSource;
+use App\Observers\PersonObserver;
 use Carbon\CarbonInterface;
 use Database\Factories\PersonFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +25,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property PersonSource $source
  */
 #[Fillable(['national_id', 'national_id_raw', 'id_status', 'full_name', 'search_name', 'gender', 'birth_date', 'marital_status', 'address', 'phone_primary', 'phone_secondary', 'governorate_id', 'sector_id', 'region_id', 'org_task_id', 'is_verified', 'is_leadership', 'in_allowance_list', 'source', 'created_by', 'updated_by'])]
+#[ObservedBy(PersonObserver::class)]
 class Person extends Model
 {
     /** @use HasFactory<PersonFactory> */

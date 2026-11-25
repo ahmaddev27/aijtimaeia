@@ -3,6 +3,7 @@
 use App\Http\Controllers\PersonColumnController;
 use App\Http\Controllers\PersonController;
 use App\Http\Controllers\PersonExportController;
+use App\Http\Controllers\PersonWriteController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'permission:persons.view', 'throttle:search'])->group(function () {
@@ -20,4 +21,19 @@ Route::middleware(['auth', 'permission:persons.view', 'throttle:details'])->grou
 
 Route::middleware(['auth', 'permission:persons.export', 'throttle:export'])->group(function () {
     Route::get('persons/export', PersonExportController::class)->name('persons.export');
+});
+
+Route::middleware(['auth', 'permission:persons.create'])->group(function () {
+    Route::get('persons/create', [PersonWriteController::class, 'create'])->name('persons.create');
+    Route::post('persons', [PersonWriteController::class, 'store'])->name('persons.store');
+});
+
+Route::middleware(['auth', 'permission:persons.update'])->group(function () {
+    Route::get('persons/{person}/edit', [PersonWriteController::class, 'edit'])->whereNumber('person')->name('persons.edit');
+    Route::put('persons/{person}', [PersonWriteController::class, 'update'])->whereNumber('person')->name('persons.update');
+});
+
+Route::middleware(['auth', 'permission:persons.delete'])->group(function () {
+    Route::delete('persons/{person}', [PersonWriteController::class, 'destroy'])->whereNumber('person')->name('persons.destroy');
+    Route::post('persons/{person}/restore', [PersonWriteController::class, 'restore'])->whereNumber('person')->name('persons.restore');
 });

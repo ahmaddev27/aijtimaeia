@@ -12,6 +12,22 @@ interface PersonRepository
     /** Whether another person (deleted ones included) already holds this national id. */
     public function nationalIdTakenByOther(string $nationalId, int $exceptPersonId): bool;
 
+    /** The person with this national id, a soft-deleted one included. */
+    public function findByNationalId(string $nationalId): ?Person;
+
+    /** A person who is not soft-deleted; null when none. */
+    public function findActive(int $id): ?Person;
+
+    /** @param  array<string, mixed>  $attributes */
+    public function create(array $attributes): Person;
+
+    /** Whether the person has a case study that is not soft-deleted. */
+    public function hasLiveCaseStudy(Person $person): bool;
+
+    public function softDelete(Person $person): void;
+
+    public function restore(Person $person): void;
+
     /** @param  array<string, mixed>  $attributes */
     public function update(Person $person, array $attributes): Person;
 

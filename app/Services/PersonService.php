@@ -2,30 +2,33 @@
 
 namespace App\Services;
 
+use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
-use App\Enums\Gender;
 use App\Enums\IdStatus;
+use App\Enums\PersonSource;
+use App\Exceptions\DeletedPersonExistsException;
 use App\Models\Person;
 use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
+use App\Services\Persons\PersonAttributeNormalizer;
 use App\Services\Persons\PersonDetailsService;
-use App\Support\ArabicNormalizer;
-use App\Support\NationalId;
-use App\Support\PhoneNormalizer;
+use App\Support\DataVersion;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Changes to an existing person. It runs inside the caller's transaction and never queues work:
- * the caller owns the commit, the data-version bump after it, and any audit entry that spans more than the person.
+ * Writes to a person: add, edit, soft-delete, restore. Each write opens (or joins) a transaction that holds the
+ * person and its audit entry, and bumps the data version after the commit. Nothing is queued.
  */
 class PersonService
 {
-    private const LOOKUP_COLUMNS = ['governorate_id', 'sector_id', 'region_id'];
-
     public function __construct(
         private readonly PersonRepository $persons,
         private readonly AuditLogger $audit,
         private readonly PersonDetailsService $detailsPage,
+        private readonly PersonAttributeNormalizer $normalizer,
     ) {}
 
     /**
@@ -38,6 +41,67 @@ class PersonService
         return $this->detailsPage->details($personId);
     }
 
+    /** The person to edit or delete: soft-deleted people are not found. */
+    public function find(int $id): Person
+    {
+        return $this->persons->findActive($id) ?? throw (new ModelNotFoundException)->setModel(Person::class, [$id]);
+    }
+
+    /**
+     * The stored values the edit form starts from (raw ids and enum values, not the labels the details page shows).
+     *
+     * @return array<string, mixed>
+     */
+    public function formValues(int $id): array
+    {
+        $person = $this->find($id);
+
+        return [
+            'id' => $person->getKey(),
+            'full_name' => $person->full_name,
+            'national_id' => $person->national_id,
+            'gender' => $person->gender?->value,
+            'birth_date' => $person->birth_date?->format('Y-m-d'),
+            'marital_status' => $person->marital_status?->value,
+            'address' => $person->address,
+            'phone_primary' => $person->phone_primary,
+            'phone_secondary' => $person->phone_secondary,
+            'governorate_id' => $person->governorate_id,
+            'sector_id' => $person->sector_id,
+            'region_id' => $person->region_id,
+            'org_task_id' => $person->org_task_id,
+            'is_verified' => $person->is_verified,
+        ];
+    }
+
+    /**
+     * Adds a person by hand (source: manual).
+     *
+     * @param  array<string, mixed>  $attributes  column => value
+     *
+     * @throws ValidationException with the Arabic message under the offending column
+     * @throws DeletedPersonExistsException when the national id belongs to a soft-deleted person
+     */
+    public function create(array $attributes): Person
+    {
+        return $this->mapNationalIdRace(fn (): Person => DB::transaction(function () use ($attributes): Person {
+            $values = $this->normalizer->normalize($attributes);
+            isset($values['full_name']) || throw ValidationException::withMessages(['full_name' => __('person_update.full_name_required')]);
+            $this->assertHierarchy($values);
+
+            $person = $this->persons->create($values + [
+                'id_status' => IdStatus::Missing->value,
+                'source' => PersonSource::Manual->value,
+                'created_by' => auth()->id(),
+                'updated_by' => auth()->id(),
+            ]);
+            $this->audit->created(AuditLogName::Person, $person, $values);
+            DataVersion::bumpAfterCommit();
+
+            return $person;
+        }));
+    }
+
     /**
      * @param  array<string, mixed>  $attributes  column => new value, for the columns this service supports
      * @return Person the stored person; one audit entry holds the old and new value of each field that changed
@@ -46,109 +110,93 @@ class PersonService
      */
     public function update(Person $person, array $attributes): Person
     {
-        $changes = [];
-        foreach ($attributes as $column => $value) {
-            $changes += $this->normalize($person, (string) $column, $value);
-        }
+        return $this->mapNationalIdRace(fn (): Person => DB::transaction(function () use ($person, $attributes): Person {
+            $changes = $this->normalizer->normalize($attributes, $person);
+            array_intersect(PersonAttributeNormalizer::LOOKUP_COLUMNS, array_keys($changes)) === []
+                || $this->assertHierarchy($changes + $person->getAttributes());
 
-        $this->assertHierarchy($person, $changes);
+            $old = array_intersect_key($person->getAttributes(), $changes);
+            $changes = array_filter($changes, fn (mixed $value, string $column): bool => (string) ($old[$column] ?? '') !== (string) $value, ARRAY_FILTER_USE_BOTH);
 
-        $old = array_intersect_key($person->getAttributes(), $changes);
-        $changes = array_filter($changes, fn (mixed $value, string $column): bool => (string) ($old[$column] ?? '') !== (string) $value, ARRAY_FILTER_USE_BOTH);
+            if ($changes !== []) {
+                $this->persons->update($person, $changes + ['updated_by' => auth()->id()]);
+                $this->audit->updated(AuditLogName::Person, $person, array_intersect_key($old, $changes), $changes);
+                DataVersion::bumpAfterCommit();
+            }
 
-        $this->persons->update($person, $this->withDerived($changes));
-        $this->audit->updated(AuditLogName::Person, $person, array_intersect_key($old, $changes), $changes);
-
-        return $person;
-    }
-
-    /** @return array<string, mixed> */
-    private function normalize(Person $person, string $column, mixed $value): array
-    {
-        return match (true) {
-            $column === 'full_name' => $this->fullName($value),
-            $column === 'national_id' => $this->nationalId($person, $value),
-            $column === 'phone_primary', $column === 'phone_secondary' => [$column => $this->phone($column, $value)],
-            $column === 'gender' => ['gender' => $this->gender($value)],
-            in_array($column, self::LOOKUP_COLUMNS, true) => [$column => $this->lookupId($column, $value)],
-            default => throw $this->invalid($column, 'unsupported_field'),
-        };
-    }
-
-    /** @return array{full_name: string} */
-    private function fullName(mixed $value): array
-    {
-        $name = ArabicNormalizer::forDisplay($value);
-
-        return $name === '' ? throw $this->invalid('full_name', 'full_name_required') : ['full_name' => $name];
-    }
-
-    /** @return array{national_id: string, national_id_raw: string, id_status: string} */
-    private function nationalId(Person $person, mixed $value): array
-    {
-        $result = NationalId::inspect($value);
-
-        if ($result->status !== IdStatus::Valid || $result->normalized === null) {
-            throw $this->invalid('national_id', 'national_id_invalid');
-        }
-
-        if ($this->persons->nationalIdTakenByOther($result->normalized, (int) $person->getKey())) {
-            throw $this->invalid('national_id', 'national_id_taken');
-        }
-
-        return ['national_id' => $result->normalized, 'national_id_raw' => $result->normalized, 'id_status' => IdStatus::Valid->value];
-    }
-
-    private function phone(string $column, mixed $value): string
-    {
-        return PhoneNormalizer::normalize($value) ?? throw $this->invalid($column, 'phone_invalid');
-    }
-
-    private function gender(mixed $value): string
-    {
-        $gender = is_string($value) ? Gender::tryFrom($value) : null;
-
-        return $gender === null ? throw $this->invalid('gender', 'gender_invalid') : $gender->value;
-    }
-
-    private function lookupId(string $column, mixed $value): int
-    {
-        return is_int($value) && $value > 0 ? $value : throw $this->invalid($column, 'lookup_invalid');
-    }
-
-    /** @param  array<string, mixed>  $changes */
-    private function assertHierarchy(Person $person, array $changes): void
-    {
-        if (array_intersect(self::LOOKUP_COLUMNS, array_keys($changes)) === []) {
-            return;
-        }
-
-        $merged = $changes + $person->getAttributes();
-        $consistent = $this->persons->hierarchyIsConsistent(
-            $merged['governorate_id'] ?? null, $merged['sector_id'] ?? null, $merged['region_id'] ?? null,
-        );
-
-        $consistent || throw $this->invalid('governorate_id', 'hierarchy_mismatch');
+            return $person;
+        }));
     }
 
     /**
-     * @param  array<string, mixed>  $changes
-     * @return array<string, mixed>
+     * Soft-deletes the person.
+     *
+     * @throws ValidationException when the person has a live case study
      */
-    private function withDerived(array $changes): array
+    public function delete(Person $person): void
     {
-        if ($changes === []) {
-            return [];
-        }
+        DB::transaction(function () use ($person): void {
+            $this->assertDeletable($person);
 
-        isset($changes['full_name']) && $changes['search_name'] = ArabicNormalizer::forSearch($changes['full_name']);
-        $changes['updated_by'] = auth()->id();
-
-        return $changes;
+            $this->persons->softDelete($person);
+            $this->audit->deleted(AuditLogName::Person, $person);
+            DataVersion::bumpAfterCommit();
+        });
     }
 
-    private function invalid(string $column, string $message): ValidationException
+    /**
+     * Brings a soft-deleted person back.
+     *
+     * @throws ValidationException when the person is not deleted
+     */
+    public function restore(int $personId): Person
     {
-        return ValidationException::withMessages([$column => __('person_update.'.$message)]);
+        return DB::transaction(function () use ($personId): Person {
+            $person = $this->persons->lockById($personId);
+            $person->trashed() || throw ValidationException::withMessages(['person' => __('person_update.not_deleted')]);
+
+            $this->persons->restore($person);
+            $this->audit->event(AuditLogName::Person, AuditEvent::Restored, $person);
+            DataVersion::bumpAfterCommit();
+
+            return $person;
+        });
+    }
+
+    /**
+     * The free-id check reads before it writes, so two concurrent saves can both pass it; the unique index then
+     * rejects the second, which is shown as the same Arabic message instead of a 500.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $write
+     * @return T
+     */
+    private function mapNationalIdRace(callable $write): mixed
+    {
+        try {
+            return $write();
+        } catch (UniqueConstraintViolationException $e) {
+            str_contains($e->getMessage(), 'uq_persons_national_id') || throw $e;
+
+            throw ValidationException::withMessages(['national_id' => __('person_update.national_id_taken')]);
+        }
+    }
+
+    /** A person with a live case study stays: the study's letter and payments point at them. */
+    private function assertDeletable(Person $person): void
+    {
+        $this->persons->hasLiveCaseStudy($person)
+            && throw ValidationException::withMessages(['person' => __('person_update.delete_has_case_study')]);
+    }
+
+    /** @param  array<string, mixed>  $values */
+    private function assertHierarchy(array $values): void
+    {
+        $consistent = $this->persons->hierarchyIsConsistent(
+            $values['governorate_id'] ?? null, $values['sector_id'] ?? null, $values['region_id'] ?? null,
+        );
+
+        $consistent || throw ValidationException::withMessages(['governorate_id' => __('person_update.hierarchy_mismatch')]);
     }
 }
