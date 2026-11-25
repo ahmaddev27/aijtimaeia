@@ -37,7 +37,17 @@ export const navigationGroups: NavigationGroup[] = [
         label: 'الاعتماد والصرف',
         titles: ['الاعتماد والصرف'],
     },
-    { id: 'reports', label: 'التقارير', titles: ['التقارير'] },
+    {
+        id: 'reports',
+        label: 'التقارير',
+        titles: [
+            'التقارير',
+            'تقرير الهيكل',
+            'تقرير المهام',
+            'تقرير القوائم',
+            'تقرير جودة البيانات',
+        ],
+    },
     {
         id: 'admin',
         label: 'الإدارة',
