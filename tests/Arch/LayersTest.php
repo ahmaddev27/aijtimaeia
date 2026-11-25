@@ -30,11 +30,11 @@ arch('eloquent repositories are classes with a Repository suffix')
     ->toBeClasses()
     ->toHaveSuffix('Repository');
 
-// The export contracts (ExportDefinition, ProvidesTotals), its format enum and the import writer contract are not classes.
+// The export contracts (ExportDefinition, ProvidesTotals), its format enum, the import writer contract and the letter parties contract are not classes.
 arch('services are classes')
     ->expect('App\Services')
     ->toBeClasses()
-    ->ignoring(['App\Services\Export', 'App\Services\Import']);
+    ->ignoring(['App\Services\Export', 'App\Services\Import', 'App\Services\CaseStudies']);
 
 arch('services have a Service suffix')
     ->expect('App\Services')
