@@ -1,15 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
-import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -65,7 +57,19 @@ function ResolveForm({
     };
 
     return (
-        <div className="grid gap-4">
+        <FormDialog
+            open
+            onOpenChange={(open) => !open && onClose()}
+            title="حل بند المراجعة"
+            description={`${review.type.label}${review.field_label ? ` — ${review.field_label}` : ''}`}
+            submitLabel="تأكيد"
+            processing={busy}
+            submitDisabled={resolution === ''}
+            onSubmit={(event) => {
+                event.preventDefault();
+                submit();
+            }}
+        >
             <dl className="grid gap-1 text-sm">
                 <div>
                     <dt className="inline text-muted-foreground">
@@ -129,42 +133,21 @@ function ResolveForm({
                     onChange={(event) => setNote(event.target.value)}
                 />
             </FormField>
-
-            <DialogFooter>
-                <Button variant="outline" onClick={onClose}>
-                    إلغاء
-                </Button>
-                <Button onClick={submit} disabled={busy || resolution === ''}>
-                    تأكيد
-                </Button>
-            </DialogFooter>
-        </div>
+        </FormDialog>
     );
 }
 
 export function ResolveDialog({ review, resolutions, onClose }: Props) {
+    if (review === null) {
+        return null;
+    }
+
     return (
-        <Dialog
-            open={review !== null}
-            onOpenChange={(open) => !open && onClose()}
-        >
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>حل بند المراجعة</DialogTitle>
-                    <DialogDescription>
-                        {review?.type.label}
-                        {review?.field_label ? ` — ${review.field_label}` : ''}
-                    </DialogDescription>
-                </DialogHeader>
-                {review && (
-                    <ResolveForm
-                        key={review.id}
-                        review={review}
-                        resolutions={resolutions}
-                        onClose={onClose}
-                    />
-                )}
-            </DialogContent>
-        </Dialog>
+        <ResolveForm
+            key={review.id}
+            review={review}
+            resolutions={resolutions}
+            onClose={onClose}
+        />
     );
 }

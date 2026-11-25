@@ -5,32 +5,56 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    SidebarSeparator,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import type { NavItem } from '@/types';
+import type { VisibleNavGroup } from '@/lib/navigation-groups';
+import { isActiveNavItem } from '@/lib/navigation-groups';
 
-export function NavMain({ items = [] }: { items: NavItem[] }) {
-    const { isCurrentUrl } = useCurrentUrl();
+export function NavMain({ groups = [] }: { groups: VisibleNavGroup[] }) {
+    const { currentUrl } = useCurrentUrl();
 
     return (
-        <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel>القائمة</SidebarGroupLabel>
-            <SidebarMenu>
-                {items.map((item) => (
-                    <SidebarMenuItem key={item.title}>
-                        <SidebarMenuButton
-                            asChild
-                            isActive={isCurrentUrl(item.href)}
-                            tooltip={{ children: item.title }}
-                        >
-                            <Link href={item.href} prefetch>
-                                {item.icon && <item.icon />}
-                                <span>{item.title}</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                ))}
-            </SidebarMenu>
-        </SidebarGroup>
+        <nav aria-label="القائمة الرئيسية">
+            {groups.map((group, index) => (
+                <div key={group.id}>
+                    {index > 0 && <SidebarSeparator className="mx-0 my-1" />}
+                    <SidebarGroup className="px-2 py-1">
+                        {group.label && (
+                            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                        )}
+                        <SidebarMenu>
+                            {group.items.map((item) => {
+                                const active = isActiveNavItem(
+                                    currentUrl,
+                                    item.href,
+                                );
+
+                                return (
+                                    <SidebarMenuItem key={item.title}>
+                                        <SidebarMenuButton
+                                            asChild
+                                            isActive={active}
+                                            tooltip={{ children: item.title }}
+                                        >
+                                            <Link
+                                                href={item.href}
+                                                prefetch
+                                                aria-current={
+                                                    active ? 'page' : undefined
+                                                }
+                                            >
+                                                <item.icon />
+                                                <span>{item.title}</span>
+                                            </Link>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                );
+                            })}
+                        </SidebarMenu>
+                    </SidebarGroup>
+                </div>
+            ))}
+        </nav>
     );
 }

@@ -3,18 +3,12 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
     Table,
@@ -95,7 +89,7 @@ export default function RolesIndex({ roles, groups }: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="مصفوفة صلاحيات الأدوار" />
-            <div className="flex flex-1 flex-col gap-4 p-4">
+            <PageContainer>
                 <PageHeader
                     title="مصفوفة صلاحيات الأدوار"
                     description="الأدوار أعمدة والصلاحيات صفوف. تُطبَّق التغييرات على المستخدمين من طلبهم التالي."
@@ -169,7 +163,7 @@ export default function RolesIndex({ roles, groups }: Props) {
                         </TableBody>
                     </Table>
                 </div>
-            </div>
+            </PageContainer>
 
             {nameDialog && (
                 <NameFormDialog
@@ -210,6 +204,7 @@ function RoleHead({ role, onRename, onDelete }: RoleHeadProps) {
                         <Button
                             variant="ghost"
                             size="icon"
+                            className="size-11 md:size-9"
                             aria-label={`إعادة تسمية ${role.label}`}
                             onClick={onRename}
                         >
@@ -218,6 +213,7 @@ function RoleHead({ role, onRename, onDelete }: RoleHeadProps) {
                         <Button
                             variant="ghost"
                             size="icon"
+                            className="size-11 md:size-9"
                             aria-label={`حذف ${role.label}`}
                             onClick={onDelete}
                         >
@@ -301,42 +297,32 @@ function NameFormDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>
-                        {dialog.mode === 'rename'
-                            ? 'إعادة تسمية الدور'
-                            : 'دور جديد'}
-                    </DialogTitle>
-                    <DialogDescription>
-                        اسم الدور يظهر في المصفوفة وعند إسناده للمستخدمين.
-                    </DialogDescription>
-                </DialogHeader>
-                <FormField
-                    label="اسم الدور"
-                    htmlFor="role-name"
-                    error={errors.name}
-                >
-                    <Input
-                        id="role-name"
-                        value={name}
-                        maxLength={60}
-                        onChange={(event) => setName(event.target.value)}
-                    />
-                </FormField>
-                <DialogFooter className="gap-2">
-                    <Button variant="secondary" onClick={onClose}>
-                        إلغاء
-                    </Button>
-                    <Button
-                        onClick={submit}
-                        disabled={processing || !name.trim()}
-                    >
-                        حفظ
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+        <FormDialog
+            open
+            onOpenChange={(open) => !open && onClose()}
+            title={
+                dialog.mode === 'rename' ? 'إعادة تسمية الدور' : 'دور جديد'
+            }
+            description="اسم الدور يظهر في المصفوفة وعند إسناده للمستخدمين."
+            processing={processing}
+            submitDisabled={!name.trim()}
+            onSubmit={(event) => {
+                event.preventDefault();
+                submit();
+            }}
+        >
+            <FormField
+                label="اسم الدور"
+                htmlFor="role-name"
+                error={errors.name}
+            >
+                <Input
+                    id="role-name"
+                    value={name}
+                    maxLength={60}
+                    onChange={(event) => setName(event.target.value)}
+                />
+            </FormField>
+        </FormDialog>
     );
 }

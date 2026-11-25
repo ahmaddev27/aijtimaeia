@@ -2,19 +2,12 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Play, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
 import { LookupTabs } from '@/components/lookup-tabs';
 import type { LookupTab } from '@/components/lookup-tabs';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
     Table,
@@ -236,79 +229,73 @@ function AliasDialog({
         );
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>إضافة اسم بديل</DialogTitle>
-                    <DialogDescription>
-                        بعد الحفظ يبدأ تطبيق الربط على الأشخاص في الخلفية.
-                    </DialogDescription>
-                </DialogHeader>
+        <FormDialog
+            open
+            onOpenChange={(open) => !open && onClose()}
+            title="إضافة اسم بديل"
+            description="بعد الحفظ يبدأ تطبيق الربط على الأشخاص في الخلفية."
+            processing={processing}
+            onSubmit={(event) => {
+                event.preventDefault();
+                submit();
+            }}
+        >
+            <FormField
+                label="الكتابة البديلة"
+                htmlFor="alias-text"
+                error={errors.alias}
+                required
+            >
+                <Input
+                    id="alias-text"
+                    value={alias}
+                    maxLength={190}
+                    onChange={(event) => setAlias(event.target.value)}
+                />
+            </FormField>
+            {scopeLabel && (
                 <FormField
-                    label="الكتابة البديلة"
-                    htmlFor="alias-text"
-                    error={errors.alias}
-                    required
-                >
-                    <Input
-                        id="alias-text"
-                        value={alias}
-                        maxLength={190}
-                        onChange={(event) => setAlias(event.target.value)}
-                    />
-                </FormField>
-                {scopeLabel && (
-                    <FormField
-                        label={`النطاق (${scopeLabel})`}
-                        htmlFor="alias-scope"
-                        error={errors.scope_id}
-                    >
-                        <select
-                            id="alias-scope"
-                            className="h-9 rounded-md border bg-background px-3 text-sm"
-                            value={scopeId}
-                            onChange={(event) =>
-                                setScopeId(Number(event.target.value))
-                            }
-                        >
-                            <option value={0}>عام</option>
-                            {scopes.map((scope) => (
-                                <option key={scope.id} value={scope.id}>
-                                    {scope.name}
-                                </option>
-                            ))}
-                        </select>
-                    </FormField>
-                )}
-                <FormField
-                    label="القيمة الهدف"
-                    htmlFor="alias-target"
-                    error={errors.target_id}
+                    label={`النطاق (${scopeLabel})`}
+                    htmlFor="alias-scope"
+                    error={errors.scope_id}
                 >
                     <select
-                        id="alias-target"
+                        id="alias-scope"
                         className="h-9 rounded-md border bg-background px-3 text-sm"
-                        value={targetId}
+                        value={scopeId}
                         onChange={(event) =>
-                            setTargetId(Number(event.target.value))
+                            setScopeId(Number(event.target.value))
                         }
                     >
-                        {targets.map((target) => (
-                            <option key={target.id} value={target.id}>
-                                {target.name}
+                        <option value={0}>عام</option>
+                        {scopes.map((scope) => (
+                            <option key={scope.id} value={scope.id}>
+                                {scope.name}
                             </option>
                         ))}
                     </select>
                 </FormField>
-                <DialogFooter className="gap-2">
-                    <Button variant="secondary" onClick={onClose}>
-                        إلغاء
-                    </Button>
-                    <Button onClick={submit} disabled={processing}>
-                        حفظ
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+            )}
+            <FormField
+                label="القيمة الهدف"
+                htmlFor="alias-target"
+                error={errors.target_id}
+            >
+                <select
+                    id="alias-target"
+                    className="h-9 rounded-md border bg-background px-3 text-sm"
+                    value={targetId}
+                    onChange={(event) =>
+                        setTargetId(Number(event.target.value))
+                    }
+                >
+                    {targets.map((target) => (
+                        <option key={target.id} value={target.id}>
+                            {target.name}
+                        </option>
+                    ))}
+                </select>
+            </FormField>
+        </FormDialog>
     );
 }
