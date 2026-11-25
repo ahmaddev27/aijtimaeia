@@ -23,6 +23,7 @@ final class CaseStudyLetterRenderer
         private readonly Config $config,
         private readonly LetterPhraseBuilder $phrases,
         private readonly SettingsService $settings,
+        private readonly MpdfFactory $mpdfFactory,
     ) {}
 
     /** The letter HTML before conversion (also what the tests inspect). */
@@ -75,7 +76,7 @@ final class CaseStudyLetterRenderer
         $fontDefaults = (new FontVariables)->getDefaults();
         $fontDirs = (new ConfigVariables)->getDefaults()['fontDir'];
 
-        return new Mpdf([
+        return $this->mpdfFactory->make([
             'mode' => 'utf-8',
             'format' => $this->settings->letter()->paperSize === 'A5' ? 'A5' : 'A4',
             'directionality' => 'rtl',

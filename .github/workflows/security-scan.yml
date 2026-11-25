@@ -1,0 +1,53 @@
+name: Security scan
+
+# OWASP ZAP baseline against the production compose stack. The stack is a throw-away one on the runner
+# (docker/server/ci-security-scan.sh); nothing here targets a real server or sends project data anywhere.
+on:
+  pull_request:
+    paths:
+      - 'docker/**'
+      - 'app/Http/Middleware/**'
+      - 'config/**'
+      - 'routes/**'
+      - '.github/workflows/security-scan.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zap-baseline:
+    name: OWASP ZAP baseline (production stack)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build prod image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: prod
+          load: true
+          tags: aijtimaeia:prod
+          cache-from: type=gha,scope=docker-prod
+
+      - name: Check headers, debug mode and dashboards, then scan with ZAP
+        env:
+          REPORT_DIR: ${{ github.workspace }}/zap-report
+        run: docker/server/ci-security-scan.sh
+
+      - name: Upload the ZAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline-report
+          path: zap-report/
+          if-no-files-found: warn

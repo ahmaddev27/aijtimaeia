@@ -22,6 +22,7 @@ final class ReportPdfRenderer
         private readonly ViewFactory $views,
         private readonly Config $config,
         private readonly CaseStudyLetterRenderer $letter,
+        private readonly MpdfFactory $mpdfFactory,
     ) {}
 
     /**
@@ -75,7 +76,7 @@ final class ReportPdfRenderer
         $fontDefaults = (new FontVariables)->getDefaults();
         $fontDirs = (new ConfigVariables)->getDefaults()['fontDir'];
 
-        return new Mpdf([
+        return $this->mpdfFactory->make([
             'mode' => 'utf-8',
             'format' => $landscape ? 'A4-L' : 'A4',
             'directionality' => 'rtl',
