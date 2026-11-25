@@ -7,6 +7,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import AppLayout from '@/layouts/app-layout';
 import { destroy, edit, index, show } from '@/routes/persons';
 import type { Auth, BreadcrumbItem } from '@/types';
+import { CaseStudiesTab } from './case-studies-tab';
+import type { PersonCaseStudy } from './case-studies-tab';
 
 type Person = {
     id: number;
@@ -67,7 +69,9 @@ type Props = {
     roles: Role[];
     history?: Paged<HistoryEntry>;
     sources?: Paged<SourceEntry>;
+    case_studies?: PersonCaseStudy[];
     can_view_sources: boolean;
+    can_view_case_studies: boolean;
 };
 
 type TabKey = 'data' | 'roles' | 'cases' | 'history' | 'sources';
@@ -268,7 +272,9 @@ export default function PersonShow({
     roles,
     history,
     sources,
+    case_studies,
     can_view_sources,
+    can_view_case_studies,
 }: Props) {
     const [tab, setTab] = useState<TabKey>('data');
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -284,7 +290,9 @@ export default function PersonShow({
     const tabs: { key: TabKey; label: string }[] = [
         { key: 'data', label: 'البيانات' },
         { key: 'roles', label: 'الأدوار التنظيمية' },
-        { key: 'cases', label: 'دراسات الحالة' },
+        ...(can_view_case_studies
+            ? [{ key: 'cases' as const, label: 'دراسات الحالة' }]
+            : []),
         { key: 'history', label: 'سجل التعديلات' },
         ...(can_view_sources
             ? [{ key: 'sources' as const, label: 'المصادر' }]
@@ -354,10 +362,10 @@ export default function PersonShow({
                 <div role="tabpanel">
                     {tab === 'data' && <DataTab person={person} />}
                     {tab === 'roles' && <RolesTab roles={roles} />}
-                    {tab === 'cases' && (
-                        <p className="text-muted-foreground">
-                            لا توجد دراسات حالة لهذا الشخص بعد.
-                        </p>
+                    {tab === 'cases' && can_view_case_studies && (
+                        <Deferred data="case_studies" fallback={loading}>
+                            <CaseStudiesTab caseStudies={case_studies} />
+                        </Deferred>
                     )}
                     {tab === 'history' && (
                         <Deferred data="history" fallback={loading}>

@@ -33,6 +33,11 @@ class PersonShowRequest extends FormRequest
         return $this->user()?->can(Permission::PersonsViewSources->value) ?? false;
     }
 
+    public function canViewCaseStudies(): bool
+    {
+        return $this->user()?->can(Permission::CaseStudiesView->value) ?? false;
+    }
+
     public function historyPage(): int
     {
         return $this->integer('history_page', 1);

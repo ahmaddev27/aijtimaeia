@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Repositories\Eloquent;
+
+use App\Models\CaseStudy;
+use App\Models\Person;
+use App\Models\User;
+use App\Repositories\Contracts\CaseStudyListRepository;
+use App\Services\CaseStudies\CaseStudyListFilters;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\LazyCollection;
+use InvalidArgumentException;
+
+class EloquentCaseStudyListRepository implements CaseStudyListRepository
+{
+    /** The columns of a list row: everything but the frozen snapshot and the free text. */
+    private const COLUMNS = [
+        'id', 'person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'governorate_id',
+        'amount', 'currency', 'status', 'created_by', 'created_at',
+    ];
+
+    public function paginate(CaseStudyListFilters $filters, string $sort, string $direction, int $perPage): LengthAwarePaginator
+    {
+        return $this->query($filters, $sort, $direction)->paginate($perPage)->withQueryString();
+    }
+
+    public function stream(CaseStudyListFilters $filters, int $chunk = 1000): LazyCollection
+    {
+        return $this->matching($filters)->select(self::COLUMNS)->lazyByIdDesc($chunk);
+    }
+
+    public function ofPerson(int $personId, int $limit): array
+    {
+        return CaseStudy::query()
+            ->select(self::COLUMNS)
+            ->where('person_id', $personId)
+            ->orderByDesc('letter_date')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->all();
+    }
+
+    public function creatorNames(array $ids): array
+    {
+        return $ids === [] ? [] : User::query()->whereIn('id', $ids)->pluck('name', 'id')->all();
+    }
+
+    public function personNames(array $ids): array
+    {
+        return $ids === [] ? [] : Person::withTrashed()->whereIn('id', $ids)->pluck('full_name', 'id')->all();
+    }
+
+    public function creatorOptions(): array
+    {
+        return User::query()->select(['id', 'name'])->orderBy('name')->get()
+            ->map(fn (User $user): array => ['id' => $user->id, 'name' => $user->name])
+            ->all();
+    }
+
+    /**
+     * The list query itself, public so the EXPLAIN tests run exactly what the screen runs.
+     *
+     * @return Builder<CaseStudy>
+     */
+    public function query(CaseStudyListFilters $filters, string $sort, string $direction): Builder
+    {
+        if (! in_array($sort, self::SORTS, true)) {
+            throw new InvalidArgumentException('Sort column not allowed: '.$sort);
+        }
+
+        $direction = strtolower($direction) === 'asc' ? 'asc' : 'desc';
+        $query = $this->matching($filters)->select(self::COLUMNS)->orderBy($sort, $direction);
+
+        return $sort === 'id' ? $query : $query->orderBy('id', $direction);
+    }
+
+    /**
+     * The filters alone, which is also what the page count runs: public so the EXPLAIN tests can check it.
+     *
+     * @return Builder<CaseStudy>
+     */
+    public function matching(CaseStudyListFilters $filters): Builder
+    {
+        return CaseStudy::query()
+            ->when($filters->status, fn (Builder $q) => $q->where('status', $filters->status->value))
+            ->when($filters->dateFrom, fn (Builder $q) => $q->where('letter_date', '>=', $filters->dateFrom->toDateString()))
+            ->when($filters->dateTo, fn (Builder $q) => $q->where('letter_date', '<=', $filters->dateTo->toDateString()))
+            ->when($filters->governorateId, fn (Builder $q) => $q->where('governorate_id', $filters->governorateId))
+            ->when($filters->creatorId, fn (Builder $q) => $q->where('created_by', $filters->creatorId))
+            ->when($filters->currency, fn (Builder $q) => $q->where('currency', $filters->currency->value))
+            ->when($filters->hasOutgoingNumber(), fn (Builder $q) => $q
+                ->where('outgoing_number', $filters->outgoingNumber)
+                ->where('outgoing_year', $filters->effectiveYear()));
+    }
+}

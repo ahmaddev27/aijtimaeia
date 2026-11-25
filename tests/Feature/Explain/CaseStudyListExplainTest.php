@@ -1,0 +1,70 @@
+<?php
+
+use App\Enums\CaseStudyStatus;
+use App\Repositories\Eloquent\EloquentCaseStudyListRepository;
+use App\Services\CaseStudies\CaseStudyListFilters;
+use Carbon\CarbonImmutable;
+use Tests\Support\Explain\ExplainDataset;
+use Tests\Support\ExplainAssertions;
+
+uses(ExplainAssertions::class);
+
+// The queries of the case-study list (Q8, Q10b, Q10c, Q10d), built by the repository the screen uses, on the shared volume.
+beforeEach(function () {
+    $this->probe = ExplainDataset::seeded()->probe;
+    $this->repository = app(EloquentCaseStudyListRepository::class);
+});
+
+afterAll(fn () => ExplainDataset::purge());
+
+it('Q8: finds a study by outgoing number and year with a const access', function () {
+    $filters = new CaseStudyListFilters(outgoingNumber: $this->probe['case_study_number'], outgoingYear: 2026);
+
+    $this->assertAccessPath($this->repository->query($filters, 'letter_date', 'desc'), 'case_studies', 'uq_case_studies_outgoing', ['const']);
+});
+
+it('Q8: an outgoing number alone is bound to one year, so it still uses the unique key', function () {
+    $filters = new CaseStudyListFilters(outgoingNumber: $this->probe['case_study_number']);
+
+    $this->assertAccessPath($this->repository->matching($filters)->select('id'), 'case_studies', 'uq_case_studies_outgoing', ['const', 'ref']);
+});
+
+it('Q10b: governorate, status and period use the three-column index', function () {
+    $filters = new CaseStudyListFilters(
+        status: CaseStudyStatus::Pending,
+        dateFrom: CarbonImmutable::now()->startOfYear(),
+        dateTo: CarbonImmutable::now()->endOfYear(),
+        governorateId: $this->probe['case_study_governorate_id'],
+    );
+
+    $this->assertAccessPath($this->repository->query($filters, 'letter_date', 'desc'), 'case_studies', 'idx_case_studies_gov_status_date', ['range', 'ref']);
+});
+
+it('Q10c: the creator filter (and the page count behind it) uses the creator index', function () {
+    $filters = new CaseStudyListFilters(creatorId: $this->probe['case_study_user_id']);
+
+    $this->assertAccessPath($this->repository->matching($filters)->select('id'), 'case_studies', 'idx_case_studies_created_by', ['ref']);
+    $this->assertNoFullScan($this->repository->query($filters, 'letter_date', 'desc'));
+});
+
+it('Q10d: a period alone uses the letter_date index', function () {
+    $filters = new CaseStudyListFilters(
+        dateFrom: CarbonImmutable::now()->startOfYear()->addDays(10),
+        dateTo: CarbonImmutable::now()->startOfYear()->addDays(20),
+    );
+
+    $this->assertAccessPath($this->repository->query($filters, 'letter_date', 'desc'), 'case_studies', 'idx_case_studies_letter_date', ['range']);
+});
+
+it('the unfiltered first page reads the letter_date index without a full scan', function () {
+    $query = $this->repository->query(new CaseStudyListFilters, 'letter_date', 'desc')->limit(50);
+
+    $this->assertNoFullScan($query);
+    $this->assertUsesIndex($query, 'idx_case_studies_letter_date');
+});
+
+it('the studies of a person use the person and status index prefix', function () {
+    $sql = 'select id from case_studies where person_id = ? and deleted_at is null order by letter_date desc, id desc limit 50';
+
+    $this->assertAccessPath($sql, 'case_studies', 'idx_case_studies_person_status', ['ref'], [$this->probe['case_study_person_id']]);
+});
