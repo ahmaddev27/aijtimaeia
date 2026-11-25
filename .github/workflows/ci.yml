@@ -307,7 +307,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: shellcheck
-        run: shellcheck --severity=style -x docker/server/*.sh docker/entrypoint.sh scripts/restore-backup.sh
+        run: shellcheck --severity=style -x docker/server/*.sh docker/entrypoint.sh scripts/*.sh
 
   compose-smoke:
     name: Production compose (smoke test)
@@ -334,3 +334,26 @@ jobs:
 
       - name: Bring the stack up and check it
         run: docker/server/ci-smoke.sh
+
+  transfer-scripts:
+    name: Transfer scripts (dump, encrypt, restore, compare)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install age and rclone
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends age rclone
+      - name: Dump, encrypt, restore and compare fake rows
+        env:
+          MYSQL_PWD: root
+        run: scripts/test-transfer-dump.sh
