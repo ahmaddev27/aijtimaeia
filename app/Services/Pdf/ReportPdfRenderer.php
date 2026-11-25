@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\Factory as ViewFactory;
 use Mpdf\Config\ConfigVariables;
 use Mpdf\Config\FontVariables;
 use Mpdf\Mpdf;
+use RuntimeException;
 
 /**
  * Builds the PDF of a list or a report (FR-EXP-03): the unified header, a table whose heading repeats on every page,

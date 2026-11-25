@@ -9,6 +9,7 @@ use Illuminate\Contracts\View\Factory as ViewFactory;
 use Mpdf\Config\ConfigVariables;
 use Mpdf\Config\FontVariables;
 use Mpdf\Mpdf;
+use RuntimeException;
 
 /**
  * Builds the case-study letter. HTML comes from the Blade template, mPDF turns
