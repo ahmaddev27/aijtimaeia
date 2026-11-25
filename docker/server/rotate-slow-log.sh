@@ -8,6 +8,7 @@ set -euo pipefail
 install_dir="${INSTALL_DIR:-/opt/aijtimaeia}"
 compose=(docker compose --env-file "$install_dir/.env" --env-file "$install_dir/.deploy.env" -f "$install_dir/docker/compose.prod.yml")
 
+# shellcheck disable=SC2016  # the script runs inside the container, so the container expands it
 "${compose[@]}" exec -T mysql sh -c '
     set -e
     umask 077
