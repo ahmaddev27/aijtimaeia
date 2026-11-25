@@ -3,12 +3,16 @@ import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { MobileTabBar } from '@/components/mobile-tab-bar';
+import { Toaster } from '@/components/toaster';
+import { useFlashToast } from '@/hooks/use-toast';
 import type { AppLayoutProps } from '@/types';
 
 export default function AppSidebarLayout({
     children,
     breadcrumbs = [],
 }: AppLayoutProps) {
+    useFlashToast();
+
     return (
         <AppShell variant="sidebar">
             <AppSidebar />
@@ -20,6 +24,7 @@ export default function AppSidebarLayout({
                 {children}
             </AppContent>
             <MobileTabBar />
+            <Toaster />
         </AppShell>
     );
 }

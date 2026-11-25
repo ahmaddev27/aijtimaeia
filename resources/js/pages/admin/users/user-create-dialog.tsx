@@ -1,0 +1,62 @@
+import { FormField } from '@/components/form-field';
+import { FormDialog } from '@/components/form-dialog';
+import { Input } from '@/components/ui/input';
+import { useInertiaDialogForm } from '@/hooks/use-inertia-dialog-form';
+import { store } from '@/routes/admin/users';
+
+type Props = { open: boolean; onOpenChange: (open: boolean) => void };
+
+export function UserCreateDialog({ open, onOpenChange }: Props) {
+    const { form, submit, close } = useInertiaDialogForm(
+        { name: '', username: '' },
+        () => onOpenChange(false),
+    );
+
+    return (
+        <FormDialog
+            open={open}
+            onOpenChange={(next) => (next ? onOpenChange(true) : close())}
+            title="مستخدم جديد"
+            description="تُنشأ كلمة مرور مؤقتة تظهر مرة واحدة، ويُطلب من المستخدم تغييرها عند أول دخول."
+            submitLabel="إنشاء المستخدم"
+            processing={form.processing}
+            onSubmit={(event) => {
+                event.preventDefault();
+                submit('post', store.url());
+            }}
+        >
+            <FormField
+                label="الاسم"
+                htmlFor="new-user-name"
+                error={form.errors.name}
+                required
+            >
+                <Input
+                    id="new-user-name"
+                    value={form.data.name}
+                    onChange={(event) =>
+                        form.setData('name', event.target.value)
+                    }
+                />
+            </FormField>
+            <FormField
+                label="اسم المستخدم"
+                htmlFor="new-user-username"
+                error={form.errors.username}
+                hint="أحرف إنجليزية وأرقام والرموز . _ - فقط."
+                required
+            >
+                <Input
+                    id="new-user-username"
+                    dir="ltr"
+                    className="text-start"
+                    autoComplete="off"
+                    value={form.data.username}
+                    onChange={(event) =>
+                        form.setData('username', event.target.value)
+                    }
+                />
+            </FormField>
+        </FormDialog>
+    );
+}

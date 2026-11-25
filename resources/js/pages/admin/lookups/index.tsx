@@ -4,21 +4,15 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
+import { PageContainer } from '@/components/page-container';
 import { LookupTabs } from '@/components/lookup-tabs';
 import type { LookupTab } from '@/components/lookup-tabs';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
     Table,
@@ -84,7 +78,7 @@ export default function LookupsIndex(props: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="الجداول المرجعية" />
-            <div className="flex flex-1 flex-col gap-4 p-4">
+            <PageContainer>
                 <PageHeader
                     title="الجداول المرجعية"
                     description="التعطيل يُخفي القيمة من القوائم الجديدة ويُبقيها في البيانات القديمة. لا تُحذف قيمة مرتبطة بأشخاص أو أدوار."
@@ -175,6 +169,7 @@ export default function LookupsIndex(props: Props) {
                                             <Button
                                                 variant="ghost"
                                                 size="icon"
+                                                className="size-11 md:size-9"
                                                 aria-label={`تعديل ${row.name}`}
                                                 onClick={() =>
                                                     setEditing({
@@ -188,6 +183,7 @@ export default function LookupsIndex(props: Props) {
                                             <Button
                                                 variant="ghost"
                                                 size="icon"
+                                                className="size-11 md:size-9"
                                                 aria-label={`حذف ${row.name}`}
                                                 onClick={() => setToDelete(row)}
                                             >
@@ -227,7 +223,7 @@ export default function LookupsIndex(props: Props) {
                         </Button>
                     </div>
                 </div>
-            </div>
+            </PageContainer>
 
             {editing && (
                 <LookupDialog
@@ -307,66 +303,58 @@ function LookupDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>
-                        {row ? 'تعديل قيمة' : 'إضافة قيمة'}
-                    </DialogTitle>
-                    <DialogDescription>
-                        لا يُقبل اسمان متطابقان بعد التوحيد تحت الأب نفسه.
-                    </DialogDescription>
-                </DialogHeader>
-                {parentLabel && !row && (
-                    <FormField
-                        label={parentLabel}
-                        htmlFor="lookup-parent"
-                        error={errors.parent_id}
-                    >
-                        <select
-                            id="lookup-parent"
-                            className="h-9 rounded-md border bg-background px-3 text-sm"
-                            value={parentId}
-                            onChange={(event) =>
-                                setParentId(Number(event.target.value))
-                            }
-                        >
-                            {parents.map((parent) => (
-                                <option key={parent.id} value={parent.id}>
-                                    {parent.name}
-                                </option>
-                            ))}
-                        </select>
-                    </FormField>
-                )}
+        <FormDialog
+            open
+            onOpenChange={(open) => !open && onClose()}
+            title={row ? 'تعديل قيمة' : 'إضافة قيمة'}
+            description="لا يُقبل اسمان متطابقان بعد التوحيد تحت الأب نفسه."
+            processing={processing}
+            onSubmit={(event) => {
+                event.preventDefault();
+                submit();
+            }}
+        >
+            {parentLabel && !row && (
                 <FormField
-                    label="الاسم"
-                    htmlFor="lookup-name"
-                    error={errors.name}
-                    required
+                    label={parentLabel}
+                    htmlFor="lookup-parent"
+                    error={errors.parent_id}
                 >
-                    <Input
-                        id="lookup-name"
-                        value={name}
-                        onChange={(event) => setName(event.target.value)}
-                    />
+                    <select
+                        id="lookup-parent"
+                        className="h-9 rounded-md border bg-background px-3 text-sm"
+                        value={parentId}
+                        onChange={(event) =>
+                            setParentId(Number(event.target.value))
+                        }
+                    >
+                        {parents.map((parent) => (
+                            <option key={parent.id} value={parent.id}>
+                                {parent.name}
+                            </option>
+                        ))}
+                    </select>
                 </FormField>
-                <label className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                        checked={isActive}
-                        onCheckedChange={(on) => setIsActive(on === true)}
-                    />
-                    فعّال
-                </label>
-                <DialogFooter className="gap-2">
-                    <Button variant="secondary" onClick={onClose}>
-                        إلغاء
-                    </Button>
-                    <Button onClick={submit} disabled={processing}>
-                        حفظ
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+            )}
+            <FormField
+                label="الاسم"
+                htmlFor="lookup-name"
+                error={errors.name}
+                required
+            >
+                <Input
+                    id="lookup-name"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                />
+            </FormField>
+            <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                    checked={isActive}
+                    onCheckedChange={(on) => setIsActive(on === true)}
+                />
+                فعّال
+            </label>
+        </FormDialog>
     );
 }

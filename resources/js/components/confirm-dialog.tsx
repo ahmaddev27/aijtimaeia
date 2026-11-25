@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -7,6 +8,8 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/utils';
 
 type Props = {
     open: boolean;
@@ -31,9 +34,28 @@ export function ConfirmDialog({
     destructive = false,
     processing = false,
 }: Props) {
+    const cancelRef = useRef<HTMLButtonElement>(null);
+    const lockWhileBusy = (event: Event) => {
+        if (processing) {
+            event.preventDefault();
+        }
+    };
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent>
+            <DialogContent
+                role="alertdialog"
+                className={cn(
+                    'max-sm:start-0 max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none',
+                    destructive && '[&>button]:hidden',
+                )}
+                onOpenAutoFocus={(event) => {
+                    event.preventDefault();
+                    cancelRef.current?.focus();
+                }}
+                onEscapeKeyDown={lockWhileBusy}
+                onInteractOutside={lockWhileBusy}
+            >
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>
@@ -42,6 +64,8 @@ export function ConfirmDialog({
                 </DialogHeader>
                 <DialogFooter className="gap-2">
                     <Button
+                        ref={cancelRef}
+                        type="button"
                         variant="secondary"
                         disabled={processing}
                         onClick={() => onOpenChange(false)}
@@ -49,10 +73,12 @@ export function ConfirmDialog({
                         {cancelLabel}
                     </Button>
                     <Button
+                        type="button"
                         variant={destructive ? 'destructive' : 'default'}
                         disabled={processing}
                         onClick={onConfirm}
                     >
+                        {processing && <Spinner />}
                         {confirmLabel}
                     </Button>
                 </DialogFooter>

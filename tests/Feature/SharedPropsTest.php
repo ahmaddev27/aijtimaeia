@@ -46,4 +46,25 @@ class SharedPropsTest extends TestCase
             fn (Assert $page) => $page->where('auth.permissions', Permission::values())
         );
     }
+
+    public function test_the_status_flash_is_shared_and_the_generated_password_never_is()
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->withSession(['status' => 'تم الحفظ', 'generated_password' => 'Temp-Pass-123'])
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('flash.status', 'تم الحفظ')
+                ->missing('generated_password')
+                ->missing('flash.generated_password'));
+    }
+
+    public function test_the_status_flash_is_null_when_nothing_was_flashed()
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('dashboard'))->assertInertia(
+            fn (Assert $page) => $page->where('flash.status', null)
+        );
+    }
 }

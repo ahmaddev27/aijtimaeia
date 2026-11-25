@@ -1,15 +1,14 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Copy } from 'lucide-react';
+import { Copy, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { FormField } from '@/components/form-field';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useClipboard } from '@/hooks/use-clipboard';
 import AppLayout from '@/layouts/app-layout';
@@ -21,7 +20,6 @@ import {
     resetPassword,
     resetTwoFactor,
     show,
-    update,
 } from '@/routes/admin/users';
 import { update as updateAccess } from '@/routes/admin/users/access';
 import { update as updateExemption } from '@/routes/admin/users/two-factor-exemption';
@@ -32,6 +30,7 @@ import type {
     PermissionGroup,
     RoleOption,
 } from './types';
+import { UserEditDialog } from './user-edit-dialog';
 
 type Props = {
     user: ManagedUser;
@@ -46,12 +45,25 @@ type Props = {
     generatedPassword: string | null;
 };
 
-type ConfirmAction = 'deactivate' | 'resetPassword' | 'resetTwoFactor';
+type ConfirmAction =
+    | 'deactivate'
+    | 'activate'
+    | 'resetPassword'
+    | 'resetTwoFactor'
+    | 'toggleExemption';
 
 const CONFIRM_TEXT: Record<ConfirmAction, { title: string; body: string }> = {
     deactivate: {
         title: 'تعطيل المستخدم',
         body: 'سيُخرج من النظام في طلبه التالي ولن يستطيع الدخول.',
+    },
+    activate: {
+        title: 'تفعيل المستخدم',
+        body: 'سيتمكن المستخدم من الدخول إلى النظام من جديد.',
+    },
+    toggleExemption: {
+        title: 'تغيير الإعفاء من التحقق الثنائي',
+        body: 'سيتغير شرط التحقق الثنائي لهذا الحساب في دخوله التالي.',
     },
     resetPassword: {
         title: 'إعادة كلمة المرور',
@@ -93,57 +105,6 @@ function GeneratedPassword({ password }: { password: string }) {
                 <span>تظهر مرة واحدة فقط.</span>
             </div>
         </AppAlert>
-    );
-}
-
-function DetailsCard({ user }: { user: ManagedUser }) {
-    const form = useForm({ name: user.name, username: user.username });
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>بيانات الحساب</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <form
-                    className="space-y-4"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        form.submit(update(user.id));
-                    }}
-                >
-                    <FormField
-                        label="الاسم"
-                        htmlFor="name"
-                        error={form.errors.name}
-                    >
-                        <Input
-                            id="name"
-                            value={form.data.name}
-                            onChange={(event) =>
-                                form.setData('name', event.target.value)
-                            }
-                        />
-                    </FormField>
-                    <FormField
-                        label="اسم المستخدم"
-                        htmlFor="username"
-                        error={form.errors.username}
-                    >
-                        <Input
-                            id="username"
-                            dir="ltr"
-                            className="text-start"
-                            value={form.data.username}
-                            onChange={(event) =>
-                                form.setData('username', event.target.value)
-                            }
-                        />
-                    </FormField>
-                    <Button disabled={form.processing}>حفظ</Button>
-                </form>
-            </CardContent>
-        </Card>
     );
 }
 
@@ -307,8 +268,8 @@ function EffectiveCard({ items }: { items: EffectivePermission[] }) {
 }
 
 export default function ShowUser(props: Props) {
-    const { user, isSelf, canToggleExemption, status, generatedPassword } =
-        props;
+    const { user, isSelf, canToggleExemption, generatedPassword } = props;
+    const [editing, setEditing] = useState(false);
     const [confirming, setConfirming] = useState<ConfirmAction | null>(null);
     const [processing, setProcessing] = useState(false);
 
@@ -321,11 +282,17 @@ export default function ShowUser(props: Props) {
     const run = (action: ConfirmAction) => {
         const target = {
             deactivate: deactivate(user.id),
+            activate: activate(user.id),
             resetPassword: resetPassword(user.id),
             resetTwoFactor: resetTwoFactor(user.id),
+            toggleExemption: updateExemption(user.id),
         }[action];
 
         router.visit(target, {
+            data:
+                action === 'toggleExemption'
+                    ? { exempt: !user.two_factor_exempt }
+                    : undefined,
             preserveScroll: true,
             onStart: () => setProcessing(true),
             onFinish: () => {
@@ -339,25 +306,33 @@ export default function ShowUser(props: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={user.name} />
 
-            <div className="max-w-3xl space-y-6 p-4">
+            <PageContainer className="max-w-3xl gap-6">
                 <PageHeader
                     title={user.name}
                     description={user.username}
                     actions={
-                        <Badge
-                            variant={user.is_active ? 'default' : 'secondary'}
-                        >
-                            {user.is_active ? 'مفعّل' : 'معطّل'}
-                        </Badge>
+                        <>
+                            <Badge
+                                variant={
+                                    user.is_active ? 'default' : 'secondary'
+                                }
+                            >
+                                {user.is_active ? 'مفعّل' : 'معطّل'}
+                            </Badge>
+                            <Button
+                                variant="secondary"
+                                onClick={() => setEditing(true)}
+                            >
+                                <Pencil />
+                                تعديل البيانات
+                            </Button>
+                        </>
                     }
                 />
 
-                {status && <AppAlert tone="success">{status}</AppAlert>}
                 {generatedPassword && (
                     <GeneratedPassword password={generatedPassword} />
                 )}
-
-                <DetailsCard user={user} />
 
                 <Card>
                     <CardHeader>
@@ -373,13 +348,7 @@ export default function ShowUser(props: Props) {
                                 تعطيل
                             </Button>
                         ) : (
-                            <Button
-                                onClick={() =>
-                                    router.visit(activate(user.id), {
-                                        preserveScroll: true,
-                                    })
-                                }
-                            >
+                            <Button onClick={() => setConfirming('activate')}>
                                 تفعيل
                             </Button>
                         )}
@@ -398,14 +367,7 @@ export default function ShowUser(props: Props) {
                         {canToggleExemption && (
                             <Button
                                 variant="outline"
-                                onClick={() =>
-                                    router.visit(updateExemption(user.id), {
-                                        data: {
-                                            exempt: !user.two_factor_exempt,
-                                        },
-                                        preserveScroll: true,
-                                    })
-                                }
+                                onClick={() => setConfirming('toggleExemption')}
                             >
                                 {user.two_factor_exempt
                                     ? 'إلغاء الإعفاء من التحقق الثنائي'
@@ -417,7 +379,11 @@ export default function ShowUser(props: Props) {
 
                 <AccessCard {...props} />
                 <EffectiveCard items={props.effectivePermissions} />
-            </div>
+            </PageContainer>
+
+            {editing && (
+                <UserEditDialog user={user} open onOpenChange={setEditing} />
+            )}
 
             {confirming && (
                 <ConfirmDialog

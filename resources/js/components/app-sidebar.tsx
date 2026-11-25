@@ -11,11 +11,11 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { useVisibleNav } from '@/hooks/use-visible-nav';
+import { useVisibleNavGroups } from '@/hooks/use-visible-nav';
 import { dashboard } from '@/routes';
 
 export function AppSidebar() {
-    const items = useVisibleNav();
+    const groups = useVisibleNavGroups();
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -32,7 +32,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={items} />
+                <NavMain groups={groups} />
             </SidebarContent>
 
             <SidebarFooter>

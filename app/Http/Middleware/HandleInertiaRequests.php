@@ -45,6 +45,10 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
                 'permissions' => $this->permissions->namesFor($request->user()),
             ],
+            'flash' => [
+                // Only the status message: one-time secrets such as the generated password are never shared here.
+                'status' => fn () => $request->session()->get('status'),
+            ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

@@ -3,6 +3,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { DataTable } from '@/components/data-table';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,7 @@ import {
 } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { dashboard } from '@/routes';
-import { create, index, show } from '@/routes/admin/users';
+import { index, show } from '@/routes/admin/users';
 import type { BreadcrumbItem } from '@/types';
 import type {
     ManagedUser,
@@ -24,6 +25,7 @@ import type {
     RoleOption,
     UserFilters,
 } from './types';
+import { UserCreateDialog } from './user-create-dialog';
 
 type Props = {
     users: {
@@ -114,6 +116,7 @@ function Pager({ links }: { links: PaginationLink[] }) {
 
 export default function UsersIndex({ users, filters, roles }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
+    const [creating, setCreating] = useState(false);
 
     const apply = (next: UserFilters) => {
         const query = Object.fromEntries(
@@ -127,16 +130,14 @@ export default function UsersIndex({ users, filters, roles }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="المستخدمون" />
 
-            <div className="space-y-6 p-4">
+            <PageContainer className="gap-6">
                 <PageHeader
                     title="المستخدمون"
                     description="إنشاء الحسابات وتعطيلها وإدارة أدوارها."
                     actions={
-                        <Button asChild>
-                            <Link href={create()}>
-                                <Plus />
-                                مستخدم جديد
-                            </Link>
+                        <Button onClick={() => setCreating(true)}>
+                            <Plus />
+                            مستخدم جديد
                         </Button>
                     }
                 />
@@ -200,10 +201,18 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                     columns={columns}
                     data={users.data}
                     emptyTitle="لا يوجد مستخدمون مطابقون"
+                    emptyAction={
+                        <Button variant="secondary" onClick={() => setCreating(true)}>
+                            <Plus />
+                            مستخدم جديد
+                        </Button>
+                    }
                 />
 
                 <Pager links={users.meta.links} />
-            </div>
+            </PageContainer>
+
+            <UserCreateDialog open={creating} onOpenChange={setCreating} />
         </AppLayout>
     );
 }
