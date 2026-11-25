@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { ArrowDownUp, Download } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
@@ -15,7 +15,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import { exportMethod as exportRoute, index } from '@/routes/case-studies';
+import { exportMethod as exportRoute, index, show } from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
 
 type Row = {
@@ -140,9 +140,13 @@ function RowCard({ row }: { row: Row }) {
     return (
         <li className="flex flex-col gap-2 rounded-xl border p-4">
             <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold" dir="ltr">
+                <Link
+                    href={show(row.id)}
+                    className="font-semibold text-primary underline-offset-4 hover:underline"
+                    dir="ltr"
+                >
                     {row.number}
-                </span>
+                </Link>
                 <Badge variant={statusVariant(row.status.value)}>
                     {row.status.label}
                 </Badge>
@@ -309,7 +313,12 @@ export default function CaseStudiesIndex({
                             {studies.data.map((row) => (
                                 <TableRow key={row.id}>
                                     <TableCell dir="ltr" className="text-end">
-                                        {row.number}
+                                        <Link
+                                            href={show(row.id)}
+                                            className="text-primary underline-offset-4 hover:underline"
+                                        >
+                                            {row.number}
+                                        </Link>
                                     </TableCell>
                                     <TableCell
                                         dir="ltr"

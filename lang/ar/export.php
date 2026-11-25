@@ -21,6 +21,7 @@ return [
         'committee_id' => 'اللجنة',
         'is_leadership' => 'هيئة القيادة',
         'in_allowance_list' => 'كشف النثرية',
+        'case_study_status' => 'عنده دراسات حالة',
         'id_status' => 'حالة الهوية',
         'is_verified' => 'موثّق',
         'gender' => 'الجنس',

@@ -15,6 +15,8 @@ class CaseStudyShowController extends Controller
             'study' => $pages->find($caseStudy) ?? abort(404),
             'history' => Inertia::defer(fn (): array => $pages->history($caseStudy, $request->historyPage()), 'history'),
             'can_print' => $request->canPrint(),
+            'can_update' => $request->canUpdate(),
+            'can_delete' => $request->canDelete(),
             'status' => $request->session()->get('status'),
         ]);
     }

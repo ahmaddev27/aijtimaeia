@@ -42,3 +42,8 @@ Route::middleware(['auth', 'permission:case_studies.create'])->group(function ()
 Route::middleware(['auth', 'permission:case_studies.view'])->group(function () {
     Route::get('case-studies/{caseStudy}', [CaseStudyShowController::class, 'show'])->whereNumber('caseStudy')->name('case-studies.show');
 });
+
+Route::middleware(['auth', 'permission:case_studies.update'])->group(function () {
+    Route::get('case-studies/{caseStudy}/edit', [CaseStudyController::class, 'edit'])->whereNumber('caseStudy')->name('case-studies.edit');
+    Route::put('case-studies/{caseStudy}', [CaseStudyController::class, 'update'])->whereNumber('caseStudy')->name('case-studies.update');
+});

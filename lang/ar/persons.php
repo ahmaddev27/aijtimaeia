@@ -24,6 +24,7 @@ return [
         'is_verified' => 'التحقق',
         'gender' => 'الجنس',
         'source' => 'المصدر',
+        'case_study_status' => 'عنده دراسات حالة',
         'sort' => 'الترتيب',
         'dir' => 'اتجاه الترتيب',
         'page' => 'الصفحة',

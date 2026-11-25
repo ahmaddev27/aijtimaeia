@@ -23,6 +23,16 @@ class ShowCaseStudyRequest extends FormRequest
         return max(1, (int) $this->input('history_page', 1));
     }
 
+    public function canUpdate(): bool
+    {
+        return $this->user()?->can(Permission::CaseStudiesUpdate->value) ?? false;
+    }
+
+    public function canDelete(): bool
+    {
+        return $this->user()?->can(Permission::CaseStudiesDelete->value) ?? false;
+    }
+
     /** The letter button follows the print permission, which is separate from viewing. */
     public function canPrint(): bool
     {

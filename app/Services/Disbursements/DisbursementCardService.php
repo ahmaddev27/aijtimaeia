@@ -6,8 +6,8 @@ use App\Enums\CaseStudyStatus;
 use App\Models\CaseStudy;
 use App\Models\User;
 use App\Repositories\Contracts\CaseStudyRepository;
+use App\Services\CaseStudies\CaseStudyPresenter;
 use App\Services\Lookups\LookupMapCache;
-use App\Support\BusinessTime;
 use App\Support\OutgoingNumberInput;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Config\Repository as Config;
@@ -23,6 +23,7 @@ class DisbursementCardService
     public function __construct(
         private readonly CaseStudyRepository $studies,
         private readonly LookupMapCache $lookups,
+        private readonly CaseStudyPresenter $presenter,
         private readonly Config $config,
     ) {}
 
@@ -44,8 +45,8 @@ class DisbursementCardService
             'governorate' => $study->governorate_id === null ? null : ($this->lookups->governorates()[$study->governorate_id] ?? null),
             'status' => ['value' => $study->status->value, 'label' => $study->status->label()],
             'creator' => $study->creator?->name,
-            'created_at' => $this->moment($study->getAttribute('created_at')),
-            'letter_date' => $this->day($study->getAttribute('letter_date')),
+            'created_at' => $this->presenter->dateTime($this->carbon($study->getAttribute('created_at'))),
+            'letter_date' => $this->presenter->date($this->carbon($study->getAttribute('letter_date'))) ?? '',
             'disbursed' => $this->outcome($study, 'disbursed_at', $study->disburser?->name),
             'rejected' => $this->outcome($study, 'rejected_at', $study->rejecter?->name, $study->rejection_reason),
             'previous_letters' => $this->previousLetters($study),
@@ -76,7 +77,7 @@ class DisbursementCardService
                 'amount' => (string) $previous->amount,
                 'currency' => $previous->currency->value,
                 'status' => $previous->status->label(),
-                'date' => $this->day($previous->getAttribute('letter_date')),
+                'date' => $this->presenter->date($this->carbon($previous->getAttribute('letter_date'))) ?? '',
             ])
             ->all();
     }
@@ -90,16 +91,12 @@ class DisbursementCardService
             return null;
         }
 
-        return ['by' => $by, 'at' => $this->moment($at)] + ($reason === null ? [] : ['reason' => $reason]);
+        return ['by' => $by, 'at' => $this->presenter->dateTime($at)] + ($reason === null ? [] : ['reason' => $reason]);
     }
 
-    private function moment(mixed $at): ?string
+    /** Only real dates reach the presenter, as before: any other value shows as empty. */
+    private function carbon(mixed $value): ?CarbonInterface
     {
-        return $at instanceof CarbonInterface ? BusinessTime::fromUtc($at)->format('d-m-Y H:i') : null;
-    }
-
-    private function day(mixed $date): string
-    {
-        return $date instanceof CarbonInterface ? $date->format('d-m-Y') : '';
+        return $value instanceof CarbonInterface ? $value : null;
     }
 }

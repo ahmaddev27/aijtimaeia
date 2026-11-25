@@ -2,6 +2,7 @@
 
 namespace App\Services\Export\Definitions;
 
+use App\Enums\CaseStudyStatus;
 use App\Enums\Gender;
 use App\Enums\IdStatus;
 use App\Enums\Permission;
@@ -77,6 +78,7 @@ final class PersonsExport extends ExcelOnlyDefinition
             'is_verified' => ['nullable', 'boolean'],
             'gender' => ['nullable', Rule::enum(Gender::class)],
             'source' => ['nullable', Rule::enum(PersonSource::class)],
+            'case_study_status' => ['nullable', Rule::enum(CaseStudyStatus::class)],
         ];
     }
 
@@ -178,6 +180,7 @@ final class PersonsExport extends ExcelOnlyDefinition
             filled($input['is_verified'] ?? null) ? $flag('is_verified') : null,
             Gender::tryFrom((string) ($input['gender'] ?? '')),
             PersonSource::tryFrom((string) ($input['source'] ?? '')),
+            CaseStudyStatus::tryFrom((string) ($input['case_study_status'] ?? '')),
         );
     }
 
@@ -208,6 +211,7 @@ final class PersonsExport extends ExcelOnlyDefinition
             'gender' => Gender::from($value)->label(),
             'id_status' => IdStatus::from($value)->label(),
             'source' => PersonSource::from($value)->label(),
+            'case_study_status' => CaseStudyStatus::from($value)->label(),
             default => (string) __($value ? 'export.yes' : 'export.no'),
         };
     }

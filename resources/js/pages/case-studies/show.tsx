@@ -1,15 +1,17 @@
-import { Deferred, Head, Link } from '@inertiajs/react';
-import { FileDown } from 'lucide-react';
+import { Deferred, Head, Link, router } from '@inertiajs/react';
+import { FileDown, Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import type { PagedHistory } from '@/components/audit-history-list';
 import { AuditHistoryList } from '@/components/audit-history-list';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import AppLayout from '@/layouts/app-layout';
 import { dashboard } from '@/routes';
-import { letter, show } from '@/routes/case-studies';
+import { destroy, edit, letter, show } from '@/routes/case-studies';
 import { show as showPerson } from '@/routes/persons';
 import type { BreadcrumbItem } from '@/types';
 
@@ -43,6 +45,8 @@ type Props = {
     study: Study;
     history?: PagedHistory;
     can_print: boolean;
+    can_update: boolean;
+    can_delete: boolean;
     status: string | null;
 };
 
@@ -69,7 +73,16 @@ function Field({ label, value }: { label: string; value: string | null | undefin
     );
 }
 
-export default function CaseStudyShow({ study, history, can_print, status }: Props) {
+export default function CaseStudyShow({
+    study,
+    history,
+    can_print,
+    can_update,
+    can_delete,
+    status,
+}: Props) {
+    const [confirmDelete, setConfirmDelete] = useState(false);
+    const pending = study.status === 'pending';
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الرئيسية', href: dashboard() },
         { title: `دراسة ${study.number}`, href: show(study.id) },
@@ -100,8 +113,26 @@ export default function CaseStudyShow({ study, history, can_print, status }: Pro
                     }
                 />
 
-                {/* The actions of the study (edit, delete) are added here by the list and edit work. */}
-                <div data-slot="study-actions" className="flex flex-wrap gap-2" />
+                <div data-slot="study-actions" className="flex flex-wrap gap-2">
+                    {pending && can_update && (
+                        <Button asChild variant="outline" className="min-h-11">
+                            <Link href={edit(study.id)}>
+                                <Pencil />
+                                تعديل
+                            </Link>
+                        </Button>
+                    )}
+                    {pending && can_delete && (
+                        <Button
+                            variant="destructive"
+                            className="min-h-11"
+                            onClick={() => setConfirmDelete(true)}
+                        >
+                            <Trash2 />
+                            حذف
+                        </Button>
+                    )}
+                </div>
 
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold">بيانات الشخص</h2>
@@ -166,6 +197,15 @@ export default function CaseStudyShow({ study, history, can_print, status }: Pro
                     </Deferred>
                 </section>
             </div>
+            <ConfirmDialog
+                open={confirmDelete}
+                onOpenChange={setConfirmDelete}
+                onConfirm={() => router.delete(destroy.url(study.id))}
+                title="حذف دراسة الحالة"
+                description="ستُحذف الدراسة ويبقى رقم الصادر محجوزاً ولا يُعاد استخدامه."
+                confirmLabel="حذف"
+                destructive
+            />
         </AppLayout>
     );
 }

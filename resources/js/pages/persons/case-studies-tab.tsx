@@ -1,4 +1,6 @@
+import { Link } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
+import { show } from '@/routes/case-studies';
 
 export type PersonCaseStudy = {
     id: number;
@@ -41,9 +43,13 @@ export function CaseStudiesTab({
                     key={study.id}
                     className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-sm"
                 >
-                    <span className="font-medium" dir="ltr">
+                    <Link
+                        href={show(study.id)}
+                        className="font-medium text-primary underline-offset-4 hover:underline"
+                        dir="ltr"
+                    >
                         {study.number}
-                    </span>
+                    </Link>
                     <span dir="ltr">{study.letter_date}</span>
                     <span>{study.governorate ?? '—'}</span>
                     <span dir="ltr" className="font-medium">

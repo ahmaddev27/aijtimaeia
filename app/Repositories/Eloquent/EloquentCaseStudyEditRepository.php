@@ -7,6 +7,11 @@ use App\Repositories\Contracts\CaseStudyEditRepository;
 
 class EloquentCaseStudyEditRepository implements CaseStudyEditRepository
 {
+    public function findById(int $id): ?CaseStudy
+    {
+        return CaseStudy::query()->find($id);
+    }
+
     public function lockById(int $id): ?CaseStudy
     {
         return CaseStudy::query()->whereKey($id)->lockForUpdate()->first();

@@ -31,4 +31,16 @@ class PersonSnapshotBuilder
             'task_title' => $taskTitle,
         ];
     }
+
+    /**
+     * The snapshot after an edit: only the task title is editable, the rest stays the frozen print and the live person
+     * is never read.
+     *
+     * @param  array<string, string|null>  $snapshot
+     * @return array<string, string|null>
+     */
+    public function withTaskTitle(array $snapshot, ?string $taskTitle): array
+    {
+        return [...$snapshot, 'task_title' => $taskTitle];
+    }
 }

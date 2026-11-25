@@ -148,6 +148,15 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
         if ($filters->committeeId !== null) {
             $this->whereInCommittee($query, $filters->committeeId);
         }
+
+        if ($filters->caseStudyStatus !== null) {
+            // Q5e: served by idx_case_studies_status_created; soft-deleted studies do not count.
+            $query->whereIn('persons.id', fn ($studies) => $studies
+                ->select('person_id')
+                ->from('case_studies')
+                ->where('status', $filters->caseStudyStatus->value)
+                ->whereNull('deleted_at'));
+        }
     }
 
     /**

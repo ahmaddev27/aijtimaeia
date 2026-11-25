@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\CaseStudyStatus;
 use App\Enums\IdStatus;
 use App\Enums\SearchType;
 use App\Models\Person;
@@ -221,4 +222,12 @@ it('does not bump the data version when the transaction rolls back', function ()
     DB::transaction(fn () => DataVersion::bumpAfterCommit());
 
     expect(DataVersion::current())->toBe($before + 1);
+});
+
+it('gives two case-study statuses two cache keys', function () {
+    $query = nameCriteria('خالد')->query;
+    $pending = SearchResultCache::key(1, new PersonSearchCriteria($query, new PersonSearchFilters(caseStudyStatus: CaseStudyStatus::Pending)));
+    $disbursed = SearchResultCache::key(1, new PersonSearchCriteria($query, new PersonSearchFilters(caseStudyStatus: CaseStudyStatus::Disbursed)));
+
+    expect($pending)->not->toBe($disbursed)->and($pending)->not->toBe(SearchResultCache::key(1, nameCriteria('خالد')));
 });

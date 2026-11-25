@@ -1,0 +1,75 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
+import AppLayout from '@/layouts/app-layout';
+import type { Option } from '@/lib/case-study';
+import { dashboard } from '@/routes';
+import { show, update } from '@/routes/case-studies';
+import type { BreadcrumbItem } from '@/types';
+import type { StudyFields } from './create-study-section';
+import { CreateStudySection } from './create-study-section';
+
+type Props = {
+    study: {
+        id: number;
+        number: string;
+        person_name: string | null;
+        values: StudyFields;
+    };
+    options: { housing_types: Option[]; currencies: Option[] };
+};
+
+export default function EditCaseStudy({ study, options }: Props) {
+    const form = useForm<StudyFields>(study.values);
+
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: 'الرئيسية', href: dashboard() },
+        { title: `دراسة ${study.number}`, href: show(study.id) },
+    ];
+
+    const change = (key: keyof StudyFields, value: string) =>
+        form.setData((data) => ({
+            ...data,
+            [key]: value,
+            ...(key === 'housing_type' && value !== 'rented'
+                ? { rent_amount: '', rent_currency: '' }
+                : {}),
+        }));
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title={`تعديل دراسة الحالة ${study.number}`} />
+
+            <div className="max-w-3xl space-y-6 p-4">
+                <PageHeader
+                    title={`تعديل دراسة الحالة ${study.number}`}
+                    description={`الشخص: ${study.person_name ?? '—'}. بيانات الشخص في الكتاب لا تتغير، ويمكن تعديل بيانات الدراسة فقط.`}
+                />
+
+                <form
+                    className="space-y-8"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        form.put(update(study.id).url, { preserveScroll: true });
+                    }}
+                >
+                    <CreateStudySection
+                        values={form.data}
+                        errors={form.errors}
+                        housingTypes={options.housing_types}
+                        currencies={options.currencies}
+                        onChange={change}
+                    />
+                    <div className="flex flex-wrap gap-3">
+                        <Button className="min-h-11" disabled={form.processing}>
+                            حفظ التعديلات
+                        </Button>
+                        <Button asChild variant="outline" className="min-h-11">
+                            <Link href={show(study.id)}>إلغاء</Link>
+                        </Button>
+                    </div>
+                </form>
+            </div>
+        </AppLayout>
+    );
+}

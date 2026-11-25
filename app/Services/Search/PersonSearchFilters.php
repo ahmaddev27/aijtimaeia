@@ -2,6 +2,7 @@
 
 namespace App\Services\Search;
 
+use App\Enums\CaseStudyStatus;
 use App\Enums\Gender;
 use App\Enums\IdStatus;
 use App\Enums\PersonSource;
@@ -24,6 +25,7 @@ final readonly class PersonSearchFilters
         public ?bool $isVerified = null,
         public ?Gender $gender = null,
         public ?PersonSource $source = null,
+        public ?CaseStudyStatus $caseStudyStatus = null,
     ) {}
 
     public function hasIndexedFilter(): bool
@@ -35,6 +37,7 @@ final readonly class PersonSearchFilters
             || $this->committeeId !== null
             || $this->isLeadership
             || $this->inAllowanceList
+            || $this->caseStudyStatus !== null
             || $this->isIndexedIdStatus();
     }
 
@@ -76,6 +79,7 @@ final readonly class PersonSearchFilters
             'is_verified' => $this->isVerified,
             'gender' => $this->gender?->value,
             'source' => $this->source?->value,
+            'case_study_status' => $this->caseStudyStatus?->value,
         ], fn (mixed $value): bool => $value !== null);
     }
 }

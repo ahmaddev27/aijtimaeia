@@ -28,6 +28,12 @@ const ID_STATUSES = [
     ['valid', 'سليمة'],
 ];
 
+const CASE_STUDY_STATUSES = [
+    ['pending', 'قيد الانتظار'],
+    ['disbursed', 'تم الصرف'],
+    ['rejected', 'مرفوضة'],
+];
+
 function ListSelect({
     label,
     value,
@@ -192,6 +198,27 @@ export function FilterPanel({ lookups, filters, onChange, onClear }: Props) {
                     <SelectContent>
                         <SelectItem value={ALL}>الكل</SelectItem>
                         {ID_STATUSES.map(([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                                {label}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="space-y-1.5">
+                <Label>عنده دراسات حالة</Label>
+                <Select
+                    value={String(filters.case_study_status ?? ALL)}
+                    onValueChange={(v) =>
+                        onChange('case_study_status', v === ALL ? null : v)
+                    }
+                >
+                    <SelectTrigger className="min-h-11 w-full">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value={ALL}>الكل</SelectItem>
+                        {CASE_STUDY_STATUSES.map(([value, label]) => (
                             <SelectItem key={value} value={value}>
                                 {label}
                             </SelectItem>

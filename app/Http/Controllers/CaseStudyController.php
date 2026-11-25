@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CaseStudyStatus;
 use App\Http\Requests\CaseStudies\CaseStudyIndexRequest;
+use App\Http\Requests\CaseStudies\UpdateCaseStudyRequest;
 use App\Services\CaseStudyEditService;
 use App\Services\CaseStudyListService;
 use App\Services\Export\Definitions\CaseStudiesExport;
@@ -32,6 +34,25 @@ class CaseStudyController extends Controller
                 'export' => (bool) $request->user()?->can('case_studies.export'),
             ],
         ]);
+    }
+
+    /** Only a pending study opens for editing; any other one goes back to its page with the reason. */
+    public function edit(CaseStudyEditService $editor, int $caseStudy): Response|RedirectResponse
+    {
+        $data = $editor->formData($caseStudy) ?? abort(404);
+
+        if ($data['status'] !== CaseStudyStatus::Pending->value) {
+            return redirect()->route('case-studies.show', $caseStudy)->with('status', __('case_studies.errors.not_pending_update'));
+        }
+
+        return Inertia::render('case-studies/edit', ['study' => $data, 'options' => $editor->formOptions()]);
+    }
+
+    public function update(UpdateCaseStudyRequest $request, CaseStudyEditService $editor, int $caseStudy): RedirectResponse
+    {
+        $editor->update($caseStudy, $request->fields());
+
+        return redirect()->route('case-studies.show', $caseStudy)->with('status', __('case_studies.updated'));
     }
 
     public function destroy(CaseStudyEditService $editor, int $caseStudy): RedirectResponse

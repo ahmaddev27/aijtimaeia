@@ -106,12 +106,14 @@ class CaseStudyPresenter
         return is_string($value) && $value !== '' ? date(self::DATE_FORMAT, (int) strtotime($value)) : null;
     }
 
-    private function date(CarbonInterface|string|null $date): ?string
+    /** A date as shown on the screens (dd-mm-yyyy), or null when there is none. */
+    public function date(CarbonInterface|string|null $date): ?string
     {
         return $date === null ? null : Carbon::make($date)?->format(self::DATE_FORMAT);
     }
 
-    private function dateTime(CarbonInterface|string|null $moment): ?string
+    /** A moment in the business timezone (dd-mm-yyyy HH:mm), or null when there is none. */
+    public function dateTime(CarbonInterface|string|null $moment): ?string
     {
         $moment = $moment === null ? null : Carbon::make($moment);
 
