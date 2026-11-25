@@ -13,7 +13,8 @@ beforeEach(function () {
     RateLimiter::clear('export');
 });
 
-// Phones (Android Chrome, iOS Safari) save a file only when it arrives as an attachment with a plain, safe name.
+// File names are ASCII by design (ExportDefinition::fileStem plus a timestamp; the letter is number-year), so there is no
+// Arabic name to encode with RFC 5987. Phones (Android Chrome, iOS Safari) save a file only when it arrives as an attachment with a plain, safe name.
 it('serves every export as an attachment with an ASCII file name', function (string $type, string $permission, string $extension) {
     $user = User::factory()->create()->givePermissionTo($permission);
 
@@ -32,13 +33,3 @@ it('serves every export as an attachment with an ASCII file name', function (str
     'audit log xlsx' => ['activity_log', 'audit.view', 'xlsx'],
     'data reviews xlsx' => ['data_reviews', 'data_review.manage', 'xlsx'],
 ]);
-
-it('encodes a non-ASCII file name with RFC 5987 so an Arabic name survives', function () {
-    $body = function () {
-        echo 'x';
-    };
-    $disposition = response()->streamDownload($body, 'تقرير.xlsx')->headers->get('Content-Disposition');
-
-    expect($disposition)->toStartWith('attachment;')
-        ->and($disposition)->toContain("filename*=utf-8''");
-});

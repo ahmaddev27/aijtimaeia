@@ -76,6 +76,7 @@ function inspectPage({ minTarget, tolerance, width }) {
         .filter(visible)
         .map((el) => ({
             label: [el.name, el.id, el.getAttribute('aria-label'), el.placeholder].join(' '),
+            ariaLabel: el.getAttribute('aria-label'),
             inputmode: el.getAttribute('inputmode'),
             what: describe(el),
         }));
@@ -93,6 +94,8 @@ function inspectPage({ minTarget, tolerance, width }) {
     return { scrollWidth: root.scrollWidth, clientWidth: root.clientWidth, wide, fields, small };
 }
 
+const PERSONS_SEARCH_LABEL = 'بحث';
+
 function problemsOf(result, width) {
     const problems = [];
 
@@ -101,8 +104,9 @@ function problemsOf(result, width) {
     }
 
     for (const field of result.fields) {
-        // The persons search takes a name or an ID, so it keeps the text keyboard (inputmode=search) on purpose.
-        if (ID_FIELD.test(field.label) && field.inputmode !== 'numeric' && field.inputmode !== 'search') {
+        // Only the persons search box (aria-label "بحث") takes a name or an ID, so only it keeps inputmode=search.
+        const isPersonsSearch = field.ariaLabel === PERSONS_SEARCH_LABEL && field.inputmode === 'search';
+        if (ID_FIELD.test(field.label) && field.inputmode !== 'numeric' && !isPersonsSearch) {
             problems.push(`id field without inputmode=numeric: ${field.what}`);
         }
     }
