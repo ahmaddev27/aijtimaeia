@@ -2,6 +2,7 @@
 
 use App\Models\Person;
 use App\Models\Sector;
+use App\Services\Import\LookupResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeNationalId;
@@ -53,7 +54,7 @@ function lookupFiles(string $dir, FakeWorkbookFactory $factory, array $main, arr
     }
 
     foreach ($allowance as [$label, $gov, $sector, $region]) {
-        $allowanceRows[] = [FakeWorkbookFactory::fakeName(crc32($label) % 1000), lookupId($label), FakePhone::local(), 'أمين سر', $region, $sector, $gov, ''];
+        $allowanceRows[] = [FakeWorkbookFactory::fakeName(crc32($label) % 1000), lookupId($label), FakePhone::local(), 'مهمة 1', $region, $sector, $gov, ''];
     }
 
     $leaders = [['الاسم', 'الهوية', '', 'المسمى التنظيمي', 'الجنس'], [FakeWorkbookFactory::fakeName(999), lookupId('leader'), FakePhone::local(), 'مسؤول', 'ذكر']];
@@ -191,9 +192,9 @@ it('looks a region up inside the sector the person already has when the row sect
 
 it('keeps an alias an admin added ahead of an entry of the file', function () {
     $now = now();
-    $gov = DB::table('governorates')->insertGetId(['name' => 'ريمة', 'name_normalized' => 'ريمة', 'created_at' => $now, 'updated_at' => $now]);
-    $port = DB::table('sectors')->insertGetId(['governorate_id' => $gov, 'name' => 'ميناء ريمة', 'name_normalized' => 'ميناء ريمة', 'created_at' => $now, 'updated_at' => $now]);
-    DB::table('lookup_aliases')->insert(['type' => 'sector', 'scope_id' => $gov, 'alias' => 'شرق', 'alias_normalized' => 'شرق', 'target_id' => $port, 'created_at' => $now, 'updated_at' => $now]);
+    $gov = DB::table('governorates')->insertGetId(['name' => 'ريمة', 'name_normalized' => LookupResolver::normalize('ريمة'), 'created_at' => $now, 'updated_at' => $now]);
+    $port = DB::table('sectors')->insertGetId(['governorate_id' => $gov, 'name' => 'ميناء ريمة', 'name_normalized' => LookupResolver::normalize('ميناء ريمة'), 'created_at' => $now, 'updated_at' => $now]);
+    DB::table('lookup_aliases')->insert(['type' => 'sector', 'scope_id' => $gov, 'alias' => 'شرق', 'alias_normalized' => LookupResolver::normalize('شرق'), 'target_id' => $port, 'created_at' => $now, 'updated_at' => $now]);
     lookupFiles($this->dir, $this->factory, [['m1', 'ريمة', 'وسط ريمة', '']], [['a3', 'ريمة', 'شرق', '']]);
 
     runLookupImport($this->dir, ['--aliases' => aliasCsv($this->dir, [['sector', 'ريمة', 'شرق', 'وسط ريمة']])]);
