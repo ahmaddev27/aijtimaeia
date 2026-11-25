@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Repositories\Contracts;
+
+use App\Models\Person;
+use App\Models\PersonRole;
+use App\Models\SourceRecord;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\Paginator;
+use Spatie\Activitylog\Models\Activity;
+
+/** Read-only queries behind the person details page (FR-PER-01). Every query selects explicit columns. */
+interface PersonDetailsRepository
+{
+    /** The person with a `has_open_review` flag, or null when missing or soft-deleted. */
+    public function findPerson(int $personId): ?Person;
+
+    /** @return Collection<int, PersonRole> */
+    public function rolesOf(int $personId): Collection;
+
+    /**
+     * Edit history, newest first (person views are not part of it).
+     *
+     * @return Paginator<int, Activity>
+     */
+    public function history(int $personId, int $page, int $perPage): Paginator;
+
+    /**
+     * @return Paginator<int, SourceRecord>
+     */
+    public function sources(int $personId, int $page, int $perPage): Paginator;
+}

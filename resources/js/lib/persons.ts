@@ -1,3 +1,5 @@
+import { show } from '@/routes/persons';
+
 export type PersonRow = {
     id: number;
     full_name: string;
@@ -123,4 +125,12 @@ export function filterByName<T extends { name: string }>(
     return needle === ''
         ? items
         : items.filter((item) => item.name.includes(needle));
+}
+
+/** Link to a person's details page; hovering it prefetches the page (the server ignores prefetch for the view log). */
+export function personLink(id: number): {
+    href: string;
+    prefetch: 'hover';
+} {
+    return { href: show.url(id), prefetch: 'hover' };
 }

@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property RoleSource $source
+ */
 #[Fillable(['person_id', 'source', 'title', 'title_normalized', 'org_task_id', 'committee_id'])]
 class PersonRole extends Model
 {

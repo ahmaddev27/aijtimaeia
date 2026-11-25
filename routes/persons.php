@@ -12,3 +12,7 @@ Route::middleware(['auth', 'permission:persons.view', 'throttle:search'])->group
 Route::middleware(['auth', 'permission:persons.view'])->group(function () {
     Route::put('persons/columns', [PersonColumnController::class, 'update'])->name('persons.columns.update');
 });
+
+Route::middleware(['auth', 'permission:persons.view', 'throttle:details'])->group(function () {
+    Route::get('persons/{person}', [PersonController::class, 'show'])->whereNumber('person')->name('persons.show');
+});

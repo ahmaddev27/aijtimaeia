@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property RoleSource $source
+ */
 #[Fillable(['import_run_id', 'source', 'source_file', 'sheet_name', 'row_number', 'row_hash', 'raw_data', 'outcome', 'person_id'])]
 class SourceRecord extends Model
 {

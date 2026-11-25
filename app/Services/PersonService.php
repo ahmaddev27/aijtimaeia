@@ -8,6 +8,7 @@ use App\Enums\IdStatus;
 use App\Models\Person;
 use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
+use App\Services\Persons\PersonDetailsService;
 use App\Support\ArabicNormalizer;
 use App\Support\NationalId;
 use App\Support\PhoneNormalizer;
@@ -24,7 +25,18 @@ class PersonService
     public function __construct(
         private readonly PersonRepository $persons,
         private readonly AuditLogger $audit,
+        private readonly PersonDetailsService $detailsPage,
     ) {}
+
+    /**
+     * What the details page shows at once (M4-04); the deferred tabs are read through PersonDetailsService.
+     *
+     * @return array{person: array<string, mixed>, roles: list<array<string, mixed>>}|null null when the person does not exist
+     */
+    public function details(int $personId): ?array
+    {
+        return $this->detailsPage->details($personId);
+    }
 
     /**
      * @param  array<string, mixed>  $attributes  column => new value, for the columns this service supports

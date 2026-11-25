@@ -4,6 +4,7 @@ import {
     buildParams,
     filterByName,
     nextSort,
+    personLink,
     withFilter,
     withReset,
 } from '@/lib/persons';
@@ -93,5 +94,14 @@ describe('filterByName', () => {
 
     it('returns everything for an empty term', () => {
         expect(filterByName(items, ' ')).toEqual(items);
+    });
+});
+
+describe('personLink', () => {
+    it('points at the details page and prefetches on hover', () => {
+        expect(personLink(42)).toEqual({
+            href: '/persons/42',
+            prefetch: 'hover',
+        });
     });
 });

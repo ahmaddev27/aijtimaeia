@@ -7,6 +7,7 @@ import {
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { useMemo } from 'react';
 import { cellValue } from '@/components/persons/cell-value';
+import { PersonNameLink } from '@/components/persons/person-name-link';
 import type { ColumnOption, PersonRow } from '@/lib/persons';
 
 type Props = {
@@ -47,7 +48,15 @@ export function ResultsTable({
                 id: key,
                 accessorFn: (row) => row[key],
                 header: options.find((o) => o.key === key)?.label ?? key,
-                cell: (info) => cellValue(info.getValue()),
+                cell: (info) =>
+                    key === 'full_name' ? (
+                        <PersonNameLink
+                            id={info.row.original.id}
+                            name={String(info.getValue() ?? '')}
+                        />
+                    ) : (
+                        cellValue(info.getValue())
+                    ),
             })),
         [columns, options],
     );
