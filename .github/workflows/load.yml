@@ -181,6 +181,11 @@ jobs:
             exit 1
           fi
 
+      - name: Application errors during the run
+        if: always()
+        run: |
+          "$WORK/dc" logs --no-color app 2>&1 | grep -aE 'production\.(ERROR|CRITICAL)|PHP (Fatal|Warning)' | cut -c1-600 | head -n 20 || true
+
       - name: k6 thresholds
         if: always()
         run: |

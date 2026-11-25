@@ -398,6 +398,7 @@ FK: `fk_lookup_aliases_created_by` → `users(id)` SET NULL.
 | uq_persons_national_id | national_id | UNIQUE | البحث بالهوية، وupsert الاستيراد. قيم NULL المتعددة مسموحة |
 | ft_persons_search_name | search_name | FULLTEXT | البحث بالاسم بأي ترتيب للكلمات |
 | idx_persons_structure | (governorate_id, sector_id, region_id) | INDEX | فلاتر الهيكل: محافظة، أو مع قاطع، أو مع منطقة. يغطي FK `governorate_id` |
+| idx_persons_gov_name | (governorate_id, full_name, deleted_at) | INDEX | صفحة بعيدة لمحافظة مرتبة بالاسم (#48): يعيد الصفوف مرتبة فلا يفرز المحافظة كلها (قياس k6 على 100 ألف شخص: p95 للصفحات البعيدة 375ms قبل الفهرس) |
 | idx_persons_sector | sector_id | INDEX | FK (وفلتر قاطع بلا محافظة، نادر) |
 | idx_persons_region | region_id | INDEX | FK |
 | idx_persons_org_task | org_task_id | INDEX | فلتر المهمة. يغطي FK |

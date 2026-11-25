@@ -28,6 +28,7 @@ function expectedIndexes(): array
             'uq_persons_national_id' => [['national_id'], true, BTREE],
             'ft_persons_search_name' => [['search_name'], false, FULLTEXT],
             'idx_persons_structure' => [['governorate_id', 'sector_id', 'region_id'], false, BTREE],
+            'idx_persons_gov_name' => [['governorate_id', 'full_name', 'deleted_at'], false, BTREE],
             'idx_persons_sector' => [['sector_id'], false, BTREE],
             'idx_persons_region' => [['region_id'], false, BTREE],
             'idx_persons_org_task' => [['org_task_id'], false, BTREE],
