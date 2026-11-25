@@ -101,6 +101,15 @@ jobs:
       - name: Pest
         run: composer test
 
+      # NFR-PRIV-02: the logs the whole test run wrote must hold no fake national ID (9 digits) or phone (05 + 8 digits).
+      # Only the file names are printed, never the matching text.
+      - name: Scan the logs for personal data
+        run: |
+          if [ -d storage/logs ] && grep -rlE '(^|[^0-9])([0-9]{9}|05[0-9]{8})([^0-9]|$)' storage/logs; then
+            echo "A log file holds something shaped like a national ID or a phone number." >&2
+            exit 1
+          fi
+
   frontend:
     name: Frontend (types, lint, tests, build)
     runs-on: ubuntu-24.04

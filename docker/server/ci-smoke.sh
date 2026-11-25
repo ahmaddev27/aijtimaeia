@@ -138,4 +138,7 @@ main() {
     echo "all smoke checks passed"
 }
 
-main "$@"
+# Sourced by docker/server/ci-security-scan.sh, which reuses prepare, cleanup and the checks above.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi

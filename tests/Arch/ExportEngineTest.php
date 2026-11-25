@@ -3,6 +3,7 @@
 use App\Services\Export\ExcelStreamWriter;
 use App\Services\Export\ExportManager;
 use App\Services\Pdf\CaseStudyLetterRenderer;
+use App\Services\Pdf\MpdfFactory;
 use App\Services\Pdf\ReportPdfRenderer;
 use Mpdf\Mpdf;
 
@@ -12,9 +13,9 @@ arch('only the export manager uses the shared Excel writer')
     ->expect(ExcelStreamWriter::class)
     ->toOnlyBeUsedIn(ExportManager::class);
 
-arch('only the report renderer and the letter renderer use mPDF')
+arch('only the two renderers and the offline factory use mPDF')
     ->expect(Mpdf::class)
-    ->toOnlyBeUsedIn([ReportPdfRenderer::class, CaseStudyLetterRenderer::class]);
+    ->toOnlyBeUsedIn([MpdfFactory::class, ReportPdfRenderer::class, CaseStudyLetterRenderer::class]);
 
 arch('only the export manager uses the report renderer')
     ->expect(ReportPdfRenderer::class)
