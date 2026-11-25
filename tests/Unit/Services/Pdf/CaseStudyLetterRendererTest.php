@@ -82,14 +82,14 @@ it('has no rent sentence for a non-tenant', function () {
 });
 
 it('renders an application/pdf binary quickly without writing to storage', function () {
-    $before = glob(storage_path('{,app/,framework/}*'), GLOB_BRACE);
+    $before = TestsSupportStorageSnapshot::files();
     $started = microtime(true);
 
     $pdf = renderer()->render(letterData([previousRow()]));
 
     expect(substr($pdf, 0, 5))->toBe('%PDF-')
         ->and(microtime(true) - $started)->toBeLessThan(2.0)
-        ->and(glob(storage_path('{,app/,framework/}*'), GLOB_BRACE))->toBe($before);
+        ->and(TestsSupportStorageSnapshot::files())->toBe($before);
 });
 
 it('uses the A5 paper from the settings', function () {
