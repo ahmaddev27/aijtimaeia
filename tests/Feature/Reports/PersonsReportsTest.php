@@ -126,6 +126,7 @@ it('counts the leadership and allowance lists and the people of each committee',
     $member = Person::factory()->create(['is_leadership' => true]);
     PersonRole::factory()->create(['person_id' => $member->id, 'committee_id' => $committee->id]);
     PersonRole::factory()->create(['person_id' => $member->id, 'committee_id' => $committee->id]);
+    PersonRole::factory()->create(['committee_id' => $committee->id]);
     PersonRole::factory()->create(['committee_id' => $other->id]);
     $gone = Person::factory()->create();
     PersonRole::factory()->create(['person_id' => $gone->id, 'committee_id' => $other->id]);
