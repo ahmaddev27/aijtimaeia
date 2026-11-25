@@ -7,10 +7,13 @@ use App\Models\Person;
 use App\Models\User;
 use App\Services\Lookups\LookupMapCache;
 use App\Support\BusinessTime;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\FakeViteManifest;
+
+uses(RefreshDatabase::class);
 
 beforeEach(function () {
     FakeViteManifest::install();

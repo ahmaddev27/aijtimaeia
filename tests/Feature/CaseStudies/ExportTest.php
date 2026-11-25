@@ -8,9 +8,12 @@ use App\Services\CaseStudies\CaseStudyExportService;
 use App\Services\CaseStudies\CaseStudyListFilters;
 use App\Services\Export\ExportConcurrencyGuard;
 use App\Services\Lookups\LookupMapCache;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use OpenSpout\Reader\XLSX\Reader;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
+
+uses(RefreshDatabase::class);
 
 beforeEach(fn () => app(LookupMapCache::class)->forgetAll());
 

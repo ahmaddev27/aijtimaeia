@@ -8,9 +8,12 @@ use App\Models\User;
 use App\Services\OutgoingNumberService;
 use App\Support\DataVersion;
 use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
+
+uses(RefreshDatabase::class);
 
 function studyDeleter(): User
 {
