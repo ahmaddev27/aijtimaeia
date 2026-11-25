@@ -57,17 +57,17 @@ it('ignores the status filter for a user without case_studies.view, so it cannot
     Person::factory()->create();
     $viewer = studyFilterUser(['persons.view']);
 
-    $total = $this->actingAs($viewer)->get(route('persons.index', ['case_study_status' => 'pending', 'q' => 'اسم تجريبي']))
+    $total = $this->actingAs($viewer)->get(route('persons.index', ['case_study_status' => 'pending', 'q' => 'خالد']))
         ->assertOk()->viewData('page')['props'];
 
     expect($total['filters'])->not->toHaveKey('case_study_status');
 });
 
 it('does not reuse a filtered cached result for a user without case_studies.view', function () {
-    $person = Person::factory()->create(['full_name' => 'اسم تجريبي أول']);
-    Person::factory()->create(['full_name' => 'اسم تجريبي ثان']);
+    $person = Person::factory()->create(['full_name' => 'خالد سالم']);
+    Person::factory()->create(['full_name' => 'خالد عمر']);
     CaseStudy::factory()->create(['person_id' => $person->id]);
-    $params = ['q' => 'اسم تجريبي', 'case_study_status' => 'pending'];
+    $params = ['q' => 'خالد', 'case_study_status' => 'pending'];
 
     $withPermission = $this->actingAs(studyFilterViewer())->get(route('persons.index', $params))->viewData('page')['props']['results']['total'];
     $without = $this->actingAs(studyFilterUser(['persons.view']))->get(route('persons.index', $params))->viewData('page')['props']['results']['total'];
@@ -76,10 +76,10 @@ it('does not reuse a filtered cached result for a user without case_studies.view
 });
 
 it('exports without the status filter for a user without case_studies.view and with it for a user who has both', function () {
-    $person = Person::factory()->create(['full_name' => 'اسم تجريبي أول']);
-    Person::factory()->create(['full_name' => 'اسم تجريبي ثان']);
+    $person = Person::factory()->create(['full_name' => 'خالد سالم']);
+    Person::factory()->create(['full_name' => 'خالد عمر']);
     CaseStudy::factory()->create(['person_id' => $person->id]);
-    $input = ['q' => 'اسم تجريبي', 'case_study_status' => 'pending'];
+    $input = ['q' => 'خالد', 'case_study_status' => 'pending'];
     $export = app(PersonsExport::class);
 
     $both = $export->criteria($input, studyFilterUser(['persons.view', 'persons.export', 'case_studies.view']));
