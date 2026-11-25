@@ -83,7 +83,7 @@ function page(endpoint, path) {
 function saveStudy(person) {
     const body = {
         person_id: person.id,
-        person: { full_name: person.full_name, gender: 'male', marital_status: 'married' },
+        person: { full_name: person.full_name, gender: person.gender, marital_status: person.marital_status },
         task_title: 'مهمة اختبار الحمل',
         family_size: 5,
         housing_type: 'owned',

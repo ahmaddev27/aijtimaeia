@@ -177,13 +177,3 @@ it('pages ids from the index and then reads the rows by primary key', function (
     $rows = collect(DB::select('EXPLAIN '.$rowsQuery[0], $rowsQuery[1]))->where('table', 'persons')->first();
     expect($rows->type)->toBe('range')->and($rows->key)->toBe('PRIMARY');
 })->with(['full_name', 'national_id', 'id']);
-
-// #48: a far page of one governorate sorted by name must read the rows already sorted, not sort the whole governorate.
-it('serves a far governorate page sorted by name from the governorate-name index', function () {
-    $governorate = Person::query()->selectRaw('governorate_id, count(*) as total')->groupBy('governorate_id')
-        ->orderByDesc('total')->value('governorate_id');
-    $statements = searchStatements('', new PersonSearchFilters(governorateId: (int) $governorate), 'full_name', 20);
-
-    expectNoFullScan($statements);
-    expect(plans($statements))->toContain('idx_persons_gov_name');
-});

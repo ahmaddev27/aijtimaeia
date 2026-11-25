@@ -127,12 +127,12 @@ jobs:
         run: |
           set -euo pipefail
           query() {
-            "$WORK/dc" exec -T mysql sh -c "MYSQL_PWD=\"\$MYSQL_PASSWORD\" mysql -u\"\$MYSQL_USER\" \"\$MYSQL_DATABASE\" -N -B -e \"$1\""
+            "$WORK/dc" exec -T mysql sh -c "MYSQL_PWD=\"\$MYSQL_PASSWORD\" mysql --default-character-set=utf8mb4 -u\"\$MYSQL_USER\" \"\$MYSQL_DATABASE\" -N -B -e \"$1\""
           }
-          persons="$(query "SELECT id, national_id, phone_primary, full_name, SUBSTRING_INDEX(full_name, CHAR(32), 2), governorate_id FROM persons WHERE deleted_at IS NULL AND national_id IS NOT NULL AND phone_primary IS NOT NULL AND governorate_id IS NOT NULL AND id % 500 = 0")"
+          persons="$(query "SELECT id, national_id, phone_primary, full_name, SUBSTRING_INDEX(full_name, CHAR(32), 2), governorate_id, gender, marital_status FROM persons WHERE deleted_at IS NULL AND national_id IS NOT NULL AND phone_primary IS NOT NULL AND governorate_id IS NOT NULL AND gender IS NOT NULL AND marital_status IS NOT NULL AND id % 500 = 0")"
           studies="$(query "SELECT outgoing_number, outgoing_year FROM case_studies WHERE deleted_at IS NULL AND id % 200 = 0")"
           jq -n --arg persons "$persons" --arg studies "$studies" '{
-            persons: [$persons | split("\n")[] | select(length > 0) | split("\t") | {id: (.[0] | tonumber), national_id: .[1], phone_primary: .[2], full_name: .[3], name_query: .[4], governorate_id: (.[5] | tonumber)}],
+            persons: [$persons | split("\n")[] | select(length > 0) | split("\t") | {id: (.[0] | tonumber), national_id: .[1], phone_primary: .[2], full_name: .[3], name_query: .[4], governorate_id: (.[5] | tonumber), gender: .[6], marital_status: .[7]}],
             studies: [$studies | split("\n")[] | select(length > 0) | split("\t") | {outgoing_number: (.[0] | tonumber), outgoing_year: (.[1] | tonumber)}]
           }' > "$WORK/out/sample.json"
           jq '{persons: (.persons | length), studies: (.studies | length)}' "$WORK/out/sample.json"
