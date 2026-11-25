@@ -37,7 +37,6 @@ sudo chown deploy:deploy /opt/aijtimaeia
 | `APP_KEY` | `php artisan key:generate --show` من أي نسخة محلية؛ يُحفظ نسخة منه خارج الخادم |
 | `APP_URL` | `https://<النطاق>` |
 | `APP_DOMAIN` | النطاق الذي يوجّه سجل DNS إلى الخادم |
-| `ACME_EMAIL` | بريد تنبيهات الشهادة (اختياري) |
 | `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | يُنشأ مستخدم MySQL بهذه البيانات وصلاحياته على قاعدته فقط |
 | `REDIS_PASSWORD` | كلمة مرور قوية عشوائية |
 
@@ -61,7 +60,7 @@ echo "<التوكن>" | docker login ghcr.io -u <مستخدم-github> --password
 | `DEPLOY_PATH` | اختياري، الافتراضي `/opt/aijtimaeia` |
 
 أنشئ أيضاً بيئة (Environment) باسم `production` في GitHub، ويمكن إضافة موافقة يدوية عليها.
-تأكد أن عنوان IP لمشغّل GitHub مسموح لـ SSH إن كان UFW يقيّده؛ الأبسط تشغيل النشر من الخادم نفسه بالسكربت (القسم 2).
+`harden.sh` يقيّد SSH بعناوين `ADMIN_IPS`، لذلك لا يصل مشغّل GitHub العادي إلى خادم مقسّى. المساران المدعومان: (أ) تشغيل `docker/server/deploy.sh` على الخادم نفسه (القسم 2)، أو (ب) تشغيل workflow النشر على self-hosted runner عنوانه ضمن `ADMIN_IPS`.
 
 ## 2. النشر
 
@@ -100,6 +99,8 @@ cd /opt/aijtimaeia && docker/server/deploy.sh <الوسم> ghcr.io/<المالك
 ## 6. التشغيل اليومي
 - الحالة: `docker compose --env-file .env --env-file .deploy.env -f docker/compose.prod.yml ps`
 - اللوجات (مدوّرة 10MB × 5 لكل حاوية): نفس الأمر مع `logs --tail=100 app`.
+- سجل MySQL البطيء `slow.log` يحوي نص SQL (قد يتضمن أسماء أو هويات بحث)، فهو بصلاحية 600 لمستخدم `mysql` ويُدوَّر بـ `docker/server/rotate-slow-log.sh` (نسخ ثم تفريغ، 7 نسخ). يعمل بعد كل نشر، وأضف تشغيله يومياً: `0 3 * * * INSTALL_DIR=/opt/aijtimaeia /opt/aijtimaeia/docker/server/rotate-slow-log.sh`. لا يُرسل الملف خارج الخادم، ويفحصه `ci-smoke.sh`.
+- مهمة `queue:prune-failed` المجدولة مؤجلة مع النسخ الاحتياطي (#52) لأن `routes/console.php` كود تطبيق خارج نطاق هذه المهمة؛ حتى ذلك الحين تُنظَّف يدوياً: `php artisan queue:prune-failed --hours=168`.
 - كل الحاويات `restart: unless-stopped` وبلا root، ولكل خدمة healthcheck.
 
 ## 7. النسخ الاحتياطي والاستعادة

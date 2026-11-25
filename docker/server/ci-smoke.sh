@@ -79,7 +79,7 @@ check_https_redirect() {
 }
 
 check_restart_after_kill() {
-    local service id i status=""
+    local service id status=""
     for service in app redis; do
         id="$("${compose[@]}" ps -q "$service")"
         docker kill "$id" > /dev/null
@@ -90,6 +90,14 @@ check_restart_after_kill() {
         done
         [[ "$status" == "running/healthy" ]] || fail "$service did not come back after a kill (state $status)"
     done
+}
+
+check_slow_log_private() {
+    local state
+    INSTALL_DIR="$work" "$repo_root/docker/server/rotate-slow-log.sh" || fail "slow log rotation failed"
+    state="$("${compose[@]}" exec -T mysql stat -c '%a %U' /var/lib/mysql/slow.log 2> /dev/null || true)"
+    [[ "$state" == "600 mysql" ]] || fail "slow.log is '$state', expected mode 600 owned by mysql"
+    "${compose[@]}" exec -T mysql test -f /var/lib/mysql/slow.log.1 || fail "rotation left no slow.log.1"
 }
 
 check_image_has_no_secrets() {
@@ -115,6 +123,7 @@ main() {
     check_non_root
     check_healthy
     check_https_redirect
+    check_slow_log_private
     check_image_has_no_secrets
     check_restart_after_kill
     [[ "$failures" -eq 0 ]] || { echo "$failures check(s) failed" >&2; exit 1; }

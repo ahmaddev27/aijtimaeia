@@ -62,8 +62,11 @@ services:
       - "80:80"
       - "443:443"
     environment:
-      APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN is not set}
-      ACME_EMAIL: ${ACME_EMAIL:-}
+      # The Caddyfile reads these three. A real host name turns on automatic HTTPS and the HTTP redirect;
+      # an empty SITE_ADDRESS would silently fall back to plain :80.
+      SITE_ADDRESS: ${APP_DOMAIN:?APP_DOMAIN is not set}
+      PHP_UPSTREAM: app:9000
+      APP_PUBLIC_DIR: /var/www/html/public
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - public:/var/www/html/public:ro

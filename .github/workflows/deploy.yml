@@ -1,6 +1,8 @@
 name: Deploy
 
 # Manual only: nothing is built, published or deployed until someone runs this workflow.
+# SSH reaches the server only if its IP is in ADMIN_IPS (harden.sh): run this on a self-hosted runner whose
+# IP is allowed, or run docker/server/deploy.sh on the server instead (docs/DEPLOYMENT.md).
 # Needs the repository secrets listed in docs/DEPLOYMENT.md.
 # Rolling back = run it again with `rollback_tag` set to an older image tag (no build, no push).
 on:
