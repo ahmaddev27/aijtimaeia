@@ -409,6 +409,7 @@ FK: `fk_lookup_aliases_created_by` → `users(id)` SET NULL.
 | idx_persons_full_name | full_name | INDEX | الترتيب بالاسم، والـ deferred join |
 | idx_persons_created_by | created_by | INDEX | FK |
 | idx_persons_updated_by | updated_by | INDEX | FK |
+| idx_persons_deleted_at | deleted_at | INDEX | تقارير الأشخاص (#44): العدد النشط = العدد الكلي من فهرس مغطٍّ ناقص المحذوفين soft، فلا يقرأ الاستعلام الجدول كله |
 
 ملاحظات:
 - `national_id` UNIQUE يشمل الصفوف المحذوفة soft. الشخص المحذوف الذي أُعيد إدخاله بنفس الهوية **يُستعاد** (`restore`) ولا يُنشأ جديد (القسم 10).
