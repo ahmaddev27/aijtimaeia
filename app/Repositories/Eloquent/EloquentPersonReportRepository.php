@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Soft-deleted people are excluded without reading the whole table: the count of everybody comes from a
- * covering index, and the few soft-deleted people (idx_persons_deleted_at) are subtracted from it.
+ * covering index, and the few soft-deleted people (idx_persons_is_deleted) are subtracted from it.
  */
 class EloquentPersonReportRepository implements PersonReportRepository
 {
@@ -154,7 +154,8 @@ class EloquentPersonReportRepository implements PersonReportRepository
     {
         $query = Person::withTrashed();
         $scope($query);
-        $deleted && $query->whereNotNull('deleted_at');
+        // The exact expression of the functional index idx_persons_is_deleted.
+        $deleted && $query->whereRaw('(deleted_at IS NOT NULL) = 1');
         $columns !== [] && $query->select($columns)->groupBy($columns);
 
         return $query->selectRaw('COUNT(*) as total')->toBase()->get()

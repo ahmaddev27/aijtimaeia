@@ -39,7 +39,7 @@ function expectedIndexes(): array
             'idx_persons_full_name' => [['full_name'], false, BTREE],
             'idx_persons_created_by' => [['created_by'], false, BTREE],
             'idx_persons_updated_by' => [['updated_by'], false, BTREE],
-            'idx_persons_deleted_at' => [['deleted_at'], false, BTREE],
+            'idx_persons_is_deleted' => [[null], false, BTREE],
         ],
         'person_roles' => $pk + [
             'uq_person_roles_unique' => [['person_id', 'source', 'title_normalized', 'committee_key'], true, BTREE],

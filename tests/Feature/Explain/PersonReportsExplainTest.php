@@ -42,11 +42,11 @@ function assertReportPlan(object $test, array $queries, ?string $firstIndex = nu
     })->call($test);
 }
 
-it('counts the structure from the covering index, and subtracts the soft-deleted through idx_persons_deleted_at', function () {
+it('counts the structure from the covering index, and subtracts the soft-deleted through idx_persons_is_deleted', function () {
     $queries = reportQueries(fn ($repo) => $repo->structureCounts(null, null));
 
     assertReportPlan($this, $queries, 'idx_persons_structure');
-    $this->assertUsesIndex($queries[1]['query'], 'idx_persons_deleted_at', $queries[1]['bindings']);
+    $this->assertUsesIndex($queries[1]['query'], 'idx_persons_is_deleted', $queries[1]['bindings']);
     expect($this->explainRows($queries[0]['query'], $queries[0]['bindings'])[0]->Extra)->toContain('Using index');
 });
 
@@ -107,5 +107,5 @@ it('counts the review items through idx_data_reviews_status_type, alone and for 
 it('leaves no index recommendation open: the deleted_at index exists', function () {
     $keys = collect(DB::select('SHOW INDEX FROM persons'))->pluck('Key_name');
 
-    expect($keys)->toContain('idx_persons_deleted_at');
+    expect($keys)->toContain('idx_persons_is_deleted');
 });

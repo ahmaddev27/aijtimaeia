@@ -53,8 +53,8 @@ function managerCells(string $xlsx): array
     return $rows;
 }
 
-it('lists the four registered tables', function () {
-    expect(app(ExportRegistry::class)->keys())->toBe(['activity_log', 'case_studies', 'data_reviews', 'persons']);
+it('lists the registered tables', function () {
+    expect(app(ExportRegistry::class)->keys())->toBe(['activity_log', 'case_studies', 'data_reviews', 'persons', 'persons_structure', 'persons_tasks', 'persons_lists', 'persons_quality']);
 });
 
 it('releases the lock and the slot after the stream throws', function () {

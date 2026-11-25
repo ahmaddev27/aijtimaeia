@@ -14,7 +14,7 @@ class ReportNodes
      */
     public function make(int $id, ?string $name, array $children, ?string $href): array
     {
-        return $this->leaf($id, $name, array_sum(array_column($children, 'total')), $href) + ['children' => $children];
+        return ['children' => $children] + $this->leaf($id, $name, array_sum(array_column($children, 'total')), $href);
     }
 
     /** @return array<string, mixed> */
