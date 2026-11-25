@@ -35,7 +35,7 @@ const SIZE_CLASS: Record<Size, string> = {
 
 /** On small screens the sheet hugs the bottom edge so the keyboard never hides the footer. */
 const MOBILE_CLASS =
-    'max-sm:start-0 max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none';
+    'max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none';
 
 export function FormDialog({
     open,
