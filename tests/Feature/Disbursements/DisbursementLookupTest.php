@@ -7,6 +7,7 @@ use App\Support\BusinessTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\AuthorizationHelpers;
 use Tests\Support\FakeViteManifest;
 
 uses(RefreshDatabase::class);
@@ -115,7 +116,7 @@ it('offers only the actions the permission and the state allow', function () {
 });
 
 it('offers the revert to a super admin on a rejected study and shows who rejected it and why', function () {
-    $admin = Tests\Support\AuthorizationHelpers::superAdmin();
+    $admin = AuthorizationHelpers::superAdmin();
     $study = CaseStudy::factory()->rejected($admin->id)->create();
 
     $this->actingAs($admin)->get(route('disbursements.show', $study))

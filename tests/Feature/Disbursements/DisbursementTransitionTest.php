@@ -4,10 +4,12 @@ use App\Enums\CaseStudyStatus;
 use App\Jobs\RefreshDashboardStatsJob;
 use App\Models\CaseStudy;
 use App\Models\User;
+use App\Repositories\Contracts\DisbursementRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\DisbursementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\AuthorizationHelpers;
@@ -33,7 +35,7 @@ function studyIn(CaseStudyStatus $status): CaseStudy
 }
 
 /** Calls the action the way the screen does and returns the response. */
-function moveTo(CaseStudyStatus $target, CaseStudy $study): Illuminate\Testing\TestResponse
+function moveTo(CaseStudyStatus $target, CaseStudy $study): TestResponse
 {
     return match ($target) {
         CaseStudyStatus::Disbursed => test()->postJson(route('disbursements.approve', $study), ['confirm' => true]),
@@ -221,7 +223,7 @@ it('rolls the status change back when the audit entry fails', function () {
     $study = CaseStudy::factory()->create();
     $audit = Mockery::mock(AuditLogger::class);
     $audit->shouldReceive('statusTransition')->andThrow(new RuntimeException('audit failed'));
-    $service = new DisbursementService(app(App\Repositories\Contracts\DisbursementRepository::class), $audit);
+    $service = new DisbursementService(app(DisbursementRepository::class), $audit);
 
     expect(fn () => $service->approve($study->id, AuthorizationHelpers::superAdmin()))->toThrow(RuntimeException::class);
 
