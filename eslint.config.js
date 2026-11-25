@@ -112,6 +112,7 @@ export default [
             'bootstrap/ssr',
             'tailwind.config.js',
             'vite.config.ts',
+            'tests/k6',
             'resources/js/actions/**',
             'resources/js/components/ui/*',
             'resources/js/routes/**',

@@ -74,12 +74,13 @@ class LoadTestAccountsSeeder extends Seeder
             : throw new RuntimeException('LOAD_TEST_PASSWORD must hold at least 16 characters.');
     }
 
-    /** @return list<PermissionModel> */
+    /** @return list<string> */
     private function ensurePermissions(): array
     {
-        return array_map(
-            fn (Permission $permission): PermissionModel => PermissionModel::findOrCreate($permission->value, 'web'),
-            self::PERMISSIONS,
-        );
+        foreach (self::PERMISSIONS as $permission) {
+            PermissionModel::findOrCreate($permission->value, 'web');
+        }
+
+        return array_map(fn (Permission $permission): string => $permission->value, self::PERMISSIONS);
     }
 }
