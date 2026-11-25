@@ -75,8 +75,7 @@ describe('navigationGroups', () => {
 });
 
 describe('navigation titles added by later features', () => {
-    const groupOf = (title: string) =>
-        groupVisibleNav([item(title)])[0].id;
+    const groupOf = (title: string) => groupVisibleNav([item(title)])[0].id;
 
     it('puts the pending list under approval and disbursement', () => {
         expect(groupOf('قيد الانتظار')).toBe('disbursements');
