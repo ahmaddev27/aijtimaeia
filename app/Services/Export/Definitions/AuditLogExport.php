@@ -19,6 +19,8 @@ final class AuditLogExport extends ExcelOnlyDefinition
 {
     public const KEY = 'activity_log';
 
+    private const COLUMN_KEYS = ['time', 'causer', 'log', 'event', 'subject', 'details'];
+
     public function __construct(
         private readonly AuditLogRepository $entries,
         private readonly AuditRowPresenter $presenter,
@@ -73,7 +75,7 @@ final class AuditLogExport extends ExcelOnlyDefinition
 
     public function columnKeys(ExportCriteria $criteria): array
     {
-        return array_keys((array) __('audit.columns'));
+        return self::COLUMN_KEYS;
     }
 
     public function textColumns(ExportCriteria $criteria): array

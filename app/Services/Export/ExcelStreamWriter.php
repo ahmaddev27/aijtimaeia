@@ -3,6 +3,8 @@
 namespace App\Services\Export;
 
 use Carbon\CarbonInterface;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\CellAlignment;
 use OpenSpout\Common\Entity\Style\CellVerticalAlignment;
@@ -79,17 +81,26 @@ class ExcelStreamWriter
      */
     private function dataRow(array $row, array $textColumns, Style $textStyle): Row
     {
-        $styles = [];
+        $cells = [];
         foreach ($row as $index => $value) {
-            if (isset($textColumns[$index])) {
-                $value === null || $row[$index] = (string) $value;
-                $styles[$index] = $textStyle;
-            } elseif (self::startsLikeFormula($value)) {
-                $styles[$index] = $textStyle;
-            }
+            $cells[] = $this->cell($value, isset($textColumns[$index]), $textStyle);
         }
 
-        return $styles === [] ? Row::fromValues($row) : Row::fromValuesWithStyles($row, $styles);
+        return new Row($cells);
+    }
+
+    /** OpenSpout turns a string that starts with `=` into a formula cell, so those are built as string cells here. */
+    private function cell(mixed $value, bool $isTextColumn, Style $textStyle): Cell
+    {
+        if (self::startsLikeFormula($value)) {
+            return new StringCell($value, $textStyle);
+        }
+
+        if ($isTextColumn) {
+            return Cell::fromValue($value === null ? null : (string) $value, $textStyle);
+        }
+
+        return Cell::fromValue($value);
     }
 
     private static function startsLikeFormula(mixed $value): bool
