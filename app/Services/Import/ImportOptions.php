@@ -11,5 +11,6 @@ final class ImportOptions
         public readonly ?string $main = null,
         public readonly ?string $allowance = null,
         public readonly ?string $leadership = null,
+        public readonly ?string $aliases = null,
     ) {}
 }

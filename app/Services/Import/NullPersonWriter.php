@@ -18,6 +18,8 @@ final class NullPersonWriter implements PersonWriter
 
     public function progress(ImportReport $report): void {}
 
+    public function persistAliases(array $aliases): void {}
+
     public function finish(ImportReport $report): void {}
 
     public function fail(ImportReport $report, string $message): void {}

@@ -12,16 +12,19 @@ final class ReviewCollector
         private readonly ImportReport $report,
     ) {}
 
-    public function add(ChangeSet $set, ReviewDraft $draft): void
+    /** @return bool true when the review is new */
+    public function add(ChangeSet $set, ReviewDraft $draft): bool
     {
         $key = $draft->key($draft->person->ref ?? 0);
 
         if (isset($this->state->existingReviewKeys[$key])) {
-            return;
+            return false;
         }
 
         $this->state->existingReviewKeys[$key] = true;
         $this->report->review($draft->type);
         $set->reviews[] = $draft;
+
+        return true;
     }
 }

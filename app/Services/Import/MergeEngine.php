@@ -137,7 +137,7 @@ final class MergeEngine
     private function join(RowInput $input, PersonMatch $match, ChangeSet $set): void
     {
         $row = $input->row;
-        $resolved = $this->resolver->resolve($input);
+        $resolved = $this->resolver->resolve($input, $match->person);
         $person = $match->person ?? $this->newPerson($input, $set);
         $outcome = $match->kind === PersonMatch::NEW ? SourceRecordDraft::CREATED : SourceRecordDraft::MERGED;
 
@@ -219,12 +219,26 @@ final class MergeEngine
     private function reviewUnresolved(PersonState $person, MappedRow $row, ResolvedRow $resolved, ChangeSet $set): void
     {
         foreach ($resolved->unresolved as [$type, $raw]) {
-            $this->reviews->add($set, new ReviewDraft(
+            $created = $this->reviews->add($set, new ReviewDraft(
                 DataReviewType::LookupUnresolved, $person, $row->source, $row->sheet, $row->rowNumber, $type, null, ReviewDraft::clip($raw),
             ));
+
+            $created && $this->hasValue($person, $type) && $this->report->note(ImportReport::UNRESOLVED_ON_KNOWN_FIELD);
         }
 
         $this->noteCommittee($row, $resolved);
+    }
+
+    /** Measurement only: the person already holds this field, from an earlier (higher priority) source. */
+    private function hasValue(PersonState $person, string $type): bool
+    {
+        return match ($type) {
+            LookupResolver::GOVERNORATE => $person->governorateId !== null,
+            LookupResolver::SECTOR => $person->sectorId !== null,
+            LookupResolver::REGION => $person->regionId !== null,
+            LookupResolver::TASK => $person->orgTaskId !== null,
+            default => false,
+        };
     }
 
     /** The committee each leadership sheet maps to, for the report (names of committees only). */

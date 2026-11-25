@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 
 class ImportPersonsCommand extends Command
 {
-    protected $signature = 'persons:import {--path= : Folder holding the three workbooks} {--main= : Main file name} {--allowance= : Allowance file name} {--leadership= : Leadership file name} {--dry-run : Run the merge without writing anything} {--memory=512M : PHP memory limit} {--format=text : text or json}';
+    protected $signature = 'persons:import {--path= : Folder holding the three workbooks} {--main= : Main file name} {--allowance= : Allowance file name} {--leadership= : Leadership file name} {--aliases= : Local UTF-8 CSV of alias entries (type,governorate,alias,target)} {--dry-run : Run the merge without writing anything} {--memory=512M : PHP memory limit} {--format=text : text or json}';
 
     protected $description = 'Merge the three source workbooks into the person registry (local use only)';
 
@@ -27,7 +27,7 @@ class ImportPersonsCommand extends Command
 
         try {
             $report = $service->run(new ImportOptions(
-                $path, (bool) $this->option('dry-run'), $this->option('main'), $this->option('allowance'), $this->option('leadership'),
+                $path, (bool) $this->option('dry-run'), $this->option('main'), $this->option('allowance'), $this->option('leadership'), $this->option('aliases'),
             ));
         } catch (ImportException $e) {
             $this->error($e->getMessage());

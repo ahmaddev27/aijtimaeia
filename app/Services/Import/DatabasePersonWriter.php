@@ -64,6 +64,15 @@ final class DatabasePersonWriter implements PersonWriter
         $this->run()->update($report->counters());
     }
 
+    public function persistAliases(array $aliases): void
+    {
+        $now = now();
+
+        foreach (array_chunk($aliases, self::CHUNK) as $chunk) {
+            DB::table('lookup_aliases')->insertOrIgnore(array_map(fn (array $a): array => $a + ['created_at' => $now, 'updated_at' => $now], $chunk));
+        }
+    }
+
     public function finish(ImportReport $report): void
     {
         $this->run()->update([...$report->counters(), 'status' => ImportRunStatus::Completed, 'stats' => $report->toArray(), 'finished_at' => now()]);
