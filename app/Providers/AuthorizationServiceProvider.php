@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Enums\RoleName;
+use App\Models\CaseStudy;
 use App\Models\User;
 use App\Observers\UserObserver;
+use App\Policies\CaseStudyPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -14,6 +16,8 @@ class AuthorizationServiceProvider extends ServiceProvider
     {
         // The super admin passes every gate, including viewHorizon and viewPulse.
         Gate::before(fn (?User $user) => $user?->hasRole(RoleName::SuperAdmin->value) ? true : null);
+
+        Gate::policy(CaseStudy::class, CaseStudyPolicy::class);
 
         User::observe(UserObserver::class);
     }

@@ -1,0 +1,135 @@
+import { router } from '@inertiajs/react';
+import { useState } from 'react';
+import { FormField } from '@/components/form-field';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { reject, revert } from '@/routes/disbursements';
+
+const MAX_REASON = 500;
+
+export type ReasonAction = 'reject' | 'revert';
+
+const TEXT: Record<
+    ReasonAction,
+    { title: string; description: string; label: string; submit: string }
+> = {
+    reject: {
+        title: 'رفض الدراسة',
+        description: 'اكتب سبب الرفض، وسيظهر على بطاقة الدراسة.',
+        label: 'سبب الرفض',
+        submit: 'رفض الدراسة',
+    },
+    revert: {
+        title: 'التراجع عن الحالة',
+        description:
+            'ستعود الدراسة إلى «قيد الانتظار» وتُمسح بيانات الصرف أو الرفض منها، وتبقى في سجل التدقيق.',
+        label: 'سبب التراجع',
+        submit: 'تأكيد التراجع',
+    },
+};
+
+type Props = {
+    studyId: number;
+    action: ReasonAction | null;
+    onClose: () => void;
+};
+
+function ReasonForm({
+    studyId,
+    action,
+    onClose,
+}: Props & { action: ReasonAction }) {
+    const [reason, setReason] = useState('');
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [processing, setProcessing] = useState(false);
+    const text = TEXT[action];
+
+    const submit = () => {
+        const target = action === 'reject' ? reject : revert;
+
+        router.post(
+            target.url(studyId),
+            { reason },
+            {
+                preserveScroll: true,
+                onStart: () => setProcessing(true),
+                onFinish: () => setProcessing(false),
+                onError: setErrors,
+                onSuccess: onClose,
+            },
+        );
+    };
+
+    return (
+        <div className="grid gap-4">
+            <FormField
+                label={text.label}
+                htmlFor="reason"
+                error={errors.reason ?? errors.status}
+                hint={`${reason.length}/${MAX_REASON}`}
+                required
+            >
+                <textarea
+                    id="reason"
+                    value={reason}
+                    maxLength={MAX_REASON}
+                    rows={4}
+                    onChange={(event) => setReason(event.target.value)}
+                    className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                />
+            </FormField>
+            <DialogFooter className="gap-2">
+                <Button
+                    variant="secondary"
+                    disabled={processing}
+                    onClick={onClose}
+                >
+                    إلغاء
+                </Button>
+                <Button
+                    variant="destructive"
+                    disabled={processing || reason.trim() === ''}
+                    onClick={submit}
+                >
+                    {text.submit}
+                </Button>
+            </DialogFooter>
+        </div>
+    );
+}
+
+/** One dialog for the two actions that need a reason of at most 500 characters. */
+export function ReasonDialog({ studyId, action, onClose }: Props) {
+    return (
+        <Dialog
+            open={action !== null}
+            onOpenChange={(open) => !open && onClose()}
+        >
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>
+                        {action ? TEXT[action].title : ''}
+                    </DialogTitle>
+                    <DialogDescription>
+                        {action ? TEXT[action].description : ''}
+                    </DialogDescription>
+                </DialogHeader>
+                {action && (
+                    <ReasonForm
+                        key={action}
+                        studyId={studyId}
+                        action={action}
+                        onClose={onClose}
+                    />
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}

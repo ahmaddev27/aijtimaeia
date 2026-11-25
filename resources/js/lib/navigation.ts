@@ -20,6 +20,7 @@ import { index as lookupsIndex } from '@/routes/admin/lookups';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as auditIndex } from '@/routes/audit';
 import { index as caseStudiesIndex } from '@/routes/case-studies';
+import { index as disbursementsIndex } from '@/routes/disbursements';
 import { index as personsIndex } from '@/routes/persons';
 import {
     lists as reportsLists,
@@ -63,7 +64,7 @@ export const navigationItems: PermissionNavItem[] = [
     },
     {
         title: 'الاعتماد والصرف',
-        href: null,
+        href: disbursementsIndex(),
         icon: HandCoins,
         permission: 'disbursements.view',
     },

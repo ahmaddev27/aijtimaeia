@@ -8,6 +8,7 @@ use App\Repositories\Contracts\CaseStudyListRepository;
 use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Contracts\DashboardStatsRepository;
 use App\Repositories\Contracts\DataReviewRepository;
+use App\Repositories\Contracts\DisbursementRepository;
 use App\Repositories\Contracts\DocumentSequenceRepository;
 use App\Repositories\Contracts\LookupAliasRepository;
 use App\Repositories\Contracts\LookupApplyRepository;
@@ -25,6 +26,7 @@ use App\Repositories\Eloquent\EloquentCaseStudyListRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyRepository;
 use App\Repositories\Eloquent\EloquentDashboardStatsRepository;
 use App\Repositories\Eloquent\EloquentDataReviewRepository;
+use App\Repositories\Eloquent\EloquentDisbursementRepository;
 use App\Repositories\Eloquent\EloquentDocumentSequenceRepository;
 use App\Repositories\Eloquent\EloquentLookupAliasRepository;
 use App\Repositories\Eloquent\EloquentLookupApplyRepository;
@@ -67,6 +69,7 @@ class RepositoryServiceProvider extends ServiceProvider
         CaseStudyListRepository::class => EloquentCaseStudyListRepository::class,
         CaseStudyEditRepository::class => EloquentCaseStudyEditRepository::class,
         PersonReportRepository::class => EloquentPersonReportRepository::class,
+        DisbursementRepository::class => EloquentDisbursementRepository::class,
     ];
 
     public function register(): void
