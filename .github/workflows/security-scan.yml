@@ -1,6 +1,6 @@
 name: Security scan
 
-# OWASP ZAP baseline against the production compose stack. The stack is a throw-away one on the runner
+# OWASP ZAP baseline against the production compose stack, as a guest and signed in as two fake accounts (#118). The stack is a throw-away one on the runner
 # (docker/server/ci-security-scan.sh); nothing here targets a real server or sends project data anywhere.
 on:
   pull_request:
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   zap-baseline:
-    name: OWASP ZAP baseline (production stack)
+    name: OWASP ZAP baseline and authenticated scan (production stack)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

@@ -28,8 +28,20 @@ const MATRIX_PUBLIC_ROUTES = [
 
 const MATRIX_SIGNED_IN_ROUTES = [
     '#^dashboard$#' => 'the shell; the numbers on it need reports.view (routes/dashboard.php)',
-    '#^settings(/.*)?$#' => 'the user\'s own profile, password and two-factor settings',
-    '#^user/#' => 'Fortify two-factor and password confirmation, own account only',
+    // Exact URIs only: a new route under settings/ or user/ is not listed here, so it must carry a permission or be added on purpose.
+    '#^settings$#' => 'redirect to the own profile page',
+    '#^settings/profile$#' => 'the own profile page',
+    '#^settings/password$#' => 'the own password change',
+    '#^settings/security$#' => 'the own two-factor settings page',
+    '#^settings/security/qr-code$#' => 'the own two-factor QR code, behind password confirmation',
+    '#^settings/appearance$#' => 'the own appearance preference',
+    '#^user/confirm-password$#' => 'Fortify password confirmation, own session only',
+    '#^user/confirmed-password-status$#' => 'Fortify: whether the own session confirmed the password',
+    '#^user/two-factor-authentication$#' => 'Fortify: enable or disable two-factor for the own account',
+    '#^user/confirmed-two-factor-authentication$#' => 'Fortify: confirm two-factor for the own account',
+    '#^user/two-factor-qr-code$#' => 'Fortify: the own two-factor QR code',
+    '#^user/two-factor-secret-key$#' => 'Fortify: the own two-factor secret key',
+    '#^user/two-factor-recovery-codes$#' => 'Fortify: the own recovery codes',
     '#^exports/\{type\}$#' => 'the permission comes from each export definition and is checked in the request: ExportDownloadTest answers 403 per type',
 ];
 
