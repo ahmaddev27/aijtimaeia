@@ -88,7 +88,7 @@ it('serves the page to reports.view and hides the status choice', function () {
 
 it('does not count a study reverted through the disbursement service, and drops it from the cached report', function () {
     $study = studyOn('2026-02-10', ['amount' => 10]);
-    $actor = reporter();
+    $actor = AuthorizationHelpers::superAdmin();
     $disbursements = app(DisbursementService::class);
     $service = app(DisbursementReportService::class);
     $filters = new CaseStudyReportFilters(now()->subDay()->toDateString(), now()->addDay()->toDateString());
