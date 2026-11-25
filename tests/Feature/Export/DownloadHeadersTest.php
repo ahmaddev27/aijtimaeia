@@ -34,7 +34,10 @@ it('serves every export as an attachment with an ASCII file name', function (str
 ]);
 
 it('encodes a non-ASCII file name with RFC 5987 so an Arabic name survives', function () {
-    $disposition = response()->streamDownload(function () { echo 'x'; }, 'تقرير.xlsx')->headers->get('Content-Disposition');
+    $body = function () {
+        echo 'x';
+    };
+    $disposition = response()->streamDownload($body, 'تقرير.xlsx')->headers->get('Content-Disposition');
 
     expect($disposition)->toStartWith('attachment;')
         ->and($disposition)->toContain("filename*=utf-8''");

@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use RuntimeException;
+use Spatie\Permission\Models\Role;
 
 /**
  * Fake data and fake accounts for the mobile review job (.github/workflows/mobile.yml) only.
@@ -57,7 +58,7 @@ class MobileReviewSeeder extends Seeder
             'two_factor_exempt' => ! $twoFactor,
             'must_change_password' => false,
         ]);
-        $user->assignRole(RoleName::SuperAdmin->value);
+        $user->assignRole(Role::findOrCreate(RoleName::SuperAdmin->value, 'web'));
 
         if ($twoFactor) {
             $this->enableTwoFactor($user);
