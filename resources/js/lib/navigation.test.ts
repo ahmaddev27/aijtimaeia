@@ -1,7 +1,7 @@
 import { Home } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PermissionNavItem } from '@/lib/navigation';
-import { visibleNavItems } from '@/lib/navigation';
+import { navigationItems, visibleNavItems } from '@/lib/navigation';
 
 vi.mock('@/routes', () => ({ dashboard: () => '/dashboard' }));
 vi.mock('@/routes/admin/users', () => ({ index: () => '/admin/users' }));
@@ -14,6 +14,12 @@ const fixture: PermissionNavItem[] = [
         href: '/restricted',
         icon: Home,
         permission: 'fixture.view',
+    },
+    {
+        title: 'مزدوج',
+        href: '/both',
+        icon: Home,
+        permission: ['fixture.view', 'fixture.manage'],
     },
     { title: 'بلا مسار', href: null, icon: Home, permission: null },
 ];
@@ -30,7 +36,26 @@ describe('visibleNavItems', () => {
         expect(titlesFor(['fixture.view'])).toEqual(['عام', 'مقيّد']);
     });
 
+    it('requires every permission of a list', () => {
+        expect(titlesFor(['fixture.manage'])).not.toContain('مزدوج');
+        expect(titlesFor(['fixture.view'])).not.toContain('مزدوج');
+        expect(titlesFor(['fixture.view', 'fixture.manage'])).toContain('مزدوج');
+    });
+
     it('never renders items whose route does not exist yet', () => {
         expect(titlesFor(['fixture.view'])).not.toContain('بلا مسار');
+    });
+});
+
+describe('data quality report item', () => {
+    const quality = (permissions: string[]) =>
+        visibleNavItems(navigationItems, permissions).some(
+            (item) => item.title === 'تقرير جودة البيانات',
+        );
+
+    it('needs both reports.view and data_review.manage', () => {
+        expect(quality(['data_review.manage'])).toBe(false);
+        expect(quality(['reports.view'])).toBe(false);
+        expect(quality(['reports.view', 'data_review.manage'])).toBe(true);
     });
 });

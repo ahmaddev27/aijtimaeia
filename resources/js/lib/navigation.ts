@@ -32,8 +32,8 @@ import { index as rolesIndex } from '@/routes/roles';
 import type { NavItem } from '@/types';
 
 export type PermissionNavItem = Omit<NavItem, 'href' | 'icon'> & {
-    /** Permission required to see the item; null means any signed-in user. */
-    permission: string | null;
+    /** Permission(s) required to see the item, all of them; null means any signed-in user. */
+    permission: string | string[] | null;
     /** Null until the section's route exists: such items are never rendered. */
     href: NavItem['href'] | null;
     icon: LucideIcon;
@@ -133,7 +133,7 @@ export const navigationItems: PermissionNavItem[] = [
         title: 'تقرير جودة البيانات',
         href: reportsQuality(),
         icon: BarChart3,
-        permission: 'data_review.manage',
+        permission: ['reports.view', 'data_review.manage'],
     },
 ];
 
@@ -145,7 +145,9 @@ export function visibleNavItems(
     permissions: string[],
 ): VisibleNavItem[] {
     return items.flatMap(({ permission, href, ...item }) => {
-        const allowed = permission === null || permissions.includes(permission);
+        const allowed =
+            permission === null ||
+            [permission].flat().every((name) => permissions.includes(name));
 
         return allowed && href !== null ? [{ ...item, href }] : [];
     });
