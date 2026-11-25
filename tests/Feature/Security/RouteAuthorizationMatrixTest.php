@@ -22,6 +22,8 @@ const MATRIX_PUBLIC_ROUTES = [
     // Authorized by their own gate (viewHorizon / viewPulse, super admin only): tests/Feature/Monitoring/DashboardAccessTest.php.
     '#^horizon(/.*)?$#' => 'gate viewHorizon',
     '#^pulse(/.*)?$#' => 'gate viewPulse',
+    // The transport of the Pulse cards. Livewire re-applies the Pulse Authorize middleware on every update.
+    '#^livewire-[0-9a-f]+/#' => 'Livewire transport for Pulse; the update call needs a signed snapshot of an authorized page',
 ];
 
 const MATRIX_SIGNED_IN_ROUTES = [
