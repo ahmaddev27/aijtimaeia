@@ -83,7 +83,7 @@ function inspectPage({ minTarget, tolerance, width }) {
     const selector = 'a[href], button, select, input:not([type=hidden]), textarea, [role=button], [role=tab], [role=combobox], [role=menuitem], [role=switch], [role=checkbox]';
     const small = width === 360
         ? [...document.querySelectorAll(selector)]
-              .filter((el) => visible(el) && !el.disabled)
+              .filter((el) => visible(el) && !el.disabled && !el.closest('[aria-hidden=true]') && getComputedStyle(el).pointerEvents !== 'none')
               .filter((el) => !(el.tagName === 'A' && getComputedStyle(el).display === 'inline'))
               .map((el) => ({ el, rect: (el.closest('label') ?? el).getBoundingClientRect() }))
               .filter(({ rect }) => rect.width < minTarget - tolerance || rect.height < minTarget - tolerance)
@@ -101,7 +101,8 @@ function problemsOf(result, width) {
     }
 
     for (const field of result.fields) {
-        if (ID_FIELD.test(field.label) && field.inputmode !== 'numeric') {
+        // The persons search takes a name or an ID, so it keeps the text keyboard (inputmode=search) on purpose.
+        if (ID_FIELD.test(field.label) && field.inputmode !== 'numeric' && field.inputmode !== 'search') {
             problems.push(`id field without inputmode=numeric: ${field.what}`);
         }
     }

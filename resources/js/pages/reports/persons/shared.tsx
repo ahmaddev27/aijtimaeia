@@ -72,7 +72,7 @@ export function Count({
     return href ? (
         <Link
             href={href}
-            className="font-semibold text-primary underline-offset-4 hover:underline"
+            className="inline-flex font-semibold text-primary underline-offset-4 hover:underline max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
         >
             {text}
         </Link>
@@ -185,7 +185,7 @@ export function ReportShell({
                             href={tab.route()}
                             aria-current={tab.key === active ? 'page' : undefined}
                             className={cn(
-                                'rounded-md px-3 py-2 text-sm font-medium',
+                                'inline-flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium',
                                 tab.key === active
                                     ? 'bg-primary text-primary-foreground'
                                     : 'text-muted-foreground hover:bg-muted',

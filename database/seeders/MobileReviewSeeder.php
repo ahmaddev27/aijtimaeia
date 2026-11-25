@@ -28,7 +28,7 @@ class MobileReviewSeeder extends Seeder
     {
         $this->guardEnvironment();
 
-        $password = (string) env('MOBILE_REVIEW_PASSWORD', '');
+        $password = (string) getenv('MOBILE_REVIEW_PASSWORD');
 
         if (strlen($password) < 16) {
             throw new RuntimeException('عيّن MOBILE_REVIEW_PASSWORD (16 حرفاً على الأقل) قبل تشغيل البذر.');

@@ -264,20 +264,22 @@ function GroupRows({ group, roles, draft, onToggle }: GroupRowsProps) {
                     <TableCell>{permission.label}</TableCell>
                     {roles.map((role) => (
                         <TableCell key={role.id} className="text-center">
-                            <Checkbox
-                                checked={(draft[role.id] ?? []).includes(
-                                    permission.name,
-                                )}
-                                disabled={role.locked}
-                                aria-label={`${permission.label} — ${role.label}`}
-                                onCheckedChange={(on) =>
-                                    onToggle(
-                                        role.id,
+                            <label className="mx-auto flex size-11 cursor-pointer items-center justify-center">
+                                <Checkbox
+                                    checked={(draft[role.id] ?? []).includes(
                                         permission.name,
-                                        on === true,
-                                    )
-                                }
-                            />
+                                    )}
+                                    disabled={role.locked}
+                                    aria-label={`${permission.label} — ${role.label}`}
+                                    onCheckedChange={(on) =>
+                                        onToggle(
+                                            role.id,
+                                            permission.name,
+                                            on === true,
+                                        )
+                                    }
+                                />
+                            </label>
                         </TableCell>
                     ))}
                 </TableRow>
