@@ -6,13 +6,17 @@ use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\DataReviewResolution;
 use App\Enums\DataReviewStatus;
+use App\Exceptions\ExportLimitReached;
 use App\Models\DataReview;
 use App\Repositories\Contracts\DataReviewRepository;
 use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\DataReview\DataReviewFilters;
-use App\Services\Export\ExcelStreamWriter;
-use Carbon\CarbonImmutable;
+use App\Services\Export\Definitions\DataReviewsExport;
+use App\Services\Export\ExportActor;
+use App\Services\Export\ExportFormat;
+use App\Services\Export\ExportManager;
+use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +33,8 @@ class DataReviewService
         private readonly PersonService $people,
         private readonly DataReviewFieldService $fields,
         private readonly AuditLogger $audit,
-        private readonly ExcelStreamWriter $writer,
+        private readonly ExportManager $exports,
+        private readonly DataReviewsExport $export,
     ) {}
 
     /** @return LengthAwarePaginator<int, DataReview> */
@@ -41,18 +46,24 @@ class DataReviewService
     /** Streams the filtered list as .xlsx to $output, then records the export in the audit trail. */
     public function export(DataReviewFilters $filters, string $exporter, string $output = 'php://output'): int
     {
-        $count = $this->writer->write(
-            $output,
-            __('data_reviews.export.table'),
-            $this->filterLines($filters),
-            $exporter,
-            CarbonImmutable::now(),
-            __('data_reviews.export.columns'),
-            $this->exportRows($filters),
-        );
-        $this->audit->exported('data_reviews', $filters->toQuery(), $count);
+        return $this->exports->write($this->export, ExportFormat::Xlsx, $this->export->forFilters($filters), $exporter, $output);
+    }
 
-        return $count;
+    /**
+     * The export as a stream callback that already holds the user's lock and a system slot (FR-EXP-04).
+     *
+     * @return Closure(): mixed
+     *
+     * @throws ExportLimitReached
+     */
+    public function guardedExport(DataReviewFilters $filters, string $exporter, int $userId): Closure
+    {
+        return $this->exports->prepare(
+            $this->export,
+            ExportFormat::Xlsx,
+            $this->export->forFilters($filters),
+            ExportActor::trusted($userId, $exporter),
+        )->stream;
     }
 
     /** @throws ValidationException when the item is closed already, has no person, or the value is refused */
@@ -116,30 +127,5 @@ class DataReviewService
         ]);
 
         return $closed;
-    }
-
-    /** @return \Generator<int, list<string|int|null>> */
-    private function exportRows(DataReviewFilters $filters): \Generator
-    {
-        foreach ($this->reviews->cursor($filters) as $review) {
-            yield [
-                $review->id, $review->type->label(), $review->status->label(),
-                $review->field === null ? null : __('data_reviews.fields.'.$review->field),
-                $review->existing_value, $review->incoming_value,
-                $review->existing_source?->label(), $review->incoming_source?->label(),
-                $review->person?->full_name,
-                $review->resolution === null ? null : DataReviewResolution::tryFrom($review->resolution)?->label(),
-            ];
-        }
-    }
-
-    /** @return list<string> */
-    private function filterLines(DataReviewFilters $filters): array
-    {
-        $lines = [__('data_reviews.export.filter_status').' '.$filters->status->label()];
-        $filters->type === null || $lines[] = __('data_reviews.export.filter_type').' '.$filters->type->label();
-        $filters->field === null || $lines[] = __('data_reviews.export.filter_field').' '.__('data_reviews.fields.'.$filters->field);
-
-        return $lines;
     }
 }

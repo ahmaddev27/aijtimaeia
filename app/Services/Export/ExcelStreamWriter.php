@@ -3,6 +3,8 @@
 namespace App\Services\Export;
 
 use Carbon\CarbonInterface;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\CellAlignment;
 use OpenSpout\Common\Entity\Style\CellVerticalAlignment;
@@ -46,9 +48,10 @@ class ExcelStreamWriter
         $writer->addRow(Row::fromValuesWithStyle($columns, $this->headerStyle()));
 
         $textStyle = $this->baseStyle()->withFormat('@');
+        $textLookup = array_flip($textColumns);
         $count = 0;
         foreach ($rows as $row) {
-            $writer->addRow($this->dataRow($row, $textColumns, $textStyle));
+            $writer->addRow($this->dataRow($row, $textLookup, $textStyle));
             $count++;
         }
 
@@ -70,24 +73,39 @@ class ExcelStreamWriter
     }
 
     /**
+     * A cell that Excel could take for a formula (a string starting with `=`, `+`, `-` or `@`, or a tab or return) is
+     * written as an explicit text cell, so a value typed into the system never runs as a formula (FR-EXP-05).
+     *
      * @param  list<scalar|null>  $row
-     * @param  list<int>  $textColumns
+     * @param  array<int, int>  $textColumns  the text columns as keys
      */
     private function dataRow(array $row, array $textColumns, Style $textStyle): Row
     {
-        if ($textColumns === []) {
-            return Row::fromValues($row);
+        $cells = [];
+        foreach ($row as $index => $value) {
+            $cells[] = $this->cell($value, isset($textColumns[$index]), $textStyle);
         }
 
-        $styles = [];
-        foreach ($textColumns as $index) {
-            if (isset($row[$index])) {
-                $row[$index] = (string) $row[$index];
-            }
-            $styles[$index] = $textStyle;
+        return new Row($cells);
+    }
+
+    /** OpenSpout turns a string that starts with `=` into a formula cell, so those are built as string cells here. */
+    private function cell(mixed $value, bool $isTextColumn, Style $textStyle): Cell
+    {
+        if (self::startsLikeFormula($value)) {
+            return new StringCell($value, $textStyle);
         }
 
-        return Row::fromValuesWithStyles($row, $styles);
+        if ($isTextColumn) {
+            return Cell::fromValue($value === null ? null : (string) $value, $textStyle);
+        }
+
+        return Cell::fromValue($value);
+    }
+
+    private static function startsLikeFormula(mixed $value): bool
+    {
+        return is_string($value) && $value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true);
     }
 
     /**
