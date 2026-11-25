@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CaseStudies\CaseStudyIndexRequest;
-use App\Services\CaseStudies\CaseStudyExportService;
 use App\Services\CaseStudyEditService;
 use App\Services\CaseStudyListService;
+use App\Services\Export\Definitions\CaseStudiesExport;
+use App\Services\Export\ExportActor;
+use App\Services\Export\ExportFormat;
+use App\Services\Export\ExportManager;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -39,18 +41,19 @@ class CaseStudyController extends Controller
         return redirect()->route('case-studies.index')->with('status', __('case_studies.deleted'));
     }
 
-    public function export(CaseStudyIndexRequest $request, CaseStudyExportService $export): StreamedResponse
+    public function export(CaseStudyIndexRequest $request, ExportManager $exports, CaseStudiesExport $definition): StreamedResponse
     {
-        $user = $request->user();
-        $stream = $export->prepare($request->filters(), (int) $user->getAuthIdentifier(), (string) $user->name);
+        $prepared = $exports->prepare(
+            $definition,
+            ExportFormat::Xlsx,
+            $definition->forFilters($request->filters()),
+            ExportActor::fromUser($request->user()),
+        );
 
         return response()->streamDownload(
-            $stream,
-            'case-studies-'.Carbon::now()->format('Ymd-His').'.xlsx',
-            [
-                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'Cache-Control' => 'no-store',
-            ],
+            $prepared->stream,
+            $prepared->fileName,
+            ['Content-Type' => $prepared->contentType, 'Cache-Control' => 'no-store'],
         );
     }
 }

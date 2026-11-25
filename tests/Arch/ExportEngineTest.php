@@ -7,8 +7,7 @@ use App\Services\Pdf\ReportPdfRenderer;
 use Mpdf\Mpdf;
 
 // Every Excel file goes through ExportManager. A legacy exporter that cannot move yet would be named here with a
-// one-line reason; none exists, because the case-study list and pending-list exporters do not exist yet, so a later
-// PR must add them as export definitions on the manager.
+// one-line reason; none exists. A new export, such as the pending list, is an export definition run by the manager.
 arch('only the export manager uses the shared Excel writer')
     ->expect(ExcelStreamWriter::class)
     ->toOnlyBeUsedIn(ExportManager::class);

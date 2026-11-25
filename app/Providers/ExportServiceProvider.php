@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Services\Export\Definitions\AuditLogExport;
+use App\Services\Export\Definitions\CaseStudiesExport;
 use App\Services\Export\Definitions\DataReviewsExport;
 use App\Services\Export\Definitions\PersonsExport;
 use App\Services\Export\ExportDefinition;
@@ -16,6 +17,7 @@ class ExportServiceProvider extends ServiceProvider
     /** @var list<class-string<ExportDefinition>> */
     public const DEFINITIONS = [
         AuditLogExport::class,
+        CaseStudiesExport::class,
         DataReviewsExport::class,
         PersonsExport::class,
     ];
