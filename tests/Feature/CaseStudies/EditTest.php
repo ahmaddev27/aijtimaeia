@@ -51,10 +51,25 @@ it('opens the edit form of a pending study with its current values', function ()
 it('sends a disbursed or rejected study back to its page when the form is opened', function (string $state) {
     $study = CaseStudy::factory()->{$state}()->create();
 
-    $this->actingAs(studyEditor())->get(route('case-studies.edit', $study))
+    $this->actingAs(studyEditor(['case_studies.update', 'case_studies.view']))->get(route('case-studies.edit', $study))
         ->assertRedirect(route('case-studies.show', $study))
         ->assertSessionHas('status', __('case_studies.errors.not_pending_update'));
 })->with(['disbursed', 'rejected']);
+
+it('sends an editor without case_studies.view back to where they came from, not to a page that would 403', function () {
+    $study = CaseStudy::factory()->disbursed()->create();
+
+    $this->actingAs(studyEditor())->from('/dashboard')->get(route('case-studies.edit', $study))
+        ->assertRedirect('/dashboard')
+        ->assertSessionHas('status', __('case_studies.errors.not_pending_update'));
+});
+
+it('sends an editor without case_studies.view to the dashboard after saving when there is no previous page', function () {
+    $study = CaseStudy::factory()->create();
+
+    $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody())
+        ->assertRedirect(route('dashboard'));
+});
 
 it('updates the study and the task title of its snapshot, audits old and new values and bumps the version', function () {
     $study = CaseStudy::factory()->create([
@@ -63,7 +78,7 @@ it('updates the study and the task title of its snapshot, audits old and new val
     ]);
     $before = DataVersion::current();
 
-    $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody())
+    $this->actingAs(studyEditor(['case_studies.update', 'case_studies.view']))->put(route('case-studies.update', $study), editBody())
         ->assertRedirect(route('case-studies.show', $study));
 
     $fresh = $study->fresh();

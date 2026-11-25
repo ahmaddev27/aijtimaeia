@@ -102,8 +102,14 @@ class PersonSearchRequest extends FormRequest
             $this->filled('is_verified') ? $this->boolean('is_verified') : null,
             $this->enum('gender', Gender::class),
             $this->enum('source', PersonSource::class),
-            $this->enum('case_study_status', CaseStudyStatus::class),
+            $this->canFilterByCaseStudy() ? $this->enum('case_study_status', CaseStudyStatus::class) : null,
         );
+    }
+
+    /** Without case_studies.view the filter is ignored (not refused), so it cannot reveal who has studies. */
+    private function canFilterByCaseStudy(): bool
+    {
+        return $this->user()?->can(Permission::CaseStudiesView->value) ?? false;
     }
 
     private function rejectUnusableQuery(Validator $validator): void

@@ -46,6 +46,7 @@ export default function PersonsIndex(props: Props) {
     const permissions = (page.props.auth as Auth).permissions;
     const canExport = permissions.includes('persons.export');
     const canCreate = permissions.includes('persons.create');
+    const canFilterByCaseStudy = permissions.includes('case_studies.view');
     const [text, setText] = useState(props.query);
     const [showFilters, setShowFilters] = useState(
         Object.keys(props.filters).length > 0,
@@ -137,6 +138,7 @@ export default function PersonsIndex(props: Props) {
                             })
                         }
                         onClear={() => change({ filters: {} })}
+                        canFilterByCaseStudy={canFilterByCaseStudy}
                     />
                 )}
 

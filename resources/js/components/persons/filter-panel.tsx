@@ -17,6 +17,7 @@ type Props = {
     filters: SearchState['filters'];
     onChange: (key: string, value: FilterValue | null) => void;
     onClear: () => void;
+    canFilterByCaseStudy: boolean;
 };
 
 const ALL = 'all';
@@ -150,7 +151,13 @@ function Toggle({
     );
 }
 
-export function FilterPanel({ lookups, filters, onChange, onClear }: Props) {
+export function FilterPanel({
+    lookups,
+    filters,
+    onChange,
+    onClear,
+    canFilterByCaseStudy,
+}: Props) {
     const governorate = filters.governorate_id as number | undefined;
     const sector = filters.sector_id as number | undefined;
     const sectors = useMemo(
@@ -205,27 +212,29 @@ export function FilterPanel({ lookups, filters, onChange, onClear }: Props) {
                     </SelectContent>
                 </Select>
             </div>
-            <div className="space-y-1.5">
-                <Label>عنده دراسات حالة</Label>
-                <Select
-                    value={String(filters.case_study_status ?? ALL)}
-                    onValueChange={(v) =>
-                        onChange('case_study_status', v === ALL ? null : v)
-                    }
-                >
-                    <SelectTrigger className="min-h-11 w-full">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value={ALL}>الكل</SelectItem>
-                        {CASE_STUDY_STATUSES.map(([value, label]) => (
-                            <SelectItem key={value} value={value}>
-                                {label}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
+            {canFilterByCaseStudy && (
+                <div className="space-y-1.5">
+                    <Label>عنده دراسات حالة</Label>
+                    <Select
+                        value={String(filters.case_study_status ?? ALL)}
+                        onValueChange={(v) =>
+                            onChange('case_study_status', v === ALL ? null : v)
+                        }
+                    >
+                        <SelectTrigger className="min-h-11 w-full">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ALL}>الكل</SelectItem>
+                            {CASE_STUDY_STATUSES.map(([value, label]) => (
+                                <SelectItem key={value} value={value}>
+                                    {label}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+            )}
             <div className="sm:col-span-2">
                 <TaskList
                     items={lookups.orgTasks}
