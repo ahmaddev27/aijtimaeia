@@ -183,6 +183,18 @@ it('filters the quality report by review type and status', function () {
         ->has('report.reviews.0.statuses', 1));
 });
 
+it('counts a review item with no person only without a governorate filter', function () {
+    $governorate = Governorate::factory()->create();
+    $person = Person::factory()->create(['governorate_id' => $governorate->id]);
+    DataReview::factory()->create(['type' => DataReviewType::NameConflict, 'status' => DataReviewStatus::Open, 'person_id' => null]);
+    DataReview::factory()->create(['type' => DataReviewType::NameConflict, 'status' => DataReviewStatus::Open, 'person_id' => $person->id]);
+    $this->actingAs(reportUser('reports.view', 'data_review.manage'));
+    $total = fn (Assert $page, int $expected) => $page->where('report.reviews', fn ($rows) => collect($rows)->firstWhere('value', 'name_conflict')['total'] === $expected);
+
+    $this->get(route('reports.quality'))->assertInertia(fn (Assert $page) => $total($page, 2)->has('report.reviews_note'));
+    $this->get(route('reports.quality', ['governorate_id' => $governorate->id]))->assertInertia(fn (Assert $page) => $total($page, 1));
+});
+
 it('makes the cached numbers stale when the data version changes', function () {
     $this->actingAs(reportUser('reports.view'));
     Person::factory()->count(2)->create();

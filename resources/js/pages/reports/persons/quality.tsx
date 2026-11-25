@@ -27,6 +27,7 @@ type Report = {
     id_statuses: Row[];
     reviews: ReviewRow[];
     unlinked: Row[];
+    reviews_note: string;
 };
 
 function Section({
@@ -120,6 +121,9 @@ export default function QualityReport({
                     {report.reviews.map((row) => (
                         <ReviewCard key={row.value} row={row} />
                     ))}
+                    <p className="text-sm text-muted-foreground">
+                        {report.reviews_note}
+                    </p>
                 </Section>
                 <Section title="القيم غير المربوطة بالهيكل">
                     {report.unlinked.map((row) => (
