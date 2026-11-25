@@ -1,7 +1,9 @@
 name: Security scan
 
-# OWASP ZAP baseline against the production compose stack, as a guest and signed in as two fake accounts (#118). The stack is a throw-away one on the runner
-# (docker/server/ci-security-scan.sh); nothing here targets a real server or sends project data anywhere.
+# OWASP ZAP against the production compose stack: a baseline scan as a guest, then scans signed in as two fake accounts
+# (#118) that are fed the app's page URLs from the route list, with a check that ZAP reached them (#117).
+# The stack is a throw-away one on the runner (docker/server/ci-security-scan.sh); nothing here targets a real server
+# or sends project data anywhere.
 on:
   pull_request:
     paths:
@@ -21,16 +23,16 @@ concurrency:
 
 jobs:
   zap-baseline:
-    name: OWASP ZAP baseline and authenticated scan (production stack)
+    name: OWASP ZAP guest and authenticated scans (production stack)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       - name: Build prod image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           file: docker/Dockerfile
@@ -44,10 +46,10 @@ jobs:
           REPORT_DIR: ${{ github.workspace }}/zap-report
         run: docker/server/ci-security-scan.sh
 
-      - name: Upload the ZAP report
+      - name: Upload the ZAP reports (guest, admin, viewer)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: zap-baseline-report
+          name: zap-scan-report
           path: zap-report/
           if-no-files-found: warn

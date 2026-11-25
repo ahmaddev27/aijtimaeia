@@ -4,14 +4,14 @@
 ARG PHP_VERSION=8.4
 
 # ---- base: PHP-FPM with every required extension -------------------------------------------
-FROM php:${PHP_VERSION}-fpm-alpine AS base
-COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
+FROM php:${PHP_VERSION}-fpm-alpine@sha256:c0e41e0c856bf97b2e749f40a804031ce938d0d496c4c7d91ad416d993172826 AS base
+COPY --from=mlocati/php-extension-installer:2@sha256:584fcc217b94a10187367552f6571cd8680ee4bf22bd752f1087a7d55e35e7de /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions pdo_mysql redis intl zip gd pcntl opcache
 WORKDIR /var/www/html
 
 # ---- vendor: production Composer dependencies, optimized autoloader ------------------------
 FROM base AS vendor
-COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+COPY --from=composer:2@sha256:0049ce90b432795bf413a738b073963ada1a689e1a8708104684baafe94586ec /usr/bin/composer /usr/local/bin/composer
 ENV COMPOSER_ALLOW_SUPERUSER=1
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress
@@ -80,7 +80,7 @@ CMD ["php-fpm"]
 # ---- test: prod + dev dependencies + tests (CI only, never deployed) -----------------------
 FROM prod AS test
 USER root
-COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+COPY --from=composer:2@sha256:0049ce90b432795bf413a738b073963ada1a689e1a8708104684baafe94586ec /usr/bin/composer /usr/local/bin/composer
 ENV COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_HOME=/tmp/composer
 RUN apk add --no-cache git && composer install --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress
 COPY --chown=www-data:www-data resources/js/pages ./resources/js/pages
