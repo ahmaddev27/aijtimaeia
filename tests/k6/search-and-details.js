@@ -42,6 +42,8 @@ export const options = {
     },
 };
 
+// A person reads a result before the next action: 1 to 2 s, so 20 users are 20 people and not 20 scripts hammering one runner.
+const think = () => sleep(1 + Math.random());
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const username = (vu) => `loadtest${String(vu).padStart(2, '0')}`;
 const xsrfToken = () => decodeURIComponent(http.cookieJar().cookiesForURL(`${BASE_URL}/`)['XSRF-TOKEN'][0]);
@@ -135,21 +137,21 @@ export default function () {
     const study = pick(sample.studies);
 
     page('national_id', `/persons?q=${person.national_id}`);
-    sleep(0.5);
+    think();
     page('phone', `/persons?q=${person.phone_primary}`);
-    sleep(0.5);
+    think();
     page('name_filters', `/persons?q=${encodeURIComponent(person.name_query)}&governorate_id=${person.governorate_id}`);
-    sleep(0.5);
+    think();
     page('far_page', `/persons?governorate_id=${person.governorate_id}&page=${100 + Math.floor(Math.random() * 300)}`);
-    sleep(0.5);
+    think();
     page('details', `/persons/${person.id}`);
-    sleep(0.5);
+    think();
     page('outgoing_number', `/disbursements?number=${study.outgoing_number}/${study.outgoing_year}`);
-    sleep(0.5);
+    think();
     const studyId = saveStudy(pick(sample.persons));
     if (studyId !== null) {
-        sleep(0.5);
+        think();
         downloadLetter(studyId);
     }
-    sleep(2);
+    sleep(3);
 }

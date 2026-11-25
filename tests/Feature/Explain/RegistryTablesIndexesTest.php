@@ -70,17 +70,20 @@ it('Q3 allows a full scan only when every word is short', function () {
 
 it('Q4 filters the structure by governorate, then sector, then region and uses a longer key each time', function () {
     $lengths = [];
+    // A governorate alone is covered by the narrower idx_persons_gov_name too (#48), and the optimizer may take either.
     foreach ([
         'governorate_id = ?' => [3],
         'governorate_id = ? and sector_id = ?' => [3, 9],
         'governorate_id = ? and sector_id = ? and region_id = ?' => [3, 9, 33],
     ] as $where => $bindings) {
         $sql = "select id from persons where {$where} and deleted_at is null";
-        $this->assertAccessPath($sql, 'persons', 'idx_persons_structure', ['ref'], $bindings);
+        $key = $this->explainRows($sql, $bindings)[0]->key;
+        expect($key)->toBeIn($bindings === [3] ? ['idx_persons_structure', 'idx_persons_gov_name'] : ['idx_persons_structure']);
+        $this->assertAccessPath($sql, 'persons', $key, ['ref'], $bindings);
         $lengths[] = (int) $this->explainRows($sql, $bindings)[0]->key_len;
     }
 
-    expect($lengths[0])->toBeLessThan($lengths[1])->and($lengths[1])->toBeLessThan($lengths[2]);
+    expect($lengths[0])->toBeLessThanOrEqual($lengths[1])->and($lengths[1])->toBeLessThan($lengths[2]);
 });
 
 it('uses the single-column indexes for sector and region', function () {
@@ -150,7 +153,10 @@ it('Q7b fetches a page of rows by primary key with a range access', function () 
 });
 
 it('Q7c counts a filtered list through its filter index', function () {
-    $this->assertAccessPath('select count(*) from persons where governorate_id = ? and deleted_at is null', 'persons', 'idx_persons_structure', ['ref'], [3]);
+    $sql = 'select count(*) from persons where governorate_id = ? and deleted_at is null';
+    $key = $this->explainRows($sql, [3])[0]->key;
+    expect($key)->toBeIn(['idx_persons_structure', 'idx_persons_gov_name']);
+    $this->assertAccessPath($sql, 'persons', $key, ['ref'], [3]);
 });
 
 it('Q7c counts the whole table from the smallest secondary index', function () {
