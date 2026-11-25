@@ -1,0 +1,54 @@
+# Caddy 2 front end: TLS, HTTP/1.1, HTTP/2, HTTP/3, compression, static caching, PHP-FPM proxy.
+# Environment (set by compose):
+#   SITE_ADDRESS   public host name, or ":80" for plain HTTP (CI). Default ":80".
+#   PHP_UPSTREAM   FPM address, default "app:9000".
+#   APP_PUBLIC_DIR document root, which must be the same path in the app container
+#                  (the app image's /var/www/html/public). Default "/var/www/html/public".
+# Security headers (CSP, HSTS, X-Frame-Options, ...) are set by Laravel; do not repeat them here.
+# HTTP/3 needs UDP 443 published next to TCP 443.
+{
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+{$SITE_ADDRESS::80} {
+	root * {$APP_PUBLIC_DIR:/var/www/html/public}
+
+	encode zstd gzip
+
+	# Hashed build output only: the file name changes whenever the content does.
+	@hashed path /build/assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	# Never serve dotfiles, and keep the app's own responses (including no-store on personal
+	# data) untouched: no Cache-Control is set on anything else.
+	@hidden path /.*
+	respond @hidden 404
+
+	php_fastcgi {$PHP_UPSTREAM:app:9000} {
+		# Stream exports to the client as they are produced instead of buffering them.
+		flush_interval -1
+
+		# php_fastcgi already sets the fastcgi transport, so its timeouts are given directly.
+		dial_timeout 5s
+		read_timeout 10m
+		write_timeout 10m
+	}
+
+	file_server {
+		hide .git .env* *.php
+	}
+
+	log {
+		# Access logs carry no headers or cookies, and the query string is stripped from the URI
+		# so searched names or national IDs (GET /persons?...) never reach the logs.
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				request>uri regexp \?.* ""
+			}
+		}
+	}
+}
