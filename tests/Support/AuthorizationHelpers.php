@@ -80,6 +80,8 @@ final class AuthorizationHelpers
             'disbursements revert' => ['disbursements.revert', 'disbursements.revert', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
             'case study create form' => ['case-studies.create', 'case_studies.create', []],
             'case study show' => ['case-studies.show', 'case_studies.view', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
+            'case study report' => ['reports.case-studies', 'reports.view', []],
+            'disbursement report' => ['reports.disbursements', 'reports.view', []],
         ];
     }
 
