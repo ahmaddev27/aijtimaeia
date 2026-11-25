@@ -13,6 +13,7 @@ use App\Models\PersonRole;
 use App\Models\Region;
 use App\Models\Sector;
 use App\Models\User;
+use App\Repositories\Contracts\PersonReportRepository;
 use App\Services\Reports\PersonReportFilters;
 use App\Services\Reports\StructureReportService;
 use App\Support\DataVersion;
@@ -211,4 +212,33 @@ it('answers 403 to the other persons reports without reports.view', function (st
 it('rejects an unknown review type', function () {
     $this->actingAs(reportUser('reports.view', 'data_review.manage'))
         ->get(route('reports.quality', ['type' => 'nope']))->assertSessionHasErrors('type');
+});
+
+it('counts the unlinked people of one governorate, with a non-zero governorate row', function () {
+    $a = structureOf();
+    $other = Governorate::factory()->create();
+    Person::factory()->create(['governorate_id' => $a['governorate']->id, 'sector_id' => $a['sector']->id, 'region_id' => $a['region']->id]);
+    Person::factory()->create(['governorate_id' => $a['governorate']->id, 'sector_id' => null, 'region_id' => null]);
+    Person::factory()->create(['governorate_id' => $a['governorate']->id, 'sector_id' => $a['sector']->id, 'region_id' => null]);
+    Person::factory()->create(['governorate_id' => $other->id, 'sector_id' => null, 'region_id' => null]);
+    $deleted = Person::factory()->create(['governorate_id' => $a['governorate']->id, 'sector_id' => null, 'region_id' => null]);
+    $deleted->delete();
+
+    $counts = app(PersonReportRepository::class)->unlinkedCounts($a['governorate']->id);
+
+    expect($counts['governorate'])->toBe(2)->and($counts['sector'])->toBe(1)->and($counts['region'])->toBe(2);
+});
+
+it('leaves the review items of soft-deleted people out, with or without a governorate', function () {
+    $governorate = Governorate::factory()->create();
+    $active = Person::factory()->create(['governorate_id' => $governorate->id]);
+    $gone = Person::factory()->create(['governorate_id' => $governorate->id]);
+    DataReview::factory()->create(['person_id' => $active->id, 'type' => DataReviewType::NameConflict, 'status' => DataReviewStatus::Open]);
+    DataReview::factory()->create(['person_id' => $gone->id, 'type' => DataReviewType::NameConflict, 'status' => DataReviewStatus::Open]);
+    DataReview::factory()->create(['person_id' => null, 'type' => DataReviewType::NameConflict, 'status' => DataReviewStatus::Open]);
+    $gone->delete();
+    $repository = app(PersonReportRepository::class);
+
+    expect($repository->reviewCounts(null, null, null)[0]['total'])->toBe(2)
+        ->and($repository->reviewCounts($governorate->id, null, null)[0]['total'])->toBe(1);
 });

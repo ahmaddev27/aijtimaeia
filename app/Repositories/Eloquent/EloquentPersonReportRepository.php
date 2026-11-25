@@ -83,28 +83,67 @@ class EloquentPersonReportRepository implements PersonReportRepository
         $counts = [];
 
         foreach (self::UNLINKED as $key => $column) {
-            $rows = $this->active([], function (Builder $query) use ($column, $governorateId): void {
-                $query->whereNull($column)->when($governorateId !== null, fn (Builder $q) => $q->where('governorate_id', $governorateId));
-            });
+            $rows = $this->active([], fn (Builder $query) => $this->unlinkedScope($query, $column, $governorateId));
             $counts[$key] = $rows[0]['total'] ?? 0;
         }
 
         return $counts;
     }
 
-    // idx_data_reviews_status_type, and idx_data_reviews_person with a governorate
+    // idx_data_reviews_status_type, and idx_data_reviews_person with a governorate. Without one, the items of
+    // soft-deleted people (idx_persons_is_deleted, idx_data_reviews_person) are subtracted, as in active().
     public function reviewCounts(?int $governorateId, ?DataReviewType $type, ?DataReviewStatus $status): array
     {
-        return DataReview::query()
+        $filtered = fn (): Builder => DataReview::query()
             ->when($type !== null, fn (Builder $q) => $q->where('type', $type))
-            ->when($status !== null, fn (Builder $q) => $q->where('status', $status))
-            ->when($governorateId !== null, fn (Builder $q) => $q->whereIn('person_id', Person::query()->select('id')->where('governorate_id', $governorateId)))
-            ->groupBy('type', 'status')
+            ->when($status !== null, fn (Builder $q) => $q->where('status', $status));
+        $everybody = $this->reviewTally($filtered()
+            ->when($governorateId !== null, fn (Builder $q) => $q->whereIn('person_id', Person::query()->select('id')->where('governorate_id', $governorateId))));
+        $deleted = $governorateId === null
+            ? $this->reviewTally($filtered()->whereIn('person_id', Person::withTrashed()->select('id')->whereRaw('(deleted_at IS NOT NULL) = 1')))
+            : [];
+        $rows = [];
+
+        foreach ($everybody as $key => $row) {
+            $row['total'] = max(0, $row['total'] - ($deleted[$key]['total'] ?? 0));
+            $rows[] = $row;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  Builder<DataReview>  $query
+     * @return array<string, array{type: string, status: string, total: int}>
+     */
+    private function reviewTally(Builder $query): array
+    {
+        return $query->groupBy('type', 'status')
             ->selectRaw('type, status, COUNT(*) as total')
             ->toBase()
             ->get()
-            ->map(fn (object $row): array => ['type' => (string) $row->type, 'status' => (string) $row->status, 'total' => (int) $row->total])
+            ->mapWithKeys(fn (object $row): array => [$row->type.'|'.$row->status => ['type' => (string) $row->type, 'status' => (string) $row->status, 'total' => (int) $row->total]])
             ->all();
+    }
+
+    /**
+     * Within a governorate every person is linked to it, so its row counts the people whose sector or region is not
+     * linked; the other rows count their own NULL values inside the governorate.
+     *
+     * @param  Builder<Person>  $query
+     */
+    private function unlinkedScope(Builder $query, string $column, ?int $governorateId): void
+    {
+        if ($governorateId === null) {
+            $query->whereNull($column);
+
+            return;
+        }
+
+        $query->where('governorate_id', $governorateId);
+        $column === 'governorate_id'
+            ? $query->where(fn (Builder $q) => $q->whereNull('sector_id')->orWhereNull('region_id'))
+            : $query->whereNull($column);
     }
 
     private function flagCount(string $column, ?int $governorateId): int

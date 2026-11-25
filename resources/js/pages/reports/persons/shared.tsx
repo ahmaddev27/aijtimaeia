@@ -155,7 +155,8 @@ export function ReportShell({
     const tabs = TABS.filter(
         (tab) =>
             tab.key !== 'quality' ||
-            auth.permissions.includes('data_review.manage'),
+            (auth.permissions.includes('reports.view') &&
+                auth.permissions.includes('data_review.manage')),
     );
 
     return (
