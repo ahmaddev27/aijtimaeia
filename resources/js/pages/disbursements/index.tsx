@@ -76,7 +76,8 @@ export default function DisbursementSearch({
                             )
                         }
                         autoComplete="off"
-                        aria-label="بحث برقم الصادر أو الهوية أو الاسم"
+                        inputMode="search"
+                        aria-label="بحث"
                         placeholder="رقم الصادر أو الهوية أو الاسم"
                         className="min-h-11"
                         autoFocus
