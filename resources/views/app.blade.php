@@ -34,10 +34,18 @@
         <title inertia>{{ config('app.name') }}</title>
 
         <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <link rel="manifest" href="/build/manifest.webmanifest">
         <meta name="theme-color" content="#0f766e">
+
+        <meta property="og:title" content="{{ config('app.name') }}">
+        <meta property="og:type" content="website">
+        <meta property="og:locale" content="ar_AR">
+        <meta property="og:image" content="{{ url('/og-image.png') }}">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="الشعار">
+        <meta name="twitter:card" content="summary_large_image">
 
         @viteReactRefresh
         @vite(['resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
