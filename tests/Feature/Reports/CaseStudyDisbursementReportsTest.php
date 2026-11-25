@@ -10,6 +10,7 @@ use App\Services\Reports\DisbursementReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
+use TestsSupportAuthorizationHelpers;
 use Tests\Support\FakeViteManifest;
 
 require_once __DIR__.'/CaseStudyReportHelpers.php';
