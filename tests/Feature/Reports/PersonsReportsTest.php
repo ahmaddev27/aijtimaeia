@@ -13,6 +13,7 @@ use App\Models\PersonRole;
 use App\Models\Region;
 use App\Models\Sector;
 use App\Models\User;
+use App\Repositories\Contracts\PersonReportRepository;
 use App\Services\Reports\PersonReportFilters;
 use App\Services\Reports\StructureReportService;
 use App\Support\DataVersion;

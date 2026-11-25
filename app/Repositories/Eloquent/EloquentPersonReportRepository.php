@@ -90,21 +90,39 @@ class EloquentPersonReportRepository implements PersonReportRepository
         return $counts;
     }
 
-    // idx_data_reviews_status_type, and idx_data_reviews_person with a governorate
+    // idx_data_reviews_status_type, and idx_data_reviews_person with a governorate. Without one, the items of
+    // soft-deleted people (idx_persons_is_deleted, idx_data_reviews_person) are subtracted, as in active().
     public function reviewCounts(?int $governorateId, ?DataReviewType $type, ?DataReviewStatus $status): array
     {
-        return DataReview::query()
+        $filtered = fn (): Builder => DataReview::query()
             ->when($type !== null, fn (Builder $q) => $q->where('type', $type))
-            ->when($status !== null, fn (Builder $q) => $q->where('status', $status))
-            ->when($governorateId !== null, fn (Builder $q) => $q->whereIn('person_id', Person::query()->select('id')->where('governorate_id', $governorateId)))
-            ->when($governorateId === null, fn (Builder $q) => $q->where(fn (Builder $w) => $w->whereNull('person_id')
-                // The exact expression of the functional index idx_persons_is_deleted.
-                ->orWhereNotIn('person_id', Person::withTrashed()->select('id')->whereRaw('(deleted_at IS NOT NULL) = 1'))))
-            ->groupBy('type', 'status')
+            ->when($status !== null, fn (Builder $q) => $q->where('status', $status));
+        $everybody = $this->reviewTally($filtered()
+            ->when($governorateId !== null, fn (Builder $q) => $q->whereIn('person_id', Person::query()->select('id')->where('governorate_id', $governorateId))));
+        $deleted = $governorateId === null
+            ? $this->reviewTally($filtered()->whereIn('person_id', Person::withTrashed()->select('id')->whereRaw('(deleted_at IS NOT NULL) = 1')))
+            : [];
+        $rows = [];
+
+        foreach ($everybody as $key => $row) {
+            $row['total'] = max(0, $row['total'] - ($deleted[$key]['total'] ?? 0));
+            $rows[] = $row;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  Builder<DataReview>  $query
+     * @return array<string, array{type: string, status: string, total: int}>
+     */
+    private function reviewTally(Builder $query): array
+    {
+        return $query->groupBy('type', 'status')
             ->selectRaw('type, status, COUNT(*) as total')
             ->toBase()
             ->get()
-            ->map(fn (object $row): array => ['type' => (string) $row->type, 'status' => (string) $row->status, 'total' => (int) $row->total])
+            ->mapWithKeys(fn (object $row): array => [$row->type.'|'.$row->status => ['type' => (string) $row->type, 'status' => (string) $row->status, 'total' => (int) $row->total]])
             ->all();
     }
 
