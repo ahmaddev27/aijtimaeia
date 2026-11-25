@@ -3,6 +3,7 @@
 namespace App\Services\Export;
 
 use App\Models\User;
+use Illuminate\Validation\ValidationException;
 
 /**
  * One exportable table: its columns, its rows and who may export it. The manager does everything else
@@ -30,7 +31,7 @@ interface ExportDefinition
     /**
      * @param  array<string, mixed>  $input  validated by `rules()`
      *
-     * @throws \Illuminate\Validation\ValidationException when the filters alone are not an acceptable export
+     * @throws ValidationException when the filters alone are not an acceptable export
      */
     public function criteria(array $input, User $user): ExportCriteria;
 

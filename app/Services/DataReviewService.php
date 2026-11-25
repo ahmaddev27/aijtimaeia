@@ -6,6 +6,7 @@ use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\DataReviewResolution;
 use App\Enums\DataReviewStatus;
+use App\Exceptions\ExportLimitReached;
 use App\Models\DataReview;
 use App\Repositories\Contracts\DataReviewRepository;
 use App\Repositories\Contracts\PersonRepository;
@@ -15,6 +16,7 @@ use App\Services\Export\Definitions\DataReviewsExport;
 use App\Services\Export\ExportActor;
 use App\Services\Export\ExportFormat;
 use App\Services\Export\ExportManager;
+use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -50,11 +52,11 @@ class DataReviewService
     /**
      * The export as a stream callback that already holds the user's lock and a system slot (FR-EXP-04).
      *
-     * @return \Closure(): mixed
+     * @return Closure(): mixed
      *
-     * @throws \App\Exceptions\ExportLimitReached
+     * @throws ExportLimitReached
      */
-    public function guardedExport(DataReviewFilters $filters, string $exporter, int $userId): \Closure
+    public function guardedExport(DataReviewFilters $filters, string $exporter, int $userId): Closure
     {
         return $this->exports->prepare(
             $this->export,

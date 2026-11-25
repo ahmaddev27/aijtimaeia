@@ -11,6 +11,7 @@ use App\Services\Export\Definitions\AuditLogExport;
 use App\Services\Export\ExportActor;
 use App\Services\Export\ExportFormat;
 use App\Services\Export\ExportManager;
+use Closure;
 
 /** Reads the audit trail for the screen and its export (FR-AUD-03, FR-AUD-04). It never changes an entry. */
 class AuditLogService
@@ -48,11 +49,11 @@ class AuditLogService
      * The export as a stream callback that already holds the user's lock and a system slot (FR-EXP-04), so a
      * refusal is answered, and logged, before the response starts.
      *
-     * @return \Closure(): mixed
+     * @return Closure(): mixed
      *
      * @throws ExportLimitReached
      */
-    public function guardedExport(AuditFilters $filters, string $exporter, int $userId): \Closure
+    public function guardedExport(AuditFilters $filters, string $exporter, int $userId): Closure
     {
         return $this->exports->prepare(
             $this->export,
