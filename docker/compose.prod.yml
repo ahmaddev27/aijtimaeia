@@ -1,0 +1,184 @@
+# Production stack: caddy, app (PHP-FPM), horizon, scheduler, mysql, redis.
+#
+# Run from the install directory (default /opt/aijtimaeia) with the helper that pins the image tag:
+#   docker/server/deploy.sh <image-tag>
+# Secrets come only from the server's .env (never from this file or the image). See docs/DEPLOYMENT.md.
+name: aijtimaeia
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-hardening: &hardening
+  restart: unless-stopped
+  logging: *logging
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+# Laravel containers share one image and one env file. Host names and the production switches are
+# forced here so a wrong value in .env cannot point the app at the wrong place.
+x-app: &app
+  <<: *hardening
+  image: ${APP_IMAGE_REPO:?APP_IMAGE_REPO is not set, deploy with docker/server/deploy.sh}:${IMAGE_TAG:?IMAGE_TAG is not set, deploy with docker/server/deploy.sh}
+  user: www-data
+  env_file:
+    - ../.env
+  environment:
+    APP_ENV: production
+    APP_DEBUG: "false"
+    LOG_CHANNEL: stderr
+    DB_CONNECTION: mysql
+    DB_HOST: mysql
+    DB_PORT: "3306"
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    CACHE_STORE: redis
+    SESSION_DRIVER: redis
+    QUEUE_CONNECTION: redis
+  networks:
+    - backend
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  caddy:
+    <<: *hardening
+    image: caddy:2-alpine
+    # Not root. NET_BIND_SERVICE lets it bind 80 and 443. Certificates live in a host directory
+    # owned by this uid (created by docs/DEPLOYMENT.md step "install directories").
+    user: "10001:10001"
+    cap_add:
+      - NET_BIND_SERVICE
+    # The only published ports of the whole stack. Docker bypasses UFW for published ports.
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      # The Caddyfile reads these three. A real host name turns on automatic HTTPS and the HTTP redirect;
+      # an empty SITE_ADDRESS would silently fall back to plain :80.
+      SITE_ADDRESS: ${APP_DOMAIN:?APP_DOMAIN is not set}
+      PHP_UPSTREAM: app:9000
+      APP_PUBLIC_DIR: /var/www/html/public
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - public:/var/www/html/public:ro
+      - ${CADDY_DATA_DIR:-/opt/aijtimaeia/caddy}/data:/data
+      - ${CADDY_DATA_DIR:-/opt/aijtimaeia/caddy}/config:/config
+    networks:
+      - edge
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 443 && nc -z 127.0.0.1 80"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  app:
+    <<: *app
+    command: ["php-fpm"]
+    # The first container to mount a fresh volume fills it from the image, so the volume name carries the
+    # tag: a new release gets a new public/ (assets) for Caddy, and a rollback gets the old one back.
+    volumes:
+      - public:/var/www/html/public
+    networks:
+      - backend
+      - edge
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  horizon:
+    <<: *app
+    command: ["horizon"]
+    # Horizon traps SIGTERM and finishes the running job before it exits.
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "php artisan horizon:status"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+
+  scheduler:
+    <<: *app
+    command: ["scheduler"]
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f '[s]chedule:work' > /dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  mysql:
+    <<: *hardening
+    image: mysql:8.4
+    user: mysql
+    # The app user owns only its own schema. Migrations need DDL there, which is the least that works;
+    # it never receives global privileges. The root password is random and never stored: no application
+    # or script can log in as root (docs/DEPLOYMENT.md explains the recovery path).
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: ${DB_DATABASE:?DB_DATABASE is not set}
+      MYSQL_USER: ${DB_USERNAME:?DB_USERNAME is not set}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/my.cnf:/etc/mysql/conf.d/90-app.cnf:ro
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysqladmin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  redis:
+    <<: *hardening
+    image: redis:7-alpine
+    user: redis
+    # Password required, append-only file on, sessions and queues survive a restart.
+    command:
+      - sh
+      - -c
+      - exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --appendfsync everysec --dir /data
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is not set}
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+networks:
+  # Reachable from the internet side: only caddy publishes ports, app joins it to receive FastCGI.
+  edge: {}
+  # No route to the outside world and nothing published: MySQL and Redis live here.
+  backend:
+    internal: true
+
+volumes:
+  mysql_data: {}
+  redis_data: {}
+  public:
+    name: aijtimaeia_public_${IMAGE_TAG}
