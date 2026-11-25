@@ -4,6 +4,7 @@ import {
     ClipboardCheck,
     ClipboardList,
     Database,
+    FileText,
     HandCoins,
     LayoutGrid,
     Search,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import { dashboard } from '@/routes';
 import { index as dataReviewsIndex } from '@/routes/admin/data-reviews';
+import { edit as letterSettingsEdit } from '@/routes/admin/letter-settings';
 import { index as lookupsIndex } from '@/routes/admin/lookups';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as auditIndex } from '@/routes/audit';
@@ -94,6 +96,12 @@ export const navigationItems: PermissionNavItem[] = [
         href: lookupsIndex(),
         icon: Database,
         permission: 'lookups.manage',
+    },
+    {
+        title: 'إعدادات الكتاب',
+        href: letterSettingsEdit(),
+        icon: FileText,
+        permission: 'settings.manage',
     },
 ];
 
