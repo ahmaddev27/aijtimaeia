@@ -41,6 +41,9 @@ arch('services have a Service suffix')
     ->toHaveSuffix('Service')
     // Only the top-level services carry the suffix. The sub-namespaces hold the helpers of one service family
     // (import readers, audit and export writers, filter value objects, lookup caches, PDF renderers), named after their role.
+    // They stay exempt here because Pest's suffix rule takes one suffix; the role names are pinned per namespace by the
+    // test below. `Export` and `Import` stay fully exempt: each is a wide family (definitions, mappers, drafts, readers)
+    // with no short role list. `Disbursements` is not exempt: its only class is a *Service.
     ->ignoring([
         'App\Services\Audit',
         'App\Services\Backup',
@@ -55,6 +58,44 @@ arch('services have a Service suffix')
         'App\Services\Search',
         'App\Services\Settings',
     ]);
+
+/** The role words a helper class of each exempt sub-namespace may end in; a new role is a conscious addition here. */
+const SERVICE_HELPER_ROLES = [
+    'Audit' => ['Service', 'Presenter', 'Logger', 'Filters'],
+    'Backup' => ['Service', 'Result', 'Exception'],
+    'CaseStudies' => ['Service', 'Provider', 'Presenter', 'Filters', 'Study', 'Rules', 'Rows', 'Guard', 'Builder'],
+    'DataReview' => ['Filters'],
+    'Lookups' => ['Service', 'Notifier', 'Cache', 'Applier'],
+    'Pdf' => ['Renderer', 'Row', 'Data', 'Builder'],
+    'Persons' => ['Service', 'Presenter', 'Normalizer'],
+    'Reports' => ['Service', 'Options', 'Filters', 'Totals', 'Shortcuts', 'Shaper', 'Nodes', 'Links', 'Definition', 'Calculator', 'Cache'],
+    'Search' => ['Terms', 'Result', 'Query', 'Presenter', 'Ids', 'Filters', 'Criteria', 'Columns', 'Classifier', 'Cache'],
+    'Settings' => ['Validator', 'Settings', 'Service'],
+];
+
+it('keeps the helpers of each service sub-namespace to its known role names', function () {
+    $bad = [];
+
+    foreach (SERVICE_HELPER_ROLES as $namespace => $roles) {
+        foreach (glob(base_path("app/Services/{$namespace}/*.php")) as $file) {
+            $class = basename($file, '.php');
+            $named = array_filter($roles, fn (string $role): bool => str_ends_with($class, $role));
+
+            if ($named === []) {
+                $bad[] = "{$namespace}\{$class}";
+            }
+        }
+    }
+
+    expect($bad)->toBe([]);
+});
+
+it('knows every sub-namespace of App\Services', function () {
+    $directories = array_map('basename', glob(base_path('app/Services/*'), GLOB_ONLYDIR));
+    $known = [...array_keys(SERVICE_HELPER_ROLES), 'Export', 'Import', 'Disbursements'];
+
+    expect(array_diff($directories, $known))->toBe([]);
+});
 
 arch('no debugging helpers are left in the code')
     ->expect(['dd', 'dump', 'ray', 'var_dump'])
