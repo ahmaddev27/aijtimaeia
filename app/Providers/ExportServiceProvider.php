@@ -4,8 +4,12 @@ namespace App\Providers;
 
 use App\Services\Export\Definitions\AuditLogExport;
 use App\Services\Export\Definitions\CaseStudiesExport;
+use App\Services\Export\Definitions\DataQualityReportExport;
 use App\Services\Export\Definitions\DataReviewsExport;
+use App\Services\Export\Definitions\ListReportExport;
 use App\Services\Export\Definitions\PersonsExport;
+use App\Services\Export\Definitions\StructureReportExport;
+use App\Services\Export\Definitions\TaskReportExport;
 use App\Services\Export\ExportDefinition;
 use App\Services\Export\ExportRegistry;
 use Illuminate\Contracts\Foundation\Application;
@@ -20,6 +24,10 @@ class ExportServiceProvider extends ServiceProvider
         CaseStudiesExport::class,
         DataReviewsExport::class,
         PersonsExport::class,
+        StructureReportExport::class,
+        TaskReportExport::class,
+        ListReportExport::class,
+        DataQualityReportExport::class,
     ];
 
     public function register(): void

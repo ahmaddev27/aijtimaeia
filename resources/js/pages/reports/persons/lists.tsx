@@ -20,6 +20,7 @@ export default function ListsReport({
     report,
     filters,
     options,
+    canExport,
 }: ReportPageProps<Report>) {
     const change = (key: string, value: string | null) =>
         applyFilters(lists.url, { ...filters, [key]: value ?? undefined });
@@ -27,6 +28,11 @@ export default function ListsReport({
     return (
         <ReportShell
             active="lists"
+            exports={{
+                type: 'persons_lists',
+                params: filters,
+                allowed: canExport,
+            }}
             title="تقرير القوائم"
             description="هيئة القيادة ولجانها، وكشف النثرية وأمناء السر."
             filters={

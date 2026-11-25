@@ -21,4 +21,28 @@ return [
         'region' => 'أشخاص بلا منطقة',
         'org_task' => 'أشخاص بلا مهمة',
     ],
+    'committees' => 'اللجان',
+    'sections' => [
+        'id_status' => 'حالة الهوية',
+        'reviews' => 'بنود المراجعة',
+        'unlinked' => 'قيم غير مربوطة',
+    ],
+    'export' => [
+        'persons_structure' => [
+            'title' => 'تقرير الأشخاص حسب الهيكل',
+            'columns' => ['governorate' => 'المحافظة', 'sector' => 'القاطع', 'region' => 'المنطقة', 'people' => 'عدد الأشخاص'],
+        ],
+        'persons_tasks' => [
+            'title' => 'تقرير الأشخاص حسب المهمة',
+            'columns' => ['task' => 'المهمة', 'people' => 'عدد الأشخاص'],
+        ],
+        'persons_lists' => [
+            'title' => 'تقرير القوائم',
+            'columns' => ['list' => 'القائمة', 'committee' => 'اللجنة', 'people' => 'عدد الأشخاص'],
+        ],
+        'persons_quality' => [
+            'title' => 'تقرير جودة البيانات',
+            'columns' => ['section' => 'القسم', 'item' => 'البند', 'status' => 'الحالة', 'count' => 'العدد'],
+        ],
+    ],
 ];

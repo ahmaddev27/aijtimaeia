@@ -39,6 +39,7 @@ export default function StructureReport({
     report,
     filters,
     options,
+    canExport,
 }: ReportPageProps<Report>) {
     const sectors = options.sectors.filter(
         (sector) =>
@@ -49,6 +50,11 @@ export default function StructureReport({
     return (
         <ReportShell
             active="structure"
+            exports={{
+                type: 'persons_structure',
+                params: filters,
+                allowed: canExport,
+            }}
             title="تقرير الأشخاص حسب الهيكل"
             description="عدد الأشخاص في كل محافظة، ثم قاطع، ثم منطقة. من لا قاطع أو منطقة له يظهر تحت «غير محدد»."
             filters={

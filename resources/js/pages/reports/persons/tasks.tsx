@@ -14,10 +14,16 @@ export default function TasksReport({
     report,
     filters,
     options,
+    canExport,
 }: ReportPageProps<Report>) {
     return (
         <ReportShell
             active="tasks"
+            exports={{
+                type: 'persons_tasks',
+                params: filters,
+                allowed: canExport,
+            }}
             title="تقرير الأشخاص حسب المهمة"
             description="عدد الأشخاص لكل مهمة أساسية. من لا مهمة له يظهر تحت «غير محدد»."
             filters={

@@ -69,6 +69,7 @@ export default function QualityReport({
     report,
     filters,
     options,
+    canExport,
 }: ReportPageProps<Report>) {
     const change = (key: string, value: string | null) =>
         applyFilters(quality.url, { ...filters, [key]: value ?? undefined });
@@ -76,6 +77,11 @@ export default function QualityReport({
     return (
         <ReportShell
             active="quality"
+            exports={{
+                type: 'persons_quality',
+                params: filters,
+                allowed: canExport,
+            }}
             title="تقرير جودة البيانات"
             description="حالة الهويات، وبنود المراجعة حسب النوع والحالة، والقيم غير المربوطة بالهيكل."
             filters={

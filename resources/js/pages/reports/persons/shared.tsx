@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { lists, quality, structure, tasks } from '@/routes/reports';
 import type { BreadcrumbItem } from '@/types';
+import { ReportExport } from './report-export';
 
 export type Option = {
     value: string;
@@ -133,6 +134,8 @@ type ShellProps = {
     title: string;
     description: string;
     filters?: ReactNode;
+    /** The export type and the filters on screen; hidden without reports.export. */
+    exports?: { type: string; params: ReportFilters; allowed: boolean };
     children: ReactNode;
 };
 
@@ -141,6 +144,7 @@ export function ReportShell({
     title,
     description,
     filters,
+    exports,
     children,
 }: ShellProps) {
     const { auth } = usePage().props;
@@ -158,7 +162,18 @@ export function ReportShell({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={title} />
             <div className="space-y-6 p-4">
-                <PageHeader title={title} description={description} />
+                <PageHeader
+                    title={title}
+                    description={description}
+                    actions={
+                        exports?.allowed && (
+                            <ReportExport
+                                type={exports.type}
+                                params={exports.params}
+                            />
+                        )
+                    }
+                />
                 <nav
                     aria-label="التقارير"
                     className="flex flex-wrap gap-2 border-b pb-2"
