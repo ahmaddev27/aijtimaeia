@@ -21,6 +21,12 @@ import { index as usersIndex } from '@/routes/admin/users';
 import { index as auditIndex } from '@/routes/audit';
 import { index as caseStudiesIndex } from '@/routes/case-studies';
 import { index as personsIndex } from '@/routes/persons';
+import {
+    lists as reportsLists,
+    quality as reportsQuality,
+    structure as reportsStructure,
+    tasks as reportsTasks,
+} from '@/routes/reports';
 import { index as rolesIndex } from '@/routes/roles';
 import type { NavItem } from '@/types';
 
@@ -63,7 +69,7 @@ export const navigationItems: PermissionNavItem[] = [
     },
     {
         title: 'التقارير',
-        href: null,
+        href: reportsStructure(),
         icon: BarChart3,
         permission: 'reports.view',
     },
@@ -103,6 +109,30 @@ export const navigationItems: PermissionNavItem[] = [
         href: letterSettingsEdit(),
         icon: FileText,
         permission: 'settings.manage',
+    },
+    {
+        title: 'تقرير الهيكل',
+        href: reportsStructure(),
+        icon: BarChart3,
+        permission: 'reports.view',
+    },
+    {
+        title: 'تقرير المهام',
+        href: reportsTasks(),
+        icon: BarChart3,
+        permission: 'reports.view',
+    },
+    {
+        title: 'تقرير القوائم',
+        href: reportsLists(),
+        icon: BarChart3,
+        permission: 'reports.view',
+    },
+    {
+        title: 'تقرير جودة البيانات',
+        href: reportsQuality(),
+        icon: BarChart3,
+        permission: 'data_review.manage',
     },
 ];
 

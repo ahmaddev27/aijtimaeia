@@ -13,6 +13,7 @@ use App\Repositories\Contracts\LookupAliasRepository;
 use App\Repositories\Contracts\LookupApplyRepository;
 use App\Repositories\Contracts\LookupRepository;
 use App\Repositories\Contracts\PersonDetailsRepository;
+use App\Repositories\Contracts\PersonReportRepository;
 use App\Repositories\Contracts\PersonRepository;
 use App\Repositories\Contracts\PersonSearchRepository;
 use App\Repositories\Contracts\RoleRepository;
@@ -29,6 +30,7 @@ use App\Repositories\Eloquent\EloquentLookupAliasRepository;
 use App\Repositories\Eloquent\EloquentLookupApplyRepository;
 use App\Repositories\Eloquent\EloquentLookupRepository;
 use App\Repositories\Eloquent\EloquentPersonDetailsRepository;
+use App\Repositories\Eloquent\EloquentPersonReportRepository;
 use App\Repositories\Eloquent\EloquentPersonRepository;
 use App\Repositories\Eloquent\EloquentPersonSearchRepository;
 use App\Repositories\Eloquent\EloquentRoleRepository;
@@ -64,6 +66,7 @@ class RepositoryServiceProvider extends ServiceProvider
         DashboardStatsRepository::class => EloquentDashboardStatsRepository::class,
         CaseStudyListRepository::class => EloquentCaseStudyListRepository::class,
         CaseStudyEditRepository::class => EloquentCaseStudyEditRepository::class,
+        PersonReportRepository::class => EloquentPersonReportRepository::class,
     ];
 
     public function register(): void
