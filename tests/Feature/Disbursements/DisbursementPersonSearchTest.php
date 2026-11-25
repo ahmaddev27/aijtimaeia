@@ -15,16 +15,16 @@ uses(RefreshDatabase::class);
 beforeEach(fn () => FakeViteManifest::install());
 afterEach(fn () => FakeViteManifest::remove());
 
-function approver(): User
+function dsApprover(): User
 {
     Permission::findOrCreate('disbursements.view', 'web');
 
     return tap(User::factory()->create())->givePermissionTo('disbursements.view');
 }
 
-function searchBox(string $input, array $extra = [])
+function dsSearchBox(string $input, array $extra = [])
 {
-    return test()->actingAs(approver())->get(route('disbursements.index', ['number' => $input] + $extra));
+    return test()->actingAs(dsApprover())->get(route('disbursements.index', ['number' => $input] + $extra));
 }
 
 it('finds the studies of a person by national id and lists them pending first, then newest', function () {
@@ -35,7 +35,7 @@ it('finds the studies of a person by national id and lists them pending first, t
     $new = CaseStudy::factory()->for($person)->create(['created_at' => now()->subDay()]);
     CaseStudy::factory()->create(); // someone else
 
-    searchBox($id)->assertOk()->assertInertia(fn (Assert $page) => $page
+    dsSearchBox($id)->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('disbursements/index')
         ->where('kind', 'national_id')
         ->where('card', null)
@@ -54,14 +54,14 @@ it('reads Arabic-Indic digits in an id', function () {
     CaseStudy::factory()->for($person)->count(2)->create();
     $hindi = strtr($id, ['0' => '٠', '1' => '١', '2' => '٢', '3' => '٣', '4' => '٤', '5' => '٥', '6' => '٦', '7' => '٧', '8' => '٨', '9' => '٩']);
 
-    searchBox($hindi)->assertInertia(fn (Assert $page) => $page->where('results.total', 2));
+    dsSearchBox($hindi)->assertInertia(fn (Assert $page) => $page->where('results.total', 2));
 });
 
 it('opens the card directly when exactly one study matches', function () {
     $id = FakeNationalId::withChecksum();
     $study = CaseStudy::factory()->for(Person::factory()->create(['national_id' => $id]))->create();
 
-    searchBox($id)->assertInertia(fn (Assert $page) => $page
+    dsSearchBox($id)->assertInertia(fn (Assert $page) => $page
         ->where('card.id', $study->id)
         ->where('results', null));
 });
@@ -70,7 +70,7 @@ it('shows an empty result for an id with no study and ignores deleted studies', 
     $id = FakeNationalId::withChecksum();
     CaseStudy::factory()->for(Person::factory()->create(['national_id' => $id]))->create()->delete();
 
-    searchBox($id)->assertOk()->assertInertia(fn (Assert $page) => $page
+    dsSearchBox($id)->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('searched', true)
         ->where('card', null)
         ->where('results.total', 0));
@@ -80,27 +80,27 @@ it('pages the list 25 at a time', function () {
     $id = FakeNationalId::withChecksum();
     CaseStudy::factory()->for(Person::factory()->create(['national_id' => $id]))->count(27)->create();
 
-    searchBox($id)->assertInertia(fn (Assert $page) => $page
+    dsSearchBox($id)->assertInertia(fn (Assert $page) => $page
         ->where('results.total', 27)->where('results.last_page', 2)->has('results.data', 25));
-    searchBox($id, ['page' => 2])->assertInertia(fn (Assert $page) => $page
+    dsSearchBox($id, ['page' => 2])->assertInertia(fn (Assert $page) => $page
         ->where('results.current_page', 2)->has('results.data', 2));
-    searchBox($id, ['page' => 9])->assertInertia(fn (Assert $page) => $page
+    dsSearchBox($id, ['page' => 9])->assertInertia(fn (Assert $page) => $page
         ->where('results.current_page', 2)->has('results.data', 2));
 });
 
 it('keeps the outgoing number behaviour', function () {
     $study = CaseStudy::factory()->create(['outgoing_number' => 77, 'outgoing_year' => 2026]);
 
-    searchBox('77/2026')->assertInertia(fn (Assert $page) => $page
+    dsSearchBox('77/2026')->assertInertia(fn (Assert $page) => $page
         ->where('kind', 'outgoing_number')->where('card.id', $study->id)->where('results', null));
 });
 
 it('rejects digits that are neither an outgoing number nor an id, in Arabic', function (string $input) {
-    searchBox($input)->assertSessionHasErrors(['number' => __('disbursements.validation.bad_digits')]);
+    dsSearchBox($input)->assertSessionHasErrors(['number' => __('disbursements.validation.bad_digits')]);
 })->with(['ten digits' => '1234567890', 'twelve digits' => '123456789012']);
 
 it('rejects a one-letter name in Arabic', function () {
-    searchBox('ا')->assertSessionHasErrors(['number' => __('disbursements.validation.name_too_short')]);
+    dsSearchBox('ا')->assertSessionHasErrors(['number' => __('disbursements.validation.name_too_short')]);
 });
 
 it('answers 403 without disbursements.view', function () {
@@ -109,7 +109,7 @@ it('answers 403 without disbursements.view', function () {
 });
 
 it('still throttles the search', function () {
-    $user = approver();
+    $user = dsApprover();
     $this->actingAs($user);
 
     foreach (range(1, 60) as $ignored) {

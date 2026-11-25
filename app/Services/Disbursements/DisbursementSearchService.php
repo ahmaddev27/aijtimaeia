@@ -57,7 +57,7 @@ class DisbursementSearchService
         $found = $this->studies->searchByPerson($person, $page, self::PER_PAGE);
 
         // A page past the end shows the last page instead of an empty one.
-        return $found->count() === 0 && $found->total() > 0
+        return $found->items() === [] && $found->total() > 0
             ? $this->studies->searchByPerson($person, $found->lastPage(), self::PER_PAGE)
             : $found;
     }

@@ -20,14 +20,14 @@ beforeEach(function () {
 afterEach(fn () => FakeViteManifest::remove());
 afterAll(fn () => CommittedData::purge());
 
-function studyOf(string $name, int $count = 1): array
+function dsStudyOf(string $name, int $count = 1): array
 {
     $person = Person::factory()->create(['full_name' => $name, 'search_name' => ArabicNormalizer::forSearch($name)]);
 
     return CaseStudy::factory()->for($person)->count($count)->create()->all();
 }
 
-function nameSearch(string $input)
+function dsNameSearch(string $input)
 {
     Permission::findOrCreate('disbursements.view', 'web');
     $user = tap(User::factory()->create())->givePermissionTo('disbursements.view');
@@ -36,24 +36,24 @@ function nameSearch(string $input)
 }
 
 it('finds studies by name in any word order, any subset and with hamza variants', function (string $input) {
-    studyOf('أحمد سهيل عبد الرحيم جبر', 2);
-    studyOf('سامر يوسف خليل', 2);
+    dsStudyOf('أحمد سهيل عبد الرحيم جبر', 2);
+    dsStudyOf('سامر يوسف خليل', 2);
 
-    nameSearch($input)->assertOk()->assertInertia(fn (Assert $page) => $page
+    dsNameSearch($input)->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('kind', 'name')->where('results.total', 2));
 })->with(['hamza' => 'احمد جبر', 'reversed' => 'جبر احمد', 'subset' => 'عبد الرحيم', 'hamza on alef' => 'إحمد']);
 
 it('opens the card when one study matches the name', function () {
-    [$study] = studyOf('ماجد نصر الله');
-    studyOf('سامر يوسف خليل', 2);
+    [$study] = dsStudyOf('ماجد نصر الله');
+    dsStudyOf('سامر يوسف خليل', 2);
 
-    nameSearch('نصر ماجد')->assertInertia(fn (Assert $page) => $page
+    dsNameSearch('نصر ماجد')->assertInertia(fn (Assert $page) => $page
         ->where('card.id', $study->id)->where('results', null));
 });
 
 it('shows an empty state for a name nobody has', function () {
-    studyOf('سامر يوسف خليل', 2);
+    dsStudyOf('سامر يوسف خليل', 2);
 
-    nameSearch('زيدان')->assertInertia(fn (Assert $page) => $page
+    dsNameSearch('زيدان')->assertInertia(fn (Assert $page) => $page
         ->where('searched', true)->where('card', null)->where('results.total', 0));
 });

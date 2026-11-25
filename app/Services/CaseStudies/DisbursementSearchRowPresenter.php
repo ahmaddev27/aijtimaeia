@@ -13,6 +13,7 @@ final class DisbursementSearchRowPresenter
     /** @return array<string, mixed> */
     public function present(CaseStudy $study): array
     {
+        /** @var array<string, mixed> $snapshot */
         $snapshot = (array) $study->person_snapshot;
         $letterDate = $study->getAttribute('letter_date');
 

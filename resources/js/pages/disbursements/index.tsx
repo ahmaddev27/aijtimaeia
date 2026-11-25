@@ -2,15 +2,15 @@ import { Head, router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import {
+    SearchResultCards,
+    SearchResultTable,
+} from '@/components/disbursements/search-results';
 import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
-import {
-    SearchResultCards,
-    SearchResultTable,
-} from '@/components/disbursements/search-results';
 import {
     cleanSearchInput,
     emptyTitle,
