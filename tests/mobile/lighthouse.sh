@@ -28,6 +28,21 @@ SCORE="$(node -e "console.log(Math.round(require('${WORK}/lighthouse.json').cate
   echo "### Lighthouse mobile performance, persons search page"
   echo
   echo "Score: **${SCORE}** (target ${TARGET})."
+  node -e "
+const r = require('${WORK}/lighthouse.json');
+const a = r.audits;
+const m = ['first-contentful-paint','largest-contentful-paint','total-blocking-time','cumulative-layout-shift','speed-index'];
+console.log('');
+console.log(m.map((k) => '- ' + k + ': ' + a[k].displayValue).join('\n'));
+console.log('');
+console.log('Opportunities and diagnostics with a saving:');
+Object.values(a)
+  .filter((x) => x.score !== null && x.score < 0.9 && (x.details?.overallSavingsMs || x.details?.overallSavingsBytes))
+  .sort((x, y) => (y.details.overallSavingsMs ?? 0) - (x.details.overallSavingsMs ?? 0))
+  .slice(0, 8)
+  .forEach((x) => console.log('- ' + x.id + ': ' + Math.round(x.details.overallSavingsMs ?? 0) + ' ms, ' + Math.round((x.details.overallSavingsBytes ?? 0) / 1024) + ' KiB'));
+console.log('Failing audits: ' + Object.values(a).filter((x) => x.score !== null && x.score < 0.9 && x.scoreDisplayMode !== 'informative').map((x) => x.id).slice(0, 15).join(', '));
+"
   echo "Measured against \`php artisan serve\` with built assets: no compression and no HTTP/2, so it is a floor, not the production number."
 } | tee "${WORK}/lighthouse.md"
 

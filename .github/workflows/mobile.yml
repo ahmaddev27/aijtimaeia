@@ -124,6 +124,8 @@ jobs:
             bash -c "mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} && cp /work/tests/mobile/screens.mjs . && node screens.mjs"
 
       - name: Lighthouse mobile performance (persons search)
+        # Advisory: the stack here is php artisan serve (no compression, no HTTP/2), not the production Caddy.
+        continue-on-error: true
         if: ${{ !cancelled() && hashFiles('cookie.txt') != '' }}
         run: |
           status=0
@@ -138,6 +140,7 @@ jobs:
         if: always()
         run: |
           rm -f cookie.txt
+          cp lighthouse.json mobile-out/ 2>/dev/null || true
           [ -f mobile-out/report.md ] && cat mobile-out/report.md >> "$GITHUB_STEP_SUMMARY" || true
           [ -f serve.log ] && tail -n 30 serve.log || true
           tail -n 40 storage/logs/laravel.log 2>/dev/null | cut -c1-300 || true
