@@ -31,9 +31,9 @@ final class PendingRowPresenter
     /** The name written on the study when it was created. */
     public static function personName(CaseStudy $study): string
     {
-        $snapshot = $study->person_snapshot;
+        $snapshot = (array) $study->getAttribute('person_snapshot');
 
-        return is_array($snapshot) && is_string($snapshot['full_name'] ?? null) ? $snapshot['full_name'] : '';
+        return (string) ($snapshot['full_name'] ?? '');
     }
 
     public static function number(CaseStudy $study): string
