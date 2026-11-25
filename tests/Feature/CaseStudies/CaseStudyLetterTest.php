@@ -29,7 +29,7 @@ function snapshot(array $extra = []): array
 
 it('streams the letter as a pdf named by number and year only', function () {
     $study = CaseStudy::factory()->create(['outgoing_number' => 15, 'outgoing_year' => 2026, 'person_snapshot' => snapshot()]);
-    $before = TestsSupportStorageSnapshot::files();
+    $before = StorageSnapshot::files();
 
     $response = $this->actingAs(printer())->get(route('case-studies.letter', $study));
 
@@ -37,7 +37,7 @@ it('streams the letter as a pdf named by number and year only', function () {
     expect($response->headers->get('Content-Type'))->toContain('application/pdf')
         ->and($response->headers->get('Content-Disposition'))->toContain('15-2026.pdf')->not->toContain('فلان')
         ->and(substr($response->streamedContent(), 0, 5))->toBe('%PDF-')
-        ->and(TestsSupportStorageSnapshot::files())->toBe($before);
+        ->and(StorageSnapshot::files())->toBe($before);
 });
 
 it('forbids the letter without case_studies.print', function () {
