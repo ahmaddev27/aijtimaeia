@@ -18,4 +18,5 @@ export type AuthLayoutProps = {
 /** One-time server messages shared with every page; never carries secrets. */
 export type Flash = {
     status: string | null;
+    error: string | null;
 };

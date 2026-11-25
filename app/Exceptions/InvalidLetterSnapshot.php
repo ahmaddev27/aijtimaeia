@@ -40,6 +40,6 @@ class InvalidLetterSnapshot extends RuntimeException
 
         return $request->expectsJson()
             ? response()->json(['message' => $message], 422)
-            : redirect()->route('case-studies.show', $this->studyId)->with('status', $message);
+            : redirect()->route('case-studies.show', $this->studyId)->with('error', $message);
     }
 }
