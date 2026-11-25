@@ -78,7 +78,7 @@ export function formatAmount(value: number, currency: Currency): string {
 
 /**
  * Formats an instant as dd-mm-yyyy HH:mm (24 hours) in the given time zone, with Western digits.
- * Show the result inside `<bdi dir="ltr">` so the parts keep their order in right-to-left text.
+ * Show the result inside `<bdi dir="ltr">` so the parts keep their order inside Arabic text.
  */
 export function formatDateTime(
     value: Date | string | null | undefined,
