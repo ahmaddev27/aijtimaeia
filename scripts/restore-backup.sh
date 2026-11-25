@@ -8,7 +8,7 @@
 #
 # Usage:
 #   scripts/restore-backup.sh (--object <remote:path/name> | --latest <remote:path>) --identity <key file> \
-#       --database <name> [--host H] [--port P] [--user U] [--force]
+#       --database <name> [--host H] [--port P] [--user U] [--mysql-arg <client option>]... [--force]
 #
 # A target database that already has tables is refused unless --force is given.
 set -euo pipefail
@@ -21,6 +21,7 @@ host="127.0.0.1"
 port="3306"
 user="root"
 force=false
+mysql_args=()
 
 die() {
     echo "restore-backup: $*" >&2
@@ -37,6 +38,7 @@ parse_args() {
             --host) host="${2:?--host needs a value}"; shift 2 ;;
             --port) port="${2:?--port needs a value}"; shift 2 ;;
             --user) user="${2:?--user needs a value}"; shift 2 ;;
+            --mysql-arg) mysql_args+=("${2:?--mysql-arg needs a value}"); shift 2 ;;
             --force) force=true; shift ;;
             *) die "unknown argument: $1" ;;
         esac
@@ -56,7 +58,7 @@ validate() {
 }
 
 sql() {
-    mysql --host="$host" --port="$port" --user="$user" --batch --skip-column-names "$@"
+    mysql --host="$host" --port="$port" --user="$user" --batch --skip-column-names "${mysql_args[@]}" "$@"
 }
 
 pick_latest() {

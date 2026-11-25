@@ -3,6 +3,7 @@
 # End-to-end backup drill with throw-away material: a fresh age key pair, a local-directory rclone remote and a
 # second throw-away MySQL standing in for the staging server. Nothing here touches a real server or real data.
 # shellcheck shell=bash
+# shellcheck disable=SC2154,SC2016
 
 drill_remote_dir="/tmp/offsite"
 drill_key_file="$work/drill-key.txt"
@@ -35,7 +36,7 @@ unencrypted_files() {
 
 seed_drill_rows() {
     "${compose[@]}" exec -T scheduler php artisan migrate --force > /dev/null
-    "${compose[@]}" exec -T scheduler sh -c 'MYSQL_PWD="$DB_PASSWORD" mysql --default-character-set=utf8mb4 -h mysql -u"$DB_USERNAME" "$DB_DATABASE"' <<'SQL'
+    "${compose[@]}" exec -T scheduler sh -c 'MYSQL_PWD="$DB_PASSWORD" mysql --ssl-verify-server-cert=0 --default-character-set=utf8mb4 -h mysql -u"$DB_USERNAME" "$DB_DATABASE"' <<'SQL'
 CREATE TABLE drill_rows (id INT PRIMARY KEY, label VARCHAR(80) NOT NULL) DEFAULT CHARSET=utf8mb4;
 INSERT INTO drill_rows VALUES (1, 'صف تجريبي أول'), (2, 'صف تجريبي ثان'), (3, 'صف تجريبي ثالث');
 SQL
@@ -44,7 +45,7 @@ SQL
 source_row_counts() {
     "${compose[@]}" exec -T scheduler sh -c '
         export MYSQL_PWD="$DB_PASSWORD"
-        q() { mysql -h mysql -u"$DB_USERNAME" --batch --skip-column-names "$@"; }
+        q() { mysql --ssl-verify-server-cert=0 -h mysql -u"$DB_USERNAME" --batch --skip-column-names "$@"; }
         for t in $(q -e "SELECT table_name FROM information_schema.tables WHERE table_schema = \"$DB_DATABASE\" AND table_type = \"BASE TABLE\" ORDER BY table_name"); do
             printf "%s\t%s\n" "$t" "$(q "$DB_DATABASE" -e "SELECT COUNT(*) FROM \`$t\`")"
         done'
@@ -97,7 +98,7 @@ restore_into_fresh_database() {
     "${compose[@]}" cp "$drill_key_file" scheduler:/tmp/drill-key.txt
     "${compose[@]}" exec -T -e MYSQL_PWD="$drill_restore_password" scheduler bash /tmp/restore-backup.sh \
         --latest "offsite:${drill_remote_dir}" --identity /tmp/drill-key.txt --database restored \
-        --host "$drill_restore_container" --user root
+        --host "$drill_restore_container" --user root --mysql-arg --ssl-verify-server-cert=0
 }
 
 check_backup_roundtrip() {
@@ -113,7 +114,7 @@ check_backup_roundtrip() {
     [[ -n "$expected" && "$restored" == "$expected" ]] || fail "restored row counts differ from the source"
     if "${compose[@]}" exec -T -e MYSQL_PWD="$drill_restore_password" scheduler bash /tmp/restore-backup.sh \
         --latest "offsite:${drill_remote_dir}" --identity /tmp/drill-key.txt --database restored \
-        --host "$drill_restore_container" --user root > /dev/null 2>&1; then
+        --host "$drill_restore_container" --user root --mysql-arg --ssl-verify-server-cert=0 > /dev/null 2>&1; then
         fail "the restore script overwrote a database that already has tables"
     fi
 }
