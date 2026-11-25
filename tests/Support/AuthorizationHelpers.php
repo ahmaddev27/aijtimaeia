@@ -89,6 +89,7 @@ final class AuthorizationHelpers
             'admin.users.reset-two-factor',
             'admin.users.two-factor-exemption.update',
             'admin.data-reviews.resolve',
+            'exports.download',
         ];
     }
 

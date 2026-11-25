@@ -20,3 +20,5 @@ require __DIR__.'/admin/data-reviews.php';
 require __DIR__.'/admin/lookups.php';
 require __DIR__.'/admin/letter-settings.php';
 require __DIR__.'/dashboard.php';
+
+require __DIR__.'/exports.php';
