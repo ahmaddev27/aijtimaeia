@@ -13,7 +13,7 @@ use Psr\Http\Message\RequestInterface;
  */
 final class OfflineHttpClient implements ClientInterface
 {
-    public function sendRequest(RequestInterface $request)
+    public function sendRequest(RequestInterface $request): never
     {
         throw new InvalidArgumentException('Remote resources are not allowed in a PDF.');
     }

@@ -14,10 +14,10 @@ final class RecordingOfflineHttpClient implements ClientInterface
     /** @var list<string> */
     public array $requested = [];
 
-    public function sendRequest(RequestInterface $request)
+    public function sendRequest(RequestInterface $request): never
     {
         $this->requested[] = (string) $request->getUri();
 
-        return (new OfflineHttpClient)->sendRequest($request);
+        (new OfflineHttpClient)->sendRequest($request);
     }
 }
