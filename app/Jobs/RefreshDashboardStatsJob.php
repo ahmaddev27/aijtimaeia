@@ -27,11 +27,9 @@ class RefreshDashboardStatsJob implements ShouldBeUniqueUntilProcessing, ShouldQ
     /** @var list<int> */
     public array $backoff = [10, 60, 300];
 
-    public bool $afterCommit = true;
-
     public function __construct()
     {
-        $this->onQueue('low')->delay(self::DELAY_SECONDS);
+        $this->onQueue('low')->delay(self::DELAY_SECONDS)->afterCommit();
     }
 
     public function handle(DashboardStatsService $stats): void
