@@ -95,7 +95,8 @@ function ReasonForm({
                 </Button>
                 <Button
                     variant="destructive"
-                    disabled={processing || reason.trim() === ''}
+                    loading={processing}
+                    disabled={reason.trim() === ''}
                     onClick={submit}
                 >
                     {text.submit}

@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { FormActions } from '@/components/form-field';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -60,14 +61,14 @@ export default function EditCaseStudy({ study, options }: Props) {
                         currencies={options.currencies}
                         onChange={change}
                     />
-                    <div className="flex flex-wrap gap-3">
-                        <Button className="min-h-11" disabled={form.processing}>
+                    <FormActions sticky>
+                        <Button className="min-h-11" loading={form.processing}>
                             حفظ التعديلات
                         </Button>
                         <Button asChild variant="outline" className="min-h-11">
                             <Link href={show(study.id)}>إلغاء</Link>
                         </Button>
-                    </div>
+                    </FormActions>
                 </form>
             </div>
         </AppLayout>

@@ -2,7 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
-import { FormField } from '@/components/form-field';
+import { FormActions, FormField, FormSection } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,7 @@ import { CreateAlerts } from './create-alerts';
 import { CreatePersonSection } from './create-person-section';
 import type { StudyFields } from './create-study-section';
 import { CreateStudySection } from './create-study-section';
+import { PersonSummary } from './person-summary';
 
 type Props = {
     prefill: LookupResult | null;
@@ -100,6 +101,7 @@ export default function CreateCaseStudy({
     const [pending, setPending] = useState<AlertRow[]>(found?.pending ?? []);
     const [idInput, setIdInput] = useState(storedAtStart?.national_id ?? '');
     const [editOpen, setEditOpen] = useState(false);
+    const [withUpdate, setWithUpdate] = useState(false);
 
     const existing = form.data.person_id !== null;
     const locked = editOpen ? new Set<keyof PersonFields>() : lockedFields(stored);
@@ -181,12 +183,17 @@ export default function CreateCaseStudy({
         }));
     };
 
-    const submit = (withUpdate: boolean) =>
-        form.post((withUpdate ? storeWithUpdate() : store()).url, {
+    const submit = (update: boolean) => {
+        setWithUpdate(update);
+        form.post((update ? storeWithUpdate() : store()).url, {
             preserveScroll: true,
         });
+    };
 
     const canEditPerson = can_update_person && existing;
+    const governorateName = lookups.governorates.find(
+        (item) => item.id === form.data.person.governorate_id,
+    )?.name;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -195,10 +202,13 @@ export default function CreateCaseStudy({
             <div className="max-w-3xl space-y-6 p-4">
                 <PageHeader
                     title="إنشاء دراسة حالة"
-                    description="أدخل رقم الهوية لتعبئة بيانات الشخص وتنبيه الكتب السابقة، أو أدخل البيانات يدوياً."
+                    description="ابحث برقم الهوية ثم أكمل بيانات الدراسة، أو أدخل شخصاً بلا هوية يدوياً."
                 />
 
-                <section className="grid gap-3">
+                <FormSection
+                    title="البحث برقم الهوية"
+                    description="أدخل رقم الهوية لتعبئة بيانات الشخص وتنبيه الكتب السابقة."
+                >
                     <FormField
                         label="رقم الهوية"
                         htmlFor="national-id"
@@ -222,11 +232,8 @@ export default function CreateCaseStudy({
                             <Button
                                 type="button"
                                 className="min-h-11"
-                                disabled={
-                                    existing ||
-                                    idInput === '' ||
-                                    phase === 'loading'
-                                }
+                                loading={phase === 'loading'}
+                                disabled={existing || idInput === ''}
                                 onClick={() => void search()}
                             >
                                 <Search />
@@ -238,11 +245,11 @@ export default function CreateCaseStudy({
                         <div>
                             <Button
                                 type="button"
-                                variant="link"
-                                className="px-0"
+                                variant="secondary"
+                                className="min-h-11"
                                 onClick={enterByHand}
                             >
-                                الشخص بلا هوية: إدخال البيانات يدوياً
+                                شخص بلا هوية: إدخال يدوي
                             </Button>
                         </div>
                     )}
@@ -264,51 +271,49 @@ export default function CreateCaseStudy({
                             إضافة شخص جديد تتطلب صلاحية إضافة الأشخاص.
                         </AppAlert>
                     )}
-                    <CreateAlerts previous={previous} pending={pending} />
-                </section>
+                </FormSection>
 
                 {ready && (
-                    <form
-                        className="space-y-8"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            submit(editOpen && canEditPerson);
-                        }}
-                    >
-                        <div className="space-y-4">
-                            <h2 className="text-lg font-semibold">
-                                بيانات الشخص
-                            </h2>
-                            {canEditPerson && (
-                                <div className="flex items-center gap-2">
-                                    <Checkbox
-                                        id="open-person-edit"
-                                        checked={editOpen}
-                                        onCheckedChange={(checked) =>
-                                            setEditOpen(checked === true)
-                                        }
-                                    />
-                                    <Label htmlFor="open-person-edit">
-                                        فتح كل حقول الشخص للتعديل
-                                    </Label>
-                                </div>
-                            )}
-                            <CreatePersonSection
-                                values={form.data.person}
-                                errors={form.errors}
-                                locked={locked}
-                                existing={existing}
-                                lookups={lookups}
-                                genders={options.genders}
-                                maritalStatuses={options.marital_statuses}
-                                onChange={setPerson}
-                            />
-                        </div>
+                    <>
+                        <PersonSummary
+                            person={form.data.person}
+                            governorate={governorateName}
+                        />
+                        <CreateAlerts previous={previous} pending={pending} />
+                        <form
+                            className="grid gap-6"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                submit(false);
+                            }}
+                        >
+                            <FormSection title="بيانات الشخص">
+                                {canEditPerson && (
+                                    <div className="flex items-center gap-2">
+                                        <Checkbox
+                                            id="open-person-edit"
+                                            checked={editOpen}
+                                            onCheckedChange={(checked) =>
+                                                setEditOpen(checked === true)
+                                            }
+                                        />
+                                        <Label htmlFor="open-person-edit">
+                                            فتح كل حقول الشخص للتعديل
+                                        </Label>
+                                    </div>
+                                )}
+                                <CreatePersonSection
+                                    values={form.data.person}
+                                    errors={form.errors}
+                                    locked={locked}
+                                    existing={existing}
+                                    lookups={lookups}
+                                    genders={options.genders}
+                                    maritalStatuses={options.marital_statuses}
+                                    onChange={setPerson}
+                                />
+                            </FormSection>
 
-                        <div className="space-y-4">
-                            <h2 className="text-lg font-semibold">
-                                الأسرة والسكن ووصف الحالة والمبلغ
-                            </h2>
                             <CreateStudySection
                                 values={form.data}
                                 errors={form.errors}
@@ -316,26 +321,37 @@ export default function CreateCaseStudy({
                                 currencies={options.currencies}
                                 onChange={setStudy}
                             />
-                        </div>
 
-                        <div className="flex flex-wrap gap-3">
-                            {editOpen && canEditPerson ? (
+                            <FormActions sticky>
                                 <Button
                                     className="min-h-11"
-                                    disabled={form.processing}
-                                >
-                                    تعديل البيانات وإنشاء دراسة حالة
-                                </Button>
-                            ) : (
-                                <Button
-                                    className="min-h-11"
-                                    disabled={form.processing || blocked}
+                                    loading={form.processing && !withUpdate}
+                                    disabled={blocked || form.processing}
                                 >
                                     إنشاء دراسة حالة
                                 </Button>
-                            )}
-                        </div>
-                    </form>
+                                {canEditPerson && (
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        className="min-h-11"
+                                        loading={form.processing && withUpdate}
+                                        disabled={!editOpen || form.processing}
+                                        onClick={() => submit(true)}
+                                    >
+                                        تعديل البيانات وإنشاء دراسة حالة
+                                    </Button>
+                                )}
+                                {canEditPerson && (
+                                    <p className="basis-full text-xs text-muted-foreground">
+                                        الزر الأول يحفظ الدراسة فقط. الزر الثاني
+                                        يحدّث بيانات الشخص أيضاً، ويلزم فتح حقول
+                                        الشخص للتعديل أولاً.
+                                    </p>
+                                )}
+                            </FormActions>
+                        </form>
+                    </>
                 )}
             </div>
         </AppLayout>

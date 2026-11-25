@@ -83,21 +83,23 @@ export function ReportExport({ type, params }: Props) {
                 type="button"
                 variant="outline"
                 className="min-h-11"
+                loading={busy === 'xlsx'}
                 disabled={busy !== null}
                 onClick={() => run('xlsx')}
             >
                 <FileSpreadsheet aria-hidden />
-                {busy === 'xlsx' ? 'جارٍ التصدير…' : 'تصدير Excel'}
+                تصدير Excel
             </Button>
             <Button
                 type="button"
                 variant="outline"
                 className="min-h-11"
+                loading={busy === 'pdf'}
                 disabled={busy !== null}
                 onClick={() => run('pdf')}
             >
                 <FileText aria-hidden />
-                {busy === 'pdf' ? 'جارٍ التصدير…' : 'تصدير PDF'}
+                تصدير PDF
             </Button>
             {error && (
                 <p role="alert" className="w-full text-sm text-destructive">

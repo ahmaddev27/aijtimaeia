@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ArrowDownUp, Download } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { DateField } from '@/components/date-field';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { exportMethod as exportRoute, index, show } from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
@@ -103,19 +105,27 @@ function TextFilter(props: {
     name: string;
     label: string;
     value: string | number | undefined;
-    type?: string;
+    date?: boolean;
     numeric?: boolean;
 }) {
     return (
         <label className="space-y-1 text-sm">
             <span className="text-muted-foreground">{props.label}</span>
-            <Input
-                name={props.name}
-                type={props.type ?? 'text'}
-                inputMode={props.numeric ? 'numeric' : undefined}
-                defaultValue={props.value ?? ''}
-                className="h-11"
-            />
+            {props.date ? (
+                <DateField
+                    name={props.name}
+                    defaultValue={String(props.value ?? '')}
+                    className="h-11"
+                />
+            ) : (
+                <Input
+                    name={props.name}
+                    type="text"
+                    inputMode={props.numeric ? 'numeric' : undefined}
+                    defaultValue={props.value ?? ''}
+                    className="h-11"
+                />
+            )}
         </label>
     );
 }
@@ -172,11 +182,13 @@ export default function CaseStudiesIndex({
     can,
 }: Props) {
     const [query, setQuery] = useState<Record<string, string>>({});
+    const { busy, handlers } = useBusy();
     const exportUrl = exportRoute.url({ query });
 
     const go = (params: Record<string, string | number>) =>
         router.get(index.url(), params, {
             preserveState: true,
+            ...handlers,
         });
 
     const apply = (event: FormEvent<HTMLFormElement>) => {
@@ -251,13 +263,13 @@ export default function CaseStudiesIndex({
                     <TextFilter
                         name="date_from"
                         label="من تاريخ"
-                        type="date"
+                        date
                         value={filters.date_from}
                     />
                     <TextFilter
                         name="date_to"
                         label="إلى تاريخ"
-                        type="date"
+                        date
                         value={filters.date_to}
                     />
                     <TextFilter
@@ -273,7 +285,7 @@ export default function CaseStudiesIndex({
                         value={filters.outgoing_year}
                     />
                     <div className="flex items-end gap-2">
-                        <Button type="submit" className="h-11">
+                        <Button type="submit" className="h-11" loading={busy}>
                             تطبيق
                         </Button>
                         <Button

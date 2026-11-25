@@ -2,9 +2,9 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { DateField } from '@/components/date-field';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
     Table,
     TableBody,
@@ -13,6 +13,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { exportMethod as exportRoute, index } from '@/routes/audit';
 import type { BreadcrumbItem } from '@/types';
@@ -117,12 +118,14 @@ const toQuery = (form: HTMLFormElement): Record<string, string> =>
 
 export default function AuditIndex({ entries, filters, options }: Props) {
     const [query, setQuery] = useState<Record<string, string>>({});
+    const { busy, handlers } = useBusy();
     const exportUrl = exportRoute.url({ query });
 
     const apply = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         router.get(index.url(), toQuery(event.currentTarget), {
             preserveState: true,
+            ...handlers,
         });
     };
 
@@ -150,19 +153,11 @@ export default function AuditIndex({ entries, filters, options }: Props) {
                 >
                     <label className="space-y-1 text-sm">
                         <span className="text-muted-foreground">من</span>
-                        <Input
-                            type="date"
-                            name="from"
-                            defaultValue={filters.from}
-                        />
+                        <DateField name="from" defaultValue={filters.from} />
                     </label>
                     <label className="space-y-1 text-sm">
                         <span className="text-muted-foreground">إلى</span>
-                        <Input
-                            type="date"
-                            name="to"
-                            defaultValue={filters.to}
-                        />
+                        <DateField name="to" defaultValue={filters.to} />
                     </label>
                     <SelectFilter
                         name="log_name"
@@ -189,7 +184,9 @@ export default function AuditIndex({ entries, filters, options }: Props) {
                         options={options.users}
                     />
                     <div className="flex items-end">
-                        <Button type="submit">تطبيق</Button>
+                        <Button type="submit" loading={busy}>
+                            تطبيق
+                        </Button>
                     </div>
                 </form>
 
