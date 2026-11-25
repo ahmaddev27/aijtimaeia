@@ -18,4 +18,11 @@ interface PersonSearchRepository
      * @return list<Person>
      */
     public function findByIds(array $ids): array;
+
+    /**
+     * The next batch of matches for an export, by keyset: ids above $afterId in `id` order, never an OFFSET.
+     *
+     * @return list<Person>
+     */
+    public function exportBatch(PersonSearchCriteria $criteria, int $afterId, int $limit): array;
 }

@@ -3,6 +3,7 @@ import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { ColumnPicker } from '@/components/persons/column-picker';
+import { ExportButton } from '@/components/persons/export-button';
 import { FilterPanel } from '@/components/persons/filter-panel';
 import { PaginationBar } from '@/components/persons/pagination-bar';
 import { PersonCards } from '@/components/persons/person-cards';
@@ -19,10 +20,10 @@ import type {
     Results,
     SearchState,
 } from '@/lib/persons';
-import { nextSort, withFilter, withReset } from '@/lib/persons';
+import { exportParams, nextSort, withFilter, withReset } from '@/lib/persons';
 import { index } from '@/routes/persons';
 import { update as saveColumns } from '@/routes/persons/columns';
-import type { BreadcrumbItem } from '@/types';
+import type { Auth, BreadcrumbItem } from '@/types';
 
 type Props = {
     results: Results;
@@ -40,7 +41,11 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'الاستعلام', href: inde
 
 export default function PersonsIndex(props: Props) {
     const { results, columns, columnOptions, sortable, lookups } = props;
-    const errors = usePage().props.errors as Record<string, string>;
+    const page = usePage();
+    const errors = page.props.errors as Record<string, string>;
+    const canExport = (page.props.auth as Auth).permissions.includes(
+        'persons.export',
+    );
     const [text, setText] = useState(props.query);
     const [showFilters, setShowFilters] = useState(
         Object.keys(props.filters).length > 0,
@@ -106,6 +111,12 @@ export default function PersonsIndex(props: Props) {
                         visible={columns}
                         onChange={saveVisibleColumns}
                     />
+                    {canExport && (
+                        <ExportButton
+                            params={exportParams(current)}
+                            disabled={!hasCriteria || results.total === 0}
+                        />
+                    )}
                 </div>
 
                 {showFilters && (

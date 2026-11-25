@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SearchState } from '@/lib/persons';
 import {
     buildParams,
+    exportParams,
     filterByName,
     nextSort,
     personLink,
@@ -103,5 +104,21 @@ describe('personLink', () => {
             href: '/persons/42',
             prefetch: 'hover',
         });
+    });
+});
+
+describe('exportParams', () => {
+    it('keeps the text and filters but not the sort, page or page size', () => {
+        const params = exportParams({
+            ...base,
+            q: ' نص ',
+            filters: { governorate_id: 3 },
+            sort: 'national_id',
+            dir: 'desc',
+            page: 4,
+            perPage: 100,
+        });
+
+        expect(params).toEqual({ q: 'نص', governorate_id: 3 });
     });
 });

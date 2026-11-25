@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\PersonColumnController;
 use App\Http\Controllers\PersonController;
+use App\Http\Controllers\PersonExportController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'permission:persons.view', 'throttle:search'])->group(function () {
@@ -15,4 +16,8 @@ Route::middleware(['auth', 'permission:persons.view'])->group(function () {
 
 Route::middleware(['auth', 'permission:persons.view', 'throttle:details'])->group(function () {
     Route::get('persons/{person}', [PersonController::class, 'show'])->whereNumber('person')->name('persons.show');
+});
+
+Route::middleware(['auth', 'permission:persons.export', 'throttle:export'])->group(function () {
+    Route::get('persons/export', PersonExportController::class)->name('persons.export');
 });

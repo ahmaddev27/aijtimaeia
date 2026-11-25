@@ -7,6 +7,11 @@ use App\Support\DataVersion;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\CommittedData;
+
+// These tests commit their rows (no RefreshDatabase); empty the tables afterwards so the next file does not collide on a random username.
+beforeEach(fn () => CommittedData::track());
+afterAll(fn () => CommittedData::purge());
 
 function tableUser(): User
 {
