@@ -17,9 +17,15 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\CommittedData;
 use Tests\Support\FakeViteManifest;
 
-beforeEach(fn () => FakeViteManifest::install());
+// These tests commit their rows (no RefreshDatabase); empty the tables afterwards so the next file does not collide on a random username.
+beforeEach(function () {
+    FakeViteManifest::install();
+    CommittedData::track();
+});
+afterAll(fn () => CommittedData::purge());
 afterEach(fn () => FakeViteManifest::remove());
 
 function detailsViewer(bool $sources = false): User
