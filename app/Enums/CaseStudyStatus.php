@@ -18,4 +18,16 @@ enum CaseStudyStatus: string implements HasArabicLabel
             self::Rejected => 'مرفوضة',
         };
     }
+
+    /**
+     * The status table of SRS section 7: a pending study is disbursed or rejected, and a disbursed or rejected one
+     * can only go back to pending (the admin revert). Every other pair, including staying where it is, is refused.
+     */
+    public function canTransitionTo(self $to): bool
+    {
+        return match ($this) {
+            self::Pending => $to === self::Disbursed || $to === self::Rejected,
+            self::Disbursed, self::Rejected => $to === self::Pending,
+        };
+    }
 }

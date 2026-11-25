@@ -73,6 +73,11 @@ final class AuthorizationHelpers
             'persons report: structure' => ['reports.structure', 'reports.view', []],
             'persons report: tasks' => ['reports.tasks', 'reports.view', []],
             'persons report: lists' => ['reports.lists', 'reports.view', []],
+            'disbursements search' => ['disbursements.index', 'disbursements.view', []],
+            'disbursements card' => ['disbursements.show', 'disbursements.view', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
+            'disbursements approve' => ['disbursements.approve', 'disbursements.approve', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
+            'disbursements reject' => ['disbursements.reject', 'disbursements.reject', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
+            'disbursements revert' => ['disbursements.revert', 'disbursements.revert', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
         ];
     }
 

@@ -63,6 +63,23 @@ class AuditLogger
     }
 
     /**
+     * A status change that carries a reason and the whole state it replaced (a rejection reason, who disbursed and
+     * when), so a revert keeps what it clears.
+     *
+     * @param  array<string, mixed>  $previous
+     */
+    public function statusTransition(AuditLogName $log, Model $subject, string $from, string $to, ?string $reason, array $previous): void
+    {
+        $this->write(
+            $log,
+            AuditEvent::StatusChanged,
+            $subject,
+            ['old' => ['status' => $from], 'attributes' => ['status' => $to]],
+            array_filter(['reason' => $reason, 'previous' => $previous], fn (mixed $value): bool => $value !== null),
+        );
+    }
+
+    /**
      * A subject-level event with no field diff (deactivated, password reset, roles changed, ...).
      *
      * @param  array<string, mixed>  $properties
