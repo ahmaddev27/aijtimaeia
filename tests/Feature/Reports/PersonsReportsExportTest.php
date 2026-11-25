@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Models\Region;
 use App\Models\Sector;
 use App\Models\User;
+use App\Services\Export\Definitions\DataQualityReportExport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
