@@ -147,6 +147,10 @@ it('counts only the deletes that succeeded and warns without the object name', f
 });
 
 it('keeps the Redis retry_after above the backup job timeout', function () {
+    // The test image ships no docker/ directory or .env.example; the Backend job runs this one.
+    if (! is_file(base_path('docker/compose.prod.yml')) || ! is_file(base_path('.env.example'))) {
+        $this->markTestSkipped('deployment files are not in this image');
+    }
     $jobTimeout = (new BackupDatabaseJob)->timeout;
     $compose = (string) file_get_contents(base_path('docker/compose.prod.yml'));
     $example = (string) file_get_contents(base_path('.env.example'));
