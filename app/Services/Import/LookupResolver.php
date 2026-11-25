@@ -52,6 +52,14 @@ final class LookupResolver
     /** @var list<LookupDraft> */
     private array $created = [];
 
+    /** @var array<string, array<string, AliasEntry>> "type|normalized governorate name" => normalized alias => entry */
+    private array $fileAliases = [];
+
+    /** @var array<int, string> governorate id => normalized name */
+    private array $governorateKeys = [];
+
+    private int $localApplied = 0;
+
     private int $nextTemp = -1;
 
     public static function normalize(?string $raw): string
@@ -68,6 +76,60 @@ final class LookupResolver
         foreach (DB::table('lookup_aliases')->select(['type', 'scope_id', 'alias_normalized', 'target_id'])->get() as $alias) {
             $this->aliases[$alias->type][(int) $alias->scope_id][$alias->alias_normalized] = (int) $alias->target_id;
         }
+    }
+
+    /**
+     * Alias entries given by NAME (docs/DATA_MODEL.md 6.6). Their targets are looked up lazily against every value
+     * known at that moment, including those created earlier in the same run; a later entry replaces an earlier one.
+     *
+     * @param  list<AliasEntry>  $entries
+     */
+    public function useAliasEntries(array $entries): void
+    {
+        foreach ($entries as $entry) {
+            $this->fileAliases[$entry->type.'|'.$entry->scopeKey][$entry->aliasKey] = $entry;
+        }
+    }
+
+    /** How many times an entry of the local alias file decided a value. */
+    public function localAliasesApplied(): int
+    {
+        return $this->localApplied;
+    }
+
+    /**
+     * The entries whose governorate and target exist with a real id now, ready for the lookup_aliases table.
+     *
+     * @return list<array{type: string, scope_id: int, alias: string, alias_normalized: string, target_id: int}>
+     */
+    public function persistableAliases(): array
+    {
+        $rows = [];
+
+        foreach ($this->fileAliases as $entries) {
+            foreach ($entries as $entry) {
+                $row = $this->persistable($entry);
+                $row === null || $rows[] = $row;
+            }
+        }
+
+        return $rows;
+    }
+
+    /** @return array{type: string, scope_id: int, alias: string, alias_normalized: string, target_id: int}|null */
+    private function persistable(AliasEntry $entry): ?array
+    {
+        $scopeId = $entry->scope === null ? 0 : ($this->byName[self::GOVERNORATE][0][$entry->scopeKey] ?? null);
+        $targetId = $scopeId === null || $scopeId < 0 ? null : $this->targetOf($entry, $scopeId === 0 ? null : $scopeId);
+
+        if ($targetId === null || $targetId < 0) {
+            return null;
+        }
+
+        return [
+            'type' => $entry->type, 'scope_id' => $scopeId, 'alias' => $entry->alias,
+            'alias_normalized' => $entry->aliasKey, 'target_id' => $targetId,
+        ];
     }
 
     private function loadType(string $type): void
@@ -93,7 +155,84 @@ final class LookupResolver
         $byName = $scope === null ? null : ($this->byName[$type][$scope][$normalized] ?? null);
         $unique = $scope === null ? ($this->unique[$type][$normalized] ?? null) : null;
 
-        return $scoped ?? $global ?? $byName ?? $unique;
+        return $scoped ?? $global ?? $this->fileAlias($type, $normalized, $scope) ?? $byName ?? $unique;
+    }
+
+    /**
+     * Sector inside its governorate: the normalised «raw + governorate name» as an exact name in that governorate.
+     * Never looks at another governorate. `$raw` is the cell text.
+     */
+    public function findQualified(string $type, string $raw, ?int $scope): ?int
+    {
+        $governorate = $type === self::SECTOR && $scope !== null ? ($this->names[self::GOVERNORATE][$scope] ?? null) : null;
+        $key = $governorate === null ? '' : self::normalize($raw.' '.$governorate);
+
+        return $key === '' ? null : ($this->byName[$type][$scope][$key] ?? null);
+    }
+
+    /** Last resort inside one parent: names equal once a leading ال is ignored on each word; one candidate only. */
+    public function findLoose(string $type, string $normalized, ?int $scope): ?int
+    {
+        if ($scope === null || $normalized === '' || ! isset(self::PARENT_COLUMNS[$type])) {
+            return null;
+        }
+
+        $key = self::looseKey($normalized);
+        $found = null;
+
+        foreach ($this->byName[$type][$scope] ?? [] as $name => $id) {
+            if (self::looseKey((string) $name) !== $key) {
+                continue;
+            }
+
+            if ($found !== null) {
+                return null;
+            }
+
+            $found = $id;
+        }
+
+        return $found;
+    }
+
+    private static function looseKey(string $normalized): string
+    {
+        return (string) preg_replace('/(^|\s)ال(?=\S)/u', '$1', $normalized);
+    }
+
+    private function fileAlias(string $type, string $normalized, ?int $scope): ?int
+    {
+        if ($this->fileAliases === []) {
+            return null;
+        }
+
+        $governorate = $type === self::SECTOR && $scope !== null ? $this->governorateKey($scope) : null;
+        $entry = ($governorate === null ? null : ($this->fileAliases[$type.'|'.$governorate][$normalized] ?? null))
+            ?? ($this->fileAliases[$type.'|'][$normalized] ?? null);
+        $id = $entry === null ? null : $this->targetOf($entry, $scope);
+
+        $id !== null && $entry->local && $this->localApplied++;
+
+        return $id;
+    }
+
+    private function governorateKey(int $id): ?string
+    {
+        $name = $this->names[self::GOVERNORATE][$id] ?? null;
+
+        return $name === null ? null : ($this->governorateKeys[$id] ??= self::normalize($name));
+    }
+
+    /** The value an entry stands for, by name; a global entry of a child type needs a unique name when no parent is known. */
+    private function targetOf(AliasEntry $entry, ?int $scope): ?int
+    {
+        if (! isset(self::PARENT_COLUMNS[$entry->type])) {
+            return $this->byName[$entry->type][0][$entry->targetKey] ?? null;
+        }
+
+        $inParent = $scope === null ? null : ($this->byName[$entry->type][$scope][$entry->targetKey] ?? null);
+
+        return $inParent ?? ($entry->scope === null ? ($this->unique[$entry->type][$entry->targetKey] ?? null) : null);
     }
 
     public function create(string $type, string $raw, ?int $parentId): int
