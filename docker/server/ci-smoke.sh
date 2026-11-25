@@ -49,7 +49,7 @@ check_published_ports() {
     local ports
     ports="$(docker ps -q --filter label=com.docker.compose.project=aijtimaeia \
         | xargs docker inspect -f '{{range $p, $b := .NetworkSettings.Ports}}{{range $b}}{{.HostPort}}{{"\n"}}{{end}}{{end}}' \
-        | sort -u | grep -v '^$' | tr '\n' ' ')"
+        | sort -nu | grep -v '^$' | tr '\n' ' ')"
     [[ "$ports" == "80 443 " ]] || fail "published host ports are '$ports', expected only '80 443'"
 }
 
@@ -82,7 +82,8 @@ check_restart_after_kill() {
     local service id status=""
     for service in app redis; do
         id="$("${compose[@]}" ps -q "$service")"
-        docker kill "$id" > /dev/null
+        # docker kill counts as a manual stop and disables the restart policy, so crash the process instead.
+        sudo kill -9 "$(docker inspect -f '{{.State.Pid}}' "$id")"
         for _ in $(seq 1 40); do
             status="$(docker inspect -f '{{.State.Status}}/{{.State.Health.Status}}' "$id" 2> /dev/null || true)"
             [[ "$status" == "running/healthy" ]] && break
