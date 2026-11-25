@@ -76,7 +76,7 @@ it('updates the study and the task title of its snapshot, audits old and new val
     $entry = Activity::query()->where('log_name', AuditLogName::CaseStudy->value)->where('event', 'updated')->first();
     expect($entry)->not->toBeNull()
         ->and($entry->subject_id)->toBe($study->id)
-        ->and(json_encode($entry->properties))->toContain('family_size')->toContain('250.50');
+        ->and(json_encode($entry->attribute_changes))->toContain('family_size')->toContain('250.50');
 });
 
 it('does not read the live person: the snapshot keeps the frozen data', function () {
