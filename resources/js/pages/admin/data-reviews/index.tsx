@@ -1,7 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useState } from 'react';
-import { AppAlert } from '@/components/app-alert';
 import { DataTable } from '@/components/data-table';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -30,7 +29,6 @@ type Props = {
     reviews: { data: DataReviewItem[]; meta: { links: PaginationLink[] } };
     filters: ReviewFilters;
     options: ReviewOptions;
-    status: string | null;
 };
 
 const ALL = 'all';
@@ -101,7 +99,6 @@ export default function DataReviewsIndex({
     reviews,
     filters,
     options,
-    status,
 }: Props) {
     const [selected, setSelected] = useState<DataReviewItem | null>(null);
 
@@ -187,8 +184,6 @@ export default function DataReviewsIndex({
                     title="مراجعة البيانات"
                     description="بنود أنتجها الدمج وتحتاج قراراً: إبقاء الحالي أو استخدام الوارد أو تعديل يدوي أو تجاهل."
                 />
-
-                {status && <AppAlert tone="success">{status}</AppAlert>}
 
                 <div className="grid gap-3 sm:grid-cols-3">
                     <FilterSelect
