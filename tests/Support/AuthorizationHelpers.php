@@ -70,6 +70,9 @@ final class AuthorizationHelpers
             'case studies list' => ['case-studies.index', 'case_studies.view', []],
             'case studies export' => ['case-studies.export', 'case_studies.export', []],
             'case study delete' => ['case-studies.destroy', 'case_studies.delete', ['caseStudy' => 999999]],
+            'persons report: structure' => ['reports.structure', 'reports.view', []],
+            'persons report: tasks' => ['reports.tasks', 'reports.view', []],
+            'persons report: lists' => ['reports.lists', 'reports.view', []],
         ];
     }
 
@@ -93,6 +96,7 @@ final class AuthorizationHelpers
             'admin.users.two-factor-exemption.update',
             'admin.data-reviews.resolve',
             'exports.download',
+            'reports.quality',
         ];
     }
 
