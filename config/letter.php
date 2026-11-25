@@ -1,16 +1,27 @@
 <?php
 
 /*
- * Defaults of the case-study letter until the settings screen (M5-06) takes
- * them over. The recipient and the signatory are NOT here: they are frozen on
- * each study when it is created (FR-LTR-09).
+ * Defaults of the case-study letter. The settings screen (M5-06) overrides the
+ * recipient, the signatory, the header and the paper size; a key with no
+ * stored row falls back to the value here. The recipient and the signatory are
+ * frozen on each study when it is created (FR-LTR-09). Neutral text only,
+ * never real names.
  */
 return [
+    'recipient_name' => 'المرسل إليه',
+
+    'recipient_title' => '',
+
+    'signatory_name' => 'الموقّع',
+
+    /** `blank` keeps the space for pre-printed paper; `image` prints the uploaded header image. */
+    'header_mode' => 'blank',
+
+    /** Default of `export.max_pdf_rows` (100..5000); its consumer is M7. */
+    'max_pdf_rows' => 1000,
+
     /** A4 (default) or A5. */
     'paper' => env('LETTER_PAPER', 'A4'),
-
-    /** Absolute path of a letterhead image; empty keeps the blank space for pre-printed paper. */
-    'letterhead_image' => env('LETTER_LETTERHEAD_IMAGE'),
 
     /** Blank space kept at the top for pre-printed letterhead paper, in millimetres. */
     'letterhead_height_mm' => (int) env('LETTER_LETTERHEAD_HEIGHT_MM', 45),

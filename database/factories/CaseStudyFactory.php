@@ -32,7 +32,7 @@ class CaseStudyFactory extends Factory
             'recipient_name' => 'المرسل إليه',
             'recipient_title' => '',
             'signatory_name' => 'الموقّع',
-            'person_snapshot' => ['full_name' => 'اسم تجريبي'],
+            'person_snapshot' => ['full_name' => 'اسم تجريبي', 'gender' => 'male', 'marital_status' => 'single'],
             'governorate_id' => null,
             'task_title' => null,
             'family_size' => 5,

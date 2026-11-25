@@ -2,6 +2,7 @@
 
 namespace App\Services\Pdf;
 
+use App\Services\SettingsService;
 use App\Support\ArabicDate;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\View\Factory as ViewFactory;
@@ -21,6 +22,7 @@ final class CaseStudyLetterRenderer
         private readonly ViewFactory $views,
         private readonly Config $config,
         private readonly LetterPhraseBuilder $phrases,
+        private readonly SettingsService $settings,
     ) {}
 
     /** The letter HTML before conversion (also what the tests inspect). */
@@ -59,9 +61,11 @@ final class CaseStudyLetterRenderer
 
     private function letterheadImage(): ?string
     {
-        $path = (string) $this->config->get('letter.letterhead_image');
+        if ($this->settings->letter()->headerMode === 'image') {
+            return $this->settings->headerImage();
+        }
 
-        return $path !== '' && is_file($path) ? $path : null;
+        return null;
     }
 
     private function makeMpdf(): Mpdf
@@ -73,7 +77,7 @@ final class CaseStudyLetterRenderer
 
         return new Mpdf([
             'mode' => 'utf-8',
-            'format' => strtoupper((string) $this->config->get('letter.paper')) === 'A5' ? 'A5' : 'A4',
+            'format' => $this->settings->letter()->paperSize === 'A5' ? 'A5' : 'A4',
             'directionality' => 'rtl',
             'autoScriptToLang' => true,
             'autoLangToFont' => false,

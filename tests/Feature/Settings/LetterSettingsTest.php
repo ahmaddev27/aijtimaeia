@@ -4,6 +4,8 @@ use App\Models\CaseStudy;
 use App\Models\DocumentSequence;
 use App\Models\Setting;
 use App\Models\User;
+use App\Repositories\Contracts\SettingsRepository;
+use App\Repositories\Eloquent\EloquentSettingsRepository;
 use App\Services\CaseStudies\SettingsLetterPartiesProvider;
 use App\Services\OutgoingNumberService;
 use App\Services\SettingsService;
@@ -103,6 +105,33 @@ it('saves the settings, reads them from the cache and audits each change', funct
         ->first(fn (Activity $a) => isset($a->attribute_changes['attributes'][SettingsService::PAPER_SIZE]));
     expect($entry->attribute_changes['old'][SettingsService::PAPER_SIZE])->toBe('A4')
         ->and($entry->causer_id)->toBe($user->id);
+});
+
+it('reads the old value under the lock of the write, so the audit never logs a stale one', function () {
+    $repository = Mockery::mock(EloquentSettingsRepository::class)->makePartial();
+    $repository->shouldReceive('valuesOf')->never();
+    $repository->shouldReceive('lockedValuesOf')->once()->andReturnUsing(function (array $keys): array {
+        expect(DB::transactionLevel())->toBeGreaterThan(0);
+
+        return [SettingsService::PAPER_SIZE => json_encode('A5')];
+    });
+    app()->instance(SettingsRepository::class, $repository);
+    app()->forgetInstance(SettingsService::class);
+
+    app(SettingsService::class)->update([SettingsService::PAPER_SIZE => 'A4'], null);
+
+    $entry = Activity::query()->where('log_name', 'settings')->firstOrFail();
+    expect($entry->attribute_changes['old'][SettingsService::PAPER_SIZE])->toBe('A5');
+});
+
+it('takes the defaults from config/letter.php', function () {
+    config(['letter.recipient_name' => 'جهة افتراضية', 'letter.paper' => 'a5', 'letter.max_pdf_rows' => 700]);
+
+    $defaults = SettingsService::defaults();
+
+    expect($defaults[SettingsService::RECIPIENT_NAME])->toBe('جهة افتراضية')
+        ->and($defaults[SettingsService::PAPER_SIZE])->toBe('A5')
+        ->and($defaults[SettingsService::MAX_PDF_ROWS])->toBe(700);
 });
 
 it('does not audit a value that did not change', function () {

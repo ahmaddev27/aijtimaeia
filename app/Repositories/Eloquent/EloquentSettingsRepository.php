@@ -17,6 +17,11 @@ class EloquentSettingsRepository implements SettingsRepository
         return Setting::query()->whereIn('key', $keys)->pluck('value', 'key')->all();
     }
 
+    public function lockedValuesOf(array $keys): array
+    {
+        return Setting::query()->whereIn('key', $keys)->lockForUpdate()->pluck('value', 'key')->all();
+    }
+
     public function value(string $key): ?string
     {
         return Setting::query()->where('key', $key)->value('value');
