@@ -82,7 +82,7 @@ it('keeps the helpers of each service sub-namespace to its known role names', fu
             $named = array_filter($roles, fn (string $role): bool => str_ends_with($class, $role));
 
             if ($named === []) {
-                $bad[] = "{$namespace}\{$class}";
+                $bad[] = $namespace.'/'.$class;
             }
         }
     }
