@@ -12,6 +12,7 @@ use App\Services\Pdf\CaseStudyLetterRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\StorageSnapshot;
 
 uses(RefreshDatabase::class);
 

@@ -6,6 +6,7 @@ use App\Services\Pdf\CaseStudyLetterRenderer;
 use App\Services\Pdf\LetterData;
 use App\Services\Pdf\PreviousLetterRow;
 use Carbon\CarbonImmutable;
+use Tests\Support\StorageSnapshot;
 
 function letterData(array $previous = [], Gender $gender = Gender::Male): LetterData
 {
