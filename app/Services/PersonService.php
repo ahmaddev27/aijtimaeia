@@ -14,6 +14,7 @@ use App\Services\Persons\PersonAttributeNormalizer;
 use App\Services\Persons\PersonDetailsService;
 use App\Support\DataVersion;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -83,7 +84,7 @@ class PersonService
      */
     public function create(array $attributes): Person
     {
-        return DB::transaction(function () use ($attributes): Person {
+        return $this->mapNationalIdRace(fn (): Person => DB::transaction(function () use ($attributes): Person {
             $values = $this->normalizer->normalize($attributes);
             isset($values['full_name']) || throw ValidationException::withMessages(['full_name' => __('person_update.full_name_required')]);
             $this->assertHierarchy($values);
@@ -98,7 +99,7 @@ class PersonService
             DataVersion::bumpAfterCommit();
 
             return $person;
-        });
+        }));
     }
 
     /**
@@ -109,7 +110,7 @@ class PersonService
      */
     public function update(Person $person, array $attributes): Person
     {
-        return DB::transaction(function () use ($person, $attributes): Person {
+        return $this->mapNationalIdRace(fn (): Person => DB::transaction(function () use ($person, $attributes): Person {
             $changes = $this->normalizer->normalize($attributes, $person);
             array_intersect(PersonAttributeNormalizer::LOOKUP_COLUMNS, array_keys($changes)) === []
                 || $this->assertHierarchy($changes + $person->getAttributes());
@@ -124,7 +125,7 @@ class PersonService
             }
 
             return $person;
-        });
+        }));
     }
 
     /**
@@ -160,6 +161,26 @@ class PersonService
 
             return $person;
         });
+    }
+
+    /**
+     * The free-id check reads before it writes, so two concurrent saves can both pass it; the unique index then
+     * rejects the second, which is shown as the same Arabic message instead of a 500.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $write
+     * @return T
+     */
+    private function mapNationalIdRace(callable $write): mixed
+    {
+        try {
+            return $write();
+        } catch (UniqueConstraintViolationException $e) {
+            str_contains($e->getMessage(), 'uq_persons_national_id') || throw $e;
+
+            throw ValidationException::withMessages(['national_id' => __('person_update.national_id_taken')]);
+        }
     }
 
     /** A person with a live case study stays: the study's letter and payments point at them. */
