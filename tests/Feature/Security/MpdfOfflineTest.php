@@ -2,9 +2,8 @@
 
 use App\Services\Pdf\MpdfFactory;
 use App\Services\Pdf\OfflineHttpClient;
-use Mpdf\Http\ClientInterface;
 use Mpdf\PsrHttpMessageShim\Request;
-use Psr\Http\Message\RequestInterface;
+use Tests\Support\RecordingOfflineHttpClient;
 
 function offlineMpdfConfig(): array
 {
@@ -15,17 +14,7 @@ function offlineMpdfConfig(): array
 }
 
 it('never lets mPDF request a remote image, stylesheet or font', function () {
-    $spy = new class implements ClientInterface {
-        /** @var list<string> */
-        public array $requested = [];
-
-        public function sendRequest(RequestInterface $request)
-        {
-            $this->requested[] = (string) $request->getUri();
-
-            return (new OfflineHttpClient)->sendRequest($request);
-        }
-    };
+    $spy = new RecordingOfflineHttpClient;
 
     $mpdf = (new MpdfFactory)->make(offlineMpdfConfig(), $spy);
     $mpdf->WriteHTML('<p>نص</p><img src="http://remote.invalid/a.png"><div style="background:url(http://remote.invalid/b.png)">x</div>');
