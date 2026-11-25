@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Server side of the data transfer (docs/DEPLOYMENT.md, section 9): proves that no Excel file and no unencrypted
 # dump is left behind. It looks under every path given as an argument for:
-#   - spreadsheets and exports: *.xlsx, *.xls, *.csv
-#   - SQL dumps: *.sql, *.sql.gz, *.dump
+#   - spreadsheets and exports: *.xlsx, *.xlsm, *.xlsb, *.xls, *.ods, *.csv, *.tsv
+#   - SQL dumps: *.sql, *.sql.gz, *.sql.xz, *.sql.zst, *.dump
 #   - any other gzip file whose content starts like a mysqldump (a renamed unencrypted dump)
 # Encrypted dumps (*.age) are not reported by name; delete them after the restore all the same.
 # It prints the offending paths (never their content) and exits 1 when any is found, 2 on a usage error.
@@ -45,7 +45,7 @@ list_files() {
 
 has_forbidden_name() {
     case "${1,,}" in
-        *.xlsx | *.xls | *.csv | *.sql | *.sql.gz | *.dump) return 0 ;;
+        *.xlsx | *.xlsm | *.xlsb | *.xls | *.ods | *.csv | *.tsv | *.sql | *.sql.gz | *.sql.xz | *.sql.zst | *.dump) return 0 ;;
         *) return 1 ;;
     esac
 }

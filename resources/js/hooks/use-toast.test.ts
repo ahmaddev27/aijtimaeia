@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Toaster } from '@/components/toaster';
 import {
     TOAST_DURATION_MS,
+    nextFlashError,
     nextFlashMessage,
     startDismissTimer,
     toast,
@@ -63,6 +64,19 @@ describe('toast', () => {
         vi.advanceTimersByTime(TOAST_DURATION_MS * 2);
 
         expect(html()).toContain('تم الحفظ');
+    });
+});
+
+describe('nextFlashError', () => {
+    it('returns the error of a flash that was not shown yet', () => {
+        expect(nextFlashError({ status: null, error: 'تعذر' }, null)).toBe('تعذر');
+    });
+
+    it('ignores a flash without an error or one already shown', () => {
+        const flash = { status: null, error: 'تعذر' };
+
+        expect(nextFlashError({ status: 'تم', error: null }, null)).toBeNull();
+        expect(nextFlashError(flash, flash)).toBeNull();
     });
 });
 

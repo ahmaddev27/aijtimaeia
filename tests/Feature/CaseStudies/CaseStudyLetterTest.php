@@ -123,7 +123,8 @@ it('sends a browser back to the study page with the Arabic message and logs only
 
     $this->actingAs(printer())->get(route('case-studies.letter', $study))
         ->assertRedirect(route('case-studies.show', $study))
-        ->assertSessionHas('status', __('case_studies.letter_snapshot_invalid'));
+        ->assertSessionHas('error', __('case_studies.letter_snapshot_invalid'))
+        ->assertSessionMissing('status');
     Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context === ['case_study_id' => $study->id]
         && ! str_contains($message.json_encode($context), 'فلان'));
 });

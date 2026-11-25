@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Models\Region;
 use App\Models\Sector;
 use App\Models\User;
+use App\Services\Export\Definitions\DataQualityReportExport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
@@ -131,4 +132,15 @@ it('audits the export with the filter keys and never a name', function () {
     $entry = Activity::query()->where('log_name', 'export')->latest('id')->firstOrFail();
 
     expect(json_encode($entry->properties))->toContain('governorate_id')->not->toContain($governorate->name);
+});
+
+it('prints the footnote about review items without a person in the Excel header and the PDF filter lines', function () {
+    $user = exportUser('reports.export', 'data_review.manage');
+    $note = __('reports_persons.reviews_note');
+
+    $rows = personReportSheet($this->actingAs($user)->get(route('exports.download', ['type' => 'persons_quality']))->streamedContent());
+    $printed = collect($rows)->flatten()->contains(fn ($cell): bool => is_string($cell) && str_contains($cell, $note));
+    $lines = app(DataQualityReportExport::class)->filterLines(app(DataQualityReportExport::class)->criteria([], $user));
+
+    expect($printed)->toBeTrue()->and($lines)->toContain($note);
 });

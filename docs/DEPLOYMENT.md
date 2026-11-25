@@ -205,7 +205,7 @@ scripts/restore-backup.sh --object <restore-folder>/transfer.sql.gz.age --identi
 ### 9.4 مقارنة الأعداد
 قارن ما طبعه السكربتان (نفس الاستعلام في الجهتين):
 ```bash
-diff <(grep -P '^[a-z_]+\t[0-9]+$' local-counts.txt | sort) <(grep -P '^[a-z_]+\t[0-9]+$' server-counts.txt | sort)
+diff <(grep -P '^[a-z0-9_]+\t[0-9]+$' local-counts.txt | sort) <(grep -P '^[a-z0-9_]+\t[0-9]+$' server-counts.txt | sort)
 ```
 يجب ألا يظهر أي فرق. وقارن الإجماليات بأهداف `docs/DATA_MODEL.md` (6.14). اختلاف أي جدول يعني إيقاف العملية وإعادة النقل، لا إصلاحاً يدوياً.
 

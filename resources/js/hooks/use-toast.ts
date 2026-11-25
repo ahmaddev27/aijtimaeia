@@ -59,12 +59,22 @@ export function startDismissTimer(
     return () => clearTimeout(timer);
 }
 
+type FlashLike = { status: string | null; error?: string | null };
+
 /** The message to show for a response's flash, or null when it was already shown or is empty. */
 export function nextFlashMessage(
-    flash: { status: string | null } | undefined,
+    flash: FlashLike | undefined,
     lastShown: unknown,
 ): string | null {
     return flash?.status && flash !== lastShown ? flash.status : null;
+}
+
+/** The error message to show for a response's flash, or null when it was already shown or is empty. */
+export function nextFlashError(
+    flash: FlashLike | undefined,
+    lastShown: unknown,
+): string | null {
+    return flash?.error && flash !== lastShown ? flash.error : null;
 }
 
 /** Shows the server's Arabic flash message once per response that carries it. */
@@ -74,10 +84,18 @@ export function useFlashToast(): void {
 
     useEffect(() => {
         const message = nextFlashMessage(flash, lastShown.current);
+        const error = nextFlashError(flash, lastShown.current);
 
         if (message) {
-            lastShown.current = flash;
             toast.success(message);
+        }
+
+        if (error) {
+            toast.error(error);
+        }
+
+        if (message || error) {
+            lastShown.current = flash;
         }
     }, [flash]);
 }

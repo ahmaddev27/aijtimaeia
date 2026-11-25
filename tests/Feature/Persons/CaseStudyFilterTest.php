@@ -90,3 +90,13 @@ it('exports without the status filter for a user without case_studies.view and w
     expect($both->query->filters->caseStudyStatus)->toBe(CaseStudyStatus::Pending)
         ->and($exportOnly->query->filters->caseStudyStatus)->toBeNull();
 });
+
+it('ignores a bad case_study_status in the export request without case_studies.view and rejects it with it', function () {
+    Person::factory()->create(['full_name' => 'خالد سالم']);
+    $query = ['type' => PersonsExport::KEY, 'q' => 'خالد', 'case_study_status' => 'not-a-status'];
+
+    $this->actingAs(studyFilterUser(['persons.view', 'persons.export']))
+        ->getJson(route('exports.download', $query))->assertSuccessful();
+    $this->actingAs(studyFilterUser(['persons.view', 'persons.export', 'case_studies.view']))
+        ->getJson(route('exports.download', $query))->assertUnprocessable()->assertJsonValidationErrors('case_study_status');
+});

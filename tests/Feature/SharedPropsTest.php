@@ -59,6 +59,15 @@ class SharedPropsTest extends TestCase
                 ->missing('flash.generated_password'));
     }
 
+    public function test_the_error_flash_is_shared_apart_from_the_status()
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->withSession(['error' => 'تعذر الإنجاز'])
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page->where('flash.error', 'تعذر الإنجاز')->where('flash.status', null));
+    }
+
     public function test_the_status_flash_is_null_when_nothing_was_flashed()
     {
         $this->actingAs(User::factory()->create());
