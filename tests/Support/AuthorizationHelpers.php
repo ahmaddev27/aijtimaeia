@@ -66,6 +66,7 @@ final class AuthorizationHelpers
             'letter header image upload' => ['admin.letter-settings.header-image.store', 'settings.manage', []],
             'letter header image delete' => ['admin.letter-settings.header-image.destroy', 'settings.manage', []],
             'letter next number' => ['admin.letter-settings.next-number', 'settings.manage', []],
+            'dashboard stats' => ['dashboard.stats', 'reports.view', []],
         ];
     }
 
