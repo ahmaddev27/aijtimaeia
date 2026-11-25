@@ -298,7 +298,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: shellcheck
-        run: shellcheck --severity=style docker/server/*.sh docker/entrypoint.sh
+        run: shellcheck --severity=style -x docker/server/*.sh docker/entrypoint.sh scripts/restore-backup.sh
 
   compose-smoke:
     name: Production compose (smoke test)

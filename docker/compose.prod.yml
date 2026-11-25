@@ -37,6 +37,8 @@ x-app: &app
     REDIS_CLIENT: phpredis
     REDIS_HOST: redis
     REDIS_PORT: "6379"
+    # Above the backup job timeout (BACKUP_TIMEOUT + 300 s), so a long dump is not reserved a second time.
+    REDIS_QUEUE_RETRY_AFTER: "3700"
     CACHE_STORE: redis
     SESSION_DRIVER: redis
     QUEUE_CONNECTION: redis

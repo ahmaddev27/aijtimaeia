@@ -43,6 +43,7 @@ arch('services have a Service suffix')
     // (import readers, audit and export writers, filter value objects, lookup caches, PDF renderers), named after their role.
     ->ignoring([
         'App\Services\Audit',
+        'App\Services\Backup',
         'App\Services\CaseStudies',
         'App\Services\DataReview',
         'App\Services\Export',
