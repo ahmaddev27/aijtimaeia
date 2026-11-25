@@ -74,6 +74,13 @@ function signIn() {
 
 function page(endpoint, path) {
     const res = http.get(`${BASE_URL}${path}`, { tags: { endpoint } });
+    if (String(res.url).includes('/login')) {
+        // A page that lands on the login form means the session was lost: that is an error, not a fast 200.
+        unexpected.add(true);
+        console.error(`session lost on ${endpoint} (VU ${__VU}, iteration ${__ITER}), cookies: ${Object.keys(http.cookieJar().cookiesForURL(`${BASE_URL}/`)).join(',')}`);
+        signedIn = false;
+        return res;
+    }
     check(res, { [`${endpoint} is 200`]: (r) => r.status === 200 || r.status === 429 });
     record(res, endpoint);
     return res;
