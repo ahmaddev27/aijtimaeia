@@ -148,8 +148,8 @@ jobs:
           docker run --rm --network host \
             -v "$GITHUB_WORKSPACE/tests/k6:/scripts:ro" -v "$WORK/out:/data" \
             -e BASE_URL=https://localhost -e LOAD_TEST_PASSWORD -e SAMPLE_FILE=/data/sample.json \
-            "$K6_IMAGE" run --summary-export /data/summary.json /scripts/search-and-details.js
-          echo "K6_EXIT=$?" >> "$GITHUB_ENV"
+            "$K6_IMAGE" run --summary-export /data/summary.json /scripts/search-and-details.js && code=0 || code=$?
+          echo "K6_EXIT=$code" >> "$GITHUB_ENV"
 
       - name: Report the timings
         if: always()

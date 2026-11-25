@@ -24,7 +24,7 @@ const timed = (endpoint) => `http_req_duration{endpoint:${endpoint},expected_res
 export const options = {
     insecureSkipTLSVerify: true, // the stack serves a throw-away local certificate
     scenarios: {
-        users: { executor: 'constant-vus', vus: USERS, duration: __ENV.DURATION || '2m' },
+        users: { executor: 'constant-vus', vus: USERS, duration: __ENV.DURATION || '3m' },
     },
     thresholds: {
         [timed('national_id')]: ['p(95)<50'], // NFR-PERF-01
@@ -93,7 +93,7 @@ function saveStudy(person) {
         currency: 'USD',
     };
     const res = http.post(`${BASE_URL}/case-studies`, JSON.stringify(body), {
-        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrfToken() },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrfToken() },
         redirects: 0,
         tags: { endpoint: 'save_study' },
     });
@@ -104,7 +104,7 @@ function saveStudy(person) {
     }
     unexpected.add(match === null);
     if (match === null) {
-        console.error(`save answered ${res.status} to ${res.headers.Location}`);
+        console.error(`save answered ${res.status}: ${String(res.body).slice(0, 400)}`);
         return null;
     }
     saved.add(1);
