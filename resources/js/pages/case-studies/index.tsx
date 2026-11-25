@@ -142,7 +142,7 @@ function RowCard({ row }: { row: Row }) {
             <div className="flex items-center justify-between gap-2">
                 <Link
                     href={show(row.id)}
-                    className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+                    className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
                     dir="ltr"
                 >
                     {row.number}
@@ -315,7 +315,7 @@ export default function CaseStudiesIndex({
                                     <TableCell dir="ltr" className="text-end">
                                         <Link
                                             href={show(row.id)}
-                                            className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+                                            className="inline-flex min-h-11 min-w-11 items-center text-primary underline-offset-4 hover:underline"
                                         >
                                             {row.number}
                                         </Link>
