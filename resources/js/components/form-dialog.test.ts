@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FormDialog } from '@/components/form-dialog';
@@ -37,7 +38,9 @@ vi.mock('@/components/ui/dialog', async () => {
 
 type Handler = (event: Event) => void;
 
-const render = (props: Record<string, unknown> = {}) =>
+type Props = Partial<ComponentProps<typeof FormDialog>>;
+
+const render = (props: Props = {}) =>
     renderToStaticMarkup(
         createElement(
             FormDialog,

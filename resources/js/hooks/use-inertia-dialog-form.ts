@@ -1,3 +1,4 @@
+import type { FormDataType } from '@inertiajs/core';
 import { useForm } from '@inertiajs/react';
 import { useCallback } from 'react';
 
@@ -7,7 +8,7 @@ type Method = 'post' | 'put' | 'patch' | 'delete';
  * Inertia form for dialogs: closes on success, stays open on validation
  * errors (they render next to the fields) and resets when it closes.
  */
-export function useInertiaDialogForm<TData extends Record<string, string>>(
+export function useInertiaDialogForm<TData extends FormDataType<TData>>(
     initial: TData,
     onClose: () => void,
 ) {
