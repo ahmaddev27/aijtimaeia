@@ -34,7 +34,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'إعدادات الكتاب', href: edit() },
 ];
 
-const selectClass = 'h-10 rounded-md border bg-background px-3 text-sm';
+const selectClass = 'h-11 md:h-10 rounded-md border bg-background px-3 text-sm';
 
 export default function LetterSettings({
     settings,

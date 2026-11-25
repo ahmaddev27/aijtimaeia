@@ -58,14 +58,14 @@ export default function Login({ status }: Props) {
                             <InputError message={errors.password} />
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <Label className="flex min-h-11 items-center gap-3">
                             <Checkbox
                                 id="remember"
                                 name="remember"
                                 tabIndex={3}
                             />
-                            <Label htmlFor="remember">تذكّرني</Label>
-                        </div>
+                            تذكّرني
+                        </Label>
 
                         <Button
                             type="submit"
