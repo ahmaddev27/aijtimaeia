@@ -78,6 +78,7 @@ check_https_redirect() {
     [[ "$code" == "200" ]] || fail "https /up answered $code"
 }
 
+# shellcheck disable=SC2016  # the braces are a docker template, not shell expansions
 check_restart_after_kill() {
     local service id status=""
     for service in app redis; do
