@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Play, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
 import { LookupTabs } from '@/components/lookup-tabs';
@@ -100,73 +101,88 @@ export default function LookupAliases(props: Props) {
                     hrefFor={(value) => index.url({ query: { type: value } })}
                 />
 
-                <div className="overflow-x-auto rounded-xl border">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>الكتابة البديلة</TableHead>
-                                {props.scopeLabel && (
-                                    <TableHead>{props.scopeLabel}</TableHead>
-                                )}
-                                <TableHead>القيمة الهدف</TableHead>
-                                <TableHead>آخر تطبيق</TableHead>
-                                <TableHead className="w-28" />
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {rows.map((row) => (
-                                <TableRow key={row.id}>
-                                    <TableCell>{row.alias}</TableCell>
+                {rows.length === 0 ? (
+                    <EmptyState
+                        title="لا توجد أسماء بديلة"
+                        action={
+                            <Button
+                                variant="secondary"
+                                onClick={() => setCreating(true)}
+                            >
+                                <Plus />
+                                إضافة اسم بديل
+                            </Button>
+                        }
+                    />
+                ) : (
+                    <div className="overflow-x-auto rounded-xl border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>الكتابة البديلة</TableHead>
                                     {props.scopeLabel && (
-                                        <TableCell>
-                                            {row.scope_id === 0
-                                                ? 'عام'
-                                                : (scopeNames.get(
-                                                      row.scope_id,
-                                                  ) ?? '—')}
-                                        </TableCell>
+                                        <TableHead>{props.scopeLabel}</TableHead>
                                     )}
-                                    <TableCell>
-                                        {targetNames.get(row.target_id) ?? '—'}
-                                    </TableCell>
-                                    <TableCell>
-                                        {results[row.id]
-                                            ? `${results[row.id].applied} شخص`
-                                            : 'بانتظار التطبيق'}
-                                    </TableCell>
-                                    <TableCell>
-                                        <div className="flex gap-1">
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                aria-label={`تطبيق الربط ${row.alias}`}
-                                                onClick={() =>
-                                                    router.post(
-                                                        apply.url(row.id),
-                                                        {},
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    )
-                                                }
-                                            >
-                                                <Play />
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                aria-label={`حذف ${row.alias}`}
-                                                onClick={() => setToDelete(row)}
-                                            >
-                                                <Trash2 />
-                                            </Button>
-                                        </div>
-                                    </TableCell>
+                                    <TableHead>القيمة الهدف</TableHead>
+                                    <TableHead>آخر تطبيق</TableHead>
+                                    <TableHead className="w-28" />
                                 </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
+                            </TableHeader>
+                            <TableBody>
+                                {rows.map((row) => (
+                                    <TableRow key={row.id}>
+                                        <TableCell>{row.alias}</TableCell>
+                                        {props.scopeLabel && (
+                                            <TableCell>
+                                                {row.scope_id === 0
+                                                    ? 'عام'
+                                                    : (scopeNames.get(
+                                                          row.scope_id,
+                                                      ) ?? '—')}
+                                            </TableCell>
+                                        )}
+                                        <TableCell>
+                                            {targetNames.get(row.target_id) ?? '—'}
+                                        </TableCell>
+                                        <TableCell>
+                                            {results[row.id]
+                                                ? `${results[row.id].applied} شخص`
+                                                : 'بانتظار التطبيق'}
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex gap-1">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    aria-label={`تطبيق الربط ${row.alias}`}
+                                                    onClick={() =>
+                                                        router.post(
+                                                            apply.url(row.id),
+                                                            {},
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        )
+                                                    }
+                                                >
+                                                    <Play />
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    aria-label={`حذف ${row.alias}`}
+                                                    onClick={() => setToDelete(row)}
+                                                >
+                                                    <Trash2 />
+                                                </Button>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                )}
                 <p className="text-sm text-muted-foreground">
                     الإجمالي: {props.pagination.total}
                 </p>
