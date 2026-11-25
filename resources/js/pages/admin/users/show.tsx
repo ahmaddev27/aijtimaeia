@@ -40,6 +40,7 @@ type Props = {
     permissionGroups: PermissionGroup[];
     effectivePermissions: EffectivePermission[];
     canToggleExemption: boolean;
+    twoFactorRequired: boolean;
     isSelf: boolean;
     status: string | null;
     generatedPassword: string | null;
@@ -268,7 +269,13 @@ function EffectiveCard({ items }: { items: EffectivePermission[] }) {
 }
 
 export default function ShowUser(props: Props) {
-    const { user, isSelf, canToggleExemption, generatedPassword } = props;
+    const {
+        user,
+        isSelf,
+        canToggleExemption,
+        twoFactorRequired,
+        generatedPassword,
+    } = props;
     const [editing, setEditing] = useState(false);
     const [confirming, setConfirming] = useState<ConfirmAction | null>(null);
     const [processing, setProcessing] = useState(false);
@@ -373,6 +380,12 @@ export default function ShowUser(props: Props) {
                                     ? 'إلغاء الإعفاء من التحقق الثنائي'
                                     : 'إعفاء من التحقق الثنائي'}
                             </Button>
+                        )}
+                        {canToggleExemption && !twoFactorRequired && (
+                            <p className="w-full text-sm text-muted-foreground">
+                                التحقق الثنائي اختياري حالياً للجميع، ولا يُفرض
+                                على أي مستخدم.
+                            </p>
                         )}
                     </CardContent>
                 </Card>

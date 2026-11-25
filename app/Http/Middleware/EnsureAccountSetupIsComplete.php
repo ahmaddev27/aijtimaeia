@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Sends a user who must change the password, or has not enabled 2FA, to the page that fixes it.
+ * Sends a user who must change the password, or has not enabled 2FA (only when auth.two_factor_required is on), to the page that fixes it.
  * Routes that perform those steps (and logout) are allowed through.
  */
 class EnsureAccountSetupIsComplete
@@ -37,6 +37,7 @@ class EnsureAccountSetupIsComplete
 
     private function lacksRequiredTwoFactor(object $user): bool
     {
-        return ! $user->two_factor_exempt && ! $user->hasEnabledTwoFactorAuthentication();
+        return config('auth.two_factor_required')
+            && ! $user->two_factor_exempt && ! $user->hasEnabledTwoFactorAuthentication();
     }
 }
