@@ -12,6 +12,7 @@ use App\Services\CaseStudies\CaseStudyLetterService;
 use App\Services\Export\ExportConcurrencyGuard;
 use App\Services\Pdf\CaseStudyLetterRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
@@ -108,6 +109,24 @@ it('refuses to make the letter when the snapshot has no valid gender or marital 
     'no marital status' => [['full_name' => 'فلان الفلاني', 'gender' => 'male'], 'marital_status'],
     'bad marital status' => [['full_name' => 'فلان الفلاني', 'gender' => 'male', 'marital_status' => 'x'], 'marital_status'],
 ]);
+
+it('answers a bad snapshot with a 422 and an Arabic message for a fetch', function () {
+    $study = CaseStudy::factory()->create(['person_snapshot' => ['full_name' => 'فلان الفلاني']]);
+
+    $this->actingAs(printer())->getJson(route('case-studies.letter', $study))
+        ->assertStatus(422)->assertJsonPath('message', __('case_studies.letter_snapshot_invalid'));
+});
+
+it('sends a browser back to the study page with the Arabic message and logs only the study id', function () {
+    Log::spy();
+    $study = CaseStudy::factory()->create(['person_snapshot' => ['full_name' => 'فلان الفلاني']]);
+
+    $this->actingAs(printer())->get(route('case-studies.letter', $study))
+        ->assertRedirect(route('case-studies.show', $study))
+        ->assertSessionHas('status', __('case_studies.letter_snapshot_invalid'));
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context === ['case_study_id' => $study->id]
+        && ! str_contains($message.json_encode($context), 'فلان'));
+});
 
 it('rate limits the letter at 120 a minute with a real 429 on the next request', function () {
     expect(Route::getRoutes()->getByName('case-studies.letter')->gatherMiddleware())

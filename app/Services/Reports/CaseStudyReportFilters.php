@@ -49,7 +49,7 @@ final readonly class CaseStudyReportFilters
         return [
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'governorate_id' => ['nullable', 'integer', 'min:1'],
+            'governorate_id' => ['nullable', 'integer', 'min:1', 'exists:governorates,id'],
             'currency' => ['nullable', Rule::enum(Currency::class)],
             ...($withStatus ? ['status' => ['nullable', Rule::enum(CaseStudyStatus::class)]] : []),
         ];

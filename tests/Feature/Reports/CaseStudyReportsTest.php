@@ -129,6 +129,12 @@ it('rejects a period that ends before it starts', function () {
         ->assertStatus(422)->assertJsonValidationErrors('to');
 });
 
+it('rejects a governorate that does not exist, on both reports', function (string $route) {
+    $this->actingAs(reporter('reports.view'))
+        ->getJson(route($route, ['governorate_id' => 999999]))
+        ->assertStatus(422)->assertJsonValidationErrors('governorate_id');
+})->with(['reports.case-studies', 'reports.disbursements']);
+
 it('answers 403 to a user without reports.view', function (string $route) {
     $this->actingAs(User::factory()->create())->get(route($route))->assertForbidden();
 })->with(['reports.case-studies', 'reports.disbursements']);

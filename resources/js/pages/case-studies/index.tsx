@@ -150,7 +150,9 @@ function RowCard({ row }: { row: Row }) {
             <div>{row.person_name ?? '—'}</div>
             <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
                 <span>{row.governorate ?? '—'}</span>
-                <span dir="ltr">{row.letter_date}</span>
+                <span dir="ltr" className="tabular-nums">
+                    {row.letter_date}
+                </span>
             </div>
             <Amount row={row} />
         </li>
@@ -309,7 +311,10 @@ export default function CaseStudiesIndex({
                                     <TableCell dir="ltr" className="text-end">
                                         {row.number}
                                     </TableCell>
-                                    <TableCell dir="ltr" className="text-end">
+                                    <TableCell
+                                        dir="ltr"
+                                        className="text-end tabular-nums"
+                                    >
                                         {row.letter_date}
                                     </TableCell>
                                     <TableCell>

@@ -20,7 +20,7 @@ class DataQualityReportService
     ) {}
 
     /**
-     * @return array{id_statuses: list<array<string, mixed>>, reviews: list<array<string, mixed>>, unlinked: list<array<string, mixed>>}
+     * @return array{id_statuses: list<array<string, mixed>>, reviews: list<array<string, mixed>>, unlinked: list<array<string, mixed>>, reviews_note: string}
      */
     public function report(PersonReportFilters $filters): array
     {
@@ -35,6 +35,7 @@ class DataQualityReportService
             'id_statuses' => $this->idStatuses($counts['id_statuses'], $filters),
             'reviews' => $this->reviews($counts['reviews'], $filters),
             'unlinked' => $this->unlinked($counts['unlinked']),
+            'reviews_note' => __('reports_persons.reviews_note'),
         ];
     }
 

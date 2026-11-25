@@ -90,6 +90,8 @@ class EloquentPersonReportRepository implements PersonReportRepository
         return $counts;
     }
 
+    // An item with no person belongs to no governorate: it is counted without a governorate filter and never with one
+    // (the report's footnote says so; keep both in step).
     // idx_data_reviews_status_type, and idx_data_reviews_person with a governorate. Without one, the items of
     // soft-deleted people (idx_persons_is_deleted, idx_data_reviews_person) are subtracted, as in active().
     public function reviewCounts(?int $governorateId, ?DataReviewType $type, ?DataReviewStatus $status): array
