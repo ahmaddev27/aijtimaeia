@@ -5,7 +5,6 @@ namespace App\Services\CaseStudies;
 use App\Models\CaseStudy;
 use App\Services\Lookups\LookupMapCache;
 use App\Support\BusinessTime;
-use Illuminate\Support\Facades\Route;
 
 /** One queue row for the screen: the person name comes from the study's own snapshot, never from `persons`. */
 final class PendingRowPresenter
@@ -24,7 +23,7 @@ final class PendingRowPresenter
             'governorate' => $study->governorate_id === null ? null : ($this->lookups->governorates()[$study->governorate_id] ?? null),
             'creator' => $study->creator?->name,
             'created_on' => BusinessTime::fromUtc($study->created_at)->format('d-m-Y'),
-            'href' => Route::has('disbursements.show') ? route('disbursements.show', ['caseStudy' => $study->id], false) : null,
+            'href' => route('disbursements.show', ['caseStudy' => $study->id], false),
         ];
     }
 

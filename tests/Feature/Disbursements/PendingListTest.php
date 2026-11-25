@@ -74,7 +74,8 @@ it('shows the number, the snapshot name, the amount with its currency, the gover
         ->where('cases.data.0.amount', '250.00')
         ->where('cases.data.0.currency.value', 'ILS')
         ->where('cases.data.0.governorate', $governorate->name)
-        ->where('cases.data.0.creator', $creator->name));
+        ->where('cases.data.0.creator', $creator->name)
+        ->where('cases.data.0.href', route('disbursements.show', $study->id, false)));
 });
 
 it('filters by governorate, currency and creator', function () {
