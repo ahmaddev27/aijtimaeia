@@ -67,7 +67,6 @@ class UserController extends Controller
 
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
     {
-        Gate::authorize('manage', $user);
         $this->users->update($user, $request->validated());
 
         return back()->with('status', trans('users.updated'));
@@ -116,7 +115,6 @@ class UserController extends Controller
 
     public function updateAccess(UpdateUserAccessRequest $request, User $user): RedirectResponse
     {
-        Gate::authorize('manage', $user);
         $this->users->syncAccess($user, $request->user(), $request->validated('roles'), $request->validated('permissions'));
 
         return back()->with('status', trans('users.access_updated'));
