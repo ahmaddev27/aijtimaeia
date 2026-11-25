@@ -27,8 +27,12 @@ export default function AuthSplitLayout({
                     <Link
                         href={home()}
                         className="relative z-20 flex items-center justify-center lg:hidden"
+                        aria-label="الصفحة الرئيسية"
                     >
-                        <AppLogoIcon className="size-20 object-contain sm:size-24" />
+                        <AppLogoIcon
+                            className="size-20 object-contain sm:size-24"
+                            sizes="(min-width: 640px) 96px, 80px"
+                        />
                     </Link>
                     <div className="flex flex-col items-start gap-2 text-start sm:items-center sm:text-center">
                         <h1 className="text-xl font-medium">{title}</h1>

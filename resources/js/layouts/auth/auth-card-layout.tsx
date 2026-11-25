@@ -25,8 +25,12 @@ export default function AuthCardLayout({
                 <Link
                     href={home()}
                     className="flex items-center gap-2 self-center font-medium"
+                    aria-label="الصفحة الرئيسية"
                 >
-                    <AppLogoIcon className="size-20 object-contain" />
+                    <AppLogoIcon
+                        className="size-20 object-contain"
+                        sizes="80px"
+                    />
                 </Link>
 
                 <div className="flex flex-col gap-6">
