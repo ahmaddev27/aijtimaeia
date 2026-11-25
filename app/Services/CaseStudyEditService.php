@@ -35,7 +35,7 @@ class CaseStudyEditService
     /**
      * The study's own fields as the edit form shows them, or null when it does not exist.
      *
-     * @return array{id: int, number: string, status: string, person_name: string|null, values: array<string, string|int|null>}|null
+     * @return array{id: int, number: string, status: string, person_name: mixed, values: array<string, mixed>}|null
      */
     public function formData(int $id): ?array
     {
@@ -45,14 +45,14 @@ class CaseStudyEditService
             'id' => $study->id,
             'number' => (new OutgoingNumber($study->outgoing_number, $study->outgoing_year))->display(),
             'status' => $study->status->value,
-            'person_name' => $study->person_snapshot['full_name'] ?? null,
+            'person_name' => data_get($study->person_snapshot, 'full_name'),
             'values' => [
                 'task_title' => $study->task_title ?? '',
                 'family_size' => (string) $study->family_size,
                 'housing_type' => $study->housing_type->value,
                 'housing_condition' => $study->housing_condition ?? '',
                 'rent_amount' => $study->rent_amount ?? '',
-                'rent_currency' => $study->rent_currency?->value ?? '',
+                'rent_currency' => data_get($study, 'rent_currency.value', ''),
                 'case_description' => $study->case_description,
                 'amount' => $study->amount,
                 'currency' => $study->currency->value,

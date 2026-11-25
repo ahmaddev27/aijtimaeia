@@ -32,7 +32,7 @@ function editBody(array $overrides = []): array
         'housing_condition' => 'جيدة',
         'case_description' => 'وصف معدّل',
         'amount' => '250.50',
-        'currency' => 'ils',
+        'currency' => 'ILS',
     ];
 }
 
@@ -44,7 +44,7 @@ it('opens the edit form of a pending study with its current values', function ()
         ->assertInertia(fn (Assert $page) => $page->component('case-studies/edit')
             ->where('study.id', $study->id)
             ->where('study.values.family_size', '5')
-            ->where('study.values.currency', 'usd')
+            ->where('study.values.currency', 'USD')
             ->has('options.housing_types'));
 });
 
@@ -69,7 +69,7 @@ it('updates the study and the task title of its snapshot, audits old and new val
     $fresh = $study->fresh();
     expect($fresh->family_size)->toBe(7)
         ->and($fresh->amount)->toBe('250.50')
-        ->and($fresh->currency->value)->toBe('ils')
+        ->and($fresh->currency->value)->toBe('ILS')
         ->and($fresh->person_snapshot)->toBe(['full_name' => 'اسم تجريبي', 'task_title' => 'مهمة جديدة', 'address' => 'عنوان'])
         ->and(DataVersion::current())->toBeGreaterThan($before);
 
@@ -89,7 +89,7 @@ it('does not read the live person: the snapshot keeps the frozen data', function
 });
 
 it('clears the rent when the housing type stops being rented', function () {
-    $study = CaseStudy::factory()->create(['housing_type' => 'rented', 'rent_amount' => 100, 'rent_currency' => 'usd']);
+    $study = CaseStudy::factory()->create(['housing_type' => 'rented', 'rent_amount' => 100, 'rent_currency' => 'USD']);
 
     $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody())->assertRedirect();
 
