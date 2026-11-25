@@ -2,35 +2,37 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DisbursementSearchKind;
 use App\Http\Requests\Disbursements\ApproveCaseStudyRequest;
 use App\Http\Requests\Disbursements\FindByNumberRequest;
 use App\Http\Requests\Disbursements\RejectCaseStudyRequest;
 use App\Http\Requests\Disbursements\RevertCaseStudyRequest;
 use App\Services\Disbursements\DisbursementCardService;
+use App\Services\Disbursements\DisbursementSearchService;
 use App\Services\DisbursementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Finds a study by its outgoing number and approves, rejects or reverts it. */
+/** Finds a study by outgoing number, national ID or name and approves, rejects or reverts it. */
 class DisbursementController extends Controller
 {
     public function __construct(
         private readonly DisbursementService $disbursements,
         private readonly DisbursementCardService $cards,
+        private readonly DisbursementSearchService $search,
     ) {}
 
     public function index(FindByNumberRequest $request): Response
     {
-        $number = (string) $request->validated('number', '');
-        $study = $number === '' ? null : $this->disbursements->findByOutgoingNumber($number);
+        $search = $request->search();
 
         return Inertia::render('disbursements/index', [
-            'number' => $number,
-            'searched' => $number !== '',
-            'card' => $study === null ? null : $this->cards->build($study, $request->user()),
-        ]);
+            'number' => (string) $request->validated('number', ''),
+            'kind' => $search->kind->value,
+            'searched' => $search->kind !== DisbursementSearchKind::None,
+        ] + $this->search->run($search, $request->page(), $request->user()));
     }
 
     public function show(Request $request, int $caseStudy): Response

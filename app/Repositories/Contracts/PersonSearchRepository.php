@@ -5,6 +5,8 @@ namespace App\Repositories\Contracts;
 use App\Models\Person;
 use App\Services\Search\PersonSearchCriteria;
 use App\Services\Search\PersonSearchIds;
+use App\Services\Search\SearchQuery;
+use Illuminate\Database\Eloquent\Builder;
 
 interface PersonSearchRepository
 {
@@ -25,4 +27,12 @@ interface PersonSearchRepository
      * @return list<Person>
      */
     public function exportBatch(PersonSearchCriteria $criteria, int $afterId, int $limit): array;
+
+    /**
+     * A query selecting only `persons.id` for a national ID or a name, matched exactly as the persons search does.
+     * Other screens use it as a sub-select, so the name rules live in one place.
+     *
+     * @return Builder<Person>
+     */
+    public function personIdsQuery(SearchQuery $search): Builder;
 }
