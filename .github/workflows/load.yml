@@ -1,0 +1,195 @@
+name: Load
+
+# NFR-PERF-01 to 04, 06, 07 and 08 (issue #48): 20 concurrent users with k6 against the production compose stack built from
+# this commit, on the 100K persons / 20K studies fake data set. The runner is not the production server: the numbers prove the
+# code and the indexes, not the VPS. Own file so it never conflicts with ci.yml.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tests/k6/**'
+      - 'database/migrations/**'
+      - 'database/seeders/**'
+      - 'app/Repositories/**'
+      - '.github/workflows/load.yml'
+
+permissions:
+  contents: read
+
+env:
+  # Pinned by tag; the image only ever runs against the throw-away local stack.
+  K6_IMAGE: grafana/k6:0.55.0
+
+jobs:
+  k6:
+    name: k6 load test (20 users, 100K persons)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build prod image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: prod
+          load: true
+          tags: aijtimaeia:prod
+          cache-from: type=gha,scope=docker-prod
+
+      # Only its CLI is used: this image carries the dev dependencies (Faker) the seeders need.
+      - name: Build test image (seeders)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: test
+          load: true
+          tags: aijtimaeia:test
+          cache-from: |
+            type=gha,scope=docker-prod
+            type=gha,scope=docker-test
+
+      - name: Initial JavaScript budget (NFR-PERF-07)
+        run: |
+          set -euo pipefail
+          js_dir="$(mktemp -d)"
+          cid="$(docker create aijtimaeia:prod)"
+          mkdir -p "$js_dir/public"
+          docker cp "$cid:/var/www/html/public/build" "$js_dir/public/build"
+          docker rm "$cid" > /dev/null
+          result="$(cd "$js_dir" && node "$GITHUB_WORKSPACE/scripts/check-bundle-size.mjs")"
+          echo "$result"
+          echo "### NFR-PERF-07" >> "$GITHUB_STEP_SUMMARY"
+          echo "$result" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Prepare the stack files and throw-away secrets
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/load"
+          mkdir -p "$work/caddy/data" "$work/caddy/config" "$work/out"
+          cp -r docker "$work/docker"
+          sudo chown -R 10001:10001 "$work/caddy"
+          chmod 777 "$work/out"
+          load_password="$(openssl rand -hex 16)"
+          echo "::add-mask::$load_password"
+          {
+            echo "APP_NAME=load"
+            echo "APP_KEY=base64:$(openssl rand -base64 32)"
+            echo "APP_URL=https://localhost"
+            echo "APP_DOMAIN=localhost"
+            echo "CADDY_DATA_DIR=$work/caddy"
+            echo "DB_DATABASE=load"
+            echo "DB_USERNAME=load"
+            echo "DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "REDIS_PASSWORD=$(openssl rand -hex 16)"
+            echo "APP_IMAGE_REPO=aijtimaeia"
+            echo "IMAGE_TAG=prod"
+          } > "$work/.env"
+          printf '#!/usr/bin/env bash\nexec docker compose --env-file "%s/.env" -f "%s/docker/compose.prod.yml" "$@"\n' "$work" "$work" > "$work/dc"
+          chmod +x "$work/dc"
+          echo "WORK=$work" >> "$GITHUB_ENV"
+          echo "LOAD_TEST_PASSWORD=$load_password" >> "$GITHUB_ENV"
+
+      - name: Bring the production stack up and migrate
+        run: |
+          set -euo pipefail
+          "$WORK/dc" up -d --wait --wait-timeout 240
+          "$WORK/dc" exec -T app php artisan migrate --force
+
+      # The seeders refuse a production APP_ENV, so they run from the test image with APP_ENV=testing on the stack's internal
+      # network. The running stack keeps APP_ENV=production: nothing in it can create the fake accounts.
+      - name: Seed 100K persons, 20K studies and 20 fake accounts
+        run: |
+          set -euo pipefail
+          set -a
+          # shellcheck disable=SC1091
+          source "$WORK/.env"
+          set +a
+          seed() {
+            docker run --rm --network aijtimaeia_backend \
+              -e APP_ENV=testing -e APP_KEY="$APP_KEY" \
+              -e DB_CONNECTION=mysql -e DB_HOST=mysql -e DB_PORT=3306 \
+              -e DB_DATABASE="$DB_DATABASE" -e DB_USERNAME="$DB_USERNAME" -e DB_PASSWORD="$DB_PASSWORD" \
+              -e CACHE_STORE=array -e SESSION_DRIVER=array -e QUEUE_CONNECTION=sync \
+              -e LOAD_TEST_PASSWORD \
+              aijtimaeia:test php artisan db:seed --force --class="$1"
+          }
+          seed RolesAndPermissionsSeeder
+          seed PerformanceSeeder
+          seed LoadTestAccountsSeeder
+          "$WORK/dc" exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u"$MYSQL_USER" "$MYSQL_DATABASE" -e "ANALYZE TABLE persons, case_studies, person_roles"'
+
+      - name: Pick the fake search samples from the seeded data
+        run: |
+          set -euo pipefail
+          query() {
+            "$WORK/dc" exec -T mysql sh -c "MYSQL_PWD=\"\$MYSQL_PASSWORD\" mysql -u\"\$MYSQL_USER\" \"\$MYSQL_DATABASE\" -N -B -e \"$1\""
+          }
+          persons="$(query "SELECT id, national_id, phone_primary, full_name, SUBSTRING_INDEX(full_name, CHAR(32), 2), governorate_id FROM persons WHERE deleted_at IS NULL AND national_id IS NOT NULL AND phone_primary IS NOT NULL AND governorate_id IS NOT NULL AND id % 500 = 0")"
+          studies="$(query "SELECT outgoing_number, outgoing_year FROM case_studies WHERE deleted_at IS NULL AND id % 200 = 0")"
+          jq -n --arg persons "$persons" --arg studies "$studies" '{
+            persons: [$persons | split("\n")[] | select(length > 0) | split("\t") | {id: (.[0] | tonumber), national_id: .[1], phone_primary: .[2], full_name: .[3], name_query: .[4], governorate_id: (.[5] | tonumber)}],
+            studies: [$studies | split("\n")[] | select(length > 0) | split("\t") | {outgoing_number: (.[0] | tonumber), outgoing_year: (.[1] | tonumber)}]
+          }' > "$WORK/out/sample.json"
+          jq '{persons: (.persons | length), studies: (.studies | length)}' "$WORK/out/sample.json"
+          test "$(jq '.persons | length' "$WORK/out/sample.json")" -ge 50
+          test "$(jq '.studies | length' "$WORK/out/sample.json")" -ge 50
+
+      - name: Run k6
+        run: |
+          set -uo pipefail
+          # Whatever the slow log held before this point (seeding, migrations) is not part of the test.
+          size="$("$WORK/dc" exec -T mysql stat -c %s /var/lib/mysql/slow.log)"
+          echo "SLOW_LOG_START=$size" >> "$GITHUB_ENV"
+          docker run --rm --network host \
+            -v "$GITHUB_WORKSPACE/tests/k6:/scripts:ro" -v "$WORK/out:/data" \
+            -e BASE_URL=https://localhost -e LOAD_TEST_PASSWORD -e SAMPLE_FILE=/data/sample.json \
+            "$K6_IMAGE" run --summary-export /data/summary.json /scripts/search-and-details.js
+          echo "K6_EXIT=$?" >> "$GITHUB_ENV"
+
+      - name: Report the timings
+        if: always()
+        run: |
+          test -f "$WORK/out/summary.json" || { echo "k6 wrote no summary"; exit 0; }
+          {
+            echo "### k6, 20 users, GitHub runner (not the production server)"
+            echo "| endpoint (intended responses only) | p95 ms | avg ms | max ms |"
+            echo "|---|---|---|---|"
+            jq -r '.metrics | to_entries[] | select(.key | startswith("http_req_duration{endpoint:")) | select(.key | endswith(",expected_response:true}")) | "| \(.key | capture("endpoint:(?<e>[a-z_]+)").e) | \(.value["p(95)"] | floor) | \(.value.avg | floor) | \(.value.max | floor) |"' "$WORK/out/summary.json"
+            echo ""
+            echo "- requests: $(jq '.metrics.http_reqs.count' "$WORK/out/summary.json")"
+            echo "- throttled by the designed limiters (429, not failures): $(jq '.metrics.throttled_429.count // 0' "$WORK/out/summary.json")"
+            echo "- studies saved: $(jq '.metrics.studies_saved.count // 0' "$WORK/out/summary.json"), letters downloaded: $(jq '.metrics.letters_ok.count // 0' "$WORK/out/summary.json")"
+            echo "- unexpected error rate: $(jq '.metrics.unexpected_errors.value // 0' "$WORK/out/summary.json")"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Slow log during the run (fails above 0.5 s)
+        if: always()
+        run: |
+          set -uo pipefail
+          test -n "${SLOW_LOG_START:-}" || { echo "k6 never started"; exit 0; }
+          log="$("$WORK/dc" exec -T mysql sh -c "tail -c +$((SLOW_LOG_START + 1)) /var/lib/mysql/slow.log" | tr -d '\000')"
+          count="$(printf '%s\n' "$log" | grep -ac '^# Query_time:' || true)"
+          echo "slow queries (over 0.5 s) during the run: $count"
+          echo "- slow queries over 0.5 s during the run: $count" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$count" -gt 0 ]; then
+            printf '%s\n' "$log" | head -n 300
+            exit 1
+          fi
+
+      - name: k6 thresholds
+        if: always()
+        run: |
+          echo "k6 exit code: ${K6_EXIT:-not run}"
+          test "${K6_EXIT:-1}" = "0"
+
+      - name: Stack logs and cleanup
+        if: always()
+        run: |
+          "$WORK/dc" logs --no-color --tail=40 app caddy || true
+          "$WORK/dc" down -v --remove-orphans || true
+          sudo rm -rf "$WORK"
