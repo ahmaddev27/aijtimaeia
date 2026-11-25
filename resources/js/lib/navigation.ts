@@ -16,6 +16,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as dataReviewsIndex } from '@/routes/admin/data-reviews';
 import { edit as letterSettingsEdit } from '@/routes/admin/letter-settings';
+import { index as disbursementsIndex } from '@/routes/disbursements';
 import { index as lookupsIndex } from '@/routes/admin/lookups';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as auditIndex } from '@/routes/audit';
@@ -63,7 +64,7 @@ export const navigationItems: PermissionNavItem[] = [
     },
     {
         title: 'الاعتماد والصرف',
-        href: null,
+        href: disbursementsIndex(),
         icon: HandCoins,
         permission: 'disbursements.view',
     },
