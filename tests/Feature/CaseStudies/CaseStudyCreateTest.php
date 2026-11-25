@@ -4,6 +4,7 @@ use App\Enums\CaseStudyStatus;
 use App\Enums\Gender;
 use App\Enums\IdStatus;
 use App\Enums\PersonSource;
+use App\Jobs\RefreshDashboardStatsJob;
 use App\Models\CaseStudy;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyRepository;
@@ -13,6 +14,7 @@ use App\Support\BusinessTime;
 use App\Support\DataVersion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\CaseStudyFormInput as Form;
 use Tests\Support\FakeNationalId;
@@ -156,6 +158,15 @@ it('refuses a manual person whose id belongs to a deleted person', function () {
         ->assertSessionHasErrors('person.national_id');
 
     expect(CaseStudy::query()->count())->toBe(0);
+});
+
+it('refreshes the dashboard stats after a study is created', function () {
+    Queue::fake();
+    $person = Person::factory()->create();
+
+    $this->actingAs(saver())->post(route('case-studies.store'), Form::body($person->id, ['full_name' => $person->full_name]))->assertRedirect();
+
+    Queue::assertPushed(RefreshDashboardStatsJob::class, 1);
 });
 
 it('refuses a person who was deleted', function () {
