@@ -55,7 +55,7 @@ class CaseStudyListRows
             'number' => (new OutgoingNumber($study->outgoing_number, $study->outgoing_year))->display(),
             'person_id' => $study->person_id,
             'person_name' => $names['person'],
-            'letter_date' => $study->letter_date?->format('d-m-Y'),
+            'letter_date' => Carbon::parse($study->letter_date)->format('d-m-Y'),
             'governorate' => $names['governorate'],
             'amount' => $study->amount,
             'currency' => $study->currency->value,
