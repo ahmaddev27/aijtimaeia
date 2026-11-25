@@ -141,3 +141,19 @@ it('frees the export lease once the audit export finished', function () {
 
     expect(app(ExportConcurrencyGuard::class)->run($this->viewer->id, fn () => 'free'))->toBe('free');
 });
+
+it('answers 429 after ten audit exports in an hour', function () {
+    foreach (range(1, 10) as $_) {
+        test()->actingAs($this->viewer)->get(route('audit.export'))->streamedContent();
+    }
+
+    test()->actingAs($this->viewer)->get(route('audit.export'))->assertStatus(429);
+});
+
+it('keeps the free-text length in a refused audit export entry', function () {
+    app(AuditLogger::class)->exportRefused('audit', ['q' => 'abcd', 'log_name' => 'user'], 'user_busy');
+
+    $entry = Activity::query()->where('log_name', 'export')->sole();
+    expect($entry->properties['text_lengths'])->toBe(['q' => 4, 'log_name' => 4])
+        ->and($entry->properties['rows'])->toBe(0);
+});

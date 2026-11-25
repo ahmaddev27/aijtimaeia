@@ -80,17 +80,7 @@ class AuditLogger
      */
     public function exported(string $table, array $filters, int $rows, array $details = []): void
     {
-        $used = array_filter($filters, fn (mixed $value): bool => $value !== null && $value !== '' && $value !== []);
-
-        $this->write(AuditLogName::Export, AuditEvent::Exported, null, [], [
-            'table' => $table,
-            'filter_keys' => array_keys($used),
-            'text_lengths' => array_map(
-                fn (string $text): int => mb_strlen($text),
-                array_filter($used, 'is_string'),
-            ),
-            'rows' => $rows,
-        ] + $details);
+        $this->write(AuditLogName::Export, AuditEvent::Exported, null, [], $this->exportFacts($table, $filters) + ['rows' => $rows] + $details);
     }
 
     /**
@@ -101,14 +91,30 @@ class AuditLogger
      */
     public function exportRefused(string $table, array $filters, string $reason, array $details = []): void
     {
-        $used = array_filter($filters, fn (mixed $value): bool => $value !== null && $value !== '' && $value !== []);
-
-        $this->write(AuditLogName::Export, AuditEvent::Exported, null, [], [
-            'table' => $table,
-            'filter_keys' => array_keys($used),
+        $this->write(AuditLogName::Export, AuditEvent::Exported, null, [], $this->exportFacts($table, $filters) + [
             'rows' => 0,
             'refused' => $reason,
         ] + $details);
+    }
+
+    /**
+     * The table, the filter keys in use and the length of free text (never the text) shared by every export entry.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    private function exportFacts(string $table, array $filters): array
+    {
+        $used = array_filter($filters, fn (mixed $value): bool => $value !== null && $value !== '' && $value !== []);
+
+        return [
+            'table' => $table,
+            'filter_keys' => array_keys($used),
+            'text_lengths' => array_map(
+                fn (string $text): int => mb_strlen($text),
+                array_filter($used, 'is_string'),
+            ),
+        ];
     }
 
     /**
