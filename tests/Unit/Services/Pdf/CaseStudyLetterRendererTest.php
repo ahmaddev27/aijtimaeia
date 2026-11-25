@@ -5,7 +5,7 @@ use App\Enums\MaritalStatus;
 use App\Services\Pdf\CaseStudyLetterRenderer;
 use App\Services\Pdf\LetterData;
 use App\Services\Pdf\PreviousLetterRow;
-use AppServicesSettingsService;
+use App\Services\SettingsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\StorageSnapshot;
