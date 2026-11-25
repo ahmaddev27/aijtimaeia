@@ -132,7 +132,7 @@ final class PendingCaseStudiesExport implements ExportDefinition
     {
         return [
             PendingRowPresenter::number($study),
-            (string) (((array) $study->person_snapshot)['full_name'] ?? ''),
+            PendingRowPresenter::personName($study),
             $study->governorate_id === null ? null : ($this->lookups->governorates()[$study->governorate_id] ?? null),
             (string) $study->amount,
             $study->currency->label(),
