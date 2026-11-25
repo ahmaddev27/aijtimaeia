@@ -3,6 +3,7 @@
 namespace App\Services\Export\Definitions;
 
 use App\Enums\Permission;
+use App\Services\Export\ExportCriteria;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\Reports\DataQualityReportService;
 use App\Services\Reports\PersonReportFilters;
@@ -30,6 +31,12 @@ final class DataQualityReportExport extends PersonReportExport
     public function permissions(): array
     {
         return [Permission::ReportsExport->value, Permission::DataReviewManage->value];
+    }
+
+    /** The footnote of the page rides in the header, the only place the Excel and the PDF both print free lines. */
+    public function filterLines(ExportCriteria $criteria): array
+    {
+        return [...parent::filterLines($criteria), (string) __('reports_persons.reviews_note')];
     }
 
     protected function filterKeys(): array

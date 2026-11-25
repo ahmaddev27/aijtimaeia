@@ -132,3 +132,14 @@ it('audits the export with the filter keys and never a name', function () {
 
     expect(json_encode($entry->properties))->toContain('governorate_id')->not->toContain($governorate->name);
 });
+
+it('prints the footnote about review items without a person in the Excel header and the PDF filter lines', function () {
+    $user = exportUser('reports.export', 'data_review.manage');
+    $note = __('reports_persons.reviews_note');
+
+    $rows = personReportSheet($this->actingAs($user)->get(route('exports.download', ['type' => 'persons_quality']))->streamedContent());
+    $printed = collect($rows)->flatten()->contains(fn ($cell): bool => is_string($cell) && str_contains($cell, $note));
+    $lines = app(DataQualityReportExport::class)->filterLines(app(DataQualityReportExport::class)->criteria([], $user));
+
+    expect($printed)->toBeTrue()->and($lines)->toContain($note);
+});
