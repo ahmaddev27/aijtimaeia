@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\Factory as ViewFactory;
 use Mpdf\Config\ConfigVariables;
 use Mpdf\Config\FontVariables;
 use Mpdf\Mpdf;
+use RuntimeException;
 
 /**
  * Builds the PDF of a list or a report (FR-EXP-03): the unified header, a table whose heading repeats on every page,
@@ -101,7 +102,10 @@ final class ReportPdfRenderer
     private function tempDir(): string
     {
         $dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'aijtimaeia-mpdf';
-        is_dir($dir) || mkdir($dir, 0700, true);
+        // Two first requests can both see the folder missing; the loser of the mkdir race must not fail with a 500.
+        if (! is_dir($dir) && ! @mkdir($dir, 0700, true) && ! is_dir($dir)) {
+            throw new RuntimeException('Cannot create the PDF font cache folder.');
+        }
 
         return $dir;
     }
