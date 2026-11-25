@@ -9,9 +9,11 @@ use App\Models\Person;
 use App\Models\User;
 use App\Repositories\Contracts\CaseStudyRepository;
 use App\Services\CaseStudies\CaseStudyLetterService;
+use App\Services\Export\ExportConcurrencyGuard;
 use App\Services\Pdf\CaseStudyLetterRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\StorageSnapshot;
 
@@ -118,4 +120,34 @@ it('rate limits the letter at 120 a minute with a real 429 on the next request',
     }
 
     $this->get(route('case-studies.letter', 0))->assertStatus(429);
+});
+
+it('refuses a second concurrent letter download of the same user like an export and logs the refusal', function () {
+    $study = CaseStudy::factory()->create(['person_snapshot' => snapshot()]);
+    $user = printer();
+    $lease = app(ExportConcurrencyGuard::class)->lease($user->id);
+
+    $this->actingAs($user)->get(route('case-studies.letter', $study))->assertStatus(429)->assertSee('لديك تصدير قيد التنفيذ');
+    $lease->release();
+
+    $entry = Activity::query()->where('log_name', 'export')->sole();
+    expect($entry->properties['refused'])->toBe('user_busy')->and($entry->properties['rows'])->toBe(0);
+});
+
+it('frees the lock after a letter so the next download works', function () {
+    $study = CaseStudy::factory()->create(['person_snapshot' => snapshot()]);
+    $user = printer();
+
+    $this->actingAs($user)->get(route('case-studies.letter', $study))->assertOk()->streamedContent();
+
+    $this->actingAs($user)->get(route('case-studies.letter', $study))->assertOk();
+});
+
+it('refuses the letter when the three system export slots are taken', function () {
+    $study = CaseStudy::factory()->create(['person_snapshot' => snapshot()]);
+    $guard = app(ExportConcurrencyGuard::class);
+    $leases = array_map(fn (int $id) => $guard->lease($id), [9001, 9002, 9003]);
+
+    $this->actingAs(printer())->get(route('case-studies.letter', $study))->assertStatus(429)->assertSee('حاول بعد قليل');
+    array_map(fn ($lease) => $lease->release(), $leases);
 });
