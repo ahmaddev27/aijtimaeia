@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CaseStudyStatus;
+use App\Enums\Permission;
 use App\Http\Requests\CaseStudies\CaseStudyIndexRequest;
 use App\Http\Requests\CaseStudies\UpdateCaseStudyRequest;
 use App\Services\CaseStudyEditService;
@@ -12,6 +13,7 @@ use App\Services\Export\ExportActor;
 use App\Services\Export\ExportFormat;
 use App\Services\Export\ExportManager;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -37,12 +39,12 @@ class CaseStudyController extends Controller
     }
 
     /** Only a pending study opens for editing; any other one goes back to its page with the reason. */
-    public function edit(CaseStudyEditService $editor, int $caseStudy): Response|RedirectResponse
+    public function edit(Request $request, CaseStudyEditService $editor, int $caseStudy): Response|RedirectResponse
     {
         $data = $editor->formData($caseStudy) ?? abort(404);
 
         if ($data['status'] !== CaseStudyStatus::Pending->value) {
-            return redirect()->route('case-studies.show', $caseStudy)->with('status', __('case_studies.errors.not_pending_update'));
+            return $this->toStudyPage($request, $caseStudy)->with('status', __('case_studies.errors.not_pending_update'));
         }
 
         return Inertia::render('case-studies/edit', ['study' => $data, 'options' => $editor->formOptions()]);
@@ -52,7 +54,7 @@ class CaseStudyController extends Controller
     {
         $editor->update($caseStudy, $request->fields());
 
-        return redirect()->route('case-studies.show', $caseStudy)->with('status', __('case_studies.updated'));
+        return $this->toStudyPage($request, $caseStudy)->with('status', __('case_studies.updated'));
     }
 
     public function destroy(CaseStudyEditService $editor, int $caseStudy): RedirectResponse
@@ -76,5 +78,13 @@ class CaseStudyController extends Controller
             $prepared->fileName,
             ['Content-Type' => $prepared->contentType, 'Cache-Control' => 'no-store'],
         );
+    }
+
+    /** The study's page, or (without case_studies.view, which would 403) the page the user came from. */
+    private function toStudyPage(Request $request, int $caseStudy): RedirectResponse
+    {
+        return $request->user()?->can(Permission::CaseStudiesView->value)
+            ? redirect()->route('case-studies.show', $caseStudy)
+            : redirect()->back(fallback: route('dashboard'));
     }
 }

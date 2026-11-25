@@ -84,7 +84,7 @@ final class PersonsExport extends ExcelOnlyDefinition
 
     public function criteria(array $input, User $user): ExportCriteria
     {
-        $search = new PersonSearchCriteria($this->classifier->classify($input['q'] ?? null), $this->filtersFrom($input));
+        $search = new PersonSearchCriteria($this->classifier->classify($input['q'] ?? null), $this->filtersFrom($input, $user));
         $this->assertExportable($search);
 
         return $this->forSearch($search, PersonExportColumns::for($this->preferences->visibleFor($user), $this->lookups));
@@ -163,7 +163,7 @@ final class PersonsExport extends ExcelOnlyDefinition
     }
 
     /** @param  array<string, mixed>  $input */
-    private function filtersFrom(array $input): PersonSearchFilters
+    private function filtersFrom(array $input, User $user): PersonSearchFilters
     {
         $id = fn (string $key): ?int => filled($input[$key] ?? null) ? (int) $input[$key] : null;
         $flag = fn (string $key): bool => filter_var($input[$key] ?? false, FILTER_VALIDATE_BOOLEAN);
@@ -180,7 +180,8 @@ final class PersonsExport extends ExcelOnlyDefinition
             filled($input['is_verified'] ?? null) ? $flag('is_verified') : null,
             Gender::tryFrom((string) ($input['gender'] ?? '')),
             PersonSource::tryFrom((string) ($input['source'] ?? '')),
-            CaseStudyStatus::tryFrom((string) ($input['case_study_status'] ?? '')),
+            // Ignored without case_studies.view, like the search screen.
+            $user->can(Permission::CaseStudiesView->value) ? CaseStudyStatus::tryFrom((string) ($input['case_study_status'] ?? '')) : null,
         );
     }
 
