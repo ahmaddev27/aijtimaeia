@@ -25,6 +25,36 @@ class EloquentPersonRepository implements PersonRepository
             ->exists();
     }
 
+    public function findByNationalId(string $nationalId): ?Person
+    {
+        return Person::withTrashed()->where('national_id', $nationalId)->first();
+    }
+
+    public function findActive(int $id): ?Person
+    {
+        return Person::query()->find($id);
+    }
+
+    public function create(array $attributes): Person
+    {
+        return Person::query()->create($attributes);
+    }
+
+    public function hasLiveCaseStudy(Person $person): bool
+    {
+        return $person->caseStudies()->exists();
+    }
+
+    public function softDelete(Person $person): void
+    {
+        $person->delete();
+    }
+
+    public function restore(Person $person): void
+    {
+        $person->restore();
+    }
+
     public function update(Person $person, array $attributes): Person
     {
         $person->fill($attributes)->save();

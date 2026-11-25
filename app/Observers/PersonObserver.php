@@ -15,7 +15,7 @@ class PersonObserver
 {
     public function saving(Person $person): void
     {
-        if ($person->exists && ! $person->isDirty('full_name')) {
+        if ($person->exists && ! $person->isDirty(['full_name', 'search_name'])) {
             return;
         }
 

@@ -1,11 +1,12 @@
-import { Deferred, Head, router } from '@inertiajs/react';
+import { Deferred, Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import AppLayout from '@/layouts/app-layout';
-import { index, show } from '@/routes/persons';
-import type { BreadcrumbItem } from '@/types';
+import { destroy, edit, index, show } from '@/routes/persons';
+import type { Auth, BreadcrumbItem } from '@/types';
 
 type Person = {
     id: number;
@@ -270,6 +271,12 @@ export default function PersonShow({
     can_view_sources,
 }: Props) {
     const [tab, setTab] = useState<TabKey>('data');
+    const [confirmDelete, setConfirmDelete] = useState(false);
+    const { auth, errors } = usePage<{
+        auth: Auth;
+        errors: Record<string, string>;
+    }>().props;
+    const can = (permission: string) => auth.permissions.includes(permission);
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الاستعلام', href: index() },
         { title: person.full_name, href: show(person.id) },
@@ -304,7 +311,27 @@ export default function PersonShow({
                     {person.needs_review && (
                         <Badge variant="destructive">بحاجة مراجعة</Badge>
                     )}
+                    <div className="ms-auto flex gap-2">
+                        {can('persons.update') && (
+                            <Button asChild variant="outline" className="min-h-11">
+                                <Link href={edit(person.id)}>تعديل</Link>
+                            </Button>
+                        )}
+                        {can('persons.delete') && (
+                            <Button
+                                variant="destructive"
+                                className="min-h-11"
+                                onClick={() => setConfirmDelete(true)}
+                            >
+                                حذف
+                            </Button>
+                        )}
+                    </div>
                 </div>
+
+                {errors.person && (
+                    <p className="text-sm text-destructive">{errors.person}</p>
+                )}
 
                 <div
                     role="tablist"
@@ -344,6 +371,15 @@ export default function PersonShow({
                     )}
                 </div>
             </div>
+            <ConfirmDialog
+                open={confirmDelete}
+                onOpenChange={setConfirmDelete}
+                onConfirm={() => router.delete(destroy.url(person.id))}
+                title="حذف الشخص"
+                description="سيُحذف الشخص من الاستعلام، ويمكن استعادته لاحقاً بإضافة هويته من جديد."
+                confirmLabel="حذف"
+                destructive
+            />
         </AppLayout>
     );
 }
