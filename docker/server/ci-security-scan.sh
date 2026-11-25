@@ -110,7 +110,7 @@ login_cookie() {
     curl -sk -b "$jar" -c "$jar" -o /dev/null -H "X-XSRF-TOKEN: $xsrf" -H 'Accept: application/json' \
         -H 'Content-Type: application/json' \
         --data "{\"username\":\"$username\",\"password\":\"$password\"}" "https://$scan_host/login"
-    awk '$6 ~ /_session$/ {print $6 "=" $7}' "$jar" | tail -n 1
+    awk '$6 ~ /[-_]session$/ {print $6 "=" $7}' "$jar" | tail -n 1
     rm -f "$jar"
 }
 
