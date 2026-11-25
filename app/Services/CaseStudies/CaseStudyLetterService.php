@@ -5,6 +5,7 @@ namespace App\Services\CaseStudies;
 use App\Enums\Gender;
 use App\Enums\HousingType;
 use App\Enums\MaritalStatus;
+use App\Exceptions\InvalidLetterSnapshot;
 use App\Models\CaseStudy;
 use App\Repositories\Contracts\CaseStudyRepository;
 use App\Services\Pdf\CaseStudyLetterRenderer;
@@ -29,8 +30,6 @@ class CaseStudyLetterService
 
     public function data(CaseStudy $study): LetterData
     {
-        $gender = Gender::tryFrom(self::snapshotValue($study, 'gender')) ?? Gender::Male;
-
         return new LetterData(
             outgoingNumber: self::outgoingNumber($study),
             issuedAt: self::moment($study),
@@ -39,8 +38,8 @@ class CaseStudyLetterService
             signatoryName: $study->signatory_name,
             personName: self::snapshotValue($study, 'full_name'),
             nationalId: self::snapshotValue($study, 'national_id'),
-            gender: $gender,
-            maritalStatus: MaritalStatus::tryFrom(self::snapshotValue($study, 'marital_status')) ?? MaritalStatus::Single,
+            gender: self::snapshotGender($study),
+            maritalStatus: self::snapshotMaritalStatus($study),
             familySize: $study->family_size,
             housingLabel: self::housingLabel($study->housing_type),
             housingCondition: $study->housing_condition,
@@ -83,6 +82,21 @@ class CaseStudyLetterService
         $snapshot = (array) $study->getAttribute('person_snapshot');
 
         return (string) ($snapshot[$key] ?? '');
+    }
+
+    /**
+     * A missing or unknown frozen value stops the letter: guessing «male» or «single» would print a wrong
+     * sentence about a real person. The message carries the study id only.
+     */
+    private static function snapshotGender(CaseStudy $study): Gender
+    {
+        return Gender::tryFrom(self::snapshotValue($study, 'gender')) ?? throw InvalidLetterSnapshot::for($study, 'gender');
+    }
+
+    private static function snapshotMaritalStatus(CaseStudy $study): MaritalStatus
+    {
+        return MaritalStatus::tryFrom(self::snapshotValue($study, 'marital_status'))
+            ?? throw InvalidLetterSnapshot::for($study, 'marital_status');
     }
 
     /** The place of residence as it reads inside «يسكن في ...». */

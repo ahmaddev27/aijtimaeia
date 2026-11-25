@@ -50,12 +50,12 @@ class SettingsService
     public static function defaults(): array
     {
         return [
-            self::RECIPIENT_NAME => 'المرسل إليه',
-            self::RECIPIENT_TITLE => '',
-            self::SIGNATORY_NAME => 'الموقّع',
-            self::HEADER_MODE => 'blank',
-            self::PAPER_SIZE => 'A4',
-            self::MAX_PDF_ROWS => 1000,
+            self::RECIPIENT_NAME => (string) config('letter.recipient_name'),
+            self::RECIPIENT_TITLE => (string) config('letter.recipient_title'),
+            self::SIGNATORY_NAME => (string) config('letter.signatory_name'),
+            self::HEADER_MODE => (string) config('letter.header_mode'),
+            self::PAPER_SIZE => strtoupper((string) config('letter.paper')) === 'A5' ? 'A5' : 'A4',
+            self::MAX_PDF_ROWS => (int) config('letter.max_pdf_rows'),
         ];
     }
 
@@ -100,7 +100,7 @@ class SettingsService
         }
 
         DB::transaction(function () use ($values, $userId): void {
-            $stored = $this->settings->valuesOf(array_keys($values));
+            $stored = $this->settings->lockedValuesOf(array_keys($values));
 
             foreach ($values as $key => $new) {
                 $old = $this->decode($stored[$key] ?? null) ?? self::defaults()[$key];
