@@ -9,6 +9,12 @@ use Illuminate\Validation\Rule;
 
 class UpdateUserAccessRequest extends FormRequest
 {
+    /** The policy runs before the rules, so an unauthorised manager gets 403 even on an incomplete body. */
+    public function authorize(): bool
+    {
+        return $this->user()?->can('manage', $this->route('user')) === true;
+    }
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */

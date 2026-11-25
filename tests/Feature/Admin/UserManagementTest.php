@@ -277,3 +277,21 @@ it('shows every permission as coming from the role for a super admin', function 
         fn (Assert $page) => $page->has('effectivePermissions', count(App\Enums\Permission::cases()))->where('canToggleExemption', true),
     );
 });
+
+it('answers 403 before validation when an unauthorised manager sends an empty body', function (string $method, string $route) {
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole(Role::findOrCreate(RoleName::SuperAdmin->value, 'web'));
+
+    $this->actingAs(manager())
+        ->json($method, route($route, $superAdmin), [])
+        ->assertForbidden();
+})->with([
+    'details' => ['PUT', 'admin.users.update'],
+    'access' => ['PUT', 'admin.users.access.update'],
+]);
+
+it('still validates the body for an authorised manager', function (string $route) {
+    $this->actingAs(manager())
+        ->putJson(route($route, User::factory()->create()), [])
+        ->assertUnprocessable();
+})->with(['admin.users.update', 'admin.users.access.update']);

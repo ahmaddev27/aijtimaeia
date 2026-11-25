@@ -41,6 +41,8 @@ x-app: &app
     REDIS_QUEUE_RETRY_AFTER: "3700"
     CACHE_STORE: redis
     SESSION_DRIVER: redis
+    # Session payloads in Redis are AES-encrypted with APP_KEY (one encrypt/decrypt per request).
+    SESSION_ENCRYPT: "true"
     QUEUE_CONNECTION: redis
   networks:
     - backend

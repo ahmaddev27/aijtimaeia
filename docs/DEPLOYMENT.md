@@ -35,6 +35,7 @@ sudo chown deploy:deploy /opt/aijtimaeia
 | المتغير | ملاحظة |
 |---|---|
 | `APP_KEY` | `php artisan key:generate --show` من أي نسخة محلية؛ يُحفظ نسخة منه خارج الخادم |
+| `SESSION_ENCRYPT` | `true` في الإنتاج (الافتراضي في `.env.example` وفي `docker/compose.prod.yml`)؛ تُشفَّر بيانات الجلسة في Redis بمفتاح `APP_KEY`، وتغيير المفتاح يُنهي الجلسات القائمة |
 | `APP_URL` | `https://<النطاق>` |
 | `APP_DOMAIN` | النطاق الذي يوجّه سجل DNS إلى الخادم |
 | `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | يُنشأ مستخدم MySQL بهذه البيانات وصلاحياته على قاعدته فقط |
