@@ -127,6 +127,7 @@ class CaseStudyService
     /**
      * A person typed by hand is saved with every field they were given. An id that is missing or does not pass the
      * checks is allowed (SRS assumption 32): the person is stored with the id as typed and its computed status.
+     * An invalid id is stored by a second update (create() refuses it), so the audit shows a created and an updated entry.
      *
      * @param  array<string, mixed>  $fields
      */

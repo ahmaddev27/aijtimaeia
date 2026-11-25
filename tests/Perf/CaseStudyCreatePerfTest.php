@@ -5,8 +5,7 @@ use Database\Seeders\PerformanceSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\CaseStudyFormInput as Form;
 
-// NFR-PERF-04. Not in the default suite: run it by hand on an empty test database.
-//   DB_DATABASE=aijtimaeia_testing_32 php artisan migrate:fresh && DB_DATABASE=aijtimaeia_testing_32 php artisan test tests/Perf/CaseStudyCreatePerfTest.php
+// NFR-PERF-04. Not in the default suite: it runs in the Perf workflow (group perf) on a migrated database.
 const CREATE_BUDGET_MS = 300;
 
 beforeEach(function () {
@@ -34,4 +33,4 @@ it('saves a study in under 300 ms', function () {
     fwrite(STDERR, sprintf("case study save p95 %.1f ms\n", $p95));
 
     expect($p95)->toBeLessThan(CREATE_BUDGET_MS);
-});
+})->group('perf');

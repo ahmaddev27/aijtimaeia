@@ -148,6 +148,16 @@ it('refuses a manual person whose id belongs to someone else', function () {
     expect(CaseStudy::query()->count())->toBe(0);
 });
 
+it('refuses a manual person whose id belongs to a deleted person', function () {
+    $holder = Person::factory()->create();
+    $holder->delete();
+
+    $this->actingAs(saver(['persons.create']))->post(route('case-studies.store'), Form::body(null, ['national_id' => $holder->national_id]))
+        ->assertSessionHasErrors('person.national_id');
+
+    expect(CaseStudy::query()->count())->toBe(0);
+});
+
 it('refuses a person who was deleted', function () {
     $person = Person::factory()->create();
     $person->delete();
