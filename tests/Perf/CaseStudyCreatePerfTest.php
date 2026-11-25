@@ -30,7 +30,7 @@ it('saves a study in under 300 ms', function () {
     }
     sort($samples);
     $p95 = $samples[(int) ceil(0.95 * count($samples)) - 1];
-    fwrite(STDERR, sprintf("case study save p95 %.1f ms\n", $p95));
+    fwrite(STDERR, sprintf("\n[perf] case study save p95: %.1f ms (budget %d ms)\n", $p95, CREATE_BUDGET_MS));
 
     expect($p95)->toBeLessThan(CREATE_BUDGET_MS);
 })->group('perf');
