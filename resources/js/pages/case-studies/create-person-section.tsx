@@ -1,4 +1,5 @@
 import { FormField } from '@/components/form-field';
+import { NumericInput } from '@/components/numeric-input';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -7,7 +8,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { NumericInput } from '@/components/numeric-input';
 import type {
     Lookups,
     NamedItem,

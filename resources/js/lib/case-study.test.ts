@@ -3,8 +3,8 @@ import {
     EMPTY_PERSON,
     lockedFields,
     personFields,
-    type FoundPerson,
 } from '@/lib/case-study';
+import type { FoundPerson } from '@/lib/case-study';
 
 describe('personFields', () => {
     it('turns a missing value into an empty, editable field', () => {

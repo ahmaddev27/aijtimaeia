@@ -8,6 +8,7 @@ use App\Enums\MaritalStatus;
 use App\Models\CaseStudy;
 use App\Support\BusinessTime;
 use App\Support\OutgoingNumber;
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
 /**
@@ -105,13 +106,15 @@ class CaseStudyPresenter
         return is_string($value) && $value !== '' ? date(self::DATE_FORMAT, (int) strtotime($value)) : null;
     }
 
-    private function date(?CarbonInterface $date): ?string
+    private function date(CarbonInterface|string|null $date): ?string
     {
-        return $date?->format(self::DATE_FORMAT);
+        return $date === null ? null : Carbon::make($date)?->format(self::DATE_FORMAT);
     }
 
-    private function dateTime(?CarbonInterface $moment): ?string
+    private function dateTime(CarbonInterface|string|null $moment): ?string
     {
+        $moment = $moment === null ? null : Carbon::make($moment);
+
         return $moment === null ? null : BusinessTime::fromUtc($moment)->format(self::DATE_FORMAT.' H:i');
     }
 }
