@@ -34,7 +34,7 @@ class DownloadExportRequest extends FormRequest
         return (string) $this->route('type');
     }
 
-    public function format(): ExportFormat
+    public function exportFormat(): ExportFormat
     {
         return ExportFormat::tryFrom((string) $this->validated('format')) ?? ExportFormat::Xlsx;
     }
