@@ -1,11 +1,12 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware('auth')->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 });
 
 require __DIR__.'/settings.php';
@@ -18,3 +19,4 @@ require __DIR__.'/case-studies.php';
 require __DIR__.'/admin/data-reviews.php';
 require __DIR__.'/admin/lookups.php';
 require __DIR__.'/admin/letter-settings.php';
+require __DIR__.'/dashboard.php';
