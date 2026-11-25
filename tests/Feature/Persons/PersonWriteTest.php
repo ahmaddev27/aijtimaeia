@@ -197,7 +197,7 @@ it('soft-deletes a person with an audit entry and a version bump', function () {
 
     $this->actingAs(writer('persons.delete'))->delete(route('persons.destroy', $person))->assertRedirect(route('persons.index'));
 
-    expect($person->fresh())->toBeNull()
+    expect(Person::query()->find($person->id))->toBeNull()
         ->and(Person::withTrashed()->find($person->id))->not->toBeNull()
         ->and(personLog($person, AuditEvent::Deleted->value))->not->toBeNull()
         ->and(DataVersion::current())->toBeGreaterThan($before);
@@ -221,7 +221,7 @@ it('deletes a person whose only case study is soft-deleted', function () {
 
     $this->actingAs(writer('persons.delete'))->delete(route('persons.destroy', $person))->assertRedirect();
 
-    expect($person->fresh())->toBeNull();
+    expect(Person::query()->find($person->id))->toBeNull();
 });
 
 it('offers a restore to who holds persons.delete when the id belongs to a deleted person', function () {

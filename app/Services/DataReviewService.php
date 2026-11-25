@@ -12,7 +12,6 @@ use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\DataReview\DataReviewFilters;
 use App\Services\Export\ExcelStreamWriter;
-use App\Support\DataVersion;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -59,19 +58,14 @@ class DataReviewService
     /** @throws ValidationException when the item is closed already, has no person, or the value is refused */
     public function resolve(int $id, DataReviewResolution $resolution, ?string $value, ?string $note, int $userId): DataReview
     {
-        $applied = false;
-
-        $review = DB::transaction(function () use ($id, $resolution, $value, $note, $userId, &$applied): DataReview {
+        $review = DB::transaction(function () use ($id, $resolution, $value, $note, $userId): DataReview {
             $review = $this->reviews->lockById($id);
             $this->assertResolvable($review, $resolution);
 
-            $applied = $resolution->appliesValue();
-            $applied && $this->applyValue($review, $resolution, $value);
+            $resolution->appliesValue() && $this->applyValue($review, $resolution, $value);
 
             return $this->close($review, $resolution, $note, $userId);
         });
-
-        $applied && DB::afterCommit(fn () => DataVersion::bump());
 
         return $review;
     }
