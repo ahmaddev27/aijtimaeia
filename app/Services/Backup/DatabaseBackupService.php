@@ -102,11 +102,17 @@ class DatabaseBackupService
         }
 
         $stale = $this->staleObjects($listing->output(), $current);
+        $deleted = 0;
         foreach ($stale as $object) {
-            Process::timeout(120)->run('rclone deletefile '.escapeshellarg($this->remote().'/'.$object));
+            if (Process::timeout(120)->run('rclone deletefile '.escapeshellarg($this->remote().'/'.$object))->successful()) {
+                $deleted++;
+            }
+        }
+        if ($deleted < count($stale)) {
+            Log::warning('backup retention could not delete some old objects', ['failed' => count($stale) - $deleted]);
         }
 
-        return count($stale);
+        return $deleted;
     }
 
     /** @return list<string> */

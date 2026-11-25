@@ -126,3 +126,34 @@ it('schedules the backup and the failed-job pruning daily in the business timezo
         ->and($prune)->not->toBeNull()
         ->and($prune->timezone)->toBe('Asia/Gaza');
 });
+
+it('counts only the deletes that succeeded and warns without the object name', function () {
+    Log::spy();
+    Process::fake([
+        '*lsf --files-only*' => Process::result(implode("\n", [
+            'aijtimaeia-20261120T003000Z.sql.gz.age',
+            'aijtimaeia-20261121T003000Z.sql.gz.age',
+            'aijtimaeia-20261122T003000Z.sql.gz.age',
+            'aijtimaeia-20261124T003000Z.sql.gz.age',
+        ])),
+        '*deletefile*20261120T*' => Process::result('', 'denied', 1),
+        '*' => Process::result('2048'),
+    ]);
+
+    $result = app(DatabaseBackupService::class)->run();
+
+    expect($result->pruned)->toBe(1);
+    Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context = []) => ! str_contains(json_encode($context), '2026112'))->once();
+});
+
+it('keeps the Redis retry_after above the backup job timeout', function () {
+    $jobTimeout = (new BackupDatabaseJob)->timeout;
+    $compose = (string) file_get_contents(base_path('docker/compose.prod.yml'));
+    $example = (string) file_get_contents(base_path('.env.example'));
+
+    preg_match('/REDIS_QUEUE_RETRY_AFTER: "(\d+)"/', $compose, $fromCompose);
+    preg_match('/^REDIS_QUEUE_RETRY_AFTER=(\d+)/m', $example, $fromExample);
+
+    expect((int) ($fromCompose[1] ?? 0))->toBeGreaterThan($jobTimeout)
+        ->and((int) ($fromExample[1] ?? 0))->toBeGreaterThan($jobTimeout);
+});
