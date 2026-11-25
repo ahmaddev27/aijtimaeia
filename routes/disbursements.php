@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'permission:disbursements.view'])->group(function () {
     Route::get('disbursements', [DisbursementController::class, 'index'])->middleware('throttle:disbursement-search')->name('disbursements.index');
-    Route::get('disbursements/{caseStudy}', [DisbursementController::class, 'show'])->whereNumber('caseStudy')->name('disbursements.show');
+    Route::get('disbursements/{caseStudy}', [DisbursementController::class, 'show'])->middleware('throttle:disbursement-search')->whereNumber('caseStudy')->name('disbursements.show');
 });
 
 // Each action needs its own permission; the state of the study is checked again under a row lock.
