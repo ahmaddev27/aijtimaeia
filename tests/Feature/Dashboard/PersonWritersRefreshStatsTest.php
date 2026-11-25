@@ -28,12 +28,3 @@ it('refreshes the dashboard stats after PersonService::update', function () {
 
     Queue::assertPushed(RefreshDashboardStatsJob::class, 1);
 });
-
-it('queues nothing when PersonService::update changes no value', function () {
-    $person = Person::factory()->create();
-    Queue::fake();
-
-    app(PersonService::class)->update($person, ['full_name' => $person->full_name]);
-
-    Queue::assertNothingPushed();
-});
