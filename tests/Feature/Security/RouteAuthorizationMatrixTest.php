@@ -94,7 +94,7 @@ it('has a permission or can middleware on every signed-in route that is not an o
     expect($unguarded)->toBe([]);
 });
 
-it('answers every write route to a guest with a redirect to login or a 401, never with data', function () {
+it('answers every write route to a guest with a redirect to login, a 401 or a 404 (route constraint), never with data', function () {
     foreach (matrixApplicationRoutes() as $route) {
         $isWrite = array_intersect($route->methods(), ['POST', 'PUT', 'PATCH', 'DELETE']) !== [];
         if (! $isWrite || matrixMatchesAny($route->uri(), MATRIX_PUBLIC_ROUTES)) {
@@ -103,6 +103,6 @@ it('answers every write route to a guest with a redirect to login or a 401, neve
         $uri = preg_replace('/\{[^}]+\}/', '1', $route->uri());
         $status = test()->call($route->methods()[0], '/'.$uri)->getStatusCode();
 
-        expect($status)->toBeIn([302, 401, 419], $route->uri());
+        expect($status)->toBeIn([302, 401, 404, 419], $route->uri());
     }
 });
