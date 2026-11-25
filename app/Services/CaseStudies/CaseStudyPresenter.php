@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Services\CaseStudies;
+
+use App\Enums\Gender;
+use App\Enums\IdStatus;
+use App\Enums\MaritalStatus;
+use App\Models\CaseStudy;
+use App\Support\BusinessTime;
+use App\Support\OutgoingNumber;
+use Carbon\CarbonInterface;
+
+/**
+ * Shapes a case study for the screens: the alert on the create form (previous and pending studies) and the study
+ * page. Amounts stay strings with their currency next to them and are never added together.
+ */
+class CaseStudyPresenter
+{
+    private const DATE_FORMAT = 'd-m-Y';
+
+    /**
+     * One line of the duplicate alert (FR-CS-02): number, date, amount with its currency and status.
+     *
+     * @return array<string, mixed>
+     */
+    public function alertRow(CaseStudy $study): array
+    {
+        return [
+            'id' => $study->id,
+            'number' => $this->number($study),
+            'date' => $this->date($study->letter_date),
+            'amount' => $study->amount,
+            'currency' => $study->currency->value,
+            'currency_label' => $study->currency->label(),
+            'status' => $study->status->value,
+            'status_label' => $study->status->label(),
+        ];
+    }
+
+    /**
+     * The study page. The person comes from the frozen snapshot, never from the live person.
+     *
+     * @return array<string, mixed>
+     */
+    public function show(CaseStudy $study): array
+    {
+        return [
+            ...$this->alertRow($study),
+            'person_id' => $study->person_id,
+            'person' => $this->person($study->person_snapshot ?? []),
+            'task_title' => $study->task_title,
+            'family_size' => $study->family_size,
+            'housing_type' => $study->housing_type->label(),
+            'housing_condition' => $study->housing_condition,
+            'rent' => $study->rent_amount === null ? null : [
+                'amount' => $study->rent_amount,
+                'currency' => $study->rent_currency?->value,
+                'currency_label' => $study->rent_currency?->label(),
+            ],
+            'case_description' => $study->case_description,
+            'recipient' => trim($study->recipient_title.' '.$study->recipient_name),
+            'signatory' => $study->signatory_name,
+            'created_by' => $study->creator?->name,
+            'created_at' => $this->dateTime($study->created_at),
+            'disbursement' => $study->disbursed_at === null ? null : [
+                'at' => $this->dateTime($study->disbursed_at), 'by' => $study->disburser?->name,
+            ],
+            'rejection' => $study->rejected_at === null ? null : [
+                'at' => $this->dateTime($study->rejected_at), 'by' => $study->rejecter?->name, 'reason' => $study->rejection_reason,
+            ],
+        ];
+    }
+
+    public function number(CaseStudy $study): string
+    {
+        return (new OutgoingNumber($study->outgoing_number, $study->outgoing_year))->display();
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     * @return array<string, string|null>
+     */
+    private function person(array $snapshot): array
+    {
+        $gender = Gender::tryFrom((string) ($snapshot['gender'] ?? ''));
+        $marital = MaritalStatus::tryFrom((string) ($snapshot['marital_status'] ?? ''));
+
+        return [
+            'full_name' => $snapshot['full_name'] ?? null,
+            'national_id' => $snapshot['national_id'] ?? null,
+            'id_status' => IdStatus::tryFrom((string) ($snapshot['id_status'] ?? ''))?->label(),
+            'gender' => $gender?->label(),
+            'birth_date' => $this->plainDate($snapshot['birth_date'] ?? null),
+            'marital_status' => $marital?->label($gender),
+            'address' => $snapshot['address'] ?? null,
+            'phone_primary' => $snapshot['phone_primary'] ?? null,
+            'governorate' => $snapshot['governorate'] ?? null,
+            'sector' => $snapshot['sector'] ?? null,
+            'region' => $snapshot['region'] ?? null,
+        ];
+    }
+
+    private function plainDate(mixed $value): ?string
+    {
+        return is_string($value) && $value !== '' ? date(self::DATE_FORMAT, (int) strtotime($value)) : null;
+    }
+
+    private function date(?CarbonInterface $date): ?string
+    {
+        return $date?->format(self::DATE_FORMAT);
+    }
+
+    private function dateTime(?CarbonInterface $moment): ?string
+    {
+        return $moment === null ? null : BusinessTime::fromUtc($moment)->format(self::DATE_FORMAT.' H:i');
+    }
+}

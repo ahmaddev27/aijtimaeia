@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import AppLayout from '@/layouts/app-layout';
+import { create as createCaseStudy } from '@/routes/case-studies';
 import { destroy, edit, index, show } from '@/routes/persons';
 import type { Auth, BreadcrumbItem } from '@/types';
 import { CaseStudiesTab } from './case-studies-tab';
@@ -283,6 +284,7 @@ export default function PersonShow({
         errors: Record<string, string>;
     }>().props;
     const can = (permission: string) => auth.permissions.includes(permission);
+    const canCreateCaseStudy = can('case_studies.create');
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الاستعلام', href: index() },
         { title: person.full_name, href: show(person.id) },
@@ -320,6 +322,13 @@ export default function PersonShow({
                         <Badge variant="destructive">بحاجة مراجعة</Badge>
                     )}
                     <div className="ms-auto flex gap-2">
+                        {canCreateCaseStudy && (
+                            <Button asChild className="min-h-11">
+                                <Link href={createCaseStudy({ query: { person: person.id } })}>
+                                    إنشاء دراسة حالة
+                                </Link>
+                            </Button>
+                        )}
                         {can('persons.update') && (
                             <Button asChild variant="outline" className="min-h-11">
                                 <Link href={edit(person.id)}>تعديل</Link>

@@ -40,4 +40,13 @@ return [
 
     /** How many previous letters the table lists at most. */
     'previous_letters_limit' => 50,
+
+    /*
+     * Who the letter is addressed to and who signs it, until the settings
+     * screen (M5-06) takes over. A study copies these when it is created.
+     * The defaults are neutral placeholders; set the real values in .env.
+     */
+    'recipient_name' => env('LETTER_RECIPIENT_NAME', 'المرسل إليه'),
+    'recipient_title' => env('LETTER_RECIPIENT_TITLE', ''),
+    'signatory_name' => env('LETTER_SIGNATORY_NAME', 'الموقّع'),
 ];

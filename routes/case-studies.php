@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\CaseStudyController;
+use App\Http\Controllers\CaseStudyCreationController;
 use App\Http\Controllers\CaseStudyLetterController;
+use App\Http\Controllers\CaseStudyShowController;
 use Illuminate\Support\Facades\Route;
 
 // One letter is not an export: it has its own limiter and is outside the hourly export quota.
@@ -22,4 +24,21 @@ Route::middleware(['auth', 'permission:case_studies.delete'])->group(function ()
     Route::delete('case-studies/{caseStudy}', [CaseStudyController::class, 'destroy'])
         ->whereNumber('caseStudy')
         ->name('case-studies.destroy');
+});
+
+Route::middleware(['auth', 'permission:case_studies.create'])->group(function () {
+    Route::get('case-studies/create', [CaseStudyCreationController::class, 'create'])->name('case-studies.create');
+    Route::post('case-studies', [CaseStudyCreationController::class, 'store'])->name('case-studies.store');
+
+    // The national id travels in the body, never in the URL, and has its own limiter.
+    Route::post('case-studies/lookup-person', [CaseStudyCreationController::class, 'lookupPerson'])
+        ->middleware('throttle:case-study-lookup')->name('case-studies.lookup-person');
+
+    // Needs two permissions: separate entries mean AND, so a missing persons.update is a route-level 403.
+    Route::post('case-studies/with-person-update', [CaseStudyCreationController::class, 'storeWithPersonUpdate'])
+        ->middleware('permission:persons.update')->name('case-studies.store-with-update');
+});
+
+Route::middleware(['auth', 'permission:case_studies.view'])->group(function () {
+    Route::get('case-studies/{caseStudy}', [CaseStudyShowController::class, 'show'])->whereNumber('caseStudy')->name('case-studies.show');
 });
