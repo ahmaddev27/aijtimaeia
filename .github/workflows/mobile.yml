@@ -21,7 +21,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The Playwright image and the npm package must be the same version.
+  # The Playwright image and the npm package must be the same version. The image is pinned by digest too:
+  # when you change the version, set the digest of the new v<version>-noble tag in both docker run steps below.
   PLAYWRIGHT_VERSION: '1.55.0'
   LIGHTHOUSE_VERSION: '12.6.1'
 
@@ -32,7 +33,7 @@ jobs:
     timeout-minutes: 30
     services:
       mysql:
-        image: mysql:8.4
+        image: mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: aijtimaeia_testing
@@ -44,7 +45,7 @@ jobs:
           --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
           --health-interval=5s --health-timeout=5s --health-retries=20
       redis:
-        image: redis:7
+        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
         ports:
           - 6379:6379
         options: >-
@@ -69,16 +70,16 @@ jobs:
       REDIS_HOST: 127.0.0.1
       REDIS_PORT: 6379
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
         with:
           php-version: '8.4'
           extensions: redis, pdo_mysql, intl, zip, gd
           coverage: none
           tools: composer:v2
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: '22'
           cache: npm
@@ -120,7 +121,7 @@ jobs:
             -v "$PWD:/work" \
             -e BASE_URL=http://127.0.0.1:8000 -e OUT_DIR=/work/mobile-out -e COOKIE_FILE=/work/cookie.txt \
             -e MOBILE_REVIEW_PASSWORD -e REVIEW_USERNAME=mobile.review -e TWO_FACTOR_USERNAME=mobile.review.2fa \
-            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble" \
+            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29" \
             bash -c "mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} && cp /work/tests/mobile/screens.mjs . && node screens.mjs"
 
       - name: Lighthouse mobile performance (persons search)
@@ -131,7 +132,7 @@ jobs:
           status=0
           docker run --rm --network host --ipc=host --user root \
             -v "$PWD:/work" -e BASE_URL=http://127.0.0.1:8000 \
-            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble" \
+            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29" \
             bash -c "mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} lighthouse@${LIGHTHOUSE_VERSION} && bash /work/tests/mobile/lighthouse.sh" || status=$?
           [ -f lighthouse.md ] && cat lighthouse.md >> "$GITHUB_STEP_SUMMARY" || true
           exit "$status"
@@ -148,7 +149,7 @@ jobs:
 
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mobile-screenshots
           path: mobile-out/

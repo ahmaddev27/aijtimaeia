@@ -84,7 +84,7 @@ check_no_dump_left_on_disk() {
 
 start_restore_target() {
     docker run -d --name "$drill_restore_container" --network aijtimaeia_backend \
-        -e MYSQL_ROOT_PASSWORD="$drill_restore_password" mysql:8.4 > /dev/null
+        -e MYSQL_ROOT_PASSWORD="$drill_restore_password" mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00 > /dev/null
     # TCP, not the socket: the image's first-start init server listens on the socket only and then restarts.
     for _ in $(seq 1 40); do
         docker exec "$drill_restore_container" mysqladmin ping -h127.0.0.1 --protocol=tcp -uroot -p"$drill_restore_password" --silent 2> /dev/null && return 0

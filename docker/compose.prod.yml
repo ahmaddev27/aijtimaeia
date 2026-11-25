@@ -55,7 +55,7 @@ x-app: &app
 services:
   caddy:
     <<: *hardening
-    image: caddy:2-alpine
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     # Not root. NET_BIND_SERVICE lets it bind 80 and 443. Certificates live in a host directory
     # owned by this uid (created by docs/DEPLOYMENT.md step "install directories").
     user: "10001:10001"
@@ -129,7 +129,7 @@ services:
 
   mysql:
     <<: *hardening
-    image: mysql:8.4
+    image: mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
     user: mysql
     # The app user owns only its own schema. Migrations need DDL there, which is the least that works;
     # it never receives global privileges. The root password is random and never stored: no application
@@ -153,7 +153,7 @@ services:
 
   redis:
     <<: *hardening
-    image: redis:7-alpine
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     user: redis
     # Password required, append-only file on, sessions and queues survive a restart.
     command:
