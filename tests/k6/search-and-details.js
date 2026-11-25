@@ -126,9 +126,19 @@ function downloadLetter(studyId) {
     }
 }
 
+// Diagnostic: the first characters of the session id show where it gets replaced (a random id, never user data).
+const sid = (label) => {
+    if (__VU === 1 && __ITER < 4) {
+        const jar = http.cookieJar().cookiesForURL(`${BASE_URL}/`);
+        console.error(`sid ${label} it${__ITER}: ${String((jar['load-session'] || [''])[0]).slice(0, 6)}`);
+    }
+};
+
 export default function () {
+    sid('start');
     if (!signedIn) {
         signIn();
+        sid('after-login');
     }
     const person = pick(sample.persons);
     const study = pick(sample.studies);
@@ -146,10 +156,13 @@ export default function () {
     page('outgoing_number', `/disbursements?number=${study.outgoing_number}/${study.outgoing_year}`);
     sleep(0.5);
 
+    sid('before-save');
     const studyId = saveStudy(pick(sample.persons));
+    sid('after-save');
     if (studyId !== null) {
         sleep(0.5);
         downloadLetter(studyId);
+        sid('after-letter');
     }
     sleep(2);
 }
