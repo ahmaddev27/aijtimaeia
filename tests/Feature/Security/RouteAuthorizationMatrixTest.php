@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
  *     tests/Feature/Authorization/RoutePermissionsTest.php, whose dataset is checked against this same list.
  */
 const MATRIX_PUBLIC_ROUTES = [
-    '#^/?$#' => 'welcome page, no data',
+    '#^/?$#' => 'only redirects to login or the dashboard, renders nothing',
     '#^login$#' => 'sign in',
     '#^logout$#' => 'sign out: harmless without a session',
     '#^two-factor-challenge$#' => 'second step of sign in, needs the login session',
