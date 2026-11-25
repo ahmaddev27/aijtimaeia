@@ -74,12 +74,14 @@ check_no_high_alerts() {
 create_fake_accounts() {
     local password="$1"
     "${compose[@]}" exec -T app php artisan migrate --force > /dev/null
-    "${compose[@]}" exec -T app php artisan db:seed --class=RolesAndPermissionsSeeder --force > /dev/null
     "${compose[@]}" exec -T -e ZAP_FAKE_PASSWORD="$password" app php <<'PHP'
 <?php
 require 'vendor/autoload.php';
 $app = require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+// Autoload-dev is not in the production image, so load the seeder file by hand.
+require 'database/seeders/RolesAndPermissionsSeeder.php';
+(new DatabaseSeedersRolesAndPermissionsSeeder())->run();
 foreach (['zap-admin' => 'super_admin', 'zap-viewer' => 'reports_viewer'] as $username => $role) {
     $user = App\Models\User::query()->create([
         'name' => 'حساب فحص '.$username,
