@@ -70,18 +70,22 @@ function ResolveForm({
                 submit();
             }}
         >
-            <dl className="grid gap-1 text-sm">
-                <div>
-                    <dt className="inline text-muted-foreground">
-                        القيمة الحالية:{' '}
+            <dl className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-md border bg-muted/40 p-3">
+                    <dt className="text-xs text-muted-foreground">
+                        القيمة الحالية
                     </dt>
-                    <dd className="inline">{review.existing_value ?? '—'}</dd>
+                    <dd className="mt-1 text-sm font-medium break-words">
+                        <bdi>{review.existing_value ?? '—'}</bdi>
+                    </dd>
                 </div>
-                <div>
-                    <dt className="inline text-muted-foreground">
-                        القيمة الواردة:{' '}
+                <div className="rounded-md border bg-muted/40 p-3">
+                    <dt className="text-xs text-muted-foreground">
+                        القيمة الواردة
                     </dt>
-                    <dd className="inline">{review.incoming_value ?? '—'}</dd>
+                    <dd className="mt-1 text-sm font-medium break-words">
+                        <bdi>{review.incoming_value ?? '—'}</bdi>
+                    </dd>
                 </div>
             </dl>
 
@@ -91,7 +95,7 @@ function ResolveForm({
                 error={errors.resolution}
             >
                 <Select value={resolution} onValueChange={setResolution}>
-                    <SelectTrigger id="resolution">
+                    <SelectTrigger id="resolution" className="w-full">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
