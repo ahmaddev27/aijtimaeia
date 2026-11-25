@@ -52,7 +52,11 @@ class PersonController extends Controller
             ...($request->canViewSources()
                 ? ['sources' => Inertia::defer(fn (): array => $persons->sources($person, $request->sourcesPage()), 'sources')]
                 : []),
+            ...($request->canViewCaseStudies()
+                ? ['case_studies' => Inertia::defer(fn (): array => $persons->caseStudies($person), 'case_studies')]
+                : []),
             'can_view_sources' => $request->canViewSources(),
+            'can_view_case_studies' => $request->canViewCaseStudies(),
         ]);
     }
 }

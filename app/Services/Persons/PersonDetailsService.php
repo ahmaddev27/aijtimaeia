@@ -5,6 +5,7 @@ namespace App\Services\Persons;
 use App\Jobs\RecordPersonView;
 use App\Repositories\Contracts\PersonDetailsRepository;
 use App\Services\Audit\AuditRowPresenter;
+use App\Services\CaseStudyListService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\Paginator;
 
@@ -18,6 +19,7 @@ class PersonDetailsService
         private readonly PersonDetailsRepository $details,
         private readonly PersonDetailsPresenter $presenter,
         private readonly AuditRowPresenter $audit,
+        private readonly CaseStudyListService $caseStudies,
     ) {}
 
     /**
@@ -55,6 +57,16 @@ class PersonDetailsService
             $this->details->sources($personId, $page, self::SOURCES_PER_PAGE),
             $this->presenter->source(...),
         );
+    }
+
+    /**
+     * The person's live studies for the «دراسات الحالة» tab, newest first. Each amount keeps its own currency.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function caseStudies(int $personId): array
+    {
+        return $this->caseStudies->ofPerson($personId);
     }
 
     /** Queues the view entry; the payload is the two internal ids and the time, nothing else (FR-AUD-02). */

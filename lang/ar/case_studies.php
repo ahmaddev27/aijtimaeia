@@ -1,0 +1,47 @@
+<?php
+
+return [
+    'title' => 'دراسات الحالة',
+    'export_title' => 'دراسات الحالة',
+    'attributes' => [
+        'status' => 'الحالة',
+        'date_from' => 'من تاريخ',
+        'date_to' => 'إلى تاريخ',
+        'governorate_id' => 'المحافظة',
+        'creator_id' => 'المُنشئ',
+        'outgoing_number' => 'رقم الصادر',
+        'outgoing_year' => 'سنة الصادر',
+        'currency' => 'العملة',
+        'sort' => 'الترتيب',
+        'dir' => 'اتجاه الترتيب',
+        'page' => 'الصفحة',
+        'per_page' => 'حجم الصفحة',
+    ],
+    'filter_lines' => [
+        'status' => 'الحالة',
+        'date_from' => 'من تاريخ',
+        'date_to' => 'إلى تاريخ',
+        'governorate_id' => 'المحافظة',
+        'creator_id' => 'المُنشئ',
+        'outgoing_number' => 'رقم الصادر',
+        'outgoing_year' => 'سنة الصادر',
+        'currency' => 'العملة',
+    ],
+    'columns' => [
+        'number' => 'رقم الصادر',
+        'letter_date' => 'تاريخ الكتاب',
+        'person_name' => 'الاسم',
+        'governorate' => 'المحافظة',
+        'amount' => 'المبلغ',
+        'currency' => 'العملة',
+        'status' => 'الحالة',
+        'creator' => 'المُنشئ',
+        'created_at' => 'تاريخ الإنشاء',
+    ],
+    'errors' => [
+        'not_pending_delete' => 'لا يمكن حذف دراسة حالة بعد صرفها أو رفضها. الحذف مسموح للدراسة قيد الانتظار فقط.',
+        'not_pending_update' => 'لا يمكن تعديل دراسة حالة بعد صرفها أو رفضها. التعديل مسموح للدراسة قيد الانتظار فقط.',
+    ],
+    'deleted' => 'تم حذف دراسة الحالة.',
+    'audit_old_new' => 'تم تعديل دراسة الحالة.',
+];

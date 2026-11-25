@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Services\CaseStudies;
+
+use App\Enums\CaseStudyStatus;
+use App\Enums\Currency;
+use App\Support\BusinessTime;
+use Carbon\CarbonImmutable;
+
+/**
+ * The filters of the case-study list, shared by the screen, the export and wave 13's pending list.
+ *
+ * An outgoing number alone means the current year in the business time zone, never every year (DATA_MODEL Q8);
+ * with a year it matches both columns, so the unique index serves the lookup.
+ */
+final readonly class CaseStudyListFilters
+{
+    public function __construct(
+        public ?CaseStudyStatus $status = null,
+        public ?CarbonImmutable $dateFrom = null,
+        public ?CarbonImmutable $dateTo = null,
+        public ?int $governorateId = null,
+        public ?int $creatorId = null,
+        public ?int $outgoingNumber = null,
+        public ?int $outgoingYear = null,
+        public ?Currency $currency = null,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $input  validated request input
+     */
+    public static function fromInput(array $input): self
+    {
+        return new self(
+            status: filled($input['status'] ?? null) ? CaseStudyStatus::from($input['status']) : null,
+            dateFrom: filled($input['date_from'] ?? null) ? CarbonImmutable::parse($input['date_from'])->startOfDay() : null,
+            dateTo: filled($input['date_to'] ?? null) ? CarbonImmutable::parse($input['date_to'])->startOfDay() : null,
+            governorateId: filled($input['governorate_id'] ?? null) ? (int) $input['governorate_id'] : null,
+            creatorId: filled($input['creator_id'] ?? null) ? (int) $input['creator_id'] : null,
+            outgoingNumber: filled($input['outgoing_number'] ?? null) ? (int) $input['outgoing_number'] : null,
+            outgoingYear: filled($input['outgoing_year'] ?? null) ? (int) $input['outgoing_year'] : null,
+            currency: filled($input['currency'] ?? null) ? Currency::from($input['currency']) : null,
+        );
+    }
+
+    /** The year the number is looked up in: the one typed, or the current business year. */
+    public function effectiveYear(): int
+    {
+        return $this->outgoingYear ?? BusinessTime::year();
+    }
+
+    public function hasOutgoingNumber(): bool
+    {
+        return $this->outgoingNumber !== null;
+    }
+
+    public function isEmpty(): bool
+    {
+        return $this->used() === [];
+    }
+
+    /**
+     * The filters in use by name, to echo back to the page and to log in an export (keys only).
+     *
+     * @return array<string, string|int>
+     */
+    public function used(): array
+    {
+        return array_filter([
+            'status' => $this->status?->value,
+            'date_from' => $this->dateFrom?->toDateString(),
+            'date_to' => $this->dateTo?->toDateString(),
+            'governorate_id' => $this->governorateId,
+            'creator_id' => $this->creatorId,
+            'outgoing_number' => $this->outgoingNumber,
+            'outgoing_year' => $this->outgoingNumber === null ? null : $this->effectiveYear(),
+            'currency' => $this->currency?->value,
+        ], fn (mixed $value): bool => $value !== null);
+    }
+}
