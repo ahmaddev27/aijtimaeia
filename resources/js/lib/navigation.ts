@@ -19,6 +19,7 @@ import { edit as letterSettingsEdit } from '@/routes/admin/letter-settings';
 import { index as lookupsIndex } from '@/routes/admin/lookups';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as auditIndex } from '@/routes/audit';
+import { index as caseStudiesIndex } from '@/routes/case-studies';
 import { index as personsIndex } from '@/routes/persons';
 import { index as rolesIndex } from '@/routes/roles';
 import type { NavItem } from '@/types';
@@ -50,7 +51,7 @@ export const navigationItems: PermissionNavItem[] = [
     },
     {
         title: 'دراسات الحالة',
-        href: null,
+        href: caseStudiesIndex(),
         icon: ClipboardList,
         permission: 'case_studies.view',
     },

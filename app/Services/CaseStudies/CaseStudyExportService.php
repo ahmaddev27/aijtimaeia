@@ -4,6 +4,7 @@ namespace App\Services\CaseStudies;
 
 use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
+use App\Exceptions\ExportLimitReached;
 use App\Repositories\Contracts\CaseStudyListRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\Export\ExcelStreamWriter;
@@ -43,7 +44,13 @@ class CaseStudyExportService
      */
     public function prepare(CaseStudyListFilters $filters, int $userId, string $exporter): Closure
     {
-        return $this->guard->guarded($userId, fn (): int => $this->stream($filters, $exporter, 'php://output'));
+        try {
+            return $this->guard->guarded($userId, fn (): int => $this->stream($filters, $exporter, 'php://output'));
+        } catch (ExportLimitReached $refused) {
+            $this->audit->exportRefused(self::TABLE, array_map(fn (): bool => true, $filters->used()), $refused->reason);
+
+            throw $refused;
+        }
     }
 
     /** Writes the sheet to $output and logs the export (filter keys only); returns the data rows written. */

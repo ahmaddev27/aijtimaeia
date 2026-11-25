@@ -67,6 +67,9 @@ final class AuthorizationHelpers
             'letter header image delete' => ['admin.letter-settings.header-image.destroy', 'settings.manage', []],
             'letter next number' => ['admin.letter-settings.next-number', 'settings.manage', []],
             'dashboard stats' => ['dashboard.stats', 'reports.view', []],
+            'case studies list' => ['case-studies.index', 'case_studies.view', []],
+            'case studies export' => ['case-studies.export', 'case_studies.export', []],
+            'case study delete' => ['case-studies.destroy', 'case_studies.delete', ['caseStudy' => 999999]],
         ];
     }
 
