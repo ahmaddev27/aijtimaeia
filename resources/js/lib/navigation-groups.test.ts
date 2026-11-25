@@ -74,6 +74,20 @@ describe('navigationGroups', () => {
     });
 });
 
+describe('navigation titles added by later features', () => {
+    const groupOf = (title: string) =>
+        groupVisibleNav([item(title)])[0].id;
+
+    it('puts the pending list under approval and disbursement', () => {
+        expect(groupOf('قيد الانتظار')).toBe('disbursements');
+    });
+
+    it('puts the case-study and disbursement reports under reports', () => {
+        expect(groupOf('تقرير الدراسات')).toBe('reports');
+        expect(groupOf('تقرير الصرف')).toBe('reports');
+    });
+});
+
 describe('groupVisibleNav', () => {
     it('renders the home group without a label', () => {
         expect(groupsFor([])[0]).toMatchObject({ id: 'home', label: null });
