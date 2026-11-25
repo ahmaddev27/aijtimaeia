@@ -27,6 +27,8 @@ import {
     quality as reportsQuality,
     structure as reportsStructure,
     tasks as reportsTasks,
+    caseStudies as reportsCaseStudies,
+    disbursements as reportsDisbursements,
 } from '@/routes/reports';
 import { index as rolesIndex } from '@/routes/roles';
 import type { NavItem } from '@/types';
@@ -118,6 +120,12 @@ export const navigationItems: PermissionNavItem[] = [
         permission: 'reports.view',
     },
     {
+        title: 'تقرير الدراسات',
+        href: reportsCaseStudies(),
+        icon: BarChart3,
+        permission: 'reports.view',
+    },
+    {
         title: 'تقرير المهام',
         href: reportsTasks(),
         icon: BarChart3,
@@ -134,6 +142,12 @@ export const navigationItems: PermissionNavItem[] = [
         href: reportsQuality(),
         icon: BarChart3,
         permission: ['reports.view', 'data_review.manage'],
+    },
+    {
+        title: 'تقرير الصرف',
+        href: reportsDisbursements(),
+        icon: BarChart3,
+        permission: 'reports.view',
     },
 ];
 

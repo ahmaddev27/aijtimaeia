@@ -1,0 +1,145 @@
+<?php
+
+use App\Enums\CaseStudyStatus;
+use App\Enums\Currency;
+use App\Models\Governorate;
+use App\Models\User;
+use App\Services\Reports\CaseStudyReportFilters;
+use App\Services\Reports\CaseStudyReportService;
+use App\Support\BusinessTime;
+use App\Support\DataVersion;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\FakeViteManifest;
+
+require_once __DIR__.'/CaseStudyReportHelpers.php';
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    FakeViteManifest::install();
+    Cache::flush();
+    RateLimiter::clear('export');
+});
+afterEach(fn () => FakeViteManifest::remove());
+
+it('totals each currency on its own and never adds dollars to shekels', function () {
+    studyOn('2026-03-10', ['amount' => 100.50, 'currency' => Currency::Usd]);
+    studyOn('2026-03-11', ['amount' => 100.50, 'currency' => Currency::Usd]);
+    studyOn('2026-03-12', ['amount' => 40.25, 'currency' => Currency::Ils]);
+
+    $report = app(CaseStudyReportService::class)->report(new CaseStudyReportFilters('2026-03-01', '2026-03-31'));
+
+    expect($report['totals']['count'])->toBe(3)
+        ->and(currencyTotals($report['totals']['currencies']))->toBe([
+            'USD' => ['count' => 2, 'total' => '201.00'],
+            'ILS' => ['count' => 1, 'total' => '40.25'],
+        ]);
+});
+
+it('breaks the studies down by status and by governorate, each with its own currency totals', function () {
+    $gaza = Governorate::factory()->create();
+    $north = Governorate::factory()->create();
+    studyOn('2026-03-10', ['governorate_id' => $gaza->id, 'amount' => 10, 'currency' => Currency::Usd]);
+    studyOn('2026-03-10', ['governorate_id' => $gaza->id, 'amount' => 20, 'currency' => Currency::Ils]);
+    studyOn('2026-03-10', ['governorate_id' => $north->id, 'amount' => 5, 'currency' => Currency::Usd, 'status' => CaseStudyStatus::Rejected]);
+    studyOn('2026-03-10', ['governorate_id' => null, 'amount' => 7, 'currency' => Currency::Usd]);
+
+    $report = app(CaseStudyReportService::class)->report(new CaseStudyReportFilters('2026-03-01', '2026-03-31'));
+
+    $byStatus = collect($report['by_status'])->keyBy('status');
+    $byGovernorate = collect($report['by_governorate']);
+    $gazaRow = $byGovernorate->firstWhere('governorate_id', $gaza->id);
+    $unassigned = $byGovernorate->first(fn (array $row): bool => $row['governorate_id'] === null);
+
+    expect($byStatus['pending']['count'])->toBe(3)
+        ->and($byStatus['rejected']['count'])->toBe(1)
+        ->and($byStatus['disbursed']['count'])->toBe(0)
+        ->and(currencyTotals($gazaRow['currencies']))->toBe(['USD' => ['count' => 1, 'total' => '10.00'], 'ILS' => ['count' => 1, 'total' => '20.00']])
+        ->and($byGovernorate->firstWhere('governorate_id', $north->id)['name'])->toBe($north->name)
+        ->and($unassigned['name'])->toBe(__('reports_cases.no_governorate'));
+});
+
+it('applies the period, the governorate, the status and the currency', function () {
+    $gaza = Governorate::factory()->create();
+    studyOn('2026-03-10', ['governorate_id' => $gaza->id, 'amount' => 10, 'currency' => Currency::Usd]);
+    studyOn('2026-03-10', ['governorate_id' => $gaza->id, 'amount' => 10, 'currency' => Currency::Ils]);
+    studyOn('2026-03-10', ['governorate_id' => $gaza->id, 'amount' => 10, 'currency' => Currency::Usd, 'status' => CaseStudyStatus::Rejected]);
+    studyOn('2026-03-10', ['amount' => 10, 'currency' => Currency::Usd]);
+    studyOn('2026-04-01', ['governorate_id' => $gaza->id, 'amount' => 10, 'currency' => Currency::Usd]);
+    $service = app(CaseStudyReportService::class);
+
+    $period = $service->report(new CaseStudyReportFilters('2026-03-10', '2026-03-10'));
+    $narrow = $service->report(new CaseStudyReportFilters('2026-03-01', '2026-03-31', $gaza->id, CaseStudyStatus::Pending, Currency::Usd));
+
+    expect($period['totals']['count'])->toBe(4)
+        ->and($narrow['totals']['count'])->toBe(1)
+        ->and(currencyTotals($narrow['totals']['currencies']))->toBe(['USD' => ['count' => 1, 'total' => '10.00'], 'ILS' => ['count' => 0, 'total' => '0.00']]);
+});
+
+it('leaves out a soft-deleted study', function () {
+    studyOn('2026-03-10', ['amount' => 10]);
+    studyOn('2026-03-10', ['amount' => 10])->delete();
+
+    $report = app(CaseStudyReportService::class)->report(new CaseStudyReportFilters('2026-03-01', '2026-03-31'));
+
+    expect($report['totals']['count'])->toBe(1);
+});
+
+it('defaults to the current month in Asia/Gaza when no period is given', function () {
+    $today = BusinessTime::today();
+    studyOn($today->toDateString(), ['amount' => 10]);
+    studyOn($today->subMonths(2)->toDateString(), ['amount' => 10]);
+
+    $filters = CaseStudyReportFilters::fromInput([]);
+
+    expect($filters->from)->toBe($today->startOfMonth()->toDateString())
+        ->and($filters->to)->toBe($today->toDateString())
+        ->and(app(CaseStudyReportService::class)->report($filters)['totals']['count'])->toBe(1);
+});
+
+it('serves the page to reports.view with the totals, the filters and the options', function () {
+    studyOn('2026-03-10', ['amount' => 10, 'currency' => Currency::Usd]);
+
+    $this->actingAs(reporter('reports.view'))
+        ->get(route('reports.case-studies', ['from' => '2026-03-01', 'to' => '2026-03-31']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('reports/case-studies/index')
+            ->where('report.totals.count', 1)
+            ->where('filters.from', '2026-03-01')
+            ->has('options.statuses', 3)
+            ->where('canExport', false));
+});
+
+it('shows the export buttons only to a user who may export', function () {
+    $this->actingAs(reporter('reports.view', 'reports.export'))
+        ->get(route('reports.disbursements'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('reports/case-studies/disbursements')->where('canExport', true)->missing('options.statuses'));
+});
+
+it('rejects a period that ends before it starts', function () {
+    $this->actingAs(reporter('reports.view'))
+        ->getJson(route('reports.case-studies', ['from' => '2026-03-10', 'to' => '2026-03-01']))
+        ->assertStatus(422)->assertJsonValidationErrors('to');
+});
+
+it('answers 403 to a user without reports.view', function (string $route) {
+    $this->actingAs(User::factory()->create())->get(route($route))->assertForbidden();
+})->with(['reports.case-studies', 'reports.disbursements']);
+
+it('refreshes the cached report after a data version bump and not before', function () {
+    $service = app(CaseStudyReportService::class);
+    $filters = new CaseStudyReportFilters('2026-03-01', '2026-03-31');
+    studyOn('2026-03-10', ['amount' => 10]);
+    expect($service->report($filters)['totals']['count'])->toBe(1);
+
+    studyOn('2026-03-11', ['amount' => 10]);
+    expect($service->report($filters)['totals']['count'])->toBe(1);
+
+    DataVersion::bump();
+    expect($service->report($filters)['totals']['count'])->toBe(2);
+});

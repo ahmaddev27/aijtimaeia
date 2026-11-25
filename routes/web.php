@@ -24,3 +24,5 @@ require __DIR__.'/disbursements.php';
 
 require __DIR__.'/exports.php';
 require __DIR__.'/reports-persons.php';
+
+require __DIR__.'/reports-case-studies.php';
