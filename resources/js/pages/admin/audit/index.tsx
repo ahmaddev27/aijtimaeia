@@ -208,7 +208,10 @@ export default function AuditIndex({ entries, filters, options }: Props) {
                         <TableBody>
                             {entries.data.map((entry) => (
                                 <TableRow key={entry.id}>
-                                    <TableCell dir="ltr" className="text-end">
+                                    <TableCell
+                                        dir="ltr"
+                                        className="text-end tabular-nums"
+                                    >
                                         {entry.at}
                                     </TableCell>
                                     <TableCell>{entry.user}</TableCell>
