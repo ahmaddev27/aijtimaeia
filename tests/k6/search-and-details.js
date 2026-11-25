@@ -25,7 +25,16 @@ export const options = {
     noCookiesReset: true, // k6 empties the cookie jar after each iteration; the session must outlive it
     insecureSkipTLSVerify: true, // the stack serves a throw-away local certificate
     scenarios: {
-        users: { executor: 'constant-vus', vus: USERS, duration: __ENV.DURATION || '3m' },
+        // Twenty people do not all arrive in the same second: the ramp lets php-fpm grow its worker pool the way it does at the office.
+        users: {
+            executor: 'ramping-vus',
+            startVUs: 1,
+            stages: [
+                { duration: '30s', target: USERS },
+                { duration: __ENV.DURATION || '3m', target: USERS },
+            ],
+            gracefulRampDown: '30s',
+        },
     },
     thresholds: {
         [timed('national_id')]: ['p(95)<50'], // NFR-PERF-01
@@ -47,6 +56,13 @@ const think = () => sleep(1 + Math.random());
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const username = (vu) => `loadtest${String(vu).padStart(2, '0')}`;
 const xsrfToken = () => decodeURIComponent(http.cookieJar().cookiesForURL(`${BASE_URL}/`)['XSRF-TOKEN'][0]);
+
+// One sequential pass before the users arrive fills opcache, as the first visitors of a freshly deployed server would.
+export function setup() {
+    for (let i = 0; i < 5; i++) {
+        http.get(`${BASE_URL}/login`, { tags: { endpoint: 'warmup' } });
+    }
+}
 
 let signedIn = false; // module state is per VU in k6
 
