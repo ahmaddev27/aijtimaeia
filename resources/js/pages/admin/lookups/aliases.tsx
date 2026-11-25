@@ -7,6 +7,7 @@ import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
 import { LookupTabs } from '@/components/lookup-tabs';
 import type { LookupTab } from '@/components/lookup-tabs';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -74,7 +75,7 @@ export default function LookupAliases(props: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="الأسماء البديلة" />
-            <div className="flex flex-1 flex-col gap-4 p-4">
+            <PageContainer>
                 <PageHeader
                     title="الأسماء البديلة"
                     description="تُربط الكتابة البديلة بقيمة واحدة فقط ضمن النوع والنطاق، ويُطبَّق الربط على الأشخاص في الخلفية."
@@ -154,6 +155,7 @@ export default function LookupAliases(props: Props) {
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
+                                                className="size-11 md:size-9"
                                                     aria-label={`تطبيق الربط ${row.alias}`}
                                                     onClick={() =>
                                                         router.post(
@@ -170,6 +172,7 @@ export default function LookupAliases(props: Props) {
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
+                                                className="size-11 md:size-9"
                                                     aria-label={`حذف ${row.alias}`}
                                                     onClick={() => setToDelete(row)}
                                                 >
@@ -186,7 +189,7 @@ export default function LookupAliases(props: Props) {
                 <p className="text-sm text-muted-foreground">
                     الإجمالي: {props.pagination.total}
                 </p>
-            </div>
+            </PageContainer>
 
             {creating && (
                 <AliasDialog

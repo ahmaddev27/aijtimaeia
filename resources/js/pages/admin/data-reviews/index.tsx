@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useState } from 'react';
 import { DataTable } from '@/components/data-table';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -167,6 +168,7 @@ export default function DataReviewsIndex({
                     <Button
                         size="sm"
                         variant="outline"
+                        className="max-md:min-h-11"
                         onClick={() => setSelected(row.original)}
                     >
                         حل
@@ -179,7 +181,7 @@ export default function DataReviewsIndex({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="مراجعة البيانات" />
 
-            <div className="space-y-6 p-4">
+            <PageContainer className="gap-6">
                 <PageHeader
                     title="مراجعة البيانات"
                     description="بنود أنتجها الدمج وتحتاج قراراً: إبقاء الحالي أو استخدام الوارد أو تعديل يدوي أو تجاهل."
@@ -217,7 +219,7 @@ export default function DataReviewsIndex({
                 />
 
                 <Pager links={reviews.meta.links} />
-            </div>
+            </PageContainer>
 
             <ResolveDialog
                 review={selected}
