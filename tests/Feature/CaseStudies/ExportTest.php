@@ -4,9 +4,11 @@ use App\Enums\Currency;
 use App\Models\CaseStudy;
 use App\Models\Person;
 use App\Models\User;
-use App\Services\CaseStudies\CaseStudyExportService;
 use App\Services\CaseStudies\CaseStudyListFilters;
+use App\Services\Export\Definitions\CaseStudiesExport;
 use App\Services\Export\ExportConcurrencyGuard;
+use App\Services\Export\ExportFormat;
+use App\Services\Export\ExportManager;
 use App\Services\Lookups\LookupMapCache;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use OpenSpout\Reader\XLSX\Reader;
@@ -49,7 +51,9 @@ it('exports the filtered studies with amount and currency in separate columns', 
     CaseStudy::factory()->rejected()->create(['currency' => Currency::Ils]);
 
     $path = tempnam(sys_get_temp_dir(), 'cs');
-    $count = app(CaseStudyExportService::class)->stream(new CaseStudyListFilters(currency: Currency::Ils), 'مصدّر', $path);
+    $definition = app(CaseStudiesExport::class);
+    $criteria = $definition->forFilters(new CaseStudyListFilters(currency: Currency::Ils));
+    $count = app(ExportManager::class)->write($definition, ExportFormat::Xlsx, $criteria, 'مصدّر', $path);
     $rows = caseStudySheetRows($path);
     unlink($path);
 

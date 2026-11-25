@@ -134,7 +134,7 @@ Controllers → Services → Repositories → Models.
 - **PWA service worker:** caches static assets only. Pages and API data are NetworkOnly.
 
 ## 8. Quality gates (run before every PR)
-- **Tests:** `composer test` (clears config, runs `pint --test`, then `php artisan test` with Pest), including `tests/Arch` and EXPLAIN tests against MySQL. Run it against your own `*_testing` database.
+- **Tests:** `composer test` (clears config, runs `pint --test`, then `php artisan test` with Pest), including `tests/Arch` and EXPLAIN tests against MySQL. Run it against your own `*_testing` database. The `tests/Perf` tests are not in any suite: seed the 100K persons first, then run `php artisan test --testsuite=Perf` (they self-skip on an empty `persons` table).
 - **PHP:** `vendor/bin/pint --test` (`composer lint` fixes) and `vendor/bin/phpstan analyse` (Larastan, level 6, config in `phpstan.neon`; also `composer analyse`). No baseline: fix the code.
 - **Routes first:** run `php artisan wayfinder:generate --with-form` before `npm run types`, `npm run lint` and `npm run build`; they fail on a fresh tree without the generated routes.
 - **Frontend:** `npm test` (Vitest), `npm run types`, `npm run lint` (`npm run lint:check` only checks; it also rejects physical Tailwind classes such as `ml-*`, `text-left`), `npm run build` (also checks the initial-JS bundle budget); also `npm run format:check`.
