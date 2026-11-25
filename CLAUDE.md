@@ -62,6 +62,7 @@ Controllers → Services → Repositories → Models.
   - `app/Services/*Service.php`, `app/Repositories/Contracts/*Repository.php` (interfaces), `app/Repositories/Eloquent/*Repository.php` (implementations), `app/Enums`, `app/Support`, `app/Models`, `app/Http/Controllers`, `app/Http/Requests`.
   - Every new repository: add one `Contract::class => Implementation::class` line to `RepositoryServiceProvider::BINDINGS` (`app/Providers/RepositoryServiceProvider.php`).
   - Every enum implements `App\Enums\Contracts\HasArabicLabel` (`label()` returns Arabic).
+- **Exports:** every export is an `ExportDefinition` registered in `ExportServiceProvider::DEFINITIONS` and run by `ExportManager`; no controller or service streams a file itself.
 - **Architecture tests** (`tests/Arch`, Pest `arch()`) fail the build when:
   - a controller uses `DB`, an Eloquent builder, a model or a repository;
   - a model uses a service, a repository or HTTP classes;
@@ -91,6 +92,7 @@ Controllers → Services → Repositories → Models.
 - **Long-lived cache:** lookups, settings and permissions are cached forever and cleared when an admin edits them.
 - **After commit:** cache invalidation, data-version bumps and job dispatch all happen only after the transaction commits.
 - **Queues:** `critical`, `default`, `low`. Every Job declares `tries` and `backoff` (Horizon supervisors in `config/horizon.php` set both).
+- **Backup:** `BackupDatabaseJob` runs on the `critical` queue and logs only the object name, size and duration.
 - **Never queued:**
   - Edits, status changes and their audit entries: synchronous, in the same transaction.
   - Exports: streamed, never queued.
@@ -152,4 +154,5 @@ Controllers → Services → Repositories → Models.
 - **PRs:**
   - The body contains `Closes #<n>`, what changed, how it was tested and any new dependency with its reason.
   - Reviewed before a squash merge into `main`.
+- **Deploy:** `php artisan migrate --force` is a separate, deliberate deploy step; no container start, script or job runs it automatically.
 - **Never commit:** `.env`, data files, generated exports, or anything the sensitive-data check rejects.
