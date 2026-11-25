@@ -8,6 +8,7 @@ use App\Models\CaseStudy;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyRepository;
+use App\Services\SettingsService;
 use App\Support\BusinessTime;
 use App\Support\DataVersion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,7 +43,7 @@ it('creates a pending study with a number and a snapshot, and fills the empty pe
         ->and($study->letter_date->toDateString())->toBe(BusinessTime::today()->toDateString())
         ->and($study->person_snapshot['national_id'])->toBe($person->national_id)
         ->and($study->person_snapshot['gender'])->toBe('male')
-        ->and($study->recipient_name)->toBe(config('letter.recipient_name'))
+        ->and($study->recipient_name)->toBe(app(SettingsService::class)->letter()->recipientName)
         ->and($study->amount)->toBe('150.50')
         ->and($person->fresh()->gender)->toBe(Gender::Male)
         ->and(DataVersion::current())->toBeGreaterThan($versionBefore);
@@ -252,4 +253,25 @@ it('refuses the study page without case_studies.view', function () {
     $study = CaseStudy::factory()->create();
 
     $this->actingAs(Form::user(['case_studies.create']))->get(route('case-studies.show', $study->id))->assertForbidden();
+});
+
+it('gives a new setting to new studies only, through the real create flow', function () {
+    $person = Person::factory()->create();
+    $this->actingAs(saver())->post(route('case-studies.store'), Form::body($person->id, ['full_name' => $person->full_name]));
+    $old = CaseStudy::query()->firstOrFail();
+
+    app(SettingsService::class)->update([
+        SettingsService::RECIPIENT_NAME => 'جهة جديدة',
+        SettingsService::RECIPIENT_TITLE => 'مدير جديد',
+        SettingsService::SIGNATORY_NAME => 'موقّع جديد',
+    ], null);
+    $this->actingAs(saver())->post(route('case-studies.store'), Form::body($person->id, ['full_name' => $person->full_name]));
+    $new = CaseStudy::query()->latest('id')->firstOrFail();
+
+    expect($new->id)->not->toBe($old->id)
+        ->and($new->recipient_name)->toBe('جهة جديدة')
+        ->and($new->recipient_title)->toBe('مدير جديد')
+        ->and($new->signatory_name)->toBe('موقّع جديد')
+        ->and($old->fresh()->recipient_name)->not->toBe('جهة جديدة')
+        ->and($old->fresh()->signatory_name)->not->toBe('موقّع جديد');
 });

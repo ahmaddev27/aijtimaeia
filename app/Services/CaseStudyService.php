@@ -133,6 +133,7 @@ class CaseStudyService
     private function createManualPerson(array $fields): Person
     {
         $this->assertAllowed(Permission::PersonsCreate, 'create_person_forbidden');
+        // PersonService::create() refuses an invalid id, so a bad or missing-checksum id is stored raw through the repository.
 
         $id = NationalId::inspect($fields['national_id'] ?? null);
         $person = $this->people->create([
