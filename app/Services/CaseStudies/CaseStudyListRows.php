@@ -7,6 +7,7 @@ use App\Repositories\Contracts\CaseStudyListRepository;
 use App\Services\Lookups\LookupMapCache;
 use App\Support\BusinessTime;
 use App\Support\OutgoingNumber;
+use Illuminate\Support\Carbon;
 
 /**
  * Turns study rows into what the list, the export and the person's tab show. It is not the show page's presenter.
