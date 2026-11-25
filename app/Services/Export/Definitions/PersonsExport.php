@@ -78,8 +78,14 @@ final class PersonsExport extends ExcelOnlyDefinition
             'is_verified' => ['nullable', 'boolean'],
             'gender' => ['nullable', Rule::enum(Gender::class)],
             'source' => ['nullable', Rule::enum(PersonSource::class)],
-            'case_study_status' => ['nullable', Rule::enum(CaseStudyStatus::class)],
+            // Ignored without case_studies.view (see filtersFrom), so a bad value is no reason for a 422 either.
+            'case_study_status' => $this->mayFilterByCaseStudy() ? ['nullable', Rule::enum(CaseStudyStatus::class)] : ['nullable'],
         ];
+    }
+
+    private function mayFilterByCaseStudy(): bool
+    {
+        return (bool) auth()->user()?->can(Permission::CaseStudiesView->value);
     }
 
     public function criteria(array $input, User $user): ExportCriteria
