@@ -55,6 +55,11 @@ final class AuthorizationHelpers
             'lookup alias delete' => ['admin.lookups.aliases.destroy', 'lookups.manage', ['alias' => 999999]],
             'lookup alias apply' => ['admin.lookups.aliases.apply', 'lookups.manage', ['alias' => 999999]],
             'case study letter' => ['case-studies.letter', 'case_studies.print', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
+            'letter settings' => ['admin.letter-settings.edit', 'settings.manage', []],
+            'letter settings update' => ['admin.letter-settings.update', 'settings.manage', []],
+            'letter header image upload' => ['admin.letter-settings.header-image.store', 'settings.manage', []],
+            'letter header image delete' => ['admin.letter-settings.header-image.destroy', 'settings.manage', []],
+            'letter next number' => ['admin.letter-settings.next-number', 'settings.manage', []],
         ];
     }
 

@@ -13,6 +13,7 @@ use App\Repositories\Contracts\PersonDetailsRepository;
 use App\Repositories\Contracts\PersonRepository;
 use App\Repositories\Contracts\PersonSearchRepository;
 use App\Repositories\Contracts\RoleRepository;
+use App\Repositories\Contracts\SettingsRepository;
 use App\Repositories\Contracts\UserRepository;
 use App\Repositories\Eloquent\EloquentAuditLogRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyRepository;
@@ -25,6 +26,7 @@ use App\Repositories\Eloquent\EloquentPersonDetailsRepository;
 use App\Repositories\Eloquent\EloquentPersonRepository;
 use App\Repositories\Eloquent\EloquentPersonSearchRepository;
 use App\Repositories\Eloquent\EloquentRoleRepository;
+use App\Repositories\Eloquent\EloquentSettingsRepository;
 use App\Repositories\Eloquent\EloquentUserRepository;
 use Illuminate\Support\ServiceProvider;
 
@@ -52,6 +54,7 @@ class RepositoryServiceProvider extends ServiceProvider
         DocumentSequenceRepository::class => EloquentDocumentSequenceRepository::class,
         PersonDetailsRepository::class => EloquentPersonDetailsRepository::class,
         CaseStudyRepository::class => EloquentCaseStudyRepository::class,
+        SettingsRepository::class => EloquentSettingsRepository::class,
     ];
 
     public function register(): void
