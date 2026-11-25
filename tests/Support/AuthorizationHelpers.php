@@ -79,6 +79,8 @@ final class AuthorizationHelpers
             'disbursements reject' => ['disbursements.reject', 'disbursements.reject', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
             'disbursements revert' => ['disbursements.revert', 'disbursements.revert', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
             'case study create form' => ['case-studies.create', 'case_studies.create', []],
+            'case study edit' => ['case-studies.edit', 'case_studies.update', ['caseStudy' => 999999]],
+            'case study update' => ['case-studies.update', 'case_studies.update', ['caseStudy' => 999999]],
             'case study show' => ['case-studies.show', 'case_studies.view', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
             'case study report' => ['reports.case-studies', 'reports.view', []],
             'disbursement report' => ['reports.disbursements', 'reports.view', []],

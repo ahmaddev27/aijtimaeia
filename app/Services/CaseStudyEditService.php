@@ -4,16 +4,21 @@ namespace App\Services;
 
 use App\Enums\AuditLogName;
 use App\Enums\CaseStudyStatus;
+use App\Enums\Currency;
+use App\Enums\HousingType;
 use App\Models\CaseStudy;
 use App\Repositories\Contracts\CaseStudyEditRepository;
 use App\Services\Audit\AuditLogger;
+use App\Services\CaseStudies\CaseStudyFieldRules;
+use App\Services\CaseStudies\PersonSnapshotBuilder;
 use App\Support\DataVersion;
+use App\Support\OutgoingNumber;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Deleting (and editing) a study, allowed while it is pending only.
+ * Editing and deleting a study, allowed while it is pending only.
  *
  * The row is locked and its status re-checked inside the transaction, because a status change
  * (disburse, reject) can race with an edit. The audit entry and the data-version bump belong to
@@ -24,7 +29,75 @@ class CaseStudyEditService
     public function __construct(
         private readonly CaseStudyEditRepository $studies,
         private readonly AuditLogger $audit,
+        private readonly PersonSnapshotBuilder $snapshots,
     ) {}
+
+    /**
+     * The study's own fields as the edit form shows them, or null when it does not exist.
+     *
+     * @return array{id: int, number: string, status: string, person_name: string|null, values: array<string, string|int|null>}|null
+     */
+    public function formData(int $id): ?array
+    {
+        $study = $this->studies->findById($id);
+
+        return $study === null ? null : [
+            'id' => $study->id,
+            'number' => (new OutgoingNumber($study->outgoing_number, $study->outgoing_year))->display(),
+            'status' => $study->status->value,
+            'person_name' => $study->person_snapshot['full_name'] ?? null,
+            'values' => [
+                'task_title' => $study->task_title ?? '',
+                'family_size' => (string) $study->family_size,
+                'housing_type' => $study->housing_type->value,
+                'housing_condition' => $study->housing_condition ?? '',
+                'rent_amount' => $study->rent_amount ?? '',
+                'rent_currency' => $study->rent_currency?->value ?? '',
+                'case_description' => $study->case_description,
+                'amount' => $study->amount,
+                'currency' => $study->currency->value,
+            ],
+        ];
+    }
+
+    /** @return array{housing_types: list<array{value: string, label: string}>, currencies: list<array{value: string, label: string}>} */
+    public function formOptions(): array
+    {
+        $pairs = fn (array $cases): array => array_map(fn ($case): array => ['value' => $case->value, 'label' => $case->label()], $cases);
+
+        return ['housing_types' => $pairs(HousingType::cases()), 'currencies' => $pairs(Currency::cases())];
+    }
+
+    /**
+     * Edits a pending study (FR-CS-09). The old and new values of the changed fields go to the audit; the
+     * snapshot keeps the frozen person and takes only the new task title.
+     *
+     * @param  array<string, mixed>  $fields  the validated study fields (CaseStudyFieldRules::studyRules)
+     *
+     * @throws ValidationException when the study is disbursed or rejected
+     * @throws ModelNotFoundException when it does not exist
+     */
+    public function update(int $id, array $fields): CaseStudy
+    {
+        return DB::transaction(function () use ($id, $fields): CaseStudy {
+            $study = $this->lockPending($id, 'not_pending_update');
+            $attributes = [...array_fill_keys(array_keys(CaseStudyFieldRules::studyRules()), null), ...$fields];
+            $attributes['person_snapshot'] = $this->snapshots->withTaskTitle($study->person_snapshot ?? [], $attributes['task_title'] ?? null);
+
+            $study->fill($attributes);
+            $new = array_diff_key($study->getDirty(), ['person_snapshot' => true]);
+            $old = array_intersect_key($study->getOriginal(), $new);
+
+            $this->studies->update($study, [...$attributes, 'updated_by' => auth()->id()]);
+
+            if ($new !== []) {
+                $this->audit->updated(AuditLogName::CaseStudy, $study, $old, $new);
+            }
+            DataVersion::bumpAfterCommit();
+
+            return $study;
+        });
+    }
 
     /**
      * Soft-deletes a pending study. Its outgoing number stays reserved: the unique index covers deleted rows

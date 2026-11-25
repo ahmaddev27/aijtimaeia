@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Persons;
 
+use App\Enums\CaseStudyStatus;
 use App\Enums\Gender;
 use App\Enums\IdStatus;
 use App\Enums\Permission;
@@ -40,6 +41,7 @@ class PersonSearchRequest extends FormRequest
             'is_verified' => ['nullable', 'boolean'],
             'gender' => ['nullable', Rule::enum(Gender::class)],
             'source' => ['nullable', Rule::enum(PersonSource::class)],
+            'case_study_status' => ['nullable', Rule::enum(CaseStudyStatus::class)],
             'sort' => ['nullable', Rule::in(PersonSearchCriteria::SORTS)],
             'dir' => ['nullable', Rule::in(['asc', 'desc'])],
             'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
@@ -100,6 +102,7 @@ class PersonSearchRequest extends FormRequest
             $this->filled('is_verified') ? $this->boolean('is_verified') : null,
             $this->enum('gender', Gender::class),
             $this->enum('source', PersonSource::class),
+            $this->enum('case_study_status', CaseStudyStatus::class),
         );
     }
 
