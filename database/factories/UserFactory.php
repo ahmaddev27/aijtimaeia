@@ -26,7 +26,9 @@ class UserFactory extends Factory
     {
         return [
             'name' => fake()->name(),
-            'username' => fake()->unique()->userName(),
+            // Faker's unique() resets with every test's fresh app, while suites that commit rows only purge in afterAll,
+            // so a bare userName() can repeat inside one file and hit uq_users_username. The suffix makes a repeat negligible.
+            'username' => substr(fake()->unique()->userName(), 0, 40).'.'.Str::lower(Str::random(6)),
             'email' => null,
             'is_active' => true,
             // Exempt by default so tests of unrelated features are not redirected to 2FA setup.
