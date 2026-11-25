@@ -12,6 +12,7 @@ use App\Services\Pdf\LetterData;
 use App\Services\Pdf\PreviousLetterRow;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Support\Carbon;
 
 /**
  * Turns a stored study into the letter. The person's name, national id, gender and marital status come from the
@@ -28,8 +29,7 @@ class CaseStudyLetterService
 
     public function data(CaseStudy $study): LetterData
     {
-        $snapshot = $study->person_snapshot;
-        $gender = Gender::tryFrom((string) ($snapshot['gender'] ?? '')) ?? Gender::Male;
+        $gender = Gender::tryFrom(self::snapshotValue($study, 'gender')) ?? Gender::Male;
 
         return new LetterData(
             outgoingNumber: self::outgoingNumber($study),
@@ -37,10 +37,10 @@ class CaseStudyLetterService
             recipientName: $study->recipient_name,
             recipientTitle: $study->recipient_title,
             signatoryName: $study->signatory_name,
-            personName: (string) ($snapshot['full_name'] ?? ''),
-            nationalId: (string) ($snapshot['national_id'] ?? ''),
+            personName: self::snapshotValue($study, 'full_name'),
+            nationalId: self::snapshotValue($study, 'national_id'),
             gender: $gender,
-            maritalStatus: MaritalStatus::tryFrom((string) ($snapshot['marital_status'] ?? '')) ?? MaritalStatus::Single,
+            maritalStatus: MaritalStatus::tryFrom(self::snapshotValue($study, 'marital_status')) ?? MaritalStatus::Single,
             familySize: $study->family_size,
             housingLabel: self::housingLabel($study->housing_type),
             housingCondition: $study->housing_condition,
@@ -70,7 +70,19 @@ class CaseStudyLetterService
     /** The letter date is a calendar day: midnight UTC reads as the same day in the business zone. */
     private static function moment(CaseStudy $study): CarbonImmutable
     {
-        return CarbonImmutable::parse($study->letter_date->toDateString(), 'UTC');
+        /** @var Carbon $date */
+        $date = $study->getAttribute('letter_date');
+
+        return CarbonImmutable::parse($date->toDateString(), 'UTC');
+    }
+
+    /** One value of the person data frozen on the study when it was created. */
+    private static function snapshotValue(CaseStudy $study, string $key): string
+    {
+        /** @var array<string, mixed> $snapshot */
+        $snapshot = (array) $study->getAttribute('person_snapshot');
+
+        return (string) ($snapshot[$key] ?? '');
     }
 
     /** The place of residence as it reads inside «يسكن في ...». */
@@ -102,8 +114,8 @@ class CaseStudyLetterService
 
         return $this->studies->previousForPerson($study->person_id, $study->id, $limit)
             ->map(fn (CaseStudy $previous): PreviousLetterRow => new PreviousLetterRow(
-                name: (string) ($previous->person_snapshot['full_name'] ?? ''),
-                nationalId: (string) ($previous->person_snapshot['national_id'] ?? ''),
+                name: self::snapshotValue($previous, 'full_name'),
+                nationalId: self::snapshotValue($previous, 'national_id'),
                 amountWithCurrency: self::money((string) $previous->amount, $previous->currency->value),
                 issuedAt: self::moment($previous),
                 statusLabel: $previous->status->label(),
