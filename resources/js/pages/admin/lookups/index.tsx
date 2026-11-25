@@ -213,7 +213,7 @@ export default function LookupsIndex(props: Props) {
                     </div>
                 )}
 
-                <div className="flex items-center justify-between text-sm text-muted-foreground">
+                <div className="flex items-center justify-between text-sm text-muted-foreground tabular-nums">
                     <span>الإجمالي: {pagination.total}</span>
                     <div className="flex items-center gap-2">
                         <Button

@@ -145,7 +145,7 @@ export default function LookupAliases(props: Props) {
                                         <TableCell>
                                             {targetNames.get(row.target_id) ?? '—'}
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="tabular-nums">
                                             {results[row.id]
                                                 ? `${results[row.id].applied} شخص`
                                                 : 'بانتظار التطبيق'}
@@ -186,7 +186,7 @@ export default function LookupAliases(props: Props) {
                         </Table>
                     </div>
                 )}
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-muted-foreground tabular-nums">
                     الإجمالي: {props.pagination.total}
                 </p>
             </PageContainer>
