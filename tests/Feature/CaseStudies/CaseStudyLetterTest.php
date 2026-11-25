@@ -3,6 +3,7 @@
 use App\Enums\Gender;
 use App\Enums\HousingType;
 use App\Enums\MaritalStatus;
+use App\Exceptions\InvalidLetterSnapshot;
 use App\Models\CaseStudy;
 use App\Models\Person;
 use App\Models\User;
@@ -89,7 +90,32 @@ it('uses the frozen snapshot, not the live person', function () {
     expect($html)->toContain('فلان الفلاني')->not->toContain('اسم جديد')->toContain('الأخت');
 });
 
-it('rate limits the letter at 120 a minute and not in the export limiter', function () {
+it('refuses to make the letter when the snapshot has no valid gender or marital status', function (array $snapshot, string $key) {
+    $study = CaseStudy::factory()->create(['person_snapshot' => $snapshot]);
+
+    try {
+        app(CaseStudyLetterService::class)->data($study);
+        $this->fail('The letter was made from an incomplete snapshot.');
+    } catch (InvalidLetterSnapshot $e) {
+        expect($e->getMessage())->toContain((string) $study->id)->toContain($key)
+            ->not->toContain('فلان');
+    }
+})->with([
+    'no gender' => [['full_name' => 'فلان الفلاني', 'marital_status' => 'single'], 'gender'],
+    'bad gender' => [['full_name' => 'فلان الفلاني', 'gender' => 'x', 'marital_status' => 'single'], 'gender'],
+    'no marital status' => [['full_name' => 'فلان الفلاني', 'gender' => 'male'], 'marital_status'],
+    'bad marital status' => [['full_name' => 'فلان الفلاني', 'gender' => 'male', 'marital_status' => 'x'], 'marital_status'],
+]);
+
+it('rate limits the letter at 120 a minute with a real 429 on the next request', function () {
     expect(Route::getRoutes()->getByName('case-studies.letter')->gatherMiddleware())
         ->toContain('throttle:letter')->not->toContain('throttle:export');
+
+    // Missing studies answer 404 cheaply; the limiter counts every request that reaches it.
+    $this->actingAs(printer());
+    foreach (range(1, 120) as $_) {
+        $this->get(route('case-studies.letter', 0))->assertNotFound();
+    }
+
+    $this->get(route('case-studies.letter', 0))->assertStatus(429);
 });

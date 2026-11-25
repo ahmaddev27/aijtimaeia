@@ -5,8 +5,12 @@ use App\Enums\MaritalStatus;
 use App\Services\Pdf\CaseStudyLetterRenderer;
 use App\Services\Pdf\LetterData;
 use App\Services\Pdf\PreviousLetterRow;
+use App\Services\SettingsService;
 use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\StorageSnapshot;
+
+uses(RefreshDatabase::class);
 
 function letterData(array $previous = [], Gender $gender = Gender::Male): LetterData
 {
@@ -93,10 +97,41 @@ it('renders an application/pdf binary quickly without writing to storage', funct
         ->and(StorageSnapshot::files())->toBe($before);
 });
 
-it('uses the A5 paper from the settings', function () {
+/** The page size mPDF wrote into the PDF, as rounded points. */
+function pageWidth(string $pdf): int
+{
+    preg_match('/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/', $pdf, $match);
+
+    return (int) round((float) $match[1]);
+}
+
+it('takes the paper size from the settings, so changing it changes the next PDF', function () {
+    $settings = app(SettingsService::class);
+
+    $a4 = pageWidth(renderer()->render(letterData()));
+    $settings->update([SettingsService::PAPER_SIZE => 'A5'], null);
+    $a5 = pageWidth(renderer()->render(letterData()));
+
+    expect($a4)->toBe(595)->and($a5)->toBe(420);
+});
+
+it('falls back to the configured paper when the settings have no row', function () {
     config(['letter.paper' => 'A5']);
 
-    expect(substr(renderer()->render(letterData()), 0, 5))->toBe('%PDF-');
+    expect(pageWidth(renderer()->render(letterData())))->toBe(420);
+});
+
+it('prints the header image only in image mode', function () {
+    $settings = app(SettingsService::class);
+    $png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    $settings->setHeaderImage($png, null);
+
+    expect(renderer()->html(letterData()))->not->toContain('data:image/png');
+
+    $settings->update([SettingsService::HEADER_MODE => 'image'], null);
+
+    expect(renderer()->html(letterData()))->toContain($png)
+        ->and(substr(renderer()->render(letterData()), 0, 5))->toBe('%PDF-');
 });
 
 it('uses the configured font when the file exists and falls back otherwise', function () {
