@@ -178,7 +178,7 @@ function DecisionBar({ actions, onApprove, onDecide }: DecisionProps) {
 /** Outgoing number, status, amount and name at the top, with the decision beside them. */
 function Summary({ card, children }: { card: StudyCard; children: ReactNode }) {
     return (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4 md:p-5 xl:col-span-2">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4 shadow md:p-5 xl:col-span-2">
             <div className="grid gap-1">
                 <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-bold">

@@ -43,7 +43,7 @@ export const pwaOptions: Partial<VitePWAOptions> = {
         display: 'standalone',
         start_url: '/',
         scope: '/',
-        theme_color: '#095c34',
+        theme_color: '#171717',
         background_color: '#ffffff',
         icons: [
             { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },

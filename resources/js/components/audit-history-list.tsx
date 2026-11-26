@@ -1,7 +1,6 @@
-import { router } from '@inertiajs/react';
 import { DateTimeText } from '@/components/date-time-text';
-import { Button } from '@/components/ui/button';
-import { actionIcons } from '@/lib/action-icons';
+import { PrevNextPager } from '@/components/list-pager';
+import { usePartialPage } from '@/hooks/use-partial-page';
 
 export type HistoryEntry = {
     id: number;
@@ -55,7 +54,10 @@ function Changes({ changes }: { changes: HistoryEntry['changes'] }) {
             </table>
             <dl className="space-y-2 text-sm md:hidden">
                 {changes.map((change) => (
-                    <div key={change.field} className="rounded-md bg-muted/50 p-2">
+                    <div
+                        key={change.field}
+                        className="rounded-md bg-muted/50 p-2"
+                    >
                         <dt className="font-medium">{change.field}</dt>
                         <dd className="text-muted-foreground">
                             قبل: {change.old}
@@ -70,17 +72,7 @@ function Changes({ changes }: { changes: HistoryEntry['changes'] }) {
 
 /** The audit entries of one record, newest first, with a pager that reloads only the history prop. */
 export function AuditHistoryList({ history, prop, param }: Props) {
-    const go = (page: number) =>
-        router.get(
-            window.location.pathname,
-            { [param]: page },
-            {
-                only: [prop],
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
-        );
+    const go = usePartialPage(prop, param);
 
     return (
         <div className="flex flex-col gap-3">
@@ -102,29 +94,11 @@ export function AuditHistoryList({ history, prop, param }: Props) {
                     </li>
                 ))}
             </ul>
-            <div className="flex items-center gap-2">
-                <Button
-                    variant="outline"
-                    size="sm"
-                    icon={actionIcons.back}
-                    disabled={history.page <= 1}
-                    onClick={() => go(history.page - 1)}
-                >
-                    السابق
-                </Button>
-                <span className="text-sm text-muted-foreground">
-                    صفحة {history.page}
-                </span>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    icon={actionIcons.next}
-                    disabled={!history.has_more}
-                    onClick={() => go(history.page + 1)}
-                >
-                    التالي
-                </Button>
-            </div>
+            <PrevNextPager
+                page={history.page}
+                hasMore={history.has_more}
+                onPage={go}
+            />
         </div>
     );
 }

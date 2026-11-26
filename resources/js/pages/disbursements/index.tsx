@@ -49,7 +49,7 @@ function Overview({ data }: { data: NonNullable<Props['overview']> }) {
                     {formatNumber(data.pending)}
                 </bdi>
             </Link>
-            <h2 className="text-base font-semibold">آخر ما صُرف اليوم</h2>
+            <h2 className="text-base font-bold">آخر ما صُرف اليوم</h2>
             {data.today.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                     لم يُصرف شيء اليوم بعد.

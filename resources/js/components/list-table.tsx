@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
  */
 export function ListTable({ children }: { children: ReactNode }) {
     return (
-        <div className="hidden max-h-[calc(100dvh-13rem)] overflow-auto rounded-xl border md:block">
+        <div className="hidden max-h-[calc(100dvh-13rem)] overflow-auto rounded-xl border bg-card shadow md:block">
             <table className="w-full text-sm">{children}</table>
         </div>
     );

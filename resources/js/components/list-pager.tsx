@@ -1,3 +1,5 @@
+import { Link } from '@inertiajs/react';
+import { ActionIcon } from '@/components/action-icon';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -86,6 +88,76 @@ export function ListPager({
                     التالي
                 </Button>
             </div>
+        </nav>
+    );
+}
+
+/** A pager with no count: «previous» and «next» only, for a page the server cannot count. */
+export function PrevNextPager({
+    page,
+    hasMore,
+    onPage,
+}: {
+    page: number;
+    hasMore: boolean;
+    onPage: (page: number) => void;
+}) {
+    return (
+        <nav aria-label="الترقيم" className="flex items-center gap-2">
+            <Button
+                variant="outline"
+                size="sm"
+                icon={actionIcons.back}
+                disabled={page <= 1}
+                onClick={() => onPage(page - 1)}
+            >
+                السابق
+            </Button>
+            <span className="text-sm text-muted-foreground tabular-nums">
+                صفحة <bdi dir="ltr">{page}</bdi>
+            </span>
+            <Button
+                variant="outline"
+                size="sm"
+                icon={actionIcons.next}
+                disabled={!hasMore}
+                onClick={() => onPage(page + 1)}
+            >
+                التالي
+            </Button>
+        </nav>
+    );
+}
+
+export type PageLink = { url: string | null };
+
+/** Laravel's first link is "previous" and its last is "next"; the numbered ones in between are skipped. */
+export function LinkPager({ links }: { links: PageLink[] }) {
+    const previous = links[0];
+    const next = links[links.length - 1];
+
+    if (!previous?.url && !next?.url) {
+        return null;
+    }
+
+    return (
+        <nav className="flex gap-2" aria-label="الترقيم">
+            {previous?.url && (
+                <Button asChild size="sm" variant="outline">
+                    <Link href={previous.url}>
+                        <ActionIcon name="back" />
+                        السابق
+                    </Link>
+                </Button>
+            )}
+            {next?.url && (
+                <Button asChild size="sm" variant="outline">
+                    <Link href={next.url}>
+                        <ActionIcon name="next" />
+                        التالي
+                    </Link>
+                </Button>
+            )}
         </nav>
     );
 }

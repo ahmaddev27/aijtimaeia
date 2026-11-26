@@ -62,9 +62,8 @@ class UserController extends Controller
             'user' => (new UserResource($user->loadMissing('roles:id,name')))->resolve(),
             'roleOptions' => $this->users->roleOptions($actor),
             'assignedRoles' => $user->roles->pluck('name')->values(),
-            'directPermissions' => $user->permissions()->orderBy('name')->pluck('name')->values(),
             'permissionGroups' => $this->permissionGroups(),
-            'effectivePermissions' => $this->users->effectivePermissions($user),
+            'rolePermissions' => $this->users->rolePermissions($actor),
             'canToggleExemption' => $this->users->isSuperAdmin($actor),
             'twoFactorRequired' => (bool) config('auth.two_factor_required'),
             'isSelf' => $actor->is($user),
@@ -123,7 +122,7 @@ class UserController extends Controller
 
     public function updateAccess(UpdateUserAccessRequest $request, User $user): RedirectResponse
     {
-        $this->users->syncAccess($user, $request->user(), $request->validated('roles'), $request->validated('permissions'));
+        $this->users->syncAccess($user, $request->user(), $request->validated('roles'));
 
         return back()->with('status', trans('users.access_updated'));
     }

@@ -11,6 +11,7 @@ export const inertia = {
         patch: vi.fn(),
         delete: vi.fn(),
         visit: vi.fn(),
+        replace: vi.fn(),
         reload: vi.fn(),
     },
     page: { props: {} as Record<string, unknown>, url: '/' },

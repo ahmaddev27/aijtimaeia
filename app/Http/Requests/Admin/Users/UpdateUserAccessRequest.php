@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Admin\Users;
 
-use App\Enums\Permission;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -16,6 +15,8 @@ class UpdateUserAccessRequest extends FormRequest
     }
 
     /**
+     * Access comes from roles only (product owner, 2026-11-26); a stray `permissions` key is never validated nor read.
+     *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
@@ -23,8 +24,6 @@ class UpdateUserAccessRequest extends FormRequest
         return [
             'roles' => ['present', 'array'],
             'roles.*' => ['string', 'distinct', Rule::exists('roles', 'name')],
-            'permissions' => ['present', 'array'],
-            'permissions.*' => ['string', 'distinct', Rule::in(Permission::values())],
         ];
     }
 
@@ -35,7 +34,6 @@ class UpdateUserAccessRequest extends FormRequest
     {
         return [
             'roles.*.exists' => trans('users.validation.role_unknown'),
-            'permissions.*.in' => trans('users.validation.permission_unknown'),
         ];
     }
 
