@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
 import {
@@ -47,10 +47,16 @@ function ReasonForm({
     studyId,
     action,
     onClose,
-}: Props & { action: ReasonAction }) {
+    processing,
+    onProcessing,
+}: Props & {
+    action: ReasonAction;
+    processing: boolean;
+    onProcessing: (processing: boolean) => void;
+}) {
     const [reason, setReason] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
-    const [processing, setProcessing] = useState(false);
+    const reasonId = useId();
     const text = TEXT[action];
 
     const submit = () => {
@@ -61,8 +67,8 @@ function ReasonForm({
             { reason },
             {
                 preserveScroll: true,
-                onStart: () => setProcessing(true),
-                onFinish: () => setProcessing(false),
+                onStart: () => onProcessing(true),
+                onFinish: () => onProcessing(false),
                 onError: setErrors,
                 onSuccess: onClose,
             },
@@ -73,13 +79,13 @@ function ReasonForm({
         <div className="grid gap-4">
             <FormField
                 label={text.label}
-                htmlFor="reason"
+                htmlFor={reasonId}
                 error={errors.reason ?? errors.status}
                 hint={`${reason.length}/${MAX_REASON}`}
                 required
             >
                 <textarea
-                    id="reason"
+                    id={reasonId}
                     value={reason}
                     maxLength={MAX_REASON}
                     rows={4}
@@ -118,13 +124,14 @@ function ReasonForm({
 export function ReasonDialog({ studyId, action, onClose }: Props) {
     const exit = useDialogExit(action);
     const shown = exit.value;
+    const [processing, setProcessing] = useState(false);
 
     return (
         <Dialog
             open={exit.open}
             onOpenChange={(open) => !open && onClose()}
         >
-            <DialogContent>
+            <DialogContent lockWhileBusy={processing}>
                 <DialogHeader>
                     <DialogTitle>
                         {shown ? TEXT[shown].title : ''}
@@ -139,6 +146,8 @@ export function ReasonDialog({ studyId, action, onClose }: Props) {
                         studyId={studyId}
                         action={shown}
                         onClose={onClose}
+                        processing={processing}
+                        onProcessing={setProcessing}
                     />
                 )}
             </DialogContent>

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
 import { OptionSelect } from '@/components/option-select';
@@ -28,6 +28,7 @@ function ResolveForm({
     onClose,
     open,
 }: Props & { review: DataReviewItem; open: boolean }) {
+    const uid = useId();
     const options = allowedResolutions(review, resolutions);
     const [resolution, setResolution] = useState(options[0]?.value ?? '');
     const [value, setValue] = useState('');
@@ -89,11 +90,11 @@ function ResolveForm({
 
             <FormField
                 label="الإجراء"
-                htmlFor="resolution"
+                htmlFor={`${uid}-resolution`}
                 error={errors.resolution}
             >
                 <OptionSelect
-                    id="resolution"
+                    id={`${uid}-resolution`}
                     label="الإجراء"
                     value={resolution}
                     onValueChange={setResolution}
@@ -105,12 +106,12 @@ function ResolveForm({
             {resolution === 'manual_edit' && (
                 <FormField
                     label="القيمة الصحيحة"
-                    htmlFor="value"
+                    htmlFor={`${uid}-value`}
                     error={errors.value}
                     required
                 >
                     <Input
-                        id="value"
+                        id={`${uid}-value`}
                         value={value}
                         maxLength={500}
                         onChange={(event) => setValue(event.target.value)}
@@ -123,9 +124,9 @@ function ResolveForm({
                 </p>
             )}
 
-            <FormField label="ملاحظة" htmlFor="note" error={errors.note}>
+            <FormField label="ملاحظة" htmlFor={`${uid}-note`} error={errors.note}>
                 <Input
-                    id="note"
+                    id={`${uid}-note`}
                     value={note}
                     maxLength={500}
                     onChange={(event) => setNote(event.target.value)}

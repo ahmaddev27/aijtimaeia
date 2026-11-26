@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
 import { Input } from '@/components/ui/input';
@@ -8,6 +9,7 @@ import { store } from '@/routes/admin/users';
 type Props = { open: boolean; onOpenChange: (open: boolean) => void };
 
 export function UserCreateDialog({ open, onOpenChange }: Props) {
+    const uid = useId();
     const { form, submit, close } = useInertiaDialogForm(
         { name: '', username: '' },
         () => onOpenChange(false),
@@ -29,12 +31,12 @@ export function UserCreateDialog({ open, onOpenChange }: Props) {
         >
             <FormField
                 label="الاسم"
-                htmlFor="new-user-name"
+                htmlFor={`${uid}-new-user-name`}
                 error={form.errors.name}
                 required
             >
                 <Input
-                    id="new-user-name"
+                    id={`${uid}-new-user-name`}
                     value={form.data.name}
                     onChange={(event) =>
                         form.setData('name', event.target.value)
@@ -43,13 +45,13 @@ export function UserCreateDialog({ open, onOpenChange }: Props) {
             </FormField>
             <FormField
                 label="اسم المستخدم"
-                htmlFor="new-user-username"
+                htmlFor={`${uid}-new-user-username`}
                 error={form.errors.username}
                 hint="أحرف إنجليزية وأرقام والرموز . _ - فقط."
                 required
             >
                 <Input
-                    id="new-user-username"
+                    id={`${uid}-new-user-username`}
                     dir="ltr"
                     className="text-start"
                     autoComplete="off"

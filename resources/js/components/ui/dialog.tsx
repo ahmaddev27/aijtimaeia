@@ -47,8 +47,23 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  lockWhileBusy = false,
+  onEscapeKeyDown,
+  onInteractOutside,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  /** While a request runs: Escape, an outside click and the X button do nothing, so the form is never cleared mid-save. */
+  lockWhileBusy?: boolean
+}) {
+  const guard =
+    <E extends Event>(handler?: (event: E) => void) =>
+    (event: E) => {
+      if (lockWhileBusy) {
+        event.preventDefault()
+      }
+      handler?.(event)
+    }
+
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -58,10 +73,14 @@ function DialogContent({
           "bg-background fixed inset-x-0 top-[50%] z-50 mx-auto grid w-full max-w-[calc(100%-2rem)] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg sm:max-w-lg",
           className
         )}
+        onEscapeKeyDown={guard(onEscapeKeyDown)}
+        onInteractOutside={guard(onInteractOutside)}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4">
+        <DialogPrimitive.Close
+          disabled={lockWhileBusy}
+          className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4">
           <XIcon />
           <span className="sr-only">إغلاق</span>
         </DialogPrimitive.Close>

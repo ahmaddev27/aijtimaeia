@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/hooks/use-toast';
+import { fetchDownload, saveBlob } from '@/lib/download';
 
-/** The server streams the file and sends no event when the browser starts saving it, so the
- * button stays busy for a short fallback period. That blocks double clicks without a stuck state. */
+/** A new-tab download sends no event when the browser starts saving, so the button stays busy for a short
+ * fallback period. That blocks double clicks without a stuck state. */
 export const DOWNLOAD_BUSY_MS = 4000;
 
 type Props = Omit<ComponentProps<typeof Button>, 'onClick' | 'asChild'> & {
@@ -18,18 +20,37 @@ export function DownloadButton({ href, newTab = false, children, ...props }: Pro
 
     useEffect(() => () => clearTimeout(timer.current), []);
 
+    // The file is read in the background: a refusal shows a message and the page stays, where
+    // navigating the window to the address would replace it with the raw error page.
+    const save = async () => {
+        try {
+            const result = await fetchDownload(href);
+
+            if (result.ok) {
+                saveBlob(result.blob, result.filename);
+            } else {
+                toast.error(result.message);
+            }
+        } catch {
+            toast.error('تعذّر الاتصال، حاول مرة أخرى.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
     const start = () => {
         if (busy) {
             return;
         }
 
         setBusy(true);
-        timer.current = setTimeout(() => setBusy(false), DOWNLOAD_BUSY_MS);
 
         if (newTab) {
+            // A new tab shows an error in its own page, so the one the user works in is never replaced.
+            timer.current = setTimeout(() => setBusy(false), DOWNLOAD_BUSY_MS);
             window.open(href, '_blank', 'noopener');
         } else {
-            window.location.assign(href);
+            void save();
         }
     };
 

@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ageInDays } from '@/lib/dashboard-stats';
 import type { DashboardStats } from '@/lib/dashboard-stats';
 import { formatAmount, formatDateTime, formatNumber } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
 export type StatsSnapshot = {
     stats: Partial<DashboardStats>;
@@ -55,12 +56,19 @@ type CardProps = {
     icon: LucideIcon;
     children: React.ReactNode;
     badge?: React.ReactNode;
+    className?: string;
 };
 
-function StatCard({ title, icon: Icon, children, badge }: CardProps) {
+function StatCard({
+    title,
+    icon: Icon,
+    children,
+    badge,
+    className,
+}: CardProps) {
     return (
-        <Card className="gap-3 py-5">
-            <CardHeader className="flex-row items-center justify-between gap-2">
+        <Card className={cn('gap-2 py-3 md:gap-3 md:py-5', className)}>
+            <CardHeader className="flex-row items-center justify-between gap-2 px-3 md:px-6">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                     {title}
                 </CardTitle>
@@ -68,7 +76,7 @@ function StatCard({ title, icon: Icon, children, badge }: CardProps) {
                     <Icon className="size-5" aria-hidden="true" />
                 </span>
             </CardHeader>
-            <CardContent className="flex flex-col items-start gap-2">
+            <CardContent className="flex flex-col items-start gap-2 px-3 md:px-6">
                 {children}
                 {badge}
             </CardContent>
@@ -92,7 +100,10 @@ function PersonsCard({ stats }: { stats: Partial<DashboardStats> }) {
             title="الهيكل"
             icon={UsersIcon}
             badge={
-                <Badge variant={review > 0 ? 'destructive' : 'secondary'}>
+                <Badge
+                    variant={review > 0 ? 'danger' : 'neutral'}
+                    className="max-w-full whitespace-normal"
+                >
                     {review > 0
                         ? `${formatNumber(review)} بحاجة مراجعة`
                         : 'لا توجد حالات بحاجة مراجعة'}
@@ -113,9 +124,14 @@ function PendingCard({ stats }: { stats: Partial<DashboardStats> }) {
             icon={ClockIcon}
             badge={
                 age === null ? (
-                    <Badge variant="secondary">لا توجد دراسات معلقة</Badge>
+                    <Badge
+                        variant="neutral"
+                        className="max-w-full whitespace-normal"
+                    >
+                        لا توجد دراسات معلقة
+                    </Badge>
                 ) : (
-                    <Badge variant="outline">
+                    <Badge variant="warning">
                         الأقدم منذ{' '}
                         <bdi dir="ltr" className="tabular-nums">
                             {formatNumber(age)}
@@ -134,7 +150,11 @@ function DisbursedCard({ stats }: { stats: Partial<DashboardStats> }) {
     const month = stats.disbursed_month;
 
     return (
-        <StatCard title="المصروف هذا الشهر" icon={BanknoteIcon}>
+        <StatCard
+            title="المصروف هذا الشهر"
+            icon={BanknoteIcon}
+            className="col-span-2 sm:col-span-1"
+        >
             <ul className="flex flex-col gap-1">
                 {(['USD', 'ILS'] as const).map((currency) => (
                     <li key={currency}>
@@ -153,7 +173,7 @@ export function StatsCards({ snapshot }: { snapshot: StatsSnapshot }) {
 
     return (
         <section aria-label="الإحصائيات" className="flex flex-col gap-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
                 {stats.persons !== undefined && <PersonsCard stats={stats} />}
                 {stats.pending !== undefined && <PendingCard stats={stats} />}
                 {stats.disbursed_month !== undefined && (

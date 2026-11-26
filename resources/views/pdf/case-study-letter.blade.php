@@ -17,8 +17,9 @@
         ul.points { margin: 6px 0; padding: 0; }
         ul.points li { margin: 4px 0; text-align: justify; }
         .description { margin: 2px 0; text-align: justify; }
-        table.previous { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: {{ $fontSize - 3 }}pt; }
-        table.previous th, table.previous td { border: 1px solid #000; padding: 3px 5px; text-align: center; }
+        table.previous { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: {{ $fontSize - 3 }}pt; border: 2px solid #000; }
+        table.previous th, table.previous td { border: 1px solid #000; padding: 6px 5px; text-align: center; font-weight: bold; color: #000; background-color: #FFFFFF; }
+        table.previous th { background-color: #4CAF50; color: #FFFFFF; }
         .closing { margin-top: 18px; text-align: center; font-weight: bold; }
         .signature { margin-top: 40px; text-align: left; }
     </style>
@@ -73,14 +74,14 @@
     <tr><td colspan="6" class="no-previous">لم يسجل طرفنا أي مساعدة اجتماعية</td></tr>
 @else
     <thead>
-        <tr><th>الاسم</th><th>الهوية</th><th>المبلغ</th><th>اليوم</th><th>التاريخ</th><th>حالة الكتاب</th></tr>
+        <tr><th>الاسم</th><th>رقم الهوية</th><th>المبلغ</th><th>اليوم</th><th>التاريخ</th><th>حالة الكتاب</th></tr>
     </thead>
     <tbody>
     @foreach ($data->previousLetters as $row)
         <tr>
             <td>{{ $row->name }}</td>
             <td>{!! $phrases->ltr($row->nationalId) !!}</td>
-            <td>{!! $phrases->ltr($row->amountWithCurrency) !!}</td>
+            <td>{!! $phrases->money($row->amountWithCurrency) !!}</td>
             <td>{{ \App\Support\ArabicDate::dayName($row->issuedAt) }}</td>
             <td>{!! $phrases->ltr(\App\Support\ArabicDate::date($row->issuedAt)) !!}</td>
             <td>{{ $row->statusLabel }}</td>

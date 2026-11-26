@@ -69,7 +69,7 @@ it('prints the first letter without history and the second with the first and it
     $secondHtml = $renderer->html($service->data($second));
 
     expect($firstHtml)->toContain('لم يسجل طرفنا أي مساعدة اجتماعية')->not->toContain('777')->not->toContain('150')
-        ->and($secondHtml)->toContain('150 ILS')->toContain('تم الصرف')->not->toContain('777')->not->toContain('لم يسجل طرفنا');
+        ->and($secondHtml)->toContain('<span dir="ltr">150</span> شيكل')->not->toContain('ILS')->toContain('رقم الهوية')->toContain('#4CAF50')->toContain('تم الصرف')->not->toContain('777')->not->toContain('لم يسجل طرفنا');
 });
 
 it('shows a dash for an earlier study that has no amount yet', function () {

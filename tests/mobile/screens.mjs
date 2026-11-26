@@ -28,7 +28,6 @@ const SCREENS = [
     ['reports-lists', '/reports/lists'],
     ['reports-quality', '/reports/quality'],
     ['admin-users', '/admin/users'],
-    ['admin-users-create', '/admin/users/create'],
     ['admin-roles', '/admin/roles'],
     ['admin-lookups', '/admin/lookups'],
     ['admin-data-reviews', '/admin/data-reviews'],

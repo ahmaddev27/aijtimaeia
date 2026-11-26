@@ -53,19 +53,12 @@ export function FormDialog({
     children,
     size = 'md',
 }: Props) {
-    const lockWhileBusy = (event: Event) => {
-        if (processing) {
-            event.preventDefault();
-        }
-    };
-
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 data-sheet
                 className={cn(SIZE_CLASS[size], MOBILE_CLASS)}
-                onEscapeKeyDown={lockWhileBusy}
-                onInteractOutside={lockWhileBusy}
+                lockWhileBusy={processing}
             >
                 <form onSubmit={onSubmit} className="grid gap-4" noValidate>
                     <DialogHeader>

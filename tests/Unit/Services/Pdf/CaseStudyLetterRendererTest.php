@@ -27,7 +27,7 @@ function letterData(array $previous = [], Gender $gender = Gender::Male): Letter
         familySize: 7,
         housingLabel: 'بيت إيجار',
         housingCondition: 'متهالك',
-        rentWithCurrency: '300 USD',
+        rentWithCurrency: '300 دولار',
         description: "الفقرة الأولى.\n\nالفقرة الثانية.",
         task: 'تقديم المساعدة الممكنة',
         previousLetters: $previous,
@@ -39,7 +39,7 @@ function letterData(array $previous = [], Gender $gender = Gender::Male): Letter
 
 function previousRow(): PreviousLetterRow
 {
-    return new PreviousLetterRow('فلان الفلاني', '900000000', '150 ILS', CarbonImmutable::parse('2026-01-10 08:00:00', 'UTC'), 'مصروفة');
+    return new PreviousLetterRow('فلان الفلاني', '900000000', '150 شيكل', CarbonImmutable::parse('2026-01-10 08:00:00', 'UTC'), 'مصروفة');
 }
 
 function renderer(): CaseStudyLetterRenderer
@@ -59,7 +59,7 @@ it('writes the fixed order and sentences of the letter', function () {
         ->toContain('التاريخ: <span dir="ltr">04-03-2026</span>')
         ->toContain('اليوم: الأربعاء')
         ->toContain('وأسرته مكونة من سبعة أفراد')
-        ->toContain('ويدفع إيجاراً شهرياً قدره <span dir="ltr">300 USD</span>')
+        ->toContain('ويدفع إيجاراً شهرياً قدره <span dir="ltr">300</span> دولار')
         ->toContain('وحالة المسكن متهالك')
         ->toContain('المهمة: تقديم المساعدة الممكنة')
         ->toContain('وتفضلوا بقبول فائق الاحترام')
@@ -101,7 +101,7 @@ it('keeps dates, ids and amounts in LTR isolates', function () {
     expect($html)->toContain('من مواليد عام <span dir="ltr">01-02-1980</span>')
         ->toContain('رقم هوية <span dir="ltr">900000000</span>')
         ->toContain('<td><span dir="ltr">900000000</span></td>')
-        ->toContain('<td><span dir="ltr">150 ILS</span></td>')
+        ->toContain('<td><span dir="ltr">150</span> شيكل</td>')
         ->toContain('<td><span dir="ltr">10-01-2026</span></td>');
 });
 
@@ -131,7 +131,7 @@ it('prints the empty bordered box for a first letter and the table for a second'
     $second = renderer()->html(letterData([previousRow()]));
 
     expect($second)->not->toContain('لم يسجل طرفنا')
-        ->toContain('حالة الكتاب')->toContain('150 ILS')->toContain('10-01-2026')->toContain('مصروفة');
+        ->toContain('حالة الكتاب')->toContain('رقم الهوية')->toContain('background-color: #4CAF50')->toContain('150')->toContain('شيكل')->toContain('10-01-2026')->toContain('مصروفة');
 });
 
 it('has no rent sentence for a non-tenant', function () {
