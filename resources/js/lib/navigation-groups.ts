@@ -174,3 +174,60 @@ export function parseOpenGroups(raw: string | null | undefined): OpenGroups {
         return {};
     }
 }
+
+/** Menu rows are h-8 with gap-1; only the content of a closed group is missing from the DOM. */
+const ITEM_HEIGHT = 32;
+const ITEM_GAP = 4;
+
+/** Height the items of a group take once it is open. */
+export function groupContentHeight(group: VisibleNavGroup): number {
+    const count = group.items.length;
+
+    return count === 0 ? 0 : count * ITEM_HEIGHT + (count - 1) * ITEM_GAP;
+}
+
+/** Content height the DOM does not hold yet: the items of every collapsible group that is closed. */
+export function closedContentHeight(
+    groups: VisibleNavGroup[],
+    isOpen: (id: string) => boolean,
+): number {
+    return groups
+        .filter((group) => group.collapsible && !isOpen(group.id))
+        .reduce((sum, group) => sum + groupContentHeight(group), 0);
+}
+
+export type NavMeasure = {
+    /** clientHeight of the sidebar's scroll area (header and footer are outside it). */
+    available: number;
+    /** offsetHeight of the nav as rendered right now. */
+    current: number;
+    /** closedContentHeight() for the same render. */
+    closed: number;
+};
+
+/** The whole navigation, fully open, fits the scroll area. Independent of which groups are open. */
+export function navigationFits({
+    available,
+    current,
+    closed,
+}: NavMeasure): boolean {
+    return current + closed <= available;
+}
+
+export type GroupOpenInput = {
+    /** The user's saved choice for this group, if any. */
+    stored: boolean | undefined;
+    /** The whole navigation fits the viewport with every group open. */
+    fits: boolean;
+    /** The group was opened automatically because the current page is inside it. */
+    autoOpened: boolean;
+};
+
+/** A saved choice beats the default; the default is open when everything fits; the active group always opens. */
+export function resolveGroupOpen({
+    stored,
+    fits,
+    autoOpened,
+}: GroupOpenInput): boolean {
+    return autoOpened || (stored ?? fits);
+}
