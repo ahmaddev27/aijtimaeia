@@ -115,8 +115,6 @@ function saveStudy(person) {
         housing_type: 'owned',
         housing_condition: 'حالة جيدة',
         case_description: 'وصف الحالة لاختبار الحمل',
-        amount: '150.50',
-        currency: 'USD',
     };
     const res = http.post(`${BASE_URL}/case-studies`, JSON.stringify(body), {
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrfToken() },

@@ -13,7 +13,7 @@ interface CaseStudyReportRepository
     /**
      * Studies with `letter_date` in the period, grouped by governorate, status and currency.
      *
-     * @return list<array{governorate_id: int|null, status: string, currency: string, count: int, total: string}>
+     * @return list<array{governorate_id: int|null, status: string, currency: string|null, count: int, total: string|null}>
      */
     public function studyGroups(CaseStudyReportFilters $filters): array;
 

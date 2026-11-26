@@ -32,8 +32,6 @@ function editBody(array $overrides = []): array
         'housing_type' => 'owned',
         'housing_condition' => 'جيدة',
         'case_description' => 'وصف معدّل',
-        'amount' => '250.50',
-        'currency' => 'ILS',
     ];
 }
 
@@ -45,7 +43,8 @@ it('opens the edit form of a pending study with its current values', function ()
         ->assertInertia(fn (Assert $page) => $page->component('case-studies/edit')
             ->where('study.id', $study->id)
             ->where('study.values.family_size', '5')
-            ->where('study.values.currency', 'USD')
+            ->missing('study.values.amount')
+            ->missing('study.values.currency')
             ->has('options.housing_types'));
 });
 
@@ -84,15 +83,14 @@ it('updates the study and the task title of its snapshot, audits old and new val
 
     $fresh = $study->fresh();
     expect($fresh->family_size)->toBe(7)
-        ->and($fresh->amount)->toBe('250.50')
-        ->and($fresh->currency->value)->toBe('ILS')
+        ->and($fresh->amount)->toBeNull()
         ->and($fresh->person_snapshot)->toEqual(['full_name' => 'اسم تجريبي', 'task_title' => 'مهمة جديدة', 'address' => 'عنوان'])
         ->and(DataVersion::current())->toBeGreaterThan($before);
 
     $entry = Activity::query()->where('log_name', AuditLogName::CaseStudy->value)->where('event', 'updated')->first();
     expect($entry)->not->toBeNull()
         ->and($entry->subject_id)->toBe($study->id)
-        ->and(json_encode($entry->attribute_changes))->toContain('family_size')->toContain('250.50');
+        ->and(json_encode($entry->attribute_changes))->toContain('family_size');
 });
 
 it('does not read the live person: the snapshot keeps the frozen data', function () {
@@ -126,17 +124,17 @@ it('refuses to update a disbursed or a rejected study with an Arabic message', f
 it('validates the study fields with the create rules', function () {
     $study = CaseStudy::factory()->create();
 
-    $this->actingAs(studyEditor())->putJson(route('case-studies.update', $study), editBody(['family_size' => '0', 'amount' => '-1', 'housing_type' => 'rented']))
+    $this->actingAs(studyEditor())->putJson(route('case-studies.update', $study), editBody(['family_size' => '0', 'housing_type' => 'rented']))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['family_size', 'amount', 'rent_amount', 'rent_currency']);
+        ->assertJsonValidationErrors(['family_size', 'rent_amount', 'rent_currency']);
 });
 
 it('accepts Arabic-Indic digits in the numbers', function () {
     $study = CaseStudy::factory()->create();
 
-    $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody(['family_size' => '٩', 'amount' => '١٢٠']))->assertRedirect();
+    $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody(['family_size' => '٩', 'housing_type' => 'rented', 'rent_amount' => '١٢٠', 'rent_currency' => 'ILS']))->assertRedirect();
 
-    expect($study->fresh()->family_size)->toBe(9)->and($study->fresh()->amount)->toBe('120.00');
+    expect($study->fresh()->family_size)->toBe(9)->and($study->fresh()->rent_amount)->toBe('120.00');
 });
 
 it('answers 404 for a study that does not exist or is deleted', function () {

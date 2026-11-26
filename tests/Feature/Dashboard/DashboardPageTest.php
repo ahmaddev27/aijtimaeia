@@ -114,7 +114,7 @@ it('lists the five newest pending studies with a link to the card, only with dis
 
     $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
         ->has('recent_pending', 5)
-        ->has('recent_pending.0', fn (Assert $row) => $row->hasAll(['id', 'outgoing_number', 'name', 'letter_date', 'amount', 'currency', 'href'])
+        ->has('recent_pending.0', fn (Assert $row) => $row->hasAll(['id', 'outgoing_number', 'name', 'letter_date', 'href'])
             ->where('name', 'اسم تجريبي'))
         ->has('stats.stats.pending')
         ->missing('stats.stats.persons'));

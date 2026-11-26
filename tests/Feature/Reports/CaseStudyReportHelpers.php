@@ -22,6 +22,12 @@ if (! function_exists('reporter')) {
         return CaseStudy::factory()->create(['letter_date' => $letterDate, ...$attributes]);
     }
 
+    /** A disbursed study (the only kind with an amount and a currency), dated by its letter date. @param  array<string, mixed>  $attributes */
+    function disbursedStudyOn(string $letterDate, array $attributes = []): CaseStudy
+    {
+        return CaseStudy::factory()->disbursed()->create(['letter_date' => $letterDate, ...$attributes]);
+    }
+
     /** @param  array<string, mixed>  $attributes */
     function disbursedAt(string $utc, array $attributes = []): CaseStudy
     {

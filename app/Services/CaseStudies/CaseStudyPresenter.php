@@ -31,8 +31,8 @@ class CaseStudyPresenter
             'number' => $this->number($study),
             'date' => $this->date($study->letter_date),
             'amount' => $study->amount,
-            'currency' => $study->currency->value,
-            'currency_label' => $study->currency->label(),
+            'currency' => $study->currency?->value,
+            'currency_label' => $study->currency?->label(),
             'status' => $study->status->value,
             'status_label' => $study->status->label(),
         ];

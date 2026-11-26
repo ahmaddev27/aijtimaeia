@@ -76,6 +76,14 @@ export function formatAmount(value: number, currency: Currency): string {
     return `${formatNumber(value, hasFraction ? 2 : 0)} ${CURRENCY_LABELS[currency]}`;
 }
 
+/** An amount with its currency label as the server sends them, or «—» while the study has no amount (not disbursed yet). */
+export function formatMoney(
+    amount: string | null | undefined,
+    currencyLabel: string | null | undefined,
+): string {
+    return amount ? `${amount} ${currencyLabel ?? ''}`.trim() : '—';
+}
+
 /**
  * Formats an instant as dd-mm-yyyy HH:mm (24 hours) in the given time zone, with Western digits.
  * Show the result inside `<bdi dir="ltr">` so the parts keep their order inside Arabic text.

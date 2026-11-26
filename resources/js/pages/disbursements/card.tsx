@@ -15,6 +15,7 @@ import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
+import type { ComboboxOption } from '@/lib/combobox';
 import { formatAmount } from '@/lib/format';
 import type { Currency } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -29,8 +30,9 @@ export type StudyCard = {
     id: number;
     outgoing_number: string;
     person: { name: string; national_id: string };
-    amount: string;
-    currency: Currency;
+    amount: string | null;
+    currency: Currency | null;
+    currencies: ComboboxOption[];
     description: string;
     task_title: string | null;
     family_size: number;
@@ -46,8 +48,8 @@ export type StudyCard = {
         reason: string | null;
     } | null;
     previous_letters: {
-        amount: string;
-        currency: Currency;
+        amount: string | null;
+        currency: Currency | null;
         status: string;
         status_value: string;
         date: string;
@@ -55,6 +57,11 @@ export type StudyCard = {
     actions: { approve: boolean; reject: boolean; revert: boolean };
     can_print: boolean;
 };
+
+/** The amount with its currency, or «—» while the study has none (it is entered at disbursement). */
+function money(amount: string | null, currency: Currency | null): string {
+    return amount && currency ? formatAmount(Number(amount), currency) : '—';
+}
 
 function Outcome({ card }: { card: StudyCard }) {
     if (card.disbursed) {
@@ -114,12 +121,7 @@ function PreviousLetters({
                     className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm"
                 >
                     <span>{previous.date}</span>
-                    <span>
-                        {formatAmount(
-                            Number(previous.amount),
-                            previous.currency,
-                        )}
-                    </span>
+                    <span>{money(previous.amount, previous.currency)}</span>
                     <StatusBadge
                         status={previous.status_value}
                         label={previous.status}
@@ -197,7 +199,7 @@ function Summary({ card, children }: { card: StudyCard; children: ReactNode }) {
                     dir="ltr"
                     className="text-start text-2xl font-bold tabular-nums"
                 >
-                    {formatAmount(Number(card.amount), card.currency)}
+                    {money(card.amount, card.currency)}
                 </bdi>
             </div>
             {children}
@@ -236,6 +238,10 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                         value={card.person.national_id}
                         numeric
                     />
+                    <DetailField
+                        label="المبلغ"
+                        value={money(card.amount, card.currency)}
+                    />
                     <DetailField label="المحافظة" value={card.governorate} />
                     <DetailField label="المنشئ" value={card.creator} />
                     <DetailField
@@ -268,6 +274,9 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
             <ApproveDialog
                 studyId={card.id}
                 outgoingNumber={card.outgoing_number}
+                amount={card.amount}
+                currency={card.currency}
+                currencies={card.currencies}
                 open={approving}
                 onOpenChange={setApproving}
             />

@@ -21,7 +21,7 @@ class EloquentDisbursementRepository implements DisbursementRepository
     ];
 
     private const TRANSITION_COLUMNS = [
-        'id', 'outgoing_number', 'outgoing_year', 'status', 'disbursed_at', 'disbursed_by',
+        'id', 'outgoing_number', 'outgoing_year', 'status', 'amount', 'currency', 'disbursed_at', 'disbursed_by',
         'rejected_at', 'rejected_by', 'rejection_reason',
     ];
 

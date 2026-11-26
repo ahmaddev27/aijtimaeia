@@ -1,5 +1,4 @@
 import { Link } from '@inertiajs/react';
-import { Amount } from '@/components/amount';
 import { ClickableRow, ListTable, Td, Th } from '@/components/list-table';
 import { LtrText } from '@/components/ltr-text';
 import { MobileList } from '@/components/mobile-list';
@@ -36,13 +35,6 @@ export function PendingCards({ rows }: { rows: PendingRow[] }) {
                         <dd>
                             <LtrText>{row.number}</LtrText>
                         </dd>
-                        <dt className="text-muted-foreground">المبلغ</dt>
-                        <dd>
-                            <Amount
-                                amount={row.amount}
-                                currency={row.currency.label}
-                            />
-                        </dd>
                         <dt className="text-muted-foreground">المحافظة</dt>
                         <dd>{row.governorate ?? '—'}</dd>
                         <dt className="text-muted-foreground">المُنشئ</dt>
@@ -66,7 +58,6 @@ export function PendingTable({ rows }: { rows: PendingRow[] }) {
                 <tr>
                     <Th className="w-28">رقم الصادر</Th>
                     <Th className="min-w-56">الاسم</Th>
-                    <Th className="w-32 text-end">المبلغ</Th>
                     <Th>المحافظة</Th>
                     <Th className="max-xl:hidden">المُنشئ</Th>
                     <Th>التاريخ</Th>
@@ -80,12 +71,6 @@ export function PendingTable({ rows }: { rows: PendingRow[] }) {
                         </Td>
                         <Td>
                             <RowLink row={row}>{row.person_name}</RowLink>
-                        </Td>
-                        <Td className="text-end">
-                            <Amount
-                                amount={row.amount}
-                                currency={row.currency.label}
-                            />
                         </Td>
                         <Td>{row.governorate ?? '—'}</Td>
                         <Td className="max-xl:hidden">{row.creator ?? '—'}</Td>

@@ -31,9 +31,9 @@ export type AlertRow = {
     id: number;
     number: string;
     date: string | null;
-    amount: string;
-    currency: Currency;
-    currency_label: string;
+    amount: string | null;
+    currency: Currency | null;
+    currency_label: string | null;
     status: string;
     status_label: string;
 };

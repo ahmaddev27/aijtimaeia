@@ -10,7 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /** The edit of a pending study (FR-CS-09): the same study-field rules as the create form, and nothing of the person. */
 class UpdateCaseStudyRequest extends FormRequest
 {
-    private const NUMERIC_FIELDS = ['family_size', 'rent_amount', 'amount'];
+    private const NUMERIC_FIELDS = ['family_size', 'rent_amount'];
 
     public function authorize(): bool
     {

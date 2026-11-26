@@ -2,10 +2,8 @@
 
 namespace App\Services\CaseStudies;
 
-use App\Enums\Currency;
 use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
-use Illuminate\Validation\Rule;
 
 /**
  * The filters of the pending queue, shared by the screen and the export. The order is fixed (oldest first), so
@@ -20,7 +18,6 @@ final readonly class PendingQueueFilters
 
     public function __construct(
         public ?int $governorateId = null,
-        public ?Currency $currency = null,
         public ?int $createdBy = null,
         public ?string $from = null,
         public ?string $to = null,
@@ -31,7 +28,6 @@ final readonly class PendingQueueFilters
     {
         return [
             'governorate_id' => ['nullable', 'integer', 'min:1'],
-            'currency' => ['nullable', Rule::enum(Currency::class)],
             'created_by' => ['nullable', 'integer', 'min:1'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
@@ -43,7 +39,6 @@ final readonly class PendingQueueFilters
     {
         return new self(
             filled($input['governorate_id'] ?? null) ? (int) $input['governorate_id'] : null,
-            Currency::tryFrom((string) ($input['currency'] ?? '')),
             filled($input['created_by'] ?? null) ? (int) $input['created_by'] : null,
             filled($input['from'] ?? null) ? (string) $input['from'] : null,
             filled($input['to'] ?? null) ? (string) $input['to'] : null,
@@ -67,7 +62,6 @@ final readonly class PendingQueueFilters
     {
         return array_filter([
             'governorate_id' => $this->governorateId,
-            'currency' => $this->currency?->value,
             'created_by' => $this->createdBy,
             'from' => $this->from,
             'to' => $this->to,

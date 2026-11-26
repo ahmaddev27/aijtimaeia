@@ -2,8 +2,6 @@ export type PendingRow = {
     id: number;
     number: string;
     person_name: string;
-    amount: string;
-    currency: { value: string; label: string; symbol: string };
     governorate: string | null;
     creator: string | null;
     created_on: string;
@@ -20,7 +18,6 @@ export type PendingPage = {
 
 export type PendingFilters = {
     governorate_id?: string | number;
-    currency?: string;
     created_by?: string | number;
     from?: string;
     to?: string;
@@ -30,7 +27,6 @@ export type PendingOption = { value: string; label: string };
 
 export type PendingOptions = {
     governorates: PendingOption[];
-    currencies: PendingOption[];
     creators: PendingOption[];
 };
 
