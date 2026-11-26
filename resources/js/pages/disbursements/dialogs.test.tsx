@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inertia, resetInertia } from '@/test/inertia';
 import '@/test/dom';
@@ -89,7 +95,7 @@ describe('ReasonDialog', () => {
         });
         fireEvent.click(submitButton('رفض الدراسة'));
 
-        postOptions().onSuccess();
+        act(() => postOptions().onSuccess());
         expect(onClose).toHaveBeenCalledTimes(1);
 
         fireEvent.click(screen.getByRole('button', { name: 'إلغاء' }));
@@ -103,7 +109,7 @@ describe('ReasonDialog', () => {
         });
         fireEvent.click(submitButton('رفض الدراسة'));
 
-        postOptions().onError({ reason: 'السبب مطلوب.' });
+        act(() => postOptions().onError({ reason: 'السبب مطلوب.' }));
 
         expect(await screen.findByText('السبب مطلوب.')).toBeTruthy();
     });
@@ -140,7 +146,7 @@ describe('ApproveDialog', () => {
         const onOpenChange = open();
         fireEvent.click(screen.getByRole('button', { name: 'تأكيد الصرف' }));
 
-        postOptions().onFinish();
+        act(() => postOptions().onFinish());
 
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
@@ -149,7 +155,7 @@ describe('ApproveDialog', () => {
         const onOpenChange = open();
         fireEvent.click(screen.getByRole('button', { name: 'تأكيد الصرف' }));
 
-        postOptions().onStart();
+        act(() => postOptions().onStart());
         fireEvent.click(screen.getByRole('button', { name: 'إلغاء' }));
 
         expect(onOpenChange).not.toHaveBeenCalled();
