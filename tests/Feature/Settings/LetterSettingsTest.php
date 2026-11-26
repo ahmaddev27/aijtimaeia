@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\File;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
-use TestsSupportFakeNationalId;
+use Tests\Support\FakeNationalId;
 use Tests\Support\FakeViteManifest;
 
 uses(RefreshDatabase::class);
