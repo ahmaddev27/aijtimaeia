@@ -300,13 +300,6 @@ export function PersonForm({
                     </FormSection>
 
                     <FormActions sticky>
-                        <Button
-                            className="min-h-11"
-                            icon={actionIcons.save}
-                            loading={processing}
-                        >
-                            {submitLabel}
-                        </Button>
                         {cancelHref && (
                             <Button
                                 asChild
@@ -319,6 +312,13 @@ export function PersonForm({
                                 </Link>
                             </Button>
                         )}
+                        <Button
+                            className="min-h-11"
+                            icon={actionIcons.save}
+                            loading={processing}
+                        >
+                            {submitLabel}
+                        </Button>
                     </FormActions>
                 </>
             )}

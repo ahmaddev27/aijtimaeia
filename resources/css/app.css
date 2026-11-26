@@ -20,6 +20,10 @@
         'Tajawal', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
         'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
+    /* Tajawal sits small in Arabic, so the two small sizes are one step larger. */
+    --text-sm: 0.9375rem;
+    --text-xs: 0.8125rem;
+
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
@@ -86,7 +90,8 @@
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(0.577 0.245 27.325);
     --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
+    /* Field and checkbox borders need 3:1 against white (WCAG 1.4.11); --border stays light for cards and tables. */
+    --input: oklch(0.65 0 0);
     --ring: oklch(0.55 0.1 155);
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
@@ -122,7 +127,8 @@
     --destructive: oklch(0.396 0.141 25.723);
     --destructive-foreground: oklch(0.637 0.237 25.331);
     --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
+    /* 3:1 against the dark page and card backgrounds. */
+    --input: oklch(0.55 0 0);
     --ring: oklch(0.62 0.12 155);
     --chart-1: oklch(0.488 0.243 264.376);
     --chart-2: oklch(0.696 0.17 162.48);

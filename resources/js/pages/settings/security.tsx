@@ -57,13 +57,13 @@ export default function Security({
                             description="إدارة إعدادات التحقق بخطوتين. هو إلزامي لكل مستخدم غير مُعفى."
                         />
                         {twoFactorEnabled ? (
-                            <div className="flex flex-col items-start justify-start space-y-4">
+                            <div className="flex flex-col space-y-4">
                                 <p className="text-sm text-muted-foreground">
                                     سيُطلب منك رمز آمن عند كل دخول، تجده في تطبيق
                                     المصادقة على هاتفك.
                                 </p>
 
-                                <div className="relative inline">
+                                <div className="flex justify-end">
                                     <Form {...disable.form()}>
                                         {({ processing }) => (
                                             <Button
@@ -85,13 +85,13 @@ export default function Security({
                                 />
                             </div>
                         ) : (
-                            <div className="flex flex-col items-start justify-start space-y-4">
+                            <div className="flex flex-col space-y-4">
                                 <p className="text-sm text-muted-foreground">
                                     عند تفعيل التحقق بخطوتين سيُطلب منك رمز عند
                                     كل دخول، تجده في تطبيق المصادقة على هاتفك.
                                 </p>
 
-                                <div>
+                                <div className="flex justify-end">
                                     {hasSetupData ? (
                                         <Button
                                             icon={actionIcons.requireTwoFactor}

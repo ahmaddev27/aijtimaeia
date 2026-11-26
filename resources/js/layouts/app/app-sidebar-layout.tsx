@@ -7,6 +7,18 @@ import { Toaster } from '@/components/toaster';
 import { useFlashToast } from '@/hooks/use-toast';
 import type { AppLayoutProps } from '@/types';
 
+/** First stop for keyboard users: jumps over the whole menu to the page content. */
+function SkipLink() {
+    return (
+        <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-md focus:ring-2 focus:ring-ring focus:outline-none"
+        >
+            تخطي إلى المحتوى
+        </a>
+    );
+}
+
 export default function AppSidebarLayout({
     children,
     breadcrumbs = [],
@@ -15,10 +27,13 @@ export default function AppSidebarLayout({
 
     return (
         <AppShell variant="sidebar">
+            <SkipLink />
             <AppSidebar />
             <AppContent
                 variant="sidebar"
-                className="overflow-x-hidden pb-16 md:pb-0"
+                id="main"
+                tabIndex={-1}
+                className="overflow-x-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none md:pb-0"
             >
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
                 {children}
