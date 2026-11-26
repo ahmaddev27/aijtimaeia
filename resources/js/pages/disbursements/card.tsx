@@ -141,9 +141,7 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                     <Row label="المحافظة">{card.governorate}</Row>
                     <Row label="المنشئ">{card.creator}</Row>
                     <Row label="تاريخ الإنشاء">
-                        {card.created_at && (
-                            <DateTimeText value={card.created_at} />
-                        )}
+                        <DateTimeText value={card.created_at} />
                     </Row>
                     <Outcome card={card} />
                 </dl>
