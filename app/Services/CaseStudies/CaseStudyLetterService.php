@@ -11,7 +11,7 @@ use App\Repositories\Contracts\CaseStudyRepository;
 use App\Services\Pdf\CaseStudyLetterRenderer;
 use App\Services\Pdf\LetterData;
 use App\Services\Pdf\PreviousLetterRow;
-use AppSupportMoney;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Contracts\Config\Repository as Config;
