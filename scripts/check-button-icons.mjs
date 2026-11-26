@@ -57,7 +57,7 @@ function hasAllowComment(source, index, tag) {
 }
 
 function childHasLucideIcon(source, tagEnd, names) {
-    const close = source.slice(tagEnd).search(/<\/(?:Button|DownloadButton)b/);
+    const close = source.slice(tagEnd).search(/<\/(?:Button|DownloadButton)\b/);
     const body = source.slice(tagEnd, close === -1 ? source.length : tagEnd + close);
 
     return [...names].some((name) => body.includes(`<${name}`));
