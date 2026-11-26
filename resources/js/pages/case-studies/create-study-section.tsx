@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { Option } from '@/lib/case-study';
 import { FIELD_LIMITS } from '@/lib/field-limits';
+import { cn } from '@/lib/utils';
 
 export type StudyFields = {
     task_title: string;
@@ -24,6 +25,7 @@ type Props = {
     housingTypes: Option[];
     currencies: Option[];
     onChange: (key: keyof StudyFields, value: string) => void;
+    className?: string;
 };
 
 const RENTED = 'rented';
@@ -35,11 +37,12 @@ export function CreateStudySection({
     housingTypes,
     currencies,
     onChange,
+    className,
 }: Props) {
     const rented = values.housing_type === RENTED;
 
     return (
-        <div className="grid gap-6">
+        <div className={cn('grid items-start gap-6', className)}>
             <FormSection title="الأسرة والسكن">
                 <FormGrid>
                     <FormField
@@ -52,7 +55,9 @@ export function CreateStudySection({
                             id="task-title"
                             maxLength={FIELD_LIMITS.taskTitle}
                             value={values.task_title}
-                            onChange={(event) => onChange('task_title', event.target.value)}
+                            onChange={(event) =>
+                                onChange('task_title', event.target.value)
+                            }
                         />
                     </FormField>
                     <FormField
@@ -67,7 +72,9 @@ export function CreateStudySection({
                             className="min-h-11"
                             maxLength={2}
                             value={values.family_size}
-                            onValueChange={(value) => onChange('family_size', value)}
+                            onValueChange={(value) =>
+                                onChange('family_size', value)
+                            }
                         />
                     </FormField>
                     <FormField
@@ -97,7 +104,10 @@ export function CreateStudySection({
                             maxLength={FIELD_LIMITS.housingCondition}
                             value={values.housing_condition}
                             onChange={(event) =>
-                                onChange('housing_condition', event.target.value)
+                                onChange(
+                                    'housing_condition',
+                                    event.target.value,
+                                )
                             }
                         />
                     </FormField>
@@ -114,7 +124,9 @@ export function CreateStudySection({
                                     decimal
                                     className="min-h-11"
                                     value={values.rent_amount}
-                                    onValueChange={(value) => onChange('rent_amount', value)}
+                                    onValueChange={(value) =>
+                                        onChange('rent_amount', value)
+                                    }
                                 />
                             </FormField>
                             <FormField
@@ -139,60 +151,64 @@ export function CreateStudySection({
                 </FormGrid>
             </FormSection>
 
-            <FormSection title="وصف الحالة">
-                <FormField
-                    label="وصف الحالة"
-                    htmlFor="case-description"
-                    error={errors.case_description}
-                    required
-                >
-                    <Textarea
-                        id="case-description"
-                        maxLength={FIELD_LIMITS.caseDescription}
-                        rows={6}
-                        value={values.case_description}
-                        onChange={(event) =>
-                            onChange('case_description', event.target.value)
-                        }
-                    />
-                </FormField>
-            </FormSection>
-
-            <FormSection title="المبلغ والعملة">
-                <FormGrid>
+            <div className="grid gap-6">
+                <FormSection title="وصف الحالة">
                     <FormField
-                        label="المبلغ"
-                        htmlFor="amount"
-                        error={errors.amount}
+                        label="وصف الحالة"
+                        htmlFor="case-description"
+                        error={errors.case_description}
                         required
                     >
-                        <NumericInput
-                            id="amount"
-                            decimal
-                            className="min-h-11"
-                            value={values.amount}
-                            onValueChange={(value) => onChange('amount', value)}
-                        />
-                    </FormField>
-                    <FormField
-                        label="العملة"
-                        htmlFor="currency"
-                        error={errors.currency}
-                        required
-                    >
-                        <OptionSelect
-                            id="currency"
-                            label="العملة"
-                            value={values.currency}
-                            options={currencies}
-                            emptyLabel={null}
-                            onValueChange={(value) =>
-                                onChange('currency', value)
+                        <Textarea
+                            id="case-description"
+                            maxLength={FIELD_LIMITS.caseDescription}
+                            rows={6}
+                            value={values.case_description}
+                            onChange={(event) =>
+                                onChange('case_description', event.target.value)
                             }
                         />
                     </FormField>
-                </FormGrid>
-            </FormSection>
+                </FormSection>
+
+                <FormSection title="المبلغ والعملة">
+                    <FormGrid>
+                        <FormField
+                            label="المبلغ"
+                            htmlFor="amount"
+                            error={errors.amount}
+                            required
+                        >
+                            <NumericInput
+                                id="amount"
+                                decimal
+                                className="min-h-11"
+                                value={values.amount}
+                                onValueChange={(value) =>
+                                    onChange('amount', value)
+                                }
+                            />
+                        </FormField>
+                        <FormField
+                            label="العملة"
+                            htmlFor="currency"
+                            error={errors.currency}
+                            required
+                        >
+                            <OptionSelect
+                                id="currency"
+                                label="العملة"
+                                value={values.currency}
+                                options={currencies}
+                                emptyLabel={null}
+                                onValueChange={(value) =>
+                                    onChange('currency', value)
+                                }
+                            />
+                        </FormField>
+                    </FormGrid>
+                </FormSection>
+            </div>
         </div>
     );
 }

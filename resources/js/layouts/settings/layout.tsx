@@ -29,13 +29,15 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
         TABS[0].key;
 
     return (
-        <PageContainer className="max-w-3xl">
+        <PageContainer>
             <PageHeader
                 title="الإعدادات"
                 description="إدارة ملفك الشخصي وإعدادات حسابك"
             />
             <PageTabs tabs={TABS} active={active} label="أقسام الإعدادات" />
-            <div className="grid gap-6">{children}</div>
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+                {children}
+            </div>
         </PageContainer>
     );
 }

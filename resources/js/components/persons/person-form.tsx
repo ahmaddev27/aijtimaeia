@@ -85,11 +85,11 @@ export function PersonForm({
     );
 
     return (
-        <Form {...action} className="grid gap-6">
+        <Form {...action} className="grid items-start gap-6 xl:grid-cols-2">
             {({ errors, processing, isDirty }) => (
                 <>
                     <UnsavedChangesGuard dirty={isDirty && !processing} />
-                    <RequiredNote />
+                    <RequiredNote className="xl:col-span-2" />
                     <FormSection title="الاسم والهوية">
                         <FormGrid>
                             <FormField
@@ -280,7 +280,7 @@ export function PersonForm({
                         </FormGrid>
                     </FormSection>
 
-                    <FormSection title="العنوان">
+                    <FormSection title="العنوان" className="xl:col-span-2">
                         <FormField
                             label="العنوان"
                             htmlFor="address"
@@ -296,7 +296,7 @@ export function PersonForm({
                         </FormField>
                     </FormSection>
 
-                    <FormActions sticky>
+                    <FormActions sticky className="xl:col-span-2">
                         {cancelHref && (
                             <Button
                                 asChild

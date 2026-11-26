@@ -52,7 +52,9 @@ export function FormField({
                         </span>
                     )}
                 </Label>
-                {typeof children === 'function' ? children(controlId) : children}
+                {typeof children === 'function'
+                    ? children(controlId)
+                    : children}
                 {hint && !error && (
                     <p className="text-xs text-muted-foreground">{hint}</p>
                 )}
@@ -65,17 +67,26 @@ export function FormField({
 type SectionProps = {
     title: string;
     description?: string;
+    className?: string;
     children: ReactNode;
 };
 
 /** A titled group of fields: the only card on a form page, never nested. */
-export function FormSection({ title, description, children }: SectionProps) {
+export function FormSection({
+    title,
+    description,
+    className,
+    children,
+}: SectionProps) {
     const headingId = useId();
 
     return (
         <section
             aria-labelledby={headingId}
-            className="grid gap-4 rounded-lg border bg-card p-4 text-card-foreground md:p-6"
+            className={cn(
+                'grid gap-4 rounded-lg border bg-card p-4 text-card-foreground md:p-6',
+                className,
+            )}
         >
             <header className="grid gap-1">
                 <h2 id={headingId} className="text-base font-semibold">
@@ -114,15 +125,18 @@ export function FormGrid({
  */
 export function FormActions({
     sticky = false,
+    className,
     children,
 }: {
     sticky?: boolean;
+    className?: string;
     children: ReactNode;
 }) {
     return (
         <div
             className={cn(
                 'flex flex-wrap items-center justify-end gap-3',
+                className,
                 sticky &&
                     'sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t bg-background/95 py-3 backdrop-blur md:bottom-0',
             )}
@@ -133,9 +147,9 @@ export function FormActions({
 }
 
 /** The line above a form that explains the red star; shown only on forms that have a required field. */
-export function RequiredNote() {
+export function RequiredNote({ className }: { className?: string }) {
     return (
-        <p className="text-sm text-muted-foreground">
+        <p className={cn('text-sm text-muted-foreground', className)}>
             <span className="text-destructive" aria-hidden="true">
                 *
             </span>{' '}

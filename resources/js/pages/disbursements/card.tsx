@@ -9,6 +9,7 @@ import {
     DetailSection,
 } from '@/components/detail-section';
 import { DownloadButton } from '@/components/download-button';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -82,7 +83,11 @@ function Outcome({ card }: { card: StudyCard }) {
                         </>
                     }
                 />
-                <DetailField label="سبب الرفض" value={card.rejected.reason} wide />
+                <DetailField
+                    label="سبب الرفض"
+                    value={card.rejected.reason}
+                    wide
+                />
             </>
         );
     }
@@ -90,9 +95,15 @@ function Outcome({ card }: { card: StudyCard }) {
     return null;
 }
 
-function PreviousLetters({ letters }: { letters: StudyCard['previous_letters'] }) {
+function PreviousLetters({
+    letters,
+}: {
+    letters: StudyCard['previous_letters'];
+}) {
     if (letters.length === 0) {
-        return <p className="text-sm text-muted-foreground">لا توجد كتب سابقة.</p>;
+        return (
+            <p className="text-sm text-muted-foreground">لا توجد كتب سابقة.</p>
+        );
     }
 
     return (
@@ -104,7 +115,10 @@ function PreviousLetters({ letters }: { letters: StudyCard['previous_letters'] }
                 >
                     <span>{previous.date}</span>
                     <span>
-                        {formatAmount(Number(previous.amount), previous.currency)}
+                        {formatAmount(
+                            Number(previous.amount),
+                            previous.currency,
+                        )}
                     </span>
                     <StatusBadge
                         status={previous.status_value}
@@ -162,7 +176,7 @@ function DecisionBar({ actions, onApprove, onDecide }: DecisionProps) {
 /** Outgoing number, status, amount and name at the top, with the decision beside them. */
 function Summary({ card, children }: { card: StudyCard; children: ReactNode }) {
     return (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4 md:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4 md:p-5 xl:col-span-2">
             <div className="grid gap-1">
                 <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-bold">
@@ -176,8 +190,13 @@ function Summary({ card, children }: { card: StudyCard; children: ReactNode }) {
                         label={card.status.label}
                     />
                 </div>
-                <p className="text-muted-foreground">{card.person.name || '—'}</p>
-                <bdi dir="ltr" className="text-start text-2xl font-bold tabular-nums">
+                <p className="text-muted-foreground">
+                    {card.person.name || '—'}
+                </p>
+                <bdi
+                    dir="ltr"
+                    className="text-start text-2xl font-bold tabular-nums"
+                >
                     {formatAmount(Number(card.amount), card.currency)}
                 </bdi>
             </div>
@@ -196,7 +215,10 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
     return (
         <section
             aria-label={`دراسة ${card.outgoing_number}`}
-            className={cn('grid gap-4', decidable && 'max-md:pb-20')}
+            className={cn(
+                'grid items-start gap-4 xl:grid-cols-2',
+                decidable && 'max-md:pb-20',
+            )}
         >
             <Summary card={card}>
                 {decidable && (
@@ -209,7 +231,11 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
             </Summary>
             <DetailSection title="بيانات الدراسة" icon={FileText}>
                 <DetailGrid>
-                    <DetailField label="رقم الهوية" value={card.person.national_id} numeric />
+                    <DetailField
+                        label="رقم الهوية"
+                        value={card.person.national_id}
+                        numeric
+                    />
                     <DetailField label="المحافظة" value={card.governorate} />
                     <DetailField label="المنشئ" value={card.creator} />
                     <DetailField
@@ -226,7 +252,7 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
             </DetailSection>
 
             {card.can_print && (
-                <div>
+                <div className="xl:col-span-2">
                     <DownloadButton
                         className="min-h-11"
                         variant="secondary"
@@ -269,7 +295,7 @@ export default function DisbursementCard({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`دراسة ${card.outgoing_number}`} />
-            <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
+            <PageContainer>
                 <PageHeader title="بطاقة الدراسة" />
                 {notice && (
                     <p role="status" className="rounded-md border p-3 text-sm">
@@ -277,7 +303,7 @@ export default function DisbursementCard({
                     </p>
                 )}
                 <CaseStudyCard card={card} />
-            </div>
+            </PageContainer>
         </AppLayout>
     );
 }
