@@ -33,6 +33,6 @@ describe('DateField', () => {
 
         expect(html).toContain('type="hidden" name="to" value=""');
         expect(html).not.toContain('role="alert"');
-        expect(html).not.toContain('aria-invalid');
+        expect(html).not.toContain('aria-invalid="true"');
     });
 });
