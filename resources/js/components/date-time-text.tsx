@@ -7,7 +7,7 @@ type Props = {
 };
 
 /**
- * Shows a date and time in one left-to-right run so the time never jumps in
+ * Shows a date and time in one ltr run so the time never jumps in
  * front of the date inside Arabic text; one muted dash when it is missing.
  */
 export function DateTimeText({ value, className }: Props) {

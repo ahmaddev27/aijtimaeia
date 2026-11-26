@@ -7,7 +7,7 @@ const render = (value: string | null | undefined, className?: string) =>
     renderToStaticMarkup(createElement(DateTimeText, { value, className }));
 
 describe('DateTimeText', () => {
-    it('keeps the date and time in one left-to-right run', () => {
+    it('keeps the date and time in one ltr run', () => {
         const html = render('18-02-2026 10:00');
 
         expect(html).toContain('<bdi dir="ltr"');
