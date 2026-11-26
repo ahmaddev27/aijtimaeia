@@ -10,6 +10,8 @@ export type PageTab = {
     count?: number;
     /** A tab with a link is a normal page load with its own URL (the lookup tables). */
     href?: string;
+    /** Shows a red dot: the tab holds a field that failed validation. */
+    invalid?: boolean;
 };
 
 type Props = {
@@ -67,6 +69,20 @@ const stateClass = (selected: boolean) =>
     selected
         ? 'border-primary text-primary'
         : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground';
+
+function InvalidDot({ invalid }: { invalid?: boolean }) {
+    if (!invalid) {
+        return null;
+    }
+
+    return (
+        <span
+            role="img"
+            aria-label="يحتوي على أخطاء"
+            className="size-2 rounded-full bg-destructive"
+        />
+    );
+}
 
 function Count({ value }: { value?: number }) {
     if (value === undefined) {
@@ -157,6 +173,7 @@ export function PageTabs({ tabs, active, label, onChange, idPrefix }: Props) {
                     >
                         {tab.label}
                         <Count value={tab.count} />
+                        <InvalidDot invalid={tab.invalid} />
                     </button>
                 );
             })}
