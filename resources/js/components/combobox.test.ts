@@ -42,4 +42,21 @@ describe('Combobox', () => {
             'placeholder="— بدون —"',
         );
     });
+
+    it('announces a listbox popup', () => {
+        expect(render()).toContain('aria-haspopup="listbox"');
+    });
+
+    it('says so when the value is not among the options', () => {
+        expect(render({ value: '99' })).toContain('value="قيمة غير متاحة"');
+    });
+
+    it('explains why a disabled field is disabled', () => {
+        const html = render({
+            disabled: true,
+            disabledLabel: 'اختر المحافظة أولاً',
+        });
+
+        expect(html).toContain('placeholder="اختر المحافظة أولاً"');
+    });
 });
