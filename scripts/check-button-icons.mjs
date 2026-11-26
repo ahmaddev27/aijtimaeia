@@ -1,6 +1,6 @@
 // Fails when a <Button> shows no icon. Every button is one of:
 //   - `icon={...}` (a lucide component, ideally from lib/action-icons.ts),
-//   - `size="icon"` with an `aria-label` (icon-only, the Button adds the tooltip),
+//   - `size="icon"` also needs `icon={...}` plus an `aria-label` (the Button adds the tooltip),
 //   - `asChild` with a lucide icon inside its child.
 // A deliberate exception needs a comment on one of the two lines above the tag:
 //   // button-icon-allow: <one-line reason>
@@ -57,8 +57,8 @@ function hasAllowComment(source, index, tag) {
 }
 
 function childHasLucideIcon(source, tagEnd, names) {
-    const close = source.indexOf('</', tagEnd);
-    const body = source.slice(tagEnd, close === -1 ? source.length : close);
+    const close = source.slice(tagEnd).search(/<\/(?:Button|DownloadButton)/);
+    const body = source.slice(tagEnd, close === -1 ? source.length : tagEnd + close);
 
     return [...names].some((name) => body.includes(`<${name}`));
 }
@@ -74,7 +74,6 @@ export function findIconlessButtons(source) {
         const has = (pattern) => pattern.test(tag);
         const ok =
             has(/\sicon=\{/) ||
-            (has(/\ssize="icon"/) && has(/\saria-label=/)) ||
             (has(/\sasChild\b/) && childHasLucideIcon(source, end, names)) ||
             hasAllowComment(source, match.index, tag);
 

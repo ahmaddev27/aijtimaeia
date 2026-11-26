@@ -18,6 +18,7 @@ describe('findIconlessButtons', () => {
     it('accepts an icon-only button only with an aria-label', () => {
         expect(lines('<Button size="icon" aria-label="تعديل" icon={Pencil} />')).toEqual([]);
         expect(lines('<Button size="icon"><Pencil /></Button>')).toEqual([1]);
+        expect(lines('<Button size="icon" aria-label="تعديل" />')).toEqual([1]);
     });
 
     it('accepts an asChild link only with a lucide or ActionIcon inside', () => {
@@ -27,6 +28,14 @@ describe('findIconlessButtons', () => {
         expect(lines(source('<Plus className="size-4" />إضافة'))).toEqual([]);
         expect(lines(source('<ActionIcon name="add" />إضافة'))).toEqual([]);
         expect(lines(source('إضافة'))).toEqual([2]);
+    });
+
+    it('reads past nested JSX inside an asChild button', () => {
+        const source = `import { Plus } from 'lucide-react';
+<Button asChild><Link href="/"><span>نص</span><Plus />إضافة</Link></Button>`;
+
+        expect(lines(source)).toEqual([]);
+        expect(lines(source.replace('<Plus />', ''))).toEqual([2]);
     });
 
     it('accepts a documented exception', () => {

@@ -7,7 +7,6 @@ import { Spinner } from "@/components/ui/spinner"
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -89,13 +88,18 @@ function Button({
           <span className="invisible inline-flex items-center gap-2">
             {children}
           </span>
-          <Spinner className="absolute" aria-label="جارٍ التنفيذ" />
+          <Spinner className="absolute" aria-hidden="true" aria-label={undefined} role="presentation" />
         </>
       ) : (
         <>
           {Icon &&
             (loading ? (
-              <Spinner className={iconSize} aria-label="جارٍ التنفيذ" />
+              <Spinner
+                className={iconSize}
+                aria-hidden="true"
+                aria-label={undefined}
+                role="presentation"
+              />
             ) : (
               <Icon aria-hidden="true" className={iconSize} />
             ))}
@@ -110,12 +114,12 @@ function Button({
   }
 
   return (
-    <TooltipProvider delayDuration={300}>
-      <Tooltip>
-        <TooltipTrigger asChild>{button}</TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    // The TooltipProvider comes from app.tsx / ssr.tsx and wraps every page, dialog and sheet
+    // (portals keep the React context), so the button does not mount its own.
+    <Tooltip>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   )
 }
 

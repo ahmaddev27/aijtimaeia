@@ -1,6 +1,6 @@
 import { Form } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
-import { Check, Copy, ScanLine } from 'lucide-react';
+import { Check, ScanLine } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import InputError from '@/components/input-error';
@@ -65,7 +65,8 @@ function TwoFactorSetupStep({
 }) {
     const { resolvedAppearance } = useAppearance();
     const [copiedText, copy] = useClipboard();
-    const IconComponent = copiedText === manualSetupKey ? Check : Copy;
+    const IconComponent =
+        copiedText === manualSetupKey ? Check : actionIcons.copy;
 
     return (
         <>
@@ -127,12 +128,15 @@ function TwoFactorSetupStep({
                                         dir="ltr"
                                         className="h-full w-full bg-background p-3 text-foreground outline-none"
                                     />
-                                    <button
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label="نسخ مفتاح الإعداد"
+                                        icon={IconComponent}
                                         onClick={() => copy(manualSetupKey)}
-                                        className="border-s border-border px-3 hover:bg-muted"
-                                    >
-                                        <IconComponent className="w-4" />
-                                    </button>
+                                        className="h-full rounded-none border-s border-border"
+                                    />
                                 </>
                             )}
                         </div>
