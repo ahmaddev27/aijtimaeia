@@ -3,7 +3,7 @@ import { Amount } from '@/components/amount';
 import { ClickableRow, ListTable, Td, Th } from '@/components/list-table';
 import { LtrText } from '@/components/ltr-text';
 import { MobileList } from '@/components/mobile-list';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import type { SearchRow } from '@/lib/disbursement-search';
 
 function NameLink({ row }: { row: SearchRow }) {
@@ -94,7 +94,10 @@ export function SearchResultTable({ rows }: { rows: SearchRow[] }) {
                             />
                         </Td>
                         <Td>
-                            <Badge variant="outline">{row.status.label}</Badge>
+                            <StatusBadge
+                                status={row.status.value}
+                                label={row.status.label}
+                            />
                         </Td>
                         <Td>
                             <LtrText>{row.national_id}</LtrText>
