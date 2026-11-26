@@ -9,19 +9,16 @@ return [
     'two_factor_reset' => 'تمت إعادة التحقق الثنائي، وسيُطلب من المستخدم إعداده من جديد.',
     'exemption_enabled' => 'تم إعفاء المستخدم من التحقق الثنائي.',
     'exemption_disabled' => 'تم إلغاء إعفاء المستخدم من التحقق الثنائي.',
-    'access_updated' => 'تم حفظ الأدوار والصلاحيات.',
+    'access_updated' => 'تم حفظ الأدوار.',
 
-    'cannot_change_own_access' => 'لا يمكنك تعديل أدوارك وصلاحياتك بنفسك.',
+    'cannot_change_own_access' => 'لا يمكنك تعديل أدوارك بنفسك.',
     'cannot_deactivate_self' => 'لا يمكنك تعطيل حسابك بنفسك.',
     'super_admin_only' => 'منح صفة السوبر أدمن أو سحبها من صلاحيات السوبر أدمن فقط.',
-
-    'direct_source' => 'صلاحية مباشرة',
 
     'validation' => [
         'username_unique' => 'اسم المستخدم مستخدم من قبل.',
         'username_format' => 'اسم المستخدم يقبل أحرفاً إنجليزية وأرقاماً والرموز . _ - فقط.',
         'role_unknown' => 'الدور المحدد غير موجود.',
-        'permission_unknown' => 'الصلاحية المحددة غير موجودة.',
     ],
 
     'attributes' => [

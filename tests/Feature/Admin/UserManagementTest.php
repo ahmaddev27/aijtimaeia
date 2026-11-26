@@ -219,7 +219,7 @@ it('lets only the super admin toggle the two-factor exemption', function () {
     expect($target->fresh()->two_factor_exempt)->toBeFalse();
 });
 
-it('assigns roles and direct permissions and shows each permission with its source', function () {
+it('assigns roles and shows the permissions those roles grant', function () {
     Role::findOrCreate(RoleName::ReportsViewer->value, 'web')->givePermissionTo(
         Permission::findOrCreate('reports.view', 'web'),
     );
@@ -227,27 +227,43 @@ it('assigns roles and direct permissions and shows each permission with its sour
 
     $this->actingAs(manager())->put(route('admin.users.access.update', $target), [
         'roles' => [RoleName::ReportsViewer->value],
-        'permissions' => ['persons.view', 'reports.view'],
     ])->assertSessionHasNoErrors();
 
     $this->get(route('admin.users.show', $target))->assertInertia(function (Assert $page) {
         $page->where('assignedRoles', [RoleName::ReportsViewer->value])
-            ->where('directPermissions', ['persons.view', 'reports.view'])
-            ->where('effectivePermissions', function ($permissions) {
-                $byName = collect($permissions)->keyBy('name');
-
-                return $byName['persons.view']['sources'] === [['type' => 'direct', 'label' => 'صلاحية مباشرة']]
-                    && collect($byName['reports.view']['sources'])->pluck('type')->all() === ['role', 'direct'];
-            });
+            ->where('rolePermissions.'.RoleName::ReportsViewer->value, ['reports.view'])
+            ->missing('directPermissions')
+            ->missing('effectivePermissions');
     });
 });
 
-it('rejects an unknown role or permission', function () {
+it('ignores a direct permissions payload and leaves the user without direct permissions', function () {
+    Role::findOrCreate(RoleName::ReportsViewer->value, 'web');
+    $target = User::factory()->create();
+
+    $this->actingAs(manager())->put(route('admin.users.access.update', $target), [
+        'roles' => [RoleName::ReportsViewer->value],
+        'permissions' => ['persons.view'],
+    ])->assertSessionHasNoErrors();
+
+    expect($target->fresh()->getDirectPermissions())->toHaveCount(0)
+        ->and($target->fresh()->hasRole(RoleName::ReportsViewer->value))->toBeTrue();
+});
+
+it('rejects an unknown role', function () {
     $target = User::factory()->create();
 
     $this->actingAs(manager())
-        ->putJson(route('admin.users.access.update', $target), ['roles' => ['nope'], 'permissions' => ['x.y']])
-        ->assertJsonValidationErrors(['roles.0', 'permissions.0']);
+        ->putJson(route('admin.users.access.update', $target), ['roles' => ['nope']])
+        ->assertJsonValidationErrors(['roles.0']);
+});
+
+it('answers 403 on the access update without users.manage', function () {
+    $target = User::factory()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->put(route('admin.users.access.update', $target), ['roles' => []])
+        ->assertForbidden();
 });
 
 it('stops a non super admin from handing out the super admin role', function () {
@@ -255,18 +271,18 @@ it('stops a non super admin from handing out the super admin role', function () 
     $target = User::factory()->create();
 
     $this->actingAs(manager())->put(route('admin.users.access.update', $target), [
-        'roles' => [RoleName::SuperAdmin->value], 'permissions' => [],
+        'roles' => [RoleName::SuperAdmin->value],
     ])->assertForbidden();
 
     expect($target->fresh()->hasRole(RoleName::SuperAdmin->value))->toBeFalse();
 });
 
-it('stops a non super admin from changing their own roles or permissions', function () {
+it('stops a non super admin from changing their own roles', function () {
     $manager = manager();
     Role::findOrCreate(RoleName::ReportsViewer->value, 'web');
 
     $this->actingAs($manager)->put(route('admin.users.access.update', $manager), [
-        'roles' => [RoleName::ReportsViewer->value], 'permissions' => ['users.manage', 'persons.view'],
+        'roles' => [RoleName::ReportsViewer->value],
     ])->assertForbidden();
 
     expect($manager->fresh()->getDirectPermissions()->pluck('name')->all())->toBe(['users.manage'])
@@ -283,17 +299,18 @@ it('stops a non super admin from managing a super admin account', function () {
 it('refuses to strip the super admin role from the last super admin', function () {
     $admin = AuthorizationHelpers::superAdmin();
 
-    $this->actingAs($admin)->put(route('admin.users.access.update', $admin), ['roles' => [], 'permissions' => []])
+    $this->actingAs($admin)->put(route('admin.users.access.update', $admin), ['roles' => []])
         ->assertSessionHasErrors('user');
 
     expect($admin->fresh()->hasRole(RoleName::SuperAdmin->value))->toBeTrue();
 });
 
-it('shows every permission as coming from the role for a super admin', function () {
+it('lists every permission under the super admin role', function () {
     $admin = AuthorizationHelpers::superAdmin();
 
     $this->actingAs($admin)->get(route('admin.users.show', $admin))->assertInertia(
-        fn (Assert $page) => $page->has('effectivePermissions', count(App\Enums\Permission::cases()))->where('canToggleExemption', true)->where('twoFactorRequired', false),
+        fn (Assert $page) => $page->has('rolePermissions.'.RoleName::SuperAdmin->value, count(App\Enums\Permission::cases()))
+            ->where('canToggleExemption', true)->where('twoFactorRequired', false),
     );
 });
 

@@ -1,6 +1,7 @@
 import { Transition } from '@headlessui/react';
 import { Form, Head, usePage } from '@inertiajs/react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { AppAlert } from '@/components/app-alert';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import { FormField, FormSection } from '@/components/form-field';
 import PasswordInput from '@/components/password-input';
@@ -29,11 +30,24 @@ export default function Profile({
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
 
+    useEffect(() => {
+        if (mustChangePassword) {
+            currentPasswordInput.current?.focus();
+        }
+    }, [mustChangePassword]);
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="الملف الشخصي" />
 
             <SettingsLayout>
+                {mustChangePassword && (
+                    <AppAlert tone="warning" title="مطلوب تغيير كلمة المرور">
+                        هذا أول دخول لك أو أعاد مدير النظام تعيين كلمة مرورك.
+                        غيّر كلمة المرور الآن لتتمكن من استخدام النظام.
+                    </AppAlert>
+                )}
+
                 <FormSection
                     title="معلومات الحساب"
                     description="يُنشئ مدير النظام الحسابات ويعدّلها."

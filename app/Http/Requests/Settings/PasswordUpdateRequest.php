@@ -26,6 +26,6 @@ class PasswordUpdateRequest extends FormRequest
      */
     public function messages(): array
     {
-        return ['password.different' => 'يجب أن تختلف كلمة المرور الجديدة عن الحالية.'];
+        return ['password.different' => trans('validation.custom.password.different')];
     }
 }

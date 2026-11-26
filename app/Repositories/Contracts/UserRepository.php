@@ -50,19 +50,16 @@ interface UserRepository
     public function resetCredentials(User $user, string $password): void;
 
     /**
-     * Loads the roles (with their permissions) and the direct permissions in 3 queries.
-     */
-    public function loadAccess(User $user): User;
-
-    /**
      * @param  list<string>  $roleNames
      */
     public function syncRoles(User $user, array $roleNames): void;
 
     /**
-     * @param  list<string>  $permissionNames
+     * Permission names granted by each role, keyed by role name, in 2 queries.
+     *
+     * @return array<string, list<string>>
      */
-    public function syncDirectPermissions(User $user, array $permissionNames): void;
+    public function rolePermissionNames(): array;
 
     /**
      * Wipes the TOTP secret, the recovery codes and the confirmation date.
