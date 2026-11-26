@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApproveDialog } from './approve-dialog';
-import { ReasonDialog } from './reason-dialog';
 import { inertia, resetInertia } from '@/test/inertia';
 import '@/test/dom';
+import { ApproveDialog } from './approve-dialog';
+import { ReasonDialog } from './reason-dialog';
 
 vi.mock('@inertiajs/react', async () =>
     (await import('@/test/inertia')).inertiaMock(),
