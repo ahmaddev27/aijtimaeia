@@ -8,7 +8,8 @@ import {
     FilterBar,
     FilterSelect,
 } from '@/components/filter-bar';
-import { ListTable, LtrText, Td, Th } from '@/components/list-table';
+import { ListTable, Td, Th } from '@/components/list-table';
+import { LtrText } from '@/components/ltr-text';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { TableSkeleton } from '@/components/skeletons';

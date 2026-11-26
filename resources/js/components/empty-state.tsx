@@ -1,8 +1,10 @@
 import type { LucideIcon } from 'lucide-react';
-import { Inbox } from 'lucide-react';
+import { Inbox, SearchX } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 type Props = {
+    /** «none»: nothing exists yet. «filtered»: something exists, but not with these filters. */
+    kind?: 'none' | 'filtered';
     title?: string;
     description?: string;
     icon?: LucideIcon;
@@ -10,9 +12,10 @@ type Props = {
 };
 
 export function EmptyState({
+    kind = 'none',
     title = 'لا توجد بيانات',
     description,
-    icon: Icon = Inbox,
+    icon: Icon = kind === 'filtered' ? SearchX : Inbox,
     action,
 }: Props) {
     return (

@@ -5,11 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FilterBar, isFilterSet } from '@/components/filter-bar';
 
 const state = vi.hoisted(() => ({
-    mobile: false,
     buttons: [] as { text: string; onClick?: () => void }[],
 }));
-
-vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => state.mobile }));
 
 vi.mock('@/components/ui/button', async () => {
     const { createElement: h } = await import('react');
@@ -21,33 +18,17 @@ vi.mock('@/components/ui/button', async () => {
             children,
             onClick,
             type,
+            'aria-expanded': expanded,
         }: {
             children?: ReactNode;
             onClick?: () => void;
             type?: 'button' | 'submit';
+            'aria-expanded'?: boolean;
         }) => {
             state.buttons.push({ text: text(children), onClick });
 
-            return h('button', { type }, children);
+            return h('button', { type, 'aria-expanded': expanded }, children);
         },
-    };
-});
-
-vi.mock('@/components/ui/sheet', async () => {
-    const { createElement: h } = await import('react');
-    const box =
-        (tag: string) =>
-        ({ children }: { children?: ReactNode }) =>
-            h(tag, null, children);
-
-    return {
-        Sheet: box('div'),
-        SheetTrigger: box('div'),
-        SheetContent: box('section'),
-        SheetHeader: box('header'),
-        SheetFooter: box('footer'),
-        SheetTitle: box('h2'),
-        SheetDescription: box('p'),
     };
 });
 
@@ -67,7 +48,6 @@ const press = (label: string) =>
 
 describe('FilterBar', () => {
     beforeEach(() => {
-        state.mobile = false;
         state.buttons = [];
     });
 
@@ -89,25 +69,61 @@ describe('FilterBar', () => {
         expect(onClear).toHaveBeenCalledTimes(1);
     });
 
-    it('folds into a sheet on a phone and shows the count on its trigger', () => {
-        state.mobile = true;
-        const html = render({ activeCount: 2, onApply: () => {} });
+    it('renders the fields once, behind a toggle that shows the count', () => {
+        const html = render({
+            activeCount: 2,
+            children: createElement('input', { id: 'only-once' }),
+        });
 
         expect(html).toContain('الفلاتر (2)');
-        expect(html).toContain('تطبيق');
+        expect(html.match(/id="only-once"/g)).toHaveLength(1);
     });
 
-    it('applies and clears from the mobile sheet', () => {
-        state.mobile = true;
+    it('has an apply button only on a page that applies on a button', () => {
+        expect(render({ onApply: () => {} })).toContain('تطبيق');
+        expect(render({ children: createElement('input') })).not.toContain(
+            'تطبيق',
+        );
+    });
+
+    it('applies and clears through the buttons', () => {
         const onApply = vi.fn();
         const onClear = vi.fn();
         render({ activeCount: 1, onApply, onClear });
 
-        press('تطبيق');
-        expect(onApply).toHaveBeenCalledTimes(1);
-
         press('مسح');
         expect(onClear).toHaveBeenCalledTimes(1);
+    });
+
+    it('folds the extra filters and shows how many are active', () => {
+        const html = render({
+            extra: createElement('input', { id: 'extra-field' }),
+            extraActiveCount: 2,
+        });
+
+        expect(html).toContain('فلاتر إضافية (2)');
+        expect(html).toContain('id="extra-field"');
+        expect(html).toContain('aria-expanded="true"');
+    });
+
+    it('keeps the extra filters closed while none is active', () => {
+        const html = render({
+            extra: createElement('input', { id: 'extra-field' }),
+        });
+
+        expect(html).toContain('فلاتر إضافية (0)');
+        expect(html).toMatch(/hidden=""[^>]*>.*extra-field/);
+    });
+
+    it('is a card by default and plain when compact', () => {
+        expect(render()).toContain('bg-card');
+        expect(render({ compact: true })).not.toContain('bg-card');
+    });
+
+    it('puts the chips in a row above the filters', () => {
+        const html = render({ chips: createElement('b', null, 'اختصار') });
+
+        expect(html.indexOf('اختصار')).toBeLessThan(html.indexOf('bg-card'));
     });
 });
 

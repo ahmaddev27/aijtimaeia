@@ -13,6 +13,8 @@ type Props<TData> = {
     columns: ColumnDef<TData, any>[];
     data: TData[];
     isLoading?: boolean;
+    /** «filtered» when filters hide the rows, so the message is «no results», not «no data». */
+    emptyKind?: 'none' | 'filtered';
     emptyTitle?: string;
     emptyDescription?: string;
     emptyAction?: ReactNode;
@@ -59,6 +61,7 @@ export function DataTable<TData>({
     columns,
     data,
     isLoading = false,
+    emptyKind,
     emptyTitle,
     emptyDescription,
     emptyAction,
@@ -79,6 +82,7 @@ export function DataTable<TData>({
     if (rows.length === 0) {
         return (
             <EmptyState
+                kind={emptyKind}
                 title={emptyTitle}
                 description={emptyDescription}
                 action={emptyAction}

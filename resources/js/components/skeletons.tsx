@@ -8,7 +8,7 @@ export function TableSkeleton({ rows = 5, columns = 4 }: TableSkeletonProps) {
             {Array.from({ length: rows }, (_, row) => (
                 <div key={row} className="flex gap-3">
                     {Array.from({ length: columns }, (_, column) => (
-                        <Skeleton key={column} className="h-10 flex-1" />
+                        <Skeleton key={column} className="h-11 flex-1" />
                     ))}
                 </div>
             ))}

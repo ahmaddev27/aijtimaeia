@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useId, useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
@@ -9,7 +9,8 @@ import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useBusy } from '@/hooks/use-busy';
+import { useListVisit } from '@/hooks/use-list-visit';
+import { useSyncedState } from '@/hooks/use-synced-state';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
@@ -121,28 +122,21 @@ function Pager({ links }: { links: PaginationLink[] }) {
 }
 
 export default function UsersIndex({ users, filters, roles }: Props) {
-    const [search, setSearch] = useState(filters.search ?? '');
+    const [search, setSearch] = useSyncedState(filters.search ?? '');
     const [creating, setCreating] = useState(false);
 
     const searchId = useId();
-    const { busy, handlers } = useBusy();
+    const { busy, typed, go } = useListVisit(index.url());
     const active = countActiveFilters({ ...filters });
 
-    const apply = (next: UserFilters) => {
-        const query = Object.fromEntries(
+    const query = (next: UserFilters) =>
+        Object.fromEntries(
             Object.entries(next).filter(([, value]) => value),
-        );
-
-        router.get(
-            index.url({ query }),
-            {},
-            { preserveState: true, ...handlers },
-        );
-    };
+        ) as Record<string, string>;
 
     const clear = () => {
         setSearch('');
-        apply({});
+        go({});
     };
 
     return (
@@ -164,18 +158,23 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                 />
 
                 <FilterBar
+                    compact
                     activeCount={active}
                     onClear={clear}
-                    onApply={() => apply({ ...filters, search })}
-                    applying={busy}
                     search={
                         <FilterField label="بحث" htmlFor={searchId}>
                             <Input
                                 id={searchId}
                                 value={search}
-                                onChange={(event) =>
-                                    setSearch(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    setSearch(event.target.value);
+                                    typed(
+                                        query({
+                                            ...filters,
+                                            search: event.target.value,
+                                        }),
+                                    );
+                                }}
                                 placeholder="بحث بالاسم أو اسم المستخدم"
                                 className="min-h-11"
                                 maxLength={100}
@@ -191,7 +190,13 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                             label: role.label,
                         }))}
                         onChange={(role) =>
-                            apply({ ...filters, role: role ?? undefined })
+                            go(
+                                query({
+                                    ...filters,
+                                    search,
+                                    role: role ?? undefined,
+                                }),
+                            )
                         }
                     />
                     <FilterSelect
@@ -199,7 +204,13 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                         value={filters.status}
                         options={STATUS_OPTIONS}
                         onChange={(status) =>
-                            apply({ ...filters, status: status ?? undefined })
+                            go(
+                                query({
+                                    ...filters,
+                                    search,
+                                    status: status ?? undefined,
+                                }),
+                            )
                         }
                     />
                 </FilterBar>
@@ -209,9 +220,14 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                     data={users.data}
                     isLoading={busy}
                     rowHref={(user) => show.url(user.id)}
-                    emptyTitle="لا يوجد مستخدمون مطابقون"
+                    emptyKind={active > 0 ? 'filtered' : 'none'}
+                    emptyTitle={
+                        active > 0
+                            ? 'لا يوجد مستخدمون مطابقون'
+                            : 'لا يوجد مستخدمون بعد'
+                    }
                     emptyAction={
-                        active > 0 ? (
+                        active > 0 && (
                             <Button
                                 variant="outline"
                                 className="min-h-11"
@@ -219,14 +235,6 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                                 onClick={clear}
                             >
                                 مسح الفلاتر
-                            </Button>
-                        ) : (
-                            <Button
-                                variant="secondary"
-                                icon={actionIcons.addPerson}
-                                onClick={() => setCreating(true)}
-                            >
-                                مستخدم جديد
                             </Button>
                         )
                     }
