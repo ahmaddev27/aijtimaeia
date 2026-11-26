@@ -1,15 +1,21 @@
 import { router } from '@inertiajs/react';
+import {
+    BanknoteIcon,
+    ClockIcon,
+    FilePlus2Icon,
+    UsersIcon,
+    XCircleIcon,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useEffect } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ageInDays } from '@/lib/dashboard-stats';
+import type { DashboardStats } from '@/lib/dashboard-stats';
 import { formatAmount, formatDateTime, formatNumber } from '@/lib/format';
 
 export type StatsSnapshot = {
-    stats: {
-        persons: number;
-        pending: number;
-        disbursed_month: { USD: string; ILS: string };
-        rejected_month: number;
-    };
+    stats: Partial<DashboardStats>;
     meta: { computed_at: string; data_version: number };
 };
 
@@ -31,16 +37,101 @@ export function useStatsAutoRefresh(enabled: boolean): void {
     }, [enabled]);
 }
 
-function StatCard({ title, children }: { title: string; children: React.ReactNode }) {
+type CardProps = {
+    title: string;
+    icon: LucideIcon;
+    children: React.ReactNode;
+    badge?: React.ReactNode;
+};
+
+function StatCard({ title, icon: Icon, children, badge }: CardProps) {
     return (
         <Card className="gap-3 py-5">
-            <CardHeader>
-                <CardTitle className="text-sm text-muted-foreground">
+            <CardHeader className="flex-row items-center justify-between gap-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
                     {title}
                 </CardTitle>
+                <span className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                    <Icon className="size-5" aria-hidden="true" />
+                </span>
             </CardHeader>
-            <CardContent className="text-2xl font-bold">{children}</CardContent>
+            <CardContent className="flex flex-col items-start gap-2">
+                {children}
+                {badge}
+            </CardContent>
         </Card>
+    );
+}
+
+function Figure({ value }: { value: number }) {
+    return (
+        <bdi dir="ltr" className="text-3xl font-bold tabular-nums">
+            {formatNumber(value)}
+        </bdi>
+    );
+}
+
+function PersonsCard({ stats }: { stats: Partial<DashboardStats> }) {
+    const review = stats.persons_needing_review ?? 0;
+
+    return (
+        <StatCard
+            title="الهيكل"
+            icon={UsersIcon}
+            badge={
+                <Badge variant={review > 0 ? 'destructive' : 'secondary'}>
+                    {review > 0
+                        ? `${formatNumber(review)} بحاجة مراجعة`
+                        : 'لا توجد حالات بحاجة مراجعة'}
+                </Badge>
+            }
+        >
+            <Figure value={stats.persons ?? 0} />
+        </StatCard>
+    );
+}
+
+function PendingCard({ stats }: { stats: Partial<DashboardStats> }) {
+    const age = ageInDays(stats.oldest_pending_at);
+
+    return (
+        <StatCard
+            title="دراسات قيد الانتظار"
+            icon={ClockIcon}
+            badge={
+                age === null ? (
+                    <Badge variant="secondary">لا توجد دراسات معلقة</Badge>
+                ) : (
+                    <Badge variant="outline">
+                        الأقدم منذ{' '}
+                        <bdi dir="ltr" className="tabular-nums">
+                            {formatNumber(age)}
+                        </bdi>{' '}
+                        يوم
+                    </Badge>
+                )
+            }
+        >
+            <Figure value={stats.pending ?? 0} />
+        </StatCard>
+    );
+}
+
+function DisbursedCard({ stats }: { stats: Partial<DashboardStats> }) {
+    const month = stats.disbursed_month;
+
+    return (
+        <StatCard title="المصروف هذا الشهر" icon={BanknoteIcon}>
+            <ul className="flex flex-col gap-1">
+                {(['USD', 'ILS'] as const).map((currency) => (
+                    <li key={currency}>
+                        <bdi dir="ltr" className="text-xl font-bold tabular-nums">
+                            {formatAmount(Number(month?.[currency] ?? 0), currency)}
+                        </bdi>
+                    </li>
+                ))}
+            </ul>
+        </StatCard>
     );
 }
 
@@ -49,20 +140,22 @@ export function StatsCards({ snapshot }: { snapshot: StatsSnapshot }) {
 
     return (
         <section aria-label="الإحصائيات" className="flex flex-col gap-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <StatCard title="عدد الأشخاص">{formatNumber(stats.persons)}</StatCard>
-                <StatCard title="دراسات قيد الانتظار">
-                    {formatNumber(stats.pending)}
-                </StatCard>
-                <StatCard title="المرفوض هذا الشهر">
-                    {formatNumber(stats.rejected_month)}
-                </StatCard>
-                <StatCard title="المصروف هذا الشهر (دولار)">
-                    {formatAmount(Number(stats.disbursed_month.USD), 'USD')}
-                </StatCard>
-                <StatCard title="المصروف هذا الشهر (شيكل)">
-                    {formatAmount(Number(stats.disbursed_month.ILS), 'ILS')}
-                </StatCard>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                {stats.persons !== undefined && <PersonsCard stats={stats} />}
+                {stats.pending !== undefined && <PendingCard stats={stats} />}
+                {stats.disbursed_month !== undefined && (
+                    <DisbursedCard stats={stats} />
+                )}
+                {stats.rejected_month !== undefined && (
+                    <StatCard title="المرفوض هذا الشهر" icon={XCircleIcon}>
+                        <Figure value={stats.rejected_month} />
+                    </StatCard>
+                )}
+                {stats.created_month !== undefined && (
+                    <StatCard title="دراسات هذا الشهر" icon={FilePlus2Icon}>
+                        <Figure value={stats.created_month} />
+                    </StatCard>
+                )}
             </div>
             <p className="text-sm text-muted-foreground">
                 آخر تحديث:{' '}
