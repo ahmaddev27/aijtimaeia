@@ -35,4 +35,14 @@ describe('DateField', () => {
         expect(html).not.toContain('role="alert"');
         expect(html).not.toContain('aria-invalid="true"');
     });
+
+    it('shows the Arabic placeholder', () => {
+        expect(render({ name: 'to' })).toContain('placeholder="يوم-شهر-سنة"');
+    });
+
+    it('submits a half-typed date as typed so the server can refuse it', () => {
+        const html = render({ name: 'to', defaultValue: null, value: '' });
+
+        expect(html).toContain('name="to" value=""');
+    });
 });

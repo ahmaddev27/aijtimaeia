@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
     DATE_ERROR,
+    DATE_INCOMPLETE_ERROR,
     dateInputError,
     formatDateInput,
     formatIsoDate,
     parseDisplayDate,
+    todayIso,
 } from '@/lib/date-input';
 
 describe('formatDateInput', () => {
@@ -66,5 +68,33 @@ describe('dateInputError', () => {
 
     it('gives an Arabic message for an impossible date', () => {
         expect(dateInputError('31-02-2026')).toBe(DATE_ERROR);
+    });
+});
+
+describe('date limits and pasted ISO dates', () => {
+    const today = '2026-11-26';
+
+    it('turns a pasted Y-m-d into dd-mm-yyyy', () => {
+        expect(formatDateInput('2026-11-25')).toBe('25-11-2026');
+        expect(formatDateInput('2026-1-5')).toBe('05-01-2026');
+        expect(formatDateInput('2026-11-25 10:30:00')).toBe('25-11-2026');
+    });
+
+    it('refuses years before 1900 and dates after today', () => {
+        expect(parseDisplayDate('31-12-1899', today)).toBeNull();
+        expect(parseDisplayDate('01-01-1900', today)).toBe('1900-01-01');
+        expect(parseDisplayDate('26-11-2026', today)).toBe('2026-11-26');
+        expect(parseDisplayDate('27-11-2026', today)).toBeNull();
+    });
+
+    it('reports a partial text only after the field was left', () => {
+        expect(dateInputError('25-11-20')).toBeNull();
+        expect(dateInputError('25-11-20', true)).toBe(DATE_INCOMPLETE_ERROR);
+        expect(dateInputError('', true)).toBeNull();
+        expect(dateInputError('27-11-2026', false, today)).toBe(DATE_ERROR);
+    });
+
+    it('gives today in the business time zone', () => {
+        expect(todayIso(new Date('2026-11-25T22:30:00Z'))).toBe('2026-11-26');
     });
 });

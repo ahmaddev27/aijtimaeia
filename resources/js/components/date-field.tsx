@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, ComponentProps } from 'react';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
@@ -37,18 +37,37 @@ export function DateField({
     ...props
 }: Props) {
     const errorId = useId();
-    const [text, setText] = useState(formatIsoDate(value ?? defaultValue));
+    const hidden = useRef<HTMLInputElement>(null);
+    const initial = formatIsoDate(value ?? defaultValue);
+    const [text, setText] = useState(initial);
+    const [left, setLeft] = useState(false);
     const controlled = value !== undefined;
     const synced =
         controlled && (parseDisplayDate(text) ?? '') !== (value ?? '');
     const shown = synced ? formatIsoDate(value) : text;
     const iso = parseDisplayDate(shown) ?? '';
-    const error = dateInputError(shown);
+    const error = dateInputError(shown, left);
+    // A half-typed date goes to the server as typed, so it answers with its own error
+    // instead of silently saving the record without a date.
+    const submitted = iso || shown.trim();
+
+    useEffect(() => {
+        const form = hidden.current?.form;
+        const reset = () => {
+            setText(initial);
+            setLeft(false);
+        };
+
+        form?.addEventListener('reset', reset);
+
+        return () => form?.removeEventListener('reset', reset);
+    }, [initial]);
 
     const change = (event: ChangeEvent<HTMLInputElement>) => {
         const next = formatDateInput(event.target.value);
 
         setText(next);
+        setLeft(false);
         onValueChange?.(parseDisplayDate(next) ?? '');
     };
 
@@ -62,14 +81,25 @@ export function DateField({
                 dir="ltr"
                 autoComplete="off"
                 maxLength={10}
-                placeholder="dd-mm-yyyy"
+                placeholder="يوم-شهر-سنة"
                 value={shown}
                 onChange={change}
+                onBlur={(event) => {
+                    setLeft(true);
+                    props.onBlur?.(event);
+                }}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? errorId : undefined}
                 className={cn('text-start tabular-nums', className)}
             />
-            {name && <input type="hidden" name={name} value={iso} />}
+            {name && (
+                <input
+                    ref={hidden}
+                    type="hidden"
+                    name={name}
+                    value={submitted}
+                />
+            )}
             <InputError id={errorId} message={error ?? undefined} />
         </>
     );

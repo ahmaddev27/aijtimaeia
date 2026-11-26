@@ -1,21 +1,27 @@
-import { useId } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Label } from '@/components/ui/label';
+import { linkErrorToControl } from '@/lib/form-errors';
 import { cn } from '@/lib/utils';
 
 type Props = {
     label: string;
-    htmlFor: string;
+    /** The control's id. Leave it out to use a generated one, handed to a `children` function. */
+    htmlFor?: string;
     error?: string;
     hint?: string;
     required?: boolean;
     /** Spans both columns of a FormGrid (long text, address, notes). */
     wide?: boolean;
-    children: ReactNode;
+    children: ReactNode | ((id: string) => ReactNode);
 };
 
-/** Label, control, hint and server-side (Arabic) validation error in one block. */
+/**
+ * Label, control, hint and server-side (Arabic) validation error in one block.
+ * While there is an error the control gets `aria-invalid` and `aria-describedby`, which is
+ * also what the focus-first-error handler in app.tsx looks for.
+ */
 export function FormField({
     label,
     htmlFor,
@@ -25,9 +31,22 @@ export function FormField({
     wide,
     children,
 }: Props) {
+    const generatedId = useId();
+    const errorId = useId();
+    const controlId = htmlFor ?? generatedId;
+    const block = useRef<HTMLDivElement>(null);
+
+    useLayoutEffect(() => {
+        const control = error
+            ? block.current?.querySelector(`[id="${controlId}"]`)
+            : null;
+
+        return control ? linkErrorToControl(control, errorId) : undefined;
+    }, [error, controlId, errorId]);
+
     return (
-        <div className={cn('grid gap-2', wide && 'md:col-span-2')}>
-            <Label htmlFor={htmlFor}>
+        <div ref={block} className={cn('grid gap-2', wide && 'md:col-span-2')}>
+            <Label htmlFor={controlId}>
                 {label}
                 {required && (
                     <span className="text-destructive" aria-hidden="true">
@@ -35,11 +54,11 @@ export function FormField({
                     </span>
                 )}
             </Label>
-            {children}
+            {typeof children === 'function' ? children(controlId) : children}
             {hint && !error && (
                 <p className="text-xs text-muted-foreground">{hint}</p>
             )}
-            <InputError message={error} />
+            <InputError id={errorId} message={error} />
         </div>
     );
 }

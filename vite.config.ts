@@ -6,7 +6,38 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { pwaOptions } from './pwa.config';
 
-export default defineConfig({
+const VENDOR_CHUNKS: [string, string[]][] = [
+    [
+        'vendor',
+        [
+            '/react/',
+            '/react-dom/',
+            '/scheduler/',
+            '/@inertiajs/',
+            '/@radix-ui/',
+        ],
+    ],
+    ['icons', ['/lucide-react/']],
+    ['tables', ['/@tanstack/']],
+];
+
+/**
+ * Libraries that rarely change get their own files, so a deploy does not make phones
+ * download React, Radix and Inertia again. Tables stay apart because only some pages need them.
+ */
+function vendorChunk(id: string): string | undefined {
+    const path = id.replaceAll('\\', '/');
+
+    if (!path.includes('/node_modules/')) {
+        return undefined;
+    }
+
+    return VENDOR_CHUNKS.find(([, packages]) =>
+        packages.some((name) => path.includes(`/node_modules${name}`)),
+    )?.[0];
+}
+
+export default defineConfig(({ isSsrBuild }) => ({
     plugins: [
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
@@ -27,4 +58,9 @@ export default defineConfig({
     esbuild: {
         jsx: 'automatic',
     },
-});
+    build: {
+        rollupOptions: {
+            output: { manualChunks: isSsrBuild ? undefined : vendorChunk },
+        },
+    },
+}));

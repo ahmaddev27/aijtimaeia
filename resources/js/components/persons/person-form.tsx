@@ -10,6 +10,7 @@ import {
 } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import type { Lookups } from '@/lib/persons';
 
 export type PersonFormValues = {
@@ -96,8 +97,9 @@ export function PersonForm({
 
     return (
         <Form {...action} className="grid gap-6">
-            {({ errors, processing }) => (
+            {({ errors, processing, isDirty }) => (
                 <>
+                    <UnsavedChangesGuard dirty={isDirty && !processing} />
                     <FormSection title="الاسم والهوية">
                         <FormGrid>
                             <FormField

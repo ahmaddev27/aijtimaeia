@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { FormActions } from '@/components/form-field';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import AppLayout from '@/layouts/app-layout';
 import type { Option } from '@/lib/case-study';
 import { dashboard } from '@/routes';
@@ -22,6 +23,8 @@ type Props = {
 
 export default function EditCaseStudy({ study, options }: Props) {
     const form = useForm<StudyFields>(study.values);
+
+    useUnsavedChanges(form.isDirty && !form.processing);
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الرئيسية', href: dashboard() },

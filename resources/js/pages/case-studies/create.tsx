@@ -1,6 +1,6 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { Search } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { FormActions, FormField, FormSection } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
@@ -8,23 +8,27 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import AppLayout from '@/layouts/app-layout';
 import type {
     AlertRow,
+    LookupFailure,
     Lookups,
     LookupResult,
     Option,
     PersonFields,
 } from '@/lib/case-study';
 import {
+    classifyLookupError,
     EMPTY_PERSON,
     lockedFields,
+    LOOKUP_MESSAGES,
     lookupPerson,
     personFields,
 } from '@/lib/case-study';
 import type { IdStatus } from '@/lib/national-id';
 import { ID_STATUS_LABELS, inspectNationalId } from '@/lib/national-id';
-import { dashboard } from '@/routes';
+import { dashboard, login } from '@/routes';
 import { create, store, storeWithUpdate } from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
 import { CreateAlerts } from './create-alerts';
@@ -103,6 +107,10 @@ export default function CreateCaseStudy({
     const [editOpen, setEditOpen] = useState(false);
     const [withUpdate, setWithUpdate] = useState(false);
 
+    const searching = useRef<AbortController | null>(null);
+
+    useUnsavedChanges(form.isDirty && !form.processing);
+
     const existing = form.data.person_id !== null;
     const locked = editOpen ? new Set<keyof PersonFields>() : lockedFields(stored);
     const typedStatus: IdStatus = inspectNationalId(idInput);
@@ -159,14 +167,35 @@ export default function CreateCaseStudy({
     };
 
     const search = async () => {
+        if (phase === 'loading' || idInput === '') {
+            return;
+        }
+
+        searching.current?.abort();
+        const request = new AbortController();
+        searching.current = request;
         setPhase('loading');
 
         try {
-            applyResult(await lookupPerson(idInput), idInput);
-        } catch {
-            setPhase('error');
-            setMessage('تعذّر البحث، حاول مرة أخرى.');
+            applyResult(await lookupPerson(idInput, request.signal), idInput);
+        } catch (error) {
+            reportLookupFailure(classifyLookupError(error));
         }
+    };
+
+    const reportLookupFailure = (failure: LookupFailure) => {
+        if (failure === 'aborted') {
+            return;
+        }
+
+        if (failure === 'expired') {
+            router.visit(login());
+
+            return;
+        }
+
+        setPhase('error');
+        setMessage(LOOKUP_MESSAGES[failure]);
     };
 
     const enterByHand = () => {
