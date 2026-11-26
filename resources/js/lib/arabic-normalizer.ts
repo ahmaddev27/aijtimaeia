@@ -4,11 +4,11 @@
  */
 
 const HIDDEN =
-    /[​-‏‪-‮⁠-⁤⁦-⁩﻿­؜᠎]/g;
+    /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF\u00AD\u061C\u180E]/g;
 
 /** Harakat, Quranic marks and tatweel. */
 const MARKS =
-    /[ً-ٰٟۖ-ۜ۟-۪ۤۧۨ-ۭـ]/g;
+    /[\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED\u0640]/g;
 
 const LETTERS: Record<string, string> = {
     أ: 'ا',
@@ -49,7 +49,7 @@ const strip = (text: string): string =>
     text
         .normalize('NFKC')
         .replace(HIDDEN, '')
-        .replace(/[\p{Zs}  ]/gu, ' ')
+        .replace(/[\p{Zs}\u2028\u2029]/gu, ' ')
         .replace(MARKS, '');
 
 const collapse = (text: string): string => text.replace(/\s+/gu, ' ').trim();
