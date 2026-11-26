@@ -150,7 +150,7 @@ export default function CaseStudiesIndex({
 
     const clear = () => {
         setDraft({});
-        go({});
+        go(clearedQuery({ sort, dir, per_page: studies.per_page }));
     };
 
     const toggleDate = () =>
