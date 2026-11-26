@@ -22,7 +22,6 @@ function maxOf(source: string, key: string): number {
 
 describe('FIELD_LIMITS', () => {
     const person = php('app/Http/Requests/Persons/PersonWriteRequest.php');
-    const study = php('app/Http/Requests/CaseStudies/StoreCaseStudyRequest.php');
     const fields = php('app/Services/CaseStudies/CaseStudyFieldRules.php');
     const letter = php(
         'app/Http/Requests/Admin/LetterSettings/NextOutgoingNumberRequest.php',
@@ -37,13 +36,13 @@ describe('FIELD_LIMITS', () => {
     });
 
     it('matches the case-study rules', () => {
-        expect(FIELD_LIMITS.fullName).toBe(maxOf(study, 'person.full_name'));
-        expect(FIELD_LIMITS.address).toBe(maxOf(study, 'person.address'));
+        expect(FIELD_LIMITS.fullName).toBe(maxOf(fields, 'person.full_name'));
+        expect(FIELD_LIMITS.address).toBe(maxOf(fields, 'person.address'));
         expect(FIELD_LIMITS.caseStudyNationalId).toBe(
-            maxOf(study, 'person.national_id'),
+            maxOf(fields, 'person.national_id'),
         );
         expect(FIELD_LIMITS.caseStudyPhone).toBe(
-            maxOf(study, 'person.phone_primary'),
+            maxOf(fields, 'person.phone_primary'),
         );
         expect(FIELD_LIMITS.taskTitle).toBe(maxOf(fields, 'task_title'));
         expect(FIELD_LIMITS.housingCondition).toBe(
