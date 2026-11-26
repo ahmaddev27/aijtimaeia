@@ -3,8 +3,6 @@
 namespace App\Providers;
 
 use App\Listeners\AuditAuthSubscriber;
-use App\Services\CaseStudies\LetterPartiesProvider;
-use App\Services\CaseStudies\SettingsLetterPartiesProvider;
 use App\Support\SlowQueryLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -23,10 +21,7 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Register any application services.
      */
-    public function register(): void
-    {
-        $this->app->bind(LetterPartiesProvider::class, SettingsLetterPartiesProvider::class);
-    }
+    public function register(): void {}
 
     /**
      * Bootstrap any application services.

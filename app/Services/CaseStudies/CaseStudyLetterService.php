@@ -11,6 +11,7 @@ use App\Repositories\Contracts\CaseStudyRepository;
 use App\Services\Pdf\CaseStudyLetterRenderer;
 use App\Services\Pdf\LetterData;
 use App\Services\Pdf\PreviousLetterRow;
+use App\Services\SettingsService;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
@@ -20,7 +21,8 @@ use Illuminate\Support\Carbon;
 /**
  * Turns a stored study into the letter. The person's name, national id, gender and marital status come from the
  * study's frozen `person_snapshot` (keys full_name, national_id, gender, marital_status), never from the live
- * person row, so a printed letter does not change later (FR-LTR-09). The current amount is never read here.
+ * person row, so a printed letter does not change later (FR-LTR-09). The recipient and the signatory are the opposite:
+ * they always come from the current letter settings (product owner decision, 2026-11-26). The current amount is never read here.
  */
 class CaseStudyLetterService
 {
@@ -28,16 +30,19 @@ class CaseStudyLetterService
         private readonly CaseStudyRepository $studies,
         private readonly CaseStudyLetterRenderer $renderer,
         private readonly Config $config,
+        private readonly SettingsService $settings,
     ) {}
 
     public function data(CaseStudy $study): LetterData
     {
+        $letter = $this->settings->letter();
+
         return new LetterData(
             outgoingNumber: self::outgoingNumber($study),
             issuedAt: self::moment($study),
-            recipientName: $study->recipient_name,
-            recipientTitle: $study->recipient_title,
-            signatoryName: $study->signatory_name,
+            recipientName: $letter->recipientName,
+            recipientTitle: $letter->recipientTitle,
+            signatoryName: $letter->signatoryName,
             personName: self::snapshotValue($study, 'full_name'),
             nationalId: self::snapshotValue($study, 'national_id'),
             gender: self::snapshotGender($study),

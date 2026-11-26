@@ -348,8 +348,6 @@ final class ExplainDataset
             'outgoing_number' => $i,
             'outgoing_year' => 2026,
             'letter_date' => $day->toDateString(),
-            'recipient_name' => 'r',
-            'signatory_name' => 's',
             'person_snapshot' => '{}',
             'governorate_id' => $i % self::GOVERNORATES + 1,
             'family_size' => $i % 9 + 1,

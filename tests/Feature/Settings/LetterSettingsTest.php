@@ -6,8 +6,9 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Repositories\Contracts\SettingsRepository;
 use App\Repositories\Eloquent\EloquentSettingsRepository;
-use App\Services\CaseStudies\SettingsLetterPartiesProvider;
+use App\Services\CaseStudies\CaseStudyLetterService;
 use App\Services\OutgoingNumberService;
+use App\Services\Pdf\CaseStudyLetterRenderer;
 use App\Services\SettingsService;
 use App\Support\BusinessTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\File;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\FakeNationalId;
 use Tests\Support\FakeViteManifest;
 
 uses(RefreshDatabase::class);
@@ -239,17 +241,22 @@ it('does not touch the cache when the write is rolled back', function () {
     expect($service->letter()->paperSize)->toBe('A4');
 });
 
-it('gives new settings to new studies only and leaves old letters as they were', function () {
-    $old = CaseStudy::factory()->create(['recipient_name' => 'مرسل قديم', 'signatory_name' => 'موقّع قديم']);
+it('prints new settings on old letters too, for every status', function () {
+    $service = app(CaseStudyLetterService::class);
+    $renderer = app(CaseStudyLetterRenderer::class);
+    $person = ['full_name' => 'فلان الفلاني', 'national_id' => FakeNationalId::withChecksum(), 'gender' => 'male', 'marital_status' => 'single'];
+    $studies = [
+        CaseStudy::factory()->create(['person_snapshot' => $person]),
+        CaseStudy::factory()->disbursed()->create(['person_snapshot' => $person]),
+        CaseStudy::factory()->rejected()->create(['person_snapshot' => $person]),
+    ];
 
     $this->actingAs(settingsManager())->put(route('admin.letter-settings.update'), letterPayload())->assertRedirect();
 
-    $parties = app(SettingsLetterPartiesProvider::class);
-    expect($parties->recipientName())->toBe('جهة تجريبية')
-        ->and($parties->recipientTitle())->toBe('مدير تجريبي')
-        ->and($parties->signatoryName())->toBe('موقّع تجريبي')
-        ->and($old->fresh()->recipient_name)->toBe('مرسل قديم')
-        ->and($old->fresh()->signatory_name)->toBe('موقّع قديم');
+    foreach ($studies as $study) {
+        $html = $renderer->html($service->data($study));
+        expect($html)->toContain('جهة تجريبية')->toContain('مدير تجريبي')->toContain('موقّع تجريبي');
+    }
 });
 
 describe('next outgoing number', function () {

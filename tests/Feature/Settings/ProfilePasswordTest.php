@@ -27,7 +27,8 @@ it('shows the profile page', function () {
 it('changes the password after the current one is entered and clears the forced-change flag', function () {
     $user = User::factory()->mustChangePassword()->create();
 
-    changePassword($user)->assertSessionHasNoErrors()->assertRedirect(route('profile.edit'));
+    changePassword($user)->assertSessionHasNoErrors()->assertRedirect(route('home'))
+        ->assertSessionHas('status', 'password-updated');
 
     expect(Hash::check('brand-new-pass1', $user->fresh()->password))->toBeTrue()
         ->and($user->fresh()->must_change_password)->toBeFalse();
@@ -56,8 +57,22 @@ it('rejects reusing the current password', function () {
         'current_password' => 'current-pass12',
         'password' => 'current-pass12',
         'password_confirmation' => 'current-pass12',
-    ])->assertSessionHasErrors('password');
+    ])->assertSessionHasErrors(['password' => 'يجب أن تختلف كلمة المرور الجديدة عن الحالية.']);
 });
+
+it('sends a user who must change the password to the profile with an Arabic reason', function () {
+    $this->actingAs(User::factory()->mustChangePassword()->create())
+        ->get(route('dashboard'))
+        ->assertRedirect(route('profile.edit'))
+        ->assertSessionHas('error', 'يجب تغيير كلمة المرور أولاً لتتمكن من استخدام النظام.');
+});
+
+it('tells the profile page whether the password must be changed', function (bool $must) {
+    $user = $must ? User::factory()->mustChangePassword()->create() : User::factory()->create();
+
+    $this->actingAs($user)->get(route('profile.edit'))
+        ->assertInertia(fn (Assert $page) => $page->where('mustChangePassword', $must));
+})->with([true, false]);
 
 it('requires authentication to change the password', function () {
     $this->put(route('user-password.update'), [])->assertRedirect(route('login'));

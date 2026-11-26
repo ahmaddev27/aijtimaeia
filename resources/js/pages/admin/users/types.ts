@@ -17,15 +17,6 @@ export type PermissionGroup = {
     permissions: { name: string; label: string }[];
 };
 
-export type PermissionSource = { type: 'role' | 'direct'; label: string };
-
-export type EffectivePermission = {
-    name: string;
-    label: string;
-    group: string;
-    sources: PermissionSource[];
-};
-
 export type PaginationLink = {
     url: string | null;
     label: string;

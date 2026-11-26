@@ -26,6 +26,26 @@ export type Lookups = {
 
 export type FilterValue = string | number | boolean;
 
+/** A filter that holds a number (an id), or undefined when it is not set or holds something else. */
+export function numberFilter(
+    filters: Record<string, FilterValue>,
+    key: string,
+): number | undefined {
+    const value = filters[key];
+
+    return typeof value === 'number' ? value : undefined;
+}
+
+/** A filter that holds a string, or undefined when it is not set or holds something else. */
+export function stringFilter(
+    filters: Record<string, FilterValue>,
+    key: string,
+): string | undefined {
+    const value = filters[key];
+
+    return typeof value === 'string' ? value : undefined;
+}
+
 /** What the page keeps in the URL. Empty values are never sent. */
 export type SearchState = {
     q: string;

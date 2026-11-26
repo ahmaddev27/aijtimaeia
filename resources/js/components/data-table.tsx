@@ -10,7 +10,7 @@ import { ClickableRow, ListTable, Td, Th } from '@/components/list-table';
 import { TableSkeleton } from '@/components/skeletons';
 
 type Props<TData> = {
-    columns: ColumnDef<TData, any>[];
+    columns: ColumnDef<TData, unknown>[];
     data: TData[];
     isLoading?: boolean;
     /** «filtered» when filters hide the rows, so the message is «no results», not «no data». */
@@ -22,7 +22,7 @@ type Props<TData> = {
     rowHref?: (row: TData) => string | null;
 };
 
-function columnTitle<TData>(column: ColumnDef<TData, any>): string {
+function columnTitle<TData>(column: ColumnDef<TData, unknown>): string {
     if (typeof column.header === 'string') {
         return column.header;
     }
@@ -67,6 +67,8 @@ export function DataTable<TData>({
     emptyAction,
     rowHref,
 }: Props<TData>) {
+    // TanStack's table object is not memo-safe, so the React compiler skips this component on purpose.
+    // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
         columns,
         data,

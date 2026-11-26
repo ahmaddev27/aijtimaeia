@@ -38,6 +38,7 @@ import { exportParams, nextSort, withFilter, withReset } from '@/lib/persons';
 import { create, index } from '@/routes/persons';
 import { update as saveColumns } from '@/routes/persons/columns';
 import type { Auth, BreadcrumbItem } from '@/types';
+import type { PageErrors } from '@/types/ui';
 
 type Props = {
     results: Results;
@@ -55,9 +56,9 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'الاستعلام', href: inde
 
 export default function PersonsIndex(props: Props) {
     const { results, columns, columnOptions, sortable, lookups } = props;
-    const page = usePage();
-    const errors = page.props.errors as Record<string, string>;
-    const permissions = (page.props.auth as Auth).permissions;
+    const { errors, auth } = usePage<{ errors: PageErrors; auth: Auth }>()
+        .props;
+    const permissions = auth.permissions;
     const canExport = permissions.includes('persons.export');
     const canCreate = permissions.includes('persons.create');
     const canFilterByCaseStudy = permissions.includes('case_studies.view');
@@ -70,7 +71,7 @@ export default function PersonsIndex(props: Props) {
         page: results.current_page,
         perPage: results.per_page,
     };
-    const { loading, typed, go } = usePersonSearch(current);
+    const { loading, typed, go } = usePersonSearch();
 
     const change = (patch: Partial<SearchState>) =>
         go(withReset({ ...current, q: text }, patch));

@@ -53,7 +53,7 @@ type KpiProps = {
 /** One number of the summary row: an icon, the figure and a tone. */
 export function KpiTile({ label, value, tone, icon: Icon }: KpiProps) {
     return (
-        <div className="flex items-center gap-3 rounded-lg border bg-card p-4 text-card-foreground">
+        <div className="flex items-center gap-3 rounded-lg border bg-card p-4 text-card-foreground shadow">
             <span className={cn('rounded-lg p-2.5', TONE_SOFT[tone])}>
                 <Icon className="size-5" aria-hidden />
             </span>
@@ -80,7 +80,7 @@ export function StatTile({ row, tone, whole, badge }: StatProps) {
     const share = whole === undefined ? null : percent(row.total, whole);
 
     return (
-        <div className="flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground">
+        <div className="flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground shadow">
             <div className="flex items-start justify-between gap-2">
                 <p className="text-sm font-medium">{row.name}</p>
                 {badge && (
@@ -232,7 +232,7 @@ export function ReviewCards({ rows }: { rows: ReviewRow[] }) {
             {rows.map((row) => (
                 <li
                     key={row.value}
-                    className="space-y-3 rounded-lg border bg-card p-4"
+                    className="space-y-3 rounded-lg border bg-card p-4 shadow"
                 >
                     <div className="flex items-center justify-between gap-3">
                         <span className="font-medium">{row.name}</span>

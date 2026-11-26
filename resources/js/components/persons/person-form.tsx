@@ -32,7 +32,6 @@ export type PersonFormValues = {
     sector_id: number | null;
     region_id: number | null;
     org_task_id: number | null;
-    is_verified: boolean;
 };
 
 type Props = {

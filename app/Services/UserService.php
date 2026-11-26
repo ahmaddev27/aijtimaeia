@@ -141,21 +141,19 @@ class UserService
 
     /**
      * @param  list<string>  $roles
-     * @param  list<string>  $permissions
      *
      * @throws AuthorizationException when a non super admin changes their own access or the super admin role
      */
-    public function syncAccess(User $user, User $actor, array $roles, array $permissions): void
+    public function syncAccess(User $user, User $actor, array $roles): void
     {
         $this->guardSelfEscalation($user, $actor);
         $this->guardSuperAdminRole($user, $actor, $roles);
 
-        $this->refusingLastSuperAdmin(function () use ($user, $roles, $permissions): void {
-            DB::transaction(function () use ($user, $roles, $permissions): void {
+        $this->refusingLastSuperAdmin(function () use ($user, $roles): void {
+            DB::transaction(function () use ($user, $roles): void {
                 $this->ensureSuperAdminRemainsIfDropped($user, $roles);
                 $this->users->syncRoles($user, $roles);
-                $this->users->syncDirectPermissions($user, $permissions);
-                $this->audit->event(AuditLogName::User, AuditEvent::RolesChanged, $user, ['roles' => $roles, 'permissions' => $permissions]);
+                $this->audit->event(AuditLogName::User, AuditEvent::RolesChanged, $user, ['roles' => $roles]);
             });
         });
     }
@@ -188,53 +186,23 @@ class UserService
     }
 
     /**
-     * Every permission the user holds, each with where it comes from (a role or a direct grant).
+     * Permissions each offered role grants, for the read-only summary. The super admin role grants everything.
      *
-     * @return list<array{name: string, label: string, group: string, sources: list<array{type: string, label: string}>}>
+     * @return array<string, list<string>>
      */
-    public function effectivePermissions(User $user): array
+    public function rolePermissions(User $actor): array
     {
-        $sources = $this->permissionSources($this->users->loadAccess($user));
+        $granted = $this->users->rolePermissionNames();
+        $granted[RoleName::SuperAdmin->value] = Permission::values();
 
-        return collect(Permission::cases())
-            ->filter(fn (Permission $permission): bool => isset($sources[$permission->value]))
-            ->map(fn (Permission $permission): array => [
-                'name' => $permission->value,
-                'label' => $permission->label(),
-                'group' => $permission->group()->label(),
-                'sources' => $sources[$permission->value],
-            ])
-            ->values()
+        return collect($this->roleOptions($actor))
+            ->mapWithKeys(fn (array $role): array => [$role['name'] => $granted[$role['name']] ?? []])
             ->all();
     }
 
     public function isSuperAdmin(User $user): bool
     {
         return $user->hasRole(RoleName::SuperAdmin->value);
-    }
-
-    /**
-     * @return array<string, list<array{type: string, label: string}>>
-     */
-    private function permissionSources(User $user): array
-    {
-        $sources = [];
-
-        foreach ($user->roles as $role) {
-            $granted = $role->name === RoleName::SuperAdmin->value
-                ? Permission::values()
-                : $role->permissions->pluck('name')->all();
-
-            foreach ($granted as $name) {
-                $sources[$name][] = ['type' => 'role', 'label' => RoleLabel::for($role->name)];
-            }
-        }
-
-        foreach ($user->permissions as $permission) {
-            $sources[$permission->name][] = ['type' => 'direct', 'label' => trans('users.direct_source')];
-        }
-
-        return $sources;
     }
 
     private function guardSelfEscalation(User $user, User $actor): void
