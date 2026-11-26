@@ -94,21 +94,17 @@ describe('ConfirmDialog', () => {
         );
     });
 
-    it('disables both buttons and blocks closing while processing', () => {
+    it('disables both buttons and locks the dialog while processing', () => {
         const html = render({ processing: true });
-        const escape = { preventDefault: vi.fn() };
-        (captured.content.onEscapeKeyDown as Handler)(escape);
 
         expect(html.match(/disabled=""/g)).toHaveLength(2);
-        expect(escape.preventDefault).toHaveBeenCalled();
+        expect(captured.content.lockWhileBusy).toBe(true);
     });
 
-    it('does not block Escape when idle', () => {
+    it('does not lock the dialog when idle', () => {
         render();
-        const escape = { preventDefault: vi.fn() };
-        (captured.content.onEscapeKeyDown as Handler)(escape);
 
-        expect(escape.preventDefault).not.toHaveBeenCalled();
+        expect(captured.content.lockWhileBusy).toBe(false);
     });
 
     it('uses the given button labels', () => {

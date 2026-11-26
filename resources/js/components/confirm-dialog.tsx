@@ -39,12 +39,6 @@ export function ConfirmDialog({
     processing = false,
 }: Props) {
     const cancelRef = useRef<HTMLButtonElement>(null);
-    const lockWhileBusy = (event: Event) => {
-        if (processing) {
-            event.preventDefault();
-        }
-    };
-
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
@@ -58,8 +52,6 @@ export function ConfirmDialog({
                     event.preventDefault();
                     cancelRef.current?.focus();
                 }}
-                onEscapeKeyDown={lockWhileBusy}
-                onInteractOutside={lockWhileBusy}
             >
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
