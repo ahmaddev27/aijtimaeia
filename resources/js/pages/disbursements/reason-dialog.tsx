@@ -10,6 +10,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { actionIcons } from '@/lib/action-icons';
 import { reject, revert } from '@/routes/disbursements';
 
 const MAX_REASON = 500;
@@ -87,7 +88,8 @@ function ReasonForm({
             </FormField>
             <DialogFooter className="gap-2">
                 <Button
-                    variant="secondary"
+                    variant="outline"
+                    icon={actionIcons.cancel}
                     disabled={processing}
                     onClick={onClose}
                 >
@@ -95,6 +97,11 @@ function ReasonForm({
                 </Button>
                 <Button
                     variant="destructive"
+                    icon={
+                        action === 'reject'
+                            ? actionIcons.reject
+                            : actionIcons.revert
+                    }
                     loading={processing}
                     disabled={reason.trim() === ''}
                     onClick={submit}

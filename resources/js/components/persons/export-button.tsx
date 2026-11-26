@@ -1,6 +1,6 @@
-import { FileSpreadsheet } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { actionIcons } from '@/lib/action-icons';
 import type { FilterValue } from '@/lib/persons';
 import { exportMethod } from '@/routes/persons';
 
@@ -66,11 +66,11 @@ export function ExportButton({ params, disabled }: Props) {
                 type="button"
                 variant="outline"
                 className="min-h-11"
+                icon={actionIcons.exportExcel}
                 loading={busy}
                 disabled={disabled}
                 onClick={download}
             >
-                <FileSpreadsheet aria-hidden />
                 تصدير Excel
             </Button>
             {error && (
