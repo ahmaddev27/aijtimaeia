@@ -140,11 +140,18 @@ export function CountBadge({ row }: { row: CountRow }) {
     );
 }
 
+/** The Arabic name of each review status, for the headers and for a status the filter hid. */
+const STATUS_LABEL: Record<string, string> = {
+    open: 'مفتوحة',
+    resolved: 'تمت المعالجة',
+    dismissed: 'تم التجاهل',
+};
+
 function statusRow(row: ReviewRow, status: string): CountRow {
     return (
         row.statuses.find((item) => item.value === status) ?? {
             value: status,
-            name: status,
+            name: STATUS_LABEL[status] ?? '—',
             total: statusTotal(row, status),
             href: null,
         }
@@ -176,13 +183,14 @@ export function ReviewTable({ rows }: { rows: ReviewRow[] }) {
                         <th className="h-11 px-3 text-start font-medium">
                             النوع
                         </th>
-                        <th className="px-3 text-start font-medium">مفتوحة</th>
-                        <th className="px-3 text-start font-medium">
-                            تمت المعالجة
-                        </th>
-                        <th className="px-3 text-start font-medium">
-                            تم التجاهل
-                        </th>
+                        {STATUS_ORDER.map((status) => (
+                            <th
+                                key={status}
+                                className="px-3 text-start font-medium"
+                            >
+                                {STATUS_LABEL[status]}
+                            </th>
+                        ))}
                         <th className="px-3 text-start font-medium">
                             المجموع
                         </th>
