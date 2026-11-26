@@ -51,6 +51,8 @@ function Button({
     loading?: boolean
   }) {
   const Comp = asChild ? Slot : "button"
+  // With asChild the child is the element, so a spinner cannot be injected: use a real
+  // button (e.g. DownloadButton for file links) whenever the action needs a loading state.
   const showSpinner = loading && !asChild
 
   return (

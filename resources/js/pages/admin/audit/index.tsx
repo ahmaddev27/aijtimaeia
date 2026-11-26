@@ -3,6 +3,7 @@ import { Download } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { DateField } from '@/components/date-field';
+import { DownloadButton } from '@/components/download-button';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import {
@@ -137,12 +138,10 @@ export default function AuditIndex({ entries, filters, options }: Props) {
                     title="سجل التدقيق"
                     description="عرض فقط: لا يمكن تعديل أي قيد أو حذفه."
                     actions={
-                        <Button variant="secondary" asChild>
-                            <a href={exportUrl}>
-                                <Download />
-                                تصدير Excel
-                            </a>
-                        </Button>
+                        <DownloadButton variant="secondary" href={exportUrl}>
+                            <Download />
+                            تصدير Excel
+                        </DownloadButton>
                     }
                 />
 

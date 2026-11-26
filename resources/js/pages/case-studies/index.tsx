@@ -3,6 +3,7 @@ import { ArrowDownUp, Download } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { DateField } from '@/components/date-field';
+import { DownloadButton } from '@/components/download-button';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -215,12 +216,13 @@ export default function CaseStudiesIndex({
                     description="الدراسات المسجلة مع حالتها. كل مبلغ يظهر بعملته ولا تُجمع العملتان."
                     actions={
                         can.export && (
-                            <Button variant="secondary" asChild>
-                                <a href={exportUrl}>
-                                    <Download />
-                                    تصدير Excel
-                                </a>
-                            </Button>
+                            <DownloadButton
+                                variant="secondary"
+                                href={exportUrl}
+                            >
+                                <Download />
+                                تصدير Excel
+                            </DownloadButton>
                         )
                     }
                 />
