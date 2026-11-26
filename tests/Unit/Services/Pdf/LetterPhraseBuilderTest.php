@@ -63,10 +63,10 @@ it('writes the marital status for every gender and status', function (Gender $ge
 it('adds the rent for a tenant and the condition when recorded', function () {
     $m = phrases();
 
-    expect((string) $m->residence(Gender::Male, MaritalStatus::Married, 'منزل إيجار', '150 USD', 'متهالك'))
-        ->toBe('متزوج ويسكن في منزل إيجار ويدفع إيجاراً شهرياً قدره <span dir="ltr">150 USD</span> وحالة المسكن متهالك.')
-        ->and((string) $m->residence(Gender::Female, MaritalStatus::Single, 'منزل إيجار', '400 ILS', '  '))
-        ->toBe('آنسة وتسكن في منزل إيجار وتدفع إيجاراً شهرياً قدره <span dir="ltr">400 ILS</span>.');
+    expect((string) $m->residence(Gender::Male, MaritalStatus::Married, 'منزل إيجار', '150 دولار', 'متهالك'))
+        ->toBe('متزوج ويسكن في منزل إيجار ويدفع إيجاراً شهرياً قدره <span dir="ltr">150</span> دولار وحالة المسكن متهالك.')
+        ->and((string) $m->residence(Gender::Female, MaritalStatus::Single, 'منزل إيجار', '400 شيكل', '  '))
+        ->toBe('آنسة وتسكن في منزل إيجار وتدفع إيجاراً شهرياً قدره <span dir="ltr">400</span> شيكل.');
 });
 
 it('escapes the dynamic text it puts into the HTML', function () {

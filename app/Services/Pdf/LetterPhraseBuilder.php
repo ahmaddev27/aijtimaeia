@@ -107,13 +107,23 @@ final class LetterPhraseBuilder
     {
         $verb = $gender === Gender::Female ? 'وتدفع' : 'ويدفع';
 
-        return sprintf('%s إيجاراً شهرياً قدره %s', $verb, $this->ltr($amountWithCurrency));
+        return sprintf('%s إيجاراً شهرياً قدره %s', $verb, $this->money($amountWithCurrency));
     }
 
     /** A number group (date, id, amount, phone) kept left-to-right inside the right-to-left text. */
     public function ltr(string $value): string
     {
         return '<span dir="ltr">'.e($value).'</span>';
+    }
+
+    /** «400 شيكل»: the digits stay left-to-right, the currency word stays in the right-to-left flow. */
+    public function money(string $amountWithCurrency): string
+    {
+        if (preg_match('/^(\S+) (.+)$/u', $amountWithCurrency, $parts) !== 1) {
+            return e($amountWithCurrency);
+        }
+
+        return $this->ltr($parts[1]).' '.e($parts[2]);
     }
 
     /** Lead-in of the free-text case description. */
