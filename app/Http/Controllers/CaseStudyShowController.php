@@ -13,7 +13,6 @@ class CaseStudyShowController extends Controller
     {
         return Inertia::render('case-studies/show', [
             'study' => $pages->find($caseStudy) ?? abort(404),
-            'history' => Inertia::defer(fn (): array => $pages->history($caseStudy, $request->historyPage()), 'history'),
             'can_print' => $request->canPrint(),
             'can_update' => $request->canUpdate(),
             'can_delete' => $request->canDelete(),

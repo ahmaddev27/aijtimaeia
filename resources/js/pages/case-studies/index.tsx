@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { DownloadButton } from '@/components/download-button';
 import { PageHeader } from '@/components/page-header';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -69,13 +69,6 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 const selectClass =
     'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
-
-const statusVariant = (value: string) =>
-    value === 'disbursed'
-        ? 'default'
-        : value === 'rejected'
-          ? 'destructive'
-          : 'secondary';
 
 function SelectFilter(props: {
     name: string;
@@ -158,9 +151,10 @@ function RowCard({ row }: { row: Row }) {
                 >
                     {row.number}
                 </Link>
-                <Badge variant={statusVariant(row.status.value)}>
-                    {row.status.label}
-                </Badge>
+                <StatusBadge
+                    status={row.status.value}
+                    label={row.status.label}
+                />
             </div>
             <div>{row.person_name ?? '—'}</div>
             <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
@@ -350,13 +344,10 @@ export default function CaseStudiesIndex({
                                         <Amount row={row} />
                                     </TableCell>
                                     <TableCell>
-                                        <Badge
-                                            variant={statusVariant(
-                                                row.status.value,
-                                            )}
-                                        >
-                                            {row.status.label}
-                                        </Badge>
+                                        <StatusBadge
+                                            status={row.status.value}
+                                            label={row.status.label}
+                                        />
                                     </TableCell>
                                     <TableCell>{row.creator ?? '—'}</TableCell>
                                 </TableRow>

@@ -2,18 +2,17 @@
 
 namespace App\Services\CaseStudies;
 
+use App\Models\CaseStudy;
 use App\Repositories\Contracts\CaseStudyRepository;
-use App\Services\Audit\AuditRowPresenter;
+use Illuminate\Contracts\Config\Repository as Config;
 
-/** What the study page shows: the study from its snapshot, and its audit history a page at a time. */
+/** What the study page shows: the study from its snapshot, and the person's earlier letters. */
 class CaseStudyPageService
 {
-    private const HISTORY_PER_PAGE = 20;
-
     public function __construct(
         private readonly CaseStudyRepository $studies,
         private readonly CaseStudyPresenter $presenter,
-        private readonly AuditRowPresenter $audit,
+        private readonly Config $config,
     ) {}
 
     /** @return array<string, mixed>|null null when the study does not exist or is deleted */
@@ -21,18 +20,22 @@ class CaseStudyPageService
     {
         $study = $this->studies->findForShow($id);
 
-        return $study === null ? null : $this->presenter->show($study);
+        if ($study === null) {
+            return null;
+        }
+
+        return [...$this->presenter->show($study), 'previous_letters' => $this->previousLetters($study)];
     }
 
-    /** @return array{data: list<array<string, mixed>>, page: int, has_more: bool} */
-    public function history(int $id, int $page): array
+    /** @return list<array<string, mixed>> the person's earlier studies, newest first */
+    private function previousLetters(CaseStudy $study): array
     {
-        $entries = $this->studies->history($id, $page, self::HISTORY_PER_PAGE);
+        $limit = (int) $this->config->get('letter.previous_letters_limit');
 
-        return [
-            'data' => array_map($this->audit->forScreen(...), $entries->items()),
-            'page' => $entries->currentPage(),
-            'has_more' => $entries->hasMorePages(),
-        ];
+        return $this->studies->previousForPerson($study->person_id, $study->id, $limit)
+            ->reverse()
+            ->map($this->presenter->alertRow(...))
+            ->values()
+            ->all();
     }
 }

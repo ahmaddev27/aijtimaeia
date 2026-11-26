@@ -15,12 +15,7 @@ class ShowCaseStudyRequest extends FormRequest
     /** @return array<string, array<int, string>> */
     public function rules(): array
     {
-        return ['history_page' => ['nullable', 'integer', 'min:1', 'max:10000']];
-    }
-
-    public function historyPage(): int
-    {
-        return max(1, (int) $this->input('history_page', 1));
+        return [];
     }
 
     public function canUpdate(): bool

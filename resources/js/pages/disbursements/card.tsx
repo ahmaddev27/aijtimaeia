@@ -1,8 +1,10 @@
 import { Head } from '@inertiajs/react';
+import { FileText, History } from 'lucide-react';
 import { useState } from 'react';
+import { DetailSection } from '@/components/detail-section';
 import { DownloadButton } from '@/components/download-button';
 import { PageHeader } from '@/components/page-header';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { formatAmount } from '@/lib/format';
@@ -38,17 +40,12 @@ export type StudyCard = {
         amount: string;
         currency: Currency;
         status: string;
+        status_value: string;
         date: string;
     }[];
     actions: { approve: boolean; reject: boolean; revert: boolean };
     can_print: boolean;
 };
-
-const STATUS_VARIANT = {
-    pending: 'secondary',
-    disbursed: 'default',
-    rejected: 'destructive',
-} as const;
 
 function Row({ label, children }: { label: string; children: string | null }) {
     return (
@@ -98,7 +95,10 @@ function PreviousLetters({ letters }: { letters: StudyCard['previous_letters'] }
                     <span>
                         {formatAmount(Number(previous.amount), previous.currency)}
                     </span>
-                    <Badge variant="outline">{previous.status}</Badge>
+                    <StatusBadge
+                        status={previous.status_value}
+                        label={previous.status}
+                    />
                 </li>
             ))}
         </ul>
@@ -114,33 +114,35 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
     return (
         <section
             aria-label={`دراسة ${card.outgoing_number}`}
-            className="grid gap-4 rounded-lg border p-4"
+            className="grid gap-4"
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-semibold">
                     رقم الصادر {card.outgoing_number}
                 </h2>
-                <Badge variant={STATUS_VARIANT[card.status.value]}>
-                    {card.status.label}
-                </Badge>
+                <StatusBadge
+                    status={card.status.value}
+                    label={card.status.label}
+                />
             </div>
-            <dl className="grid gap-3">
-                <Row label="الاسم">{card.person.name}</Row>
-                <Row label="رقم الهوية">{card.person.national_id}</Row>
-                <Row label="المبلغ">
-                    {formatAmount(Number(card.amount), card.currency)}
-                </Row>
-                <Row label="الوصف">{card.description}</Row>
-                <Row label="المحافظة">{card.governorate}</Row>
-                <Row label="المنشئ">{card.creator}</Row>
-                <Row label="تاريخ الإنشاء">{card.created_at}</Row>
-                <Outcome card={card} />
-            </dl>
+            <DetailSection title="بيانات الدراسة" icon={FileText}>
+                <dl className="grid gap-3">
+                    <Row label="الاسم">{card.person.name}</Row>
+                    <Row label="رقم الهوية">{card.person.national_id}</Row>
+                    <Row label="المبلغ">
+                        {formatAmount(Number(card.amount), card.currency)}
+                    </Row>
+                    <Row label="الوصف">{card.description}</Row>
+                    <Row label="المحافظة">{card.governorate}</Row>
+                    <Row label="المنشئ">{card.creator}</Row>
+                    <Row label="تاريخ الإنشاء">{card.created_at}</Row>
+                    <Outcome card={card} />
+                </dl>
+            </DetailSection>
 
-            <div className="grid gap-2">
-                <h3 className="font-medium">الكتب السابقة</h3>
+            <DetailSection title="الكتب السابقة" icon={History}>
                 <PreviousLetters letters={card.previous_letters} />
-            </div>
+            </DetailSection>
 
             <div className="flex flex-wrap gap-2">
                 {actions.approve && (

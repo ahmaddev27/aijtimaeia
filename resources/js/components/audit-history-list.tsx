@@ -22,6 +22,50 @@ type Props = {
     param: string;
 };
 
+function Changes({ changes }: { changes: HistoryEntry['changes'] }) {
+    if (changes.length === 0) {
+        return null;
+    }
+
+    return (
+        <>
+            <table className="hidden w-full text-sm md:table">
+                <thead className="text-muted-foreground">
+                    <tr>
+                        <th className="py-1 text-start font-medium">الحقل</th>
+                        <th className="py-1 text-start font-medium">قبل</th>
+                        <th className="py-1 text-start font-medium">بعد</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {changes.map((change) => (
+                        <tr key={change.field} className="border-t">
+                            <td className="py-1.5 pe-3 font-medium">
+                                {change.field}
+                            </td>
+                            <td className="py-1.5 pe-3 text-muted-foreground">
+                                {change.old}
+                            </td>
+                            <td className="py-1.5">{change.new}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+            <dl className="space-y-2 text-sm md:hidden">
+                {changes.map((change) => (
+                    <div key={change.field} className="rounded-md bg-muted/50 p-2">
+                        <dt className="font-medium">{change.field}</dt>
+                        <dd className="text-muted-foreground">
+                            قبل: {change.old}
+                        </dd>
+                        <dd>بعد: {change.new}</dd>
+                    </div>
+                ))}
+            </dl>
+        </>
+    );
+}
+
 /** The audit entries of one record, newest first, with a pager that reloads only the history prop. */
 export function AuditHistoryList({ history, prop, param }: Props) {
     const go = (page: number) =>
@@ -43,19 +87,18 @@ export function AuditHistoryList({ history, prop, param }: Props) {
             )}
             <ul className="divide-y rounded-md border">
                 {history.data.map((entry) => (
-                    <li key={entry.id} className="flex flex-col gap-1 p-3">
+                    <li key={entry.id} className="flex flex-col gap-2 p-3">
                         <div className="flex flex-wrap gap-x-3 text-sm">
                             <span className="font-medium">{entry.event}</span>
                             <span>{entry.user}</span>
-                            <span className="text-muted-foreground" dir="ltr">
+                            <bdi
+                                dir="ltr"
+                                className="text-muted-foreground tabular-nums"
+                            >
                                 {entry.at}
-                            </span>
+                            </bdi>
                         </div>
-                        {entry.changes.map((change) => (
-                            <div key={change.field} className="text-sm">
-                                {change.field}: {change.old} ← {change.new}
-                            </div>
-                        ))}
+                        <Changes changes={entry.changes} />
                     </li>
                 ))}
             </ul>

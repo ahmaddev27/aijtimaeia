@@ -57,6 +57,7 @@ class PersonController extends Controller
                 : []),
             'can_view_sources' => $request->canViewSources(),
             'can_view_case_studies' => $request->canViewCaseStudies(),
+            'can_manage_reviews' => $request->canManageReviews(),
         ]);
     }
 }

@@ -2,6 +2,7 @@
 
 use App\Enums\AuditLogName;
 use App\Models\CaseStudy;
+use App\Models\Person;
 use App\Models\User;
 use App\Support\DataVersion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -166,3 +167,17 @@ it('tells the page which of the edit and delete buttons the user may have', func
     'update only' => [['case_studies.update'], true, false],
     'none' => [[], false, false],
 ]);
+
+it('shows the study page without a change history and with the person earlier letters', function () {
+    $person = Person::factory()->create();
+    $earlier = CaseStudy::factory()->for($person)->disbursed()->create();
+    $study = CaseStudy::factory()->for($person)->create();
+
+    $this->actingAs(studyEditor(['case_studies.view']))->get(route('case-studies.show', $study))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->missing('history')
+            ->has('study.previous_letters', 1)
+            ->where('study.previous_letters.0.id', $earlier->id)
+            ->where('study.previous_letters.0.status', 'disbursed'));
+});

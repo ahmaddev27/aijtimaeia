@@ -4,6 +4,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Enums\AuditLogName;
 use App\Enums\DataReviewStatus;
+use App\Models\DataReview;
 use App\Models\Person;
 use App\Models\PersonRole;
 use App\Models\SourceRecord;
@@ -29,6 +30,19 @@ class EloquentPersonDetailsRepository implements PersonDetailsRepository
                 [DataReviewStatus::Open->value],
             )
             ->find($personId);
+    }
+
+    public function openReviewCounts(int $personId): array
+    {
+        return DataReview::query()
+            ->toBase()
+            ->where('person_id', $personId)
+            ->where('status', DataReviewStatus::Open->value)
+            ->groupBy('type')
+            ->selectRaw('type, count(*) as total')
+            ->pluck('total', 'type')
+            ->map(fn (mixed $total): int => (int) $total)
+            ->all();
     }
 
     public function rolesOf(int $personId): Collection

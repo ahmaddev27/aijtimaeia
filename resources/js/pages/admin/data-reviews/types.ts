@@ -20,6 +20,7 @@ export type ReviewFilters = {
     status: string;
     type: string | null;
     field: string | null;
+    person?: number | null;
 };
 
 export type ReviewOptions = {
