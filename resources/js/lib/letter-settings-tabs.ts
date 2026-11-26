@@ -1,0 +1,60 @@
+export type LetterTabKey = 'recipient' | 'signatory' | 'paper' | 'number';
+
+/** The tabs in display order; the first one is the default. */
+export const LETTER_TABS: { key: LetterTabKey; label: string }[] = [
+    { key: 'recipient', label: 'المرسل إليه' },
+    { key: 'signatory', label: 'الموقّع' },
+    { key: 'paper', label: 'الترويسة والورق' },
+    { key: 'number', label: 'رقم الصادر' },
+];
+
+/** Which tab shows each field, so a validation error can point at its tab. */
+const FIELD_TAB: Record<string, LetterTabKey> = {
+    recipient_name: 'recipient',
+    recipient_title: 'recipient',
+    signatory_name: 'signatory',
+    header_mode: 'paper',
+    paper_size: 'paper',
+    max_pdf_rows: 'paper',
+    image: 'paper',
+    next_number: 'number',
+};
+
+const isTabKey = (value: string | null): value is LetterTabKey =>
+    LETTER_TABS.some((tab) => tab.key === value);
+
+/** The tabs that hold at least one field with an error. */
+export function tabsWithErrors(
+    errors: Record<string, string | undefined>,
+): Set<LetterTabKey> {
+    const found = new Set<LetterTabKey>();
+
+    for (const [field, message] of Object.entries(errors)) {
+        const tab = FIELD_TAB[field];
+
+        if (message && tab) {
+            found.add(tab);
+        }
+    }
+
+    return found;
+}
+
+/**
+ * The tab to open: the first one with an error, else the tab named in the URL (`?tab=`), else the first tab.
+ */
+export function initialLetterTab(
+    search: string,
+    errors: Record<string, string | undefined>,
+): LetterTabKey {
+    const invalid = tabsWithErrors(errors);
+    const firstInvalid = LETTER_TABS.find((tab) => invalid.has(tab.key));
+
+    if (firstInvalid) {
+        return firstInvalid.key;
+    }
+
+    const wanted = new URLSearchParams(search).get('tab');
+
+    return isTabKey(wanted) ? wanted : LETTER_TABS[0].key;
+}

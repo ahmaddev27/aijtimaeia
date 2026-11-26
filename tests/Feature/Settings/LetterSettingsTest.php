@@ -86,6 +86,16 @@ it('shows the screen with defaults on a fresh install', function () {
             ->where('next_number.next', 1));
 });
 
+it('keeps the page props the tabs read unchanged', function () {
+    $this->actingAs(settingsManager())->get(route('admin.letter-settings.edit'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('settings', fn (Assert $settings) => $settings
+                ->hasAll(['recipient_name', 'recipient_title', 'signatory_name', 'header_mode', 'paper_size', 'max_pdf_rows'])
+                ->etc())
+            ->has('next_number.year')
+            ->has('has_header_image'));
+});
+
 it('saves the settings, reads them from the cache and audits each change', function () {
     $user = settingsManager();
 
