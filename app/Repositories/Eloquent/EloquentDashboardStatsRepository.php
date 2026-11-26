@@ -156,20 +156,27 @@ class EloquentDashboardStatsRepository implements DashboardStatsRepository
     // idx_case_studies_status_created, read backwards
     public function recentPending(int $limit): array
     {
-        return CaseStudy::query()
+        $studies = CaseStudy::query()
             ->where('status', CaseStudyStatus::Pending)
             ->orderByDesc('created_at')
             ->limit($limit)
-            ->get(['id', 'outgoing_number', 'outgoing_year', 'person_snapshot', 'letter_date', 'amount', 'currency'])
-            ->map(fn (CaseStudy $study): array => [
+            ->get(['id', 'outgoing_number', 'outgoing_year', 'person_snapshot', 'letter_date', 'amount', 'currency']);
+        $rows = [];
+
+        foreach ($studies as $study) {
+            $snapshot = $study->getAttribute('person_snapshot');
+
+            $rows[] = [
                 'id' => $study->id,
                 'outgoing_number' => OutgoingNumberInput::label($study->outgoing_number, $study->outgoing_year),
-                'name' => (string) (((array) $study->person_snapshot)['full_name'] ?? ''),
-                'letter_date' => $study->letter_date->toDateString(),
+                'name' => is_array($snapshot) ? (string) ($snapshot['full_name'] ?? '') : '',
+                'letter_date' => substr((string) $study->getRawOriginal('letter_date'), 0, 10),
                 'amount' => (string) $study->amount,
                 'currency' => $study->currency->value,
-            ])
-            ->all();
+            ];
+        }
+
+        return $rows;
     }
 
     /**
