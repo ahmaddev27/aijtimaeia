@@ -8,7 +8,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8000';
 const OUT = process.env.OUT_DIR ?? 'mobile-out';
 const PASSWORD = process.env.MOBILE_REVIEW_PASSWORD;
-const WIDTHS = [360, 768];
+// 1280 is for visual review of the desktop layout only: the failing rules stay at 360.
+const WIDTHS = [360, 768, 1280];
 const MIN_TARGET = 44;
 const TOLERANCE = 0.5;
 
@@ -152,8 +153,8 @@ async function visit(page, name, path, width, engine, results) {
 const viewport = (width, engine) => ({
     baseURL: BASE,
     viewport: { width, height: 800 },
-    hasTouch: true,
-    isMobile: engine === 'chromium',
+    hasTouch: width <= 768,
+    isMobile: engine === 'chromium' && width <= 768,
     locale: 'ar',
 });
 

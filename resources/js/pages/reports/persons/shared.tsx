@@ -1,14 +1,10 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { FilterBar, FilterSelect as BarSelect } from '@/components/filter-bar';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { countActiveFilters } from '@/lib/filters';
 import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
@@ -48,8 +44,6 @@ export type ReportPageProps<Report> = {
     canExport: boolean;
 };
 
-const ALL = 'all';
-
 const TABS = [
     { key: 'structure', label: 'الهيكل', route: structure },
     { key: 'tasks', label: 'المهام', route: tasks },
@@ -72,12 +66,12 @@ export function Count({
     return href ? (
         <Link
             href={href}
-            className="inline-flex font-semibold text-primary underline-offset-4 hover:underline max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
+            className="inline-flex min-w-10 items-center justify-center rounded-md bg-primary/10 px-2.5 py-0.5 font-semibold text-primary tabular-nums transition-colors hover:bg-primary/20 max-md:min-h-11 max-md:min-w-11"
         >
             {text}
         </Link>
     ) : (
-        <span className="font-semibold">{text}</span>
+        <span className="font-semibold tabular-nums">{text}</span>
     );
 }
 
@@ -95,25 +89,13 @@ export function FilterSelect({
     onChange: (value: string | null) => void;
 }) {
     return (
-        <div className="space-y-1">
-            <span className="text-sm text-muted-foreground">{label}</span>
-            <Select
-                value={value === undefined ? ALL : String(value)}
-                onValueChange={(next) => onChange(next === ALL ? null : next)}
-            >
-                <SelectTrigger aria-label={label}>
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value={ALL}>{allLabel}</SelectItem>
-                    {options.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        </div>
+        <BarSelect
+            label={label}
+            value={value}
+            allLabel={allLabel}
+            options={options}
+            onChange={onChange}
+        />
     );
 }
 
@@ -134,6 +116,8 @@ type ShellProps = {
     title: string;
     description: string;
     filters?: ReactNode;
+    /** The filters on screen, for the count of active ones and for clearing them. */
+    filterValues?: ReportFilters;
     /** The export type and the filters on screen; hidden without reports.export. */
     exports?: { type: string; params: ReportFilters; allowed: boolean };
     children: ReactNode;
@@ -144,6 +128,7 @@ export function ReportShell({
     title,
     description,
     filters,
+    filterValues = {},
     exports,
     children,
 }: ShellProps) {
@@ -152,6 +137,12 @@ export function ReportShell({
         { title: 'الرئيسية', href: dashboard() },
         { title, href: TABS.find((tab) => tab.key === active)!.route() },
     ];
+    const clear = () =>
+        router.get(
+            TABS.find((tab) => tab.key === active)!.route().url,
+            {},
+            { preserveState: true },
+        );
     const tabs = TABS.filter(
         (tab) =>
             tab.key !== 'quality' ||
@@ -162,7 +153,7 @@ export function ReportShell({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={title} />
-            <div className="space-y-6 p-4">
+            <PageContainer>
                 <PageHeader
                     title={title}
                     description={description}
@@ -177,7 +168,7 @@ export function ReportShell({
                 />
                 <nav
                     aria-label="التقارير"
-                    className="flex flex-wrap gap-2 border-b pb-2"
+                    className="flex flex-wrap gap-1 border-b"
                 >
                     {tabs.map((tab) => (
                         <Link
@@ -185,10 +176,10 @@ export function ReportShell({
                             href={tab.route()}
                             aria-current={tab.key === active ? 'page' : undefined}
                             className={cn(
-                                'inline-flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium',
+                                '-mb-px inline-flex min-h-11 items-center border-b-2 px-4 py-2 text-sm font-medium transition-colors',
                                 tab.key === active
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'text-muted-foreground hover:bg-muted',
+                                    ? 'border-primary text-primary'
+                                    : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground',
                             )}
                         >
                             {tab.label}
@@ -196,10 +187,15 @@ export function ReportShell({
                     ))}
                 </nav>
                 {filters && (
-                    <div className="grid gap-3 sm:grid-cols-3">{filters}</div>
+                    <FilterBar
+                        activeCount={countActiveFilters(filterValues)}
+                        onClear={clear}
+                    >
+                        {filters}
+                    </FilterBar>
                 )}
                 {children}
-            </div>
+            </PageContainer>
         </AppLayout>
     );
 }

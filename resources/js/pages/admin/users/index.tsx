@@ -1,21 +1,17 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Plus, X } from 'lucide-react';
+import { useId, useState } from 'react';
 import { DataTable } from '@/components/data-table';
+import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { countActiveFilters } from '@/lib/filters';
 import { dashboard } from '@/routes';
 import { index, show } from '@/routes/admin/users';
 import type { BreadcrumbItem } from '@/types';
@@ -36,7 +32,10 @@ type Props = {
     roles: RoleOption[];
 };
 
-const ALL = 'all';
+const STATUS_OPTIONS = [
+    { value: 'active', label: 'مفعّل' },
+    { value: 'inactive', label: 'معطّل' },
+];
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'الرئيسية', href: dashboard() },
@@ -118,19 +117,32 @@ export default function UsersIndex({ users, filters, roles }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [creating, setCreating] = useState(false);
 
+    const searchId = useId();
+    const { busy, handlers } = useBusy();
+    const active = countActiveFilters({ ...filters });
+
     const apply = (next: UserFilters) => {
         const query = Object.fromEntries(
             Object.entries(next).filter(([, value]) => value),
         );
 
-        router.get(index.url({ query }), {}, { preserveState: true });
+        router.get(
+            index.url({ query }),
+            {},
+            { preserveState: true, ...handlers },
+        );
+    };
+
+    const clear = () => {
+        setSearch('');
+        apply({});
     };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="المستخدمون" />
 
-            <PageContainer className="gap-6">
+            <PageContainer>
                 <PageHeader
                     title="المستخدمون"
                     description="إنشاء الحسابات وتعطيلها وإدارة أدوارها."
@@ -142,70 +154,74 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                     }
                 />
 
-                <form
-                    className="grid gap-3 sm:grid-cols-[1fr_12rem_12rem]"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        apply({ ...filters, search });
-                    }}
+                <FilterBar
+                    activeCount={active}
+                    onClear={clear}
+                    onApply={() => apply({ ...filters, search })}
+                    applying={busy}
+                    search={
+                        <FilterField label="بحث" htmlFor={searchId}>
+                            <Input
+                                id={searchId}
+                                value={search}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
+                                placeholder="بحث بالاسم أو اسم المستخدم"
+                                className="min-h-11"
+                                maxLength={100}
+                            />
+                        </FilterField>
+                    }
                 >
-                    <Input
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                        placeholder="بحث بالاسم أو اسم المستخدم"
-                        aria-label="بحث"
-                        maxLength={100}
+                    <FilterSelect
+                        label="الدور"
+                        value={filters.role}
+                        allLabel="كل الأدوار"
+                        options={roles.map((role) => ({
+                            value: role.name,
+                            label: role.label,
+                        }))}
+                        onChange={(role) =>
+                            apply({ ...filters, role: role ?? undefined })
+                        }
                     />
-                    <Select
-                        value={filters.role ?? ALL}
-                        onValueChange={(role) =>
-                            apply({
-                                ...filters,
-                                role: role === ALL ? undefined : role,
-                            })
+                    <FilterSelect
+                        label="الحالة"
+                        value={filters.status}
+                        allLabel="كل الحالات"
+                        options={STATUS_OPTIONS}
+                        onChange={(status) =>
+                            apply({ ...filters, status: status ?? undefined })
                         }
-                    >
-                        <SelectTrigger aria-label="الدور">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ALL}>كل الأدوار</SelectItem>
-                            {roles.map((role) => (
-                                <SelectItem key={role.name} value={role.name}>
-                                    {role.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <Select
-                        value={filters.status ?? ALL}
-                        onValueChange={(status) =>
-                            apply({
-                                ...filters,
-                                status: status === ALL ? undefined : status,
-                            })
-                        }
-                    >
-                        <SelectTrigger aria-label="الحالة">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ALL}>كل الحالات</SelectItem>
-                            <SelectItem value="active">مفعّل</SelectItem>
-                            <SelectItem value="inactive">معطّل</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </form>
+                    />
+                </FilterBar>
 
                 <DataTable
                     columns={columns}
                     data={users.data}
+                    isLoading={busy}
+                    rowHref={(user) => show.url(user.id)}
                     emptyTitle="لا يوجد مستخدمون مطابقون"
                     emptyAction={
-                        <Button variant="secondary" onClick={() => setCreating(true)}>
-                            <Plus />
-                            مستخدم جديد
-                        </Button>
+                        active > 0 ? (
+                            <Button
+                                variant="outline"
+                                className="min-h-11"
+                                onClick={clear}
+                            >
+                                <X aria-hidden />
+                                مسح الفلاتر
+                            </Button>
+                        ) : (
+                            <Button
+                                variant="secondary"
+                                onClick={() => setCreating(true)}
+                            >
+                                <Plus />
+                                مستخدم جديد
+                            </Button>
+                        )
                     }
                 />
 

@@ -1,5 +1,6 @@
 import { FileSpreadsheet, FileText } from 'lucide-react';
 import { useState } from 'react';
+import { ExportGroup } from '@/components/export-group';
 import { Button } from '@/components/ui/button';
 import { download } from '@/routes/exports';
 
@@ -63,7 +64,7 @@ export function PendingExport({
     };
 
     return (
-        <>
+        <ExportGroup error={error}>
             <Button
                 type="button"
                 variant="outline"
@@ -86,11 +87,6 @@ export function PendingExport({
                 <FileText aria-hidden />
                 تصدير PDF
             </Button>
-            {error && (
-                <p role="alert" className="w-full text-sm text-destructive">
-                    {error}
-                </p>
-            )}
-        </>
+        </ExportGroup>
     );
 }
