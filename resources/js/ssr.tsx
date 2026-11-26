@@ -15,7 +15,10 @@ createServer((page) =>
         resolve: (name) =>
             resolvePageComponent(
                 `./pages/${name}.tsx`,
-                import.meta.glob('./pages/**/*.tsx'),
+                import.meta.glob([
+                    './pages/**/*.tsx',
+                    '!./pages/**/*.test.tsx',
+                ]),
             ),
         setup: ({ App, props }) => {
             return (
