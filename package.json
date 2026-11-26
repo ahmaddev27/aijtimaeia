@@ -8,8 +8,8 @@
         "dev": "vite",
         "format": "prettier --write resources/",
         "format:check": "prettier --check resources/",
-        "lint": "eslint . --fix && node scripts/check-rtl-classes.mjs",
-        "lint:check": "eslint . && node scripts/check-rtl-classes.mjs",
+        "lint": "eslint . --fix && node scripts/check-rtl-classes.mjs && node scripts/check-loading-buttons.mjs",
+        "lint:check": "eslint . && node scripts/check-rtl-classes.mjs && node scripts/check-loading-buttons.mjs",
         "types": "tsc --noEmit",
         "types:check": "tsc --noEmit",
         "test": "vitest run"

@@ -34,7 +34,8 @@ class UserService
      */
     public function list(array $filters): LengthAwarePaginator
     {
-        return $this->users->paginate($filters, self::PER_PAGE);
+        // Product-owner decision (2026-11-25): super admins are not listed; UserPolicy already guards their pages.
+        return $this->users->paginate([...$filters, 'exclude_role' => RoleName::SuperAdmin->value], self::PER_PAGE);
     }
 
     /**
@@ -171,6 +172,19 @@ class UserService
             ->map(fn (string $name): array => ['name' => $name, 'label' => RoleLabel::for($name)])
             ->values()
             ->all();
+    }
+
+    /**
+     * Roles offered by the list filter. Super admins are never listed, so their role is never offered there.
+     *
+     * @return list<array{name: string, label: string}>
+     */
+    public function filterRoleOptions(User $actor): array
+    {
+        return array_values(array_filter(
+            $this->roleOptions($actor),
+            fn (array $role): bool => $role['name'] !== RoleName::SuperAdmin->value,
+        ));
     }
 
     /**

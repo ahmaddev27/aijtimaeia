@@ -3,7 +3,6 @@ import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import AuthLayout from '@/layouts/auth-layout';
 import { store } from '@/routes/password/confirm';
 
@@ -34,10 +33,9 @@ export default function ConfirmPassword() {
                         <div className="flex items-center">
                             <Button
                                 className="w-full"
-                                disabled={processing}
+                                loading={processing}
                                 data-test="confirm-password-button"
                             >
-                                {processing && <Spinner />}
                                 تأكيد كلمة المرور
                             </Button>
                         </div>

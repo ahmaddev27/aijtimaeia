@@ -5,6 +5,7 @@ namespace App\Services\Pdf;
 use App\Enums\Gender;
 use App\Enums\MaritalStatus;
 use App\Support\ArabicNumberWords;
+use Illuminate\Support\HtmlString;
 
 /**
  * The gender- and marital-status-dependent sentences of the case-study letter
@@ -42,36 +43,77 @@ final class LetterPhraseBuilder
         return $status->label($gender);
     }
 
-    /** First point: who the person is, the marital status and the family size in words. */
-    public function identity(string $name, string $nationalId, Gender $gender, MaritalStatus $status, int $familySize): string
+    /** The intro paragraph before the bullets. */
+    public function intro(Gender $gender, string $name): HtmlString
     {
-        return sprintf(
-            '%s %s، هوية رقم %s، %s، %s مكونة من %s.',
+        return new HtmlString(sprintf(
+            'بالإشارة إلى كتابكم المرسل طرفنا، نفيدكم علماً بالبيانات الخاصة وعدد المساعدات المالية المسجلة في اللجنة الاجتماعية بخصوص %s / %s',
             $this->brother($gender),
-            $name,
-            $nationalId,
-            $this->marital($gender, $status),
-            $this->family($gender),
-            ArabicNumberWords::members($familySize, genitive: true),
-        );
+            e($name),
+        ));
     }
 
-    /** Second point: the housing, with the condition when it was entered. */
-    public function housing(Gender $gender, string $housingLabel, ?string $condition): string
-    {
-        $verb = $gender === Gender::Female ? 'تسكن' : 'يسكن';
-        $sentence = sprintf('%s %s في %s', $this->mentioned($gender), $verb, $housingLabel);
-        $condition = trim((string) $condition);
+    /**
+     * Identity bullet. Every part but the family size is optional, so a missing birth date, id, governorate or
+     * sector leaves its words out instead of printing a hole. Numbers sit in an LTR isolate.
+     */
+    public function identity(
+        string $name,
+        Gender $gender,
+        int $familySize,
+        ?string $birthDate = null,
+        ?string $nationalId = null,
+        ?string $governorate = null,
+        ?string $sector = null,
+    ): HtmlString {
+        $owner = $this->owner($gender);
+        $main = array_filter([
+            $this->brother($gender).' '.$this->mentioned($gender),
+            $birthDate ? 'من مواليد عام '.$this->ltr($birthDate) : null,
+            $nationalId ? $owner.' رقم هوية '.$this->ltr($nationalId) : null,
+            $governorate ? 'من محافظة '.e($governorate) : null,
+        ]);
+        $parts = [
+            implode(' ', $main),
+            $sector ? e($sector) : null,
+            sprintf('و%s مكونة من %s', $this->family($gender), ArabicNumberWords::members($familySize, genitive: true)),
+        ];
 
-        return $condition === '' ? $sentence.'.' : sprintf('%s (%s).', $sentence, $condition);
+        return new HtmlString(implode('، ', array_filter($parts)).'.');
+    }
+
+    /** Marital status and housing bullet: the rent only for a tenant, the condition only when recorded. */
+    public function residence(
+        Gender $gender,
+        MaritalStatus $status,
+        string $housingLabel,
+        ?string $rentWithCurrency,
+        ?string $condition,
+    ): HtmlString {
+        $verb = $gender === Gender::Female ? 'تسكن' : 'يسكن';
+        $parts = [sprintf('%s و%s في %s', $this->marital($gender, $status), $verb, e($housingLabel))];
+        if ($rentWithCurrency) {
+            $parts[] = $this->rent($gender, $rentWithCurrency);
+        }
+        if (trim((string) $condition) !== '') {
+            $parts[] = 'وحالة المسكن '.e(trim((string) $condition));
+        }
+
+        return new HtmlString(implode(' ', $parts).'.');
     }
 
     /** Only for a tenant: the monthly rent with its currency. */
-    public function rent(Gender $gender, string $amountWithCurrency): string
+    private function rent(Gender $gender, string $amountWithCurrency): string
     {
         $verb = $gender === Gender::Female ? 'وتدفع' : 'ويدفع';
 
-        return sprintf('%s إيجاراً شهرياً قدره %s.', $verb, $amountWithCurrency);
+        return sprintf('%s إيجاراً شهرياً قدره %s', $verb, $this->ltr($amountWithCurrency));
+    }
+
+    /** A number group (date, id, amount, phone) kept left-to-right inside the right-to-left text. */
+    public function ltr(string $value): string
+    {
+        return '<span dir="ltr">'.e($value).'</span>';
     }
 
     /** Lead-in of the free-text case description. */

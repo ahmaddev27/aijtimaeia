@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import AuthLayout from '@/layouts/auth-layout';
 import { store } from '@/routes/login';
 
@@ -71,10 +70,9 @@ export default function Login({ status }: Props) {
                             type="submit"
                             className="mt-4 w-full"
                             tabIndex={4}
-                            disabled={processing}
+                            loading={processing}
                             data-test="login-button"
                         >
-                            {processing && <Spinner />}
                             دخول
                         </Button>
                     </div>

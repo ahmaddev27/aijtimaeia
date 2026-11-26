@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import {
     cleanSearchInput,
@@ -42,6 +43,7 @@ export default function DisbursementSearch({
     results,
 }: Props) {
     const [value, setValue] = useState(number);
+    const { busy, handlers } = useBusy();
 
     const go = (page?: number) =>
         router.get(
@@ -49,7 +51,7 @@ export default function DisbursementSearch({
                 query: { number: value.trim(), ...(page ? { page } : {}) },
             }),
             {},
-            { preserveState: true },
+            { preserveState: true, ...handlers },
         );
 
     const submit = (event: FormEvent) => {
@@ -82,7 +84,7 @@ export default function DisbursementSearch({
                         className="min-h-11"
                         autoFocus
                     />
-                    <Button type="submit" className="min-h-11">
+                    <Button type="submit" className="min-h-11" loading={busy}>
                         <Search />
                         بحث
                     </Button>
