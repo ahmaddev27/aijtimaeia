@@ -54,14 +54,18 @@ const TABS = [
 
 export type ReportKey = (typeof TABS)[number]['key'];
 
+function tabOf(key: ReportKey) {
+    const tab = TABS.find((candidate) => candidate.key === key);
+
+    if (!tab) {
+        throw new Error(`Unknown report tab: ${key}`);
+    }
+
+    return tab;
+}
+
 /** A number that opens the matching list when there is one. */
-export function Count({
-    total,
-    href,
-}: {
-    total: number;
-    href: string | null;
-}) {
+export function Count({ total, href }: { total: number; href: string | null }) {
     const text = formatNumber(total);
 
     return href ? (
@@ -136,14 +140,10 @@ export function ReportShell({
     const { auth } = usePage().props;
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الرئيسية', href: dashboard() },
-        { title, href: TABS.find((tab) => tab.key === active)!.route() },
+        { title, href: tabOf(active).route() },
     ];
     const clear = () =>
-        router.get(
-            TABS.find((tab) => tab.key === active)!.route().url,
-            {},
-            { preserveState: true },
-        );
+        router.get(tabOf(active).route().url, {}, { preserveState: true });
     const tabs = TABS.filter(
         (tab) =>
             tab.key !== 'quality' ||

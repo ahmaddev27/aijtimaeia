@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { useMemo } from 'react';
-import { ClickableRow } from '@/components/list-table';
+import { ClickableRow, ListTable, Td, Th } from '@/components/list-table';
 import { cellValue, columnCell } from '@/components/persons/cell-value';
 import { PersonNameLink } from '@/components/persons/person-name-link';
 import type { ColumnOption, PersonRow } from '@/lib/persons';
@@ -70,6 +70,8 @@ export function ResultsTable({
             })),
         [columns, options],
     );
+    // TanStack's table object is not memo-safe, so the React compiler skips this component on purpose.
+    // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
         columns: defs,
         data: rows,
@@ -78,83 +80,78 @@ export function ResultsTable({
     });
 
     return (
-        <div className="hidden max-h-[calc(100dvh-13rem)] overflow-auto rounded-lg border md:block">
-            <table className="w-full caption-bottom text-sm">
-                <thead className="sticky top-0 z-10 bg-muted">
-                    {table.getHeaderGroups().map((group) => (
-                        <tr key={group.id} className="border-b">
-                            {group.headers.map((header) => {
-                                const key = header.column.id;
-                                const canSort = sortable.includes(key);
+        <ListTable>
+            <thead>
+                {table.getHeaderGroups().map((group) => (
+                    <tr key={group.id} className="border-b">
+                        {group.headers.map((header) => {
+                            const key = header.column.id;
+                            const canSort = sortable.includes(key);
 
-                                return (
-                                    <th
-                                        key={header.id}
-                                        scope="col"
-                                        aria-sort={
-                                            sort === key
-                                                ? dir === 'asc'
-                                                    ? 'ascending'
-                                                    : 'descending'
-                                                : undefined
-                                        }
-                                        className="h-11 px-3 text-start font-medium whitespace-nowrap"
-                                    >
-                                        {canSort ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => onSort(key)}
-                                                className="inline-flex min-h-9 items-center gap-1"
-                                            >
-                                                {flexRender(
-                                                    header.column.columnDef
-                                                        .header,
-                                                    header.getContext(),
-                                                )}
-                                                <SortIcon
-                                                    active={sort === key}
-                                                    dir={dir}
-                                                />
-                                            </button>
-                                        ) : (
-                                            flexRender(
+                            return (
+                                <Th
+                                    key={header.id}
+                                    scope="col"
+                                    aria-sort={
+                                        sort === key
+                                            ? dir === 'asc'
+                                                ? 'ascending'
+                                                : 'descending'
+                                            : undefined
+                                    }
+                                >
+                                    {canSort ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => onSort(key)}
+                                            className="inline-flex min-h-9 items-center gap-1"
+                                        >
+                                            {flexRender(
                                                 header.column.columnDef.header,
                                                 header.getContext(),
-                                            )
-                                        )}
-                                    </th>
-                                );
-                            })}
-                        </tr>
-                    ))}
-                </thead>
-                <tbody>
-                    {table.getRowModel().rows.map((row) => (
-                        <ClickableRow
-                            key={row.id}
-                            href={personLink(row.original.id).href}
-                        >
-                            {row.getVisibleCells().map((cell) => (
-                                <td
-                                    key={cell.id}
-                                    title={titleOf(cell.getValue())}
-                                    className={cn(
-                                        'px-3 py-1.5',
-                                        cell.column.id === 'full_name'
-                                            ? 'max-w-[22rem] min-w-[14rem] truncate'
-                                            : 'max-w-[16rem] truncate',
+                                            )}
+                                            <SortIcon
+                                                active={sort === key}
+                                                dir={dir}
+                                            />
+                                        </button>
+                                    ) : (
+                                        flexRender(
+                                            header.column.columnDef.header,
+                                            header.getContext(),
+                                        )
                                     )}
-                                >
-                                    {flexRender(
-                                        cell.column.columnDef.cell,
-                                        cell.getContext(),
-                                    )}
-                                </td>
-                            ))}
-                        </ClickableRow>
-                    ))}
-                </tbody>
-            </table>
-        </div>
+                                </Th>
+                            );
+                        })}
+                    </tr>
+                ))}
+            </thead>
+            <tbody>
+                {table.getRowModel().rows.map((row) => (
+                    <ClickableRow
+                        key={row.id}
+                        href={personLink(row.original.id).href}
+                    >
+                        {row.getVisibleCells().map((cell) => (
+                            <Td
+                                key={cell.id}
+                                title={titleOf(cell.getValue())}
+                                className={cn(
+                                    cell.column.id === 'full_name'
+                                        ? 'max-w-[22rem] min-w-[14rem] truncate'
+                                        : 'max-w-[16rem] truncate',
+                                )}
+                            >
+                                {flexRender(
+                                    cell.column.columnDef.cell,
+                                    cell.getContext(),
+                                )}
+                            </Td>
+                        ))}
+                    </ClickableRow>
+                ))}
+            </tbody>
+        </ListTable>
     );
 }

@@ -4,7 +4,9 @@ import {
     buildParams,
     exportParams,
     nextSort,
+    numberFilter,
     personLink,
+    stringFilter,
     withFilter,
     withReset,
 } from '@/lib/persons';
@@ -107,5 +109,17 @@ describe('exportParams', () => {
         });
 
         expect(params).toEqual({ q: 'نص', governorate_id: 3 });
+    });
+});
+
+describe('numberFilter and stringFilter', () => {
+    it('return a value only when it has the expected type', () => {
+        const filters = { governorate_id: 3, id_status: 'valid', flag: true };
+
+        expect(numberFilter(filters, 'governorate_id')).toBe(3);
+        expect(numberFilter(filters, 'id_status')).toBeUndefined();
+        expect(stringFilter(filters, 'id_status')).toBe('valid');
+        expect(stringFilter(filters, 'flag')).toBeUndefined();
+        expect(stringFilter(filters, 'missing')).toBeUndefined();
     });
 });

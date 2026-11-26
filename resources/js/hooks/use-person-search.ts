@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { SearchState } from '@/lib/persons';
 import { buildParams, DEBOUNCE_MS } from '@/lib/persons';
 import { createRequestScheduler } from '@/lib/request-scheduler';
@@ -16,14 +16,8 @@ type Search = { state: SearchState; replace: boolean };
  * Typing replaces the history entry (a search box makes no Back steps); a filter, a sort or a
  * page adds one, so Back returns to the previous criteria.
  */
-export function usePersonSearch(current: SearchState) {
+export function usePersonSearch() {
     const [loading, setLoading] = useState(false);
-    const latest = useRef(current);
-
-    useEffect(() => {
-        latest.current = current;
-    }, [current]);
-
     const scheduler = useMemo(
         () =>
             createRequestScheduler<Search>(
@@ -62,6 +56,5 @@ export function usePersonSearch(current: SearchState) {
             scheduler.schedule({ state, replace: true }),
         /** Immediate: for filters, sorting and paging. */
         go: (state: SearchState) => scheduler.flush({ state, replace: false }),
-        latest,
     };
 }

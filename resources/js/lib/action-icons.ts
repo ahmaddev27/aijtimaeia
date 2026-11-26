@@ -17,6 +17,7 @@ import {
     KeyRound,
     LogIn,
     LogOut,
+    Moon,
     Pencil,
     Plus,
     Printer,
@@ -28,6 +29,7 @@ import {
     ShieldOff,
     ShieldX,
     SlidersHorizontal,
+    Sun,
     Table2,
     Trash2,
     Undo2,
@@ -78,6 +80,8 @@ export const actionIcons = {
     logout: LogOut,
     exemptTwoFactor: ShieldOff,
     requireTwoFactor: ShieldCheck,
+    darkMode: Moon,
+    lightMode: Sun,
 } as const;
 
 export type ActionIcon = keyof typeof actionIcons;
