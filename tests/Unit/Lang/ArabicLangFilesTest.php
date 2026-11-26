@@ -73,9 +73,6 @@ it('resolves every dynamically built translation key', function (string $prefix,
         'q', 'governorate_id', 'sector_id', 'region_id', 'org_task_id', 'committee_id', 'is_leadership', 'in_allowance_list',
         'case_study_status', 'id_status', 'is_verified', 'gender', 'source',
     ]],
-    'lookup alias messages' => ['lookups.messages', [
-        'alias_empty', 'target_missing', 'alias_taken', 'scope_invalid', 'target_out_of_scope',
-    ]],
     'person update messages' => ['person_update', [
         'unsupported_field', 'full_name_required', 'national_id_invalid', 'national_id_taken', 'phone_invalid',
         'lookup_invalid', 'birth_date_invalid', 'address_too_long', 'gender_invalid', 'marital_status_invalid',

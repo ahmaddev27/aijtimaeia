@@ -1,6 +1,5 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useId, useState } from 'react';
-import { ActionIcon } from '@/components/action-icon';
 import { AppAlert } from '@/components/app-alert';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
@@ -33,7 +32,6 @@ import { actionIcons } from '@/lib/action-icons';
 import { toOptions, toSelectValue } from '@/lib/select-value';
 import { cn } from '@/lib/utils';
 import { destroy, index, store, update } from '@/routes/admin/lookups';
-import { index as aliasesIndex } from '@/routes/admin/lookups/aliases';
 import type { BreadcrumbItem } from '@/types';
 
 type Option = { id: number; name: string };
@@ -100,14 +98,6 @@ export default function LookupsIndex(props: Props) {
                     description="التعطيل يُخفي القيمة من القوائم الجديدة ويُبقيها في البيانات القديمة. لا تُحذف قيمة مرتبطة بأشخاص أو أدوار."
                     actions={
                         <>
-                            <Button variant="outline" asChild>
-                                <Link
-                                    href={aliasesIndex.url({ query: { type } })}
-                                >
-                                    <ActionIcon name="aliases" />
-                                    الأسماء البديلة
-                                </Link>
-                            </Button>
                             <Button
                                 icon={actionIcons.add}
                                 onClick={() => setEditing({ mode: 'create' })}

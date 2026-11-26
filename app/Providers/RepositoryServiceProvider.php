@@ -11,8 +11,6 @@ use App\Repositories\Contracts\DashboardStatsRepository;
 use App\Repositories\Contracts\DataReviewRepository;
 use App\Repositories\Contracts\DisbursementRepository;
 use App\Repositories\Contracts\DocumentSequenceRepository;
-use App\Repositories\Contracts\LookupAliasRepository;
-use App\Repositories\Contracts\LookupApplyRepository;
 use App\Repositories\Contracts\LookupRepository;
 use App\Repositories\Contracts\PendingCaseStudyRepository;
 use App\Repositories\Contracts\PersonDetailsRepository;
@@ -31,8 +29,6 @@ use App\Repositories\Eloquent\EloquentDashboardStatsRepository;
 use App\Repositories\Eloquent\EloquentDataReviewRepository;
 use App\Repositories\Eloquent\EloquentDisbursementRepository;
 use App\Repositories\Eloquent\EloquentDocumentSequenceRepository;
-use App\Repositories\Eloquent\EloquentLookupAliasRepository;
-use App\Repositories\Eloquent\EloquentLookupApplyRepository;
 use App\Repositories\Eloquent\EloquentLookupRepository;
 use App\Repositories\Eloquent\EloquentPendingCaseStudyRepository;
 use App\Repositories\Eloquent\EloquentPersonDetailsRepository;
@@ -63,8 +59,6 @@ class RepositoryServiceProvider extends ServiceProvider
         DataReviewRepository::class => EloquentDataReviewRepository::class,
         PersonRepository::class => EloquentPersonRepository::class,
         LookupRepository::class => EloquentLookupRepository::class,
-        LookupAliasRepository::class => EloquentLookupAliasRepository::class,
-        LookupApplyRepository::class => EloquentLookupApplyRepository::class,
         DocumentSequenceRepository::class => EloquentDocumentSequenceRepository::class,
         PersonDetailsRepository::class => EloquentPersonDetailsRepository::class,
         CaseStudyRepository::class => EloquentCaseStudyRepository::class,
