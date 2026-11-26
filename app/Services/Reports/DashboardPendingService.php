@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Repositories\Contracts\DashboardStatsRepository;
 
 /** The newest pending studies. Read on every page request (5 rows, one indexed query), never cached. */
-class DashboardPendingFeed
+class DashboardPendingService
 {
     private const LIMIT = 5;
 

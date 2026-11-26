@@ -37,8 +37,8 @@ it('has no dotted key below the top level of any Arabic language file', function
 it('resolves every dashboard shortcut label to Arabic text, never to its key', function (): void {
     $screens = (new ReflectionClassConstant(DashboardShortcuts::class, 'SCREENS'))->getValue();
 
-    foreach (array_keys($screens) as $permission) {
-        $key = 'dashboard.shortcuts.'.str_replace('.', '_', $permission);
+    foreach (array_column($screens, 0) as $screenKey) {
+        $key = 'dashboard.shortcuts.'.str_replace('.', '_', $screenKey);
 
         expect(Lang::has($key, 'ar'))->toBeTrue("missing {$key}")
             ->and(__($key))->toMatch('/\p{Arabic}/u');

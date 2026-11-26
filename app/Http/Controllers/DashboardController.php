@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Reports\DashboardPendingFeed;
+use App\Services\Reports\DashboardPendingService;
 use App\Services\Reports\DashboardShortcuts;
 use App\Services\Reports\DashboardStatsService;
-use App\Services\Reports\DashboardStatsVisibility;
+use App\Services\Reports\DashboardStatsFilters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,9 +16,9 @@ class DashboardController extends Controller
     public function index(
         Request $request,
         DashboardStatsService $stats,
-        DashboardStatsVisibility $visibility,
+        DashboardStatsFilters $visibility,
         DashboardShortcuts $shortcuts,
-        DashboardPendingFeed $feed,
+        DashboardPendingService $feed,
     ): Response {
         $user = $request->user();
 
@@ -30,7 +30,7 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function stats(Request $request, DashboardStatsService $stats, DashboardStatsVisibility $visibility): JsonResponse
+    public function stats(Request $request, DashboardStatsService $stats, DashboardStatsFilters $visibility): JsonResponse
     {
         return response()->json($visibility->filter($request->user(), $stats->snapshot()))->header('Cache-Control', 'no-store');
     }

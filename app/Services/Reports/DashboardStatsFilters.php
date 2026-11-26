@@ -10,7 +10,7 @@ use App\Models\User;
  *
  * @phpstan-import-type Snapshot from DashboardStatsService
  */
-class DashboardStatsVisibility
+class DashboardStatsFilters
 {
     /** @var array<string, list<string>> permission => the keys of `stats:dashboard` it unlocks */
     private const SECTIONS = [
