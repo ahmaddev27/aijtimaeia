@@ -26,21 +26,15 @@ import {
 import { update as updateAccess } from '@/routes/admin/users/access';
 import { update as updateExemption } from '@/routes/admin/users/two-factor-exemption';
 import type { BreadcrumbItem } from '@/types';
-import type {
-    EffectivePermission,
-    ManagedUser,
-    PermissionGroup,
-    RoleOption,
-} from './types';
+import type { ManagedUser, PermissionGroup, RoleOption } from './types';
 import { UserEditDialog } from './user-edit-dialog';
 
 type Props = {
     user: ManagedUser;
     roleOptions: RoleOption[];
     assignedRoles: string[];
-    directPermissions: string[];
     permissionGroups: PermissionGroup[];
-    effectivePermissions: EffectivePermission[];
+    rolePermissions: Record<string, string[]>;
     canToggleExemption: boolean;
     twoFactorRequired: boolean;
     isSelf: boolean;
@@ -119,32 +113,78 @@ function GeneratedPassword({ password }: { password: string }) {
     );
 }
 
+function EffectivePermissionsSummary({
+    groups,
+    granted,
+}: {
+    groups: PermissionGroup[];
+    granted: Set<string>;
+}) {
+    const visible = groups
+        .map((group) => ({
+            label: group.label,
+            permissions: group.permissions.filter((permission) =>
+                granted.has(permission.name),
+            ),
+        }))
+        .filter((group) => group.permissions.length > 0);
+
+    return (
+        <section className="space-y-3 border-t pt-4">
+            <div>
+                <h3 className="font-medium">الصلاحيات الناتجة عن الأدوار</h3>
+                <p className="text-sm text-muted-foreground">
+                    تُدار الصلاحيات من شاشة الأدوار
+                </p>
+            </div>
+            {visible.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                    لا تمنح الأدوار المحددة أي صلاحية.
+                </p>
+            ) : (
+                visible.map((group) => (
+                    <div key={group.label} className="space-y-1">
+                        <p className="text-sm font-medium">{group.label}</p>
+                        <ul className="list-inside list-disc text-sm text-muted-foreground">
+                            {group.permissions.map((permission) => (
+                                <li key={permission.name}>
+                                    {permission.label}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ))
+            )}
+        </section>
+    );
+}
+
 function AccessCard({
     user,
     roleOptions,
     assignedRoles,
-    directPermissions,
     permissionGroups,
+    rolePermissions,
 }: Pick<
     Props,
     | 'user'
     | 'roleOptions'
     | 'assignedRoles'
-    | 'directPermissions'
     | 'permissionGroups'
+    | 'rolePermissions'
 >) {
-    const form = useForm({
-        roles: assignedRoles,
-        permissions: directPermissions,
-    });
+    const form = useForm({ roles: assignedRoles });
 
     const accessError = (form.errors as Record<string, string | undefined>)
         .user;
+    const granted = new Set(
+        form.data.roles.flatMap((role) => rolePermissions[role] ?? []),
+    );
 
     return (
         <Card>
             <CardHeader>
-                <CardTitle>الأدوار والصلاحيات المباشرة</CardTitle>
+                <CardTitle>الأدوار</CardTitle>
             </CardHeader>
             <CardContent>
                 <form
@@ -184,39 +224,10 @@ function AccessCard({
                         ))}
                     </fieldset>
 
-                    {permissionGroups.map((group) => (
-                        <fieldset key={group.label} className="space-y-2">
-                            <legend className="mb-2 font-medium">
-                                {group.label}
-                            </legend>
-                            {group.permissions.map((permission) => (
-                                <div
-                                    key={permission.name}
-                                    className="flex items-center gap-2"
-                                >
-                                    <Checkbox
-                                        id={`perm-${permission.name}`}
-                                        checked={form.data.permissions.includes(
-                                            permission.name,
-                                        )}
-                                        onCheckedChange={(checked) =>
-                                            form.setData(
-                                                'permissions',
-                                                toggle(
-                                                    form.data.permissions,
-                                                    permission.name,
-                                                    checked === true,
-                                                ),
-                                            )
-                                        }
-                                    />
-                                    <Label htmlFor={`perm-${permission.name}`}>
-                                        {permission.label}
-                                    </Label>
-                                </div>
-                            ))}
-                        </fieldset>
-                    ))}
+                    <EffectivePermissionsSummary
+                        groups={permissionGroups}
+                        granted={granted}
+                    />
 
                     {accessError && (
                         <p className="text-sm text-destructive">
@@ -224,55 +235,9 @@ function AccessCard({
                         </p>
                     )}
                     <Button icon={actionIcons.save} loading={form.processing}>
-                        حفظ الأدوار والصلاحيات
+                        حفظ الأدوار
                     </Button>
                 </form>
-            </CardContent>
-        </Card>
-    );
-}
-
-function EffectiveCard({ items }: { items: EffectivePermission[] }) {
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>الصلاحيات الفعلية</CardTitle>
-            </CardHeader>
-            <CardContent>
-                {items.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                        لا يملك المستخدم أي صلاحية.
-                    </p>
-                ) : (
-                    <ul className="divide-y">
-                        {items.map((item) => (
-                            <li
-                                key={item.name}
-                                className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
-                            >
-                                <span>
-                                    {item.group}: {item.label}
-                                </span>
-                                <span className="flex flex-wrap gap-1">
-                                    {item.sources.map((source) => (
-                                        <Badge
-                                            key={`${source.type}-${source.label}`}
-                                            variant={
-                                                source.type === 'direct'
-                                                    ? 'outline'
-                                                    : 'secondary'
-                                            }
-                                        >
-                                            {source.type === 'role'
-                                                ? `دور: ${source.label}`
-                                                : source.label}
-                                        </Badge>
-                                    ))}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                )}
             </CardContent>
         </Card>
     );
@@ -415,7 +380,6 @@ export default function ShowUser(props: Props) {
                     </Card>
 
                     <AccessCard {...props} />
-                    <EffectiveCard items={props.effectivePermissions} />
                 </div>
             </PageContainer>
 

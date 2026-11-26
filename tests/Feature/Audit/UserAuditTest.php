@@ -67,7 +67,6 @@ it('audits an access change', function () {
 
     $this->actingAs(auditManager())->put(route('admin.users.access.update', $target), [
         'roles' => [RoleName::ReportsViewer->value],
-        'permissions' => [],
     ]);
 
     expect(userEvents())->toBe([AuditEvent::RolesChanged->value]);

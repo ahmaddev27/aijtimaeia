@@ -25,7 +25,7 @@ class EnsureAccountSetupIsComplete
         }
 
         if ($user->must_change_password) {
-            return $request->routeIs(...self::PASSWORD_ROUTES) ? $next($request) : redirect()->route('profile.edit');
+            return $request->routeIs(...self::PASSWORD_ROUTES) ? $next($request) : $this->toPasswordChange();
         }
 
         if ($this->lacksRequiredTwoFactor($user) && ! $request->routeIs(...self::TWO_FACTOR_ROUTES)) {
@@ -33,6 +33,11 @@ class EnsureAccountSetupIsComplete
         }
 
         return $next($request);
+    }
+
+    private function toPasswordChange(): Response
+    {
+        return redirect()->route('profile.edit')->with('error', trans('auth.password_change_required'));
     }
 
     private function lacksRequiredTwoFactor(object $user): bool

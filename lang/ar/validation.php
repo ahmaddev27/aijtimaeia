@@ -157,7 +157,11 @@ return [
     'ulid' => 'يجب أن يكون حقل :attribute معرّف ULID صحيحاً.',
     'uuid' => 'يجب أن يكون حقل :attribute معرّف UUID صحيحاً.',
 
-    'custom' => [],
+    'custom' => [
+        'password' => [
+            'different' => 'يجب أن تختلف كلمة المرور الجديدة عن الحالية.',
+        ],
+    ],
 
     'attributes' => [
         'name' => 'الاسم',

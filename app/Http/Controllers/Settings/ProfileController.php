@@ -26,6 +26,6 @@ class ProfileController extends Controller
     {
         $this->passwords->change($request->user(), $request->validated('password'));
 
-        return to_route('profile.edit')->with('status', 'password-updated');
+        return to_route('home')->with('status', 'password-updated');
     }
 }
