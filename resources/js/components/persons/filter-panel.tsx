@@ -3,6 +3,7 @@ import { FilterSelect } from '@/components/filter-bar';
 import { Button } from '@/components/ui/button';
 import { actionIcons } from '@/lib/action-icons';
 import type { FilterValue, Lookups, SearchState } from '@/lib/persons';
+import { numberFilter, stringFilter } from '@/lib/persons';
 import { fromSelectId, toOptions } from '@/lib/select-value';
 
 type Props = {
@@ -83,8 +84,8 @@ export function PersonMainFilters({
     filters,
     onChange,
 }: Omit<Props, 'canFilterByCaseStudy'>) {
-    const governorate = filters.governorate_id as number | undefined;
-    const sector = filters.sector_id as number | undefined;
+    const governorate = numberFilter(filters, 'governorate_id');
+    const sector = numberFilter(filters, 'sector_id');
     const sectors = useMemo(
         () => lookups.sectors.filter((s) => s.governorate_id === governorate),
         [lookups.sectors, governorate],
@@ -112,7 +113,7 @@ export function PersonMainFilters({
             />
             <ListSelect
                 label="المنطقة"
-                value={filters.region_id as number | undefined}
+                value={numberFilter(filters, 'region_id')}
                 items={regions}
                 disabled={sector === undefined}
                 disabledHint="اختر القاطع أولاً"
@@ -140,21 +141,21 @@ export function PersonExtraFilters({
         <>
             <FilterSelect
                 label="حالة الهوية"
-                value={filters.id_status as string | undefined}
+                value={stringFilter(filters, 'id_status')}
                 options={ID_STATUSES}
                 onChange={(v) => onChange('id_status', v)}
             />
             {canFilterByCaseStudy && (
                 <FilterSelect
                     label="عنده دراسات حالة"
-                    value={filters.case_study_status as string | undefined}
+                    value={stringFilter(filters, 'case_study_status')}
                     options={CASE_STUDY_STATUSES}
                     onChange={(v) => onChange('case_study_status', v)}
                 />
             )}
             <ListSelect
                 label="المهمة التنظيمية"
-                value={filters.org_task_id as number | undefined}
+                value={numberFilter(filters, 'org_task_id')}
                 items={lookups.orgTasks}
                 onChange={(v) => onChange('org_task_id', v)}
             />

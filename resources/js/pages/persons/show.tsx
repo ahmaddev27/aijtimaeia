@@ -1,5 +1,11 @@
 import { Deferred, Head, Link, router, usePage } from '@inertiajs/react';
-import { IdCard, ListChecks, Network, Settings2, UserRound } from 'lucide-react';
+import {
+    IdCard,
+    ListChecks,
+    Network,
+    Settings2,
+    UserRound,
+} from 'lucide-react';
 import { useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { AppAlert } from '@/components/app-alert';
@@ -11,7 +17,9 @@ import {
     DetailGrid,
     DetailSection,
 } from '@/components/detail-section';
-import { LtrText } from '@/components/ltr-text';
+import { PrevNextPager } from '@/components/list-pager';
+import { usePartialPage } from '@/hooks/use-partial-page';
+import { useQueryTab } from '@/hooks/use-query-tab';
 import { PageTabs, tabPanelId } from '@/components/page-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,6 +31,7 @@ import { index as reviewsIndex } from '@/routes/admin/data-reviews';
 import { create as createCaseStudy } from '@/routes/case-studies';
 import { destroy, edit, index, show } from '@/routes/persons';
 import type { Auth, BreadcrumbItem } from '@/types';
+import type { PageErrors } from '@/types/ui';
 import { CaseStudiesTab } from './case-studies-tab';
 import type { PersonCaseStudy } from './case-studies-tab';
 
@@ -86,19 +95,9 @@ type Props = {
 
 type TabKey = 'data' | 'roles' | 'cases' | 'history' | 'sources';
 
-function initialTab(): TabKey {
-    if (typeof window === 'undefined') {
-        return 'data';
-    }
-
-    const wanted = new URLSearchParams(window.location.search).get('tab');
-
-    return PERSON_TABS.find((key) => key === wanted) ?? 'data';
-}
-
 const yesNo = (value: boolean) => (value ? 'نعم' : 'لا');
 
-const PERSON_TABS: TabKey[] = [
+const PERSON_TABS: readonly TabKey[] = [
     'data',
     'roles',
     'cases',
@@ -254,42 +253,10 @@ function Pager({
     param: string;
     prop: string;
 }) {
-    const go = (page: number) =>
-        router.get(
-            window.location.pathname,
-            { [param]: page },
-            {
-                only: [prop],
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
-        );
+    const go = usePartialPage(prop, param);
 
     return (
-        <div className="flex items-center gap-2">
-            <Button
-                variant="outline"
-                size="sm"
-                icon={actionIcons.back}
-                disabled={paged.page <= 1}
-                onClick={() => go(paged.page - 1)}
-            >
-                السابق
-            </Button>
-            <span className="text-sm text-muted-foreground">
-                صفحة <LtrText>{paged.page}</LtrText>
-            </span>
-            <Button
-                variant="outline"
-                size="sm"
-                icon={actionIcons.next}
-                disabled={!paged.has_more}
-                onClick={() => go(paged.page + 1)}
-            >
-                التالي
-            </Button>
-        </div>
+        <PrevNextPager page={paged.page} hasMore={paged.has_more} onPage={go} />
     );
 }
 
@@ -299,7 +266,11 @@ function HistoryTab({ history }: { history?: PagedHistory }) {
     }
 
     return (
-        <AuditHistoryList history={history} prop="history" param="history_page" />
+        <AuditHistoryList
+            history={history}
+            prop="history"
+            param="history_page"
+        />
     );
 }
 
@@ -362,22 +333,15 @@ export default function PersonShow({
     can_view_case_studies,
     can_manage_reviews,
 }: Props) {
-    const [tab, setTabState] = useState<TabKey>(initialTab);
+    const [tab, setTab] = useQueryTab(PERSON_TABS, 'data');
     const [confirmDelete, setConfirmDelete] = useState(false);
     const removal = useBusy();
     const { auth, errors } = usePage<{
         auth: Auth;
-        errors: Record<string, string>;
+        errors: PageErrors;
     }>().props;
     const can = (permission: string) => auth.permissions.includes(permission);
     const canCreateCaseStudy = can('case_studies.create');
-    // The tab lives in the URL (?tab=) so a reload or a shared link opens the same tab; no new request is made.
-    const setTab = (key: string) => {
-        setTabState(key as TabKey);
-        const url = new URL(window.location.href);
-        url.searchParams.set('tab', key);
-        window.history.replaceState(window.history.state, '', url);
-    };
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الاستعلام', href: index() },
         { title: person.full_name, href: show(person.id) },
@@ -399,9 +363,7 @@ export default function PersonShow({
             <Head title={person.full_name} />
             <div className="flex flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <h1 className="text-xl font-bold">
-                        {person.full_name}
-                    </h1>
+                    <h1 className="text-xl font-bold">{person.full_name}</h1>
                     <Badge
                         variant={
                             person.id_status.value === 'valid'

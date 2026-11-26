@@ -1,4 +1,4 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, router, usePage } from '@inertiajs/react';
 import { ImageIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -12,6 +12,13 @@ import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { PageTabs, tabId, tabPanelId } from '@/components/page-tabs';
 import { Button } from '@/components/ui/button';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
@@ -49,8 +56,6 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'الرئيسية', href: dashboard() },
     { title: 'إعدادات الكتاب', href: edit() },
 ];
-
-const selectClass = 'h-11 md:h-10 rounded-md border bg-background px-3 text-sm';
 
 const FORM_ID = 'letter-settings-form';
 const KEEP_STATE = { preserveState: true };
@@ -94,7 +99,7 @@ function Panel({
 // The tab lives in the URL (?tab=) so a reload or a shared link opens the same tab; no new request is made.
 function useLetterTab(errors: Errors, pageUrl: string) {
     const [tab, setTabState] = useState<LetterTabKey>(() =>
-        initialLetterTab(window.location.search, errors),
+        initialLetterTab(new URL(pageUrl, 'http://localhost').search, errors),
     );
     const invalidKey = [...tabsWithErrors(errors)].sort().join(',');
 
@@ -113,11 +118,15 @@ function useLetterTab(errors: Errors, pageUrl: string) {
 
     // A redirect after a save drops ?tab=; put it back so the URL matches the open tab.
     useEffect(() => {
-        const url = new URL(window.location.href);
+        const url = new URL(pageUrl, 'http://localhost');
 
         if (url.searchParams.get('tab') !== tab) {
             url.searchParams.set('tab', tab);
-            window.history.replaceState(window.history.state, '', url);
+            router.replace({
+                url: url.pathname + url.search,
+                preserveScroll: true,
+                preserveState: true,
+            });
         }
     }, [tab, pageUrl]);
 
@@ -237,34 +246,42 @@ export default function LetterSettings({
                                 }
                                 wide
                             >
-                                <select
-                                    id="header_mode"
+                                <Select
                                     name="header_mode"
                                     form={FORM_ID}
-                                    className={selectClass}
                                     defaultValue={settings.header_mode}
                                 >
-                                    <option value="blank">
-                                        ورقة بيضاء (ترويسة مطبوعة مسبقاً)
-                                    </option>
-                                    <option value="image">صورة الترويسة</option>
-                                </select>
+                                    <SelectTrigger id="header_mode">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="blank">
+                                            ورقة بيضاء (ترويسة مطبوعة مسبقاً)
+                                        </SelectItem>
+                                        <SelectItem value="image">
+                                            صورة الترويسة
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </FormField>
                             <FormField
                                 label="حجم الورق"
                                 htmlFor="paper_size"
                                 error={errors.paper_size}
                             >
-                                <select
-                                    id="paper_size"
+                                <Select
                                     name="paper_size"
                                     form={FORM_ID}
-                                    className={selectClass}
                                     defaultValue={settings.paper_size}
                                 >
-                                    <option value="A4">A4</option>
-                                    <option value="A5">A5</option>
-                                </select>
+                                    <SelectTrigger id="paper_size">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="A4">A4</SelectItem>
+                                        <SelectItem value="A5">A5</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </FormField>
                             <FormField
                                 label="الحد الأقصى لصفوف ملف PDF"
@@ -328,7 +345,10 @@ export default function LetterSettings({
                             )}
                         </Form>
                         {hasHeaderImage && (
-                            <Form {...destroyHeaderImage.form()} options={KEEP_STATE}>
+                            <Form
+                                {...destroyHeaderImage.form()}
+                                options={KEEP_STATE}
+                            >
                                 {({ processing }) => (
                                     <Button
                                         icon={actionIcons.delete}

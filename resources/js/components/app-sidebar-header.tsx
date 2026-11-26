@@ -1,5 +1,6 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { MobileUserMenu } from '@/components/mobile-user-menu';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
@@ -14,6 +15,7 @@ export function AppSidebarHeader({
                 <SidebarTrigger className="-ms-1 hidden md:inline-flex" />
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
+            <ThemeToggle />
             <div className="md:hidden">
                 <MobileUserMenu />
             </div>

@@ -89,7 +89,7 @@ export function FormSection({
             )}
         >
             <header className="grid gap-1">
-                <h2 id={headingId} className="text-base font-semibold">
+                <h2 id={headingId} className="text-base font-bold">
                     {title}
                 </h2>
                 {description && (

@@ -1,9 +1,9 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useState } from 'react';
-import { ActionIcon } from '@/components/action-icon';
 import { DataTable } from '@/components/data-table';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
+import { LinkPager } from '@/components/list-pager';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -34,41 +34,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'مراجعة البيانات', href: index() },
 ];
 
-function Pager({ links }: { links: PaginationLink[] }) {
-    const previous = links[0];
-    const next = links[links.length - 1];
-
-    if (!previous?.url && !next?.url) {
-        return null;
-    }
-
-    return (
-        <nav className="flex gap-2" aria-label="الصفحات">
-            {previous?.url && (
-                <Button asChild size="sm" variant="outline">
-                    <Link href={previous.url}>
-                        <ActionIcon name="back" />
-                        السابق
-                    </Link>
-                </Button>
-            )}
-            {next?.url && (
-                <Button asChild size="sm" variant="outline">
-                    <Link href={next.url}>
-                        <ActionIcon name="next" />
-                        التالي
-                    </Link>
-                </Button>
-            )}
-        </nav>
-    );
-}
-
-export default function DataReviewsIndex({
-    reviews,
-    filters,
-    options,
-}: Props) {
+export default function DataReviewsIndex({ reviews, filters, options }: Props) {
     const [selected, setSelected] = useState<DataReviewItem | null>(null);
     const { busy, handlers } = useBusy();
 
@@ -190,7 +156,9 @@ export default function DataReviewsIndex({
 
                 <FilterBar
                     activeCount={active}
-                    onClear={() => apply({ status: 'open', type: null, field: null })}
+                    onClear={() =>
+                        apply({ status: 'open', type: null, field: null })
+                    }
                 >
                     <FilterSelect
                         label="الحالة"
@@ -240,7 +208,7 @@ export default function DataReviewsIndex({
                     }
                 />
 
-                <Pager links={reviews.meta.links} />
+                <LinkPager links={reviews.meta.links} />
             </PageContainer>
 
             <ResolveDialog

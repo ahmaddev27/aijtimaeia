@@ -15,6 +15,9 @@ export type AuthLayoutProps = {
     description?: string;
 };
 
+/** Validation errors Inertia shares with every page: the first message per field. */
+export type PageErrors = Record<string, string>;
+
 /** One-time server messages shared with every page; never carries secrets. */
 export type Flash = {
     status: string | null;
