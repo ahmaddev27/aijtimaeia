@@ -59,7 +59,7 @@ export function KpiTile({ label, value, tone, icon: Icon }: KpiProps) {
             </span>
             <div className="min-w-0">
                 <p className="text-sm text-muted-foreground">{label}</p>
-                <p className="text-2xl font-semibold tabular-nums">
+                <p className="text-2xl font-bold tabular-nums">
                     {formatNumber(value)}
                 </p>
             </div>
@@ -89,7 +89,7 @@ export function StatTile({ row, tone, whole, badge }: StatProps) {
                     </Badge>
                 )}
             </div>
-            <p className="text-2xl font-semibold tabular-nums">
+            <p className="text-2xl font-bold tabular-nums">
                 {formatNumber(row.total)}
             </p>
             {share !== null && (
@@ -211,7 +211,7 @@ export function ReviewTable({ rows }: { rows: ReviewRow[] }) {
                                     <CountBadge row={statusRow(row, status)} />
                                 </td>
                             ))}
-                            <td className="p-3 font-semibold tabular-nums">
+                            <td className="p-3 font-bold tabular-nums">
                                 {formatNumber(row.total)}
                             </td>
                             <td className="p-3">

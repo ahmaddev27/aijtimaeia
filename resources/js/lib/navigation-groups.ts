@@ -8,6 +8,8 @@ export type NavigationGroup = {
     titles: string[];
     /** The first group (home) is rendered without a heading. */
     hideLabel?: boolean;
+    /** Long groups fold into one heading row that opens and closes the items. */
+    collapsible?: boolean;
 };
 
 export type VisibleNavGroup = {
@@ -15,6 +17,7 @@ export type VisibleNavGroup = {
     /** Null when the group is rendered without a heading. */
     label: string | null;
     items: VisibleNavItem[];
+    collapsible: boolean;
 };
 
 export const FALLBACK_GROUP: NavigationGroup = {
@@ -39,6 +42,7 @@ export const navigationGroups: NavigationGroup[] = [
     {
         id: 'reports',
         label: 'التقارير',
+        collapsible: true,
         titles: [
             'التقارير',
             'تقرير الهيكل',
@@ -52,6 +56,7 @@ export const navigationGroups: NavigationGroup[] = [
     {
         id: 'admin',
         label: 'الإدارة',
+        collapsible: true,
         titles: [
             'المستخدمون',
             'الأدوار والصلاحيات',
@@ -66,6 +71,7 @@ const toGroup = (group: NavigationGroup, items: VisibleNavItem[]) => ({
     id: group.id,
     label: group.hideLabel ? null : group.label,
     items,
+    collapsible: group.collapsible === true,
 });
 
 /** Groups the visible items in order; groups without a visible item are dropped. */
@@ -93,12 +99,78 @@ export function groupVisibleNav(
 const pathOf = (href: VisibleNavItem['href']): string =>
     new URL(toUrl(href), 'http://localhost').pathname;
 
+const baseOf = (href: VisibleNavItem['href']): string =>
+    pathOf(href).replace(/\/$/, '');
+
+const matches = (currentPath: string, base: string): boolean =>
+    currentPath === base || currentPath.startsWith(`${base}/`);
+
 /** The item's page or any page nested under it (a detail page keeps its list active). */
 export function isActiveNavItem(
     currentPath: string,
     href: VisibleNavItem['href'],
 ): boolean {
-    const base = pathOf(href).replace(/\/$/, '');
+    return matches(currentPath, baseOf(href));
+}
 
-    return currentPath === base || currentPath.startsWith(`${base}/`);
+/**
+ * The one item that owns the current page: the longest matching path wins, so
+ * `/disbursements/pending` lights «قيد الانتظار» and not «الاعتماد والصرف».
+ * Items that share a path resolve to the later one (the more specific entry).
+ */
+export function activeNavItem<T extends { href: VisibleNavItem['href'] }>(
+    currentPath: string,
+    items: T[],
+): T | null {
+    let best: T | null = null;
+    let bestLength = -1;
+
+    for (const item of items) {
+        const base = baseOf(item.href);
+
+        if (matches(currentPath, base) && base.length >= bestLength) {
+            best = item;
+            bestLength = base.length;
+        }
+    }
+
+    return best;
+}
+
+/** The id of the group that holds the current page, if any. */
+export function activeGroupId(
+    currentPath: string,
+    groups: VisibleNavGroup[],
+): string | null {
+    const active = activeNavItem(
+        currentPath,
+        groups.flatMap((group) => group.items),
+    );
+
+    return (
+        groups.find((group) => active && group.items.includes(active))?.id ??
+        null
+    );
+}
+
+export type OpenGroups = Record<string, boolean>;
+
+/** Reads the saved open/closed state of the collapsible groups; anything unreadable counts as empty. */
+export function parseOpenGroups(raw: string | null | undefined): OpenGroups {
+    try {
+        const parsed: unknown = JSON.parse(raw ?? '');
+
+        if (typeof parsed !== 'object' || parsed === null) {
+            return {};
+        }
+
+        return Object.fromEntries(
+            Object.entries(parsed).filter(
+                (entry): entry is [string, boolean] =>
+                    typeof entry[1] === 'boolean',
+            ),
+        );
+    } catch {
+        return {};
+    }
 }

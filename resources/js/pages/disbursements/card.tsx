@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { FileText, History } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { DateTimeText } from '@/components/date-time-text';
 import {
     DetailField,
     DetailGrid,
@@ -59,7 +60,12 @@ function Outcome({ card }: { card: StudyCard }) {
         return (
             <DetailField
                 label="تم الصرف بواسطة"
-                value={`${card.disbursed.by ?? '—'} — ${card.disbursed.at ?? ''}`}
+                value={
+                    <>
+                        {card.disbursed.by ?? '—'} —{' '}
+                        <DateTimeText value={card.disbursed.at} />
+                    </>
+                }
             />
         );
     }
@@ -69,7 +75,12 @@ function Outcome({ card }: { card: StudyCard }) {
             <>
                 <DetailField
                     label="تم الرفض بواسطة"
-                    value={`${card.rejected.by ?? '—'} — ${card.rejected.at ?? ''}`}
+                    value={
+                        <>
+                            {card.rejected.by ?? '—'} —{' '}
+                            <DateTimeText value={card.rejected.at} />
+                        </>
+                    }
                 />
                 <DetailField label="سبب الرفض" value={card.rejected.reason} wide />
             </>
@@ -201,7 +212,10 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                     <DetailField label="رقم الهوية" value={card.person.national_id} numeric />
                     <DetailField label="المحافظة" value={card.governorate} />
                     <DetailField label="المنشئ" value={card.creator} />
-                    <DetailField label="تاريخ الإنشاء" value={card.created_at} numeric />
+                    <DetailField
+                        label="تاريخ الإنشاء"
+                        value={<DateTimeText value={card.created_at} />}
+                    />
                     <DetailField label="الوصف" value={card.description} wide />
                     <Outcome card={card} />
                 </DetailGrid>

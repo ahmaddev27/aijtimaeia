@@ -37,7 +37,7 @@ export function SearchResultCards({ rows }: { rows: SearchRow[] }) {
                     key={row.id}
                     className="space-y-2 rounded-lg border p-4 text-sm"
                 >
-                    <p className="text-base font-semibold break-words">
+                    <p className="text-base font-bold break-words">
                         <NameLink row={row} />
                     </p>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
