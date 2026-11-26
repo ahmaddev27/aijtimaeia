@@ -44,6 +44,32 @@ describe('FormField', () => {
         expect(html).not.toContain('تلميح');
     });
 
+    it('gives the error an id and a role so it can be tied to the control', () => {
+        const html = render(
+            createElement(FormField, {
+                label: 'الاسم',
+                htmlFor: 'n',
+                error: 'خطأ',
+                children: createElement('input', { id: 'n' }),
+            }),
+        );
+
+        expect(html).toMatch(/<p role="alert" id="[^"]+"/);
+    });
+
+    it('hands a generated id to a children function', () => {
+        const html = render(
+            createElement(FormField, {
+                label: 'الاسم',
+                children: (id: string) => createElement('input', { id }),
+            }),
+        );
+        const [, id] = /<input id="([^"]+)"/.exec(html) ?? [];
+
+        expect(id).toBeTruthy();
+        expect(html).toContain(`for="${id}"`);
+    });
+
     it('spans both grid columns when wide', () => {
         const html = render(
             createElement(

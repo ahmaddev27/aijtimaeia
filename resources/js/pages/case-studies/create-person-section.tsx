@@ -135,6 +135,7 @@ export function CreatePersonSection({
                 ) : (
                     <DateField
                         id="person-birth-date"
+                        notAfterToday
                         value={values.birth_date}
                         onValueChange={(value) => onChange('birth_date', value)}
                     />

@@ -7,6 +7,7 @@ import {
 } from "lucide-react"
 import * as React from "react"
 
+import { useFieldAria } from "@/components/form-field-context"
 import { cn } from "@/lib/utils"
 
 function Select({
@@ -35,6 +36,8 @@ function SelectTrigger({
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
   size?: "sm" | "default"
 }) {
+  const fieldAria = useFieldAria(props.id, props)
+
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
@@ -44,6 +47,7 @@ function SelectTrigger({
         className
       )}
       {...props}
+      {...fieldAria}
     >
       {children}
       <SelectPrimitive.Icon asChild>

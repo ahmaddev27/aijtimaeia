@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+    classifyLookupError,
     EMPTY_PERSON,
     lockedFields,
+    LookupError,
     personFields,
 } from '@/lib/case-study';
 import type { FoundPerson } from '@/lib/case-study';
@@ -37,5 +39,24 @@ describe('lockedFields', () => {
 
     it('locks nothing for a person entered by hand', () => {
         expect(lockedFields(null).size).toBe(0);
+    });
+});
+
+describe('classifyLookupError', () => {
+    it('stays silent for a replaced request', () => {
+        expect(classifyLookupError(new DOMException('x', 'AbortError'))).toBe(
+            'aborted',
+        );
+    });
+
+    it('sends an expired session to login and names a throttle', () => {
+        expect(classifyLookupError(new LookupError(401))).toBe('expired');
+        expect(classifyLookupError(new LookupError(419))).toBe('expired');
+        expect(classifyLookupError(new LookupError(429))).toBe('throttled');
+    });
+
+    it('treats anything else as a failed search', () => {
+        expect(classifyLookupError(new LookupError(500))).toBe('failed');
+        expect(classifyLookupError(new TypeError('network'))).toBe('failed');
     });
 });

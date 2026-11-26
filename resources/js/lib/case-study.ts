@@ -58,8 +58,40 @@ function xsrfToken(): string {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
+/** A lookup the server refused; `status` tells an expired session from a throttle. */
+export class LookupError extends Error {
+    constructor(readonly status: number) {
+        super(String(status));
+    }
+}
+
+export type LookupFailure = 'aborted' | 'expired' | 'throttled' | 'failed';
+
+export const LOOKUP_MESSAGES: Record<'throttled' | 'failed', string> = {
+    throttled: 'طلبات البحث كثيرة. انتظر قليلاً ثم حاول مرة أخرى.',
+    failed: 'تعذّر البحث، حاول مرة أخرى.',
+};
+
+/** What a failed lookup means for the page: a replaced request is silent, a lost session goes to login. */
+export function classifyLookupError(error: unknown): LookupFailure {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+        return 'aborted';
+    }
+
+    const status = error instanceof LookupError ? error.status : 0;
+
+    if (status === 401 || status === 419) {
+        return 'expired';
+    }
+
+    return status === 429 ? 'throttled' : 'failed';
+}
+
 /** Looks a person up by national id; the id travels in the body so it never reaches a URL or an access log. */
-export async function lookupPerson(nationalId: string): Promise<LookupResult> {
+export async function lookupPerson(
+    nationalId: string,
+    signal?: AbortSignal,
+): Promise<LookupResult> {
     const response = await fetch(lookupPersonRoute.url(), {
         method: 'POST',
         credentials: 'same-origin',
@@ -70,10 +102,11 @@ export async function lookupPerson(nationalId: string): Promise<LookupResult> {
             'X-XSRF-TOKEN': xsrfToken(),
         },
         body: JSON.stringify({ national_id: nationalId }),
+        signal,
     });
 
     if (!response.ok) {
-        throw new Error(String(response.status));
+        throw new LookupError(response.status);
     }
 
     return response.json();

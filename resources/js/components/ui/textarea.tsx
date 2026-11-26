@@ -1,8 +1,11 @@
 import * as React from "react"
 
+import { useFieldAria } from "@/components/form-field-context"
 import { cn } from "@/lib/utils"
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+  const fieldAria = useFieldAria(props.id, props)
+
   return (
     <textarea
       data-slot="textarea"
@@ -13,6 +16,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
         className
       )}
       {...props}
+      {...fieldAria}
     />
   )
 }

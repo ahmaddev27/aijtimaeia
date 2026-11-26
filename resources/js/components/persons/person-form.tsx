@@ -11,6 +11,7 @@ import {
 import { OptionSelect } from '@/components/option-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { actionIcons } from '@/lib/action-icons';
 import type { Lookups } from '@/lib/persons';
 import { toOptions, toSelectValue } from '@/lib/select-value';
@@ -82,8 +83,9 @@ export function PersonForm({
 
     return (
         <Form {...action} className="grid gap-6">
-            {({ errors, processing }) => (
+            {({ errors, processing, isDirty }) => (
                 <>
+                    <UnsavedChangesGuard dirty={isDirty && !processing} />
                     <FormSection title="الاسم والهوية">
                         <FormGrid>
                             <FormField
@@ -180,6 +182,7 @@ export function PersonForm({
                                 <DateField
                                     id="birth_date"
                                     name="birth_date"
+                                    notAfterToday
                                     defaultValue={values.birth_date}
                                     className="min-h-11"
                                 />
