@@ -16,7 +16,7 @@ export const inertia = {
     page: { props: {} as Record<string, unknown>, url: '/' },
 };
 
-type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
+type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
     href: string | { url: string };
     children?: ReactNode;
 };
