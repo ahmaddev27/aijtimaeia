@@ -66,6 +66,14 @@ it('takes the committee from the sheet, then the title text, never for the total
     'total sheet' => ['كلي', null, null],
 ]);
 
+it('drops a committee that the local settings say is not one, with hamza and taa marbuta folded', function () {
+    config(['import.not_committees' => ['مجموعة تجريبية']]);
+    $mapper = app(RowMapperFactory::class)->for(RoleSource::Leadership);
+
+    expect($mapper->map(mapperLayout('مجموعه تجريبيه'), 3, mapperCells())->fields['committee'])->toBeNull()
+        ->and($mapper->map(mapperLayout('لجنة 3'), 3, mapperCells())->fields['committee'])->toBe('لجنة 3');
+});
+
 it('maps genders only for the leadership source and warns on unknown values', function () {
     $mapper = app(RowMapperFactory::class)->for(RoleSource::Leadership);
 
