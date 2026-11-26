@@ -31,9 +31,9 @@ import { useSyncedState } from '@/hooks/use-synced-state';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { toOptions, toSelectValue } from '@/lib/select-value';
+import { cn } from '@/lib/utils';
 import { destroy, index, store, update } from '@/routes/admin/lookups';
 import { index as aliasesIndex } from '@/routes/admin/lookups/aliases';
-import { cn } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
 
 type Option = { id: number; name: string };
