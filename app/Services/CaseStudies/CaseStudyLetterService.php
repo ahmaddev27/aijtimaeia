@@ -11,6 +11,7 @@ use App\Repositories\Contracts\CaseStudyRepository;
 use App\Services\Pdf\CaseStudyLetterRenderer;
 use App\Services\Pdf\LetterData;
 use App\Services\Pdf\PreviousLetterRow;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Contracts\Config\Repository as Config;
@@ -130,7 +131,7 @@ class CaseStudyLetterService
             return null;
         }
 
-        return self::money((string) $study->rent_amount, $study->rent_currency->value);
+        return Money::format($study->rent_amount, $study->rent_currency);
     }
 
     /** @return list<PreviousLetterRow> */
@@ -142,18 +143,10 @@ class CaseStudyLetterService
             ->map(fn (CaseStudy $previous): PreviousLetterRow => new PreviousLetterRow(
                 name: self::snapshotValue($previous, 'full_name'),
                 nationalId: self::snapshotValue($previous, 'national_id'),
-                amountWithCurrency: $previous->amount === null || $previous->currency === null ? '—' : self::money((string) $previous->amount, $previous->currency->value),
+                amountWithCurrency: Money::format($previous->amount, $previous->currency),
                 issuedAt: self::moment($previous),
                 statusLabel: $previous->status->label(),
             ))
             ->all();
-    }
-
-    /** One currency per figure, never summed: «150 ILS». */
-    private static function money(string $amount, string $currency): string
-    {
-        $trimmed = str_contains($amount, '.') ? rtrim(rtrim($amount, '0'), '.') : $amount;
-
-        return $trimmed.' '.$currency;
     }
 }
