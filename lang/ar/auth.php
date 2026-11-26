@@ -5,4 +5,13 @@ return [
     'password' => 'كلمة المرور المدخلة غير صحيحة.',
     'throttle' => 'محاولات دخول كثيرة. يرجى المحاولة مرة أخرى بعد :minutes دقيقة.',
     'session_expired' => 'انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.',
+    // Fortify and the starter kit flash these slugs as the status; the middleware shows their Arabic text instead.
+    'status' => [
+        'password-updated' => 'تم تحديث كلمة المرور.',
+        'profile-information-updated' => 'تم تحديث البيانات.',
+        'two-factor-authentication-enabled' => 'تم تفعيل التحقق بخطوتين.',
+        'two-factor-authentication-confirmed' => 'تم تأكيد التحقق بخطوتين.',
+        'two-factor-authentication-disabled' => 'تم تعطيل التحقق بخطوتين.',
+        'recovery-codes-generated' => 'تم إنشاء رموز استرداد جديدة.',
+    ],
 ];

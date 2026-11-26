@@ -75,3 +75,34 @@ export function formatAmount(value: number, currency: Currency): string {
 
     return `${formatNumber(value, hasFraction ? 2 : 0)} ${CURRENCY_LABELS[currency]}`;
 }
+
+/**
+ * Formats an instant as dd-mm-yyyy HH:mm (24 hours) in the given time zone, with Western digits.
+ * Show the result inside `<bdi dir="ltr">` so the parts keep their order inside Arabic text.
+ */
+export function formatDateTime(
+    value: Date | string | null | undefined,
+    timeZone?: string,
+): string {
+    const date = value ? new Date(value) : null;
+
+    if (!date || Number.isNaN(date.getTime())) {
+        return '';
+    }
+
+    const parts = Object.fromEntries(
+        new Intl.DateTimeFormat('en-US', {
+            timeZone,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+        })
+            .formatToParts(date)
+            .map((part) => [part.type, part.value]),
+    );
+
+    return `${parts.day}-${parts.month}-${parts.year} ${parts.hour}:${parts.minute}`;
+}

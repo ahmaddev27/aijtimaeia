@@ -8,7 +8,7 @@ import type { BreadcrumbItem } from '@/types';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Appearance settings',
+        title: 'إعدادات المظهر',
         href: editAppearance(),
     },
 ];
@@ -16,16 +16,16 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function Appearance() {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Appearance settings" />
+            <Head title="إعدادات المظهر" />
 
-            <h1 className="sr-only">Appearance settings</h1>
+            <h1 className="sr-only">إعدادات المظهر</h1>
 
             <SettingsLayout>
                 <div className="space-y-6">
                     <Heading
                         variant="small"
-                        title="Appearance settings"
-                        description="Update your account's appearance settings"
+                        title="إعدادات المظهر"
+                        description="غيّر مظهر النظام في حسابك"
                     />
                     <AppearanceTabs />
                 </div>

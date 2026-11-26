@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatAmount, formatNumber } from '@/lib/format';
+import { formatAmount, formatDateTime, formatNumber } from '@/lib/format';
 
 export type StatsSnapshot = {
     stats: {
@@ -14,6 +14,7 @@ export type StatsSnapshot = {
 };
 
 const REFRESH_MS = 60_000;
+const DISPLAY_TIME_ZONE = 'Asia/Gaza';
 
 /** Re-reads only the `stats` prop every minute while the page is open. */
 export function useStatsAutoRefresh(enabled: boolean): void {
@@ -28,14 +29,6 @@ export function useStatsAutoRefresh(enabled: boolean): void {
 
         return () => window.clearInterval(timer);
     }, [enabled]);
-}
-
-function formatComputedAt(iso: string): string {
-    return new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Asia/Gaza',
-        dateStyle: 'short',
-        timeStyle: 'short',
-    }).format(new Date(iso));
 }
 
 function StatCard({ title, children }: { title: string; children: React.ReactNode }) {
@@ -72,7 +65,10 @@ export function StatsCards({ snapshot }: { snapshot: StatsSnapshot }) {
                 </StatCard>
             </div>
             <p className="text-sm text-muted-foreground">
-                آخر تحديث: {formatComputedAt(meta.computed_at)}
+                آخر تحديث:{' '}
+                <bdi dir="ltr">
+                    {formatDateTime(meta.computed_at, DISPLAY_TIME_ZONE)}
+                </bdi>
             </p>
         </section>
     );
