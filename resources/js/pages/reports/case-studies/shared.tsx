@@ -106,11 +106,17 @@ export function FilterForm(props: {
         >
             <label className="space-y-1 text-sm">
                 <span className="text-muted-foreground">من تاريخ</span>
-                <DateField name="from" defaultValue={props.filters.from} />
+                <DateField
+                    name="from"
+                    defaultValue={String(props.filters.from ?? '')}
+                />
             </label>
             <label className="space-y-1 text-sm">
                 <span className="text-muted-foreground">إلى تاريخ</span>
-                <DateField name="to" defaultValue={props.filters.to} />
+                <DateField
+                    name="to"
+                    defaultValue={String(props.filters.to ?? '')}
+                />
             </label>
             <SelectFilter
                 name="governorate_id"

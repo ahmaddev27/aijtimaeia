@@ -16,8 +16,14 @@ describe('FormField', () => {
         const html = render(
             createElement(
                 FormField,
-                { label: 'الاسم', htmlFor: 'n', required: true, hint: 'تلميح', error: 'خطأ' },
-                createElement('input', { id: 'n' }),
+                {
+                    label: 'الاسم',
+                    htmlFor: 'n',
+                    required: true,
+                    hint: 'تلميح',
+                    error: 'خطأ',
+                    children: createElement('input', { id: 'n' }),
+                },
             ),
         );
 
@@ -30,8 +36,12 @@ describe('FormField', () => {
         const html = render(
             createElement(
                 FormField,
-                { label: 'العنوان', htmlFor: 'a', wide: true },
-                createElement('input', { id: 'a' }),
+                {
+                    label: 'العنوان',
+                    htmlFor: 'a',
+                    wide: true,
+                    children: createElement('input', { id: 'a' }),
+                },
             ),
         );
 
@@ -42,7 +52,11 @@ describe('FormField', () => {
 describe('FormSection', () => {
     it('is a labelled section with a title and an optional description', () => {
         const html = render(
-            createElement(FormSection, { title: 'التواصل', description: 'وصف' }, 'x'),
+            createElement(FormSection, {
+                title: 'التواصل',
+                description: 'وصف',
+                children: 'x',
+            }),
         );
 
         expect(html).toContain('<section');
@@ -68,7 +82,10 @@ describe('FormActions', () => {
 
     it('sticks above the mobile tab bar and keeps order of its children', () => {
         const html = render(
-            createElement(FormActions, { sticky: true }, 'أول', 'ثان'),
+            createElement(FormActions, {
+                sticky: true,
+                children: ['أول', 'ثان'],
+            }),
         );
 
         expect(html).toContain('sticky');
