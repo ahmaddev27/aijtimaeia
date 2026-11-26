@@ -43,7 +43,6 @@ it('shows the numbers, the computed-at time and the shortcuts to a user with rep
         ->where('shortcuts.0.key', 'persons.view'));
 });
 
-
 it('sends shortcuts only, and no numbers at all, to a user who holds no statistics permission', function () {
     CaseStudy::factory()->create();
     $this->actingAs(userWith('lookups.manage'));

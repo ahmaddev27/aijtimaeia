@@ -22,7 +22,11 @@ const GAP = 2;
 export function DonutChart({ caption, slices }: Props) {
     const total = slices.reduce((sum, slice) => sum + slice.value, 0);
     const gap = slices.filter((slice) => slice.value > 0).length > 1 ? GAP : 0;
-    let offset = 0;
+    const starts = slices.map((_, index) =>
+        slices
+            .slice(0, index)
+            .reduce((sum, slice) => sum + (slice.value / total) * CIRCUMFERENCE, 0),
+    );
 
     return (
         <figure className="flex flex-col items-center gap-5 sm:flex-row">
@@ -36,10 +40,9 @@ export function DonutChart({ caption, slices }: Props) {
                         strokeWidth="14"
                         className="stroke-muted"
                     />
-                    {slices.map((slice) => {
+                    {slices.map((slice, index) => {
                         const length = (slice.value / total) * CIRCUMFERENCE;
-                        const start = offset;
-                        offset += length;
+                        const start = starts[index];
 
                         return slice.value > 0 ? (
                             <circle
