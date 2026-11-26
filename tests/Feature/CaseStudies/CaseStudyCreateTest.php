@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Support\Facades\Schema;
 use App\Enums\CaseStudyStatus;
 use App\Enums\Gender;
 use App\Enums\IdStatus;
@@ -10,12 +9,12 @@ use App\Models\CaseStudy;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyRepository;
-use App\Services\SettingsService;
 use App\Support\BusinessTime;
 use App\Support\DataVersion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\CaseStudyFormInput as Form;
 use Tests\Support\FakeNationalId;
