@@ -234,7 +234,7 @@ erDiagram
 ### 2.6 المبالغ والعملات
 
 - المبلغ `DECIMAL(12,2)` والعملة `VARCHAR(3)` بقيمة `USD` أو `ILS` (Enum `Currency`).
-- لا مبلغ بلا عملة (`required_with` في FormRequest). لا يُجمع مبلغان بعملتين: كل تجميع `GROUP BY currency`.
+- المبلغ والعملة يُدخلان عند «تم الصرف» فقط (`ApproveCaseStudyRequest`)، فهما `NULL` للدراسة قيد الانتظار أو المرفوضة، ويُمسحان عند التراجع. لا مبلغ بلا عملة. كل مجموع يحسب الدراسات المصروفة فقط. قد تحمل دراسة قديمة قيد الانتظار أو مرفوضة مبلغاً سابقاً، فيظهر في القوائم والتصدير وتبويب الشخص والبطاقة ولا يدخل في أي مجموع. لا يُجمع مبلغان بعملتين: كل تجميع `GROUP BY currency`.
 - ممنوع `FLOAT/DOUBLE` للمال.
 
 ### 2.7 التسمية
@@ -559,8 +559,8 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | rent_amount | DECIMAL(12,2) | نعم | NULL | مطلوب إذا `housing_type = rented` |
 | rent_currency | VARCHAR(3) | نعم | NULL | `Currency` |
 | case_description | TEXT | لا | | وصف الحالة |
-| amount | DECIMAL(12,2) | لا | | المبلغ. لا يُطبع في كتاب هذه الدراسة، ويُطبع مع عملته في جدول «الكتب السابقة» لكتب الشخص اللاحقة (القسم 9.5) |
-| currency | VARCHAR(3) | لا | | `Currency` |
+| amount | DECIMAL(12,2) | نعم | NULL | المبلغ المصروف: يُدخل عند «تم الصرف» ويُمسح عند التراجع. لا يُطبع في كتاب هذه الدراسة، ويُطبع مع عملته في جدول «الكتب السابقة» لكتب الشخص اللاحقة (القسم 9.5) |
+| currency | VARCHAR(3) | نعم | NULL | `Currency`، مع المبلغ |
 | status | VARCHAR(12) | لا | `pending` | `CaseStudyStatus` |
 | disbursed_at | DATETIME | نعم | NULL | |
 | disbursed_by | BIGINT UNSIGNED | نعم | NULL | FK → users |
@@ -593,7 +593,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 - `status = disbursed` يتطلب `disbursed_at/by`؛ `rejected` يتطلب `rejected_at/by/rejection_reason`.
 - التعديل مسموح فقط عندما `status = pending`.
 - الحذف (soft) مسموح فقط عندما `status = pending` وبصلاحية `case_studies.delete` (SRS FR-CS-10). رقم الصادر المحذوف لا يُعاد استخدامه: `uq_case_studies_outgoing` يشمل الصفوف المحذوفة، و`last_number` لا ينقص أبداً.
-- `housing_type` و`case_description` و`family_size` و`amount` و`currency` إلزامية (يفرضها `StoreCaseStudyRequest`).
+- `housing_type` و`case_description` و`family_size` إلزامية (يفرضها `StoreCaseStudyRequest`). المبلغ والعملة لا يُطلبان عند الإنشاء.
 - انتقالات الحالة المسموحة: القسم 4.6.
 
 ### 3.9 `document_sequences` (تسلسل أرقام الصادر)

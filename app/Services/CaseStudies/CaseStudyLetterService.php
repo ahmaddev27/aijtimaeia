@@ -142,7 +142,7 @@ class CaseStudyLetterService
             ->map(fn (CaseStudy $previous): PreviousLetterRow => new PreviousLetterRow(
                 name: self::snapshotValue($previous, 'full_name'),
                 nationalId: self::snapshotValue($previous, 'national_id'),
-                amountWithCurrency: self::money((string) $previous->amount, $previous->currency->value),
+                amountWithCurrency: $previous->amount === null || $previous->currency === null ? '—' : self::money((string) $previous->amount, $previous->currency->value),
                 issuedAt: self::moment($previous),
                 statusLabel: $previous->status->label(),
             ))

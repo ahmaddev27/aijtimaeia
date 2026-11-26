@@ -46,7 +46,8 @@ it('creates a pending study with a number and a snapshot, and fills the empty pe
         ->and($study->person_snapshot['national_id'])->toBe($person->national_id)
         ->and($study->person_snapshot['gender'])->toBe('male')
         ->and($study->recipient_name)->toBe(app(SettingsService::class)->letter()->recipientName)
-        ->and($study->amount)->toBe('150.50')
+        ->and($study->amount)->toBeNull()
+        ->and($study->currency)->toBeNull()
         ->and($person->fresh()->gender)->toBe(Gender::Male)
         ->and(DataVersion::current())->toBeGreaterThan($versionBefore);
 
@@ -54,6 +55,16 @@ it('creates a pending study with a number and a snapshot, and fills the empty pe
     expect($audit)->toHaveCount(1)
         ->and(array_keys($audit->first()->attribute_changes['attributes']))->toContain('gender', 'marital_status');
     expect(Activity::query()->where('log_name', 'case_study')->where('event', 'created')->count())->toBe(1);
+});
+
+it('ignores an amount and a currency sent at creation', function () {
+    $person = Person::factory()->create();
+
+    $this->actingAs(saver())->post(route('case-studies.store'), Form::body($person->id, ['full_name' => $person->full_name], ['amount' => '500', 'currency' => 'ILS']))
+        ->assertSessionHasNoErrors();
+
+    $study = CaseStudy::query()->firstOrFail();
+    expect($study->amount)->toBeNull()->and($study->currency)->toBeNull();
 });
 
 it('numbers the studies one after the other', function () {
@@ -181,7 +192,7 @@ it('answers 422 for every missing required field', function () {
 
     $this->actingAs(saver())->postJson(route('case-studies.store'), ['person_id' => $person->id, 'person' => ['full_name' => $person->full_name]])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['person.gender', 'person.marital_status', 'family_size', 'housing_type', 'case_description', 'amount', 'currency']);
+        ->assertJsonValidationErrors(['person.gender', 'person.marital_status', 'family_size', 'housing_type', 'case_description']);
 });
 
 it('accepts a family size from 1 to 99 only', function (int $size, bool $ok) {
@@ -214,11 +225,11 @@ it('accepts Arabic-Indic digits in the numbers', function () {
 
     $this->actingAs(saver())->post(
         route('case-studies.store'),
-        Form::body($person->id, ['full_name' => $person->full_name], ['family_size' => '٥', 'amount' => '١٢٠٫٥']),
+        Form::body($person->id, ['full_name' => $person->full_name], ['family_size' => '٥', 'housing_type' => 'rented', 'rent_amount' => '١٢٠٫٥', 'rent_currency' => 'ILS']),
     )->assertSessionHasNoErrors();
 
     $study = CaseStudy::query()->firstOrFail();
-    expect($study->family_size)->toBe(5)->and($study->amount)->toBe('120.50');
+    expect($study->family_size)->toBe(5)->and($study->rent_amount)->toBe('120.50');
 });
 
 it('stores a script in the description as plain text', function () {
@@ -264,7 +275,8 @@ it('shows the study page from its snapshot with no-store, and 404 once deleted',
             ->where('study.number', '1/'.$study->outgoing_year)
             ->where('study.person.full_name', $person->full_name)
             ->where('can_print', false)
-            ->where('study.currency_label', 'دولار'));
+            ->where('study.amount', null)
+            ->where('study.currency_label', null));
 
     $study->delete();
     $this->actingAs($user)->get(route('case-studies.show', $study->id))->assertNotFound();

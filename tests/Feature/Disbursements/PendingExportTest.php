@@ -1,7 +1,7 @@
 <?php
 
-use App\Enums\Currency;
 use App\Models\CaseStudy;
+use App\Models\Governorate;
 use App\Models\User;
 use App\Repositories\Contracts\PendingCaseStudyRepository;
 use App\Services\CaseStudies\PendingQueueFilters;
@@ -56,8 +56,9 @@ it('answers 403 with only one of the two permissions, and 403 with none', functi
 ]);
 
 it('streams the filtered queue, oldest first, one row per study', function () {
-    CaseStudy::factory()->create(['created_at' => now()->subDay(), 'person_snapshot' => ['full_name' => 'الثاني'], 'amount' => 75, 'currency' => Currency::Ils]);
-    $older = CaseStudy::factory()->create(['created_at' => now()->subDays(2), 'person_snapshot' => ['full_name' => 'الأول'], 'amount' => 50, 'currency' => Currency::Usd]);
+    [$firstGov, $secondGov] = Governorate::factory()->count(2)->create();
+    CaseStudy::factory()->create(['created_at' => now()->subDay(), 'person_snapshot' => ['full_name' => 'الثاني'], 'governorate_id' => $secondGov->id]);
+    $older = CaseStudy::factory()->create(['created_at' => now()->subDays(2), 'person_snapshot' => ['full_name' => 'الأول'], 'governorate_id' => $firstGov->id]);
     CaseStudy::factory()->disbursed()->create();
     CaseStudy::factory()->create()->delete();
 
@@ -70,38 +71,41 @@ it('streams the filtered queue, oldest first, one row per study', function () {
         ->and($rows)->toHaveCount(2)
         ->and($rows[0][0])->toBe($older->outgoing_number.'/'.$older->outgoing_year)
         ->and($rows[0][1])->toBe('الأول')
-        ->and($rows[0][4])->toBe(Currency::Usd->label())
+        ->and($rows[0])->toHaveCount(5)
+        ->and($rows[0][2])->toBe($firstGov->name)
         ->and($rows[1][1])->toBe('الثاني')
-        ->and($rows[1][4])->toBe(Currency::Ils->label());
+        ->and($rows[1][2])->toBe($secondGov->name);
 });
 
 it('applies the screen filters to the export', function () {
-    CaseStudy::factory()->create(['currency' => Currency::Usd]);
-    CaseStudy::factory()->count(2)->create(['currency' => Currency::Ils]);
+    [$gazaGov, $otherGov] = Governorate::factory()->count(2)->create();
+    CaseStudy::factory()->create(['governorate_id' => $otherGov->id]);
+    CaseStudy::factory()->count(2)->create(['governorate_id' => $gazaGov->id]);
 
     $response = $this->actingAs(pendingExporter('disbursements.view', 'case_studies.export'))
-        ->get(route('exports.download', ['type' => PendingCaseStudiesExport::KEY, 'currency' => 'ILS']));
+        ->get(route('exports.download', ['type' => PendingCaseStudiesExport::KEY, 'governorate_id' => $gazaGov->id]));
 
     expect(array_slice(pendingSheetRows($response->streamedContent()), 5))->toHaveCount(2);
 });
 
 it('validates the filters', function () {
     $this->actingAs(pendingExporter('disbursements.view', 'case_studies.export'))
-        ->getJson(route('exports.download', ['type' => PendingCaseStudiesExport::KEY, 'currency' => 'EUR']))
-        ->assertStatus(422)->assertJsonValidationErrors('currency');
+        ->getJson(route('exports.download', ['type' => PendingCaseStudiesExport::KEY, 'governorate_id' => '0']))
+        ->assertStatus(422)->assertJsonValidationErrors('governorate_id');
 });
 
 it('audits the export with the filter keys only', function () {
-    CaseStudy::factory()->create(['currency' => Currency::Ils]);
+    $governorate = Governorate::factory()->create();
+    CaseStudy::factory()->create(['governorate_id' => $governorate->id]);
 
     $this->actingAs(pendingExporter('disbursements.view', 'case_studies.export'))
-        ->get(route('exports.download', ['type' => PendingCaseStudiesExport::KEY, 'currency' => 'ILS']))
+        ->get(route('exports.download', ['type' => PendingCaseStudiesExport::KEY, 'governorate_id' => $governorate->id]))
         ->streamedContent();
 
     $entry = Activity::query()->where('log_name', 'export')->sole();
     expect($entry->properties['type'])->toBe(PendingCaseStudiesExport::KEY)
         ->and($entry->properties['rows'])->toBe(1)
-        ->and($entry->properties['filter_keys'])->toBe(['currency']);
+        ->and($entry->properties['filter_keys'])->toBe(['governorate_id']);
 });
 
 it('walks the queue in keyset batches without losing or repeating a row, ties on created_at included', function () {

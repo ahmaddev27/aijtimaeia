@@ -116,12 +116,14 @@ it('is not part of the default seeder', function () {
     expect(file_get_contents(database_path('seeders/DatabaseSeeder.php')))->not->toContain('PerformanceSeeder');
 });
 
-it('adds case studies over every status and both currencies and continues the number sequence', function () {
+it('adds case studies over every status, with both currencies on the disbursed ones only and continues the number sequence', function () {
     (new PerformanceSeeder)->withCount(500)->withCaseStudyCount(1000)->run();
 
     expect(DB::table('case_studies')->count())->toBe(1000)
         ->and(DB::table('case_studies')->distinct()->pluck('status')->count())->toBe(3)
-        ->and(DB::table('case_studies')->distinct()->pluck('currency')->sort()->values()->all())->toBe(['ILS', 'USD']);
+        ->and(DB::table('case_studies')->where('status', 'disbursed')->distinct()->pluck('currency')->sort()->values()->all())->toBe(['ILS', 'USD'])
+        ->and(DB::table('case_studies')->where('status', 'disbursed')->whereNull('amount')->count())->toBe(0)
+        ->and(DB::table('case_studies')->where('status', '!=', 'disbursed')->where(fn ($q) => $q->whereNotNull('amount')->orWhereNotNull('currency'))->count())->toBe(0);
 
     $perYear = DB::table('case_studies')->selectRaw('outgoing_year, MAX(outgoing_number) m')->groupBy('outgoing_year')->pluck('m', 'outgoing_year');
     foreach ($perYear as $year => $max) {

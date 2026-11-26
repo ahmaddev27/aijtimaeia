@@ -6,12 +6,15 @@ use App\Enums\Currency;
 
 /**
  * Counts and sums studies per currency. Amounts are added as integer minor units (decimal(12,2) cents), so there is
- * no float drift, and the two currencies are separate buckets that nothing ever adds together.
+ * no float drift, and the two currencies are separate buckets that nothing ever adds together. Studies that are not
+ * disbursed have no amount and no currency: they count in `count()` and add nothing to any bucket.
  */
 final class CurrencyTotals
 {
     /** @var array<string, array{count: int, minor: int}> */
     private array $buckets = [];
+
+    private int $withoutCurrency = 0;
 
     public function __construct()
     {
@@ -20,17 +23,23 @@ final class CurrencyTotals
         }
     }
 
-    /** @param  string  $amount  a decimal with up to two digits, as MySQL returns SUM(amount) */
-    public function add(string $currency, int $count, string $amount): void
+    /** @param  string|null  $amount  a decimal with up to two digits, as MySQL returns SUM(amount); null for studies without one */
+    public function add(?string $currency, int $count, ?string $amount): void
     {
+        if ($currency === null) {
+            $this->withoutCurrency += $count;
+
+            return;
+        }
+
         $this->buckets[$currency]['count'] += $count;
-        $this->buckets[$currency]['minor'] += self::toMinor($amount);
+        $this->buckets[$currency]['minor'] += self::toMinor((string) $amount);
     }
 
     /**
      * Totals of each key of `$keyOf`, in the order the keys first appear.
      *
-     * @param  list<array<string, mixed>>  $groups  each with `currency`, `count` and `total`
+     * @param  list<array<string, mixed>>  $groups  each with `currency` (null without an amount), `count` and `total`
      * @param  callable(array<string, mixed>): (int|string)  $keyOf
      * @return array<int|string, self>
      */
@@ -49,7 +58,7 @@ final class CurrencyTotals
 
     public function count(): int
     {
-        return array_sum(array_column($this->buckets, 'count'));
+        return array_sum(array_column($this->buckets, 'count')) + $this->withoutCurrency;
     }
 
     /**

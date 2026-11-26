@@ -3,6 +3,7 @@
 namespace App\Services\Disbursements;
 
 use App\Enums\CaseStudyStatus;
+use App\Enums\Currency;
 use App\Models\CaseStudy;
 use App\Models\User;
 use App\Repositories\Contracts\CaseStudyRepository;
@@ -37,8 +38,9 @@ class DisbursementCardService
             'id' => $study->id,
             'outgoing_number' => OutgoingNumberInput::label($study->outgoing_number, $study->outgoing_year),
             'person' => ['name' => (string) ($snapshot['full_name'] ?? ''), 'national_id' => (string) ($snapshot['national_id'] ?? '')],
-            'amount' => (string) $study->amount,
-            'currency' => $study->currency->value,
+            'amount' => $study->amount,
+            'currency' => $study->currency?->value,
+            'currencies' => array_map(fn (Currency $currency): array => ['value' => $currency->value, 'label' => $currency->label()], Currency::cases()),
             'description' => $study->case_description,
             'task_title' => $study->task_title,
             'family_size' => $study->family_size,
@@ -67,15 +69,15 @@ class DisbursementCardService
         ];
     }
 
-    /** @return list<array{amount: string, currency: string, status: string, status_value: string, date: string}> */
+    /** @return list<array{amount: string|null, currency: string|null, status: string, status_value: string, date: string}> */
     private function previousLetters(CaseStudy $study): array
     {
         $limit = (int) $this->config->get('letter.previous_letters_limit');
 
         return $this->studies->previousForPerson($study->person_id, $study->id, $limit)
             ->map(fn (CaseStudy $previous): array => [
-                'amount' => (string) $previous->amount,
-                'currency' => $previous->currency->value,
+                'amount' => $previous->amount,
+                'currency' => $previous->currency?->value,
                 'status' => $previous->status->label(),
                 'status_value' => $previous->status->value,
                 'date' => $this->presenter->date($this->carbon($previous->getAttribute('letter_date'))) ?? '',

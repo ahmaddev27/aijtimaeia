@@ -15,4 +15,12 @@ describe('Amount', () => {
         expect(html.indexOf('109.00')).toBeLessThan(html.indexOf('شيكل'));
         expect(html).toContain('text-muted-foreground');
     });
+
+    it('shows a dash while there is no amount', () => {
+        const html = renderToStaticMarkup(
+            createElement(Amount, { amount: null, currency: null }),
+        );
+
+        expect(html).toBe('<span>—</span>');
+    });
 });

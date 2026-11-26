@@ -18,8 +18,6 @@ final class PendingRowPresenter
             'id' => $study->id,
             'number' => self::number($study),
             'person_name' => self::personName($study),
-            'amount' => (string) $study->amount,
-            'currency' => ['value' => $study->currency->value, 'label' => $study->currency->label(), 'symbol' => $study->currency->symbol()],
             'governorate' => $study->governorate_id === null ? null : ($this->lookups->governorates()[$study->governorate_id] ?? null),
             'creator' => $study->creator?->name,
             'created_on' => BusinessTime::fromUtc($study->created_at)->format('d-m-Y'),

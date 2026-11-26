@@ -23,7 +23,7 @@ import { show as showPerson } from '@/routes/persons';
 import type { BreadcrumbItem } from '@/types';
 
 type Money = {
-    amount: string;
+    amount: string | null;
     currency: string | null;
     currency_label: string | null;
 };
@@ -32,8 +32,8 @@ type PreviousLetter = {
     id: number;
     number: string;
     date: string | null;
-    amount: string;
-    currency_label: string;
+    amount: string | null;
+    currency_label: string | null;
     status: string;
     status_label: string;
 };
@@ -42,8 +42,8 @@ type Study = {
     id: number;
     number: string;
     date: string | null;
-    amount: string;
-    currency_label: string;
+    amount: string | null;
+    currency_label: string | null;
     status: string;
     status_label: string;
     person_id: number;
@@ -166,8 +166,12 @@ function AmountSection({ study }: { study: Study }) {
             <DetailGrid>
                 <DetailField
                     label="المبلغ"
-                    value={`${study.amount} ${study.currency_label}`}
-                    numeric
+                    value={
+                        <Amount
+                            amount={study.amount}
+                            currency={study.currency_label}
+                        />
+                    }
                 />
                 <DetailField
                     label="الحالة"

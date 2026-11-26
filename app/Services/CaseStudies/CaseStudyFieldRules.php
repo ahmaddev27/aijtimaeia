@@ -36,7 +36,14 @@ final class CaseStudyFieldRules
             'rent_amount' => ["required_if:housing_type,{$rented}", "prohibited_unless:housing_type,{$rented}", 'nullable', 'numeric', 'gt:0', 'max:'.self::MAX_AMOUNT],
             'rent_currency' => ["required_if:housing_type,{$rented}", "prohibited_unless:housing_type,{$rented}", 'nullable', Rule::enum(Currency::class)],
             'case_description' => ['required', 'string', 'max:5000'],
-            'amount' => ['required', 'numeric', 'gt:0', 'max:'.self::MAX_AMOUNT],
+        ];
+    }
+
+    /** @return array<string, array<int, mixed>> */
+    public static function disbursementRules(): array
+    {
+        return [
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:'.self::MAX_AMOUNT],
             'currency' => ['required', Rule::enum(Currency::class)],
         ];
     }
