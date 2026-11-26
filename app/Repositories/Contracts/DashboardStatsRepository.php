@@ -61,7 +61,7 @@ interface DashboardStatsRepository
     /**
      * The newest pending studies, for the "recent activity" list.
      *
-     * @return list<array{id: int, outgoing_number: string, name: string, letter_date: string, amount: string, currency: string}>
+     * @return list<array{id: int, outgoing_number: string, name: string, letter_date: string}>
      */
     public function recentPending(int $limit): array;
 }

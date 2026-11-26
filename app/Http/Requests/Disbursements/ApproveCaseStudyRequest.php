@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests\Disbursements;
 
+use App\Services\CaseStudies\CaseStudyFieldRules;
+use App\Support\NumericText;
 use Illuminate\Foundation\Http\FormRequest;
 
+/** «تم الصرف»: the amount and its currency are entered here, in the same request as the status change. */
 class ApproveCaseStudyRequest extends FormRequest
 {
     public function authorize(): bool
@@ -11,18 +14,23 @@ class ApproveCaseStudyRequest extends FormRequest
         return true; // the route permission middleware and CaseStudyPolicy decide
     }
 
-    /** @return array<string, list<string>> */
+    /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return ['confirm' => ['required', 'accepted']];
+        return CaseStudyFieldRules::disbursementRules();
     }
 
     /** @return array<string, string> */
-    public function messages(): array
+    public function attributes(): array
     {
-        return [
-            'confirm.required' => __('disbursements.validation.confirm'),
-            'confirm.accepted' => __('disbursements.validation.confirm'),
-        ];
+        return CaseStudyFieldRules::attributes();
+    }
+
+    /** Numbers typed with Arabic-Indic digits are accepted (FR-CS-01). */
+    protected function prepareForValidation(): void
+    {
+        is_string($this->input('amount')) && $this->merge([
+            'amount' => str_replace(['٫', '٬', ','], ['.', '', ''], NumericText::prepare(trim($this->input('amount')))),
+        ]);
     }
 }

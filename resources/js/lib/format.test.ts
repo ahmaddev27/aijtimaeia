@@ -3,6 +3,7 @@ import {
     formatAmount,
     formatDate,
     formatDateTime,
+    formatMoney,
     formatNumber,
     normalizeDigitsOnly,
     normalizeNumericInput,
@@ -58,6 +59,17 @@ describe('formatNumber and formatAmount', () => {
     it('always shows the currency', () => {
         expect(formatAmount(1500, 'USD')).toBe('1,500 دولار');
         expect(formatAmount(99.5, 'ILS')).toBe('99.50 شيكل');
+    });
+});
+
+describe('formatMoney', () => {
+    it('joins the amount and the currency label', () => {
+        expect(formatMoney('150.00', 'دولار')).toBe('150.00 دولار');
+    });
+
+    it('shows a dash while the study has no amount', () => {
+        expect(formatMoney(null, null)).toBe('—');
+        expect(formatMoney(undefined, 'دولار')).toBe('—');
     });
 });
 

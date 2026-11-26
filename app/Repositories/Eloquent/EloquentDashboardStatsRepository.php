@@ -160,7 +160,7 @@ class EloquentDashboardStatsRepository implements DashboardStatsRepository
             ->where('status', CaseStudyStatus::Pending)
             ->orderByDesc('created_at')
             ->limit($limit)
-            ->get(['id', 'outgoing_number', 'outgoing_year', 'person_snapshot', 'letter_date', 'amount', 'currency']);
+            ->get(['id', 'outgoing_number', 'outgoing_year', 'person_snapshot', 'letter_date']);
         $rows = [];
 
         foreach ($studies as $study) {
@@ -171,8 +171,6 @@ class EloquentDashboardStatsRepository implements DashboardStatsRepository
                 'outgoing_number' => OutgoingNumberInput::label($study->outgoing_number, $study->outgoing_year),
                 'name' => is_array($snapshot) ? (string) ($snapshot['full_name'] ?? '') : '',
                 'letter_date' => substr((string) $study->getRawOriginal('letter_date'), 0, 10),
-                'amount' => (string) $study->amount,
-                'currency' => $study->currency->value,
             ];
         }
 

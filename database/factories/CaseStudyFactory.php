@@ -41,15 +41,17 @@ class CaseStudyFactory extends Factory
             'rent_amount' => null,
             'rent_currency' => null,
             'case_description' => 'وصف الحالة',
-            'amount' => 100,
-            'currency' => Currency::Usd,
+            'amount' => null,
+            'currency' => null,
             'status' => CaseStudyStatus::Pending,
         ];
     }
 
     public function disbursed(?int $by = null): static
     {
-        return $this->state(fn () => ['status' => CaseStudyStatus::Disbursed, 'disbursed_at' => now(), 'disbursed_by' => $by]);
+        return $this->state(fn () => [
+            'status' => CaseStudyStatus::Disbursed, 'amount' => 100, 'currency' => Currency::Usd, 'disbursed_at' => now(), 'disbursed_by' => $by,
+        ]);
     }
 
     public function rejected(?int $by = null): static

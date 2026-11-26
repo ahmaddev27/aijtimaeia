@@ -34,11 +34,17 @@ function studyIn(CaseStudyStatus $status): CaseStudy
     };
 }
 
+/** @return array{amount: string, currency: string} what the approve dialog sends. */
+function approvalBody(array $overrides = []): array
+{
+    return [...['amount' => '250.50', 'currency' => 'ILS'], ...$overrides];
+}
+
 /** Calls the action the way the screen does and returns the response. */
 function moveTo(CaseStudyStatus $target, CaseStudy $study): TestResponse
 {
     return match ($target) {
-        CaseStudyStatus::Disbursed => test()->postJson(route('disbursements.approve', $study), ['confirm' => true]),
+        CaseStudyStatus::Disbursed => test()->postJson(route('disbursements.approve', $study), approvalBody()),
         CaseStudyStatus::Rejected => test()->postJson(route('disbursements.reject', $study), ['reason' => 'سبب الاختبار']),
         CaseStudyStatus::Pending => test()->postJson(route('disbursements.revert', $study), ['reason' => 'سبب التراجع']),
     };
@@ -71,11 +77,24 @@ it('runs every ordered pair of states: the allowed ones succeed, the others are 
     }
 });
 
+it('stores the amount and currency entered at disbursement and audits them with the status', function () {
+    $user = moverWith('disbursements.approve');
+    $study = CaseStudy::factory()->create();
+
+    $this->actingAs($user)->postJson(route('disbursements.approve', $study), approvalBody())->assertRedirect();
+
+    $entry = Activity::query()->where('log_name', 'case_study')->sole();
+    expect($study->fresh()->amount)->toBe('250.50')
+        ->and($study->fresh()->currency->value)->toBe('ILS')
+        ->and($entry->attribute_changes['attributes']['amount'])->toBe('250.50')
+        ->and($entry->attribute_changes['attributes']['currency'])->toBe('ILS');
+});
+
 it('records who disbursed and when, and the audit entry keeps both states', function () {
     $user = moverWith('disbursements.approve');
     $study = CaseStudy::factory()->create();
 
-    $this->actingAs($user)->postJson(route('disbursements.approve', $study), ['confirm' => true])->assertRedirect();
+    $this->actingAs($user)->postJson(route('disbursements.approve', $study), approvalBody())->assertRedirect();
 
     $fresh = $study->fresh();
     $entry = Activity::query()->where('log_name', 'case_study')->sole();
@@ -117,11 +136,14 @@ it('clears the disbursement on revert and keeps the whole previous state in the 
 
     expect($fresh->status)->toBe(CaseStudyStatus::Pending)
         ->and($fresh->disbursed_at)->toBeNull()->and($fresh->disbursed_by)->toBeNull()
+        ->and($fresh->amount)->toBeNull()->and($fresh->currency)->toBeNull()
         ->and($fresh->rejected_at)->toBeNull()->and($fresh->rejected_by)->toBeNull()
         ->and($fresh->rejection_reason)->toBeNull()
         ->and($previous['reason'])->toBe('خطأ في الصرف')
         ->and($previous['previous']['status'])->toBe('disbursed')
         ->and($previous['previous']['disbursed_by'])->toBe($admin->id)
+        ->and($previous['previous']['amount'])->toBe('100.00')
+        ->and($previous['previous']['currency'])->toBe('USD')
         ->and($previous['previous']['disbursed_at'])->not->toBeNull()
         ->and($previous['previous']['rejection_reason'])->toBe('سبب قديم');
 });
@@ -140,14 +162,23 @@ it('keeps a rejection reason, who rejected and when in the audit log when a reje
         ->and($previous['rejected_at'])->not->toBeNull();
 });
 
-it('refuses an approval without an explicit confirmation', function (array $body) {
+it('refuses an approval without a valid amount and currency', function (array $body, array $errors) {
     $study = CaseStudy::factory()->create();
 
     $this->actingAs(moverWith('disbursements.approve'))->postJson(route('disbursements.approve', $study), $body)
-        ->assertUnprocessable()->assertJsonValidationErrors('confirm');
+        ->assertUnprocessable()->assertJsonValidationErrors($errors);
 
-    expect($study->fresh()->status)->toBe(CaseStudyStatus::Pending);
-})->with([[[]], [['confirm' => false]], [['confirm' => '0']]]);
+    expect($study->fresh()->status)->toBe(CaseStudyStatus::Pending)->and($study->fresh()->amount)->toBeNull();
+})->with([
+    'nothing' => [[], ['amount', 'currency']],
+    'no currency' => [['amount' => '10'], ['currency']],
+    'no amount' => [['currency' => 'USD'], ['amount']],
+    'zero' => [['amount' => '0', 'currency' => 'USD'], ['amount']],
+    'negative' => [['amount' => '-5', 'currency' => 'USD'], ['amount']],
+    'not a number' => [['amount' => 'abc', 'currency' => 'USD'], ['amount']],
+    'too large' => [['amount' => '10000000000', 'currency' => 'USD'], ['amount']],
+    'unknown currency' => [['amount' => '10', 'currency' => 'EUR'], ['currency']],
+]);
 
 it('refuses a rejection or a revert without a reason, or with one over 500 characters', function (string $route, string $permission, array $body) {
     $study = $route === 'disbursements.revert' ? CaseStudy::factory()->disbursed()->create() : CaseStudy::factory()->create();
@@ -189,7 +220,7 @@ it('answers 403 to approve and reject without their permission', function () {
     $study = CaseStudy::factory()->create();
     $this->actingAs(moverWith('disbursements.view'));
 
-    $this->postJson(route('disbursements.approve', $study), ['confirm' => true])->assertForbidden();
+    $this->postJson(route('disbursements.approve', $study), approvalBody())->assertForbidden();
     $this->postJson(route('disbursements.reject', $study), ['reason' => 'سبب'])->assertForbidden();
 });
 
@@ -198,8 +229,8 @@ it('refuses the second of two identical requests with the current status and wri
     $study = CaseStudy::factory()->create();
     $this->actingAs($admin);
 
-    $this->postJson(route('disbursements.approve', $study), ['confirm' => true])->assertRedirect();
-    $second = $this->postJson(route('disbursements.approve', $study), ['confirm' => true]);
+    $this->postJson(route('disbursements.approve', $study), approvalBody())->assertRedirect();
+    $second = $this->postJson(route('disbursements.approve', $study), approvalBody());
 
     $second->assertUnprocessable();
     expect($second->json('errors.status.0'))->toContain('الدراسة الآن: تم الصرف')
@@ -216,7 +247,7 @@ it('answers 404 for a deleted study', function () {
     $study->delete();
 
     $this->actingAs(AuthorizationHelpers::superAdmin())
-        ->postJson(route('disbursements.approve', $study->id), ['confirm' => true])->assertNotFound();
+        ->postJson(route('disbursements.approve', $study->id), approvalBody())->assertNotFound();
 });
 
 it('rolls the status change back when the audit entry fails', function () {
@@ -225,10 +256,10 @@ it('rolls the status change back when the audit entry fails', function () {
     $audit->shouldReceive('statusTransition')->andThrow(new RuntimeException('audit failed'));
     $service = new DisbursementService(app(DisbursementRepository::class), $audit);
 
-    expect(fn () => $service->approve($study->id, AuthorizationHelpers::superAdmin()))->toThrow(RuntimeException::class);
+    expect(fn () => $service->approve($study->id, AuthorizationHelpers::superAdmin(), '100.00', 'USD'))->toThrow(RuntimeException::class);
 
     $fresh = $study->fresh();
-    expect($fresh->status)->toBe(CaseStudyStatus::Pending)->and($fresh->disbursed_at)->toBeNull();
+    expect($fresh->status)->toBe(CaseStudyStatus::Pending)->and($fresh->disbursed_at)->toBeNull()->and($fresh->amount)->toBeNull();
 });
 
 it('keeps the rejection reason and the previous state in the stored audit properties', function () {

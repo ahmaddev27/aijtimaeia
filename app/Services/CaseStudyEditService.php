@@ -54,8 +54,6 @@ class CaseStudyEditService
                 'rent_amount' => $study->rent_amount ?? '',
                 'rent_currency' => data_get($study, 'rent_currency.value', ''),
                 'case_description' => $study->case_description,
-                'amount' => $study->amount,
-                'currency' => $study->currency->value,
             ],
         ];
     }

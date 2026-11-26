@@ -35,7 +35,7 @@ class CaseStudyReportService
         return $this->shaper->tableRows($this->groups($filters), withStatus: true);
     }
 
-    /** @return list<array{governorate_id: int|null, status: string, currency: string, count: int, total: string}> */
+    /** @return list<array{governorate_id: int|null, status: string, currency: string|null, count: int, total: string|null}> */
     private function groups(CaseStudyReportFilters $filters): array
     {
         return $this->cache->remember(self::CACHE_NAME, $filters->toArray(), fn (): array => $this->reports->studyGroups($filters));

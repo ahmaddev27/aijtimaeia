@@ -35,6 +35,16 @@ final class CaseStudyFieldRules
             'rent_amount' => ["required_if:housing_type,{$rented}", "prohibited_unless:housing_type,{$rented}", 'nullable', 'numeric', 'gt:0', 'max:'.self::MAX_AMOUNT],
             'rent_currency' => ["required_if:housing_type,{$rented}", "prohibited_unless:housing_type,{$rented}", 'nullable', Rule::enum(Currency::class)],
             'case_description' => ['required', 'string', 'max:5000'],
+        ];
+    }
+
+    /** The amount is entered once, when the study is marked as disbursed. */
+    public const DISBURSEMENT_FIELDS = ['amount', 'currency'];
+
+    /** @return array<string, array<int, mixed>> */
+    public static function disbursementRules(): array
+    {
+        return [
             'amount' => ['required', 'numeric', 'gt:0', 'max:'.self::MAX_AMOUNT],
             'currency' => ['required', Rule::enum(Currency::class)],
         ];

@@ -47,7 +47,7 @@ class DisbursementController extends Controller
 
     public function approve(ApproveCaseStudyRequest $request, int $caseStudy): RedirectResponse
     {
-        $this->disbursements->approve($caseStudy, $request->user());
+        $this->disbursements->approve($caseStudy, $request->user(), (string) $request->validated('amount'), (string) $request->validated('currency'));
 
         return $this->back($caseStudy, 'approved');
     }

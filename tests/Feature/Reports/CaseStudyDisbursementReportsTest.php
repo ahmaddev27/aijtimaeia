@@ -94,7 +94,7 @@ it('does not count a study reverted through the disbursement service, and drops 
     $service = app(DisbursementReportService::class);
     $filters = new CaseStudyReportFilters(now()->subDay()->toDateString(), now()->addDay()->toDateString());
 
-    $disbursements->approve($study->id, $actor);
+    $disbursements->approve($study->id, $actor, '10.00', 'USD');
     expect($service->report($filters)['totals']['count'])->toBe(1);
 
     $disbursements->revert($study->id, $actor, 'سبب التراجع');

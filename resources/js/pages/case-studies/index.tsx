@@ -25,6 +25,7 @@ import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { clearedQuery, countActiveFilters } from '@/lib/filters';
+import { formatMoney } from '@/lib/format';
 import { exportMethod as exportRoute, index, show } from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
 
@@ -35,9 +36,9 @@ type Row = {
     person_name: string | null;
     letter_date: string | null;
     governorate: string | null;
-    amount: string;
-    currency: string;
-    currency_label: string;
+    amount: string | null;
+    currency: string | null;
+    currency_label: string | null;
     status: { value: string; label: string };
     creator: string | null;
     created_at: string | null;
@@ -78,7 +79,7 @@ function Amount({ row }: { row: Row }) {
     return (
         <span className="font-medium">
             <LtrText>
-                {row.amount} {row.currency}
+                {formatMoney(row.amount, row.currency)}
             </LtrText>
         </span>
     );

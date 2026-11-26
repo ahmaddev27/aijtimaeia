@@ -30,13 +30,6 @@ export function PendingFilterBar({ filters, options, onChange }: Props) {
                 onChange={pick('governorate_id')}
             />
             <FilterSelect
-                label="العملة"
-                allLabel="كل العملات"
-                value={filters.currency}
-                options={options.currencies}
-                onChange={pick('currency')}
-            />
-            <FilterSelect
                 label="المُنشئ"
                 allLabel="كل المستخدمين"
                 value={filters.created_by}

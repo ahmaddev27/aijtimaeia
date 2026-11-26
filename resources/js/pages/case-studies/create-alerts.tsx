@@ -1,5 +1,6 @@
 import { AppAlert } from '@/components/app-alert';
 import { StatusBadge } from '@/components/status-badge';
+import { formatMoney } from '@/lib/format';
 import type { AlertRow } from '@/lib/case-study';
 
 function Rows({ rows }: { rows: AlertRow[] }) {
@@ -15,7 +16,7 @@ function Rows({ rows }: { rows: AlertRow[] }) {
                     </span>
                     <span>{row.date}</span>
                     <span>
-                        {row.amount} {row.currency_label}
+                        {formatMoney(row.amount, row.currency_label)}
                     </span>
                     <StatusBadge status={row.status} label={row.status_label} />
                 </li>

@@ -1,13 +1,7 @@
 import { FormField, FormGrid, FormSection } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
+import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import type { Option } from '@/lib/case-study';
 
@@ -19,8 +13,6 @@ export type StudyFields = {
     rent_amount: string;
     rent_currency: string;
     case_description: string;
-    amount: string;
-    currency: string;
 };
 
 type Props = {
@@ -33,34 +25,7 @@ type Props = {
 
 const RENTED = 'rented';
 
-function OptionSelect({
-    id,
-    value,
-    options,
-    onChange,
-}: {
-    id: string;
-    value: string;
-    options: Option[];
-    onChange: (value: string) => void;
-}) {
-    return (
-        <Select value={value} onValueChange={onChange}>
-            <SelectTrigger id={id} className="min-h-11 w-full">
-                <SelectValue placeholder="— اختر —" />
-            </SelectTrigger>
-            <SelectContent>
-                {options.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    );
-}
-
-/** Task, family and housing, the case description, and the amount with its currency (FR-CS-04). */
+/** Task, family and housing, and the case description (FR-CS-04). The amount is entered at disbursement. */
 export function CreateStudySection({
     values,
     errors,
@@ -177,38 +142,6 @@ export function CreateStudySection({
                         }
                     />
                 </FormField>
-            </FormSection>
-
-            <FormSection title="المبلغ والعملة">
-                <FormGrid>
-                    <FormField
-                        label="المبلغ"
-                        htmlFor="amount"
-                        error={errors.amount}
-                        required
-                    >
-                        <NumericInput
-                            id="amount"
-                            decimal
-                            className="min-h-11"
-                            value={values.amount}
-                            onValueChange={(value) => onChange('amount', value)}
-                        />
-                    </FormField>
-                    <FormField
-                        label="العملة"
-                        htmlFor="currency"
-                        error={errors.currency}
-                        required
-                    >
-                        <OptionSelect
-                            id="currency"
-                            value={values.currency}
-                            options={currencies}
-                            onChange={(value) => onChange('currency', value)}
-                        />
-                    </FormField>
-                </FormGrid>
             </FormSection>
         </div>
     );

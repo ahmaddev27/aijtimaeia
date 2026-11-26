@@ -21,14 +21,6 @@ function RowLink({ row, children }: { row: PendingRow; children: string }) {
     );
 }
 
-function Amount({ row }: { row: PendingRow }) {
-    return (
-        <LtrText>
-            {row.amount} {row.currency.label}
-        </LtrText>
-    );
-}
-
 /** Cards under 768px: the name is the link that opens the study. */
 export function PendingCards({ rows }: { rows: PendingRow[] }) {
     return (
@@ -45,10 +37,6 @@ export function PendingCards({ rows }: { rows: PendingRow[] }) {
                         <dt className="text-muted-foreground">رقم الصادر</dt>
                         <dd>
                             <LtrText>{row.number}</LtrText>
-                        </dd>
-                        <dt className="text-muted-foreground">المبلغ</dt>
-                        <dd>
-                            <Amount row={row} />
                         </dd>
                         <dt className="text-muted-foreground">المحافظة</dt>
                         <dd>{row.governorate ?? '—'}</dd>
@@ -73,7 +61,6 @@ export function PendingTable({ rows }: { rows: PendingRow[] }) {
                 <tr>
                     <Th>رقم الصادر</Th>
                     <Th className="w-1/3">الاسم</Th>
-                    <Th>المبلغ</Th>
                     <Th>المحافظة</Th>
                     <Th>المُنشئ</Th>
                     <Th>التاريخ</Th>
@@ -87,9 +74,6 @@ export function PendingTable({ rows }: { rows: PendingRow[] }) {
                         </Td>
                         <Td>
                             <RowLink row={row}>{row.person_name}</RowLink>
-                        </Td>
-                        <Td>
-                            <Amount row={row} />
                         </Td>
                         <Td>{row.governorate ?? '—'}</Td>
                         <Td>{row.creator ?? '—'}</Td>

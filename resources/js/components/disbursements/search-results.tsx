@@ -7,6 +7,7 @@ import {
     Th,
 } from '@/components/list-table';
 import { Badge } from '@/components/ui/badge';
+import { formatMoney } from '@/lib/format';
 import type { SearchRow } from '@/lib/disbursement-search';
 
 function NameLink({ row }: { row: SearchRow }) {
@@ -23,7 +24,7 @@ function NameLink({ row }: { row: SearchRow }) {
 function Amount({ row }: { row: SearchRow }) {
     return (
         <LtrText>
-            {row.amount} {row.currency.label}
+            {formatMoney(row.amount, row.currency?.label)}
         </LtrText>
     );
 }

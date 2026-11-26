@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
+import { formatMoney } from '@/lib/format';
 import { dashboard } from '@/routes';
 import { destroy, edit, letter, show } from '@/routes/case-studies';
 import { show as showPerson } from '@/routes/persons';
@@ -30,8 +31,8 @@ type PreviousLetter = {
     id: number;
     number: string;
     date: string | null;
-    amount: string;
-    currency_label: string;
+    amount: string | null;
+    currency_label: string | null;
     status: string;
     status_label: string;
 };
@@ -40,8 +41,8 @@ type Study = {
     id: number;
     number: string;
     date: string | null;
-    amount: string;
-    currency_label: string;
+    amount: string | null;
+    currency_label: string | null;
     status: string;
     status_label: string;
     person_id: number;
@@ -164,7 +165,7 @@ function AmountSection({ study }: { study: Study }) {
             <DetailGrid>
                 <DetailField
                     label="المبلغ"
-                    value={`${study.amount} ${study.currency_label}`}
+                    value={formatMoney(study.amount, study.currency_label)}
                     numeric
                 />
                 <DetailField
@@ -235,7 +236,7 @@ function PreviousLetters({ letters }: { letters: PreviousLetter[] }) {
                         {previous.date}
                     </bdi>
                     <bdi dir="ltr" className="tabular-nums">
-                        {previous.amount} {previous.currency_label}
+                        {formatMoney(previous.amount, previous.currency_label)}
                     </bdi>
                     <StatusBadge
                         status={previous.status}
