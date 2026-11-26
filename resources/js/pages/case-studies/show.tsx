@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { FileText, History, Home, NotebookText, UserRound, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
+import { Amount } from '@/components/amount';
 import { AppAlert } from '@/components/app-alert';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import {
@@ -10,6 +11,7 @@ import {
     DetailSection,
 } from '@/components/detail-section';
 import { DownloadButton } from '@/components/download-button';
+import { LtrText } from '@/components/ltr-text';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { useBusy } from '@/hooks/use-busy';
@@ -231,12 +233,11 @@ function PreviousLetters({ letters }: { letters: PreviousLetter[] }) {
                             {previous.number}
                         </bdi>
                     </Link>
-                    <bdi dir="ltr" className="tabular-nums">
-                        {previous.date}
-                    </bdi>
-                    <bdi dir="ltr" className="tabular-nums">
-                        {previous.amount} {previous.currency_label}
-                    </bdi>
+                    <LtrText>{previous.date}</LtrText>
+                    <Amount
+                        amount={previous.amount}
+                        currency={previous.currency_label}
+                    />
                     <StatusBadge
                         status={previous.status}
                         label={previous.status_label}

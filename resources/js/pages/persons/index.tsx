@@ -1,13 +1,21 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { EmptyState } from '@/components/empty-state';
 import { FilterBar, FilterField } from '@/components/filter-bar';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { ColumnPicker } from '@/components/persons/column-picker';
-import { ExportButton } from '@/components/persons/export-button';
-import { PersonFilterFields } from '@/components/persons/filter-panel';
+import {
+    ExportButton,
+    useExcelExport,
+} from '@/components/persons/export-button';
+import {
+    countExtraFilters,
+    PersonExtraFilters,
+    PersonMainFilters,
+    PersonShortcuts,
+} from '@/components/persons/filter-panel';
+import { PersonsMobileActions } from '@/components/persons/mobile-actions';
 import { PaginationBar } from '@/components/persons/pagination-bar';
 import { PersonCards } from '@/components/persons/person-cards';
 import { ResultsTable } from '@/components/persons/results-table';
@@ -15,6 +23,7 @@ import { CardSkeleton, TableSkeleton } from '@/components/skeletons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { usePersonSearch } from '@/hooks/use-person-search';
+import { useSyncedState } from '@/hooks/use-synced-state';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
@@ -52,7 +61,7 @@ export default function PersonsIndex(props: Props) {
     const canExport = permissions.includes('persons.export');
     const canCreate = permissions.includes('persons.create');
     const canFilterByCaseStudy = permissions.includes('case_studies.view');
-    const [text, setText] = useState(props.query);
+    const [text, setText] = useSyncedState(props.query);
     const current: SearchState = {
         q: props.query,
         filters: props.filters,
@@ -84,6 +93,10 @@ export default function PersonsIndex(props: Props) {
 
     const hasCriteria =
         props.query !== '' || Object.keys(props.filters).length > 0;
+    const exporter = useExcelExport(exportParams(current));
+    const exportDisabled = !hasCriteria || results.total === 0;
+    const onFilter = (key: string, value: FilterValue | null) =>
+        change({ filters: withFilter(props.filters, key, value) });
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -102,26 +115,60 @@ export default function PersonsIndex(props: Props) {
                                     </Link>
                                 </Button>
                             )}
-                            <ColumnPicker
-                                options={columnOptions}
-                                visible={columns}
-                                onChange={saveVisibleColumns}
-                            />
-                            {canExport && (
-                                <ExportButton
-                                    params={exportParams(current)}
-                                    disabled={
-                                        !hasCriteria || results.total === 0
-                                    }
+                            <div className="hidden items-center gap-2 md:flex">
+                                <ColumnPicker
+                                    options={columnOptions}
+                                    visible={columns}
+                                    onChange={saveVisibleColumns}
                                 />
-                            )}
+                                {canExport && (
+                                    <ExportButton
+                                        exporter={exporter}
+                                        disabled={exportDisabled}
+                                    />
+                                )}
+                            </div>
+                            <div className="md:hidden">
+                                <PersonsMobileActions
+                                    options={columnOptions}
+                                    visible={columns}
+                                    onColumns={saveVisibleColumns}
+                                    exporter={canExport ? exporter : null}
+                                    exportDisabled={exportDisabled}
+                                />
+                            </div>
                         </>
                     }
                 />
+                {canExport && !hasCriteria && (
+                    <p className="text-sm text-muted-foreground">
+                        ابحث أو اختر فلتراً أولاً لتفعيل التصدير.
+                    </p>
+                )}
+                {exporter.error && (
+                    <p role="alert" className="text-sm text-destructive">
+                        {exporter.error}
+                    </p>
+                )}
 
                 <FilterBar
                     activeCount={countActiveFilters(props.filters)}
+                    extraActiveCount={countExtraFilters(props.filters)}
                     onClear={() => change({ filters: {} })}
+                    chips={
+                        <PersonShortcuts
+                            filters={props.filters}
+                            onChange={onFilter}
+                        />
+                    }
+                    extra={
+                        <PersonExtraFilters
+                            lookups={lookups}
+                            filters={props.filters}
+                            onChange={onFilter}
+                            canFilterByCaseStudy={canFilterByCaseStudy}
+                        />
+                    }
                     search={
                         <FilterField label="بحث" htmlFor="person-search">
                             <Input
@@ -137,15 +184,10 @@ export default function PersonsIndex(props: Props) {
                         </FilterField>
                     }
                 >
-                    <PersonFilterFields
+                    <PersonMainFilters
                         lookups={lookups}
                         filters={props.filters}
-                        onChange={(key, value) =>
-                            change({
-                                filters: withFilter(props.filters, key, value),
-                            })
-                        }
-                        canFilterByCaseStudy={canFilterByCaseStudy}
+                        onChange={onFilter}
                     />
                 </FilterBar>
 
@@ -163,7 +205,10 @@ export default function PersonsIndex(props: Props) {
                 {loading ? (
                     <>
                         <div className="hidden md:block">
-                            <TableSkeleton rows={8} columns={columns.length} />
+                            <TableSkeleton
+                                rows={Math.min(results.per_page, 20)}
+                                columns={columns.length}
+                            />
                         </div>
                         <div className="md:hidden">
                             <CardSkeleton count={4} />
@@ -171,6 +216,7 @@ export default function PersonsIndex(props: Props) {
                     </>
                 ) : results.data.length === 0 ? (
                     <EmptyState
+                        kind={hasCriteria ? 'filtered' : 'none'}
                         title={
                             hasCriteria ? 'لا توجد نتائج مطابقة' : 'ابدأ بالبحث'
                         }

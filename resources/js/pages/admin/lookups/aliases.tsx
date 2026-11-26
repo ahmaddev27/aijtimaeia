@@ -7,6 +7,7 @@ import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
 import { LookupTabs } from '@/components/lookup-tabs';
 import type { LookupTab } from '@/components/lookup-tabs';
+import { LtrText } from '@/components/ltr-text';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -203,7 +204,7 @@ export default function LookupAliases(props: Props) {
                     </div>
                 )}
                 <p className="text-sm text-muted-foreground tabular-nums">
-                    الإجمالي: {props.pagination.total}
+                    الإجمالي: <LtrText>{props.pagination.total}</LtrText>
                 </p>
             </PageContainer>
 

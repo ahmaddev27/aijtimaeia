@@ -127,7 +127,7 @@ function Toggle({
     return (
         <Button
             type="button"
-            variant={active ? 'default' : 'outline'}
+            variant={active ? 'secondary' : 'outline'}
             className="min-h-11"
             icon={active ? actionIcons.confirm : actionIcons.add}
             aria-pressed={active}
@@ -138,13 +138,12 @@ function Toggle({
     );
 }
 
-/** The person filters as the children of the shared FilterBar. */
-export function PersonFilterFields({
+/** The filters that stay in view: the structure cascade (governorate, sector, region). */
+export function PersonMainFilters({
     lookups,
     filters,
     onChange,
-    canFilterByCaseStudy,
-}: Props) {
+}: Omit<Props, 'canFilterByCaseStudy'>) {
     const governorate = filters.governorate_id as number | undefined;
     const sector = filters.sector_id as number | undefined;
     const sectors = useMemo(
@@ -178,6 +177,26 @@ export function PersonFilterFields({
                 disabled={sector === undefined}
                 onChange={(v) => onChange('region_id', v)}
             />
+        </>
+    );
+}
+
+/** The keys behind «فلاتر إضافية»: the count on its button. */
+const EXTRA_KEYS = ['id_status', 'case_study_status', 'org_task_id'] as const;
+
+export function countExtraFilters(filters: SearchState['filters']): number {
+    return EXTRA_KEYS.filter((key) => filters[key] !== undefined).length;
+}
+
+/** The filters folded behind «فلاتر إضافية». */
+export function PersonExtraFilters({
+    lookups,
+    filters,
+    onChange,
+    canFilterByCaseStudy,
+}: Props) {
+    return (
+        <>
             <FilterSelect
                 label="حالة الهوية"
                 value={filters.id_status as string | undefined}
@@ -199,18 +218,27 @@ export function PersonFilterFields({
                     onChange={(v) => onChange('org_task_id', v)}
                 />
             </div>
-            <div className="flex flex-wrap items-end gap-2 md:col-span-2">
-                <Toggle
-                    label="هيئة القيادة"
-                    active={filters.is_leadership === true}
-                    onChange={(v) => onChange('is_leadership', v)}
-                />
-                <Toggle
-                    label="كشف النثرية"
-                    active={filters.in_allowance_list === true}
-                    onChange={(v) => onChange('in_allowance_list', v)}
-                />
-            </div>
+        </>
+    );
+}
+
+/** The two shortcut lists, as chips in a row above the filters. */
+export function PersonShortcuts({
+    filters,
+    onChange,
+}: Pick<Props, 'filters' | 'onChange'>) {
+    return (
+        <>
+            <Toggle
+                label="هيئة القيادة"
+                active={filters.is_leadership === true}
+                onChange={(v) => onChange('is_leadership', v)}
+            />
+            <Toggle
+                label="كشف النثرية"
+                active={filters.in_allowance_list === true}
+                onChange={(v) => onChange('in_allowance_list', v)}
+            />
         </>
     );
 }

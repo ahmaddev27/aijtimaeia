@@ -2,10 +2,13 @@ import { router } from '@inertiajs/react';
 import type { ComponentProps, MouseEvent, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-/** The table of a list page: from md up, a sticky header inside a scrolling frame. */
+/**
+ * The table of a list page: from md up, a sticky header. The frame is only as tall as the
+ * window (minus the header, the filters and the pager) so the wheel scrolls the page first.
+ */
 export function ListTable({ children }: { children: ReactNode }) {
     return (
-        <div className="hidden max-h-[70vh] overflow-auto rounded-xl border md:block">
+        <div className="hidden max-h-[calc(100dvh-13rem)] overflow-auto rounded-xl border md:block">
             <table className="w-full text-sm">{children}</table>
         </div>
     );
@@ -24,12 +27,48 @@ export function Th({ className, ...props }: ComponentProps<'th'>) {
 }
 
 export function Td({ className, ...props }: ComponentProps<'td'>) {
-    return <td className={cn('p-3 align-middle', className)} {...props} />;
+    return (
+        <td
+            className={cn('h-11 px-3 py-1 align-middle', className)}
+            {...props}
+        />
+    );
 }
 
+/** A selection (a double click to copy a number) or a click on a link or button is not an "open". */
+function shouldIgnore(event: MouseEvent<HTMLElement>): boolean {
+    const target = event.target as HTMLElement;
+
+    return (
+        event.button !== 0 ||
+        event.shiftKey ||
+        target.closest('a, button') !== null ||
+        (window.getSelection()?.toString() ?? '') !== ''
+    );
+}
+
+/** Ctrl or Cmd opens the page in a new tab, as a link would. */
 function open(event: MouseEvent<HTMLElement>, href: string) {
-    if (!(event.target as HTMLElement).closest('a, button')) {
-        router.visit(href);
+    if (shouldIgnore(event)) {
+        return;
+    }
+
+    if (event.ctrlKey || event.metaKey) {
+        window.open(href, '_blank', 'noopener');
+
+        return;
+    }
+
+    router.visit(href);
+}
+
+/** The middle button opens a new tab, as on a link. */
+function openInNewTab(event: MouseEvent<HTMLElement>, href: string) {
+    const target = event.target as HTMLElement;
+
+    if (event.button === 1 && !target.closest('a, button')) {
+        event.preventDefault();
+        window.open(href, '_blank', 'noopener');
     }
 }
 
@@ -54,17 +93,9 @@ export function ClickableRow({
                 className,
             )}
             onClick={href ? (event) => open(event, href) : undefined}
+            onAuxClick={href ? (event) => openInNewTab(event, href) : undefined}
         >
             {children}
         </tr>
-    );
-}
-
-/** IDs, numbers, dates and amounts keep their order inside RTL text. */
-export function LtrText({ children }: { children: ReactNode }) {
-    return (
-        <bdi dir="ltr" className="tabular-nums">
-            {children}
-        </bdi>
     );
 }
