@@ -18,8 +18,8 @@ import {
     DetailSection,
 } from '@/components/detail-section';
 import { DownloadButton } from '@/components/download-button';
-import { PageContainer } from '@/components/page-container';
 import { LtrText } from '@/components/ltr-text';
+import { PageContainer } from '@/components/page-container';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { useBusy } from '@/hooks/use-busy';
