@@ -204,12 +204,12 @@ export function CreatePersonSection({
                 {fixed('birth_date') ? (
                     <LockedValue
                         id="person-birth-date"
-                        notAfterToday
                         text={formatIsoDate(values.birth_date)}
                     />
                 ) : (
                     <DateField
                         id="person-birth-date"
+                        notAfterToday
                         value={values.birth_date}
                         onValueChange={(value) => onChange('birth_date', value)}
                     />

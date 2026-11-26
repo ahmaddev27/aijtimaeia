@@ -6,6 +6,7 @@ use App\Enums\Currency;
 use App\Enums\Gender;
 use App\Enums\HousingType;
 use App\Enums\MaritalStatus;
+use App\Support\BusinessTime;
 use Illuminate\Validation\Rule;
 
 /**
