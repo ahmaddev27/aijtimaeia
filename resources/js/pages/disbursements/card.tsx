@@ -1,6 +1,8 @@
 import { Head } from '@inertiajs/react';
 import { FileText, History } from 'lucide-react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { DateTimeText } from '@/components/date-time-text';
 import { DetailSection } from '@/components/detail-section';
 import { DownloadButton } from '@/components/download-button';
 import { PageHeader } from '@/components/page-header';
@@ -47,7 +49,7 @@ export type StudyCard = {
     can_print: boolean;
 };
 
-function Row({ label, children }: { label: string; children: string | null }) {
+function Row({ label, children }: { label: string; children: ReactNode }) {
     return (
         <div className="grid gap-1 sm:grid-cols-3">
             <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -60,7 +62,8 @@ function Outcome({ card }: { card: StudyCard }) {
     if (card.disbursed) {
         return (
             <Row label="تم الصرف بواسطة">
-                {`${card.disbursed.by ?? '—'} — ${card.disbursed.at ?? ''}`}
+                {card.disbursed.by ?? '—'} —{' '}
+                <DateTimeText value={card.disbursed.at} />
             </Row>
         );
     }
@@ -69,7 +72,8 @@ function Outcome({ card }: { card: StudyCard }) {
         return (
             <>
                 <Row label="تم الرفض بواسطة">
-                    {`${card.rejected.by ?? '—'} — ${card.rejected.at ?? ''}`}
+                    {card.rejected.by ?? '—'} —{' '}
+                    <DateTimeText value={card.rejected.at} />
                 </Row>
                 <Row label="سبب الرفض">{card.rejected.reason}</Row>
             </>
@@ -117,7 +121,7 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
             className="grid gap-4"
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold">
+                <h2 className="text-lg font-bold">
                     رقم الصادر {card.outgoing_number}
                 </h2>
                 <StatusBadge
@@ -135,7 +139,11 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                     <Row label="الوصف">{card.description}</Row>
                     <Row label="المحافظة">{card.governorate}</Row>
                     <Row label="المنشئ">{card.creator}</Row>
-                    <Row label="تاريخ الإنشاء">{card.created_at}</Row>
+                    <Row label="تاريخ الإنشاء">
+                        {card.created_at && (
+                            <DateTimeText value={card.created_at} />
+                        )}
+                    </Row>
                     <Outcome card={card} />
                 </dl>
             </DetailSection>

@@ -228,7 +228,7 @@ export function BreakdownList(props: {
 }) {
     return (
         <section className="space-y-2" aria-label={props.title}>
-            <h2 className="text-base font-semibold">{props.title}</h2>
+            <h2 className="text-base font-bold">{props.title}</h2>
             <div className="hidden rounded-xl border md:block">
                 <Table>
                     <TableHeader>

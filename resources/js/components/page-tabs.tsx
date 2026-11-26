@@ -61,7 +61,7 @@ const STRIP_CLASS =
     '-mx-4 flex snap-x snap-mandatory overflow-x-auto border-b px-4 md:mx-0 md:px-0';
 
 const TAB_CLASS =
-    'relative inline-flex min-h-11 shrink-0 snap-start items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-150 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none';
+    'relative inline-flex min-h-11 shrink-0 snap-start items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none';
 
 const stateClass = (selected: boolean) =>
     selected

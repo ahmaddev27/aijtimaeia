@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { DateTimeText } from '@/components/date-time-text';
 import { Button } from '@/components/ui/button';
 
 export type HistoryEntry = {
@@ -91,12 +92,10 @@ export function AuditHistoryList({ history, prop, param }: Props) {
                         <div className="flex flex-wrap gap-x-3 text-sm">
                             <span className="font-medium">{entry.event}</span>
                             <span>{entry.user}</span>
-                            <bdi
-                                dir="ltr"
-                                className="text-muted-foreground tabular-nums"
-                            >
-                                {entry.at}
-                            </bdi>
+                            <DateTimeText
+                                value={entry.at}
+                                className="text-muted-foreground"
+                            />
                         </div>
                         <Changes changes={entry.changes} />
                     </li>
