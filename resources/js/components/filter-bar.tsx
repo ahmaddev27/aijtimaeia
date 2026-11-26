@@ -44,6 +44,7 @@ type SelectProps = {
     options: FilterOption[];
     onChange: (value: string | null) => void;
     allLabel?: string;
+    disabled?: boolean;
 };
 
 /** A labelled, searchable select whose first choice clears the filter. */
@@ -53,6 +54,7 @@ export function FilterSelect({
     options,
     onChange,
     allLabel = 'الكل',
+    disabled,
 }: SelectProps) {
     const id = useId();
 
@@ -60,6 +62,7 @@ export function FilterSelect({
         <FilterField label={label} htmlFor={id}>
             <Combobox
                 id={id}
+                disabled={disabled}
                 value={value === undefined ? '' : String(value)}
                 onValueChange={(next) => onChange(next === '' ? null : next)}
                 options={options}

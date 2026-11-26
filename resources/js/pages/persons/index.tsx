@@ -125,6 +125,7 @@ export default function PersonsIndex(props: Props) {
                         <FilterField label="بحث" htmlFor="person-search">
                             <Input
                                 id="person-search"
+                                aria-label="بحث"
                                 value={text}
                                 onChange={(event) => onType(event.target.value)}
                                 placeholder="ابحث بالاسم أو الهوية أو الجوال"
