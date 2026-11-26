@@ -5,9 +5,7 @@ namespace App\Repositories\Contracts;
 use App\Enums\CaseStudyStatus;
 use App\Models\CaseStudy;
 use App\Models\Person;
-use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
-use Spatie\Activitylog\Models\Activity;
 
 interface CaseStudyRepository
 {

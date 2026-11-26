@@ -2,14 +2,11 @@
 
 namespace App\Repositories\Eloquent;
 
-use App\Enums\AuditLogName;
 use App\Enums\CaseStudyStatus;
 use App\Models\CaseStudy;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyRepository;
-use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
-use Spatie\Activitylog\Models\Activity;
 
 class EloquentCaseStudyRepository implements CaseStudyRepository
 {

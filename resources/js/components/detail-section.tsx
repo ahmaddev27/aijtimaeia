@@ -54,7 +54,7 @@ export function DetailGrid({
 type FieldProps = {
     label: string;
     value: ReactNode;
-    /** IDs, phones, amounts and dates: kept left-to-right so RTL never flips them. */
+    /** IDs, phones, amounts and dates: shown in a bdi with dir ltr so they never flip. */
     numeric?: boolean;
     /** Long text spans the whole row. */
     wide?: boolean;

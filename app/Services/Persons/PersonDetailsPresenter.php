@@ -14,7 +14,7 @@ class PersonDetailsPresenter
     public function __construct(private readonly LookupMapCache $lookups) {}
 
     /**
-     * @param  array<string, int>  $openReviews open review type value => count
+     * @param  array<string, int>  $openReviews  open review type value => count
      * @return array<string, mixed>
      */
     public function person(Person $person, array $openReviews = []): array
