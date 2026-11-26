@@ -29,7 +29,17 @@ const ICONS: Record<string, LucideIcon> = {
     'audit.view': HistoryIcon,
 };
 
-export function Shortcuts({ shortcuts }: { shortcuts: Shortcut[] }) {
+/** The four everyday entries; the rest are already in the sidebar and the tab bar. */
+const MAIN_KEYS = [
+    'case_studies.create',
+    'persons.view',
+    'disbursements.pending',
+    'disbursements.view',
+];
+
+export function Shortcuts({ shortcuts: all }: { shortcuts: Shortcut[] }) {
+    const shortcuts = all.filter((shortcut) => MAIN_KEYS.includes(shortcut.key));
+
     if (shortcuts.length === 0) {
         return null;
     }

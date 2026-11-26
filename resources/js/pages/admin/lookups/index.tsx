@@ -165,7 +165,7 @@ export default function LookupsIndex(props: Props) {
                         }
                     />
                 ) : (
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div className="overflow-x-auto rounded-lg border">
                         <Table>
                             <TableHeader>
                                 <TableRow>
@@ -173,8 +173,8 @@ export default function LookupsIndex(props: Props) {
                                     {props.parentLabel && (
                                         <TableHead>{props.parentLabel}</TableHead>
                                     )}
-                                    <TableHead>الحالة</TableHead>
-                                    <TableHead className="w-28" />
+                                    <TableHead className="w-28">الحالة</TableHead>
+                                    <TableHead className="w-24" />
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -192,15 +192,15 @@ export default function LookupsIndex(props: Props) {
                                             <Badge
                                                 variant={
                                                     row.is_active
-                                                        ? 'default'
-                                                        : 'secondary'
+                                                        ? 'success'
+                                                        : 'neutral'
                                                 }
                                             >
                                                 {row.is_active ? 'فعّال' : 'معطّل'}
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
-                                            <div className="flex gap-1">
+                                            <div className="flex gap-2">
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
@@ -217,6 +217,7 @@ export default function LookupsIndex(props: Props) {
                                                 <Button
                                                     variant="soft-destructive"
                                                     size="icon"
+                                                    className="size-11 md:size-9"
                                                     icon={actionIcons.delete}
                                                     aria-label={`حذف ${row.name}`}
                                                     onClick={() => setToDelete(row)}

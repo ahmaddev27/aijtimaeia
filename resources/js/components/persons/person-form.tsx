@@ -8,10 +8,13 @@ import {
     FormField,
     FormGrid,
     FormSection,
+    RequiredNote,
 } from '@/components/form-field';
+import { NumericInput } from '@/components/numeric-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { actionIcons } from '@/lib/action-icons';
+import { FIELD_LIMITS } from '@/lib/field-limits';
 import type { Lookups } from '@/lib/persons';
 
 export type PersonFormValues = {
@@ -100,7 +103,8 @@ export function PersonForm({
         <Form {...action} className="grid gap-6">
             {({ errors, processing }) => (
                 <>
-                    <FormSection title="الاسم والهوية">
+                    <RequiredNote />
+                    <FormSection title="الهوية والتواصل">
                         <FormGrid>
                             <FormField
                                 label="الاسم الكامل"
@@ -113,7 +117,7 @@ export function PersonForm({
                                     id="full_name"
                                     name="full_name"
                                     defaultValue={values.full_name ?? ''}
-                                    maxLength={190}
+                                    maxLength={FIELD_LIMITS.fullName}
                                     required
                                     className="min-h-11"
                                 />
@@ -124,11 +128,11 @@ export function PersonForm({
                                 error={errors.national_id}
                                 hint="تسعة أرقام. اتركه فارغاً إن لم يتوفر."
                             >
-                                <Input
+                                <NumericInput
                                     id="national_id"
                                     name="national_id"
                                     defaultValue={values.national_id ?? ''}
-                                    inputMode="numeric"
+                                    maxLength={FIELD_LIMITS.nationalId}
                                     dir="ltr"
                                     className="min-h-11 text-start tabular-nums"
                                     autoComplete="off"
@@ -148,22 +152,17 @@ export function PersonForm({
                                     <Options items={GENDERS} />
                                 </select>
                             </FormField>
-                        </FormGrid>
-                    </FormSection>
-
-                    <FormSection title="التواصل">
-                        <FormGrid>
                             <FormField
                                 label="الجوال"
                                 htmlFor="phone_primary"
                                 error={errors.phone_primary}
                                 hint="الصيغة 05XXXXXXXX"
                             >
-                                <Input
+                                <NumericInput
                                     id="phone_primary"
                                     name="phone_primary"
                                     defaultValue={values.phone_primary ?? ''}
-                                    inputMode="numeric"
+                                    maxLength={FIELD_LIMITS.phone}
                                     dir="ltr"
                                     className="min-h-11 text-start tabular-nums"
                                 />
@@ -173,20 +172,15 @@ export function PersonForm({
                                 htmlFor="phone_secondary"
                                 error={errors.phone_secondary}
                             >
-                                <Input
+                                <NumericInput
                                     id="phone_secondary"
                                     name="phone_secondary"
                                     defaultValue={values.phone_secondary ?? ''}
-                                    inputMode="numeric"
+                                    maxLength={FIELD_LIMITS.phone}
                                     dir="ltr"
                                     className="min-h-11 text-start tabular-nums"
                                 />
                             </FormField>
-                        </FormGrid>
-                    </FormSection>
-
-                    <FormSection title="الميلاد والحالة الاجتماعية">
-                        <FormGrid>
                             <FormField
                                 label="تاريخ الميلاد"
                                 htmlFor="birth_date"
@@ -311,7 +305,7 @@ export function PersonForm({
                                 id="address"
                                 name="address"
                                 defaultValue={values.address ?? ''}
-                                maxLength={255}
+                                maxLength={FIELD_LIMITS.address}
                                 className="min-h-11"
                             />
                         </FormField>

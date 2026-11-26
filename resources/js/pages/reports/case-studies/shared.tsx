@@ -235,7 +235,7 @@ export function BreakdownList(props: {
     return (
         <section className="space-y-2" aria-label={props.title}>
             <h2 className="text-base font-semibold">{props.title}</h2>
-            <div className="hidden rounded-xl border md:block">
+            <div className="hidden rounded-lg border md:block">
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -270,7 +270,7 @@ export function BreakdownList(props: {
             </div>
             <ul className="space-y-2 md:hidden">
                 {props.rows.map((row) => (
-                    <li key={row.name} className="rounded-xl border p-3">
+                    <li key={row.name} className="rounded-lg border p-3">
                         <div className="font-medium">
                             {row.name} (
                             <CountLink href={props.href?.(row) ?? null}>
@@ -284,7 +284,7 @@ export function BreakdownList(props: {
                 {props.totals.currencies.map((row) => (
                     <li
                         key={row.currency}
-                        className="rounded-xl border bg-muted p-3 font-bold"
+                        className="rounded-lg border bg-muted p-3 font-bold"
                     >
                         الإجمالي ({row.label}): {formatNumber(row.count)} -{' '}
                         {money(row)}

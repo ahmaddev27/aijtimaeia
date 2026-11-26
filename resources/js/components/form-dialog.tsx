@@ -63,6 +63,7 @@ export function FormDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 className={cn(SIZE_CLASS[size], MOBILE_CLASS)}
+                lockWhileBusy={processing}
                 onEscapeKeyDown={lockWhileBusy}
                 onInteractOutside={lockWhileBusy}
             >

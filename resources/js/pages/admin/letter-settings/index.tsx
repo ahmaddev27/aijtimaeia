@@ -51,6 +51,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 const selectClass = 'h-11 md:h-10 rounded-md border bg-background px-3 text-sm';
 
 const FORM_ID = 'letter-settings-form';
+const KEEP_STATE = { preserveState: true };
 const ID_PREFIX = 'letter';
 
 function Panel({
@@ -126,7 +127,7 @@ export default function LetterSettings({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="إعدادات الكتاب" />
 
-            <div className="max-w-2xl space-y-6 p-4">
+            <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-6">
                 <PageHeader
                     title="إعدادات الكتاب"
                     description="تُطبَّق على الدراسات الجديدة فقط، ولا تتغير الكتب التي أُنشئت سابقاً."
@@ -276,8 +277,10 @@ export default function LetterSettings({
                         title="صورة الترويسة"
                         description="تُستخدم عند اختيار «صورة الترويسة». تُرفع وتُحذف بشكل مستقل عن زر حفظ الإعدادات."
                     >
+                        {/* preserveState: the unsaved edits of the main form sit in uncontrolled fields; a remount would bring back the saved values. */}
                         <Form
                             {...storeHeaderImage.form()}
+                            options={KEEP_STATE}
                             className="grid gap-4"
                             resetOnSuccess
                         >
@@ -309,7 +312,7 @@ export default function LetterSettings({
                             )}
                         </Form>
                         {hasHeaderImage && (
-                            <Form {...destroyHeaderImage.form()}>
+                            <Form {...destroyHeaderImage.form()} options={KEEP_STATE}>
                                 {({ processing }) => (
                                     <Button
                                         icon={actionIcons.delete}
@@ -329,7 +332,11 @@ export default function LetterSettings({
                         title="رقم الصادر التالي"
                         description={`رقم الدراسة القادمة لسنة ${nextNumberInfo.year} هو ${nextNumberInfo.next}. يمكن رفع الرقم فقط، ولا يمكن إنقاصه ولا استخدام رقم سبق استخدامه.`}
                     >
-                        <Form {...nextNumber.form()} className="grid gap-4">
+                        <Form
+                            {...nextNumber.form()}
+                            options={KEEP_STATE}
+                            className="grid gap-4"
+                        >
                             {({ processing, recentlySuccessful }) => (
                                 <>
                                     <FormField

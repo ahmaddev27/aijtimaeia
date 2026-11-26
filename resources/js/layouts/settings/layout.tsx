@@ -1,33 +1,21 @@
-import { Link } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
-import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
+import { PageContainer } from '@/components/page-container';
+import { PageHeader } from '@/components/page-header';
+import { PageTabs } from '@/components/page-tabs';
+import type { PageTab } from '@/components/page-tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { cn, toUrl } from '@/lib/utils';
+import { toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
-import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'الملف الشخصي',
-        href: edit(),
-        icon: null,
-    },
-    {
-        title: 'الأمان',
-        href: editSecurity(),
-        icon: null,
-    },
-    {
-        title: 'المظهر',
-        href: editAppearance(),
-        icon: null,
-    },
+const TABS: PageTab[] = [
+    { key: 'profile', label: 'الملف الشخصي', href: toUrl(edit()) },
+    { key: 'security', label: 'الأمان', href: toUrl(editSecurity()) },
+    { key: 'appearance', label: 'المظهر', href: toUrl(editAppearance()) },
 ];
 
+/** The title «الإعدادات» with the three pages as tabs, like the letter settings; each page is a column of FormSections. */
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
@@ -36,51 +24,18 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
         return null;
     }
 
+    const active =
+        TABS.find((tab) => isCurrentOrParentUrl(tab.href ?? ''))?.key ??
+        TABS[0].key;
+
     return (
-        <div className="px-4 py-6">
-            <Heading
+        <PageContainer className="max-w-3xl">
+            <PageHeader
                 title="الإعدادات"
                 description="إدارة ملفك الشخصي وإعدادات حسابك"
             />
-
-            <div className="flex flex-col lg:flex-row lg:gap-12">
-                <aside className="w-full max-w-xl lg:w-48">
-                    <nav className="flex flex-col gap-1" aria-label="الإعدادات">
-                        {sidebarNavItems.map((item, index) => (
-                            <Button
-                                key={`${toUrl(item.href)}-${index}`}
-                                // button-icon-allow: the icon comes from the nav item data inside the link
-                                size="sm"
-                                variant="ghost"
-                                asChild
-                                className={cn(
-                                    'w-full justify-start text-start',
-                                    {
-                                        'bg-muted': isCurrentOrParentUrl(
-                                            item.href,
-                                        ),
-                                    },
-                                )}
-                            >
-                                <Link href={item.href}>
-                                    {item.icon && (
-                                        <item.icon className="h-4 w-4" />
-                                    )}
-                                    {item.title}
-                                </Link>
-                            </Button>
-                        ))}
-                    </nav>
-                </aside>
-
-                <Separator className="my-6 lg:hidden" />
-
-                <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">
-                        {children}
-                    </section>
-                </div>
-            </div>
-        </div>
+            <PageTabs tabs={TABS} active={active} label="أقسام الإعدادات" />
+            <div className="grid gap-6">{children}</div>
+        </PageContainer>
     );
 }

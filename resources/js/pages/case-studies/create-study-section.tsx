@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import type { Option } from '@/lib/case-study';
+import { FIELD_LIMITS } from '@/lib/field-limits';
 
 export type StudyFields = {
     task_title: string;
@@ -82,6 +83,7 @@ export function CreateStudySection({
                     >
                         <Input
                             id="task-title"
+                            maxLength={FIELD_LIMITS.taskTitle}
                             value={values.task_title}
                             onChange={(event) => onChange('task_title', event.target.value)}
                         />
@@ -121,6 +123,7 @@ export function CreateStudySection({
                     >
                         <Input
                             id="housing-condition"
+                            maxLength={FIELD_LIMITS.housingCondition}
                             value={values.housing_condition}
                             onChange={(event) =>
                                 onChange('housing_condition', event.target.value)
@@ -170,6 +173,7 @@ export function CreateStudySection({
                 >
                     <Textarea
                         id="case-description"
+                        maxLength={FIELD_LIMITS.caseDescription}
                         rows={6}
                         value={values.case_description}
                         onChange={(event) =>

@@ -86,7 +86,7 @@ function Amount({ row }: { row: Row }) {
 
 function RowCard({ row }: { row: Row }) {
     return (
-        <li className="flex flex-col gap-2 rounded-xl border p-4">
+        <li className="flex flex-col gap-2 rounded-lg border p-4">
             <div className="flex items-center justify-between gap-2">
                 <Link
                     href={show(row.id)}

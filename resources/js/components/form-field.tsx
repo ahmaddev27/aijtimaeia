@@ -37,7 +37,7 @@ export function FormField({
             </Label>
             {children}
             {hint && !error && (
-                <p className="text-xs text-muted-foreground">{hint}</p>
+                <p className="text-sm text-muted-foreground">{hint}</p>
             )}
             <InputError message={error} />
         </div>
@@ -57,7 +57,7 @@ export function FormSection({ title, description, children }: SectionProps) {
     return (
         <section
             aria-labelledby={headingId}
-            className="grid gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm md:p-6"
+            className="grid gap-4 rounded-lg border bg-card p-4 text-card-foreground md:p-6"
         >
             <header className="grid gap-1">
                 <h2 id={headingId} className="text-base font-semibold">
@@ -110,5 +110,17 @@ export function FormActions({
         >
             {children}
         </div>
+    );
+}
+
+/** The line above a form that explains the red star; shown only on forms that have a required field. */
+export function RequiredNote() {
+    return (
+        <p className="text-sm text-muted-foreground">
+            <span className="text-destructive" aria-hidden="true">
+                *
+            </span>{' '}
+            حقل مطلوب
+        </p>
     );
 }

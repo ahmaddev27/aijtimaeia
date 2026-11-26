@@ -141,7 +141,7 @@ export default function RolesIndex({ roles, groups }: Props) {
                         }
                     />
                 ) : (
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div className="overflow-x-auto rounded-lg border">
                         <Table>
                             <TableHeader>
                                 <TableRow>

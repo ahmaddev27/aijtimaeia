@@ -1,7 +1,12 @@
 import { Head, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
-import { FormActions, FormField, FormSection } from '@/components/form-field';
+import {
+    FormActions,
+    FormField,
+    FormSection,
+    RequiredNote,
+} from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -199,7 +204,7 @@ export default function CreateCaseStudy({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="إنشاء دراسة حالة" />
 
-            <div className="max-w-3xl space-y-6 p-4">
+            <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-6">
                 <PageHeader
                     title="إنشاء دراسة حالة"
                     description="ابحث برقم الهوية ثم أكمل بيانات الدراسة، أو أدخل شخصاً بلا هوية يدوياً."
@@ -288,6 +293,7 @@ export default function CreateCaseStudy({
                                 submit(false);
                             }}
                         >
+                            <RequiredNote />
                             <FormSection title="بيانات الشخص">
                                 {canEditPerson && (
                                     <div className="flex items-center gap-2">

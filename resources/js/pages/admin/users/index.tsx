@@ -31,6 +31,8 @@ type Props = {
     };
     filters: UserFilters;
     roles: RoleOption[];
+    /** True at the create address: the list opens with the new-user dialog. */
+    open_create: boolean;
 };
 
 const STATUS_OPTIONS = [
@@ -71,7 +73,7 @@ const columns: ColumnDef<ManagedUser>[] = [
         header: 'الحالة',
         id: 'status',
         cell: ({ row }) => (
-            <Badge variant={row.original.is_active ? 'default' : 'secondary'}>
+            <Badge variant={row.original.is_active ? 'success' : 'neutral'}>
                 {row.original.is_active ? 'مفعّل' : 'معطّل'}
             </Badge>
         ),
@@ -120,9 +122,14 @@ function Pager({ links }: { links: PaginationLink[] }) {
     );
 }
 
-export default function UsersIndex({ users, filters, roles }: Props) {
+export default function UsersIndex({
+    users,
+    filters,
+    roles,
+    open_create: openCreate,
+}: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
-    const [creating, setCreating] = useState(false);
+    const [creating, setCreating] = useState(openCreate);
 
     const searchId = useId();
     const { busy, handlers } = useBusy();

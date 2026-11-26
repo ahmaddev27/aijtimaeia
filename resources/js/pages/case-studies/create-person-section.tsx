@@ -18,6 +18,7 @@ import type {
     PersonFields,
 } from '@/lib/case-study';
 import { formatIsoDate } from '@/lib/date-input';
+import { FIELD_LIMITS } from '@/lib/field-limits';
 
 const NONE = 'none';
 
@@ -103,11 +104,20 @@ function OptionSelect({
 }
 
 /** A value that came from the person record: read-only text with a lock, not a grey disabled input. */
-function LockedValue({ id, text }: { id: string; text: string }) {
+function LockedValue({
+    id,
+    label,
+    text,
+}: {
+    id: string;
+    label: string;
+    text: string;
+}) {
     return (
         <div
             id={id}
             role="textbox"
+            aria-label={label}
             aria-readonly="true"
             tabIndex={0}
             title={LOCK_TIP}
@@ -164,11 +174,13 @@ export function CreatePersonSection({
                 {fixed('full_name') || existing ? (
                     <LockedValue
                         id="person-full-name"
+                        label="الاسم"
                         text={values.full_name}
                     />
                 ) : (
                     <Input
                         id="person-full-name"
+                        maxLength={FIELD_LIMITS.fullName}
                         value={values.full_name}
                         onChange={(event) =>
                             onChange('full_name', event.target.value)
@@ -185,6 +197,7 @@ export function CreatePersonSection({
                 {fixed('gender') ? (
                     <LockedValue
                         id="person-gender"
+                        label="الجنس"
                         text={labelOf(genders, values.gender)}
                     />
                 ) : (
@@ -204,6 +217,7 @@ export function CreatePersonSection({
                 {fixed('birth_date') ? (
                     <LockedValue
                         id="person-birth-date"
+                        label="تاريخ الميلاد"
                         text={formatIsoDate(values.birth_date)}
                     />
                 ) : (
@@ -223,6 +237,7 @@ export function CreatePersonSection({
                 {fixed('marital_status') ? (
                     <LockedValue
                         id="person-marital-status"
+                        label="الحالة الاجتماعية"
                         text={labelOf(maritalStatuses, values.marital_status)}
                     />
                 ) : (
@@ -242,11 +257,13 @@ export function CreatePersonSection({
                 {fixed('phone_primary') ? (
                     <LockedValue
                         id="person-phone"
+                        label="رقم الجوال"
                         text={values.phone_primary}
                     />
                 ) : (
                     <NumericInput
                         id="person-phone"
+                        maxLength={FIELD_LIMITS.caseStudyPhone}
                         dir="ltr"
                         className="text-start"
                         value={values.phone_primary}
@@ -262,10 +279,15 @@ export function CreatePersonSection({
                 error={errors['person.address']}
             >
                 {fixed('address') ? (
-                    <LockedValue id="person-address" text={values.address} />
+                    <LockedValue
+                        id="person-address"
+                        label="العنوان"
+                        text={values.address}
+                    />
                 ) : (
                     <Input
                         id="person-address"
+                        maxLength={FIELD_LIMITS.address}
                         value={values.address}
                         onChange={(event) =>
                             onChange('address', event.target.value)
@@ -281,6 +303,7 @@ export function CreatePersonSection({
                 {fixed('governorate_id') ? (
                     <LockedValue
                         id="person-governorate"
+                        label="المحافظة"
                         text={nameOf(
                             lookups.governorates,
                             values.governorate_id,
@@ -308,6 +331,7 @@ export function CreatePersonSection({
                 {fixed('sector_id') ? (
                     <LockedValue
                         id="person-sector"
+                        label="القاطع"
                         text={nameOf(lookups.sectors, values.sector_id)}
                     />
                 ) : (
@@ -331,6 +355,7 @@ export function CreatePersonSection({
                 {fixed('region_id') ? (
                     <LockedValue
                         id="person-region"
+                        label="المنطقة"
                         text={nameOf(lookups.regions, values.region_id)}
                     />
                 ) : (
@@ -353,6 +378,7 @@ export function CreatePersonSection({
                 {fixed('org_task_id') ? (
                     <LockedValue
                         id="person-org-task"
+                        label="المهمة التنظيمية"
                         text={nameOf(lookups.orgTasks, values.org_task_id)}
                     />
                 ) : (

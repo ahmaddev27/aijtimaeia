@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
 import { Input } from '@/components/ui/input';
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function UserEditDialog({ user, open, onOpenChange }: Props) {
+    const uid = useId();
     const { form, submit, close } = useInertiaDialogForm(
         { name: user.name, username: user.username },
         () => onOpenChange(false),
@@ -30,11 +32,11 @@ export function UserEditDialog({ user, open, onOpenChange }: Props) {
         >
             <FormField
                 label="الاسم"
-                htmlFor="edit-user-name"
+                htmlFor={`${uid}-edit-user-name`}
                 error={form.errors.name}
             >
                 <Input
-                    id="edit-user-name"
+                    id={`${uid}-edit-user-name`}
                     value={form.data.name}
                     onChange={(event) =>
                         form.setData('name', event.target.value)
@@ -43,11 +45,11 @@ export function UserEditDialog({ user, open, onOpenChange }: Props) {
             </FormField>
             <FormField
                 label="اسم المستخدم"
-                htmlFor="edit-user-username"
+                htmlFor={`${uid}-edit-user-username`}
                 error={form.errors.username}
             >
                 <Input
-                    id="edit-user-username"
+                    id={`${uid}-edit-user-username`}
                     dir="ltr"
                     className="text-start"
                     value={form.data.username}

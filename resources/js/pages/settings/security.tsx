@@ -1,6 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
-import Heading from '@/components/heading';
+import { FormSection } from '@/components/form-field';
 import TwoFactorRecoveryCodes from '@/components/two-factor-recovery-codes';
 import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
 import { Button } from '@/components/ui/button';
@@ -46,16 +46,12 @@ export default function Security({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="إعدادات الأمان" />
 
-            <h1 className="sr-only">إعدادات الأمان</h1>
-
             <SettingsLayout>
                 {canManageTwoFactor && (
-                    <div className="space-y-6">
-                        <Heading
-                            variant="small"
-                            title="التحقق بخطوتين"
-                            description="إدارة إعدادات التحقق بخطوتين. هو إلزامي لكل مستخدم غير مُعفى."
-                        />
+                    <FormSection
+                        title="التحقق بخطوتين"
+                        description="إدارة إعدادات التحقق بخطوتين. هو إلزامي لكل مستخدم غير مُعفى."
+                    >
                         {twoFactorEnabled ? (
                             <div className="flex flex-col items-start justify-start space-y-4">
                                 <p className="text-sm text-muted-foreground">
@@ -136,7 +132,7 @@ export default function Security({
                             fetchSetupData={fetchSetupData}
                             errors={errors}
                         />
-                    </div>
+                    </FormSection>
                 )}
             </SettingsLayout>
         </AppLayout>

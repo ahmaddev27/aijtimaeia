@@ -404,14 +404,14 @@ export default function PersonShow({
                     <Badge
                         variant={
                             person.id_status.value === 'valid'
-                                ? 'secondary'
-                                : 'destructive'
+                                ? 'neutral'
+                                : 'danger'
                         }
                     >
                         هوية: {person.id_status.label}
                     </Badge>
                     {person.needs_review && (
-                        <Badge variant="destructive">بحاجة مراجعة</Badge>
+                        <Badge variant="danger">بحاجة مراجعة</Badge>
                     )}
                     <div className="flex flex-wrap gap-2 sm:ms-auto">
                         {canCreateCaseStudy && (

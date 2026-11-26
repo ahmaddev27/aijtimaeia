@@ -2,8 +2,7 @@ import { Transition } from '@headlessui/react';
 import { Form, Head, usePage } from '@inertiajs/react';
 import { useRef } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import { FormField } from '@/components/form-field';
-import Heading from '@/components/heading';
+import { FormField, FormSection } from '@/components/form-field';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,16 +33,11 @@ export default function Profile({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="الملف الشخصي" />
 
-            <h1 className="sr-only">الملف الشخصي</h1>
-
             <SettingsLayout>
-                <div className="space-y-6">
-                    <Heading
-                        variant="small"
-                        title="معلومات الحساب"
-                        description="يُنشئ مدير النظام الحسابات ويعدّلها."
-                    />
-
+                <FormSection
+                    title="معلومات الحساب"
+                    description="يُنشئ مدير النظام الحسابات ويعدّلها."
+                >
                     <div className="grid gap-2">
                         <Label htmlFor="name">الاسم</Label>
                         <Input id="name" value={auth.user.name} readOnly />
@@ -59,18 +53,16 @@ export default function Profile({
                             readOnly
                         />
                     </div>
-                </div>
+                </FormSection>
 
-                <div className="space-y-6">
-                    <Heading
-                        variant="small"
-                        title="تغيير كلمة المرور"
-                        description={
-                            mustChangePassword
-                                ? 'يجب تغيير كلمة المرور قبل متابعة استخدام النظام.'
-                                : '10 أحرف على الأقل، وتحتوي حروفاً وأرقاماً.'
-                        }
-                    />
+                <FormSection
+                    title="تغيير كلمة المرور"
+                    description={
+                        mustChangePassword
+                            ? 'يجب تغيير كلمة المرور قبل متابعة استخدام النظام.'
+                            : '10 أحرف على الأقل، وتحتوي حروفاً وأرقاماً.'
+                    }
+                >
 
                     <Form
                         {...ProfileController.updatePassword.form()}
@@ -103,7 +95,7 @@ export default function Profile({
                                         id="current_password"
                                         ref={currentPasswordInput}
                                         name="current_password"
-                                        className="mt-1 block w-full"
+                                        className="w-full"
                                         autoComplete="current-password"
                                     />
                                 </FormField>
@@ -117,7 +109,7 @@ export default function Profile({
                                         id="password"
                                         ref={passwordInput}
                                         name="password"
-                                        className="mt-1 block w-full"
+                                        className="w-full"
                                         autoComplete="new-password"
                                     />
                                 </FormField>
@@ -130,7 +122,7 @@ export default function Profile({
                                     <PasswordInput
                                         id="password_confirmation"
                                         name="password_confirmation"
-                                        className="mt-1 block w-full"
+                                        className="w-full"
                                         autoComplete="new-password"
                                     />
                                 </FormField>
@@ -159,7 +151,7 @@ export default function Profile({
                             </>
                         )}
                     </Form>
-                </div>
+                </FormSection>
             </SettingsLayout>
         </AppLayout>
     );

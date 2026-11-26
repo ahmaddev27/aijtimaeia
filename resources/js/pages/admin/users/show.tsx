@@ -333,7 +333,7 @@ export default function ShowUser(props: Props) {
                         <>
                             <Badge
                                 variant={
-                                    user.is_active ? 'default' : 'secondary'
+                                    user.is_active ? 'success' : 'neutral'
                                 }
                             >
                                 {user.is_active ? 'مفعّل' : 'معطّل'}

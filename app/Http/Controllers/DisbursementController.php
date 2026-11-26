@@ -8,6 +8,7 @@ use App\Http\Requests\Disbursements\FindByNumberRequest;
 use App\Http\Requests\Disbursements\RejectCaseStudyRequest;
 use App\Http\Requests\Disbursements\RevertCaseStudyRequest;
 use App\Services\Disbursements\DisbursementCardService;
+use App\Services\Disbursements\DisbursementOverviewService;
 use App\Services\Disbursements\DisbursementSearchService;
 use App\Services\DisbursementService;
 use Illuminate\Http\RedirectResponse;
@@ -22,16 +23,19 @@ class DisbursementController extends Controller
         private readonly DisbursementService $disbursements,
         private readonly DisbursementCardService $cards,
         private readonly DisbursementSearchService $search,
+        private readonly DisbursementOverviewService $overview,
     ) {}
 
     public function index(FindByNumberRequest $request): Response
     {
         $search = $request->search();
+        $searched = $search->kind !== DisbursementSearchKind::None;
 
         return Inertia::render('disbursements/index', [
             'number' => (string) $request->validated('number', ''),
             'kind' => $search->kind->value,
-            'searched' => $search->kind !== DisbursementSearchKind::None,
+            'searched' => $searched,
+            'overview' => $searched ? null : $this->overview->build(),
         ] + $this->search->run($search, $request->page(), $request->user()));
     }
 

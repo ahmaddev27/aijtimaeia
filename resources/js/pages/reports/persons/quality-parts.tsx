@@ -53,7 +53,7 @@ type KpiProps = {
 /** One number of the summary row: an icon, the figure and a tone. */
 export function KpiTile({ label, value, tone, icon: Icon }: KpiProps) {
     return (
-        <div className="flex items-center gap-3 rounded-xl border bg-card p-4 text-card-foreground">
+        <div className="flex items-center gap-3 rounded-lg border bg-card p-4 text-card-foreground">
             <span className={cn('rounded-lg p-2.5', TONE_SOFT[tone])}>
                 <Icon className="size-5" aria-hidden />
             </span>
@@ -80,7 +80,7 @@ export function StatTile({ row, tone, whole, badge }: StatProps) {
     const share = whole === undefined ? null : percent(row.total, whole);
 
     return (
-        <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground">
+        <div className="flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground">
             <div className="flex items-start justify-between gap-2">
                 <p className="text-sm font-medium">{row.name}</p>
                 {badge && (
@@ -176,7 +176,7 @@ function ProgressCell({ row }: { row: ReviewRow }) {
 /** The review types as a table from md up. */
 export function ReviewTable({ rows }: { rows: ReviewRow[] }) {
     return (
-        <div className="hidden overflow-hidden rounded-xl border md:block">
+        <div className="hidden overflow-hidden rounded-lg border md:block">
             <table className="w-full text-sm">
                 <thead className="bg-muted text-muted-foreground">
                     <tr>
@@ -232,7 +232,7 @@ export function ReviewCards({ rows }: { rows: ReviewRow[] }) {
             {rows.map((row) => (
                 <li
                     key={row.value}
-                    className="space-y-3 rounded-xl border bg-card p-4"
+                    className="space-y-3 rounded-lg border bg-card p-4"
                 >
                     <div className="flex items-center justify-between gap-3">
                         <span className="font-medium">{row.name}</span>
@@ -269,7 +269,7 @@ export function EmptyTypes({ rows }: { rows: ReviewRow[] }) {
     }
 
     return (
-        <details className="group rounded-xl border px-4">
+        <details className="group rounded-lg border px-4">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm text-muted-foreground">
                 <span>أنواع بلا بنود ({formatNumber(rows.length)})</span>
                 <ChevronDown

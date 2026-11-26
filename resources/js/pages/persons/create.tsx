@@ -25,7 +25,7 @@ export default function CreatePerson({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="إضافة شخص" />
-            <div className="max-w-3xl space-y-6 p-4">
+            <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-6">
                 <PageHeader
                     title="إضافة شخص"
                     description="يُسجَّل الشخص كإدخال يدوي، ويظهر في الاستعلام فوراً."

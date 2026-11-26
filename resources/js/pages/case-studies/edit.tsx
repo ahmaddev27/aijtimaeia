@@ -43,7 +43,7 @@ export default function EditCaseStudy({ study, options }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`تعديل دراسة الحالة ${study.number}`} />
 
-            <div className="max-w-3xl space-y-6 p-4">
+            <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-6">
                 <PageHeader
                     title={`تعديل دراسة الحالة ${study.number}`}
                     description={`الشخص: ${study.person_name ?? '—'}. بيانات الشخص في الكتاب لا تتغير، ويمكن تعديل بيانات الدراسة فقط.`}

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 /** The table of a list page: from md up, a sticky header inside a scrolling frame. */
 export function ListTable({ children }: { children: ReactNode }) {
     return (
-        <div className="hidden max-h-[70vh] overflow-auto rounded-xl border md:block">
+        <div className="hidden max-h-[70vh] overflow-auto rounded-lg border md:block">
             <table className="w-full text-sm">{children}</table>
         </div>
     );

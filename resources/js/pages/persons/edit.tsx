@@ -19,7 +19,7 @@ export default function EditPerson({ person, lookups }: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="تعديل بيانات الشخص" />
-            <div className="max-w-3xl space-y-6 p-4">
+            <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-6">
                 <PageHeader
                     title="تعديل بيانات الشخص"
                     description="تُسجَّل القيم القديمة والجديدة في سجل التعديلات."

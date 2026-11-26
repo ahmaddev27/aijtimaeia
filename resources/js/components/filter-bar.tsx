@@ -196,7 +196,7 @@ function DesktopFilters({
             role="search"
             aria-label="الفلاتر"
             onSubmit={submit}
-            className="space-y-3 rounded-xl border bg-card p-4 text-card-foreground"
+            className="space-y-3 rounded-lg border bg-card p-4 text-card-foreground"
         >
             <div className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
                 {search && <div className="md:col-span-2">{search}</div>}
