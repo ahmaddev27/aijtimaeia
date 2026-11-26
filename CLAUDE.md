@@ -140,6 +140,7 @@ Controllers → Services → Repositories → Models.
 - **PHP:** `vendor/bin/pint --test` (`composer lint` fixes) and `vendor/bin/phpstan analyse` (Larastan, level 6, config in `phpstan.neon`; also `composer analyse`). No baseline: fix the code.
 - **Routes first:** run `php artisan wayfinder:generate --with-form` before `npm run types`, `npm run lint` and `npm run build`; they fail on a fresh tree without the generated routes.
 - **Frontend:** `npm test` (Vitest), `npm run types`, `npm run lint` (`npm run lint:check` only checks; it also rejects physical Tailwind classes such as `ml-*`, `text-left`), `npm run build` (also checks the initial-JS bundle budget); also `npm run format:check`.
+- **Interaction tests:** `*.test.tsx` files run under jsdom through a first-line `// @vitest-environment jsdom` (all other tests stay in `node`); use `fireEvent` with `@testing-library/react`, import `@/test/dom` for the jsdom gaps, and mock Inertia with `inertiaMock()` from `@/test/inertia`.
 - **Everything at once:** `composer ci:check`.
 - **Audits:** `composer audit` and `npm audit --audit-level=high`.
 - **CI:** `.github/workflows/ci.yml` runs all of the above on MySQL 8.4 and Redis 7 (test database `aijtimaeia_testing`, `REQUIRE_REDIS=true` so the Redis separation test cannot skip). The sensitive-data workflow stays separate.
