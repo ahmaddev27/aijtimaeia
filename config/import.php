@@ -28,6 +28,13 @@ return [
     /** The sheet of the leadership file that holds everyone and belongs to no committee. */
     'total_sheet' => 'كلي',
 
+    /**
+     * Leadership sheet names or committee values that name a group, not a committee (product-owner decision
+     * 2026-11-26). Their members keep their roles without a committee. The names stay in the local .env
+     * (comma separated) and never enter the repository.
+     */
+    'not_committees' => array_values(array_filter(array_map('trim', explode(',', (string) env('IMPORT_NOT_COMMITTEES', ''))))),
+
     /** Rows handled and written per batch (one transaction each). */
     'batch_size' => 1000,
 

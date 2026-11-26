@@ -32,5 +32,8 @@ final readonly class LetterData
         public string $description,
         public string $task,
         public array $previousLetters,
+        public ?string $birthDate = null,
+        public ?string $governorate = null,
+        public ?string $sector = null,
     ) {}
 }
