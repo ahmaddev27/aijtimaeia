@@ -23,6 +23,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { destroy, index, store, update } from '@/routes/admin/lookups';
 import { index as aliasesIndex } from '@/routes/admin/lookups/aliases';
@@ -58,12 +59,18 @@ export default function LookupsIndex(props: Props) {
     const [editing, setEditing] = useState<Editing | null>(null);
     const [toDelete, setToDelete] = useState<Row | null>(null);
     const [search, setSearch] = useState(props.search);
+    const { busy, handlers } = useBusy();
+    const removal = useBusy();
     const parentNames = new Map(
         parents.map((parent) => [parent.id, parent.name]),
     );
 
     const go = (query: Record<string, string | number>) =>
-        router.get(index.url(), { type, ...query }, { preserveState: true });
+        router.get(
+            index.url(),
+            { type, ...query },
+            { preserveState: true, ...handlers },
+        );
 
     const remove = () => {
         if (!toDelete) {
@@ -72,7 +79,11 @@ export default function LookupsIndex(props: Props) {
 
         router.delete(destroy.url({ type, id: toDelete.id }), {
             preserveScroll: true,
-            onFinish: () => setToDelete(null),
+            onStart: removal.handlers.onStart,
+            onFinish: () => {
+                removal.handlers.onFinish();
+                setToDelete(null);
+            },
         });
     };
 
@@ -126,7 +137,7 @@ export default function LookupsIndex(props: Props) {
                         maxLength={100}
                         onChange={(event) => setSearch(event.target.value)}
                     />
-                    <Button type="submit" variant="secondary">
+                    <Button type="submit" variant="secondary" loading={busy}>
                         بحث
                     </Button>
                 </form>
@@ -256,6 +267,7 @@ export default function LookupsIndex(props: Props) {
                 open={toDelete !== null}
                 onOpenChange={(open) => !open && setToDelete(null)}
                 onConfirm={remove}
+                processing={removal.busy}
                 title="حذف القيمة"
                 description={`ستُحذف «${toDelete?.name ?? ''}» مع أسمائها البديلة. إن كانت مرتبطة بأشخاص فسيُرفض الحذف.`}
                 confirmLabel="حذف"

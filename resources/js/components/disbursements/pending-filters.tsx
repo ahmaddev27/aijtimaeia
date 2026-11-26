@@ -1,4 +1,4 @@
-import { Input } from '@/components/ui/input';
+import { DateField } from '@/components/date-field';
 import {
     Select,
     SelectContent,
@@ -77,22 +77,20 @@ export function PendingFilterBar({ filters, options, onChange }: Props) {
                 options={options.creators}
                 onChange={(created_by) => onChange({ ...filters, created_by })}
             />
-            <Input
-                type="date"
+            <DateField
                 aria-label="من تاريخ"
                 className="min-h-11"
                 value={filters.from ?? ''}
-                onChange={(event) =>
-                    onChange({ ...filters, from: event.target.value || undefined })
+                onValueChange={(from) =>
+                    onChange({ ...filters, from: from || undefined })
                 }
             />
-            <Input
-                type="date"
+            <DateField
                 aria-label="إلى تاريخ"
                 className="min-h-11"
                 value={filters.to ?? ''}
-                onChange={(event) =>
-                    onChange({ ...filters, to: event.target.value || undefined })
+                onValueChange={(to) =>
+                    onChange({ ...filters, to: to || undefined })
                 }
             />
         </div>

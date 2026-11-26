@@ -89,7 +89,7 @@ export default function TwoFactorRecoveryCodes({
                                 <Button
                                     variant="secondary"
                                     type="submit"
-                                    disabled={processing}
+                                    loading={processing}
                                     aria-describedby="regenerate-warning"
                                 >
                                     <RefreshCw /> إعادة توليد الرموز

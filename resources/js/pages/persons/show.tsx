@@ -4,6 +4,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { create as createCaseStudy } from '@/routes/case-studies';
 import { destroy, edit, index, show } from '@/routes/persons';
@@ -279,6 +280,7 @@ export default function PersonShow({
 }: Props) {
     const [tab, setTab] = useState<TabKey>('data');
     const [confirmDelete, setConfirmDelete] = useState(false);
+    const removal = useBusy();
     const { auth, errors } = usePage<{
         auth: Auth;
         errors: Record<string, string>;
@@ -391,7 +393,10 @@ export default function PersonShow({
             <ConfirmDialog
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}
-                onConfirm={() => router.delete(destroy.url(person.id))}
+                onConfirm={() =>
+                    router.delete(destroy.url(person.id), removal.handlers)
+                }
+                processing={removal.busy}
                 title="حذف الشخص"
                 description="سيُحذف الشخص من الاستعلام، ويمكن استعادته لاحقاً بإضافة هويته من جديد."
                 confirmLabel="حذف"

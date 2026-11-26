@@ -19,6 +19,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { changedRoles, toggleSelection } from '@/lib/role-matrix';
 import type { Selection } from '@/lib/role-matrix';
@@ -60,6 +61,7 @@ export default function RolesIndex({ roles, groups }: Props) {
     const [processing, setProcessing] = useState(false);
     const [nameDialog, setNameDialog] = useState<NameDialog | null>(null);
     const [toDelete, setToDelete] = useState<RoleRow | null>(null);
+    const removal = useBusy();
 
     const changes = changedRoles(saved, draft);
     const dirty = Object.keys(changes).length > 0;
@@ -83,7 +85,11 @@ export default function RolesIndex({ roles, groups }: Props) {
 
         router.delete(destroy.url(toDelete.id), {
             preserveScroll: true,
-            onFinish: () => setToDelete(null),
+            onStart: removal.handlers.onStart,
+            onFinish: () => {
+                removal.handlers.onFinish();
+                setToDelete(null);
+            },
         });
     };
 
@@ -107,7 +113,8 @@ export default function RolesIndex({ roles, groups }: Props) {
                             </Button>
                             <Button
                                 onClick={save}
-                                disabled={!dirty || processing}
+                                loading={processing}
+                                disabled={!dirty}
                             >
                                 حفظ التغييرات
                             </Button>
@@ -194,6 +201,7 @@ export default function RolesIndex({ roles, groups }: Props) {
                 open={toDelete !== null}
                 onOpenChange={(open) => !open && setToDelete(null)}
                 onConfirm={remove}
+                processing={removal.busy}
                 title="حذف الدور"
                 description={`سيُحذف الدور «${toDelete?.label ?? ''}» نهائياً. لا يمكن حذف دور مُسند إلى مستخدمين.`}
                 confirmLabel="حذف"

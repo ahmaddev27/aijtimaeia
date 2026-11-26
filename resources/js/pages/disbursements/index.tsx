@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { toWesternDigits } from '@/lib/format';
 import { index } from '@/routes/disbursements';
@@ -21,13 +22,14 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 export default function DisbursementSearch({ number, searched, card }: Props) {
     const [value, setValue] = useState(number);
+    const { busy, handlers } = useBusy();
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
         router.get(
             index.url({ query: { number: value.trim() } }),
             {},
-            { preserveState: true },
+            { preserveState: true, ...handlers },
         );
     };
 
@@ -57,7 +59,7 @@ export default function DisbursementSearch({ number, searched, card }: Props) {
                         className="min-h-11"
                         autoFocus
                     />
-                    <Button type="submit" className="min-h-11">
+                    <Button type="submit" className="min-h-11" loading={busy}>
                         <Search />
                         بحث
                     </Button>

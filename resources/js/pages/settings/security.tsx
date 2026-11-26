@@ -69,7 +69,7 @@ export default function Security({
                                             <Button
                                                 variant="destructive"
                                                 type="submit"
-                                                disabled={processing}
+                                                loading={processing}
                                             >
                                                 تعطيل التحقق بخطوتين
                                             </Button>
@@ -110,7 +110,7 @@ export default function Security({
                                             {({ processing }) => (
                                                 <Button
                                                     type="submit"
-                                                    disabled={processing}
+                                                    loading={processing}
                                                 >
                                                     تفعيل التحقق بخطوتين
                                                 </Button>
