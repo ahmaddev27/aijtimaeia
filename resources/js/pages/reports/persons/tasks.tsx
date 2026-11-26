@@ -26,6 +26,7 @@ export default function TasksReport({
             }}
             title="تقرير الأشخاص حسب المهمة"
             description="عدد الأشخاص لكل مهمة أساسية. من لا مهمة له يظهر تحت «غير محدد»."
+            filterValues={filters}
             filters={
                 <FilterSelect
                     label="المحافظة"

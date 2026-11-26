@@ -1,51 +1,10 @@
-import { DateField } from '@/components/date-field';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import type {
-    PendingFilters,
-    PendingOption,
-    PendingOptions,
-} from '@/lib/pending';
-
-const ALL = 'all';
-
-function FilterSelect({
-    label,
-    allLabel,
-    value,
-    options,
-    onChange,
-}: {
-    label: string;
-    allLabel: string;
-    value: string | number | undefined;
-    options: PendingOption[];
-    onChange: (value: string | undefined) => void;
-}) {
-    return (
-        <Select
-            value={value === undefined ? ALL : String(value)}
-            onValueChange={(next) => onChange(next === ALL ? undefined : next)}
-        >
-            <SelectTrigger aria-label={label} className="min-h-11">
-                <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-                <SelectItem value={ALL}>{allLabel}</SelectItem>
-                {options.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    );
-}
+    DateRangeFilter,
+    FilterBar,
+    FilterSelect,
+} from '@/components/filter-bar';
+import { countActiveFilters } from '@/lib/filters';
+import type { PendingFilters, PendingOptions } from '@/lib/pending';
 
 type Props = {
     filters: PendingFilters;
@@ -53,46 +12,48 @@ type Props = {
     onChange: (next: PendingFilters) => void;
 };
 
+/** The filters of the pending queue; each change reloads the list, as before. */
 export function PendingFilterBar({ filters, options, onChange }: Props) {
+    const pick = (key: keyof PendingFilters) => (value: string | null) =>
+        onChange({ ...filters, [key]: value ?? undefined } as PendingFilters);
+
     return (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <FilterBar
+            activeCount={countActiveFilters(filters)}
+            onClear={() => onChange({})}
+        >
             <FilterSelect
                 label="المحافظة"
                 allLabel="كل المحافظات"
                 value={filters.governorate_id}
                 options={options.governorates}
-                onChange={(governorate_id) => onChange({ ...filters, governorate_id })}
+                onChange={pick('governorate_id')}
             />
             <FilterSelect
                 label="العملة"
                 allLabel="كل العملات"
                 value={filters.currency}
                 options={options.currencies}
-                onChange={(currency) => onChange({ ...filters, currency })}
+                onChange={pick('currency')}
             />
             <FilterSelect
                 label="المُنشئ"
                 allLabel="كل المستخدمين"
                 value={filters.created_by}
                 options={options.creators}
-                onChange={(created_by) => onChange({ ...filters, created_by })}
+                onChange={pick('created_by')}
             />
-            <DateField
-                aria-label="من تاريخ"
-                className="min-h-11"
-                value={filters.from ?? ''}
-                onValueChange={(from) =>
-                    onChange({ ...filters, from: from || undefined })
+            <DateRangeFilter
+                from={filters.from}
+                to={filters.to}
+                onChange={({ from, to }) =>
+                    onChange({
+                        ...filters,
+                        from: from || undefined,
+                        to: to || undefined,
+                    })
                 }
             />
-            <DateField
-                aria-label="إلى تاريخ"
-                className="min-h-11"
-                value={filters.to ?? ''}
-                onValueChange={(to) =>
-                    onChange({ ...filters, to: to || undefined })
-                }
-            />
-        </div>
+        </FilterBar>
     );
 }

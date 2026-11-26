@@ -6,8 +6,12 @@ import {
     PendingTable,
 } from '@/components/disbursements/pending-rows';
 import { EmptyState } from '@/components/empty-state';
+import { ListPager } from '@/components/list-pager';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
+import { TableSkeleton } from '@/components/skeletons';
 import { Button } from '@/components/ui/button';
+import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import type {
@@ -32,15 +36,25 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'قيد الانتظار', href: pending() },
 ];
 
-export default function PendingList({ cases, filters, options, canExport }: Props) {
+export default function PendingList({
+    cases,
+    filters,
+    options,
+    canExport,
+}: Props) {
+    const { busy, handlers } = useBusy();
     const go = (query: Record<string, string | number | undefined>) =>
-        router.get(pending.url({ query: cleanQuery(query) }), {}, { preserveState: true });
+        router.get(
+            pending.url({ query: cleanQuery(query) }),
+            {},
+            { preserveState: true, ...handlers },
+        );
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="قيد الانتظار" />
 
-            <div className="space-y-6 p-4">
+            <PageContainer>
                 <PageHeader
                     title="قيد الانتظار"
                     description="الدراسات التي تنتظر القرار، الأقدم أولاً."
@@ -60,8 +74,25 @@ export default function PendingList({ cases, filters, options, canExport }: Prop
                     onChange={(next) => go({ ...next })}
                 />
 
-                {cases.data.length === 0 ? (
-                    <EmptyState title="لا توجد دراسات قيد الانتظار" />
+                {busy ? (
+                    <TableSkeleton columns={6} />
+                ) : cases.data.length === 0 ? (
+                    <EmptyState
+                        title="لا توجد دراسات قيد الانتظار"
+                        action={
+                            Object.keys(cleanQuery({ ...filters })).length >
+                                0 && (
+                                <Button
+                                    variant="outline"
+                                    className="min-h-11"
+                                    icon={actionIcons.clearFilters}
+                                    onClick={() => go({})}
+                                >
+                                    مسح الفلاتر
+                                </Button>
+                            )
+                        }
+                    />
                 ) : (
                     <>
                         <PendingTable rows={cases.data} />
@@ -69,38 +100,14 @@ export default function PendingList({ cases, filters, options, canExport }: Prop
                     </>
                 )}
 
-                <nav
-                    aria-label="الترقيم"
-                    className="flex flex-wrap items-center justify-between gap-3"
-                >
-                    <p className="text-sm text-muted-foreground">
-                        عدد الدراسات: {cases.total}
-                    </p>
-                    <div className="flex items-center gap-2">
-                        <Button
-                            variant="outline"
-                            className="min-h-11"
-                            icon={actionIcons.back}
-                            disabled={cases.current_page <= 1}
-                            onClick={() => go({ ...filters, page: cases.current_page - 1 })}
-                        >
-                            السابق
-                        </Button>
-                        <span className="text-sm">
-                            {cases.current_page} / {cases.last_page}
-                        </span>
-                        <Button
-                            variant="outline"
-                            className="min-h-11"
-                            icon={actionIcons.next}
-                            disabled={cases.current_page >= cases.last_page}
-                            onClick={() => go({ ...filters, page: cases.current_page + 1 })}
-                        >
-                            التالي
-                        </Button>
-                    </div>
-                </nav>
-            </div>
+                <ListPager
+                    noun="الدراسات"
+                    total={cases.total}
+                    page={cases.current_page}
+                    lastPage={cases.last_page}
+                    onPage={(page) => go({ ...filters, page })}
+                />
+            </PageContainer>
         </AppLayout>
     );
 }

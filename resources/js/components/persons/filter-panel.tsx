@@ -1,15 +1,8 @@
-import { useId, useMemo, useState } from 'react';
-import { Combobox } from '@/components/combobox';
+import { useMemo, useState } from 'react';
+import { FilterSelect } from '@/components/filter-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { actionIcons } from '@/lib/action-icons';
 import type { FilterValue, Lookups, SearchState } from '@/lib/persons';
 import { filterByName } from '@/lib/persons';
@@ -18,23 +11,20 @@ type Props = {
     lookups: Lookups;
     filters: SearchState['filters'];
     onChange: (key: string, value: FilterValue | null) => void;
-    onClear: () => void;
     canFilterByCaseStudy: boolean;
 };
 
-const ALL = 'all';
-
 const ID_STATUSES = [
-    ['invalid_checksum', 'رقم خاطئ'],
-    ['invalid_format', 'صيغة خاطئة'],
-    ['missing', 'بدون هوية'],
-    ['valid', 'سليمة'],
+    { value: 'invalid_checksum', label: 'رقم خاطئ' },
+    { value: 'invalid_format', label: 'صيغة خاطئة' },
+    { value: 'missing', label: 'بدون هوية' },
+    { value: 'valid', label: 'سليمة' },
 ];
 
 const CASE_STUDY_STATUSES = [
-    ['pending', 'قيد الانتظار'],
-    ['disbursed', 'تم الصرف'],
-    ['rejected', 'مرفوضة'],
+    { value: 'pending', label: 'قيد الانتظار' },
+    { value: 'disbursed', label: 'تم الصرف' },
+    { value: 'rejected', label: 'مرفوضة' },
 ];
 
 function ListSelect({
@@ -50,7 +40,6 @@ function ListSelect({
     disabled?: boolean;
     onChange: (value: number | null) => void;
 }) {
-    const id = useId();
     const options = useMemo(
         () =>
             items.map((item) => ({
@@ -61,20 +50,13 @@ function ListSelect({
     );
 
     return (
-        <div className="space-y-1.5">
-            <Label htmlFor={id}>{label}</Label>
-            <Combobox
-                id={id}
-                value={value === undefined ? '' : String(value)}
-                disabled={disabled}
-                onValueChange={(next) =>
-                    onChange(next === '' ? null : Number(next))
-                }
-                options={options}
-                emptyLabel="الكل"
-                className="min-h-11"
-            />
-        </div>
+        <FilterSelect
+            label={label}
+            value={value}
+            options={options}
+            disabled={disabled}
+            onChange={(next) => onChange(next === null ? null : Number(next))}
+        />
     );
 }
 
@@ -156,11 +138,11 @@ function Toggle({
     );
 }
 
-export function FilterPanel({
+/** The person filters as the children of the shared FilterBar. */
+export function PersonFilterFields({
     lookups,
     filters,
     onChange,
-    onClear,
     canFilterByCaseStudy,
 }: Props) {
     const governorate = filters.governorate_id as number | undefined;
@@ -175,7 +157,7 @@ export function FilterPanel({
     );
 
     return (
-        <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <>
             <ListSelect
                 label="المحافظة"
                 value={governorate}
@@ -196,58 +178,28 @@ export function FilterPanel({
                 disabled={sector === undefined}
                 onChange={(v) => onChange('region_id', v)}
             />
-            <div className="space-y-1.5">
-                <Label>حالة الهوية</Label>
-                <Select
-                    value={String(filters.id_status ?? ALL)}
-                    onValueChange={(v) =>
-                        onChange('id_status', v === ALL ? null : v)
-                    }
-                >
-                    <SelectTrigger className="min-h-11 w-full">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value={ALL}>الكل</SelectItem>
-                        {ID_STATUSES.map(([value, label]) => (
-                            <SelectItem key={value} value={value}>
-                                {label}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
+            <FilterSelect
+                label="حالة الهوية"
+                value={filters.id_status as string | undefined}
+                options={ID_STATUSES}
+                onChange={(v) => onChange('id_status', v)}
+            />
             {canFilterByCaseStudy && (
-                <div className="space-y-1.5">
-                    <Label>عنده دراسات حالة</Label>
-                    <Select
-                        value={String(filters.case_study_status ?? ALL)}
-                        onValueChange={(v) =>
-                            onChange('case_study_status', v === ALL ? null : v)
-                        }
-                    >
-                        <SelectTrigger className="min-h-11 w-full">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ALL}>الكل</SelectItem>
-                            {CASE_STUDY_STATUSES.map(([value, label]) => (
-                                <SelectItem key={value} value={value}>
-                                    {label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
+                <FilterSelect
+                    label="عنده دراسات حالة"
+                    value={filters.case_study_status as string | undefined}
+                    options={CASE_STUDY_STATUSES}
+                    onChange={(v) => onChange('case_study_status', v)}
+                />
             )}
-            <div className="sm:col-span-2">
+            <div className="md:col-span-2">
                 <TaskList
                     items={lookups.orgTasks}
                     selected={filters.org_task_id as number | undefined}
                     onChange={(v) => onChange('org_task_id', v)}
                 />
             </div>
-            <div className="flex flex-wrap items-end gap-2 sm:col-span-2">
+            <div className="flex flex-wrap items-end gap-2 md:col-span-2">
                 <Toggle
                     label="هيئة القيادة"
                     active={filters.is_leadership === true}
@@ -258,16 +210,7 @@ export function FilterPanel({
                     active={filters.in_allowance_list === true}
                     onChange={(v) => onChange('in_allowance_list', v)}
                 />
-                <Button
-                    type="button"
-                    variant="ghost"
-                    className="min-h-11"
-                    icon={actionIcons.clearFilters}
-                    onClick={onClear}
-                >
-                    مسح الفلاتر
-                </Button>
             </div>
-        </div>
+        </>
     );
 }

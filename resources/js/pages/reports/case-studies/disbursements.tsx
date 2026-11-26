@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import AppLayout from '@/layouts/app-layout';
 import { disbursements } from '@/routes/reports';
@@ -31,7 +32,7 @@ export default function DisbursementsReport({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="تقرير الصرف" />
-            <div className="flex flex-1 flex-col gap-4 p-4">
+            <PageContainer>
                 <PageHeader
                     title="تقرير الصرف"
                     description="الدراسات المصروفة حسب تاريخ الصرف، والمبالغ مجموعة لكل عملة على حدة."
@@ -56,7 +57,7 @@ export default function DisbursementsReport({
                     rows={report.by_governorate}
                     totals={report.totals}
                 />
-            </div>
+            </PageContainer>
         </AppLayout>
     );
 }

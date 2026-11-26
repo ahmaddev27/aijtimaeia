@@ -1,19 +1,13 @@
 import { Link } from '@inertiajs/react';
+import {
+    ClickableRow,
+    ListTable,
+    LtrText,
+    Td,
+    Th,
+} from '@/components/list-table';
 import { Badge } from '@/components/ui/badge';
 import type { SearchRow } from '@/lib/disbursement-search';
-
-const HEADINGS = [
-    'الاسم',
-    'رقم الهوية',
-    'رقم الصادر',
-    'تاريخ الكتاب',
-    'المبلغ',
-    'الحالة',
-];
-
-function amountText(row: SearchRow): string {
-    return `${row.amount} ${row.currency.label}`;
-}
 
 function NameLink({ row }: { row: SearchRow }) {
     return (
@@ -26,24 +20,43 @@ function NameLink({ row }: { row: SearchRow }) {
     );
 }
 
-/** Cards under 768px. */
+function Amount({ row }: { row: SearchRow }) {
+    return (
+        <LtrText>
+            {row.amount} {row.currency.label}
+        </LtrText>
+    );
+}
+
+/** Cards under 768px: the name is the link that opens the study. */
 export function SearchResultCards({ rows }: { rows: SearchRow[] }) {
     return (
         <ul className="space-y-3 md:hidden">
             {rows.map((row) => (
-                <li key={row.id} className="space-y-2 rounded-lg border p-4 text-sm">
+                <li
+                    key={row.id}
+                    className="space-y-2 rounded-xl border p-4 text-sm"
+                >
                     <p className="text-base font-semibold break-words">
                         <NameLink row={row} />
                     </p>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                         <dt className="text-muted-foreground">رقم الهوية</dt>
-                        <dd>{row.national_id}</dd>
+                        <dd>
+                            <LtrText>{row.national_id}</LtrText>
+                        </dd>
                         <dt className="text-muted-foreground">رقم الصادر</dt>
-                        <dd>{row.number}</dd>
+                        <dd>
+                            <LtrText>{row.number}</LtrText>
+                        </dd>
                         <dt className="text-muted-foreground">تاريخ الكتاب</dt>
-                        <dd>{row.letter_date}</dd>
+                        <dd>
+                            <LtrText>{row.letter_date}</LtrText>
+                        </dd>
                         <dt className="text-muted-foreground">المبلغ</dt>
-                        <dd>{amountText(row)}</dd>
+                        <dd>
+                            <Amount row={row} />
+                        </dd>
                         <dt className="text-muted-foreground">الحالة</dt>
                         <dd>
                             <Badge variant="outline">{row.status.label}</Badge>
@@ -55,37 +68,44 @@ export function SearchResultCards({ rows }: { rows: SearchRow[] }) {
     );
 }
 
-/** A plain table from 768px up. */
+/** A table from 768px up; the whole row opens the study. */
 export function SearchResultTable({ rows }: { rows: SearchRow[] }) {
     return (
-        <div className="hidden overflow-x-auto rounded-lg border md:block">
-            <table className="w-full text-sm">
-                <thead className="bg-muted/50">
-                    <tr>
-                        {HEADINGS.map((heading) => (
-                            <th key={heading} className="p-3 text-start font-medium">
-                                {heading}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map((row) => (
-                        <tr key={row.id} className="border-t">
-                            <td className="p-3">
-                                <NameLink row={row} />
-                            </td>
-                            <td className="p-3">{row.national_id}</td>
-                            <td className="p-3">{row.number}</td>
-                            <td className="p-3">{row.letter_date}</td>
-                            <td className="p-3">{amountText(row)}</td>
-                            <td className="p-3">
-                                <Badge variant="outline">{row.status.label}</Badge>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
+        <ListTable>
+            <thead>
+                <tr>
+                    <Th className="w-1/3">الاسم</Th>
+                    <Th>رقم الهوية</Th>
+                    <Th>رقم الصادر</Th>
+                    <Th>تاريخ الكتاب</Th>
+                    <Th>المبلغ</Th>
+                    <Th>الحالة</Th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows.map((row) => (
+                    <ClickableRow key={row.id} href={row.href}>
+                        <Td>
+                            <NameLink row={row} />
+                        </Td>
+                        <Td>
+                            <LtrText>{row.national_id}</LtrText>
+                        </Td>
+                        <Td>
+                            <LtrText>{row.number}</LtrText>
+                        </Td>
+                        <Td>
+                            <LtrText>{row.letter_date}</LtrText>
+                        </Td>
+                        <Td>
+                            <Amount row={row} />
+                        </Td>
+                        <Td>
+                            <Badge variant="outline">{row.status.label}</Badge>
+                        </Td>
+                    </ClickableRow>
+                ))}
+            </tbody>
+        </ListTable>
     );
 }

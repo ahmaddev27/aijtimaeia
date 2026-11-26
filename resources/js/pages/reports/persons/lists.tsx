@@ -35,6 +35,7 @@ export default function ListsReport({
             }}
             title="تقرير القوائم"
             description="هيئة القيادة ولجانها، وكشف النثرية وأمناء السر."
+            filterValues={filters}
             filters={
                 <>
                     <FilterSelect

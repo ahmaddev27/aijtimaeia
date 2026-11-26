@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import AppLayout from '@/layouts/app-layout';
 import { index as studiesIndex } from '@/routes/case-studies';
@@ -67,7 +68,7 @@ export default function CaseStudiesReport({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="تقرير الدراسات" />
-            <div className="flex flex-1 flex-col gap-4 p-4">
+            <PageContainer>
                 <PageHeader
                     title="تقرير دراسات الحالة"
                     description="حسب تاريخ الكتاب، والمبالغ مجموعة لكل عملة على حدة."
@@ -101,7 +102,7 @@ export default function CaseStudiesReport({
                     totals={report.totals}
                     href={href}
                 />
-            </div>
+            </PageContainer>
         </AppLayout>
     );
 }

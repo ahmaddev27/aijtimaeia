@@ -1,6 +1,6 @@
 name: Mobile review
 
-# M8-02 (#47): every screen at 360px and 768px, against a throw-away stack with fake data only.
+# M8-02 (#47): every screen at 360px, 768px and 1280px (the last for visual review only), against a throw-away stack with fake data only.
 # The script fails on horizontal scroll, an ID field without a numeric keypad and a touch target under 44px,
 # then Lighthouse measures the persons search page. The fake accounts come from MobileReviewSeeder, which refuses
 # to run outside a local or testing environment; nothing here touches production.

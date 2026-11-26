@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ExportGroup } from '@/components/export-group';
 import { Button } from '@/components/ui/button';
 import { actionIcons } from '@/lib/action-icons';
 import { download } from '@/routes/exports';
@@ -78,7 +79,7 @@ export function ReportExport({ type, params }: Props) {
     };
 
     return (
-        <>
+        <ExportGroup error={error}>
             <Button
                 type="button"
                 variant="outline"
@@ -101,11 +102,6 @@ export function ReportExport({ type, params }: Props) {
             >
                 تصدير PDF
             </Button>
-            {error && (
-                <p role="alert" className="w-full text-sm text-destructive">
-                    {error}
-                </p>
-            )}
-        </>
+        </ExportGroup>
     );
 }
