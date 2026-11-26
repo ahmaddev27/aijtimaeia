@@ -364,17 +364,17 @@ export default function LetterSettings({
                                         />
                                     </FormField>
                                     <FormActions>
+                                        {recentlySuccessful && (
+                                            <span className="text-sm text-muted-foreground">
+                                                تم الضبط.
+                                            </span>
+                                        )}
                                         <Button
                                             icon={actionIcons.apply}
                                             loading={processing}
                                         >
                                             ضبط الرقم
                                         </Button>
-                                        {recentlySuccessful && (
-                                            <span className="text-sm text-muted-foreground">
-                                                تم الضبط.
-                                            </span>
-                                        )}
                                     </FormActions>
                                 </>
                             )}
@@ -386,17 +386,17 @@ export default function LetterSettings({
                 <Form {...update.form()} id={FORM_ID} noValidate>
                     {({ processing, recentlySuccessful }) => (
                         <FormActions sticky>
+                            {recentlySuccessful && (
+                                <span className="text-sm text-muted-foreground">
+                                    تم الحفظ.
+                                </span>
+                            )}
                             <Button
                                 icon={actionIcons.save}
                                 loading={processing}
                             >
                                 حفظ الإعدادات
                             </Button>
-                            {recentlySuccessful && (
-                                <span className="text-sm text-muted-foreground">
-                                    تم الحفظ.
-                                </span>
-                            )}
                         </FormActions>
                     )}
                 </Form>

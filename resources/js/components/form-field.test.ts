@@ -12,6 +12,18 @@ const render = (node: Parameters<typeof renderToStaticMarkup>[0]) =>
     renderToStaticMarkup(node);
 
 describe('FormField', () => {
+    it('packs its rows at the top so a taller neighbour cannot stretch them', () => {
+        const html = render(
+            createElement(FormField, {
+                label: 'س',
+                htmlFor: 'a',
+                children: createElement('input', { id: 'a' }),
+            }),
+        );
+
+        expect(html).toContain('content-start');
+    });
+
     it('marks a required field and shows the error instead of the hint', () => {
         const html = render(
             createElement(
@@ -78,6 +90,13 @@ describe('FormGrid', () => {
 describe('FormActions', () => {
     it('is not sticky unless asked', () => {
         expect(render(createElement(FormActions, null, 'x'))).not.toContain('sticky');
+    });
+
+    it('aligns its actions to the end side, logical classes only', () => {
+        const html = render(createElement(FormActions, null, 'x'));
+
+        expect(html).toContain('justify-end');
+        expect(html).not.toMatch(/justify-start|flex-row-reverse/);
     });
 
     it('sticks above the mobile tab bar and keeps order of its children', () => {

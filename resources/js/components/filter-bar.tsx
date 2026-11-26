@@ -203,7 +203,13 @@ function DesktopFilters({
                 {children}
             </div>
             {(onApply || activeCount > 0) && (
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                    {activeCount > 0 && (
+                        <ClearButton
+                            activeCount={activeCount}
+                            onClear={onClear}
+                        />
+                    )}
                     {onApply && (
                         <Button
                             type="submit"
@@ -213,12 +219,6 @@ function DesktopFilters({
                         >
                             تطبيق
                         </Button>
-                    )}
-                    {activeCount > 0 && (
-                        <ClearButton
-                            activeCount={activeCount}
-                            onClear={onClear}
-                        />
                     )}
                 </div>
             )}
@@ -280,21 +280,21 @@ function MobileFilters({
                     <SheetFooter className="flex-row gap-2">
                         <Button
                             type="button"
-                            className="min-h-11 flex-1"
-                            icon={actionIcons.apply}
-                            loading={applying}
-                            onClick={apply}
-                        >
-                            تطبيق
-                        </Button>
-                        <Button
-                            type="button"
                             variant="outline"
                             className="min-h-11 flex-1"
                             icon={actionIcons.clearFilters}
                             onClick={onClear}
                         >
                             مسح
+                        </Button>
+                        <Button
+                            type="button"
+                            className="min-h-11 flex-1"
+                            icon={actionIcons.apply}
+                            loading={applying}
+                            onClick={apply}
+                        >
+                            تطبيق
                         </Button>
                     </SheetFooter>
                 </SheetContent>

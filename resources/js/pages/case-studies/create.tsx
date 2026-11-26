@@ -322,14 +322,6 @@ export default function CreateCaseStudy({
                             />
 
                             <FormActions sticky>
-                                <Button
-                                    className="min-h-11"
-                                    icon={actionIcons.createCaseStudy}
-                                    loading={form.processing && !withUpdate}
-                                    disabled={blocked || form.processing}
-                                >
-                                    إنشاء دراسة حالة
-                                </Button>
                                 {canEditPerson && (
                                     <Button
                                         type="button"
@@ -343,10 +335,18 @@ export default function CreateCaseStudy({
                                         تعديل البيانات وإنشاء دراسة حالة
                                     </Button>
                                 )}
+                                <Button
+                                    className="min-h-11"
+                                    icon={actionIcons.createCaseStudy}
+                                    loading={form.processing && !withUpdate}
+                                    disabled={blocked || form.processing}
+                                >
+                                    إنشاء دراسة حالة
+                                </Button>
                                 {canEditPerson && (
                                     <p className="basis-full text-xs text-muted-foreground">
-                                        الزر الأول يحفظ الدراسة فقط. الزر الثاني
-                                        يحدّث بيانات الشخص أيضاً، ويلزم فتح حقول
+                                        زر «إنشاء دراسة حالة» يحفظ الدراسة فقط. الزر
+                                        الآخر يحدّث بيانات الشخص أيضاً، ويلزم فتح حقول
                                         الشخص للتعديل أولاً.
                                     </p>
                                 )}
