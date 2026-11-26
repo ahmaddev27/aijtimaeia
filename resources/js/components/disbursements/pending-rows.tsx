@@ -1,11 +1,8 @@
 import { Link } from '@inertiajs/react';
-import {
-    ClickableRow,
-    ListTable,
-    LtrText,
-    Td,
-    Th,
-} from '@/components/list-table';
+import { Amount } from '@/components/amount';
+import { ClickableRow, ListTable, Td, Th } from '@/components/list-table';
+import { LtrText } from '@/components/ltr-text';
+import { MobileList } from '@/components/mobile-list';
 import type { PendingRow } from '@/lib/pending';
 
 function RowLink({ row, children }: { row: PendingRow; children: string }) {
@@ -21,19 +18,12 @@ function RowLink({ row, children }: { row: PendingRow; children: string }) {
     );
 }
 
-function Amount({ row }: { row: PendingRow }) {
-    return (
-        <LtrText>
-            {row.amount} {row.currency.label}
-        </LtrText>
-    );
-}
-
 /** Cards under 768px: the name is the link that opens the study. */
 export function PendingCards({ rows }: { rows: PendingRow[] }) {
     return (
-        <ul className="space-y-3 md:hidden">
-            {rows.map((row) => (
+        <MobileList
+            items={rows}
+            renderItem={(row) => (
                 <li
                     key={row.id}
                     className="space-y-2 rounded-lg border p-4 text-sm"
@@ -48,7 +38,10 @@ export function PendingCards({ rows }: { rows: PendingRow[] }) {
                         </dd>
                         <dt className="text-muted-foreground">المبلغ</dt>
                         <dd>
-                            <Amount row={row} />
+                            <Amount
+                                amount={row.amount}
+                                currency={row.currency.label}
+                            />
                         </dd>
                         <dt className="text-muted-foreground">المحافظة</dt>
                         <dd>{row.governorate ?? '—'}</dd>
@@ -60,8 +53,8 @@ export function PendingCards({ rows }: { rows: PendingRow[] }) {
                         </dd>
                     </dl>
                 </li>
-            ))}
-        </ul>
+            )}
+        />
     );
 }
 
@@ -71,11 +64,11 @@ export function PendingTable({ rows }: { rows: PendingRow[] }) {
         <ListTable>
             <thead>
                 <tr>
-                    <Th>رقم الصادر</Th>
-                    <Th className="w-1/3">الاسم</Th>
-                    <Th>المبلغ</Th>
+                    <Th className="w-28">رقم الصادر</Th>
+                    <Th className="min-w-56">الاسم</Th>
+                    <Th className="w-32 text-end">المبلغ</Th>
                     <Th>المحافظة</Th>
-                    <Th>المُنشئ</Th>
+                    <Th className="max-xl:hidden">المُنشئ</Th>
                     <Th>التاريخ</Th>
                 </tr>
             </thead>
@@ -88,11 +81,14 @@ export function PendingTable({ rows }: { rows: PendingRow[] }) {
                         <Td>
                             <RowLink row={row}>{row.person_name}</RowLink>
                         </Td>
-                        <Td>
-                            <Amount row={row} />
+                        <Td className="text-end">
+                            <Amount
+                                amount={row.amount}
+                                currency={row.currency.label}
+                            />
                         </Td>
                         <Td>{row.governorate ?? '—'}</Td>
-                        <Td>{row.creator ?? '—'}</Td>
+                        <Td className="max-xl:hidden">{row.creator ?? '—'}</Td>
                         <Td>
                             <LtrText>{row.created_on}</LtrText>
                         </Td>

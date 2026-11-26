@@ -11,6 +11,7 @@ import {
     DetailGrid,
     DetailSection,
 } from '@/components/detail-section';
+import { LtrText } from '@/components/ltr-text';
 import { PageTabs, tabPanelId } from '@/components/page-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -277,7 +278,7 @@ function Pager({
                 السابق
             </Button>
             <span className="text-sm text-muted-foreground">
-                صفحة {paged.page}
+                صفحة <LtrText>{paged.page}</LtrText>
             </span>
             <Button
                 variant="outline"

@@ -5,13 +5,13 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
+import { LtrText } from '@/components/ltr-text';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import {
-    Table,
     TableBody,
     TableCell,
     TableHead,
@@ -141,11 +141,11 @@ export default function RolesIndex({ roles, groups }: Props) {
                         }
                     />
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border">
-                        <Table>
+                    <div className="max-h-[calc(100dvh-13rem)] overflow-auto rounded-xl border">
+                        <table className="w-full caption-bottom text-sm">
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="min-w-48">
+                                    <TableHead className="sticky start-0 top-0 z-30 min-w-48 bg-muted">
                                         الصلاحية
                                     </TableHead>
                                     {roles.map((role) => (
@@ -186,7 +186,7 @@ export default function RolesIndex({ roles, groups }: Props) {
                                     />
                                 ))}
                             </TableBody>
-                        </Table>
+                        </table>
                     </div>
                 )}
             </PageContainer>
@@ -220,14 +220,14 @@ type RoleHeadProps = {
 
 function RoleHead({ role, onRename, onDelete }: RoleHeadProps) {
     return (
-        <TableHead className="min-w-32 text-center align-top">
+        <TableHead className="sticky top-0 z-20 min-w-32 bg-muted text-center align-top">
             <div className="flex flex-col items-center gap-1 py-1">
                 <span className="font-bold">{role.label}</span>
                 <span className="text-xs font-normal text-muted-foreground">
-                    {role.users_count} مستخدم
+                    <LtrText>{role.users_count}</LtrText> مستخدم
                 </span>
                 {!role.built_in && (
-                    <div className="flex gap-1">
+                    <div className="flex gap-2">
                         <Button
                             variant="ghost"
                             size="icon"
@@ -266,11 +266,14 @@ function GroupRows({ group, roles, draft, onToggle }: GroupRowsProps) {
             </TableRow>
             {group.permissions.map((permission) => (
                 <TableRow key={permission.name}>
-                    <TableCell>{permission.label}</TableCell>
+                    <TableCell className="sticky start-0 z-10 bg-background py-0">
+                        {permission.label}
+                    </TableCell>
                     {roles.map((role) => (
-                        <TableCell key={role.id} className="text-center">
+                        <TableCell key={role.id} className="h-11 py-0 text-center">
                             <label className="mx-auto flex size-11 cursor-pointer items-center justify-center">
                                 <Checkbox
+                                    className="size-5"
                                     checked={(draft[role.id] ?? []).includes(
                                         permission.name,
                                     )}
