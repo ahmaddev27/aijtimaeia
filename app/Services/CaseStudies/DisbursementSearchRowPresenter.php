@@ -23,8 +23,8 @@ final class DisbursementSearchRowPresenter
             'national_id' => (string) ($snapshot['national_id'] ?? ''),
             'number' => PendingRowPresenter::number($study),
             'letter_date' => $this->presenter->date($letterDate instanceof CarbonInterface ? $letterDate : null) ?? '',
-            'amount' => (string) $study->amount,
-            'currency' => ['value' => $study->currency->value, 'label' => $study->currency->label()],
+            'amount' => $study->amount,
+            'currency' => $study->currency === null ? null : ['value' => $study->currency->value, 'label' => $study->currency->label()],
             'status' => ['value' => $study->status->value, 'label' => $study->status->label()],
             'href' => route('disbursements.show', ['caseStudy' => $study->id], false),
         ];

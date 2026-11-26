@@ -24,7 +24,7 @@ final class PendingCaseStudiesExport implements ExportDefinition
 
     public const BATCH_SIZE = 1000;
 
-    private const COLUMN_KEYS = ['number', 'name', 'governorate', 'amount', 'currency', 'creator', 'created_on'];
+    private const COLUMN_KEYS = ['number', 'name', 'governorate', 'creator', 'created_on'];
 
     public function __construct(
         private readonly PendingCaseStudyRepository $queue,
@@ -92,7 +92,6 @@ final class PendingCaseStudiesExport implements ExportDefinition
         $lines = [__('pending_list.export.filter_oldest_first')];
 
         $filters->governorateId === null || $lines[] = __('pending_list.export.filter_governorate').' '.($this->lookups->governorates()[$filters->governorateId] ?? $filters->governorateId);
-        $filters->currency === null || $lines[] = __('pending_list.export.filter_currency').' '.$filters->currency->label();
         $filters->createdBy === null || $lines[] = __('pending_list.export.filter_creator').' '.$filters->createdBy;
         $filters->from === null || $lines[] = __('pending_list.export.filter_from').' '.$filters->from;
         $filters->to === null || $lines[] = __('pending_list.export.filter_to').' '.$filters->to;
@@ -127,15 +126,13 @@ final class PendingCaseStudiesExport implements ExportDefinition
         return $this->queue->count($this->filters($criteria));
     }
 
-    /** @return list<scalar|null> money is two cells: amount, currency */
+    /** @return list<scalar|null> */
     private function row(CaseStudy $study): array
     {
         return [
             PendingRowPresenter::number($study),
             PendingRowPresenter::personName($study),
             $study->governorate_id === null ? null : ($this->lookups->governorates()[$study->governorate_id] ?? null),
-            (string) $study->amount,
-            $study->currency->label(),
             $study->creator?->name,
             BusinessTime::fromUtc($study->created_at)->format('d-m-Y'),
         ];

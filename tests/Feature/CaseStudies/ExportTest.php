@@ -48,7 +48,7 @@ it('exports the filtered studies with amount and currency in separate columns', 
     $person = Person::factory()->create(['full_name' => 'اسم تجريبي للتصدير']);
     CaseStudy::factory()->create(['person_id' => $person->id, 'amount' => 150, 'currency' => Currency::Usd]);
     CaseStudy::factory()->create(['person_id' => $person->id, 'amount' => 400, 'currency' => Currency::Ils]);
-    CaseStudy::factory()->rejected()->create(['currency' => Currency::Ils]);
+    CaseStudy::factory()->rejected()->create(['amount' => 100, 'currency' => Currency::Ils]);
 
     $path = tempnam(sys_get_temp_dir(), 'cs');
     $definition = app(CaseStudiesExport::class);

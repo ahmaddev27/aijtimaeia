@@ -1,15 +1,12 @@
 import { Link } from '@inertiajs/react';
 import { ChartCard } from '@/components/charts/chart-card';
-import { formatAmount, formatDate } from '@/lib/format';
-import type { Currency } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 
 export type RecentPending = {
     id: number;
     outgoing_number: string;
     name: string;
     letter_date: string;
-    amount: string;
-    currency: Currency;
     href: string;
 };
 
@@ -40,20 +37,12 @@ export function RecentPendingList({ rows }: { rows: RecentPending[] }) {
                                     {row.outgoing_number}
                                 </bdi>
                             </span>
-                            <span className="flex flex-col items-end">
-                                <bdi dir="ltr" className="font-medium tabular-nums">
-                                    {formatAmount(
-                                        Number(row.amount),
-                                        row.currency,
-                                    )}
-                                </bdi>
-                                <bdi
-                                    dir="ltr"
-                                    className="text-xs text-muted-foreground tabular-nums"
-                                >
-                                    {formatDate(row.letter_date)}
-                                </bdi>
-                            </span>
+                            <bdi
+                                dir="ltr"
+                                className="text-xs text-muted-foreground tabular-nums"
+                            >
+                                {formatDate(row.letter_date)}
+                            </bdi>
                         </Link>
                     </li>
                 ))}

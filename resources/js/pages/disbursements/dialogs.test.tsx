@@ -116,11 +116,23 @@ describe('ReasonDialog', () => {
 });
 
 describe('ApproveDialog', () => {
-    const open = (onOpenChange = vi.fn()) => {
+    const currencies = [
+        { value: 'USD', label: 'دولار' },
+        { value: 'ILS', label: 'شيكل' },
+    ];
+    const open = (
+        stored: { amount: string | null; currency: string | null } = {
+            amount: null,
+            currency: 'USD',
+        },
+        onOpenChange = vi.fn(),
+    ) => {
         render(
             <ApproveDialog
                 studyId={7}
                 outgoingNumber="12/2026"
+                {...stored}
+                currencies={currencies}
                 open
                 onOpenChange={onOpenChange}
             />,
@@ -128,32 +140,101 @@ describe('ApproveDialog', () => {
 
         return onOpenChange;
     };
+    const amountField = () => screen.getByLabelText(/المبلغ/) as HTMLInputElement;
+    const submit = () =>
+        fireEvent.click(screen.getByRole('button', { name: 'تأكيد الصرف' }));
 
-    it('names the outgoing number and posts the explicit confirmation', () => {
+    it('names the outgoing number and starts with an empty amount for a new study', () => {
         open();
 
         expect(screen.getByText(/12\/2026/)).toBeTruthy();
-        fireEvent.click(screen.getByRole('button', { name: 'تأكيد الصرف' }));
+        expect(amountField().value).toBe('');
+    });
+
+    it('shows an error and sends nothing while the amount is missing', async () => {
+        open();
+
+        submit();
+
+        expect(await screen.findByText('المبلغ مطلوب.')).toBeTruthy();
+        expect(inertia.router.post).not.toHaveBeenCalled();
+    });
+
+    it('posts the amount and the currency to the approve route', () => {
+        open();
+        fireEvent.change(amountField(), { target: { value: '١٥٠٫٥' } });
+
+        submit();
 
         expect(inertia.router.post).toHaveBeenCalledWith(
             '/disbursements/7/approve',
-            { confirm: true },
+            { amount: '150.5', currency: 'USD' },
             expect.objectContaining({ preserveScroll: true }),
         );
     });
 
-    it('closes once the request finishes', () => {
-        const onOpenChange = open();
-        fireEvent.click(screen.getByRole('button', { name: 'تأكيد الصرف' }));
+    it('is pre-filled with the amount and currency an older study already has', () => {
+        open({ amount: '150.00', currency: 'ILS' });
 
-        act(() => postOptions().onFinish());
+        expect(amountField().value).toBe('150');
+
+        submit();
+
+        expect(inertia.router.post.mock.calls[0][1]).toEqual({
+            amount: '150',
+            currency: 'ILS',
+        });
+    });
+
+    it('shows the server error under the field and stays open', async () => {
+        const onOpenChange = open();
+        fireEvent.change(amountField(), { target: { value: '5' } });
+        submit();
+
+        act(() => postOptions().onError({ amount: 'المبلغ غير صحيح.' }));
+
+        expect(await screen.findByText('المبلغ غير صحيح.')).toBeTruthy();
+        expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('closes when the request succeeds', () => {
+        const onOpenChange = open();
+        fireEvent.change(amountField(), { target: { value: '5' } });
+        submit();
+
+        act(() => postOptions().onSuccess());
 
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
+    it('starts from the study as it is now each time it opens', async () => {
+        const props = {
+            studyId: 7,
+            outgoingNumber: '12/2026',
+            currencies,
+            onOpenChange: vi.fn(),
+        };
+        const { rerender } = render(
+            <ApproveDialog {...props} amount="150.00" currency="ILS" open />,
+        );
+        submit();
+        fireEvent.change(amountField(), { target: { value: '' } });
+        submit();
+        expect(await screen.findByText('المبلغ مطلوب.')).toBeTruthy();
+
+        rerender(
+            <ApproveDialog {...props} amount="150.00" currency="ILS" open={false} />,
+        );
+        rerender(<ApproveDialog {...props} amount={null} currency={null} open />);
+
+        expect(amountField().value).toBe('');
+        expect(screen.queryByText('المبلغ مطلوب.')).toBeNull();
+    });
+
     it('ignores a close request while the request is in flight', () => {
         const onOpenChange = open();
-        fireEvent.click(screen.getByRole('button', { name: 'تأكيد الصرف' }));
+        fireEvent.change(amountField(), { target: { value: '5' } });
+        submit();
 
         act(() => postOptions().onStart());
         fireEvent.click(screen.getByRole('button', { name: 'إلغاء' }));

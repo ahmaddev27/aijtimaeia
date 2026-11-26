@@ -10,7 +10,7 @@ use App\Services\Lookups\LookupMapCache;
  * Turns the cached aggregate groups into what the pages and the exports show: breakdowns by governorate and status,
  * and one total per currency. Governorate names are read from the lookup cache here, never stored in the report cache.
  *
- * @phpstan-type Group array{governorate_id: int|null, status?: string, currency: string, count: int, total: string}
+ * @phpstan-type Group array{governorate_id: int|null, status?: string, currency: string|null, count: int, total: string|null}
  * @phpstan-type CurrencyRows list<array{currency: string, label: string, count: int, total: string}>
  */
 class CaseStudyReportShaper
@@ -85,7 +85,7 @@ class CaseStudyReportShaper
                 ...($withStatus ? [CaseStudyStatus::from($group['status'])->label()] : []),
                 $group['count'],
                 $group['total'],
-                Currency::from($group['currency'])->label(),
+                $group['currency'] === null ? '' : Currency::from($group['currency'])->label(),
             ];
         }
 
@@ -114,7 +114,7 @@ class CaseStudyReportShaper
     private function sorted(array $groups): array
     {
         $order = array_column(Currency::cases(), 'value');
-        $key = fn (array $group): array => [$group['governorate_id'] ?? PHP_INT_MAX, $group['status'] ?? '', array_search($group['currency'], $order, true)];
+        $key = fn (array $group): array => [$group['governorate_id'] ?? PHP_INT_MAX, $group['status'] ?? '', $group['currency'] === null ? PHP_INT_MAX : array_search($group['currency'], $order, true)];
         usort($groups, fn (array $a, array $b): int => $key($a) <=> $key($b));
 
         return $groups;

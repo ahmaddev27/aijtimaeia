@@ -34,9 +34,9 @@ type Row = {
     person_name: string | null;
     letter_date: string | null;
     governorate: string | null;
-    amount: string;
-    currency: string;
-    currency_label: string;
+    amount: string | null;
+    currency: string | null;
+    currency_label: string | null;
     status: { value: string; label: string };
     creator: string | null;
     created_at: string | null;

@@ -12,7 +12,7 @@ use Illuminate\Support\Arr;
 /** Both save buttons of the create form post this request (FR-CS-04 to FR-CS-06). */
 class StoreCaseStudyRequest extends FormRequest
 {
-    private const NUMERIC_STUDY_FIELDS = ['family_size', 'rent_amount', 'amount'];
+    private const NUMERIC_STUDY_FIELDS = ['family_size', 'rent_amount'];
 
     public function authorize(): bool
     {

@@ -4,8 +4,8 @@ export type SearchRow = {
     national_id: string;
     number: string;
     letter_date: string;
-    amount: string;
-    currency: { value: string; label: string };
+    amount: string | null;
+    currency: { value: string; label: string } | null;
     status: { value: string; label: string };
     href: string;
 };

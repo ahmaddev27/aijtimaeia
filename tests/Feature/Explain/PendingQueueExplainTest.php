@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\Currency;
 use App\Repositories\Eloquent\EloquentPendingCaseStudyRepository;
 use App\Services\CaseStudies\PendingQueueFilters;
 use Tests\Support\Explain\ExplainDataset;
@@ -22,10 +21,9 @@ dataset('pending filters', function () {
     return [
         'no filter' => [fn () => new PendingQueueFilters],
         'governorate' => [fn () => new PendingQueueFilters(governorateId: 3)],
-        'currency' => [fn () => new PendingQueueFilters(currency: Currency::Ils)],
         'creator' => [fn () => new PendingQueueFilters(createdBy: 1)],
         'period' => [fn () => new PendingQueueFilters(from: '2020-01-01', to: '2099-01-01')],
-        'all together' => [fn () => new PendingQueueFilters(3, Currency::Usd, 1, '2020-01-01', '2099-01-01')],
+        'all together' => [fn () => new PendingQueueFilters(3, 1, '2020-01-01', '2099-01-01')],
     ];
 });
 
