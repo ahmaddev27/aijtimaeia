@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Combobox } from '@/components/combobox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,8 +36,6 @@ const CASE_STUDY_STATUSES = [
     ['rejected', 'مرفوضة'],
 ];
 
-let listSelectSeq = 0;
-
 function ListSelect({
     label,
     value,
@@ -51,7 +49,7 @@ function ListSelect({
     disabled?: boolean;
     onChange: (value: number | null) => void;
 }) {
-    const [id] = useState(() => `filter-list-${++listSelectSeq}`);
+    const id = useId();
     const options = useMemo(
         () =>
             items.map((item) => ({
