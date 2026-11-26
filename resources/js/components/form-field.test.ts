@@ -80,6 +80,13 @@ describe('FormActions', () => {
         expect(render(createElement(FormActions, null, 'x'))).not.toContain('sticky');
     });
 
+    it('aligns its actions to the end side, logical classes only', () => {
+        const html = render(createElement(FormActions, null, 'x'));
+
+        expect(html).toContain('justify-end');
+        expect(html).not.toMatch(/justify-start|flex-row-reverse/);
+    });
+
     it('sticks above the mobile tab bar and keeps order of its children', () => {
         const html = render(
             createElement(FormActions, {

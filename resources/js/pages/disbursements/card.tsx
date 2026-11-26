@@ -151,14 +151,26 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                 <PreviousLetters letters={card.previous_letters} />
             </DetailSection>
 
-            <div className="flex flex-wrap gap-2">
-                {actions.approve && (
+            <div className="flex flex-wrap justify-end gap-2">
+                {card.can_print && (
+                    <DownloadButton
+                        className="min-h-11"
+                        variant="secondary"
+                        icon={actionIcons.downloadPdf}
+                        href={letter.url(card.id)}
+                        newTab
+                    >
+                        تحميل الكتاب PDF
+                    </DownloadButton>
+                )}
+                {actions.revert && (
                     <Button
                         className="min-h-11"
-                        icon={actionIcons.disburse}
-                        onClick={() => setApproving(true)}
+                        variant="outline"
+                        icon={actionIcons.revert}
+                        onClick={() => setReasonFor('revert')}
                     >
-                        تأكيد الصرف
+                        تراجع
                     </Button>
                 )}
                 {actions.reject && (
@@ -171,26 +183,14 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                         رفض
                     </Button>
                 )}
-                {actions.revert && (
+                {actions.approve && (
                     <Button
                         className="min-h-11"
-                        variant="outline"
-                        icon={actionIcons.revert}
-                        onClick={() => setReasonFor('revert')}
+                        icon={actionIcons.disburse}
+                        onClick={() => setApproving(true)}
                     >
-                        تراجع
+                        تأكيد الصرف
                     </Button>
-                )}
-                {card.can_print && (
-                    <DownloadButton
-                        className="min-h-11"
-                        variant="secondary"
-                        icon={actionIcons.downloadPdf}
-                        href={letter.url(card.id)}
-                        newTab
-                    >
-                        تحميل الكتاب PDF
-                    </DownloadButton>
                 )}
             </div>
 
