@@ -12,6 +12,7 @@ use App\Services\Pdf\CaseStudyLetterRenderer;
 use App\Services\Pdf\LetterData;
 use App\Services\Pdf\PreviousLetterRow;
 use Carbon\CarbonImmutable;
+use DateTimeImmutable;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Support\Carbon;
 
@@ -47,6 +48,9 @@ class CaseStudyLetterService
             description: $study->case_description,
             task: (string) $study->task_title,
             previousLetters: $this->previousLetters($study),
+            birthDate: self::birthDate($study),
+            governorate: self::snapshotValue($study, 'governorate') ?: null,
+            sector: self::snapshotValue($study, 'sector') ?: null,
         );
     }
 
@@ -82,6 +86,14 @@ class CaseStudyLetterService
         $snapshot = (array) $study->getAttribute('person_snapshot');
 
         return (string) ($snapshot[$key] ?? '');
+    }
+
+    /** The frozen birth date as dd-mm-yyyy; null when it was not recorded or is not a date. */
+    private static function birthDate(CaseStudy $study): ?string
+    {
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', self::snapshotValue($study, 'birth_date'));
+
+        return $date ? $date->format('d-m-Y') : null;
     }
 
     /**

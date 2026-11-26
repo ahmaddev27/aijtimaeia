@@ -1,4 +1,4 @@
-import { FormField } from '@/components/form-field';
+import { FormField, FormGrid, FormSection } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
 import { Input } from '@/components/ui/input';
 import {
@@ -47,7 +47,7 @@ function OptionSelect({
     return (
         <Select value={value} onValueChange={onChange}>
             <SelectTrigger id={id} className="min-h-11 w-full">
-                <SelectValue placeholder="اختر" />
+                <SelectValue placeholder="— اختر —" />
             </SelectTrigger>
             <SelectContent>
                 {options.map((option) => (
@@ -72,138 +72,144 @@ export function CreateStudySection({
 
     return (
         <div className="grid gap-6">
-            <section className="grid gap-4 sm:grid-cols-2">
+            <FormSection title="الأسرة والسكن">
+                <FormGrid>
+                    <FormField
+                        label="المهمة"
+                        htmlFor="task-title"
+                        error={errors.task_title}
+                        hint="تُعبَّأ من أدوار الشخص ويمكن تعديلها."
+                    >
+                        <Input
+                            id="task-title"
+                            value={values.task_title}
+                            onChange={(event) => onChange('task_title', event.target.value)}
+                        />
+                    </FormField>
+                    <FormField
+                        label="عدد أفراد الأسرة"
+                        htmlFor="family-size"
+                        error={errors.family_size}
+                        hint="من 1 إلى 99."
+                        required
+                    >
+                        <NumericInput
+                            id="family-size"
+                            className="min-h-11"
+                            maxLength={2}
+                            value={values.family_size}
+                            onValueChange={(value) => onChange('family_size', value)}
+                        />
+                    </FormField>
+                    <FormField
+                        label="نوع السكن"
+                        htmlFor="housing-type"
+                        error={errors.housing_type}
+                        required
+                    >
+                        <OptionSelect
+                            id="housing-type"
+                            value={values.housing_type}
+                            options={housingTypes}
+                            onChange={(value) => onChange('housing_type', value)}
+                        />
+                    </FormField>
+                    <FormField
+                        label="حالة السكن"
+                        htmlFor="housing-condition"
+                        error={errors.housing_condition}
+                    >
+                        <Input
+                            id="housing-condition"
+                            value={values.housing_condition}
+                            onChange={(event) =>
+                                onChange('housing_condition', event.target.value)
+                            }
+                        />
+                    </FormField>
+                    {rented && (
+                        <>
+                            <FormField
+                                label="قيمة الإيجار"
+                                htmlFor="rent-amount"
+                                error={errors.rent_amount}
+                                required
+                            >
+                                <NumericInput
+                                    id="rent-amount"
+                                    decimal
+                                    className="min-h-11"
+                                    value={values.rent_amount}
+                                    onValueChange={(value) => onChange('rent_amount', value)}
+                                />
+                            </FormField>
+                            <FormField
+                                label="عملة الإيجار"
+                                htmlFor="rent-currency"
+                                error={errors.rent_currency}
+                                required
+                            >
+                                <OptionSelect
+                                    id="rent-currency"
+                                    value={values.rent_currency}
+                                    options={currencies}
+                                    onChange={(value) => onChange('rent_currency', value)}
+                                />
+                            </FormField>
+                        </>
+                    )}
+                </FormGrid>
+            </FormSection>
+
+            <FormSection title="وصف الحالة">
                 <FormField
-                    label="المهمة"
-                    htmlFor="task-title"
-                    error={errors.task_title}
-                    hint="تُعبَّأ من أدوار الشخص ويمكن تعديلها."
-                >
-                    <Input
-                        id="task-title"
-                        value={values.task_title}
-                        onChange={(event) => onChange('task_title', event.target.value)}
-                    />
-                </FormField>
-                <FormField
-                    label="عدد أفراد الأسرة"
-                    htmlFor="family-size"
-                    error={errors.family_size}
-                    hint="من 1 إلى 99."
+                    label="وصف الحالة"
+                    htmlFor="case-description"
+                    error={errors.case_description}
                     required
                 >
-                    <NumericInput
-                        id="family-size"
-                        className="min-h-11"
-                        maxLength={2}
-                        value={values.family_size}
-                        onValueChange={(value) => onChange('family_size', value)}
-                    />
-                </FormField>
-                <FormField
-                    label="نوع السكن"
-                    htmlFor="housing-type"
-                    error={errors.housing_type}
-                    required
-                >
-                    <OptionSelect
-                        id="housing-type"
-                        value={values.housing_type}
-                        options={housingTypes}
-                        onChange={(value) => onChange('housing_type', value)}
-                    />
-                </FormField>
-                <FormField
-                    label="حالة السكن"
-                    htmlFor="housing-condition"
-                    error={errors.housing_condition}
-                >
-                    <Input
-                        id="housing-condition"
-                        value={values.housing_condition}
+                    <Textarea
+                        id="case-description"
+                        rows={6}
+                        value={values.case_description}
                         onChange={(event) =>
-                            onChange('housing_condition', event.target.value)
+                            onChange('case_description', event.target.value)
                         }
                     />
                 </FormField>
-                {rented && (
-                    <>
-                        <FormField
-                            label="قيمة الإيجار"
-                            htmlFor="rent-amount"
-                            error={errors.rent_amount}
-                            required
-                        >
-                            <NumericInput
-                                id="rent-amount"
-                                decimal
-                                className="min-h-11"
-                                value={values.rent_amount}
-                                onValueChange={(value) => onChange('rent_amount', value)}
-                            />
-                        </FormField>
-                        <FormField
-                            label="عملة الإيجار"
-                            htmlFor="rent-currency"
-                            error={errors.rent_currency}
-                            required
-                        >
-                            <OptionSelect
-                                id="rent-currency"
-                                value={values.rent_currency}
-                                options={currencies}
-                                onChange={(value) => onChange('rent_currency', value)}
-                            />
-                        </FormField>
-                    </>
-                )}
-            </section>
+            </FormSection>
 
-            <FormField
-                label="وصف الحالة"
-                htmlFor="case-description"
-                error={errors.case_description}
-                required
-            >
-                <Textarea
-                    id="case-description"
-                    rows={6}
-                    value={values.case_description}
-                    onChange={(event) =>
-                        onChange('case_description', event.target.value)
-                    }
-                />
-            </FormField>
-
-            <section className="grid gap-4 sm:grid-cols-2">
-                <FormField
-                    label="المبلغ"
-                    htmlFor="amount"
-                    error={errors.amount}
-                    required
-                >
-                    <NumericInput
-                        id="amount"
-                        decimal
-                        className="min-h-11"
-                        value={values.amount}
-                        onValueChange={(value) => onChange('amount', value)}
-                    />
-                </FormField>
-                <FormField
-                    label="العملة"
-                    htmlFor="currency"
-                    error={errors.currency}
-                    required
-                >
-                    <OptionSelect
-                        id="currency"
-                        value={values.currency}
-                        options={currencies}
-                        onChange={(value) => onChange('currency', value)}
-                    />
-                </FormField>
-            </section>
+            <FormSection title="المبلغ والعملة">
+                <FormGrid>
+                    <FormField
+                        label="المبلغ"
+                        htmlFor="amount"
+                        error={errors.amount}
+                        required
+                    >
+                        <NumericInput
+                            id="amount"
+                            decimal
+                            className="min-h-11"
+                            value={values.amount}
+                            onValueChange={(value) => onChange('amount', value)}
+                        />
+                    </FormField>
+                    <FormField
+                        label="العملة"
+                        htmlFor="currency"
+                        error={errors.currency}
+                        required
+                    >
+                        <OptionSelect
+                            id="currency"
+                            value={values.currency}
+                            options={currencies}
+                            onChange={(value) => onChange('currency', value)}
+                        />
+                    </FormField>
+                </FormGrid>
+            </FormSection>
         </div>
     );
 }

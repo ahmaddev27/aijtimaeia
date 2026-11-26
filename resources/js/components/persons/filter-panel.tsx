@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
+import { Combobox } from '@/components/combobox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -48,28 +49,30 @@ function ListSelect({
     disabled?: boolean;
     onChange: (value: number | null) => void;
 }) {
+    const id = useId();
+    const options = useMemo(
+        () =>
+            items.map((item) => ({
+                value: String(item.id),
+                label: item.name,
+            })),
+        [items],
+    );
+
     return (
         <div className="space-y-1.5">
-            <Label>{label}</Label>
-            <Select
-                value={value === undefined ? ALL : String(value)}
+            <Label htmlFor={id}>{label}</Label>
+            <Combobox
+                id={id}
+                value={value === undefined ? '' : String(value)}
                 disabled={disabled}
                 onValueChange={(next) =>
-                    onChange(next === ALL ? null : Number(next))
+                    onChange(next === '' ? null : Number(next))
                 }
-            >
-                <SelectTrigger className="min-h-11 w-full">
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value={ALL}>الكل</SelectItem>
-                    {items.map((item) => (
-                        <SelectItem key={item.id} value={String(item.id)}>
-                            {item.name}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+                options={options}
+                emptyLabel="الكل"
+                className="min-h-11"
+            />
         </div>
     );
 }

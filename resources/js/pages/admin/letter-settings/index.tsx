@@ -1,5 +1,9 @@
 import { Form, Head } from '@inertiajs/react';
-import { FormField } from '@/components/form-field';
+import {
+    FormActions,
+    FormField,
+    FormSection,
+} from '@/components/form-field';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,106 +55,110 @@ export default function LetterSettings({
                     description="تُطبَّق على الدراسات الجديدة فقط، ولا تتغير الكتب التي أُنشئت سابقاً."
                 />
 
-                <Form {...update.form()} className="space-y-5">
+                <Form {...update.form()} className="grid gap-6">
                     {({ errors, processing, recentlySuccessful }) => (
                         <>
-                            <FormField
-                                label="اسم المرسل إليه"
-                                htmlFor="recipient_name"
-                                error={errors.recipient_name}
-                                required
-                            >
-                                <Input
-                                    id="recipient_name"
-                                    name="recipient_name"
-                                    defaultValue={settings.recipient_name}
-                                    maxLength={150}
-                                    required
-                                />
-                            </FormField>
-                            <FormField
-                                label="صفة المرسل إليه"
-                                htmlFor="recipient_title"
-                                error={errors.recipient_title}
-                            >
-                                <Input
-                                    id="recipient_title"
-                                    name="recipient_title"
-                                    defaultValue={settings.recipient_title}
-                                    maxLength={150}
-                                />
-                            </FormField>
-                            <FormField
-                                label="اسم الموقّع"
-                                htmlFor="signatory_name"
-                                error={errors.signatory_name}
-                                required
-                            >
-                                <Input
-                                    id="signatory_name"
-                                    name="signatory_name"
-                                    defaultValue={settings.signatory_name}
-                                    maxLength={150}
-                                    required
-                                />
-                            </FormField>
-                            <FormField
-                                label="الترويسة"
-                                htmlFor="header_mode"
-                                error={errors.header_mode}
-                                hint={
-                                    hasHeaderImage
-                                        ? 'توجد صورة ترويسة مرفوعة.'
-                                        : 'ارفع صورة الترويسة أدناه لاستخدام الترويسة بصورة.'
-                                }
-                            >
-                                <select
-                                    id="header_mode"
-                                    name="header_mode"
-                                    className={selectClass}
-                                    defaultValue={settings.header_mode}
-                                >
-                                    <option value="blank">
-                                        ورقة بيضاء (ترويسة مطبوعة مسبقاً)
-                                    </option>
-                                    <option value="image">صورة الترويسة</option>
-                                </select>
-                            </FormField>
-                            <FormField
-                                label="حجم الورق"
-                                htmlFor="paper_size"
-                                error={errors.paper_size}
-                            >
-                                <select
-                                    id="paper_size"
-                                    name="paper_size"
-                                    className={selectClass}
-                                    defaultValue={settings.paper_size}
-                                >
-                                    <option value="A4">A4</option>
-                                    <option value="A5">A5</option>
-                                </select>
-                            </FormField>
-                            <FormField
-                                label="الحد الأقصى لصفوف ملف PDF"
-                                htmlFor="max_pdf_rows"
-                                error={errors.max_pdf_rows}
-                                hint="من 100 إلى 5000."
-                                required
-                            >
-                                <Input
-                                    id="max_pdf_rows"
-                                    name="max_pdf_rows"
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={100}
-                                    max={5000}
-                                    defaultValue={settings.max_pdf_rows}
-                                    required
-                                />
-                            </FormField>
-                            <div className="flex items-center gap-3">
-                                <Button disabled={processing}>
+                            <FormSection title="بيانات الكتاب">
+                                <div className="grid gap-4">
+                                    <FormField
+                                        label="اسم المرسل إليه"
+                                        htmlFor="recipient_name"
+                                        error={errors.recipient_name}
+                                        required
+                                    >
+                                        <Input
+                                            id="recipient_name"
+                                            name="recipient_name"
+                                            defaultValue={settings.recipient_name}
+                                            maxLength={150}
+                                            required
+                                        />
+                                    </FormField>
+                                    <FormField
+                                        label="صفة المرسل إليه"
+                                        htmlFor="recipient_title"
+                                        error={errors.recipient_title}
+                                    >
+                                        <Input
+                                            id="recipient_title"
+                                            name="recipient_title"
+                                            defaultValue={settings.recipient_title}
+                                            maxLength={150}
+                                        />
+                                    </FormField>
+                                    <FormField
+                                        label="اسم الموقّع"
+                                        htmlFor="signatory_name"
+                                        error={errors.signatory_name}
+                                        required
+                                    >
+                                        <Input
+                                            id="signatory_name"
+                                            name="signatory_name"
+                                            defaultValue={settings.signatory_name}
+                                            maxLength={150}
+                                            required
+                                        />
+                                    </FormField>
+                                    <FormField
+                                        label="الترويسة"
+                                        htmlFor="header_mode"
+                                        error={errors.header_mode}
+                                        hint={
+                                            hasHeaderImage
+                                                ? 'توجد صورة ترويسة مرفوعة.'
+                                                : 'ارفع صورة الترويسة أدناه لاستخدام الترويسة بصورة.'
+                                        }
+                                    >
+                                        <select
+                                            id="header_mode"
+                                            name="header_mode"
+                                            className={selectClass}
+                                            defaultValue={settings.header_mode}
+                                        >
+                                            <option value="blank">
+                                                ورقة بيضاء (ترويسة مطبوعة مسبقاً)
+                                            </option>
+                                            <option value="image">صورة الترويسة</option>
+                                        </select>
+                                    </FormField>
+                                    <FormField
+                                        label="حجم الورق"
+                                        htmlFor="paper_size"
+                                        error={errors.paper_size}
+                                    >
+                                        <select
+                                            id="paper_size"
+                                            name="paper_size"
+                                            className={selectClass}
+                                            defaultValue={settings.paper_size}
+                                        >
+                                            <option value="A4">A4</option>
+                                            <option value="A5">A5</option>
+                                        </select>
+                                    </FormField>
+                                    <FormField
+                                        label="الحد الأقصى لصفوف ملف PDF"
+                                        htmlFor="max_pdf_rows"
+                                        error={errors.max_pdf_rows}
+                                        hint="من 100 إلى 5000."
+                                        required
+                                    >
+                                        <Input
+                                            id="max_pdf_rows"
+                                            name="max_pdf_rows"
+                                            type="number"
+                                            inputMode="numeric"
+                                            min={100}
+                                            max={5000}
+                                            defaultValue={settings.max_pdf_rows}
+                                            required
+                                        />
+                                    </FormField>
+                                </div>
+                            </FormSection>
+                            <FormActions>
+                                <Button loading={processing}>
                                     حفظ الإعدادات
                                 </Button>
                                 {recentlySuccessful && (
@@ -158,7 +166,7 @@ export default function LetterSettings({
                                         تم الحفظ.
                                     </span>
                                 )}
-                            </div>
+                            </FormActions>
                         </>
                     )}
                 </Form>
@@ -186,7 +194,7 @@ export default function LetterSettings({
                                         required
                                     />
                                 </FormField>
-                                <Button disabled={processing}>
+                                <Button loading={processing}>
                                     رفع الصورة
                                 </Button>
                             </>
@@ -197,7 +205,7 @@ export default function LetterSettings({
                             {({ processing }) => (
                                 <Button
                                     variant="secondary"
-                                    disabled={processing}
+                                    loading={processing}
                                 >
                                     حذف الصورة والعودة إلى الورقة البيضاء
                                 </Button>
@@ -234,7 +242,7 @@ export default function LetterSettings({
                                     />
                                 </FormField>
                                 <div className="flex items-center gap-3">
-                                    <Button disabled={processing}>
+                                    <Button loading={processing}>
                                         ضبط الرقم
                                     </Button>
                                     {recentlySuccessful && (

@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
+import { DownloadButton } from '@/components/download-button';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -169,15 +170,14 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                     </Button>
                 )}
                 {card.can_print && (
-                    <Button className="min-h-11" variant="secondary" asChild>
-                        <a
-                            href={letter.url(card.id)}
-                            target="_blank"
-                            rel="noreferrer"
-                        >
-                            تحميل الكتاب PDF
-                        </a>
-                    </Button>
+                    <DownloadButton
+                        className="min-h-11"
+                        variant="secondary"
+                        href={letter.url(card.id)}
+                        newTab
+                    >
+                        تحميل الكتاب PDF
+                    </DownloadButton>
                 )}
             </div>
 

@@ -66,11 +66,12 @@ export function ExportButton({ params, disabled }: Props) {
                 type="button"
                 variant="outline"
                 className="min-h-11"
-                disabled={disabled || busy}
+                loading={busy}
+                disabled={disabled}
                 onClick={download}
             >
                 <FileSpreadsheet aria-hidden />
-                {busy ? 'جارٍ التصدير…' : 'تصدير Excel'}
+                تصدير Excel
             </Button>
             {error && (
                 <p role="alert" className="w-full text-sm text-destructive">

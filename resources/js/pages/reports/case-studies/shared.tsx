@@ -1,9 +1,10 @@
 import { Link, router } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { DateField } from '@/components/date-field';
+import { DownloadButton } from '@/components/download-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import {
     Table,
     TableBody,
@@ -12,6 +13,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useBusy } from '@/hooks/use-busy';
 import { formatNumber } from '@/lib/format';
 import { download } from '@/routes/exports';
 
@@ -87,10 +89,13 @@ export function FilterForm(props: {
     currencies: Option[];
     statuses?: Option[];
 }) {
+    const { busy, handlers } = useBusy();
+
     const apply = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         router.get(props.url, toQuery(event.currentTarget), {
             preserveState: true,
+            ...handlers,
         });
     };
 
@@ -101,15 +106,17 @@ export function FilterForm(props: {
         >
             <label className="space-y-1 text-sm">
                 <span className="text-muted-foreground">من تاريخ</span>
-                <Input
-                    type="date"
+                <DateField
                     name="from"
-                    defaultValue={props.filters.from}
+                    defaultValue={String(props.filters.from ?? '')}
                 />
             </label>
             <label className="space-y-1 text-sm">
                 <span className="text-muted-foreground">إلى تاريخ</span>
-                <Input type="date" name="to" defaultValue={props.filters.to} />
+                <DateField
+                    name="to"
+                    defaultValue={String(props.filters.to ?? '')}
+                />
             </label>
             <SelectFilter
                 name="governorate_id"
@@ -132,7 +139,11 @@ export function FilterForm(props: {
                 options={props.currencies}
             />
             <div className="flex items-end">
-                <Button type="submit" className="h-11 w-full sm:h-9 sm:w-auto">
+                <Button
+                    type="submit"
+                    className="h-11 w-full sm:h-9 sm:w-auto"
+                    loading={busy}
+                >
                     تطبيق
                 </Button>
             </div>
@@ -157,18 +168,14 @@ export function ExportButtons(props: {
 
     return (
         <>
-            <Button variant="secondary" asChild>
-                <a href={link('xlsx')}>
-                    <Download />
-                    تصدير Excel
-                </a>
-            </Button>
-            <Button variant="secondary" asChild>
-                <a href={link('pdf')}>
-                    <Download />
-                    تصدير PDF
-                </a>
-            </Button>
+            <DownloadButton variant="secondary" href={link('xlsx')}>
+                <Download />
+                تصدير Excel
+            </DownloadButton>
+            <DownloadButton variant="secondary" href={link('pdf')}>
+                <Download />
+                تصدير PDF
+            </DownloadButton>
         </>
     );
 }

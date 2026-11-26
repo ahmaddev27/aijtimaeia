@@ -213,7 +213,7 @@ function AccessCard({
                             {accessError}
                         </p>
                     )}
-                    <Button disabled={form.processing}>
+                    <Button loading={form.processing}>
                         حفظ الأدوار والصلاحيات
                     </Button>
                 </form>

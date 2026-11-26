@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { PageHeader } from '@/components/page-header';
 import { PersonForm } from '@/components/persons/person-form';
 import { Button } from '@/components/ui/button';
+import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import type { Lookups } from '@/lib/persons';
 import { create, index, restore, store } from '@/routes/persons';
@@ -18,10 +19,12 @@ export default function CreatePerson({
     lookups,
     restorable_person_id,
 }: Props) {
+    const restoring = useBusy();
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="إضافة شخص" />
-            <div className="max-w-xl space-y-6 p-4">
+            <div className="max-w-3xl space-y-6 p-4">
                 <PageHeader
                     title="إضافة شخص"
                     description="يُسجَّل الشخص كإدخال يدوي، ويظهر في الاستعلام فوراً."
@@ -33,8 +36,13 @@ export default function CreatePerson({
                             type="button"
                             variant="outline"
                             className="min-h-11"
+                            loading={restoring.busy}
                             onClick={() =>
-                                router.post(restore.url(restorable_person_id))
+                                router.post(
+                                    restore.url(restorable_person_id),
+                                    {},
+                                    restoring.handlers,
+                                )
                             }
                         >
                             استعادة الشخص المحذوف
@@ -45,6 +53,7 @@ export default function CreatePerson({
                     action={store.form()}
                     lookups={lookups}
                     submitLabel="إضافة"
+                    cancelHref={index().url}
                 />
             </div>
         </AppLayout>
