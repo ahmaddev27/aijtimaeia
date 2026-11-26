@@ -19,7 +19,7 @@ export function DetailSection({
     return (
         <section
             aria-label={title}
-            className={cn('rounded-lg border bg-card p-4 md:p-5', className)}
+            className={cn('rounded-lg border bg-card p-4 shadow md:p-5', className)}
         >
             <h2 className="mb-4 flex items-center gap-2 text-base font-bold">
                 <Icon
