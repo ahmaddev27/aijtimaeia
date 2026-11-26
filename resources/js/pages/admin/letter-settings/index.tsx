@@ -1,4 +1,5 @@
 import { Form, Head, usePage } from '@inertiajs/react';
+import { ImageIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -7,6 +8,7 @@ import {
     FormGrid,
     FormSection,
 } from '@/components/form-field';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { PageTabs, tabId, tabPanelId } from '@/components/page-tabs';
 import { Button } from '@/components/ui/button';
@@ -53,6 +55,19 @@ const selectClass = 'h-11 md:h-10 rounded-md border bg-background px-3 text-sm';
 const FORM_ID = 'letter-settings-form';
 const ID_PREFIX = 'letter';
 
+function HeaderImagePreview({ present }: { present: boolean }) {
+    return (
+        <div className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/30 p-4 text-center text-sm text-muted-foreground">
+            <ImageIcon className="size-8" aria-hidden="true" />
+            <p>
+                {present
+                    ? 'توجد صورة ترويسة مرفوعة وتُستخدم عند اختيار «صورة الترويسة».'
+                    : 'لم تُرفع صورة ترويسة بعد.'}
+            </p>
+        </div>
+    );
+}
+
 function Panel({
     tab,
     active,
@@ -68,7 +83,7 @@ function Panel({
             id={tabPanelId(ID_PREFIX, tab)}
             aria-labelledby={tabId(ID_PREFIX, tab)}
             hidden={tab !== active}
-            className="grid gap-6"
+            className="grid items-start gap-6 lg:grid-cols-2"
         >
             {children}
         </div>
@@ -126,7 +141,7 @@ export default function LetterSettings({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="إعدادات الكتاب" />
 
-            <div className="max-w-2xl space-y-6 p-4">
+            <PageContainer>
                 <PageHeader
                     title="إعدادات الكتاب"
                     description="تُطبَّق على الدراسات الجديدة فقط، ولا تتغير الكتب التي أُنشئت سابقاً."
@@ -276,6 +291,7 @@ export default function LetterSettings({
                         title="صورة الترويسة"
                         description="تُستخدم عند اختيار «صورة الترويسة». تُرفع وتُحذف بشكل مستقل عن زر حفظ الإعدادات."
                     >
+                        <HeaderImagePreview present={hasHeaderImage} />
                         <Form
                             {...storeHeaderImage.form()}
                             className="grid gap-4"
@@ -384,7 +400,7 @@ export default function LetterSettings({
                         </FormActions>
                     )}
                 </Form>
-            </div>
+            </PageContainer>
         </AppLayout>
     );
 }
