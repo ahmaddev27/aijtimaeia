@@ -1,5 +1,5 @@
 import { AppAlert } from '@/components/app-alert';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import type { AlertRow } from '@/lib/case-study';
 
 function Rows({ rows }: { rows: AlertRow[] }) {
@@ -17,7 +17,7 @@ function Rows({ rows }: { rows: AlertRow[] }) {
                     <span>
                         {row.amount} {row.currency_label}
                     </span>
-                    <Badge variant="secondary">{row.status_label}</Badge>
+                    <StatusBadge status={row.status} label={row.status_label} />
                 </li>
             ))}
         </ul>

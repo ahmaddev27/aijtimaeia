@@ -33,6 +33,12 @@ class PersonShowRequest extends FormRequest
         return $this->user()?->can(Permission::PersonsViewSources->value) ?? false;
     }
 
+    /** The «فتح المراجعة» link leads to a screen that needs this permission. */
+    public function canManageReviews(): bool
+    {
+        return $this->user()?->can(Permission::DataReviewManage->value) ?? false;
+    }
+
     public function canViewCaseStudies(): bool
     {
         return $this->user()?->can(Permission::CaseStudiesView->value) ?? false;

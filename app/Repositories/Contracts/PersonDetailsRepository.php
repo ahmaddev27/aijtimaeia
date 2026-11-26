@@ -15,6 +15,14 @@ interface PersonDetailsRepository
     /** The person with a `has_open_review` flag, or null when missing or soft-deleted. */
     public function findPerson(int $personId): ?Person;
 
+    /**
+     * The person's open data-review items counted per type, from one grouped query. Only counts: the conflicting
+     * values hold names, IDs and phones and never leave the review screen.
+     *
+     * @return array<string, int> type value => count
+     */
+    public function openReviewCounts(int $personId): array;
+
     /** @return Collection<int, PersonRole> */
     public function rolesOf(int $personId): Collection;
 

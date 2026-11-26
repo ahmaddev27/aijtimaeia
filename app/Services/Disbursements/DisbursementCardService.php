@@ -67,7 +67,7 @@ class DisbursementCardService
         ];
     }
 
-    /** @return list<array{amount: string, currency: string, status: string, date: string}> */
+    /** @return list<array{amount: string, currency: string, status: string, status_value: string, date: string}> */
     private function previousLetters(CaseStudy $study): array
     {
         $limit = (int) $this->config->get('letter.previous_letters_limit');
@@ -77,6 +77,7 @@ class DisbursementCardService
                 'amount' => (string) $previous->amount,
                 'currency' => $previous->currency->value,
                 'status' => $previous->status->label(),
+                'status_value' => $previous->status->value,
                 'date' => $this->presenter->date($this->carbon($previous->getAttribute('letter_date'))) ?? '',
             ])
             ->all();

@@ -1,9 +1,12 @@
 <?php
 
 use App\Enums\AuditLogName;
+use App\Enums\DataReviewStatus;
+use App\Enums\DataReviewType;
 use App\Enums\IdStatus;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Jobs\RecordPersonView;
+use App\Models\DataReview;
 use App\Models\Governorate;
 use App\Models\Person;
 use App\Models\PersonRole;
@@ -182,4 +185,70 @@ it('loads the first page in at most three queries', function () {
     $this->get(route('persons.show', $person))->assertOk();
 
     expect(count(DB::getQueryLog()))->toBeLessThanOrEqual(3);
+});
+
+it('says why the person needs review: open types with counts, and the ID status', function () {
+    $person = Person::factory()->create(['id_status' => IdStatus::InvalidChecksum]);
+    DataReview::factory()->count(2)->create(['person_id' => $person->id, 'type' => DataReviewType::NameConflict]);
+    DataReview::factory()->create(['person_id' => $person->id, 'type' => DataReviewType::PhoneConflict]);
+    DataReview::factory()->create(['person_id' => $person->id, 'type' => DataReviewType::SectorConflict, 'status' => DataReviewStatus::Resolved]);
+
+    $this->actingAs(detailsViewer())->get(route('persons.show', $person))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('person.needs_review', true)
+            ->has('person.review_reasons', 3)
+            ->where('person.review_reasons.0.type', 'id_status')
+            ->where('person.review_reasons.1', ['type' => 'name_conflict', 'label' => DataReviewType::NameConflict->label(), 'count' => 2])
+            ->where('person.review_reasons.2.type', 'phone_conflict'));
+});
+
+it('has no reasons for a person without open reviews and a valid ID', function () {
+    $person = Person::factory()->create(['id_status' => IdStatus::Valid]);
+
+    $this->actingAs(detailsViewer())->get(route('persons.show', $person))
+        ->assertInertia(fn (Assert $page) => $page->where('person.needs_review', false)->where('person.review_reasons', []));
+});
+
+it('never sends the conflicting values with the reasons', function () {
+    $person = Person::factory()->create();
+    DataReview::factory()->create([
+        'person_id' => $person->id, 'existing_value' => 'قيمة-حالية-سرية', 'incoming_value' => 'قيمة-واردة-سرية',
+    ]);
+
+    $html = $this->actingAs(detailsViewer())->get(route('persons.show', $person))->assertOk()->getContent();
+
+    expect($html)->not->toContain('قيمة-حالية-سرية')->not->toContain('قيمة-واردة-سرية');
+});
+
+it('offers the review link only with data_review.manage', function () {
+    Permission::findOrCreate('data_review.manage', 'web');
+    $person = Person::factory()->create();
+
+    $this->actingAs(detailsViewer())->get(route('persons.show', $person))
+        ->assertInertia(fn (Assert $page) => $page->where('can_manage_reviews', false));
+    $this->actingAs(detailsViewer()->givePermissionTo('data_review.manage'))->get(route('persons.show', $person))
+        ->assertInertia(fn (Assert $page) => $page->where('can_manage_reviews', true));
+});
+
+it('shows the history in Arabic: labels, enum names, dates, yes/no and lookup names', function () {
+    $governorate = Governorate::factory()->create(['name' => 'محافظة تجريبية']);
+    $person = Person::factory()->create();
+    app(AuditLogger::class)->updated(AuditLogName::Person, $person,
+        ['marital_status' => 'single', 'birth_date' => '1990-05-17', 'is_verified' => false, 'governorate_id' => null, 'national_id_raw' => null],
+        ['marital_status' => 'widowed', 'birth_date' => '1991-06-18', 'is_verified' => true, 'governorate_id' => $governorate->id, 'national_id_raw' => '123'],
+    );
+
+    $this->actingAs(detailsViewer())->get(route('persons.show', $person))
+        ->assertInertia(fn (Assert $page) => $page->loadDeferredProps('history', fn (Assert $p) => $p
+            ->where('history.data.0.changes', function ($changes) use ($governorate) {
+                $byField = collect($changes)->keyBy('field');
+
+                return $byField['الحالة الاجتماعية']['new'] === 'أرمل/ة'
+                    && $byField['الحالة الاجتماعية']['old'] === 'أعزب/آنسة'
+                    && $byField['تاريخ الميلاد']['new'] === '18-06-1991'
+                    && $byField['التحقق']['old'] === 'لا' && $byField['التحقق']['new'] === 'نعم'
+                    && $byField['المحافظة']['old'] === '—' && $byField['المحافظة']['new'] === $governorate->name
+                    && $byField->has('رقم الهوية كما أُدخل')
+                    && ! $byField->has('marital_status');
+            })));
 });

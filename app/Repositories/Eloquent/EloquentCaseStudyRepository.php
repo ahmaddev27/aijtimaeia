@@ -64,17 +64,6 @@ class EloquentCaseStudyRepository implements CaseStudyRepository
             ->find($id);
     }
 
-    public function history(int $id, int $page, int $perPage): Paginator
-    {
-        return Activity::query()
-            ->with('causer:id,name')
-            ->where('subject_type', (new CaseStudy)->getMorphClass())
-            ->where('subject_id', $id)
-            ->where('log_name', AuditLogName::CaseStudy->value)
-            ->orderByDesc('id')
-            ->simplePaginate($perPage, ['*'], 'history_page', $page);
-    }
-
     public function personByNationalId(string $nationalId): ?Person
     {
         return Person::withTrashed()->select(self::PERSON_COLUMNS)->where('national_id', $nationalId)->first();

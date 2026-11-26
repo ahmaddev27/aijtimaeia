@@ -31,11 +31,15 @@ return [
         'per_page' => 'حجم الصفحة',
         'full_name' => 'الاسم',
         'national_id' => 'رقم الهوية',
+        'national_id_raw' => 'رقم الهوية كما أُدخل',
         'birth_date' => 'تاريخ الميلاد',
         'marital_status' => 'الحالة الاجتماعية',
         'address' => 'العنوان',
         'phone_primary' => 'الجوال',
         'phone_secondary' => 'الجوال الثاني',
+    ],
+    'review' => [
+        'id_status' => 'حالة الهوية: :status',
     ],
     'edit' => [
         'created' => 'تمت إضافة الشخص.',

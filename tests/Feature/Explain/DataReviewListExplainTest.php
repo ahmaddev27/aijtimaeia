@@ -32,3 +32,12 @@ it('keeps the field filter on top of the same index', function () {
 
     $this->assertAccessPath($query, 'data_reviews', 'idx_data_reviews_status_type', ['ref']);
 });
+
+it('serves the per-person filter and the review counts from idx_data_reviews_person', function () {
+    $list = DataReview::query()->select(['id', 'type', 'status', 'person_id', 'field'])
+        ->where('status', 'open')->where('person_id', 1)->orderBy('id')->limit(50);
+    $counts = DataReview::query()->toBase()->where('person_id', 1)->where('status', 'open')->groupBy('type')->selectRaw('type, count(*) as total');
+
+    $this->assertAccessPath($list, 'data_reviews', 'idx_data_reviews_person', ['ref']);
+    $this->assertAccessPath($counts, 'data_reviews', 'idx_data_reviews_person', ['ref']);
+});

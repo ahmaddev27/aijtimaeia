@@ -35,8 +35,10 @@ class PersonDetailsService
             return null;
         }
 
+        $openReviews = $person->getAttribute('has_open_review') ? $this->details->openReviewCounts($personId) : [];
+
         return [
-            'person' => $this->presenter->person($person),
+            'person' => $this->presenter->person($person, $openReviews),
             'roles' => $this->details->rolesOf($personId)->map($this->presenter->role(...))->values()->all(),
         ];
     }

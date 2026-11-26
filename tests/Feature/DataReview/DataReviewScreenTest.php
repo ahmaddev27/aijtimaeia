@@ -69,3 +69,21 @@ it('rejects an unknown filter and a page size above 100', function () {
     $this->getJson(route('admin.data-reviews.index', ['status' => 'nope', 'per_page' => 101]))
         ->assertUnprocessable()->assertJsonValidationErrors(['status', 'per_page']);
 });
+
+it('filters the list to one person and keeps the filter in the response', function () {
+    $person = Person::factory()->create();
+    $mine = DataReview::factory()->create(['person_id' => $person->id]);
+    DataReview::factory()->create(['person_id' => Person::factory()->create()->id]);
+
+    $this->actingAs($this->reviewer)->get(route('admin.data-reviews.index', ['person' => $person->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.person', $person->id)
+            ->has('reviews.data', 1)
+            ->where('reviews.data.0.id', $mine->id));
+});
+
+it('rejects a person filter that is not a number', function () {
+    $this->actingAs($this->reviewer)->getJson(route('admin.data-reviews.index', ['person' => 'abc']))
+        ->assertUnprocessable();
+});

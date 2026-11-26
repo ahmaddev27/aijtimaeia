@@ -61,7 +61,8 @@ class EloquentDataReviewRepository implements DataReviewRepository
             ->select(self::LIST_COLUMNS)
             ->where('status', $filters->status->value)
             ->when($filters->type, fn (Builder $query, $type) => $query->where('type', $type->value))
-            ->when($filters->field, fn (Builder $query, string $field) => $query->where('field', $field));
+            ->when($filters->field, fn (Builder $query, string $field) => $query->where('field', $field))
+            ->when($filters->person, fn (Builder $query, int $person) => $query->where('person_id', $person));
     }
 
     /** @return array<string, \Closure> */
