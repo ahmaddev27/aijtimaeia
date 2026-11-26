@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\Currency;
 use App\Models\CaseStudy;
 use App\Models\Governorate;
 use App\Models\User;
@@ -56,11 +55,11 @@ it('lists only live pending studies, oldest first, with the id as the tie breake
     expect(listedIds())->toBe([$first->id, $second->id, $tieA->id, $tieB->id]);
 });
 
-it('shows the number, the snapshot name, the amount with its currency, the governorate and the creator', function () {
+it('shows the number, the snapshot name, the governorate and the creator', function () {
     $governorate = Governorate::factory()->create();
     $creator = User::factory()->create();
     $study = CaseStudy::factory()->create([
-        'outgoing_number' => 12, 'outgoing_year' => 2026, 'amount' => 250, 'currency' => Currency::Ils,
+        'outgoing_number' => 12, 'outgoing_year' => 2026,
         'governorate_id' => $governorate->id, 'created_by' => $creator->id,
         'person_snapshot' => ['full_name' => 'اسم من اللقطة'],
     ]);
@@ -71,22 +70,21 @@ it('shows the number, the snapshot name, the amount with its currency, the gover
         ->where('cases.data.0.id', $study->id)
         ->where('cases.data.0.number', '12/2026')
         ->where('cases.data.0.person_name', 'اسم من اللقطة')
-        ->where('cases.data.0.amount', '250.00')
-        ->where('cases.data.0.currency.value', 'ILS')
+        ->missing('cases.data.0.amount')
+        ->missing('cases.data.0.currency')
         ->where('cases.data.0.governorate', $governorate->name)
         ->where('cases.data.0.creator', $creator->name)
         ->where('cases.data.0.href', route('disbursements.show', $study->id, false)));
 });
 
-it('filters by governorate, currency and creator', function () {
+it('filters by governorate and creator', function () {
     [$gazaGov, $otherGov] = Governorate::factory()->count(2)->create();
     $creator = User::factory()->create();
-    $match = CaseStudy::factory()->create(['governorate_id' => $gazaGov->id, 'currency' => Currency::Ils, 'created_by' => $creator->id]);
-    CaseStudy::factory()->create(['governorate_id' => $otherGov->id, 'currency' => Currency::Ils, 'created_by' => $creator->id]);
-    CaseStudy::factory()->create(['governorate_id' => $gazaGov->id, 'currency' => Currency::Usd, 'created_by' => $creator->id]);
-    CaseStudy::factory()->create(['governorate_id' => $gazaGov->id, 'currency' => Currency::Ils, 'created_by' => User::factory()->create()->id]);
+    $match = CaseStudy::factory()->create(['governorate_id' => $gazaGov->id, 'created_by' => $creator->id]);
+    CaseStudy::factory()->create(['governorate_id' => $otherGov->id, 'created_by' => $creator->id]);
+    CaseStudy::factory()->create(['governorate_id' => $gazaGov->id, 'created_by' => User::factory()->create()->id]);
 
-    expect(listedIds(['governorate_id' => $gazaGov->id, 'currency' => 'ILS', 'created_by' => $creator->id]))->toBe([$match->id]);
+    expect(listedIds(['governorate_id' => $gazaGov->id, 'created_by' => $creator->id]))->toBe([$match->id]);
 });
 
 it('filters the period by Gaza days: the boundaries are converted to UTC', function () {
@@ -105,7 +103,7 @@ it('rejects a bad filter, a reversed period and a page size above 100', function
     $this->actingAs(approver())->getJson(route('disbursements.pending', $query))
         ->assertStatus(422)->assertJsonValidationErrors($field);
 })->with([
-    'currency' => [['currency' => 'EUR'], 'currency'],
+    'governorate' => [['governorate_id' => '0'], 'governorate_id'],
     'reversed period' => [['from' => '2026-03-11', 'to' => '2026-03-10'], 'to'],
     'date format' => [['from' => '11/03/2026'], 'from'],
     'page size' => [['per_page' => 101], 'per_page'],

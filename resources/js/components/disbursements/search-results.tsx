@@ -47,7 +47,7 @@ export function SearchResultCards({ rows }: { rows: SearchRow[] }) {
                         <dd>
                             <Amount
                                 amount={row.amount}
-                                currency={row.currency.label}
+                                currency={row.currency?.label ?? null}
                             />
                         </dd>
                         <dt className="text-muted-foreground">الحالة</dt>
@@ -87,7 +87,7 @@ export function SearchResultTable({ rows }: { rows: SearchRow[] }) {
                         <Td className="text-end">
                             <Amount
                                 amount={row.amount}
-                                currency={row.currency.label}
+                                currency={row.currency?.label ?? null}
                             />
                         </Td>
                         <Td>

@@ -121,7 +121,7 @@ final class CaseStudiesExport extends ExcelOnlyDefinition
                     $row['letter_date'],
                     $row['person_name'],
                     $row['governorate'],
-                    (float) $row['amount'],
+                    $row['amount'] === null ? null : (float) $row['amount'],
                     $row['currency_label'],
                     $row['status']['label'],
                     $row['creator'],

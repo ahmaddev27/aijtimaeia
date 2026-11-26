@@ -18,7 +18,7 @@ class EloquentPendingCaseStudyRepository implements PendingCaseStudyRepository
 
     private const COLUMNS = [
         'id', 'outgoing_number', 'outgoing_year', 'person_snapshot', 'governorate_id',
-        'amount', 'currency', 'created_by', 'created_at',
+        'created_by', 'created_at',
     ];
 
     public function count(PendingQueueFilters $filters): int
@@ -97,7 +97,6 @@ class EloquentPendingCaseStudyRepository implements PendingCaseStudyRepository
         return CaseStudy::query()
             ->where('status', CaseStudyStatus::Pending->value)
             ->when($filters->governorateId, fn (Builder $query, int $id) => $query->where('governorate_id', $id))
-            ->when($filters->currency, fn (Builder $query, $currency) => $query->where('currency', $currency->value))
             ->when($filters->createdBy, fn (Builder $query, int $id) => $query->where('created_by', $id))
             ->when($from, fn (Builder $query, $at) => $query->where('created_at', '>=', $at->format('Y-m-d H:i:s')))
             ->when($before, fn (Builder $query, $at) => $query->where('created_at', '<', $at->format('Y-m-d H:i:s')));

@@ -73,8 +73,6 @@ const EMPTY_STUDY: StudyFields = {
     rent_amount: '',
     rent_currency: '',
     case_description: '',
-    amount: '',
-    currency: '',
 };
 
 function initialPhase(prefill: LookupResult | null): Phase {

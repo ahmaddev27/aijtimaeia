@@ -45,9 +45,9 @@ function exportingReporter()
 
 it('exports the case-study report to Excel with one total row per currency', function () {
     $gaza = Governorate::factory()->create();
-    studyOn('2026-03-10', ['governorate_id' => $gaza->id, 'amount' => 100, 'currency' => Currency::Usd]);
-    studyOn('2026-03-11', ['governorate_id' => $gaza->id, 'amount' => 50, 'currency' => Currency::Usd]);
-    studyOn('2026-03-12', ['governorate_id' => $gaza->id, 'amount' => 30, 'currency' => Currency::Ils]);
+    disbursedStudyOn('2026-03-10', ['governorate_id' => $gaza->id, 'amount' => 100, 'currency' => Currency::Usd]);
+    disbursedStudyOn('2026-03-11', ['governorate_id' => $gaza->id, 'amount' => 50, 'currency' => Currency::Usd]);
+    disbursedStudyOn('2026-03-12', ['governorate_id' => $gaza->id, 'amount' => 30, 'currency' => Currency::Ils]);
 
     $response = $this->actingAs(exportingReporter())->get(route('exports.download', [
         'type' => 'report_case_studies', 'from' => '2026-03-01', 'to' => '2026-03-31',
@@ -56,8 +56,8 @@ it('exports the case-study report to Excel with one total row per currency', fun
 
     $response->assertOk();
     expect($rows)->toHaveCount(4)
-        ->and($rows[0])->toBe([$gaza->name, 'قيد الانتظار', '2', '150.00', 'دولار'])
-        ->and($rows[1])->toBe([$gaza->name, 'قيد الانتظار', '1', '30.00', 'شيكل'])
+        ->and($rows[0])->toBe([$gaza->name, 'تم الصرف', '2', '150.00', 'دولار'])
+        ->and($rows[1])->toBe([$gaza->name, 'تم الصرف', '1', '30.00', 'شيكل'])
         ->and($rows[2])->toBe(['الإجمالي', '', '2', '150.00', 'دولار'])
         ->and($rows[3])->toBe(['الإجمالي', '', '1', '30.00', 'شيكل']);
 });

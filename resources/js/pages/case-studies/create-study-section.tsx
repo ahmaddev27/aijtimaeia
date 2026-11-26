@@ -13,8 +13,6 @@ export type StudyFields = {
     rent_amount: string;
     rent_currency: string;
     case_description: string;
-    amount: string;
-    currency: string;
 };
 
 type Props = {
@@ -27,7 +25,7 @@ type Props = {
 
 const RENTED = 'rented';
 
-/** Task, family and housing, the case description, and the amount with its currency (FR-CS-04). */
+/** Task, family and housing, and the case description (FR-CS-04). The amount is entered at disbursement. */
 export function CreateStudySection({
     values,
     errors,
@@ -152,42 +150,6 @@ export function CreateStudySection({
                         }
                     />
                 </FormField>
-            </FormSection>
-
-            <FormSection title="المبلغ والعملة">
-                <FormGrid>
-                    <FormField
-                        label="المبلغ"
-                        htmlFor="amount"
-                        error={errors.amount}
-                        required
-                    >
-                        <NumericInput
-                            id="amount"
-                            decimal
-                            className="min-h-11"
-                            value={values.amount}
-                            onValueChange={(value) => onChange('amount', value)}
-                        />
-                    </FormField>
-                    <FormField
-                        label="العملة"
-                        htmlFor="currency"
-                        error={errors.currency}
-                        required
-                    >
-                        <OptionSelect
-                            id="currency"
-                            label="العملة"
-                            value={values.currency}
-                            options={currencies}
-                            emptyLabel={null}
-                            onValueChange={(value) =>
-                                onChange('currency', value)
-                            }
-                        />
-                    </FormField>
-                </FormGrid>
             </FormSection>
         </div>
     );

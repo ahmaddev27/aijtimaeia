@@ -9,6 +9,19 @@ class ResizeObserverStub {
     disconnect(): void {}
 }
 
+/** A desktop screen that matches nothing: the mobile hook then picks the desktop layout. */
+window.matchMedia ??= (query: string) =>
+    ({
+        matches: false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+        onchange: null,
+    }) as MediaQueryList;
+
 globalThis.ResizeObserver ??= ResizeObserverStub;
 
 Element.prototype.scrollIntoView ??= () => {};

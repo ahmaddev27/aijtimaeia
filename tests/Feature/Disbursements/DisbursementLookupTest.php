@@ -36,6 +36,7 @@ it('finds a study by number and year and shows its card', function () {
             ->where('card.id', $study->id)
             ->where('card.outgoing_number', '15/2026')
             ->where('card.currency', 'ILS')
+            ->has('card.currencies', 2)
             ->where('card.status.value', 'pending'));
 });
 
