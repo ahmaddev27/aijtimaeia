@@ -1,86 +1,98 @@
 import { describe, expect, it } from 'vitest';
 import type { VisibleNavGroup } from '@/lib/navigation-groups';
 import {
-    fullNavigationHeight,
+    closedContentHeight,
+    groupContentHeight,
+    navigationFits,
     resolveGroupOpen,
 } from '@/lib/navigation-groups';
 
 const group = (
     id: string,
     count: number,
-    label: string | null,
     collapsible = false,
 ): VisibleNavGroup => ({
     id,
-    label,
+    label: id,
     collapsible,
     items: Array.from({ length: count }, (_, i) => ({
         title: `${id}-${i}`,
     })) as VisibleNavGroup['items'],
 });
 
-describe('fullNavigationHeight', () => {
-    it('is zero without groups', () => {
-        expect(fullNavigationHeight([])).toBe(0);
+describe('groupContentHeight', () => {
+    it('is zero without items', () => {
+        expect(groupContentHeight(group('a', 0))).toBe(0);
     });
 
-    it('adds items, headings, padding, separators and the sidebar chrome', () => {
-        // home: 8 + 0 + 32 = 40; admin: 8 + 36 + (2 * 32 + 4) = 112; separator 9; chrome 160
-        const groups = [group('home', 1, null), group('admin', 2, 'x', true)];
-
-        expect(fullNavigationHeight(groups)).toBe(160 + 9 + 40 + 112);
-    });
-
-    it('grows with every extra item', () => {
-        const small = [group('a', 2, 'x', true)];
-        const big = [group('a', 3, 'x', true)];
-
-        expect(fullNavigationHeight(big) - fullNavigationHeight(small)).toBe(
-            36,
-        );
+    it('adds item rows and the gaps between them', () => {
+        expect(groupContentHeight(group('a', 1))).toBe(32);
+        expect(groupContentHeight(group('a', 5))).toBe(5 * 32 + 4 * 4);
     });
 });
 
+describe('closedContentHeight', () => {
+    const groups = [
+        group('plain', 3),
+        group('reports', 2, true),
+        group('admin', 5, true),
+    ];
+
+    it('counts only closed collapsible groups', () => {
+        expect(closedContentHeight(groups, () => false)).toBe(68 + 144);
+    });
+
+    it('is zero when every group is open', () => {
+        expect(closedContentHeight(groups, () => true)).toBe(0);
+    });
+
+    it('skips the groups that are open', () => {
+        expect(closedContentHeight(groups, (id) => id === 'admin')).toBe(68);
+    });
+});
+
+describe('navigationFits', () => {
+    it('fits when the open navigation is not taller than the scroll area', () => {
+        const measure = { available: 800, current: 500, closed: 300 };
+
+        expect(navigationFits(measure)).toBe(true);
+    });
+
+    it('does not fit when it is taller', () => {
+        const measure = { available: 799, current: 500, closed: 300 };
+
+        expect(navigationFits(measure)).toBe(false);
+    });
+
+    it('gives the same answer whichever groups are open', () => {
+        const open = { available: 800, current: 800, closed: 0 };
+        const folded = { available: 800, current: 520, closed: 280 };
+
+        expect(navigationFits(open)).toBe(navigationFits(folded));
+    });
+});
+
+const base = { stored: undefined, fits: false, autoOpened: false };
+
 describe('resolveGroupOpen', () => {
     it('opens an untouched group when the navigation fits', () => {
-        expect(
-            resolveGroupOpen({
-                stored: undefined,
-                fits: true,
-                autoOpened: false,
-            }),
-        ).toBe(true);
+        expect(resolveGroupOpen({ ...base, fits: true })).toBe(true);
     });
 
-    it('keeps an untouched group closed on a short viewport', () => {
-        expect(
-            resolveGroupOpen({
-                stored: undefined,
-                fits: false,
-                autoOpened: false,
-            }),
-        ).toBe(false);
+    it('keeps an untouched group closed when it does not fit', () => {
+        expect(resolveGroupOpen(base)).toBe(false);
     });
 
-    it('lets the saved choice win over the viewport default', () => {
-        expect(
-            resolveGroupOpen({ stored: false, fits: true, autoOpened: false }),
-        ).toBe(false);
-        expect(
-            resolveGroupOpen({ stored: true, fits: false, autoOpened: false }),
-        ).toBe(true);
+    it('lets the saved choice win over the default', () => {
+        expect(resolveGroupOpen({ ...base, stored: false, fits: true })).toBe(
+            false,
+        );
+        expect(resolveGroupOpen({ ...base, stored: true })).toBe(true);
     });
 
     it('always opens the group that holds the current page', () => {
         expect(
-            resolveGroupOpen({
-                stored: undefined,
-                fits: false,
-                autoOpened: true,
-            }),
-        ).toBe(true);
-        expect(
-            resolveGroupOpen({ stored: false, fits: false, autoOpened: true }),
+            resolveGroupOpen({ ...base, stored: false, autoOpened: true }),
         ).toBe(true);
     });
 });

@@ -98,10 +98,13 @@ export function NavMain({ groups = [] }: { groups: VisibleNavGroup[] }) {
         groups.flatMap((group) => group.items),
     );
     const currentGroupId = activeGroupId(currentUrl, groups);
-    const { isOpen, setOpen } = useOpenNavGroups(groups, currentGroupId);
+    const { isOpen, setOpen, navRef } = useOpenNavGroups(
+        groups,
+        currentGroupId,
+    );
 
     return (
-        <nav aria-label="القائمة الرئيسية">
+        <nav ref={navRef} aria-label="القائمة الرئيسية">
             {groups.map((group, index) => (
                 <div key={group.id}>
                     {index > 0 && <SidebarSeparator className="mx-0 my-1" />}

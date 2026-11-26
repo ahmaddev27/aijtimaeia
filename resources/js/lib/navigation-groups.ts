@@ -175,47 +175,43 @@ export function parseOpenGroups(raw: string | null | undefined): OpenGroups {
     }
 }
 
-/** Row sizes of the sidebar in px, taken from the markup (item h-8, heading h-8 or h-9, gap-1, py-1, separator my-1 + 1px). */
+/** Menu rows are h-8 with gap-1; only the content of a closed group is missing from the DOM. */
 const ITEM_HEIGHT = 32;
 const ITEM_GAP = 4;
-const GROUP_PADDING = 8;
-const SEPARATOR_HEIGHT = 9;
-const PLAIN_HEADING_HEIGHT = 32;
-const COLLAPSIBLE_HEADING_HEIGHT = 36;
-/** Logo header, user footer and the inset frame around the sidebar, plus a little slack. */
-const SIDEBAR_CHROME_HEIGHT = 160;
 
-function headingHeight(group: VisibleNavGroup): number {
-    if (!group.label) {
-        return 0;
-    }
+/** Height the items of a group take once it is open. */
+export function groupContentHeight(group: VisibleNavGroup): number {
+    const count = group.items.length;
 
-    return group.collapsible
-        ? COLLAPSIBLE_HEADING_HEIGHT
-        : PLAIN_HEADING_HEIGHT;
+    return count === 0 ? 0 : count * ITEM_HEIGHT + (count - 1) * ITEM_GAP;
 }
 
-function groupHeight(group: VisibleNavGroup): number {
-    const items =
-        group.items.length * ITEM_HEIGHT +
-        (group.items.length - 1) * ITEM_GAP;
-
-    return GROUP_PADDING + headingHeight(group) + items;
+/** Content height the DOM does not hold yet: the items of every collapsible group that is closed. */
+export function closedContentHeight(
+    groups: VisibleNavGroup[],
+    isOpen: (id: string) => boolean,
+): number {
+    return groups
+        .filter((group) => group.collapsible && !isOpen(group.id))
+        .reduce((sum, group) => sum + groupContentHeight(group), 0);
 }
 
-/** Viewport height (px) from which every group, fully open, shows without scrolling. */
-export function fullNavigationHeight(groups: VisibleNavGroup[]): number {
-    if (groups.length === 0) {
-        return 0;
-    }
+export type NavMeasure = {
+    /** clientHeight of the sidebar's scroll area (header and footer are outside it). */
+    available: number;
+    /** offsetHeight of the nav as rendered right now. */
+    current: number;
+    /** closedContentHeight() for the same render. */
+    closed: number;
+};
 
-    const separators = (groups.length - 1) * SEPARATOR_HEIGHT;
-
-    return (
-        SIDEBAR_CHROME_HEIGHT +
-        separators +
-        groups.reduce((sum, group) => sum + groupHeight(group), 0)
-    );
+/** The whole navigation, fully open, fits the scroll area. Independent of which groups are open. */
+export function navigationFits({
+    available,
+    current,
+    closed,
+}: NavMeasure): boolean {
+    return current + closed <= available;
 }
 
 export type GroupOpenInput = {
