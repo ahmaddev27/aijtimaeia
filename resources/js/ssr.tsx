@@ -5,7 +5,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import ReactDOMServer from 'react-dom/server';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
-const appName = import.meta.env.VITE_APP_NAME || 'إدارة المساعدات الاجتماعية';
+const appName = import.meta.env.VITE_APP_NAME || 'اللجنة الاجتماعية';
 
 createServer((page) =>
     createInertiaApp({
