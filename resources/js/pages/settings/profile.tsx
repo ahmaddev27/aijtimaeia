@@ -1,8 +1,8 @@
 import { Transition } from '@headlessui/react';
 import { Form, Head, usePage } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
-import { AppAlert } from '@/components/app-alert';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import { AppAlert } from '@/components/app-alert';
 import { FormField, FormSection } from '@/components/form-field';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
