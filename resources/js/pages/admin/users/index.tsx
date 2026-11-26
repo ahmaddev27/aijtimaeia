@@ -14,7 +14,7 @@ import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
 import { dashboard } from '@/routes';
-import { index, show } from '@/routes/admin/users';
+import { create, index, show } from '@/routes/admin/users';
 import type { BreadcrumbItem } from '@/types';
 import type {
     ManagedUser,
@@ -129,7 +129,6 @@ export default function UsersIndex({
     open_create: openCreate,
 }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
-    const [creating, setCreating] = useState(openCreate);
 
     const searchId = useId();
     const { busy, handlers } = useBusy();
@@ -147,6 +146,15 @@ export default function UsersIndex({
         );
     };
 
+    // The address mirrors the dialog: /create while it is open, the list address otherwise.
+    const visitDialog = (url: string) =>
+        router.get(url, {}, { preserveState: true, preserveScroll: true });
+    const query = Object.fromEntries(
+        Object.entries(filters).filter(([, value]) => value),
+    );
+    const openDialog = () => visitDialog(create.url({ query }));
+    const closeDialog = () => visitDialog(index.url({ query }));
+
     const clear = () => {
         setSearch('');
         apply({});
@@ -163,7 +171,7 @@ export default function UsersIndex({
                     actions={
                         <Button
                             icon={actionIcons.addPerson}
-                            onClick={() => setCreating(true)}
+                            onClick={openDialog}
                         >
                             مستخدم جديد
                         </Button>
@@ -231,7 +239,7 @@ export default function UsersIndex({
                             <Button
                                 variant="secondary"
                                 icon={actionIcons.addPerson}
-                                onClick={() => setCreating(true)}
+                                onClick={openDialog}
                             >
                                 مستخدم جديد
                             </Button>
@@ -242,7 +250,10 @@ export default function UsersIndex({
                 <Pager links={users.meta.links} />
             </PageContainer>
 
-            <UserCreateDialog open={creating} onOpenChange={setCreating} />
+            <UserCreateDialog
+                open={openCreate}
+                onOpenChange={(open) => (open ? openDialog() : closeDialog())}
+            />
         </AppLayout>
     );
 }
