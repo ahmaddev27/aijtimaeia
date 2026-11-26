@@ -4,8 +4,8 @@ import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
 import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
-import { actionIcons } from '@/lib/action-icons';
 import { useDialogExit } from '@/hooks/use-dialog-exit';
+import { actionIcons } from '@/lib/action-icons';
 import { resolve } from '@/routes/admin/data-reviews';
 import type { DataReviewItem, Option } from './types';
 
