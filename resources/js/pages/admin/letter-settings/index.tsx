@@ -81,16 +81,18 @@ function useLetterTab(errors: Errors, pageUrl: string) {
     );
     const invalidKey = [...tabsWithErrors(errors)].sort().join(',');
 
-    // A failed save keeps the page mounted, so move to the first tab with an error.
-    useEffect(() => {
+    // A failed save keeps the page mounted, so move to the first tab with an error (state adjusted during render).
+    const [seenInvalid, setSeenInvalid] = useState(invalidKey);
+
+    if (seenInvalid !== invalidKey) {
+        setSeenInvalid(invalidKey);
+
         const first = firstInvalidTab(errors);
 
         if (first) {
             setTabState(first);
         }
-        // Keyed on which tabs are invalid, not on the errors object (a new object on every visit).
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [invalidKey]);
+    }
 
     // A redirect after a save drops ?tab=; put it back so the URL matches the open tab.
     useEffect(() => {
