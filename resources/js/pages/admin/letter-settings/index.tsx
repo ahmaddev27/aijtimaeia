@@ -1,19 +1,26 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
     FormActions,
     FormField,
+    FormGrid,
     FormSection,
 } from '@/components/form-field';
 import { PageHeader } from '@/components/page-header';
+import { PageTabs, tabId, tabPanelId } from '@/components/page-tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
-import { dashboard } from '@/routes';
 import {
-    edit,
-    nextNumber,
-    update,
-} from '@/routes/admin/letter-settings';
+    firstInvalidTab,
+    initialLetterTab,
+    LETTER_TABS,
+    tabsWithErrors,
+} from '@/lib/letter-settings-tabs';
+import type { LetterTabKey } from '@/lib/letter-settings-tabs';
+import { dashboard } from '@/routes';
+import { edit, nextNumber, update } from '@/routes/admin/letter-settings';
 import {
     destroy as destroyHeaderImage,
     store as storeHeaderImage,
@@ -33,6 +40,8 @@ type Props = {
     next_number: { year: number; next: number };
 };
 
+type Errors = Record<string, string | undefined>;
+
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'الرئيسية', href: dashboard() },
     { title: 'إعدادات الكتاب', href: edit() },
@@ -40,221 +49,328 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 const selectClass = 'h-11 md:h-10 rounded-md border bg-background px-3 text-sm';
 
+const FORM_ID = 'letter-settings-form';
+const ID_PREFIX = 'letter';
+
+function Panel({
+    tab,
+    active,
+    children,
+}: {
+    tab: LetterTabKey;
+    active: LetterTabKey;
+    children: ReactNode;
+}) {
+    return (
+        <div
+            role="tabpanel"
+            id={tabPanelId(ID_PREFIX, tab)}
+            aria-labelledby={tabId(ID_PREFIX, tab)}
+            hidden={tab !== active}
+            className="grid gap-6"
+        >
+            {children}
+        </div>
+    );
+}
+
+// The tab lives in the URL (?tab=) so a reload or a shared link opens the same tab; no new request is made.
+function useLetterTab(errors: Errors, pageUrl: string) {
+    const [tab, setTabState] = useState<LetterTabKey>(() =>
+        initialLetterTab(window.location.search, errors),
+    );
+    const invalidKey = [...tabsWithErrors(errors)].sort().join(',');
+
+    // A failed save keeps the page mounted, so move to the first tab with an error (state adjusted during render).
+    const [seenInvalid, setSeenInvalid] = useState(invalidKey);
+
+    if (seenInvalid !== invalidKey) {
+        setSeenInvalid(invalidKey);
+
+        const first = firstInvalidTab(errors);
+
+        if (first) {
+            setTabState(first);
+        }
+    }
+
+    // A redirect after a save drops ?tab=; put it back so the URL matches the open tab.
+    useEffect(() => {
+        const url = new URL(window.location.href);
+
+        if (url.searchParams.get('tab') !== tab) {
+            url.searchParams.set('tab', tab);
+            window.history.replaceState(window.history.state, '', url);
+        }
+    }, [tab, pageUrl]);
+
+    return [tab, (key: string) => setTabState(key as LetterTabKey)] as const;
+}
+
 export default function LetterSettings({
     settings,
     has_header_image: hasHeaderImage,
     next_number: nextNumberInfo,
 }: Props) {
+    const page = usePage();
+    const errors = page.props.errors as Errors;
+    const [tab, setTab] = useLetterTab(errors, page.url);
+    const invalid = tabsWithErrors(errors);
+    const tabs = LETTER_TABS.map((item) => ({
+        ...item,
+        invalid: invalid.has(item.key),
+    }));
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="إعدادات الكتاب" />
 
-            <div className="max-w-2xl space-y-8 p-4">
+            <div className="max-w-2xl space-y-6 p-4">
                 <PageHeader
                     title="إعدادات الكتاب"
                     description="تُطبَّق على الدراسات الجديدة فقط، ولا تتغير الكتب التي أُنشئت سابقاً."
                 />
 
-                <Form {...update.form()} className="grid gap-6">
-                    {({ errors, processing, recentlySuccessful }) => (
-                        <>
-                            <FormSection title="بيانات الكتاب">
-                                <div className="grid gap-4">
-                                    <FormField
-                                        label="اسم المرسل إليه"
-                                        htmlFor="recipient_name"
-                                        error={errors.recipient_name}
-                                        required
-                                    >
-                                        <Input
-                                            id="recipient_name"
-                                            name="recipient_name"
-                                            defaultValue={settings.recipient_name}
-                                            maxLength={150}
-                                            required
-                                        />
-                                    </FormField>
-                                    <FormField
-                                        label="صفة المرسل إليه"
-                                        htmlFor="recipient_title"
-                                        error={errors.recipient_title}
-                                    >
-                                        <Input
-                                            id="recipient_title"
-                                            name="recipient_title"
-                                            defaultValue={settings.recipient_title}
-                                            maxLength={150}
-                                        />
-                                    </FormField>
-                                    <FormField
-                                        label="اسم الموقّع"
-                                        htmlFor="signatory_name"
-                                        error={errors.signatory_name}
-                                        required
-                                    >
-                                        <Input
-                                            id="signatory_name"
-                                            name="signatory_name"
-                                            defaultValue={settings.signatory_name}
-                                            maxLength={150}
-                                            required
-                                        />
-                                    </FormField>
-                                    <FormField
-                                        label="الترويسة"
-                                        htmlFor="header_mode"
-                                        error={errors.header_mode}
-                                        hint={
-                                            hasHeaderImage
-                                                ? 'توجد صورة ترويسة مرفوعة.'
-                                                : 'ارفع صورة الترويسة أدناه لاستخدام الترويسة بصورة.'
-                                        }
-                                    >
-                                        <select
-                                            id="header_mode"
-                                            name="header_mode"
-                                            className={selectClass}
-                                            defaultValue={settings.header_mode}
-                                        >
-                                            <option value="blank">
-                                                ورقة بيضاء (ترويسة مطبوعة مسبقاً)
-                                            </option>
-                                            <option value="image">صورة الترويسة</option>
-                                        </select>
-                                    </FormField>
-                                    <FormField
-                                        label="حجم الورق"
-                                        htmlFor="paper_size"
-                                        error={errors.paper_size}
-                                    >
-                                        <select
-                                            id="paper_size"
-                                            name="paper_size"
-                                            className={selectClass}
-                                            defaultValue={settings.paper_size}
-                                        >
-                                            <option value="A4">A4</option>
-                                            <option value="A5">A5</option>
-                                        </select>
-                                    </FormField>
-                                    <FormField
-                                        label="الحد الأقصى لصفوف ملف PDF"
-                                        htmlFor="max_pdf_rows"
-                                        error={errors.max_pdf_rows}
-                                        hint="من 100 إلى 5000."
-                                        required
-                                    >
-                                        <Input
-                                            id="max_pdf_rows"
-                                            name="max_pdf_rows"
-                                            type="number"
-                                            inputMode="numeric"
-                                            min={100}
-                                            max={5000}
-                                            defaultValue={settings.max_pdf_rows}
-                                            required
-                                        />
-                                    </FormField>
-                                </div>
-                            </FormSection>
-                            <FormActions>
-                                <Button loading={processing}>
-                                    حفظ الإعدادات
-                                </Button>
-                                {recentlySuccessful && (
-                                    <span className="text-sm text-muted-foreground">
-                                        تم الحفظ.
-                                    </span>
-                                )}
-                            </FormActions>
-                        </>
-                    )}
-                </Form>
+                <PageTabs
+                    tabs={tabs}
+                    active={tab}
+                    label="أقسام إعدادات الكتاب"
+                    onChange={setTab}
+                    idPrefix={ID_PREFIX}
+                />
 
-                <section className="space-y-4 border-t pt-6">
-                    <h2 className="text-lg font-semibold">صورة الترويسة</h2>
-                    <Form
-                        {...storeHeaderImage.form()}
-                        className="space-y-4"
-                        resetOnSuccess
+                {/* Every tab's fields belong to the one save form below through the `form` attribute, so one save sends them all. */}
+                <Panel tab="recipient" active={tab}>
+                    <FormSection
+                        title="المرسل إليه"
+                        description="الجهة التي يُوجَّه إليها الكتاب."
                     >
-                        {({ errors, processing }) => (
-                            <>
-                                <FormField
-                                    label="ملف PNG أو JPG (حتى 1 ميغابايت)"
-                                    htmlFor="image"
-                                    error={errors.image}
+                        <FormGrid>
+                            <FormField
+                                label="اسم المرسل إليه"
+                                htmlFor="recipient_name"
+                                error={errors.recipient_name}
+                                required
+                            >
+                                <Input
+                                    id="recipient_name"
+                                    name="recipient_name"
+                                    form={FORM_ID}
+                                    defaultValue={settings.recipient_name}
+                                    maxLength={150}
                                     required
+                                />
+                            </FormField>
+                            <FormField
+                                label="صفة المرسل إليه"
+                                htmlFor="recipient_title"
+                                error={errors.recipient_title}
+                            >
+                                <Input
+                                    id="recipient_title"
+                                    name="recipient_title"
+                                    form={FORM_ID}
+                                    defaultValue={settings.recipient_title}
+                                    maxLength={150}
+                                />
+                            </FormField>
+                        </FormGrid>
+                    </FormSection>
+                </Panel>
+
+                <Panel tab="signatory" active={tab}>
+                    <FormSection
+                        title="الموقّع"
+                        description="الاسم الذي يظهر في ختام الكتاب."
+                    >
+                        <FormGrid>
+                            <FormField
+                                label="اسم الموقّع"
+                                htmlFor="signatory_name"
+                                error={errors.signatory_name}
+                                required
+                            >
+                                <Input
+                                    id="signatory_name"
+                                    name="signatory_name"
+                                    form={FORM_ID}
+                                    defaultValue={settings.signatory_name}
+                                    maxLength={150}
+                                    required
+                                />
+                            </FormField>
+                        </FormGrid>
+                    </FormSection>
+                </Panel>
+
+                <Panel tab="paper" active={tab}>
+                    <FormSection
+                        title="الورق والترويسة"
+                        description="شكل الورقة وحجمها وعدد صفوف ملف PDF."
+                    >
+                        <FormGrid>
+                            <FormField
+                                label="الترويسة"
+                                htmlFor="header_mode"
+                                error={errors.header_mode}
+                                hint={
+                                    hasHeaderImage
+                                        ? 'توجد صورة ترويسة مرفوعة.'
+                                        : 'ارفع صورة الترويسة أدناه لاستخدام الترويسة بصورة.'
+                                }
+                                wide
+                            >
+                                <select
+                                    id="header_mode"
+                                    name="header_mode"
+                                    form={FORM_ID}
+                                    className={selectClass}
+                                    defaultValue={settings.header_mode}
                                 >
-                                    <Input
-                                        id="image"
-                                        name="image"
-                                        type="file"
-                                        accept="image/png,image/jpeg"
-                                        required
-                                    />
-                                </FormField>
-                                <Button loading={processing}>
-                                    رفع الصورة
-                                </Button>
-                            </>
-                        )}
-                    </Form>
-                    {hasHeaderImage && (
-                        <Form {...destroyHeaderImage.form()}>
+                                    <option value="blank">
+                                        ورقة بيضاء (ترويسة مطبوعة مسبقاً)
+                                    </option>
+                                    <option value="image">صورة الترويسة</option>
+                                </select>
+                            </FormField>
+                            <FormField
+                                label="حجم الورق"
+                                htmlFor="paper_size"
+                                error={errors.paper_size}
+                            >
+                                <select
+                                    id="paper_size"
+                                    name="paper_size"
+                                    form={FORM_ID}
+                                    className={selectClass}
+                                    defaultValue={settings.paper_size}
+                                >
+                                    <option value="A4">A4</option>
+                                    <option value="A5">A5</option>
+                                </select>
+                            </FormField>
+                            <FormField
+                                label="الحد الأقصى لصفوف ملف PDF"
+                                htmlFor="max_pdf_rows"
+                                error={errors.max_pdf_rows}
+                                hint="من 100 إلى 5000."
+                                required
+                            >
+                                <Input
+                                    id="max_pdf_rows"
+                                    name="max_pdf_rows"
+                                    form={FORM_ID}
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={100}
+                                    max={5000}
+                                    defaultValue={settings.max_pdf_rows}
+                                    required
+                                />
+                            </FormField>
+                        </FormGrid>
+                    </FormSection>
+
+                    <FormSection
+                        title="صورة الترويسة"
+                        description="تُستخدم عند اختيار «صورة الترويسة». تُرفع وتُحذف بشكل مستقل عن زر حفظ الإعدادات."
+                    >
+                        <Form
+                            {...storeHeaderImage.form()}
+                            className="grid gap-4"
+                            resetOnSuccess
+                        >
                             {({ processing }) => (
-                                <Button
-                                    variant="secondary"
-                                    loading={processing}
-                                >
-                                    حذف الصورة والعودة إلى الورقة البيضاء
-                                </Button>
+                                <>
+                                    <FormField
+                                        label="ملف PNG أو JPG (حتى 1 ميغابايت)"
+                                        htmlFor="image"
+                                        error={errors.image}
+                                        required
+                                    >
+                                        <Input
+                                            id="image"
+                                            name="image"
+                                            type="file"
+                                            accept="image/png,image/jpeg"
+                                            required
+                                        />
+                                    </FormField>
+                                    <FormActions>
+                                        <Button loading={processing}>
+                                            رفع الصورة
+                                        </Button>
+                                    </FormActions>
+                                </>
                             )}
                         </Form>
-                    )}
-                </section>
-
-                <section className="space-y-4 border-t pt-6">
-                    <h2 className="text-lg font-semibold">
-                        رقم الصادر التالي
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                        رقم الدراسة القادمة لسنة {nextNumberInfo.year} هو{' '}
-                        <strong>{nextNumberInfo.next}</strong>. يمكن رفع الرقم
-                        فقط، ولا يمكن إنقاصه ولا استخدام رقم سبق استخدامه.
-                    </p>
-                    <Form {...nextNumber.form()} className="space-y-4">
-                        {({ errors, processing, recentlySuccessful }) => (
-                            <>
-                                <FormField
-                                    label="رقم الصادر التالي"
-                                    htmlFor="next_number"
-                                    error={errors.next_number}
-                                    required
-                                >
-                                    <Input
-                                        id="next_number"
-                                        name="next_number"
-                                        inputMode="numeric"
-                                        dir="ltr"
-                                        className="text-start"
-                                        required
-                                    />
-                                </FormField>
-                                <div className="flex items-center gap-3">
-                                    <Button loading={processing}>
-                                        ضبط الرقم
+                        {hasHeaderImage && (
+                            <Form {...destroyHeaderImage.form()}>
+                                {({ processing }) => (
+                                    <Button
+                                        variant="secondary"
+                                        loading={processing}
+                                    >
+                                        حذف الصورة والعودة إلى الورقة البيضاء
                                     </Button>
-                                    {recentlySuccessful && (
-                                        <span className="text-sm text-muted-foreground">
-                                            تم الضبط.
-                                        </span>
-                                    )}
-                                </div>
-                            </>
+                                )}
+                            </Form>
                         )}
-                    </Form>
-                </section>
+                    </FormSection>
+                </Panel>
+
+                <Panel tab="number" active={tab}>
+                    <FormSection
+                        title="رقم الصادر التالي"
+                        description={`رقم الدراسة القادمة لسنة ${nextNumberInfo.year} هو ${nextNumberInfo.next}. يمكن رفع الرقم فقط، ولا يمكن إنقاصه ولا استخدام رقم سبق استخدامه.`}
+                    >
+                        <Form {...nextNumber.form()} className="grid gap-4">
+                            {({ processing, recentlySuccessful }) => (
+                                <>
+                                    <FormField
+                                        label="رقم الصادر التالي"
+                                        htmlFor="next_number"
+                                        error={errors.next_number}
+                                        required
+                                    >
+                                        <Input
+                                            id="next_number"
+                                            name="next_number"
+                                            inputMode="numeric"
+                                            dir="ltr"
+                                            className="text-start"
+                                            required
+                                        />
+                                    </FormField>
+                                    <FormActions>
+                                        <Button loading={processing}>
+                                            ضبط الرقم
+                                        </Button>
+                                        {recentlySuccessful && (
+                                            <span className="text-sm text-muted-foreground">
+                                                تم الضبط.
+                                            </span>
+                                        )}
+                                    </FormActions>
+                                </>
+                            )}
+                        </Form>
+                    </FormSection>
+                </Panel>
+
+                {/* noValidate: a required field in a hidden tab would block the submit without a message; the server validates and the tab shows a dot. */}
+                <Form {...update.form()} id={FORM_ID} noValidate>
+                    {({ processing, recentlySuccessful }) => (
+                        <FormActions sticky>
+                            <Button loading={processing}>حفظ الإعدادات</Button>
+                            {recentlySuccessful && (
+                                <span className="text-sm text-muted-foreground">
+                                    تم الحفظ.
+                                </span>
+                            )}
+                        </FormActions>
+                    )}
+                </Form>
             </div>
         </AppLayout>
     );
