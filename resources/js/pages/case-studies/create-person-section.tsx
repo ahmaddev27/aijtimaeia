@@ -1,16 +1,9 @@
 import { Lock } from 'lucide-react';
-import { Combobox } from '@/components/combobox';
 import { DateField } from '@/components/date-field';
 import { FormField, FormGrid } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
+import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import type {
     Lookups,
     NamedItem,
@@ -18,8 +11,7 @@ import type {
     PersonFields,
 } from '@/lib/case-study';
 import { formatIsoDate } from '@/lib/date-input';
-
-const NONE = 'none';
+import { fromSelectId, toOptions, toSelectValue } from '@/lib/select-value';
 
 const LOCK_TIP =
     'من بيانات الشخص؛ لتعديلها استخدم تعديل البيانات وإنشاء دراسة حالة';
@@ -38,69 +30,6 @@ type Props = {
         value: PersonFields[K],
     ) => void;
 };
-
-function ListSelect({
-    id,
-    value,
-    items,
-    disabled,
-    onChange,
-}: {
-    id: string;
-    value: number | null;
-    items: NamedItem[];
-    disabled: boolean;
-    onChange: (value: number | null) => void;
-}) {
-    return (
-        <Select
-            value={value === null ? NONE : String(value)}
-            disabled={disabled}
-            onValueChange={(next) =>
-                onChange(next === NONE ? null : Number(next))
-            }
-        >
-            <SelectTrigger id={id} className="min-h-11 w-full">
-                <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-                <SelectItem value={NONE}>— اختر —</SelectItem>
-                {items.map((item) => (
-                    <SelectItem key={item.id} value={String(item.id)}>
-                        {item.name}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    );
-}
-
-function OptionSelect({
-    id,
-    value,
-    options,
-    onChange,
-}: {
-    id: string;
-    value: string;
-    options: Option[];
-    onChange: (value: string) => void;
-}) {
-    return (
-        <Select value={value} onValueChange={onChange}>
-            <SelectTrigger id={id} className="min-h-11 w-full">
-                <SelectValue placeholder="— اختر —" />
-            </SelectTrigger>
-            <SelectContent>
-                {options.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    );
-}
 
 /** A value that came from the person record: read-only text with a lock, not a grey disabled input. */
 function LockedValue({ id, text }: { id: string; text: string }) {
@@ -128,11 +57,6 @@ const nameOf = (items: NamedItem[], id: number | null) =>
 
 const labelOf = (options: Option[], value: string) =>
     options.find((option) => option.value === value)?.label ?? '';
-
-const toOptions = (items: NamedItem[]) =>
-    items.map((item) => ({ value: String(item.id), label: item.name }));
-
-const toId = (value: string) => (value === '' ? null : Number(value));
 
 /** Who the person is. A field with a stored value shows as a locked value unless editing is open. */
 export function CreatePersonSection({
@@ -190,9 +114,11 @@ export function CreatePersonSection({
                 ) : (
                     <OptionSelect
                         id="person-gender"
+                        label="الجنس"
                         value={values.gender}
                         options={genders}
-                        onChange={(value) => onChange('gender', value)}
+                        emptyLabel={null}
+                        onValueChange={(value) => onChange('gender', value)}
                     />
                 )}
             </FormField>
@@ -228,9 +154,13 @@ export function CreatePersonSection({
                 ) : (
                     <OptionSelect
                         id="person-marital-status"
+                        label="الحالة الاجتماعية"
                         value={values.marital_status}
                         options={maritalStatuses}
-                        onChange={(value) => onChange('marital_status', value)}
+                        emptyLabel={null}
+                        onValueChange={(value) =>
+                            onChange('marital_status', value)
+                        }
                     />
                 )}
             </FormField>
@@ -287,13 +217,13 @@ export function CreatePersonSection({
                         )}
                     />
                 ) : (
-                    <ListSelect
+                    <OptionSelect
                         id="person-governorate"
-                        value={values.governorate_id}
-                        items={lookups.governorates}
-                        disabled={false}
-                        onChange={(value) => {
-                            onChange('governorate_id', value);
+                        label="المحافظة"
+                        value={toSelectValue(values.governorate_id)}
+                        options={toOptions(lookups.governorates)}
+                        onValueChange={(value) => {
+                            onChange('governorate_id', fromSelectId(value));
                             onChange('sector_id', null);
                             onChange('region_id', null);
                         }}
@@ -311,13 +241,15 @@ export function CreatePersonSection({
                         text={nameOf(lookups.sectors, values.sector_id)}
                     />
                 ) : (
-                    <ListSelect
+                    <OptionSelect
                         id="person-sector"
-                        value={values.sector_id}
-                        items={sectors}
+                        label="القاطع"
+                        value={toSelectValue(values.sector_id)}
+                        options={toOptions(sectors)}
                         disabled={values.governorate_id === null}
-                        onChange={(value) => {
-                            onChange('sector_id', value);
+                        disabledLabel="اختر المحافظة أولاً"
+                        onValueChange={(value) => {
+                            onChange('sector_id', fromSelectId(value));
                             onChange('region_id', null);
                         }}
                     />
@@ -334,13 +266,16 @@ export function CreatePersonSection({
                         text={nameOf(lookups.regions, values.region_id)}
                     />
                 ) : (
-                    <Combobox
+                    <OptionSelect
                         id="person-region"
-                        value={String(values.region_id ?? '')}
+                        label="المنطقة"
+                        value={toSelectValue(values.region_id)}
                         options={toOptions(regions)}
                         disabled={values.sector_id === null}
+                        disabledLabel="اختر القاطع أولاً"
+                        searchable
                         onValueChange={(value) =>
-                            onChange('region_id', toId(value))
+                            onChange('region_id', fromSelectId(value))
                         }
                     />
                 )}
@@ -356,12 +291,14 @@ export function CreatePersonSection({
                         text={nameOf(lookups.orgTasks, values.org_task_id)}
                     />
                 ) : (
-                    <Combobox
+                    <OptionSelect
                         id="person-org-task"
-                        value={String(values.org_task_id ?? '')}
+                        label="المهمة التنظيمية"
+                        value={toSelectValue(values.org_task_id)}
                         options={toOptions(lookups.orgTasks)}
+                        searchable
                         onValueChange={(value) =>
-                            onChange('org_task_id', toId(value))
+                            onChange('org_task_id', fromSelectId(value))
                         }
                     />
                 )}

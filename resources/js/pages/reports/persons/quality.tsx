@@ -110,21 +110,18 @@ export default function QualityReport({
                     <FilterSelect
                         label="المحافظة"
                         value={filters.governorate_id}
-                        allLabel="كل المحافظات"
                         options={options.governorates}
                         onChange={(value) => change('governorate_id', value)}
                     />
                     <FilterSelect
                         label="نوع البند"
                         value={filters.type}
-                        allLabel="كل الأنواع"
                         options={options.types}
                         onChange={(value) => change('type', value)}
                     />
                     <FilterSelect
                         label="حالة البند"
                         value={filters.status}
-                        allLabel="كل الحالات"
                         options={options.statuses}
                         onChange={(value) => change('status', value)}
                     />

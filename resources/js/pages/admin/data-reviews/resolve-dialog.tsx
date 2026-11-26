@@ -2,14 +2,8 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
+import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { resolve } from '@/routes/admin/data-reviews';
 import type { DataReviewItem, Option } from './types';
 
@@ -94,18 +88,14 @@ function ResolveForm({
                 htmlFor="resolution"
                 error={errors.resolution}
             >
-                <Select value={resolution} onValueChange={setResolution}>
-                    <SelectTrigger id="resolution" className="w-full">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {options.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                                {option.label}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <OptionSelect
+                    id="resolution"
+                    label="الإجراء"
+                    value={resolution}
+                    onValueChange={setResolution}
+                    options={options}
+                    emptyLabel={null}
+                />
             </FormField>
 
             {resolution === 'manual_edit' && (

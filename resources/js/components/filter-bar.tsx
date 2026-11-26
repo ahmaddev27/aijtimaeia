@@ -17,6 +17,8 @@ import {
     SheetTrigger,
 } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { fromSelectValue, toSelectValue } from '@/lib/select-value';
+import { cn } from '@/lib/utils';
 
 export type FilterOption = { value: string; label: string };
 
@@ -43,11 +45,14 @@ type SelectProps = {
     value: string | number | undefined;
     options: FilterOption[];
     onChange: (value: string | null) => void;
+    /** Only where «no choice» is not «all»: a status filter that defaults to open items. */
     allLabel?: string;
     disabled?: boolean;
+    /** Why the filter is disabled, shown in place of the empty label. */
+    disabledHint?: string;
 };
 
-/** A labelled, searchable select whose first choice clears the filter. */
+/** A labelled, searchable select whose first choice, «الكل», clears the filter. */
 export function FilterSelect({
     label,
     value,
@@ -55,6 +60,7 @@ export function FilterSelect({
     onChange,
     allLabel = 'الكل',
     disabled,
+    disabledHint,
 }: SelectProps) {
     const id = useId();
 
@@ -62,12 +68,17 @@ export function FilterSelect({
         <FilterField label={label} htmlFor={id}>
             <Combobox
                 id={id}
+                label={label}
                 disabled={disabled}
-                value={value === undefined ? '' : String(value)}
-                onValueChange={(next) => onChange(next === '' ? null : next)}
+                value={toSelectValue(value)}
+                onValueChange={(next) => onChange(fromSelectValue(next))}
                 options={options}
                 emptyLabel={allLabel}
-                className="min-h-11"
+                disabledLabel={disabledHint}
+                className={cn(
+                    'min-h-11',
+                    value !== undefined && 'border-primary font-medium',
+                )}
             />
         </FilterField>
     );

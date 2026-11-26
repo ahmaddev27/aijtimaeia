@@ -85,7 +85,7 @@ export function FilterSelect({
 }: {
     label: string;
     value: string | number | undefined;
-    allLabel: string;
+    allLabel?: string;
     options: Option[];
     onChange: (value: string | null) => void;
 }) {

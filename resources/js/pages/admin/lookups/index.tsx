@@ -10,6 +10,7 @@ import { FormField } from '@/components/form-field';
 import { ListPager } from '@/components/list-pager';
 import { LookupTabs } from '@/components/lookup-tabs';
 import type { LookupTab } from '@/components/lookup-tabs';
+import { OptionSelect } from '@/components/option-select';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -26,6 +27,7 @@ import {
 } from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { toOptions, toSelectValue } from '@/lib/select-value';
 import { destroy, index, store, update } from '@/routes/admin/lookups';
 import { index as aliasesIndex } from '@/routes/admin/lookups/aliases';
 import type { BreadcrumbItem } from '@/types';
@@ -336,20 +338,14 @@ function LookupDialog({
                     htmlFor="lookup-parent"
                     error={errors.parent_id}
                 >
-                    <select
+                    <OptionSelect
                         id="lookup-parent"
-                        className="h-9 rounded-md border bg-background px-3 text-sm"
-                        value={parentId}
-                        onChange={(event) =>
-                            setParentId(Number(event.target.value))
-                        }
-                    >
-                        {parents.map((parent) => (
-                            <option key={parent.id} value={parent.id}>
-                                {parent.name}
-                            </option>
-                        ))}
-                    </select>
+                        label={parentLabel}
+                        value={toSelectValue(parentId)}
+                        onValueChange={(next) => setParentId(Number(next))}
+                        options={toOptions(parents)}
+                        emptyLabel={null}
+                    />
                 </FormField>
             )}
             <FormField

@@ -41,21 +41,18 @@ export default function ListsReport({
                     <FilterSelect
                         label="القائمة"
                         value={filters.list}
-                        allLabel="كل القوائم"
                         options={options.lists}
                         onChange={(value) => change('list', value)}
                     />
                     <FilterSelect
                         label="اللجنة"
                         value={filters.committee_id}
-                        allLabel="كل اللجان"
                         options={options.committees}
                         onChange={(value) => change('committee_id', value)}
                     />
                     <FilterSelect
                         label="المحافظة"
                         value={filters.governorate_id}
-                        allLabel="كل المحافظات"
                         options={options.governorates}
                         onChange={(value) => change('governorate_id', value)}
                     />

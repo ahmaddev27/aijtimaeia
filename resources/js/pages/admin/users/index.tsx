@@ -177,7 +177,6 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                     <FilterSelect
                         label="الدور"
                         value={filters.role}
-                        allLabel="كل الأدوار"
                         options={roles.map((role) => ({
                             value: role.name,
                             label: role.label,
@@ -189,7 +188,6 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                     <FilterSelect
                         label="الحالة"
                         value={filters.status}
-                        allLabel="كل الحالات"
                         options={STATUS_OPTIONS}
                         onChange={(status) =>
                             apply({ ...filters, status: status ?? undefined })

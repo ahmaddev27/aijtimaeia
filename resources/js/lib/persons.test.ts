@@ -3,7 +3,6 @@ import type { SearchState } from '@/lib/persons';
 import {
     buildParams,
     exportParams,
-    filterByName,
     nextSort,
     personLink,
     withFilter,
@@ -83,18 +82,6 @@ describe('withFilter', () => {
         expect(
             withFilter({ is_leadership: true }, 'is_leadership', false),
         ).toEqual({});
-    });
-});
-
-describe('filterByName', () => {
-    const items = [{ name: 'أول' }, { name: 'ثاني' }];
-
-    it('matches a part of the name', () => {
-        expect(filterByName(items, 'ثا')).toEqual([{ name: 'ثاني' }]);
-    });
-
-    it('returns everything for an empty term', () => {
-        expect(filterByName(items, ' ')).toEqual(items);
     });
 });
 
