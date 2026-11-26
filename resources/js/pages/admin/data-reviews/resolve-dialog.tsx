@@ -5,6 +5,7 @@ import { FormField } from '@/components/form-field';
 import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
 import { actionIcons } from '@/lib/action-icons';
+import { useDialogExit } from '@/hooks/use-dialog-exit';
 import { resolve } from '@/routes/admin/data-reviews';
 import type { DataReviewItem, Option } from './types';
 
@@ -25,7 +26,8 @@ function ResolveForm({
     review,
     resolutions,
     onClose,
-}: Props & { review: DataReviewItem }) {
+    open,
+}: Props & { review: DataReviewItem; open: boolean }) {
     const options = allowedResolutions(review, resolutions);
     const [resolution, setResolution] = useState(options[0]?.value ?? '');
     const [value, setValue] = useState('');
@@ -53,8 +55,8 @@ function ResolveForm({
 
     return (
         <FormDialog
-            open
-            onOpenChange={(open) => !open && onClose()}
+            open={open}
+            onOpenChange={(next) => !next && onClose()}
             title="حل بند المراجعة"
             description={`${review.type.label}${review.field_label ? ` — ${review.field_label}` : ''}`}
             submitLabel="تأكيد"
@@ -134,14 +136,17 @@ function ResolveForm({
 }
 
 export function ResolveDialog({ review, resolutions, onClose }: Props) {
-    if (review === null) {
+    const exit = useDialogExit(review);
+
+    if (exit.value === null) {
         return null;
     }
 
     return (
         <ResolveForm
-            key={review.id}
-            review={review}
+            key={exit.session}
+            open={exit.open}
+            review={exit.value}
             resolutions={resolutions}
             onClose={onClose}
         />

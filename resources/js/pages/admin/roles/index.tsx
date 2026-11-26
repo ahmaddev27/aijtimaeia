@@ -19,6 +19,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
+import { useDialogExit } from '@/hooks/use-dialog-exit';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { changedRoles, toggleSelection } from '@/lib/role-matrix';
@@ -61,6 +62,8 @@ export default function RolesIndex({ roles, groups }: Props) {
     const [processing, setProcessing] = useState(false);
     const [nameDialog, setNameDialog] = useState<NameDialog | null>(null);
     const [toDelete, setToDelete] = useState<RoleRow | null>(null);
+    const nameExit = useDialogExit(nameDialog);
+    const deleteExit = useDialogExit(toDelete);
     const removal = useBusy();
 
     const changes = changedRoles(saved, draft);
@@ -191,20 +194,22 @@ export default function RolesIndex({ roles, groups }: Props) {
                 )}
             </PageContainer>
 
-            {nameDialog && (
+            {nameExit.value && (
                 <NameFormDialog
-                    dialog={nameDialog}
+                    key={nameExit.session}
+                    dialog={nameExit.value}
+                    open={nameExit.open}
                     onClose={() => setNameDialog(null)}
                 />
             )}
 
             <ConfirmDialog
-                open={toDelete !== null}
+                open={deleteExit.open}
                 onOpenChange={(open) => !open && setToDelete(null)}
                 onConfirm={remove}
                 processing={removal.busy}
                 title="حذف الدور"
-                description={`سيُحذف الدور «${toDelete?.label ?? ''}» نهائياً. لا يمكن حذف دور مُسند إلى مستخدمين.`}
+                description={`سيُحذف الدور «${deleteExit.value?.label ?? ''}» نهائياً. لا يمكن حذف دور مُسند إلى مستخدمين.`}
                 confirmLabel="حذف"
                 destructive
             />
@@ -298,9 +303,11 @@ function GroupRows({ group, roles, draft, onToggle }: GroupRowsProps) {
 
 function NameFormDialog({
     dialog,
+    open,
     onClose,
 }: {
     dialog: NameDialog;
+    open: boolean;
     onClose: () => void;
 }) {
     const { errors } = usePage().props;
@@ -326,8 +333,8 @@ function NameFormDialog({
 
     return (
         <FormDialog
-            open
-            onOpenChange={(open) => !open && onClose()}
+            open={open}
+            onOpenChange={(next) => !next && onClose()}
             title={
                 dialog.mode === 'rename' ? 'إعادة تسمية الدور' : 'دور جديد'
             }

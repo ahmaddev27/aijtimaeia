@@ -22,6 +22,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
+import { useDialogExit } from '@/hooks/use-dialog-exit';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { toOptions, toSelectValue } from '@/lib/select-value';
@@ -59,6 +60,8 @@ export default function LookupAliases(props: Props) {
     const { type, targets, scopes, rows, results } = props;
     const [creating, setCreating] = useState(false);
     const [toDelete, setToDelete] = useState<AliasRow | null>(null);
+    const createExit = useDialogExit(creating || null);
+    const deleteExit = useDialogExit(toDelete);
     const removal = useBusy();
     const [applyingId, setApplyingId] = useState<number | null>(null);
     const targetNames = new Map(
@@ -210,8 +213,10 @@ export default function LookupAliases(props: Props) {
                 </p>
             </PageContainer>
 
-            {creating && (
+            {createExit.value && (
                 <AliasDialog
+                    key={createExit.session}
+                    open={createExit.open}
                     type={type}
                     targets={targets}
                     scopes={scopes}
@@ -221,12 +226,12 @@ export default function LookupAliases(props: Props) {
             )}
 
             <ConfirmDialog
-                open={toDelete !== null}
+                open={deleteExit.open}
                 onOpenChange={(open) => !open && setToDelete(null)}
                 onConfirm={remove}
                 processing={removal.busy}
                 title="حذف الاسم البديل"
-                description={`سيُحذف «${toDelete?.alias ?? ''}». لا يتراجع ذلك عن ربط الأشخاص الذين طُبّق عليهم.`}
+                description={`سيُحذف «${deleteExit.value?.alias ?? ''}». لا يتراجع ذلك عن ربط الأشخاص الذين طُبّق عليهم.`}
                 confirmLabel="حذف"
                 destructive
             />
@@ -235,6 +240,7 @@ export default function LookupAliases(props: Props) {
 }
 
 type DialogProps = {
+    open: boolean;
     type: string;
     targets: Option[];
     scopes: Option[];
@@ -243,6 +249,7 @@ type DialogProps = {
 };
 
 function AliasDialog({
+    open,
     type,
     targets,
     scopes,
@@ -269,8 +276,8 @@ function AliasDialog({
 
     return (
         <FormDialog
-            open
-            onOpenChange={(open) => !open && onClose()}
+            open={open}
+            onOpenChange={(next) => !next && onClose()}
             title="إضافة اسم بديل"
             description="بعد الحفظ يبدأ تطبيق الربط على الأشخاص في الخلفية."
             processing={processing}
