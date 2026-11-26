@@ -18,11 +18,29 @@ use Illuminate\Validation\Rule;
 
 class PersonSearchRequest extends FormRequest
 {
+    private const BOOLEAN_KEYS = ['is_leadership', 'in_allowance_list', 'is_verified'];
+
     private ?SearchQuery $classified = null;
 
     public function authorize(): bool
     {
         return $this->user()?->can(Permission::PersonsView->value) ?? false;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        // The frontend sends booleans as "true"/"false" in the query string, which the `boolean` rule rejects.
+        $normalised = [];
+
+        foreach (self::BOOLEAN_KEYS as $key) {
+            $value = $this->input($key);
+
+            if (is_string($value) && in_array(strtolower($value), ['true', 'false'], true)) {
+                $normalised[$key] = strtolower($value) === 'true' ? '1' : '0';
+            }
+        }
+
+        $this->merge($normalised);
     }
 
     /** @return array<string, array<int, mixed>> */
