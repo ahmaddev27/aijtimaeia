@@ -16,8 +16,8 @@ type Props = {
     onChange: (columns: string[]) => void;
 };
 
-/** Show or hide columns; the choice is saved on the user, so it follows them to another device. */
-export function ColumnPicker({ options, visible, onChange }: Props) {
+/** The label and one checkbox per column: shared by the columns button and the phone's menu. */
+export function ColumnMenuItems({ options, visible, onChange }: Props) {
     const toggle = (key: string, checked: boolean) =>
         onChange(
             options
@@ -25,6 +25,30 @@ export function ColumnPicker({ options, visible, onChange }: Props) {
                 .filter((k) => (k === key ? checked : visible.includes(k))),
         );
 
+    return (
+        <>
+            <DropdownMenuLabel>الأعمدة الظاهرة</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {options.map((option) => (
+                <DropdownMenuCheckboxItem
+                    key={option.key}
+                    className="min-h-10"
+                    checked={visible.includes(option.key)}
+                    disabled={option.required}
+                    onSelect={(event) => event.preventDefault()}
+                    onCheckedChange={(checked) =>
+                        toggle(option.key, checked === true)
+                    }
+                >
+                    {option.label}
+                </DropdownMenuCheckboxItem>
+            ))}
+        </>
+    );
+}
+
+/** Show or hide columns; the choice is saved on the user, so it follows them to another device. */
+export function ColumnPicker(props: Props) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -40,22 +64,7 @@ export function ColumnPicker({ options, visible, onChange }: Props) {
                 align="end"
                 className="max-h-80 overflow-y-auto"
             >
-                <DropdownMenuLabel>الأعمدة الظاهرة</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {options.map((option) => (
-                    <DropdownMenuCheckboxItem
-                        key={option.key}
-                        className="min-h-10"
-                        checked={visible.includes(option.key)}
-                        disabled={option.required}
-                        onSelect={(event) => event.preventDefault()}
-                        onCheckedChange={(checked) =>
-                            toggle(option.key, checked === true)
-                        }
-                    >
-                        {option.label}
-                    </DropdownMenuCheckboxItem>
-                ))}
+                <ColumnMenuItems {...props} />
             </DropdownMenuContent>
         </DropdownMenu>
     );

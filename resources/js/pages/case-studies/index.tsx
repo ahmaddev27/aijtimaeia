@@ -1,5 +1,5 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, Link } from '@inertiajs/react';
+import { Amount } from '@/components/amount';
 import { DownloadButton } from '@/components/download-button';
 import { EmptyState } from '@/components/empty-state';
 import {
@@ -9,23 +9,20 @@ import {
     FilterText,
 } from '@/components/filter-bar';
 import { ListPager } from '@/components/list-pager';
-import {
-    ClickableRow,
-    ListTable,
-    LtrText,
-    Td,
-    Th,
-} from '@/components/list-table';
+import { ClickableRow, ListTable, Td, Th } from '@/components/list-table';
+import { LtrText } from '@/components/ltr-text';
+import { MobileList } from '@/components/mobile-list';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { TableSkeleton } from '@/components/skeletons';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
-import { useBusy } from '@/hooks/use-busy';
+import { useLastPageRedirect } from '@/hooks/use-last-page-redirect';
+import { useListVisit } from '@/hooks/use-list-visit';
+import { useSyncedState } from '@/hooks/use-synced-state';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
-import { clearedQuery, countActiveFilters } from '@/lib/filters';
-import { formatMoney } from '@/lib/format';
+import { countActiveFilters } from '@/lib/filters';
 import { toOptions } from '@/lib/select-value';
 import { exportMethod as exportRoute, index, show } from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
@@ -76,19 +73,12 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'دراسات الحالة', href: index() },
 ];
 
-function Amount({ row }: { row: Row }) {
-    return (
-        <span className="font-medium">
-            <LtrText>
-                {formatMoney(row.amount, row.currency)}
-            </LtrText>
-        </span>
-    );
-}
-
 function RowCard({ row }: { row: Row }) {
     return (
-        <li className="flex flex-col gap-2 rounded-xl border p-4">
+        <li
+            key={row.id}
+            className="flex flex-col gap-2 rounded-xl border p-4"
+        >
             <div className="flex items-center justify-between gap-2">
                 <Link
                     href={show(row.id)}
@@ -106,19 +96,20 @@ function RowCard({ row }: { row: Row }) {
                 <span>{row.governorate ?? '—'}</span>
                 <LtrText>{row.letter_date}</LtrText>
             </div>
-            <Amount row={row} />
+            <Amount amount={row.amount} currency={row.currency_label} />
         </li>
     );
 }
 
-const toDraft = (filters: Props['filters']): Record<string, string> =>
-    Object.fromEntries(
-        Object.entries(filters).map(([key, value]) => [key, String(value)]),
-    );
+type Query = Record<string, string | number | null | undefined>;
 
-const cleanDraft = (draft: Record<string, string>): Record<string, string> =>
+/** The query without the empty values, so the URL carries only what is in use. */
+const compact = (query: Query): Record<string, string | number> =>
     Object.fromEntries(
-        Object.entries(draft).filter(([, value]) => value !== ''),
+        Object.entries(query).filter(
+            (entry): entry is [string, string | number] =>
+                entry[1] !== null && entry[1] !== undefined && entry[1] !== '',
+        ),
     );
 
 export default function CaseStudiesIndex({
@@ -129,32 +120,52 @@ export default function CaseStudiesIndex({
     options,
     can,
 }: Props) {
-    const [draft, setDraft] = useState(() => toDraft(filters));
-    const { busy, handlers } = useBusy();
-    const exportUrl = exportRoute.url({ query: cleanDraft(draft) });
-    const set = (key: string) => (value: string | null) =>
-        setDraft((current) => ({ ...current, [key]: value ?? '' }));
+    const { busy, typed, go } = useListVisit(index.url());
+    const [number, setNumber] = useSyncedState(
+        String(filters.outgoing_number ?? ''),
+    );
+    const [year, setYear] = useSyncedState(String(filters.outgoing_year ?? ''));
+    const active = countActiveFilters(filters);
+    // The export follows the filters the table shows, not what is half-typed in the boxes.
+    const exportUrl = exportRoute.url({ query: compact(filters) });
 
-    const go = (params: Record<string, string | number>) =>
-        router.get(index.url(), params, {
-            preserveState: true,
-            ...handlers,
+    /** Today's filters, sorting and page size, with the changes of one filter. */
+    const query = (patch: Query = {}) =>
+        compact({
+            ...filters,
+            outgoing_number: number,
+            outgoing_year: year,
+            sort,
+            dir,
+            per_page: studies.per_page,
+            ...patch,
         });
 
+    const set = (key: string) => (value: string | null) =>
+        go(query({ [key]: value }));
+
     const clear = () => {
-        setDraft({});
-        go(clearedQuery({ sort, dir, per_page: studies.per_page }));
+        setNumber('');
+        setYear('');
+        go(compact({ sort, dir, per_page: studies.per_page }));
     };
 
     const toggleDate = () =>
-        go({
-            ...filters,
-            sort: 'letter_date',
-            dir: dir === 'desc' ? 'asc' : 'desc',
-        });
+        go(
+            query({
+                sort: 'letter_date',
+                dir: dir === 'desc' ? 'asc' : 'desc',
+            }),
+        );
 
-    const toPage = (page: number) =>
-        go({ ...filters, sort, dir, page, per_page: studies.per_page });
+    const toPage = (page: number) => go(query({ page }));
+
+    useLastPageRedirect(
+        studies.page,
+        studies.last_page,
+        studies.total,
+        (page) => go(query({ page })),
+    );
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -176,68 +187,73 @@ export default function CaseStudiesIndex({
                     }
                 />
 
-                <FilterBar
-                    activeCount={countActiveFilters(filters)}
-                    onClear={clear}
-                    onApply={() => go({ ...cleanDraft(draft), sort, dir })}
-                    applying={busy}
-                >
+                <FilterBar compact activeCount={active} onClear={clear}>
                     <FilterSelect
                         label="الحالة"
-                        value={draft.status}
+                        value={filters.status}
                         options={options.statuses}
                         onChange={set('status')}
                     />
                     <FilterSelect
                         label="العملة"
-                        value={draft.currency}
+                        value={filters.currency}
                         options={options.currencies}
                         onChange={set('currency')}
                     />
                     <FilterSelect
                         label="المحافظة"
-                        value={draft.governorate_id}
+                        value={filters.governorate_id}
                         options={toOptions(options.governorates)}
                         onChange={set('governorate_id')}
                     />
                     <FilterSelect
                         label="المُنشئ"
-                        value={draft.creator_id}
+                        value={filters.creator_id}
                         options={toOptions(options.creators)}
                         onChange={set('creator_id')}
                     />
                     <DateRangeFilter
-                        from={draft.date_from}
-                        to={draft.date_to}
+                        from={String(filters.date_from ?? '')}
+                        to={String(filters.date_to ?? '')}
                         onChange={({ from, to }) =>
-                            setDraft((current) => ({
-                                ...current,
-                                date_from: from,
-                                date_to: to,
-                            }))
+                            go(query({ date_from: from, date_to: to }))
                         }
                     />
                     <FilterText
                         label="رقم الصادر"
                         numeric
-                        value={draft.outgoing_number}
-                        onChange={set('outgoing_number')}
+                        value={number}
+                        onChange={(value) => {
+                            setNumber(value);
+                            typed(query({ outgoing_number: value }));
+                        }}
                     />
                     <FilterText
                         label="سنة الصادر (اختياري)"
                         numeric
-                        value={draft.outgoing_year}
-                        onChange={set('outgoing_year')}
+                        value={year}
+                        onChange={(value) => {
+                            setYear(value);
+                            typed(query({ outgoing_year: value }));
+                        }}
                     />
                 </FilterBar>
 
                 {busy ? (
-                    <TableSkeleton columns={7} />
+                    <TableSkeleton
+                        rows={Math.min(studies.per_page, 20)}
+                        columns={7}
+                    />
                 ) : studies.data.length === 0 ? (
                     <EmptyState
-                        title="لا توجد دراسات مطابقة"
+                        kind={active > 0 ? 'filtered' : 'none'}
+                        title={
+                            active > 0
+                                ? 'لا توجد دراسات مطابقة'
+                                : 'لا توجد دراسات بعد'
+                        }
                         action={
-                            countActiveFilters(filters) > 0 && (
+                            active > 0 && (
                                 <Button
                                     variant="outline"
                                     className="min-h-11"
@@ -254,7 +270,11 @@ export default function CaseStudiesIndex({
                         <ListTable>
                             <thead>
                                 <tr>
-                                    <Th>رقم الصادر</Th>
+                                    <Th className="w-28">رقم الصادر</Th>
+                                    <Th className="min-w-56">الاسم</Th>
+                                    <Th className="w-32 text-end">المبلغ</Th>
+                                    <Th className="w-28">الحالة</Th>
+                                    <Th>المحافظة</Th>
                                     <Th>
                                         <Button
                                             variant="ghost"
@@ -265,11 +285,7 @@ export default function CaseStudiesIndex({
                                             تاريخ الكتاب
                                         </Button>
                                     </Th>
-                                    <Th className="w-1/4">الاسم</Th>
-                                    <Th>المحافظة</Th>
-                                    <Th>المبلغ</Th>
-                                    <Th>الحالة</Th>
-                                    <Th>المُنشئ</Th>
+                                    <Th className="max-xl:hidden">المُنشئ</Th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -286,13 +302,12 @@ export default function CaseStudiesIndex({
                                                 <LtrText>{row.number}</LtrText>
                                             </Link>
                                         </Td>
-                                        <Td>
-                                            <LtrText>{row.letter_date}</LtrText>
-                                        </Td>
                                         <Td>{row.person_name ?? '—'}</Td>
-                                        <Td>{row.governorate ?? '—'}</Td>
-                                        <Td>
-                                            <Amount row={row} />
+                                        <Td className="text-end">
+                                            <Amount
+                                                amount={row.amount}
+                                                currency={row.currency_label}
+                                            />
                                         </Td>
                                         <Td>
                                             <StatusBadge
@@ -300,16 +315,24 @@ export default function CaseStudiesIndex({
                                                 label={row.status.label}
                                             />
                                         </Td>
-                                        <Td>{row.creator ?? '—'}</Td>
+                                        <Td>{row.governorate ?? '—'}</Td>
+                                        <Td>
+                                            <LtrText>{row.letter_date}</LtrText>
+                                        </Td>
+                                        <Td className="max-xl:hidden">
+                                            {row.creator ?? '—'}
+                                        </Td>
                                     </ClickableRow>
                                 ))}
                             </tbody>
                         </ListTable>
-                        <ul className="flex flex-col gap-3 md:hidden">
-                            {studies.data.map((row) => (
+                        <MobileList
+                            items={studies.data}
+                            renderItem={(row) => (
                                 <RowCard key={row.id} row={row} />
-                            ))}
-                        </ul>
+                            )}
+                            className="flex flex-col gap-3"
+                        />
                     </>
                 )}
 

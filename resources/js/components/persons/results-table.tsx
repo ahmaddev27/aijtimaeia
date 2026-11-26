@@ -6,9 +6,12 @@ import {
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { useMemo } from 'react';
-import { cellValue } from '@/components/persons/cell-value';
+import { ClickableRow } from '@/components/list-table';
+import { cellValue, columnCell } from '@/components/persons/cell-value';
 import { PersonNameLink } from '@/components/persons/person-name-link';
 import type { ColumnOption, PersonRow } from '@/lib/persons';
+import { personLink } from '@/lib/persons';
+import { cn } from '@/lib/utils';
 
 type Props = {
     rows: PersonRow[];
@@ -31,6 +34,13 @@ function SortIcon({ active, dir }: { active: boolean; dir: 'asc' | 'desc' }) {
         <ArrowDown className="size-3.5" aria-hidden />
     );
 }
+
+/** The full text of a cell that may be cut with an ellipsis. */
+const titleOf = (value: unknown): string | undefined => {
+    const text = cellValue(value);
+
+    return typeof text === 'string' && text !== '—' ? text : undefined;
+};
 
 /** Excel-like table: sticky header, server-side sorting on the allowed columns only. */
 export function ResultsTable({
@@ -55,7 +65,7 @@ export function ResultsTable({
                             name={String(info.getValue() ?? '')}
                         />
                     ) : (
-                        cellValue(info.getValue())
+                        columnCell(key, info.getValue())
                     ),
             })),
         [columns, options],
@@ -68,7 +78,7 @@ export function ResultsTable({
     });
 
     return (
-        <div className="hidden max-h-[70vh] overflow-auto rounded-lg border md:block">
+        <div className="hidden max-h-[calc(100dvh-13rem)] overflow-auto rounded-lg border md:block">
             <table className="w-full caption-bottom text-sm">
                 <thead className="sticky top-0 z-10 bg-muted">
                     {table.getHeaderGroups().map((group) => (
@@ -120,14 +130,20 @@ export function ResultsTable({
                 </thead>
                 <tbody>
                     {table.getRowModel().rows.map((row) => (
-                        <tr
+                        <ClickableRow
                             key={row.id}
-                            className="border-b last:border-0 hover:bg-muted/50"
+                            href={personLink(row.original.id).href}
                         >
                             {row.getVisibleCells().map((cell) => (
                                 <td
                                     key={cell.id}
-                                    className="px-3 py-2.5 whitespace-nowrap"
+                                    title={titleOf(cell.getValue())}
+                                    className={cn(
+                                        'px-3 py-1.5',
+                                        cell.column.id === 'full_name'
+                                            ? 'max-w-[22rem] min-w-[14rem] truncate'
+                                            : 'max-w-[16rem] truncate',
+                                    )}
                                 >
                                     {flexRender(
                                         cell.column.columnDef.cell,
@@ -135,7 +151,7 @@ export function ResultsTable({
                                     )}
                                 </td>
                             ))}
-                        </tr>
+                        </ClickableRow>
                     ))}
                 </tbody>
             </table>

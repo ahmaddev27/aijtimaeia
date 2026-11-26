@@ -1,7 +1,8 @@
+import { Amount } from '@/components/amount';
 import { AppAlert } from '@/components/app-alert';
+import { LtrText } from '@/components/ltr-text';
 import { StatusBadge } from '@/components/status-badge';
 import type { AlertRow } from '@/lib/case-study';
-import { formatMoney } from '@/lib/format';
 
 function Rows({ rows }: { rows: AlertRow[] }) {
     return (
@@ -11,13 +12,11 @@ function Rows({ rows }: { rows: AlertRow[] }) {
                     key={row.id}
                     className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border bg-background/60 p-3 text-sm"
                 >
-                    <span className="font-medium" dir="ltr">
-                        {row.number}
+                    <span className="font-medium">
+                        <LtrText>{row.number}</LtrText>
                     </span>
-                    <span>{row.date}</span>
-                    <span>
-                        {formatMoney(row.amount, row.currency_label)}
-                    </span>
+                    <LtrText>{row.date}</LtrText>
+                    <Amount amount={row.amount} currency={row.currency_label} />
                     <StatusBadge status={row.status} label={row.status_label} />
                 </li>
             ))}

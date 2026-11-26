@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Combobox } from '@/components/combobox';
@@ -6,17 +7,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-    SheetTrigger,
-} from '@/components/ui/sheet';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useSyncedState } from '@/hooks/use-synced-state';
 import { actionIcons } from '@/lib/action-icons';
+import { isInvertedRange } from '@/lib/list-rules';
 import { fromSelectValue, toSelectValue } from '@/lib/select-value';
 import { cn } from '@/lib/utils';
 
@@ -126,10 +119,33 @@ type RangeProps = {
     onChange: (range: { from: string; to: string }) => void;
 };
 
-/** «من تاريخ» and «إلى تاريخ» side by side, as one group. */
+/**
+ * «من تاريخ» and «إلى تاريخ» side by side, as one group. `onChange` runs only when a date
+ * becomes valid or stops being valid, not on every key of a half-typed date, and never with
+ * a start after the end.
+ */
 export function DateRangeFilter({ from, to, onChange }: RangeProps) {
     const fromId = useId();
     const toId = useId();
+    // A draft per side, so a start after the end stays on screen with its message instead of
+    // snapping back to the props (which only change once the server has answered).
+    const [draftFrom, setDraftFrom] = useSyncedState(from ?? '');
+    const [draftTo, setDraftTo] = useSyncedState(to ?? '');
+    const inverted = isInvertedRange(draftFrom, draftTo);
+
+    const change = (next: { from: string; to: string }) => {
+        setDraftFrom(next.from);
+        setDraftTo(next.to);
+
+        if (
+            isInvertedRange(next.from, next.to) ||
+            (next.from === (from ?? '') && next.to === (to ?? ''))
+        ) {
+            return;
+        }
+
+        onChange(next);
+    };
 
     return (
         <div
@@ -141,9 +157,9 @@ export function DateRangeFilter({ from, to, onChange }: RangeProps) {
                 <DateField
                     id={fromId}
                     className="min-h-11"
-                    value={from ?? ''}
+                    value={draftFrom}
                     onValueChange={(next) =>
-                        onChange({ from: next, to: to ?? '' })
+                        change({ from: next, to: draftTo })
                     }
                 />
             </FilterField>
@@ -151,12 +167,17 @@ export function DateRangeFilter({ from, to, onChange }: RangeProps) {
                 <DateField
                     id={toId}
                     className="min-h-11"
-                    value={to ?? ''}
+                    value={draftTo}
                     onValueChange={(next) =>
-                        onChange({ from: from ?? '', to: next })
+                        change({ from: draftFrom, to: next })
                     }
                 />
             </FilterField>
+            {inverted && (
+                <p role="alert" className="col-span-2 text-sm text-destructive">
+                    تاريخ البداية بعد تاريخ النهاية.
+                </p>
+            )}
         </div>
     );
 }
@@ -165,6 +186,13 @@ type Props = {
     children?: ReactNode;
     /** The search box, where the page has one: first, and two columns wide. */
     search?: ReactNode;
+    /** Secondary filters, folded behind «فلاتر إضافية (n)». */
+    extra?: ReactNode;
+    extraActiveCount?: number;
+    /** Shortcut chips in a row above the filters. */
+    chips?: ReactNode;
+    /** No card: one row, for a page with a search box and a few selects. */
+    compact?: boolean;
     activeCount: number;
     onClear: () => void;
     /** Only for a page that applies its filters on a button, not as they change. */
@@ -172,95 +200,112 @@ type Props = {
     applying?: boolean;
 };
 
-function ClearButton({
+const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3';
+
+type ActionsProps = Pick<
+    Props,
+    'compact' | 'activeCount' | 'onClear' | 'onApply' | 'applying'
+> & { more?: ReactNode };
+
+function Actions({
+    compact,
     activeCount,
     onClear,
-}: Pick<Props, 'activeCount' | 'onClear'>) {
+    onApply,
+    applying,
+    more,
+}: ActionsProps) {
     return (
-        <>
-            <Badge variant="secondary" className="tabular-nums">
-                الفلاتر المفعّلة: {activeCount}
-            </Badge>
-            <Button
-                type="button"
-                variant="ghost"
-                className="min-h-11"
-                icon={actionIcons.clearFilters}
-                onClick={onClear}
-            >
-                مسح الفلاتر
-            </Button>
-        </>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+            {more}
+            {activeCount > 0 && (
+                <>
+                    {!compact && (
+                        <Badge variant="secondary" className="tabular-nums">
+                            الفلاتر المفعّلة: {activeCount}
+                        </Badge>
+                    )}
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-11"
+                        icon={actionIcons.clearFilters}
+                        onClick={onClear}
+                    >
+                        {compact ? 'مسح' : 'مسح الفلاتر'}
+                    </Button>
+                </>
+            )}
+            {onApply && (
+                <Button
+                    type="submit"
+                    variant="secondary"
+                    className="min-h-11"
+                    icon={actionIcons.apply}
+                    loading={applying}
+                >
+                    تطبيق
+                </Button>
+            )}
+        </div>
     );
 }
 
-function DesktopFilters({
+/**
+ * The one filter area of every list and report page. It is one tree at every width: from md
+ * the fields sit in a grid; below md they fold behind a «الفلاتر (n)» button, so a rotation
+ * or a resize never remounts them and loses a typed value or an open list.
+ */
+export function FilterBar({
     children,
     search,
+    extra,
+    extraActiveCount = 0,
+    chips,
+    compact = false,
     activeCount,
     onClear,
     onApply,
     applying,
 }: Props) {
+    const panelId = useId();
+    const extraId = useId();
+    const [open, setOpen] = useState(false);
+    const [moreOpen, setMoreOpen] = useState(extraActiveCount > 0);
+    const foldable = Boolean(children) || Boolean(extra);
+    const folded = foldable && !open && 'max-md:hidden';
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        onApply?.();
-    };
-
-    return (
-        <form
-            role="search"
-            aria-label="الفلاتر"
-            onSubmit={submit}
-            className="space-y-3 rounded-xl border bg-card p-4 text-card-foreground"
-        >
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
-                {search && <div className="md:col-span-2">{search}</div>}
-                {children}
-            </div>
-            {(onApply || activeCount > 0) && (
-                <div className="flex flex-wrap items-center justify-end gap-3">
-                    {activeCount > 0 && (
-                        <ClearButton
-                            activeCount={activeCount}
-                            onClear={onClear}
-                        />
-                    )}
-                    {onApply && (
-                        <Button
-                            type="submit"
-                            className="min-h-11"
-                            icon={actionIcons.apply}
-                            loading={applying}
-                        >
-                            تطبيق
-                        </Button>
-                    )}
-                </div>
-            )}
-        </form>
-    );
-}
-
-function MobileFilters({
-    children,
-    search,
-    activeCount,
-    onClear,
-    onApply,
-    applying,
-}: Props) {
-    const [open, setOpen] = useState(false);
-
-    const apply = () => {
         onApply?.();
         setOpen(false);
     };
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-        onApply?.();
-    };
+    const more = extra && (
+        <Button
+            type="button"
+            variant="ghost"
+            className="min-h-11"
+            icon={moreOpen ? ChevronUp : ChevronDown}
+            aria-expanded={moreOpen}
+            aria-controls={extraId}
+            onClick={() => setMoreOpen(!moreOpen)}
+        >
+            <span className="tabular-nums">
+                فلاتر إضافية ({extraActiveCount})
+            </span>
+        </Button>
+    );
+    const actions = (Boolean(extra) || Boolean(onApply) || activeCount > 0) && (
+        <Actions
+            compact={compact}
+            activeCount={activeCount}
+            onClear={onClear}
+            onApply={onApply}
+            applying={applying}
+            more={more}
+        />
+    );
 
     return (
         <form
@@ -269,63 +314,56 @@ function MobileFilters({
             onSubmit={submit}
             className="space-y-3"
         >
-            {search}
-            <Sheet open={open} onOpenChange={setOpen}>
-                <SheetTrigger asChild>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11 w-full"
-                        icon={actionIcons.filters}
-                    >
-                        <span className="tabular-nums">
-                            الفلاتر ({activeCount})
-                        </span>
-                    </Button>
-                </SheetTrigger>
-                <SheetContent side="bottom" className="max-h-[90vh]">
-                    <SheetHeader>
-                        <SheetTitle>الفلاتر</SheetTitle>
-                        <SheetDescription className="sr-only">
-                            اختر الفلاتر ثم اضغط تطبيق.
-                        </SheetDescription>
-                    </SheetHeader>
-                    <div className="flex flex-col gap-3 overflow-y-auto px-4">
-                        {children}
-                    </div>
-                    <SheetFooter className="flex-row gap-2">
+            {chips && <div className="flex flex-wrap gap-2">{chips}</div>}
+            <div
+                className={cn(
+                    'space-y-3',
+                    !compact &&
+                        'rounded-xl border bg-card p-4 text-card-foreground',
+                )}
+            >
+                <div className={cn(GRID, 'md:items-end')}>
+                    {search && <div className="md:col-span-2">{search}</div>}
+                    {foldable && (
                         <Button
                             type="button"
                             variant="outline"
-                            className="min-h-11 flex-1"
-                            icon={actionIcons.clearFilters}
-                            onClick={onClear}
+                            className="min-h-11 md:hidden"
+                            icon={actionIcons.filters}
+                            aria-expanded={open}
+                            aria-controls={panelId}
+                            onClick={() => setOpen(!open)}
                         >
-                            مسح
+                            <span className="tabular-nums">
+                                الفلاتر ({activeCount})
+                            </span>
                         </Button>
-                        <Button
-                            type="button"
-                            className="min-h-11 flex-1"
-                            icon={actionIcons.apply}
-                            loading={applying}
-                            onClick={apply}
-                        >
-                            تطبيق
-                        </Button>
-                    </SheetFooter>
-                </SheetContent>
-            </Sheet>
+                    )}
+                    <div
+                        id={panelId}
+                        className={cn('grid gap-3 md:contents', folded)}
+                    >
+                        {children}
+                    </div>
+                    {compact && (
+                        <div className={cn('md:contents', folded)}>
+                            {actions}
+                        </div>
+                    )}
+                </div>
+                {extra && (
+                    <div
+                        id={extraId}
+                        hidden={!moreOpen}
+                        className={cn(GRID, folded)}
+                    >
+                        {extra}
+                    </div>
+                )}
+                {!compact && actions && (
+                    <div className={cn(folded)}>{actions}</div>
+                )}
+            </div>
         </form>
-    );
-}
-
-/** The one filter area of every list and report page: a grid on desktop, a sheet on a phone. */
-export function FilterBar(props: Props) {
-    const isMobile = useIsMobile();
-
-    return isMobile ? (
-        <MobileFilters {...props} />
-    ) : (
-        <DesktopFilters {...props} />
     );
 }

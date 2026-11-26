@@ -26,9 +26,12 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
+import { useListVisit } from '@/hooks/use-list-visit';
+import { useSyncedState } from '@/hooks/use-synced-state';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { toOptions, toSelectValue } from '@/lib/select-value';
+import { cn } from '@/lib/utils';
 import { destroy, index, store, update } from '@/routes/admin/lookups';
 import { index as aliasesIndex } from '@/routes/admin/lookups/aliases';
 import type { BreadcrumbItem } from '@/types';
@@ -62,20 +65,16 @@ export default function LookupsIndex(props: Props) {
     const { errors } = usePage().props;
     const [editing, setEditing] = useState<Editing | null>(null);
     const [toDelete, setToDelete] = useState<Row | null>(null);
-    const [search, setSearch] = useState(props.search);
+    const [search, setSearch] = useSyncedState(props.search);
     const searchId = useId();
-    const { busy, handlers } = useBusy();
+    const { busy, typed, go: visit } = useListVisit(index.url());
     const removal = useBusy();
     const parentNames = new Map(
         parents.map((parent) => [parent.id, parent.name]),
     );
 
     const go = (query: Record<string, string | number>) =>
-        router.get(
-            index.url(),
-            { type, ...query },
-            { preserveState: true, ...handlers },
-        );
+        visit({ type, ...query });
 
     const remove = () => {
         if (!toDelete) {
@@ -135,8 +134,7 @@ export default function LookupsIndex(props: Props) {
                         setSearch('');
                         go({});
                     }}
-                    onApply={() => go({ search })}
-                    applying={busy}
+                    compact
                     search={
                         <FilterField label="بحث بالاسم" htmlFor={searchId}>
                             <Input
@@ -145,9 +143,10 @@ export default function LookupsIndex(props: Props) {
                                 placeholder="بحث بالاسم"
                                 className="min-h-11"
                                 maxLength={100}
-                                onChange={(event) =>
-                                    setSearch(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    setSearch(event.target.value);
+                                    typed({ type, search: event.target.value });
+                                }}
                             />
                         </FilterField>
                     }
@@ -155,19 +154,36 @@ export default function LookupsIndex(props: Props) {
 
                 {rows.length === 0 ? (
                     <EmptyState
-                        title="لا توجد قيم مطابقة"
+                        kind={props.search === '' ? 'none' : 'filtered'}
+                        title={
+                            props.search === ''
+                                ? 'لا توجد قيم بعد'
+                                : 'لا توجد قيم مطابقة'
+                        }
                         action={
-                            <Button
-                                variant="secondary"
-                                icon={actionIcons.add}
-                                onClick={() => setEditing({ mode: 'create' })}
-                            >
-                                إضافة
-                            </Button>
+                            props.search !== '' && (
+                                <Button
+                                    variant="outline"
+                                    className="min-h-11"
+                                    icon={actionIcons.clearFilters}
+                                    onClick={() => {
+                                        setSearch('');
+                                        go({});
+                                    }}
+                                >
+                                    مسح الفلاتر
+                                </Button>
+                            )
                         }
                     />
                 ) : (
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div
+                        aria-busy={busy}
+                        className={cn(
+                            'overflow-x-auto rounded-xl border transition-opacity',
+                            busy && 'opacity-60',
+                        )}
+                    >
                         <Table>
                             <TableHeader>
                                 <TableRow>
@@ -175,8 +191,8 @@ export default function LookupsIndex(props: Props) {
                                     {props.parentLabel && (
                                         <TableHead>{props.parentLabel}</TableHead>
                                     )}
-                                    <TableHead>الحالة</TableHead>
-                                    <TableHead className="w-28" />
+                                    <TableHead className="w-28">الحالة</TableHead>
+                                    <TableHead className="w-24" />
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -202,7 +218,7 @@ export default function LookupsIndex(props: Props) {
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
-                                            <div className="flex gap-1">
+                                            <div className="flex gap-2">
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"

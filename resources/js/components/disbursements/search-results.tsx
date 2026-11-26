@@ -1,14 +1,10 @@
 import { Link } from '@inertiajs/react';
-import {
-    ClickableRow,
-    ListTable,
-    LtrText,
-    Td,
-    Th,
-} from '@/components/list-table';
+import { Amount } from '@/components/amount';
+import { ClickableRow, ListTable, Td, Th } from '@/components/list-table';
+import { LtrText } from '@/components/ltr-text';
+import { MobileList } from '@/components/mobile-list';
 import { Badge } from '@/components/ui/badge';
 import type { SearchRow } from '@/lib/disbursement-search';
-import { formatMoney } from '@/lib/format';
 
 function NameLink({ row }: { row: SearchRow }) {
     return (
@@ -21,19 +17,12 @@ function NameLink({ row }: { row: SearchRow }) {
     );
 }
 
-function Amount({ row }: { row: SearchRow }) {
-    return (
-        <LtrText>
-            {formatMoney(row.amount, row.currency?.label)}
-        </LtrText>
-    );
-}
-
 /** Cards under 768px: the name is the link that opens the study. */
 export function SearchResultCards({ rows }: { rows: SearchRow[] }) {
     return (
-        <ul className="space-y-3 md:hidden">
-            {rows.map((row) => (
+        <MobileList
+            items={rows}
+            renderItem={(row) => (
                 <li
                     key={row.id}
                     className="space-y-2 rounded-xl border p-4 text-sm"
@@ -56,7 +45,10 @@ export function SearchResultCards({ rows }: { rows: SearchRow[] }) {
                         </dd>
                         <dt className="text-muted-foreground">المبلغ</dt>
                         <dd>
-                            <Amount row={row} />
+                            <Amount
+                                amount={row.amount}
+                                currency={row.currency?.label ?? null}
+                            />
                         </dd>
                         <dt className="text-muted-foreground">الحالة</dt>
                         <dd>
@@ -64,8 +56,8 @@ export function SearchResultCards({ rows }: { rows: SearchRow[] }) {
                         </dd>
                     </dl>
                 </li>
-            ))}
-        </ul>
+            )}
+        />
     );
 }
 
@@ -75,34 +67,37 @@ export function SearchResultTable({ rows }: { rows: SearchRow[] }) {
         <ListTable>
             <thead>
                 <tr>
-                    <Th className="w-1/3">الاسم</Th>
+                    <Th className="w-28">رقم الصادر</Th>
+                    <Th className="min-w-56">الاسم</Th>
+                    <Th className="w-32 text-end">المبلغ</Th>
+                    <Th className="w-28">الحالة</Th>
                     <Th>رقم الهوية</Th>
-                    <Th>رقم الصادر</Th>
                     <Th>تاريخ الكتاب</Th>
-                    <Th>المبلغ</Th>
-                    <Th>الحالة</Th>
                 </tr>
             </thead>
             <tbody>
                 {rows.map((row) => (
                     <ClickableRow key={row.id} href={row.href}>
                         <Td>
+                            <LtrText>{row.number}</LtrText>
+                        </Td>
+                        <Td>
                             <NameLink row={row} />
+                        </Td>
+                        <Td className="text-end">
+                            <Amount
+                                amount={row.amount}
+                                currency={row.currency?.label ?? null}
+                            />
+                        </Td>
+                        <Td>
+                            <Badge variant="outline">{row.status.label}</Badge>
                         </Td>
                         <Td>
                             <LtrText>{row.national_id}</LtrText>
                         </Td>
                         <Td>
-                            <LtrText>{row.number}</LtrText>
-                        </Td>
-                        <Td>
                             <LtrText>{row.letter_date}</LtrText>
-                        </Td>
-                        <Td>
-                            <Amount row={row} />
-                        </Td>
-                        <Td>
-                            <Badge variant="outline">{row.status.label}</Badge>
                         </Td>
                     </ClickableRow>
                 ))}
