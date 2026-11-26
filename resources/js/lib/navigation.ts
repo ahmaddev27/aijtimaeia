@@ -43,6 +43,8 @@ export type PermissionNavItem = Omit<NavItem, 'href' | 'icon'> & {
     /** Null until the section's route exists: such items are never rendered. */
     href: NavItem['href'] | null;
     icon: LucideIcon;
+    /** A one-word label for the bottom tab bar, where the full title is cut off. */
+    shortTitle?: string;
 };
 
 /**
@@ -64,12 +66,14 @@ export const navigationItems: PermissionNavItem[] = [
     },
     {
         title: 'دراسات الحالة',
+        shortTitle: 'الدراسات',
         href: caseStudiesIndex(),
         icon: ClipboardList,
         permission: 'case_studies.view',
     },
     {
         title: 'الاعتماد والصرف',
+        shortTitle: 'الصرف',
         href: disbursementsIndex(),
         icon: HandCoins,
         permission: 'disbursements.view',
@@ -161,7 +165,10 @@ export const navigationItems: PermissionNavItem[] = [
     },
 ];
 
-export type VisibleNavItem = NavItem & { icon: LucideIcon };
+export type VisibleNavItem = NavItem & {
+    icon: LucideIcon;
+    shortTitle?: string;
+};
 
 /** Keeps the items the user may see and whose route exists. */
 export function visibleNavItems(
