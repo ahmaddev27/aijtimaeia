@@ -15,6 +15,21 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Modal motion: the only place the timings and easings live. Calm, no bounce. */
+@theme static {
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+    --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+
+    --duration-overlay-in: 200ms;
+    --duration-overlay-out: 150ms;
+    --duration-dialog-in: 220ms;
+    --duration-dialog-out: 150ms;
+    --duration-sheet-in: 260ms;
+    --duration-sheet-out: 200ms;
+}
+
 @theme {
     --font-sans:
         'Tajawal', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
@@ -182,6 +197,60 @@
         0 0 5px oklch(0.42 0.1 155);
     opacity: 1;
     transform: rotate(3deg) translate(0, -4px);
+}
+
+/*
+ * Modal animations. They animate `transform`, while the dialog is centred with the separate `translate`
+ * property, so the two never fight. The bottom sheet is opted into with `data-sheet` and applies below `sm`.
+ */
+@keyframes modal-overlay-in {
+    from { opacity: 0; }
+}
+
+@keyframes modal-overlay-out {
+    to { opacity: 0; }
+}
+
+@keyframes modal-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.96); }
+}
+
+@keyframes modal-out {
+    to { opacity: 0; transform: scale(0.98); }
+}
+
+@keyframes sheet-in {
+    from { transform: translateY(100%); }
+}
+
+@keyframes sheet-out {
+    to { transform: translateY(100%); }
+}
+
+[data-slot='dialog-overlay'][data-state='open'] {
+    animation: modal-overlay-in var(--duration-overlay-in) var(--ease-enter) both;
+}
+
+[data-slot='dialog-overlay'][data-state='closed'] {
+    animation: modal-overlay-out var(--duration-overlay-out) var(--ease-exit) both;
+}
+
+[data-slot='dialog-content'][data-state='open'] {
+    animation: modal-in var(--duration-dialog-in) var(--ease-out-expo) both;
+}
+
+[data-slot='dialog-content'][data-state='closed'] {
+    animation: modal-out var(--duration-dialog-out) var(--ease-exit) both;
+}
+
+@media (max-width: 639.98px) {
+    [data-slot='dialog-content'][data-sheet][data-state='open'] {
+        animation: sheet-in var(--duration-sheet-in) var(--ease-sheet) both;
+    }
+
+    [data-slot='dialog-content'][data-sheet][data-state='closed'] {
+        animation: sheet-out var(--duration-sheet-out) var(--ease-exit) both;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

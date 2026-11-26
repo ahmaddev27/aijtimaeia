@@ -56,6 +56,7 @@ export function FormDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
+                data-sheet
                 className={cn(SIZE_CLASS[size], MOBILE_CLASS)}
                 lockWhileBusy={processing}
             >

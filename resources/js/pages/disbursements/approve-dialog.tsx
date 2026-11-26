@@ -5,6 +5,7 @@ import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
 import { OptionSelect } from '@/components/option-select';
+import { useDialogExit } from '@/hooks/use-dialog-exit';
 import { actionIcons } from '@/lib/action-icons';
 import type { ComboboxOption } from '@/lib/combobox';
 import { approve } from '@/routes/disbursements';
@@ -122,8 +123,11 @@ function ApproveForm({
 
 /**
  * «تم الصرف»: the amount and its currency are entered here and saved with the status change. The form is mounted
- * only while the dialog is open, so every opening starts from what the study holds now (a revert clears it).
+ * keyed by the opening, so every opening starts from what the study holds now (a revert clears it) while the
+ * content stays mounted through the exit animation.
  */
 export function ApproveDialog(props: Props) {
-    return props.open ? <ApproveForm {...props} /> : null;
+    const exit = useDialogExit(props.open ? true : null);
+
+    return <ApproveForm key={exit.session} {...props} />;
 }

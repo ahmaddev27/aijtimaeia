@@ -10,6 +10,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useDialogExit } from '@/hooks/use-dialog-exit';
 import { actionIcons } from '@/lib/action-icons';
 import { reject, revert } from '@/routes/disbursements';
 
@@ -121,27 +122,29 @@ function ReasonForm({
 
 /** One dialog for the two actions that need a reason of at most 500 characters. */
 export function ReasonDialog({ studyId, action, onClose }: Props) {
+    const exit = useDialogExit(action);
+    const shown = exit.value;
     const [processing, setProcessing] = useState(false);
 
     return (
         <Dialog
-            open={action !== null}
+            open={exit.open}
             onOpenChange={(open) => !open && onClose()}
         >
             <DialogContent lockWhileBusy={processing}>
                 <DialogHeader>
                     <DialogTitle>
-                        {action ? TEXT[action].title : ''}
+                        {shown ? TEXT[shown].title : ''}
                     </DialogTitle>
                     <DialogDescription>
-                        {action ? TEXT[action].description : ''}
+                        {shown ? TEXT[shown].description : ''}
                     </DialogDescription>
                 </DialogHeader>
-                {action && (
+                {shown && (
                     <ReasonForm
-                        key={action}
+                        key={exit.session}
                         studyId={studyId}
-                        action={action}
+                        action={shown}
                         onClose={onClose}
                         processing={processing}
                         onProcessing={setProcessing}

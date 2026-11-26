@@ -25,6 +25,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
+import { useDialogExit } from '@/hooks/use-dialog-exit';
 import { useListVisit } from '@/hooks/use-list-visit';
 import { useSyncedState } from '@/hooks/use-synced-state';
 import AppLayout from '@/layouts/app-layout';
@@ -63,6 +64,8 @@ export default function LookupsIndex(props: Props) {
     const { errors } = usePage().props;
     const [editing, setEditing] = useState<Editing | null>(null);
     const [toDelete, setToDelete] = useState<Row | null>(null);
+    const editExit = useDialogExit(editing);
+    const deleteExit = useDialogExit(toDelete);
     const [search, setSearch] = useSyncedState(props.search);
     const searchId = useId();
     const { busy, typed, go: visit } = useListVisit(index.url());
@@ -248,10 +251,11 @@ export default function LookupsIndex(props: Props) {
                 />
             </PageContainer>
 
-            {editing && (
+            {editExit.value && (
                 <LookupDialog
-                    key={editing.mode === 'edit' ? editing.row.id : 'new'}
-                    editing={editing}
+                    key={editExit.session}
+                    open={editExit.open}
+                    editing={editExit.value}
                     type={type}
                     parents={parents}
                     parentLabel={props.parentLabel}
@@ -260,12 +264,12 @@ export default function LookupsIndex(props: Props) {
             )}
 
             <ConfirmDialog
-                open={toDelete !== null}
+                open={deleteExit.open}
                 onOpenChange={(open) => !open && setToDelete(null)}
                 onConfirm={remove}
                 processing={removal.busy}
                 title="حذف القيمة"
-                description={`ستُحذف «${toDelete?.name ?? ''}» مع أسمائها البديلة. إن كانت مرتبطة بأشخاص فسيُرفض الحذف.`}
+                description={`ستُحذف «${deleteExit.value?.name ?? ''}» مع أسمائها البديلة. إن كانت مرتبطة بأشخاص فسيُرفض الحذف.`}
                 confirmLabel="حذف"
                 destructive
             />
@@ -274,6 +278,7 @@ export default function LookupsIndex(props: Props) {
 }
 
 type DialogProps = {
+    open: boolean;
     editing: Editing;
     type: string;
     parents: Option[];
@@ -282,6 +287,7 @@ type DialogProps = {
 };
 
 function LookupDialog({
+    open,
     editing,
     type,
     parents,
@@ -328,8 +334,8 @@ function LookupDialog({
 
     return (
         <FormDialog
-            open
-            onOpenChange={(open) => !open && onClose()}
+            open={open}
+            onOpenChange={(next) => !next && onClose()}
             title={row ? 'تعديل قيمة' : 'إضافة قيمة'}
             description="لا يُقبل اسمان متطابقان بعد التوحيد تحت الأب نفسه."
             processing={processing}

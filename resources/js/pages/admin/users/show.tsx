@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useClipboard } from '@/hooks/use-clipboard';
+import { useDialogExit } from '@/hooks/use-dialog-exit';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { dashboard } from '@/routes';
@@ -287,6 +288,8 @@ export default function ShowUser(props: Props) {
     } = props;
     const [editing, setEditing] = useState(false);
     const [confirming, setConfirming] = useState<ConfirmAction | null>(null);
+    const editExit = useDialogExit(editing || null);
+    const confirmExit = useDialogExit(confirming);
     const [processing, setProcessing] = useState(false);
 
     const breadcrumbs: BreadcrumbItem[] = [
@@ -416,19 +419,22 @@ export default function ShowUser(props: Props) {
                 </div>
             </PageContainer>
 
-            {editing && (
-                <UserEditDialog user={user} open onOpenChange={setEditing} />
-            )}
+            <UserEditDialog
+                key={editExit.session}
+                user={user}
+                open={editing}
+                onOpenChange={setEditing}
+            />
 
-            {confirming && (
+            {confirmExit.value && (
                 <ConfirmDialog
-                    open
+                    open={confirmExit.open}
                     onOpenChange={(open) => !open && setConfirming(null)}
-                    onConfirm={() => run(confirming)}
-                    title={CONFIRM_TEXT[confirming].title}
-                    description={CONFIRM_TEXT[confirming].body}
-                    confirmIcon={CONFIRM_ICON[confirming]}
-                    destructive={confirming === 'deactivate'}
+                    onConfirm={() => confirming && run(confirming)}
+                    title={CONFIRM_TEXT[confirmExit.value].title}
+                    description={CONFIRM_TEXT[confirmExit.value].body}
+                    confirmIcon={CONFIRM_ICON[confirmExit.value]}
+                    destructive={confirmExit.value === 'deactivate'}
                     processing={processing}
                 />
             )}
