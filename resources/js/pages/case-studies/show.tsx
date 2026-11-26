@@ -5,10 +5,12 @@ import { AppAlert } from '@/components/app-alert';
 import type { PagedHistory } from '@/components/audit-history-list';
 import { AuditHistoryList } from '@/components/audit-history-list';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { DownloadButton } from '@/components/download-button';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { dashboard } from '@/routes';
 import { destroy, edit, letter, show } from '@/routes/case-studies';
@@ -82,6 +84,7 @@ export default function CaseStudyShow({
     status,
 }: Props) {
     const [confirmDelete, setConfirmDelete] = useState(false);
+    const removal = useBusy();
     const pending = study.status === 'pending';
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الرئيسية', href: dashboard() },
@@ -102,12 +105,13 @@ export default function CaseStudyShow({
                         <>
                             <Badge variant="secondary">{study.status_label}</Badge>
                             {can_print && (
-                                <Button asChild className="min-h-11">
-                                    <a href={letter(study.id).url}>
-                                        <FileDown />
-                                        تحميل الكتاب PDF
-                                    </a>
-                                </Button>
+                                <DownloadButton
+                                    className="min-h-11"
+                                    href={letter(study.id).url}
+                                >
+                                    <FileDown />
+                                    تحميل الكتاب PDF
+                                </DownloadButton>
                             )}
                         </>
                     }
@@ -200,7 +204,10 @@ export default function CaseStudyShow({
             <ConfirmDialog
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}
-                onConfirm={() => router.delete(destroy.url(study.id))}
+                onConfirm={() =>
+                    router.delete(destroy.url(study.id), removal.handlers)
+                }
+                processing={removal.busy}
                 title="حذف دراسة الحالة"
                 description="ستُحذف الدراسة ويبقى رقم الصادر محجوزاً ولا يُعاد استخدامه."
                 confirmLabel="حذف"

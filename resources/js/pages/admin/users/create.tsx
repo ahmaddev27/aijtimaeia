@@ -1,5 +1,10 @@
-import { Form, Head } from '@inertiajs/react';
-import { FormField } from '@/components/form-field';
+import { Form, Head, Link } from '@inertiajs/react';
+import {
+    FormActions,
+    FormField,
+    FormGrid,
+    FormSection,
+} from '@/components/form-field';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,44 +24,52 @@ export default function CreateUser() {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="مستخدم جديد" />
 
-            <div className="max-w-xl space-y-6 p-4">
+            <div className="max-w-3xl space-y-6 p-4">
                 <PageHeader
                     title="مستخدم جديد"
                     description="تُنشأ كلمة مرور مؤقتة تظهر مرة واحدة، ويُطلب من المستخدم تغييرها عند أول دخول."
                 />
 
-                <Form {...store.form()} className="space-y-5">
+                <Form {...store.form()} className="grid gap-6">
                     {({ errors, processing }) => (
                         <>
-                            <FormField
-                                label="الاسم"
-                                htmlFor="name"
-                                error={errors.name}
-                                required
-                            >
-                                <Input id="name" name="name" required />
-                            </FormField>
+                            <FormSection title="بيانات المستخدم">
+                                <FormGrid>
+                                    <FormField
+                                        label="الاسم"
+                                        htmlFor="name"
+                                        error={errors.name}
+                                        required
+                                    >
+                                        <Input id="name" name="name" required />
+                                    </FormField>
+                                    <FormField
+                                        label="اسم المستخدم"
+                                        htmlFor="username"
+                                        error={errors.username}
+                                        hint="أحرف إنجليزية وأرقام والرموز . _ - فقط."
+                                        required
+                                    >
+                                        <Input
+                                            id="username"
+                                            name="username"
+                                            dir="ltr"
+                                            className="text-start"
+                                            autoComplete="off"
+                                            required
+                                        />
+                                    </FormField>
+                                </FormGrid>
+                            </FormSection>
 
-                            <FormField
-                                label="اسم المستخدم"
-                                htmlFor="username"
-                                error={errors.username}
-                                hint="أحرف إنجليزية وأرقام والرموز . _ - فقط."
-                                required
-                            >
-                                <Input
-                                    id="username"
-                                    name="username"
-                                    dir="ltr"
-                                    className="text-start"
-                                    autoComplete="off"
-                                    required
-                                />
-                            </FormField>
-
-                            <Button disabled={processing}>
-                                إنشاء المستخدم
-                            </Button>
+                            <FormActions>
+                                <Button loading={processing}>
+                                    إنشاء المستخدم
+                                </Button>
+                                <Button asChild variant="outline">
+                                    <Link href={index()}>إلغاء</Link>
+                                </Button>
+                            </FormActions>
                         </>
                     )}
                 </Form>

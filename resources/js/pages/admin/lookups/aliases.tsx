@@ -19,6 +19,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { index as lookupsIndex } from '@/routes/admin/lookups';
 import { apply, destroy, index, store } from '@/routes/admin/lookups/aliases';
@@ -54,6 +55,8 @@ export default function LookupAliases(props: Props) {
     const { type, targets, scopes, rows, results } = props;
     const [creating, setCreating] = useState(false);
     const [toDelete, setToDelete] = useState<AliasRow | null>(null);
+    const removal = useBusy();
+    const [applyingId, setApplyingId] = useState<number | null>(null);
     const targetNames = new Map(
         targets.map((option) => [option.id, option.name]),
     );
@@ -68,7 +71,11 @@ export default function LookupAliases(props: Props) {
 
         router.delete(destroy.url(toDelete.id), {
             preserveScroll: true,
-            onFinish: () => setToDelete(null),
+            onStart: removal.handlers.onStart,
+            onFinish: () => {
+                removal.handlers.onFinish();
+                setToDelete(null);
+            },
         });
     };
 
@@ -157,12 +164,21 @@ export default function LookupAliases(props: Props) {
                                                     size="icon"
                                                 className="size-11 md:size-9"
                                                     aria-label={`تطبيق الربط ${row.alias}`}
+                                                    loading={applyingId === row.id}
                                                     onClick={() =>
                                                         router.post(
                                                             apply.url(row.id),
                                                             {},
                                                             {
                                                                 preserveScroll: true,
+                                                                onStart: () =>
+                                                                    setApplyingId(
+                                                                        row.id,
+                                                                    ),
+                                                                onFinish: () =>
+                                                                    setApplyingId(
+                                                                        null,
+                                                                    ),
                                                             },
                                                         )
                                                     }
@@ -205,6 +221,7 @@ export default function LookupAliases(props: Props) {
                 open={toDelete !== null}
                 onOpenChange={(open) => !open && setToDelete(null)}
                 onConfirm={remove}
+                processing={removal.busy}
                 title="حذف الاسم البديل"
                 description={`سيُحذف «${toDelete?.alias ?? ''}». لا يتراجع ذلك عن ربط الأشخاص الذين طُبّق عليهم.`}
                 confirmLabel="حذف"

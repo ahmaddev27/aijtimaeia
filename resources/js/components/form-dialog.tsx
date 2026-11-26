@@ -8,7 +8,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
 type Size = 'sm' | 'md' | 'lg';
@@ -86,9 +85,9 @@ export function FormDialog({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={processing || submitDisabled}
+                            loading={processing}
+                            disabled={submitDisabled}
                         >
-                            {processing && <Spinner />}
                             {submitLabel}
                         </Button>
                     </DialogFooter>

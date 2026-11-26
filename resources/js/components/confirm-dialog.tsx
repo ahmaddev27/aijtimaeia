@@ -8,7 +8,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -75,10 +74,9 @@ export function ConfirmDialog({
                     <Button
                         type="button"
                         variant={destructive ? 'destructive' : 'default'}
-                        disabled={processing}
+                        loading={processing}
                         onClick={onConfirm}
                     >
-                        {processing && <Spinner />}
                         {confirmLabel}
                     </Button>
                 </DialogFooter>

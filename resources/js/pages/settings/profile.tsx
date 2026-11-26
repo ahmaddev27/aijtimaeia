@@ -2,8 +2,8 @@ import { Transition } from '@headlessui/react';
 import { Form, Head, usePage } from '@inertiajs/react';
 import { useRef } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import { FormField } from '@/components/form-field';
 import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -93,10 +93,11 @@ export default function Profile({
                     >
                         {({ errors, processing, recentlySuccessful }) => (
                             <>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="current_password">
-                                        كلمة المرور الحالية
-                                    </Label>
+                                <FormField
+                                    label="كلمة المرور الحالية"
+                                    htmlFor="current_password"
+                                    error={errors.current_password}
+                                >
                                     <PasswordInput
                                         id="current_password"
                                         ref={currentPasswordInput}
@@ -104,15 +105,13 @@ export default function Profile({
                                         className="mt-1 block w-full"
                                         autoComplete="current-password"
                                     />
-                                    <InputError
-                                        message={errors.current_password}
-                                    />
-                                </div>
+                                </FormField>
 
-                                <div className="grid gap-2">
-                                    <Label htmlFor="password">
-                                        كلمة المرور الجديدة
-                                    </Label>
+                                <FormField
+                                    label="كلمة المرور الجديدة"
+                                    htmlFor="password"
+                                    error={errors.password}
+                                >
                                     <PasswordInput
                                         id="password"
                                         ref={passwordInput}
@@ -120,27 +119,24 @@ export default function Profile({
                                         className="mt-1 block w-full"
                                         autoComplete="new-password"
                                     />
-                                    <InputError message={errors.password} />
-                                </div>
+                                </FormField>
 
-                                <div className="grid gap-2">
-                                    <Label htmlFor="password_confirmation">
-                                        تأكيد كلمة المرور الجديدة
-                                    </Label>
+                                <FormField
+                                    label="تأكيد كلمة المرور الجديدة"
+                                    htmlFor="password_confirmation"
+                                    error={errors.password_confirmation}
+                                >
                                     <PasswordInput
                                         id="password_confirmation"
                                         name="password_confirmation"
                                         className="mt-1 block w-full"
                                         autoComplete="new-password"
                                     />
-                                    <InputError
-                                        message={errors.password_confirmation}
-                                    />
-                                </div>
+                                </FormField>
 
                                 <div className="flex items-center gap-4">
                                     <Button
-                                        disabled={processing}
+                                        loading={processing}
                                         data-test="update-password-button"
                                     >
                                         حفظ كلمة المرور

@@ -31,6 +31,9 @@ function letterData(array $previous = [], Gender $gender = Gender::Male): Letter
         description: "الفقرة الأولى.\n\nالفقرة الثانية.",
         task: 'تقديم المساعدة الممكنة',
         previousLetters: $previous,
+        birthDate: '01-02-1980',
+        governorate: 'الشمال',
+        sector: 'قطاع ص',
     );
 }
 
@@ -47,31 +50,83 @@ function renderer(): CaseStudyLetterRenderer
 it('writes the fixed order and sentences of the letter', function () {
     $html = renderer()->html(letterData());
 
-    expect($html)->toContain('الأخ المناضل / فلان المستلم حفظه الله')
+    expect($html)->toContain('الأخ المناضل / فلان المستلم')
+        ->toContain('حفظه الله')
         ->toContain('مسؤول الشؤون الاجتماعية')
         ->toContain('تحية الوطن وبعد')
         ->toContain('الموضوع: دراسة حالة')
-        ->toContain('رقم الصادر: 15/2026')
-        ->toContain('التاريخ: 04-03-2026')
+        ->toContain('رقم الصادر: <span dir="ltr">15/2026</span>')
+        ->toContain('التاريخ: <span dir="ltr">04-03-2026</span>')
         ->toContain('اليوم: الأربعاء')
-        ->toContain('أسرته مكونة من سبعة أفراد')
-        ->toContain('ويدفع إيجاراً شهرياً قدره 300 USD')
+        ->toContain('وأسرته مكونة من سبعة أفراد')
+        ->toContain('ويدفع إيجاراً شهرياً قدره <span dir="ltr">300 USD</span>')
+        ->toContain('وحالة المسكن متهالك')
         ->toContain('المهمة: تقديم المساعدة الممكنة')
         ->toContain('وتفضلوا بقبول فائق الاحترام')
         ->toContain('أمين سر اللجنة الاجتماعية');
-    expect(mb_strpos($html, 'الموضوع'))->toBeLessThan(mb_strpos($html, 'المهمة'))
+    expect(mb_strpos($html, 'الموضوع'))->toBeLessThan(mb_strpos($html, 'بالإشارة'))
+        ->and(mb_strpos($html, 'بالإشارة'))->toBeLessThan(mb_strpos($html, 'المهمة'))
         ->and(mb_strpos($html, 'المهمة'))->toBeLessThan(mb_strpos($html, 'وتفضلوا'));
+});
+
+it('uses bullets and no numbering for the points', function () {
+    $html = renderer()->html(letterData());
+
+    expect($html)->toContain('<ul class="points">')
+        ->and(substr_count($html, '<li>'))->toBe(4)
+        ->and($html)->not->toMatch('/(^|>|\s)[1-4]\.\s/u');
+});
+
+it('writes the intro paragraph for a man and a woman', function () {
+    $man = renderer()->html(letterData());
+    $woman = renderer()->html(letterData(gender: Gender::Female));
+
+    expect($man)->toContain('بالإشارة إلى كتابكم المرسل طرفنا')->toContain('بخصوص الأخ / فلان الفلاني')
+        ->and($woman)->toContain('بخصوص الأخت / فلان الفلاني');
+});
+
+it('prints the recipient as one row with three parts', function () {
+    $html = renderer()->html(letterData());
+
+    preg_match('/<table class="recipient">(.*?)<\/table>/su', $html, $table);
+
+    expect(substr_count($table[1], '<tr>'))->toBe(1)
+        ->and(substr_count($table[1], '<td'))->toBe(3)
+        ->and($table[1])->toContain('الأخ المناضل / فلان المستلم')->toContain('مسؤول الشؤون الاجتماعية')->toContain('حفظه الله');
+});
+
+it('keeps dates, ids and amounts in LTR isolates', function () {
+    $html = renderer()->html(letterData([previousRow()]));
+
+    expect($html)->toContain('من مواليد عام <span dir="ltr">01-02-1980</span>')
+        ->toContain('رقم هوية <span dir="ltr">900000000</span>')
+        ->toContain('<td><span dir="ltr">900000000</span></td>')
+        ->toContain('<td><span dir="ltr">150 ILS</span></td>')
+        ->toContain('<td><span dir="ltr">10-01-2026</span></td>');
+});
+
+it('aligns the signature block to the end side, not the centre', function () {
+    $html = renderer()->html(letterData());
+
+    expect($html)->toContain('.signature { margin-top: 40px; text-align: left; }')
+        ->toContain('<div class="signature">');
+    preg_match('/<div class="signature">(.*?)<\/div>\s*<\/div>/su', $html, $block);
+    expect($block[1])->toContain('فلان الموقع')->toContain('أمين سر اللجنة الاجتماعية');
 });
 
 it('keeps the description paragraphs and uses the feminine forms for a woman', function () {
     $html = renderer()->html(letterData(gender: Gender::Female));
 
     expect($html)->toContain('الفقرة الأولى.')->toContain('الفقرة الثانية.')
-        ->toContain('الأخت فلان الفلاني')->toContain('وتدفع إيجاراً');
+        ->toContain('الأخت المذكورة')->toContain('صاحبة رقم هوية')->toContain('وتدفع إيجاراً');
 });
 
-it('prints the no-assistance sentence for a first letter and the table for a second', function () {
-    expect(renderer()->html(letterData()))->toContain('لم يسجل طرفنا أي مساعدة اجتماعية')->not->toContain('حالة الكتاب');
+it('prints the empty bordered box for a first letter and the table for a second', function () {
+    $first = renderer()->html(letterData());
+
+    expect($first)->toContain('<table class="previous">')
+        ->toContain('<td colspan="6" class="no-previous">لم يسجل طرفنا أي مساعدة اجتماعية</td>')
+        ->not->toContain('حالة الكتاب')->not->toContain('يخرج بشكل تلقائي');
 
     $second = renderer()->html(letterData([previousRow()]));
 
