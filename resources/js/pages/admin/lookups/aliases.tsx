@@ -22,8 +22,8 @@ import {
 } from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
-import { toOptions, toSelectValue } from '@/lib/select-value';
 import { actionIcons } from '@/lib/action-icons';
+import { toOptions, toSelectValue } from '@/lib/select-value';
 import { index as lookupsIndex } from '@/routes/admin/lookups';
 import { apply, destroy, index, store } from '@/routes/admin/lookups/aliases';
 import type { BreadcrumbItem } from '@/types';
