@@ -271,7 +271,7 @@ function GroupRows({ group, roles, draft, onToggle }: GroupRowsProps) {
                     </TableCell>
                     {roles.map((role) => (
                         <TableCell key={role.id} className="h-11 py-0 text-center">
-                            <label className="mx-auto flex size-11 cursor-pointer md:size-10 items-center justify-center">
+                            <label className="mx-auto flex size-11 cursor-pointer items-center justify-center">
                                 <Checkbox
                                     className="size-5"
                                     checked={(draft[role.id] ?? []).includes(

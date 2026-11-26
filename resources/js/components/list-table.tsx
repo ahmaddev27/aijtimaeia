@@ -1,5 +1,7 @@
 import { router } from '@inertiajs/react';
 import type { ComponentProps, MouseEvent, ReactNode } from 'react';
+import { opensInNewTab, shouldIgnoreRowClick } from '@/lib/list-rules';
+import type { RowClick } from '@/lib/list-rules';
 import { cn } from '@/lib/utils';
 
 /**
@@ -35,21 +37,19 @@ export function Td({ className, ...props }: ComponentProps<'td'>) {
     );
 }
 
-/** A selection (a double click to copy a number) or a click on a link or button is not an "open". */
-function shouldIgnore(event: MouseEvent<HTMLElement>): boolean {
-    const target = event.target as HTMLElement;
-
-    return (
-        event.button !== 0 ||
-        event.shiftKey ||
-        target.closest('a, button') !== null ||
-        (window.getSelection()?.toString() ?? '') !== ''
-    );
+function clickOf(event: MouseEvent<HTMLElement>): RowClick {
+    return {
+        button: event.button,
+        shiftKey: event.shiftKey,
+        onInteractive:
+            (event.target as HTMLElement).closest('a, button') !== null,
+        hasSelection: (window.getSelection()?.toString() ?? '') !== '',
+    };
 }
 
 /** Ctrl or Cmd opens the page in a new tab, as a link would. */
 function open(event: MouseEvent<HTMLElement>, href: string) {
-    if (shouldIgnore(event)) {
+    if (shouldIgnoreRowClick(clickOf(event))) {
         return;
     }
 
@@ -64,9 +64,7 @@ function open(event: MouseEvent<HTMLElement>, href: string) {
 
 /** The middle button opens a new tab, as on a link. */
 function openInNewTab(event: MouseEvent<HTMLElement>, href: string) {
-    const target = event.target as HTMLElement;
-
-    if (event.button === 1 && !target.closest('a, button')) {
+    if (opensInNewTab(clickOf(event))) {
         event.preventDefault();
         window.open(href, '_blank', 'noopener');
     }

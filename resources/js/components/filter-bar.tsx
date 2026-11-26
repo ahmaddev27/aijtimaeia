@@ -7,7 +7,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useSyncedState } from '@/hooks/use-synced-state';
 import { actionIcons } from '@/lib/action-icons';
+import { isInvertedRange } from '@/lib/list-rules';
 import { cn } from '@/lib/utils';
 
 export type FilterOption = { value: string; label: string };
@@ -110,16 +112,18 @@ type RangeProps = {
 export function DateRangeFilter({ from, to, onChange }: RangeProps) {
     const fromId = useId();
     const toId = useId();
-    const [inverted, setInverted] = useState(false);
+    // A draft per side, so a start after the end stays on screen with its message instead of
+    // snapping back to the props (which only change once the server has answered).
+    const [draftFrom, setDraftFrom] = useSyncedState(from ?? '');
+    const [draftTo, setDraftTo] = useSyncedState(to ?? '');
+    const inverted = isInvertedRange(draftFrom, draftTo);
 
     const change = (next: { from: string; to: string }) => {
-        const flipped =
-            next.from !== '' && next.to !== '' && next.from > next.to;
-
-        setInverted(flipped);
+        setDraftFrom(next.from);
+        setDraftTo(next.to);
 
         if (
-            flipped ||
+            isInvertedRange(next.from, next.to) ||
             (next.from === (from ?? '') && next.to === (to ?? ''))
         ) {
             return;
@@ -138,9 +142,9 @@ export function DateRangeFilter({ from, to, onChange }: RangeProps) {
                 <DateField
                     id={fromId}
                     className="min-h-11"
-                    value={from ?? ''}
+                    value={draftFrom}
                     onValueChange={(next) =>
-                        change({ from: next, to: to ?? '' })
+                        change({ from: next, to: draftTo })
                     }
                 />
             </FilterField>
@@ -148,9 +152,9 @@ export function DateRangeFilter({ from, to, onChange }: RangeProps) {
                 <DateField
                     id={toId}
                     className="min-h-11"
-                    value={to ?? ''}
+                    value={draftTo}
                     onValueChange={(next) =>
-                        change({ from: from ?? '', to: next })
+                        change({ from: draftFrom, to: next })
                     }
                 />
             </FilterField>

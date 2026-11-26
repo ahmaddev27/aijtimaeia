@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { nextVisibleCount } from '@/lib/list-rules';
 
 /** A phone shows this many cards first; the rest are one tap away, so a page of 50 is not 9000px tall. */
 export const MOBILE_STEP = 15;
@@ -38,7 +39,15 @@ export function MobileList<T>({
                     variant="outline"
                     className="mt-3 min-h-11 w-full"
                     icon={ChevronDown}
-                    onClick={() => setShown(shown + MOBILE_STEP)}
+                    onClick={() =>
+                        setShown(
+                            nextVisibleCount(
+                                shown,
+                                MOBILE_STEP,
+                                items.length,
+                            ),
+                        )
+                    }
                 >
                     عرض المزيد ({items.length - shown})
                 </Button>

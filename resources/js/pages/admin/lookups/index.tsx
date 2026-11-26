@@ -31,6 +31,7 @@ import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { destroy, index, store, update } from '@/routes/admin/lookups';
 import { index as aliasesIndex } from '@/routes/admin/lookups/aliases';
+import { cn } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
 
 type Option = { id: number; name: string };
@@ -64,7 +65,7 @@ export default function LookupsIndex(props: Props) {
     const [toDelete, setToDelete] = useState<Row | null>(null);
     const [search, setSearch] = useSyncedState(props.search);
     const searchId = useId();
-    const { typed, go: visit } = useListVisit(index.url());
+    const { busy, typed, go: visit } = useListVisit(index.url());
     const removal = useBusy();
     const parentNames = new Map(
         parents.map((parent) => [parent.id, parent.name]),
@@ -174,7 +175,13 @@ export default function LookupsIndex(props: Props) {
                         }
                     />
                 ) : (
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div
+                        aria-busy={busy}
+                        className={cn(
+                            'overflow-x-auto rounded-xl border transition-opacity',
+                            busy && 'opacity-60',
+                        )}
+                    >
                         <Table>
                             <TableHeader>
                                 <TableRow>
