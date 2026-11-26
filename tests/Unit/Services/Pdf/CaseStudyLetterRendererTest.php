@@ -27,7 +27,7 @@ function letterData(array $previous = [], Gender $gender = Gender::Male): Letter
         familySize: 7,
         housingLabel: 'بيت إيجار',
         housingCondition: 'متهالك',
-        rentWithCurrency: '300 USD',
+        rentWithCurrency: '300 دولار',
         description: "الفقرة الأولى.\n\nالفقرة الثانية.",
         task: 'تقديم المساعدة الممكنة',
         previousLetters: $previous,
@@ -59,7 +59,7 @@ it('writes the fixed order and sentences of the letter', function () {
         ->toContain('التاريخ: <span dir="ltr">04-03-2026</span>')
         ->toContain('اليوم: الأربعاء')
         ->toContain('وأسرته مكونة من سبعة أفراد')
-        ->toContain('ويدفع إيجاراً شهرياً قدره <span dir="ltr">300 USD</span>')
+        ->toContain('ويدفع إيجاراً شهرياً قدره <span dir="ltr">300</span> دولار')
         ->toContain('وحالة المسكن متهالك')
         ->toContain('المهمة: تقديم المساعدة الممكنة')
         ->toContain('وتفضلوا بقبول فائق الاحترام')
