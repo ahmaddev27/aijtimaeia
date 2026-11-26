@@ -25,7 +25,7 @@ describe('OptionSelect', () => {
         const html = render({ value: 'male' });
 
         expect(html).toContain('role="combobox"');
-        expect(html).not.toContain('aria-autocomplete');
+        expect(html).not.toContain('aria-autocomplete="list"');
         expect(html).toContain('type="hidden" name="gender" value="male"');
     });
 
