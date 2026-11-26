@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Plus, X } from 'lucide-react';
 import { useId, useState } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { DataTable } from '@/components/data-table';
 import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
 import { PageContainer } from '@/components/page-container';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
 import { dashboard } from '@/routes';
 import { index, show } from '@/routes/admin/users';
@@ -101,12 +102,18 @@ function Pager({ links }: { links: PaginationLink[] }) {
         <nav className="flex gap-2" aria-label="الصفحات">
             {previous?.url && (
                 <Button asChild size="sm" variant="outline">
-                    <Link href={previous.url}>السابق</Link>
+                    <Link href={previous.url}>
+                        <ActionIcon name="back" />
+                        السابق
+                    </Link>
                 </Button>
             )}
             {next?.url && (
                 <Button asChild size="sm" variant="outline">
-                    <Link href={next.url}>التالي</Link>
+                    <Link href={next.url}>
+                        <ActionIcon name="next" />
+                        التالي
+                    </Link>
                 </Button>
             )}
         </nav>
@@ -147,8 +154,10 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                     title="المستخدمون"
                     description="إنشاء الحسابات وتعطيلها وإدارة أدوارها."
                     actions={
-                        <Button onClick={() => setCreating(true)}>
-                            <Plus />
+                        <Button
+                            icon={actionIcons.addPerson}
+                            onClick={() => setCreating(true)}
+                        >
                             مستخدم جديد
                         </Button>
                     }
@@ -206,17 +215,17 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                             <Button
                                 variant="outline"
                                 className="min-h-11"
+                                icon={actionIcons.clearFilters}
                                 onClick={clear}
                             >
-                                <X aria-hidden />
                                 مسح الفلاتر
                             </Button>
                         ) : (
                             <Button
                                 variant="secondary"
+                                icon={actionIcons.addPerson}
                                 onClick={() => setCreating(true)}
                             >
-                                <Plus />
                                 مستخدم جديد
                             </Button>
                         )

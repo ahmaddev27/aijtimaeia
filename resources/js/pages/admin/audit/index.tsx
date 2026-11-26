@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Download } from 'lucide-react';
 import { useState } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { DownloadButton } from '@/components/download-button';
 import { EmptyState } from '@/components/empty-state';
 import {
@@ -15,6 +15,7 @@ import { TableSkeleton } from '@/components/skeletons';
 import { Button } from '@/components/ui/button';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
 import { exportMethod as exportRoute, index } from '@/routes/audit';
 import type { BreadcrumbItem } from '@/types';
@@ -121,8 +122,11 @@ export default function AuditIndex({ entries, filters, options }: Props) {
                     title="سجل التدقيق"
                     description="عرض فقط: لا يمكن تعديل أي قيد أو حذفه."
                     actions={
-                        <DownloadButton variant="outline" href={exportUrl}>
-                            <Download aria-hidden />
+                        <DownloadButton
+                            variant="outline"
+                            icon={actionIcons.exportExcel}
+                            href={exportUrl}
+                        >
                             تصدير Excel
                         </DownloadButton>
                     }
@@ -233,12 +237,18 @@ export default function AuditIndex({ entries, filters, options }: Props) {
                 >
                     {entries.prev_page_url && (
                         <Button variant="outline" className="min-h-11" asChild>
-                            <Link href={entries.prev_page_url}>السابق</Link>
+                            <Link href={entries.prev_page_url}>
+                                <ActionIcon name="back" />
+                                السابق
+                            </Link>
                         </Button>
                     )}
                     {entries.next_page_url && (
                         <Button variant="outline" className="min-h-11" asChild>
-                            <Link href={entries.next_page_url}>التالي</Link>
+                            <Link href={entries.next_page_url}>
+                                <ActionIcon name="next" />
+                                التالي
+                            </Link>
                         </Button>
                     )}
                 </nav>

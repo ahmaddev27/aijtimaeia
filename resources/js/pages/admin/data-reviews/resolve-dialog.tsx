@@ -4,6 +4,7 @@ import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
 import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
+import { actionIcons } from '@/lib/action-icons';
 import { resolve } from '@/routes/admin/data-reviews';
 import type { DataReviewItem, Option } from './types';
 
@@ -57,6 +58,7 @@ function ResolveForm({
             title="حل بند المراجعة"
             description={`${review.type.label}${review.field_label ? ` — ${review.field_label}` : ''}`}
             submitLabel="تأكيد"
+            submitIcon={actionIcons.resolveReview}
             processing={busy}
             submitDisabled={resolution === ''}
             onSubmit={(event) => {

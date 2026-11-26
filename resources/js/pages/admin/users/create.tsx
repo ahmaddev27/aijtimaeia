@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { ActionIcon } from '@/components/action-icon';
 import {
     FormActions,
     FormField,
@@ -9,6 +10,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { dashboard } from '@/routes';
 import { create, index, store } from '@/routes/admin/users';
 import type { BreadcrumbItem } from '@/types';
@@ -63,11 +65,17 @@ export default function CreateUser() {
                             </FormSection>
 
                             <FormActions>
-                                <Button loading={processing}>
+                                <Button
+                                    icon={actionIcons.addPerson}
+                                    loading={processing}
+                                >
                                     إنشاء المستخدم
                                 </Button>
                                 <Button asChild variant="outline">
-                                    <Link href={index()}>إلغاء</Link>
+                                    <Link href={index()}>
+                                        <ActionIcon name="cancel" />
+                                        إلغاء
+                                    </Link>
                                 </Button>
                             </FormActions>
                         </>

@@ -1,5 +1,4 @@
 import { Head, router } from '@inertiajs/react';
-import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -15,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { cleanSearchInput, emptyTitle } from '@/lib/disbursement-search';
 import type { SearchResults } from '@/lib/disbursement-search';
 import { toWesternDigits } from '@/lib/format';
@@ -84,8 +84,12 @@ export default function DisbursementSearch({
                         className="min-h-11"
                         autoFocus
                     />
-                    <Button type="submit" className="min-h-11" loading={busy}>
-                        <Search />
+                    <Button
+                        type="submit"
+                        className="min-h-11"
+                        icon={actionIcons.search}
+                        loading={busy}
+                    >
                         بحث
                     </Button>
                 </form>

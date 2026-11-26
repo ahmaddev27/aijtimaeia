@@ -4,6 +4,7 @@ import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { store } from '@/routes/password/confirm';
 
 export default function ConfirmPassword() {
@@ -33,6 +34,7 @@ export default function ConfirmPassword() {
                         <div className="flex items-center">
                             <Button
                                 className="w-full"
+                                icon={actionIcons.confirm}
                                 loading={processing}
                                 data-test="confirm-password-button"
                             >

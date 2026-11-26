@@ -34,7 +34,13 @@ export function DownloadButton({ href, newTab = false, children, ...props }: Pro
     };
 
     return (
-        <Button type="button" loading={busy} onClick={start} {...props}>
+        <Button
+            // button-icon-allow: the caller passes its icon in props
+            type="button"
+            loading={busy}
+            onClick={start}
+            {...props}
+        >
             {children}
         </Button>
     );

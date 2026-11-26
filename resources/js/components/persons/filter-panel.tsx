@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { FilterSelect } from '@/components/filter-bar';
 import { Button } from '@/components/ui/button';
+import { actionIcons } from '@/lib/action-icons';
 import type { FilterValue, Lookups, SearchState } from '@/lib/persons';
 import { fromSelectId, toOptions } from '@/lib/select-value';
 
@@ -67,6 +68,7 @@ function Toggle({
             type="button"
             variant={active ? 'default' : 'outline'}
             className="min-h-11"
+            icon={active ? actionIcons.confirm : actionIcons.add}
             aria-pressed={active}
             onClick={() => onChange(!active)}
         >
