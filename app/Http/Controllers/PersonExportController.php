@@ -19,7 +19,6 @@ class PersonExportController extends Controller
             $request->criteria(),
             $columns->visibleFor($user),
             (int) $user->getAuthIdentifier(),
-            (string) $user->name,
         );
 
         return response()->streamDownload(

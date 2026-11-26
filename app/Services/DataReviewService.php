@@ -44,9 +44,9 @@ class DataReviewService
     }
 
     /** Streams the filtered list as .xlsx to $output, then records the export in the audit trail. */
-    public function export(DataReviewFilters $filters, string $exporter, string $output = 'php://output'): int
+    public function export(DataReviewFilters $filters, string $output = 'php://output'): int
     {
-        return $this->exports->write($this->export, ExportFormat::Xlsx, $this->export->forFilters($filters), $exporter, $output);
+        return $this->exports->write($this->export, ExportFormat::Xlsx, $this->export->forFilters($filters), $output);
     }
 
     /**
@@ -56,13 +56,13 @@ class DataReviewService
      *
      * @throws ExportLimitReached
      */
-    public function guardedExport(DataReviewFilters $filters, string $exporter, int $userId): Closure
+    public function guardedExport(DataReviewFilters $filters, int $userId): Closure
     {
         return $this->exports->prepare(
             $this->export,
             ExportFormat::Xlsx,
             $this->export->forFilters($filters),
-            ExportActor::trusted($userId, $exporter),
+            ExportActor::trusted($userId),
         )->stream;
     }
 

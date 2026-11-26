@@ -29,7 +29,7 @@ it('exports 100K rows through the manager in under 60 s with a peak memory under
 
     memory_reset_peak_usage();
     $started = hrtime(true);
-    $rows = app(ExportManager::class)->write($definition, ExportFormat::Xlsx, $criteria, 'x', $output);
+    $rows = app(ExportManager::class)->write($definition, ExportFormat::Xlsx, $criteria, $output);
     $seconds = (hrtime(true) - $started) / 1e9;
     $peakMb = memory_get_peak_usage(true) / 1048576;
     unlink($output);

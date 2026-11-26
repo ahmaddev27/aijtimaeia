@@ -63,16 +63,8 @@ it('resolves every dynamically built translation key', function (string $prefix,
         'ip', 'table', 'filter_keys', 'text_lengths', 'rows', 'granted', 'revoked', 'type', 'format', 'columns', 'refused',
         'applied', 'key', 'action', 'fields', 'exempt', 'roles', 'permissions', 'resolution', 'status', 'person_id',
     ]],
-    'audit export filters' => ['audit.filters', ['from', 'to', 'log_name', 'event', 'causer_id', 'subject_type']],
     'case study edit errors' => ['case_studies.errors', ['not_pending_update', 'not_pending_delete']],
-    'case study export filters' => ['case_studies.filter_lines', [
-        'status', 'date_from', 'date_to', 'governorate_id', 'creator_id', 'outgoing_number', 'outgoing_year', 'currency',
-    ]],
     'case study permission errors' => ['case_study_create.errors', ['update_forbidden', 'create_person_forbidden']],
-    'person export filters' => ['export.person_filters', [
-        'q', 'governorate_id', 'sector_id', 'region_id', 'org_task_id', 'committee_id', 'is_leadership', 'in_allowance_list',
-        'case_study_status', 'id_status', 'is_verified', 'gender', 'source',
-    ]],
     'person update messages' => ['person_update', [
         'unsupported_field', 'full_name_required', 'national_id_invalid', 'national_id_taken', 'phone_invalid',
         'lookup_invalid', 'birth_date_invalid', 'address_too_long', 'gender_invalid', 'marital_status_invalid',

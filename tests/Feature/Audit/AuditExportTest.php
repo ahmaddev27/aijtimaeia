@@ -75,16 +75,15 @@ it('streams an xlsx whose row count equals the filtered count and writes nothing
     $rows = readSheet($path);
     unlink($path);
 
-    // 4 header lines (the blank spacer is dropped by readers), the column headings, then one row per matching entry.
-    expect($rows)->toHaveCount(5 + 3)
-        ->and($rows[0][0])->toContain('سجل التدقيق')
-        ->and($rows[1][0])->toContain('الفلاتر')
-        ->and($rows[2][0])->toContain($this->viewer->name);
+    // The column headings come first, then one row per matching entry; no info block above them.
+    expect($rows)->toHaveCount(1 + 3)
+        ->and(json_encode($rows, JSON_UNESCAPED_UNICODE))->not->toContain('الفلاتر')
+        ->and(json_encode($rows, JSON_UNESCAPED_UNICODE))->not->toContain('وقت التصدير');
 });
 
 it('marks the sheet right to left', function () {
     $path = tempnam(sys_get_temp_dir(), 'audit');
-    app(AuditLogService::class)->export(AuditFilters::fromInput([]), 'مصدّر', $path);
+    app(AuditLogService::class)->export(AuditFilters::fromInput([]), $path);
 
     $zip = new ZipArchive;
     $zip->open($path);
@@ -109,13 +108,13 @@ it('keeps the sheet and the logged rows equal to the filtered count when unfilte
     $expectedRows = Activity::query()->when($logName, fn ($q) => $q->where('log_name', $logName))->count();
     $path = tempnam(sys_get_temp_dir(), 'audit');
 
-    $written = app(AuditLogService::class)->export(AuditFilters::fromInput($input), 'مصدّر', $path);
+    $written = app(AuditLogService::class)->export(AuditFilters::fromInput($input), $path);
     $rows = readSheet($path);
     unlink($path);
 
     $entry = Activity::query()->where('log_name', 'export')->latest('id')->first();
     expect($written)->toBe($expectedRows)
-        ->and($rows)->toHaveCount(5 + $expectedRows)
+        ->and($rows)->toHaveCount(1 + $expectedRows)
         ->and($entry->properties['rows'])->toBe($expectedRows);
 })->with([
     'no filter' => [[], null],

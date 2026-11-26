@@ -6,7 +6,6 @@ use App\Enums\Permission;
 use App\Models\User;
 use App\Services\Export\ExportCriteria;
 use App\Services\Export\ExportDefinition;
-use App\Services\Lookups\LookupMapCache;
 
 /**
  * What the case-study and disbursement exports share: the filters, the permissions, the header lines and the PDF.
@@ -14,8 +13,6 @@ use App\Services\Lookups\LookupMapCache;
  */
 abstract class CaseStudyReportDefinition implements ExportDefinition
 {
-    public function __construct(private readonly LookupMapCache $lookups) {}
-
     /** Whether the report filters by the status of the study. */
     abstract protected function hasStatus(): bool;
 
@@ -50,18 +47,6 @@ abstract class CaseStudyReportDefinition implements ExportDefinition
     public function textColumns(ExportCriteria $criteria): array
     {
         return [];
-    }
-
-    public function filterLines(ExportCriteria $criteria): array
-    {
-        $filters = $this->filters($criteria);
-        $lines = [__('reports_cases.filters.period', ['from' => $filters->from, 'to' => $filters->to])];
-
-        $filters->governorateId === null || $lines[] = __('reports_cases.filters.governorate').': '.($this->lookups->governorates()[$filters->governorateId] ?? $filters->governorateId);
-        $filters->status === null || $lines[] = __('reports_cases.filters.status').': '.$filters->status->label();
-        $filters->currency === null || $lines[] = __('reports_cases.filters.currency').': '.$filters->currency->label();
-
-        return $lines;
     }
 
     public function auditFilters(ExportCriteria $criteria): array

@@ -25,9 +25,8 @@ class AuditLogController extends Controller
     public function export(AuditFilterRequest $request): StreamedResponse
     {
         $filters = $request->filters();
-        $exporter = (string) $request->user()?->name;
 
-        $stream = $this->audit->guardedExport($filters, $exporter, (int) $request->user()?->getAuthIdentifier());
+        $stream = $this->audit->guardedExport($filters, (int) $request->user()?->getAuthIdentifier());
 
         return response()->streamDownload(
             $stream,

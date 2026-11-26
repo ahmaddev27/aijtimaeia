@@ -11,7 +11,6 @@ use App\Services\CaseStudies\CaseStudyListFilters;
 use App\Services\CaseStudies\CaseStudyListRows;
 use App\Services\Export\ExcelOnlyDefinition;
 use App\Services\Export\ExportCriteria;
-use App\Services\Lookups\LookupMapCache;
 use Generator;
 use Illuminate\Validation\Rule;
 
@@ -33,7 +32,6 @@ final class CaseStudiesExport extends ExcelOnlyDefinition
     public function __construct(
         private readonly CaseStudyListRepository $studies,
         private readonly CaseStudyListRows $rows,
-        private readonly LookupMapCache $lookups,
     ) {}
 
     public function key(): string
@@ -95,17 +93,6 @@ final class CaseStudiesExport extends ExcelOnlyDefinition
         return [];
     }
 
-    public function filterLines(ExportCriteria $criteria): array
-    {
-        $lines = [];
-
-        foreach ($this->filters($criteria)->used() as $key => $value) {
-            $lines[] = __("case_studies.filter_lines.$key").' '.$this->filterValue($key, $value);
-        }
-
-        return $lines;
-    }
-
     public function auditFilters(ExportCriteria $criteria): array
     {
         return array_map(fn (): bool => true, $this->filters($criteria)->used());
@@ -129,17 +116,6 @@ final class CaseStudiesExport extends ExcelOnlyDefinition
                 ];
             }
         }
-    }
-
-    private function filterValue(string $key, string|int $value): string
-    {
-        return match ($key) {
-            'status' => CaseStudyStatus::from((string) $value)->label(),
-            'currency' => Currency::from((string) $value)->label(),
-            'governorate_id' => $this->lookups->governorates()[$value] ?? (string) $value,
-            'creator_id' => $this->studies->creatorNames([(int) $value])[(int) $value] ?? (string) $value,
-            default => (string) $value,
-        };
     }
 
     private function filters(ExportCriteria $criteria): CaseStudyListFilters

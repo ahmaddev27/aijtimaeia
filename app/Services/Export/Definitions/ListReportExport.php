@@ -2,7 +2,6 @@
 
 namespace App\Services\Export\Definitions;
 
-use App\Services\Lookups\LookupMapCache;
 use App\Services\Reports\ListReportService;
 use App\Services\Reports\PersonReportFilters;
 
@@ -11,10 +10,7 @@ final class ListReportExport extends PersonReportExport
 {
     public const KEY = 'persons_lists';
 
-    public function __construct(private readonly ListReportService $report, LookupMapCache $lookups)
-    {
-        parent::__construct($lookups);
-    }
+    public function __construct(private readonly ListReportService $report) {}
 
     public function key(): string
     {

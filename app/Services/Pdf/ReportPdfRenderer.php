@@ -2,7 +2,6 @@
 
 namespace App\Services\Pdf;
 
-use App\Services\Export\ExportHeader;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use Mpdf\Config\ConfigVariables;
@@ -11,7 +10,7 @@ use Mpdf\Mpdf;
 use RuntimeException;
 
 /**
- * Builds the PDF of a list or a report (FR-EXP-03): the unified header, a table whose heading repeats on every page,
+ * Builds the PDF of a list or a report (FR-EXP-03): the report title and a table with full cell borders whose heading repeats on every page,
  * optional total rows and «صفحة x من y» in the footer. HTML comes from `pdf.report`, mPDF turns it into bytes in memory;
  * nothing but mPDF's font cache touches the disk. The font is the letter's (see CaseStudyLetterRenderer::fontPath()).
  */
@@ -33,10 +32,10 @@ final class ReportPdfRenderer
      * @param  iterable<list<scalar|null>>  $rows
      * @param  list<list<scalar|null>>  $totalRows
      */
-    public function html(ExportHeader $header, array $columns, iterable $rows, array $totalRows = []): string
+    public function html(string $title, array $columns, iterable $rows, array $totalRows = []): string
     {
         return $this->views->make('pdf.report', [
-            'header' => $header,
+            'title' => $title,
             'columns' => $columns,
             'rows' => $rows,
             'totalRows' => $totalRows,
@@ -52,11 +51,11 @@ final class ReportPdfRenderer
      * @param  iterable<list<scalar|null>>  $rows
      * @param  list<list<scalar|null>>  $totalRows
      */
-    public function render(ExportHeader $header, array $columns, iterable $rows, array $totalRows = []): string
+    public function render(string $title, array $columns, iterable $rows, array $totalRows = []): string
     {
         $mpdf = $this->makeMpdf($this->isLandscape(count($columns)));
         $mpdf->SetHTMLFooter($this->footer());
-        $mpdf->WriteHTML($this->html($header, $columns, $rows, $totalRows));
+        $mpdf->WriteHTML($this->html($title, $columns, $rows, $totalRows));
 
         return $mpdf->Output('', 'S');
     }

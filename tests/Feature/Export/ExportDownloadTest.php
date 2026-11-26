@@ -79,7 +79,7 @@ dataset('export types', [
     }, 3],
 ]);
 
-it('streams an xlsx whose row count equals the filtered count, with an RTL sheet and the unified header', function (string $type, string $permission, Closure $seed, ?int $expected) {
+it('streams an xlsx whose row count equals the filtered count, with an RTL sheet and the header row first', function (string $type, string $permission, Closure $seed, ?int $expected) {
     $user = exporterWith($permission);
     $query = $seed();
     $expected ??= Activity::query()->count();
@@ -92,9 +92,8 @@ it('streams an xlsx whose row count equals the filtered count, with an RTL sheet
     expect($response->headers->get('Content-Type'))->toContain('spreadsheetml')
         ->and($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and(engineSheetXml($content))->toContain('rightToLeft')
-        ->and($rows[1][0])->toContain(__('export.filters'))
-        ->and($rows[2][0])->toContain($user->name)
-        ->and(array_slice($rows, 5))->toHaveCount($expected);
+        ->and(json_encode($rows, JSON_UNESCAPED_UNICODE))->not->toContain('وقت التصدير')
+        ->and(array_slice($rows, 1))->toHaveCount($expected);
 })->with('export types');
 
 it('answers 403 to a user without the permission of the type', function (string $type) {

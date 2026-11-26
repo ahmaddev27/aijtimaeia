@@ -18,7 +18,7 @@ beforeEach(function () {
     RateLimiter::clear('export');
 });
 
-/** @return list<list<string>> the data rows of the first sheet (after the unified header), cells as text */
+/** @return list<list<string>> the data rows of the first sheet (below the heading row), cells as text */
 function reportSheetRows(string $xlsx): array
 {
     $path = tempnam(sys_get_temp_dir(), 'rpt');
@@ -35,7 +35,7 @@ function reportSheetRows(string $xlsx): array
     $reader->close();
     unlink($path);
 
-    return array_slice($rows, 5);
+    return array_slice($rows, 1);
 }
 
 function exportingReporter()

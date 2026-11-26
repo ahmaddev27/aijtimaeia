@@ -6,7 +6,6 @@ use App\Enums\Permission;
 use App\Models\User;
 use App\Services\Export\ExportCriteria;
 use App\Services\Export\ExportDefinition;
-use App\Services\Lookups\LookupMapCache;
 use App\Services\Reports\PersonReportFilters;
 
 /**
@@ -15,8 +14,6 @@ use App\Services\Reports\PersonReportFilters;
  */
 abstract class PersonReportExport implements ExportDefinition
 {
-    public function __construct(private readonly LookupMapCache $lookups) {}
-
     /** @return list<string> the filter parameters this report understands */
     abstract protected function filterKeys(): array;
 
@@ -61,21 +58,6 @@ abstract class PersonReportExport implements ExportDefinition
     public function textColumns(ExportCriteria $criteria): array
     {
         return [];
-    }
-
-    public function filterLines(ExportCriteria $criteria): array
-    {
-        $filters = $this->filters($criteria);
-        $line = fn (string $attribute, ?string $value): ?string => $value === null ? null : __("reports_persons.attributes.{$attribute}").': '.$value;
-
-        return array_values(array_filter([
-            $line('governorate_id', $filters->governorateId === null ? null : ($this->lookups->governorates()[$filters->governorateId] ?? (string) $filters->governorateId)),
-            $line('sector_id', $filters->sectorId === null ? null : ($this->lookups->sectors()[$filters->sectorId][0] ?? (string) $filters->sectorId)),
-            $line('committee_id', $filters->committeeId === null ? null : ($this->lookups->committees()[$filters->committeeId] ?? (string) $filters->committeeId)),
-            $line('list', $filters->list === null ? null : __("reports_persons.lists.{$filters->list}")),
-            $line('type', $filters->reviewType?->label()),
-            $line('status', $filters->reviewStatus?->label()),
-        ]));
     }
 
     public function auditFilters(ExportCriteria $criteria): array

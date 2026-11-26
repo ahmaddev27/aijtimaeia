@@ -7,14 +7,14 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * One exportable table: its columns, its rows and who may export it. The manager does everything else
- * (permission, row limit, lock, header, writing, audit), so a definition holds no export plumbing.
+ * (permission, row limit, lock, writing, audit), so a definition holds no export plumbing.
  */
 interface ExportDefinition
 {
     /** The slug in `exports/{type}` and the table name written to the audit entry. */
     public function key(): string;
 
-    /** The table's Arabic name, printed in the header. */
+    /** The table's Arabic name, the heading of the PDF. */
     public function title(): string;
 
     /** Start of the downloaded file name, in Latin letters; the time and the extension follow. */
@@ -43,9 +43,6 @@ interface ExportDefinition
 
     /** @return list<int> zero-based columns kept as text (national ID, phone) */
     public function textColumns(ExportCriteria $criteria): array;
-
-    /** @return list<string> one Arabic line per filter in use */
-    public function filterLines(ExportCriteria $criteria): array;
 
     /**
      * The filters in use for the audit entry, which keeps their keys and the length of free text only.

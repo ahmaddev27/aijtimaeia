@@ -10,12 +10,6 @@ return [
         'status' => 'الحالة',
         'currency' => 'العملة',
     ],
-    'filters' => [
-        'period' => 'الفترة: من :from إلى :to',
-        'governorate' => 'المحافظة',
-        'status' => 'الحالة',
-        'currency' => 'العملة',
-    ],
     'case_studies' => [
         'title' => 'تقرير دراسات الحالة',
         'columns' => [

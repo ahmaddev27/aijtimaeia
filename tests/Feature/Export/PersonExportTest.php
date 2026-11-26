@@ -55,10 +55,10 @@ function sheetRows(string $xlsx): array
     return $rows;
 }
 
-/** @return list<list<mixed>> the data rows, below the four header lines (the blank one is skipped) and the column headings */
+/** @return list<list<mixed>> the data rows, below the column headings */
 function dataRows(string $xlsx): array
 {
-    return array_slice(sheetRows($xlsx), 5);
+    return array_slice(sheetRows($xlsx), 1);
 }
 
 function exportRequest(User $user, array $query = []): TestResponse
@@ -115,7 +115,7 @@ it('exports the visible columns of the user and always the name first', function
 
     $rows = sheetRows(exportRequest($this->exporter)->streamedContent());
 
-    expect($rows[4])->toBe(['الاسم', 'رقم الهوية', 'الجنس']);
+    expect($rows[0])->toBe(['الاسم', 'رقم الهوية', 'الجنس']);
 });
 
 it('keeps the id and phone columns as text columns', function () {
@@ -182,7 +182,7 @@ it('frees the lock and the slot after the export throws', function () {
     $failing->shouldReceive('exportBatch')->andThrow(new RuntimeException('read failed'));
     app()->instance(PersonSearchRepository::class, $failing);
 
-    $stream = app(PersonExportService::class)->prepare(exportCriteria($this->governorate->id), null, $this->exporter->id, 'x');
+    $stream = app(PersonExportService::class)->prepare(exportCriteria($this->governorate->id), null, $this->exporter->id);
 
     expect($stream)->toThrow(RuntimeException::class)
         ->and(app(ExportConcurrencyGuard::class)->run($this->exporter->id, fn () => 'free'))->toBe('free');

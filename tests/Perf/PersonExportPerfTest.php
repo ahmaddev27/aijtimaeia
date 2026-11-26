@@ -26,7 +26,7 @@ it('exports 100K rows in under 60 s with a peak memory under 128 MB', function (
 
     memory_reset_peak_usage();
     $started = hrtime(true);
-    $rows = app(PersonExportService::class)->stream(new PersonSearchCriteria(SearchQuery::none(), $filters), $columns, 'x', $output);
+    $rows = app(PersonExportService::class)->stream(new PersonSearchCriteria(SearchQuery::none(), $filters), $columns, $output);
     $seconds = (hrtime(true) - $started) / 1e9;
     $peakMb = memory_get_peak_usage(true) / 1048576;
     unlink($output);

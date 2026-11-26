@@ -4,7 +4,6 @@ namespace App\Services\Export\Definitions;
 
 use App\Services\Export\ExportCriteria;
 use App\Services\Export\ProvidesTotals;
-use App\Services\Lookups\LookupMapCache;
 use App\Services\Reports\PersonReportFilters;
 use App\Services\Reports\TaskReportService;
 
@@ -13,10 +12,7 @@ final class TaskReportExport extends PersonReportExport implements ProvidesTotal
 {
     public const KEY = 'persons_tasks';
 
-    public function __construct(private readonly TaskReportService $report, LookupMapCache $lookups)
-    {
-        parent::__construct($lookups);
-    }
+    public function __construct(private readonly TaskReportService $report) {}
 
     public function key(): string
     {

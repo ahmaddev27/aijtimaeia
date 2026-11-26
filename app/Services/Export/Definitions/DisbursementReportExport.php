@@ -3,7 +3,6 @@
 namespace App\Services\Export\Definitions;
 
 use App\Services\Export\ExportCriteria;
-use App\Services\Lookups\LookupMapCache;
 use App\Services\Reports\CaseStudyReportDefinition;
 use App\Services\Reports\CaseStudyReportFilters;
 use App\Services\Reports\DisbursementReportService;
@@ -13,10 +12,7 @@ final class DisbursementReportExport extends CaseStudyReportDefinition
 {
     public const KEY = 'report_disbursements';
 
-    public function __construct(LookupMapCache $lookups, private readonly DisbursementReportService $reports)
-    {
-        parent::__construct($lookups);
-    }
+    public function __construct(private readonly DisbursementReportService $reports) {}
 
     public function key(): string
     {
