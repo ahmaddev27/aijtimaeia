@@ -42,10 +42,6 @@ it('answers 403 on every lookup route without lookups.manage', function (string 
     'create' => ['post', 'admin.lookups.store', ['type' => 'governorate']],
     'update' => ['put', 'admin.lookups.update', ['type' => 'governorate', 'id' => 1]],
     'delete' => ['delete', 'admin.lookups.destroy', ['type' => 'governorate', 'id' => 1]],
-    'aliases' => ['get', 'admin.lookups.aliases.index', []],
-    'alias create' => ['post', 'admin.lookups.aliases.store', []],
-    'alias delete' => ['delete', 'admin.lookups.aliases.destroy', ['alias' => 1]],
-    'alias apply' => ['post', 'admin.lookups.aliases.apply', ['alias' => 1]],
 ]);
 
 it('computes name_normalized in the model and ignores a typed one', function () {
@@ -146,7 +142,7 @@ it('deletes an unused value together with its aliases', function () {
     $region = Region::factory()->create();
     $this->actingAs(lookupManager());
 
-    $this->postJson(route('admin.lookups.aliases.store'), ['type' => 'region', 'scope_id' => 0, 'alias' => 'كتابة', 'target_id' => $region->id])->assertRedirect();
+    LookupAlias::factory()->create(['type' => 'region', 'scope_id' => 0, 'target_id' => $region->id]);
     $this->deleteJson(route('admin.lookups.destroy', ['type' => 'region', 'id' => $region->id]))->assertRedirect();
 
     expect(Region::query()->count())->toBe(0)->and(LookupAlias::query()->count())->toBe(0);
