@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -8,6 +9,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { actionIcons } from '@/lib/action-icons';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -17,6 +19,8 @@ type Props = {
     title: string;
     description?: string;
     confirmLabel?: string;
+    /** Defaults to the trash icon for a destructive dialog and a check mark otherwise. */
+    confirmIcon?: LucideIcon;
     cancelLabel?: string;
     destructive?: boolean;
     processing?: boolean;
@@ -29,6 +33,7 @@ export function ConfirmDialog({
     title,
     description,
     confirmLabel = 'تأكيد',
+    confirmIcon,
     cancelLabel = 'إلغاء',
     destructive = false,
     processing = false,
@@ -65,7 +70,8 @@ export function ConfirmDialog({
                     <Button
                         ref={cancelRef}
                         type="button"
-                        variant="secondary"
+                        variant="outline"
+                        icon={actionIcons.cancel}
                         disabled={processing}
                         onClick={() => onOpenChange(false)}
                     >
@@ -74,6 +80,12 @@ export function ConfirmDialog({
                     <Button
                         type="button"
                         variant={destructive ? 'destructive' : 'default'}
+                        icon={
+                            confirmIcon ??
+                            (destructive
+                                ? actionIcons.delete
+                                : actionIcons.confirm)
+                        }
                         loading={processing}
                         onClick={onConfirm}
                     >

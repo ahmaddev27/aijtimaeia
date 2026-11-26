@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Download } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { DateField } from '@/components/date-field';
 import { DownloadButton } from '@/components/download-button';
 import { PageHeader } from '@/components/page-header';
@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { exportMethod as exportRoute, index } from '@/routes/audit';
 import type { BreadcrumbItem } from '@/types';
 
@@ -138,8 +139,11 @@ export default function AuditIndex({ entries, filters, options }: Props) {
                     title="سجل التدقيق"
                     description="عرض فقط: لا يمكن تعديل أي قيد أو حذفه."
                     actions={
-                        <DownloadButton variant="secondary" href={exportUrl}>
-                            <Download />
+                        <DownloadButton
+                            variant="secondary"
+                            icon={actionIcons.exportExcel}
+                            href={exportUrl}
+                        >
                             تصدير Excel
                         </DownloadButton>
                     }
@@ -183,7 +187,11 @@ export default function AuditIndex({ entries, filters, options }: Props) {
                         options={options.users}
                     />
                     <div className="flex items-end">
-                        <Button type="submit" loading={busy}>
+                        <Button
+                            type="submit"
+                            icon={actionIcons.apply}
+                            loading={busy}
+                        >
                             تطبيق
                         </Button>
                     </div>
@@ -238,12 +246,18 @@ export default function AuditIndex({ entries, filters, options }: Props) {
                 <div className="flex gap-2">
                     {entries.prev_page_url && (
                         <Button variant="outline" asChild>
-                            <Link href={entries.prev_page_url}>السابق</Link>
+                            <Link href={entries.prev_page_url}>
+                                <ActionIcon name="back" />
+                                السابق
+                            </Link>
                         </Button>
                     )}
                     {entries.next_page_url && (
                         <Button variant="outline" asChild>
-                            <Link href={entries.next_page_url}>التالي</Link>
+                            <Link href={entries.next_page_url}>
+                                <ActionIcon name="next" />
+                                التالي
+                            </Link>
                         </Button>
                     )}
                 </div>

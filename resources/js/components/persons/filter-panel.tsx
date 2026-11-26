@@ -10,6 +10,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { actionIcons } from '@/lib/action-icons';
 import type { FilterValue, Lookups, SearchState } from '@/lib/persons';
 import { filterByName } from '@/lib/persons';
 
@@ -146,6 +147,7 @@ function Toggle({
             type="button"
             variant={active ? 'default' : 'outline'}
             className="min-h-11"
+            icon={active ? actionIcons.confirm : actionIcons.add}
             aria-pressed={active}
             onClick={() => onChange(!active)}
         >
@@ -260,6 +262,7 @@ export function FilterPanel({
                     type="button"
                     variant="ghost"
                     className="min-h-11"
+                    icon={actionIcons.clearFilters}
                     onClick={onClear}
                 >
                     مسح الفلاتر

@@ -1,6 +1,6 @@
-import { FileSpreadsheet, FileText } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { actionIcons } from '@/lib/action-icons';
 import { download } from '@/routes/exports';
 
 const FAILED = 'تعذّر التصدير. حاول مرة أخرى.';
@@ -68,22 +68,22 @@ export function PendingExport({
                 type="button"
                 variant="outline"
                 className="min-h-11"
+                icon={actionIcons.exportExcel}
                 loading={busy === 'xlsx'}
                 disabled={disabled || busy !== null}
                 onClick={() => run('xlsx')}
             >
-                <FileSpreadsheet aria-hidden />
                 تصدير Excel
             </Button>
             <Button
                 type="button"
                 variant="outline"
                 className="min-h-11"
+                icon={actionIcons.downloadPdf}
                 loading={busy === 'pdf'}
                 disabled={disabled || busy !== null}
                 onClick={() => run('pdf')}
             >
-                <FileText aria-hidden />
                 تصدير PDF
             </Button>
             {error && (

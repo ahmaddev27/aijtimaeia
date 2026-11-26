@@ -1,8 +1,15 @@
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
+import type { LucideIcon } from "lucide-react"
 import * as React from "react"
 
 import { Spinner } from "@/components/ui/spinner"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
@@ -16,8 +23,9 @@ const buttonVariants = cva(
           "bg-destructive text-white shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         outline:
           "border border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground",
-        secondary:
-          "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
+        secondary: "bg-primary/10 text-primary hover:bg-primary/15",
+        "soft-destructive":
+          "bg-destructive/10 text-destructive hover:bg-destructive/15 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
@@ -35,6 +43,15 @@ const buttonVariants = cva(
   }
 )
 
+type ButtonProps = React.ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean
+    /** Shows a spinner, disables the button and keeps its width unchanged. */
+    loading?: boolean
+    /** A lucide icon shown on the start side of the label. */
+    icon?: LucideIcon
+  }
+
 function Button({
   className,
   variant,
@@ -42,31 +59,32 @@ function Button({
   asChild = false,
   loading = false,
   disabled,
+  icon: Icon,
   children,
   ...props
-}: React.ComponentProps<"button"> &
-  VariantProps<typeof buttonVariants> & {
-    asChild?: boolean
-    /** Shows a spinner, disables the button and keeps its width unchanged. */
-    loading?: boolean
-  }) {
+}: ButtonProps) {
   const Comp = asChild ? Slot : "button"
-  // With asChild the child is the element, so a spinner cannot be injected: use a real
-  // button (e.g. DownloadButton for file links) whenever the action needs a loading state.
-  const showSpinner = loading && !asChild
+  const iconSize = size === "lg" ? "size-[18px]" : "size-4"
+  // With asChild the child is the element, so neither the icon nor a spinner can be injected:
+  // put the icon inside the child, or use a real button (e.g. DownloadButton) for a loading state.
+  // Without an icon the label stays in the layout and the spinner overlays it, so the width holds.
+  const showOverlay = loading && !asChild && !Icon
+  const label = props["aria-label"]
 
-  return (
+  const button = (
     <Comp
       data-slot="button"
       className={cn(
         buttonVariants({ variant, size, className }),
-        showSpinner && "relative"
+        showOverlay && "relative"
       )}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
     >
-      {showSpinner ? (
+      {asChild ? (
+        children
+      ) : showOverlay ? (
         <>
           <span className="invisible inline-flex items-center gap-2">
             {children}
@@ -74,10 +92,32 @@ function Button({
           <Spinner className="absolute" aria-label="جارٍ التنفيذ" />
         </>
       ) : (
-        children
+        <>
+          {Icon &&
+            (loading ? (
+              <Spinner className={iconSize} aria-label="جارٍ التنفيذ" />
+            ) : (
+              <Icon aria-hidden="true" className={iconSize} />
+            ))}
+          {children}
+        </>
       )}
     </Comp>
+  )
+
+  if (size !== "icon" || !label) {
+    return button
+  }
+
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   )
 }
 
 export { Button, buttonVariants }
+export type { ButtonProps }

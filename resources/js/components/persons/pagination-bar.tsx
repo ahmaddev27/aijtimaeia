@@ -6,6 +6,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { actionIcons } from '@/lib/action-icons';
 import { formatNumber } from '@/lib/format';
 import { PER_PAGE_OPTIONS } from '@/lib/persons';
 import type { Results } from '@/lib/persons';
@@ -47,6 +48,7 @@ export function PaginationBar({ results, onPage, onPerPage }: Props) {
                 <Button
                     variant="outline"
                     className="min-h-11"
+                    icon={actionIcons.back}
                     disabled={results.current_page <= 1}
                     onClick={() => onPage(results.current_page - 1)}
                 >
@@ -58,6 +60,7 @@ export function PaginationBar({ results, onPage, onPerPage }: Props) {
                 <Button
                     variant="outline"
                     className="min-h-11"
+                    icon={actionIcons.next}
                     disabled={results.current_page >= results.last_page}
                     onClick={() => onPage(results.current_page + 1)}
                 >

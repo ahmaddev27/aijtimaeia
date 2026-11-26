@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Play, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { index as lookupsIndex } from '@/routes/admin/lookups';
 import { apply, destroy, index, store } from '@/routes/admin/lookups/aliases';
 import type { BreadcrumbItem } from '@/types';
@@ -88,15 +89,18 @@ export default function LookupAliases(props: Props) {
                     description="تُربط الكتابة البديلة بقيمة واحدة فقط ضمن النوع والنطاق، ويُطبَّق الربط على الأشخاص في الخلفية."
                     actions={
                         <>
-                            <Button variant="secondary" asChild>
+                            <Button variant="outline" asChild>
                                 <Link
                                     href={lookupsIndex.url({ query: { type } })}
                                 >
+                                    <ActionIcon name="lookups" />
                                     الجداول المرجعية
                                 </Link>
                             </Button>
-                            <Button onClick={() => setCreating(true)}>
-                                <Plus />
+                            <Button
+                                icon={actionIcons.add}
+                                onClick={() => setCreating(true)}
+                            >
                                 إضافة اسم بديل
                             </Button>
                         </>
@@ -115,9 +119,9 @@ export default function LookupAliases(props: Props) {
                         action={
                             <Button
                                 variant="secondary"
+                                icon={actionIcons.add}
                                 onClick={() => setCreating(true)}
                             >
-                                <Plus />
                                 إضافة اسم بديل
                             </Button>
                         }
@@ -162,7 +166,7 @@ export default function LookupAliases(props: Props) {
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
-                                                className="size-11 md:size-9"
+                                                    icon={actionIcons.apply}
                                                     aria-label={`تطبيق الربط ${row.alias}`}
                                                     loading={applyingId === row.id}
                                                     onClick={() =>
@@ -182,18 +186,14 @@ export default function LookupAliases(props: Props) {
                                                             },
                                                         )
                                                     }
-                                                >
-                                                    <Play />
-                                                </Button>
+                                                />
                                                 <Button
-                                                    variant="ghost"
+                                                    variant="soft-destructive"
                                                     size="icon"
-                                                className="size-11 md:size-9"
+                                                    icon={actionIcons.delete}
                                                     aria-label={`حذف ${row.alias}`}
                                                     onClick={() => setToDelete(row)}
-                                                >
-                                                    <Trash2 />
-                                                </Button>
+                                                />
                                             </div>
                                         </TableCell>
                                     </TableRow>

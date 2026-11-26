@@ -1,4 +1,3 @@
-import { Columns3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -8,6 +7,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { actionIcons } from '@/lib/action-icons';
 import type { ColumnOption } from '@/lib/persons';
 
 type Props = {
@@ -28,8 +28,11 @@ export function ColumnPicker({ options, visible, onChange }: Props) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="min-h-11">
-                    <Columns3 aria-hidden />
+                <Button
+                    variant="outline"
+                    className="min-h-11"
+                    icon={actionIcons.columns}
+                >
                     الأعمدة
                 </Button>
             </DropdownMenuTrigger>

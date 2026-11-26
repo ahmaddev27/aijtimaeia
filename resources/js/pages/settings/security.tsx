@@ -1,5 +1,4 @@
 import { Form, Head } from '@inertiajs/react';
-import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import TwoFactorRecoveryCodes from '@/components/two-factor-recovery-codes';
@@ -8,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useTwoFactorAuth } from '@/hooks/use-two-factor-auth';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { actionIcons } from '@/lib/action-icons';
 import { edit } from '@/routes/security';
 import { disable, enable } from '@/routes/two-factor';
 import type { BreadcrumbItem } from '@/types';
@@ -67,8 +67,9 @@ export default function Security({
                                     <Form {...disable.form()}>
                                         {({ processing }) => (
                                             <Button
-                                                variant="destructive"
+                                                variant="soft-destructive"
                                                 type="submit"
+                                                icon={actionIcons.reset2fa}
                                                 loading={processing}
                                             >
                                                 تعطيل التحقق بخطوتين
@@ -93,11 +94,11 @@ export default function Security({
                                 <div>
                                     {hasSetupData ? (
                                         <Button
+                                            icon={actionIcons.requireTwoFactor}
                                             onClick={() =>
                                                 setShowSetupModal(true)
                                             }
                                         >
-                                            <ShieldCheck />
                                             متابعة الإعداد
                                         </Button>
                                     ) : (
@@ -110,6 +111,9 @@ export default function Security({
                                             {({ processing }) => (
                                                 <Button
                                                     type="submit"
+                                                    icon={
+                                                        actionIcons.requireTwoFactor
+                                                    }
                                                     loading={processing}
                                                 >
                                                     تفعيل التحقق بخطوتين

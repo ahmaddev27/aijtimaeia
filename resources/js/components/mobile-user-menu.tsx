@@ -18,6 +18,7 @@ export function MobileUserMenu() {
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button
+                    // button-icon-allow: the user's avatar is the icon of this account button
                     variant="ghost"
                     className="size-11 rounded-full p-1"
                     aria-label="قائمة الحساب"

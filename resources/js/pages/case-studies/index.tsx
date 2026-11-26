@@ -1,5 +1,4 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowDownUp, Download } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { DateField } from '@/components/date-field';
@@ -18,6 +17,7 @@ import {
 } from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { exportMethod as exportRoute, index, show } from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
 
@@ -212,9 +212,9 @@ export default function CaseStudiesIndex({
                         can.export && (
                             <DownloadButton
                                 variant="secondary"
+                                icon={actionIcons.exportExcel}
                                 href={exportUrl}
                             >
-                                <Download />
                                 تصدير Excel
                             </DownloadButton>
                         )
@@ -281,13 +281,19 @@ export default function CaseStudiesIndex({
                         value={filters.outgoing_year}
                     />
                     <div className="flex items-end gap-2">
-                        <Button type="submit" className="h-11" loading={busy}>
+                        <Button
+                            type="submit"
+                            className="h-11"
+                            icon={actionIcons.apply}
+                            loading={busy}
+                        >
                             تطبيق
                         </Button>
                         <Button
                             type="button"
                             variant="outline"
                             className="h-11"
+                            icon={actionIcons.clearFilters}
                             onClick={() => router.get(index.url())}
                         >
                             إعادة ضبط
@@ -304,10 +310,10 @@ export default function CaseStudiesIndex({
                                     <Button
                                         variant="ghost"
                                         size="sm"
+                                        icon={actionIcons.sort}
                                         onClick={toggleDate}
                                     >
                                         تاريخ الكتاب
-                                        <ArrowDownUp />
                                     </Button>
                                 </TableHead>
                                 <TableHead>الاسم</TableHead>
@@ -385,6 +391,7 @@ export default function CaseStudiesIndex({
                     </span>
                     <Button
                         variant="outline"
+                        icon={actionIcons.back}
                         disabled={studies.page <= 1}
                         onClick={() => toPage(studies.page - 1)}
                     >
@@ -392,6 +399,7 @@ export default function CaseStudiesIndex({
                     </Button>
                     <Button
                         variant="outline"
+                        icon={actionIcons.next}
                         disabled={studies.page >= studies.last_page}
                         onClick={() => toPage(studies.page + 1)}
                     >

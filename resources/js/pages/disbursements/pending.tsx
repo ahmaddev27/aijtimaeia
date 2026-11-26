@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import type {
     PendingFilters,
     PendingOptions,
@@ -79,6 +80,7 @@ export default function PendingList({ cases, filters, options, canExport }: Prop
                         <Button
                             variant="outline"
                             className="min-h-11"
+                            icon={actionIcons.back}
                             disabled={cases.current_page <= 1}
                             onClick={() => go({ ...filters, page: cases.current_page - 1 })}
                         >
@@ -90,6 +92,7 @@ export default function PendingList({ cases, filters, options, canExport }: Prop
                         <Button
                             variant="outline"
                             className="min-h-11"
+                            icon={actionIcons.next}
                             disabled={cases.current_page >= cases.last_page}
                             onClick={() => go({ ...filters, page: cases.current_page + 1 })}
                         >

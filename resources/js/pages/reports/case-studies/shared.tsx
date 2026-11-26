@@ -1,5 +1,4 @@
 import { Link, router } from '@inertiajs/react';
-import { Download } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { DateField } from '@/components/date-field';
 import { DownloadButton } from '@/components/download-button';
@@ -14,6 +13,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
+import { actionIcons } from '@/lib/action-icons';
 import { formatNumber } from '@/lib/format';
 import { download } from '@/routes/exports';
 
@@ -142,6 +142,7 @@ export function FilterForm(props: {
                 <Button
                     type="submit"
                     className="h-11 w-full sm:h-9 sm:w-auto"
+                    icon={actionIcons.apply}
                     loading={busy}
                 >
                     تطبيق
@@ -168,12 +169,18 @@ export function ExportButtons(props: {
 
     return (
         <>
-            <DownloadButton variant="secondary" href={link('xlsx')}>
-                <Download />
+            <DownloadButton
+                variant="secondary"
+                icon={actionIcons.exportExcel}
+                href={link('xlsx')}
+            >
                 تصدير Excel
             </DownloadButton>
-            <DownloadButton variant="secondary" href={link('pdf')}>
-                <Download />
+            <DownloadButton
+                variant="secondary"
+                icon={actionIcons.downloadPdf}
+                href={link('pdf')}
+            >
                 تصدير PDF
             </DownloadButton>
         </>

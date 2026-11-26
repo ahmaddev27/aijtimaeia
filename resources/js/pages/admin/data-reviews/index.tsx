@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useState } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { DataTable } from '@/components/data-table';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
@@ -14,6 +15,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { dashboard } from '@/routes';
 import { index } from '@/routes/admin/data-reviews';
 import type { BreadcrumbItem } from '@/types';
@@ -51,12 +53,18 @@ function Pager({ links }: { links: PaginationLink[] }) {
         <nav className="flex gap-2" aria-label="الصفحات">
             {previous?.url && (
                 <Button asChild size="sm" variant="outline">
-                    <Link href={previous.url}>السابق</Link>
+                    <Link href={previous.url}>
+                        <ActionIcon name="back" />
+                        السابق
+                    </Link>
                 </Button>
             )}
             {next?.url && (
                 <Button asChild size="sm" variant="outline">
-                    <Link href={next.url}>التالي</Link>
+                    <Link href={next.url}>
+                        <ActionIcon name="next" />
+                        التالي
+                    </Link>
                 </Button>
             )}
         </nav>
@@ -169,6 +177,7 @@ export default function DataReviewsIndex({
                         size="sm"
                         variant="outline"
                         className="max-md:min-h-11"
+                        icon={actionIcons.resolveReview}
                         onClick={() => setSelected(row.original)}
                     >
                         حل
@@ -199,6 +208,7 @@ export default function DataReviewsIndex({
                         <Button
                             size="sm"
                             variant="outline"
+                            icon={actionIcons.clearFilters}
                             onClick={() => apply({ ...filters, person: null })}
                         >
                             عرض كل البنود

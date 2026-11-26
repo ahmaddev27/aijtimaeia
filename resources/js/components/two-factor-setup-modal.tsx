@@ -21,6 +21,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
+import { actionIcons } from '@/lib/action-icons';
 import { confirm } from '@/routes/two-factor';
 
 function GridScanIcon() {
@@ -95,7 +96,11 @@ function TwoFactorSetupStep({
                     </div>
 
                     <div className="flex w-full space-x-5">
-                        <Button className="w-full" onClick={onNextStep}>
+                        <Button
+                            className="w-full"
+                            icon={actionIcons.next}
+                            onClick={onNextStep}
+                        >
                             {buttonText}
                         </Button>
                     </div>
@@ -206,6 +211,7 @@ function TwoFactorVerificationStep({
                                 type="button"
                                 variant="outline"
                                 className="flex-1"
+                                icon={actionIcons.back}
                                 onClick={onBack}
                                 disabled={processing}
                             >
@@ -214,6 +220,7 @@ function TwoFactorVerificationStep({
                             <Button
                                 type="submit"
                                 className="flex-1"
+                                icon={actionIcons.confirm}
                                 loading={processing}
                                 disabled={code.length < OTP_MAX_LENGTH}
                             >

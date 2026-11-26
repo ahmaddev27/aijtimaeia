@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { formatAmount } from '@/lib/format';
 import type { Currency } from '@/lib/format';
 import { letter } from '@/routes/case-studies';
@@ -148,6 +149,7 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                 {actions.approve && (
                     <Button
                         className="min-h-11"
+                        icon={actionIcons.disburse}
                         onClick={() => setApproving(true)}
                     >
                         تأكيد الصرف
@@ -156,7 +158,8 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                 {actions.reject && (
                     <Button
                         className="min-h-11"
-                        variant="destructive"
+                        variant="soft-destructive"
+                        icon={actionIcons.reject}
                         onClick={() => setReasonFor('reject')}
                     >
                         رفض
@@ -166,6 +169,7 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                     <Button
                         className="min-h-11"
                         variant="outline"
+                        icon={actionIcons.revert}
                         onClick={() => setReasonFor('revert')}
                     >
                         تراجع
@@ -175,6 +179,7 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                     <DownloadButton
                         className="min-h-11"
                         variant="secondary"
+                        icon={actionIcons.downloadPdf}
                         href={letter.url(card.id)}
                         newTab
                     >

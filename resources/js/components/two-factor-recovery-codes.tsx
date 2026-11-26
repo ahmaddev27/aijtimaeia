@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-react';
+import { LockKeyhole } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { actionIcons } from '@/lib/action-icons';
 import { regenerateRecoveryCodes } from '@/routes/two-factor';
 
 type Props = {
@@ -50,8 +51,6 @@ export default function TwoFactorRecoveryCodes({
         }
     }, [recoveryCodesList.length, fetchRecoveryCodes]);
 
-    const RecoveryCodeIconComponent = codesAreVisible ? EyeOff : Eye;
-
     return (
         <Card>
             <CardHeader>
@@ -68,14 +67,15 @@ export default function TwoFactorRecoveryCodes({
                 <div className="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between">
                     <Button
                         onClick={toggleCodesVisibility}
+                        icon={
+                            codesAreVisible
+                                ? actionIcons.hide
+                                : actionIcons.view
+                        }
                         className="w-fit"
                         aria-expanded={codesAreVisible}
                         aria-controls="recovery-codes-section"
                     >
-                        <RecoveryCodeIconComponent
-                            className="size-4"
-                            aria-hidden="true"
-                        />
                         {codesAreVisible ? 'إخفاء' : 'عرض'} رموز الاسترداد
                     </Button>
 
@@ -89,10 +89,11 @@ export default function TwoFactorRecoveryCodes({
                                 <Button
                                     variant="secondary"
                                     type="submit"
+                                    icon={actionIcons.apply}
                                     loading={processing}
                                     aria-describedby="regenerate-warning"
                                 >
-                                    <RefreshCw /> إعادة توليد الرموز
+                                    إعادة توليد الرموز
                                 </Button>
                             )}
                         </Form>

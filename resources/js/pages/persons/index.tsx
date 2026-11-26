@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Plus, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { EmptyState } from '@/components/empty-state';
 import { ColumnPicker } from '@/components/persons/column-picker';
 import { ExportButton } from '@/components/persons/export-button';
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { usePersonSearch } from '@/hooks/use-person-search';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import type {
     ColumnOption,
     FilterValue,
@@ -101,16 +102,16 @@ export default function PersonsIndex(props: Props) {
                         type="button"
                         variant="outline"
                         className="min-h-11"
+                        icon={actionIcons.filters}
                         aria-expanded={showFilters}
                         onClick={() => setShowFilters((open) => !open)}
                     >
-                        <SlidersHorizontal aria-hidden />
                         الفلاتر
                     </Button>
                     {canCreate && (
                         <Button asChild className="min-h-11">
                             <Link href={create()}>
-                                <Plus aria-hidden />
+                                <ActionIcon name="addPerson" />
                                 إضافة شخص
                             </Link>
                         </Button>

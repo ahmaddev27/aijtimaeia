@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { actionIcons } from '@/lib/action-icons';
 import { approve } from '@/routes/disbursements';
 
 type Props = {
@@ -42,6 +43,7 @@ export function ApproveDialog({
             title="تأكيد الصرف"
             description={`سيتم تسجيل الدراسة ${outgoingNumber} على أنها «تم الصرف». هل تريد المتابعة؟`}
             confirmLabel="تأكيد الصرف"
+            confirmIcon={actionIcons.disburse}
             processing={processing}
         />
     );

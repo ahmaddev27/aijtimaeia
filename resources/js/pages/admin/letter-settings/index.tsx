@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { dashboard } from '@/routes';
 import {
     edit,
@@ -158,7 +159,10 @@ export default function LetterSettings({
                                 </div>
                             </FormSection>
                             <FormActions>
-                                <Button loading={processing}>
+                                <Button
+                                    icon={actionIcons.save}
+                                    loading={processing}
+                                >
                                     حفظ الإعدادات
                                 </Button>
                                 {recentlySuccessful && (
@@ -194,7 +198,10 @@ export default function LetterSettings({
                                         required
                                     />
                                 </FormField>
-                                <Button loading={processing}>
+                                <Button
+                                    icon={actionIcons.upload}
+                                    loading={processing}
+                                >
                                     رفع الصورة
                                 </Button>
                             </>
@@ -204,7 +211,8 @@ export default function LetterSettings({
                         <Form {...destroyHeaderImage.form()}>
                             {({ processing }) => (
                                 <Button
-                                    variant="secondary"
+                                    variant="soft-destructive"
+                                    icon={actionIcons.delete}
                                     loading={processing}
                                 >
                                     حذف الصورة والعودة إلى الورقة البيضاء
@@ -242,7 +250,10 @@ export default function LetterSettings({
                                     />
                                 </FormField>
                                 <div className="flex items-center gap-3">
-                                    <Button loading={processing}>
+                                    <Button
+                                        icon={actionIcons.save}
+                                        loading={processing}
+                                    >
                                         ضبط الرقم
                                     </Button>
                                     {recentlySuccessful && (
