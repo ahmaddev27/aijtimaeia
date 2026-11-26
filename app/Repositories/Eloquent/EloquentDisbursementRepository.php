@@ -4,6 +4,9 @@ namespace App\Repositories\Eloquent;
 
 use App\Models\CaseStudy;
 use App\Repositories\Contracts\DisbursementRepository;
+use App\Repositories\Contracts\PersonSearchRepository;
+use App\Services\Search\SearchQuery;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
 class EloquentDisbursementRepository implements DisbursementRepository
@@ -19,9 +22,27 @@ class EloquentDisbursementRepository implements DisbursementRepository
         'rejected_at', 'rejected_by', 'rejection_reason',
     ];
 
+    private const RESULT_COLUMNS = [
+        'id', 'person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'amount', 'currency',
+        'status', 'created_at',
+    ];
+
+    public function __construct(private readonly PersonSearchRepository $persons) {}
+
     public function findByOutgoingNumber(int $number, int $year): ?CaseStudy
     {
         return $this->cardQuery()->where('outgoing_number', $number)->where('outgoing_year', $year)->first();
+    }
+
+    public function searchByPerson(SearchQuery $person, int $page, int $perPage): LengthAwarePaginator
+    {
+        return CaseStudy::query()
+            ->select(self::RESULT_COLUMNS)
+            ->whereIn('person_id', $this->persons->personIdsQuery($person))
+            ->orderByRaw("status = 'pending' desc")
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage, page: $page);
     }
 
     public function findForCard(int $id): ?CaseStudy
