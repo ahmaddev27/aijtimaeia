@@ -20,4 +20,48 @@ interface DashboardStatsRepository
     public function disbursedTotalsByCurrency(CarbonInterface $fromUtc, CarbonInterface $toUtc): array;
 
     public function rejectedCount(CarbonInterface $fromUtc, CarbonInterface $toUtc): int;
+
+    /** People with at least one open data review. */
+    public function personsNeedingReviewCount(): int;
+
+    public function oldestPendingCreatedAt(): ?CarbonInterface;
+
+    /**
+     * Studies created in each range, in the order of the ranges.
+     *
+     * @param  list<array{from: CarbonInterface, to: CarbonInterface}>  $rangesUtc
+     * @return list<int>
+     */
+    public function createdCountsByMonth(array $rangesUtc): array;
+
+    /**
+     * Disbursed totals per range, keyed by currency code (only currencies that have a row), one string per range.
+     * Currencies are never added together.
+     *
+     * @param  list<array{from: CarbonInterface, to: CarbonInterface}>  $rangesUtc
+     * @return array<string, list<string>>
+     */
+    public function disbursedTotalsByMonth(array $rangesUtc): array;
+
+    /** @return array<string, int> status value => studies */
+    public function caseStudyStatusCounts(): array;
+
+    /** @return array<int, int> governorate id => people, biggest first, without people that have no governorate */
+    public function personCountsByGovernorate(int $limit): array;
+
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, string> governorate id => name
+     */
+    public function governorateNames(array $ids): array;
+
+    /** @return array<string, int> review type value => open reviews */
+    public function openReviewCountsByType(): array;
+
+    /**
+     * The newest pending studies, for the "recent activity" list.
+     *
+     * @return list<array{id: int, outgoing_number: string, name: string, letter_date: string, amount: string, currency: string}>
+     */
+    public function recentPending(int $limit): array;
 }

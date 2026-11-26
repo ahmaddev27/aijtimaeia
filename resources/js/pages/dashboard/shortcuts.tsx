@@ -1,7 +1,33 @@
 import { Link } from '@inertiajs/react';
-import { Card, CardContent } from '@/components/ui/card';
+import {
+    ArrowLeftIcon,
+    BarChart3Icon,
+    ClipboardCheckIcon,
+    ClockIcon,
+    FilePlus2Icon,
+    FolderCogIcon,
+    HistoryIcon,
+    SearchIcon,
+    ShieldCheckIcon,
+    UserCogIcon,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export type Shortcut = { key: string; label: string; href: string };
+
+const ICONS: Record<string, LucideIcon> = {
+    'persons.view': SearchIcon,
+    'case_studies.create': FilePlus2Icon,
+    'disbursements.view': ClipboardCheckIcon,
+    'disbursements.pending': ClockIcon,
+    'reports.view': BarChart3Icon,
+    'data_review.manage': ShieldCheckIcon,
+    'lookups.manage': FolderCogIcon,
+    'users.manage': UserCogIcon,
+    'roles.manage': ShieldCheckIcon,
+    'audit.view': HistoryIcon,
+};
 
 export function Shortcuts({ shortcuts }: { shortcuts: Shortcut[] }) {
     if (shortcuts.length === 0) {
@@ -9,23 +35,39 @@ export function Shortcuts({ shortcuts }: { shortcuts: Shortcut[] }) {
     }
 
     return (
-        <section aria-label="اختصارات" className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">اختصارات</h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {shortcuts.map((shortcut) => (
-                    <Link
-                        key={shortcut.key}
-                        href={shortcut.href}
-                        className="block rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                        <Card className="min-h-14 justify-center py-4 transition-colors hover:bg-accent">
-                            <CardContent className="font-medium">
+        <Card
+            aria-label="اختصارات"
+            className="gap-4 py-5 lg:col-span-5"
+            role="region"
+        >
+            <CardHeader>
+                <CardTitle className="text-base">اختصارات</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {shortcuts.map((shortcut) => {
+                    const Icon = ICONS[shortcut.key] ?? SearchIcon;
+
+                    return (
+                        <Link
+                            key={shortcut.key}
+                            href={shortcut.href}
+                            className="group flex min-h-12 items-center gap-3 rounded-lg border px-3 transition-colors duration-150 hover:bg-accent active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        >
+                            <Icon
+                                className="size-5 shrink-0 text-muted-foreground"
+                                aria-hidden="true"
+                            />
+                            <span className="flex-1 text-sm font-medium">
                                 {shortcut.label}
-                            </CardContent>
-                        </Card>
-                    </Link>
-                ))}
-            </div>
-        </section>
+                            </span>
+                            <ArrowLeftIcon
+                                className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+                                aria-hidden="true"
+                            />
+                        </Link>
+                    );
+                })}
+            </CardContent>
+        </Card>
     );
 }

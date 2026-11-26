@@ -3,9 +3,14 @@
 namespace App\Repositories\Eloquent;
 
 use App\Enums\CaseStudyStatus;
+use App\Enums\DataReviewStatus;
 use App\Models\CaseStudy;
+use App\Models\DataReview;
+use App\Models\Governorate;
 use App\Models\Person;
+use App\Support\OutgoingNumberInput;
 use App\Repositories\Contracts\DashboardStatsRepository;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 class EloquentDashboardStatsRepository implements DashboardStatsRepository
@@ -45,5 +50,144 @@ class EloquentDashboardStatsRepository implements DashboardStatsRepository
             ->where('rejected_at', '>=', $fromUtc)
             ->where('rejected_at', '<', $toUtc)
             ->count();
+    }
+
+    // idx_data_reviews_status_type (status = open)
+    public function personsNeedingReviewCount(): int
+    {
+        return (int) DataReview::query()
+            ->where('status', DataReviewStatus::Open)
+            ->whereNotNull('person_id')
+            ->toBase()
+            ->selectRaw('COUNT(DISTINCT person_id) as total')
+            ->value('total');
+    }
+
+    // idx_case_studies_status_created
+    public function oldestPendingCreatedAt(): ?CarbonInterface
+    {
+        $oldest = CaseStudy::query()->where('status', CaseStudyStatus::Pending)->min('created_at');
+
+        return $oldest === null ? null : CarbonImmutable::parse($oldest, 'UTC');
+    }
+
+    // idx_case_studies_created_at (forced: a wide range can look like most of a small table): one pass, one conditional sum per month, so no query per month
+    public function createdCountsByMonth(array $rangesUtc): array
+    {
+        $sums = $this->monthlySums($rangesUtc, 'created_at', '1');
+        $row = CaseStudy::query()
+            ->forceIndex('idx_case_studies_created_at')
+            ->where('created_at', '>=', $rangesUtc[0]['from'])
+            ->toBase()
+            ->selectRaw($sums['sql'], $sums['bindings'])
+            ->first();
+
+        return array_map(fn (int $i): int => (int) ($row->{'m'.$i} ?? 0), array_keys($rangesUtc));
+    }
+
+    // idx_case_studies_disbursed_at, forced for the same reason
+    public function disbursedTotalsByMonth(array $rangesUtc): array
+    {
+        $sums = $this->monthlySums($rangesUtc, 'disbursed_at', 'amount');
+        $rows = CaseStudy::query()
+            ->forceIndex('idx_case_studies_disbursed_at')
+            ->where('status', CaseStudyStatus::Disbursed)
+            ->where('disbursed_at', '>=', $rangesUtc[0]['from'])
+            ->groupBy('currency')
+            ->toBase()
+            ->selectRaw('currency, '.$sums['sql'], $sums['bindings'])
+            ->get();
+        $totals = [];
+
+        foreach ($rows as $row) {
+            $totals[(string) $row->currency] = array_map(fn (int $i): string => (string) $row->{'m'.$i}, array_keys($rangesUtc));
+        }
+
+        return $totals;
+    }
+
+    // idx_case_studies_status_created (covering)
+    public function caseStudyStatusCounts(): array
+    {
+        return CaseStudy::query()
+            ->groupBy('status')
+            ->toBase()
+            ->selectRaw('status, COUNT(*) as total')
+            ->pluck('total', 'status')
+            ->map(fn ($total): int => (int) $total)
+            ->all();
+    }
+
+    // idx_persons_gov_name (covering: governorate_id, full_name, deleted_at), forced so the table is not read
+    public function personCountsByGovernorate(int $limit): array
+    {
+        return Person::query()
+            ->forceIndex('idx_persons_gov_name')
+            ->whereNotNull('governorate_id')
+            ->groupBy('governorate_id')
+            ->orderByDesc('total')
+            ->limit($limit)
+            ->toBase()
+            ->selectRaw('governorate_id, COUNT(*) as total')
+            ->pluck('total', 'governorate_id')
+            ->map(fn ($total): int => (int) $total)
+            ->all();
+    }
+
+    // primary key
+    public function governorateNames(array $ids): array
+    {
+        return Governorate::query()->whereIn('id', $ids)->pluck('name', 'id')->all();
+    }
+
+    // idx_data_reviews_status_type (covering)
+    public function openReviewCountsByType(): array
+    {
+        return DataReview::query()
+            ->where('status', DataReviewStatus::Open)
+            ->groupBy('type')
+            ->toBase()
+            ->selectRaw('type, COUNT(*) as total')
+            ->pluck('total', 'type')
+            ->map(fn ($total): int => (int) $total)
+            ->all();
+    }
+
+    // idx_case_studies_status_created, read backwards
+    public function recentPending(int $limit): array
+    {
+        return CaseStudy::query()
+            ->where('status', CaseStudyStatus::Pending)
+            ->orderByDesc('created_at')
+            ->limit($limit)
+            ->get(['id', 'outgoing_number', 'outgoing_year', 'person_snapshot', 'letter_date', 'amount', 'currency'])
+            ->map(fn (CaseStudy $study): array => [
+                'id' => $study->id,
+                'outgoing_number' => OutgoingNumberInput::label($study->outgoing_number, $study->outgoing_year),
+                'name' => (string) (((array) $study->person_snapshot)['full_name'] ?? ''),
+                'letter_date' => $study->letter_date->toDateString(),
+                'amount' => (string) $study->amount,
+                'currency' => $study->currency->value,
+            ])
+            ->all();
+    }
+
+    /**
+     * One conditional SUM per range: `m0` ... `m11`, so a 12-month chart costs one grouped query.
+     *
+     * @param  list<array{from: CarbonInterface, to: CarbonInterface}>  $ranges
+     * @return array{sql: string, bindings: list<string>}
+     */
+    private function monthlySums(array $ranges, string $column, string $value): array
+    {
+        $sql = [];
+        $bindings = [];
+
+        foreach ($ranges as $i => $range) {
+            $sql[] = "COALESCE(SUM(CASE WHEN {$column} >= ? AND {$column} < ? THEN {$value} ELSE 0 END), 0) AS m{$i}";
+            array_push($bindings, $range['from']->format('Y-m-d H:i:s'), $range['to']->format('Y-m-d H:i:s'));
+        }
+
+        return ['sql' => implode(', ', $sql), 'bindings' => $bindings];
     }
 }
