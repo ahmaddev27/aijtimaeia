@@ -45,4 +45,13 @@ describe('DateField', () => {
 
         expect(html).toContain('name="to" value=""');
     });
+
+    it('marks a date after today invalid only for a birth date', () => {
+        const tomorrow = '2999-01-01';
+        const birth = render({ defaultValue: tomorrow, notAfterToday: true });
+        const filter = render({ defaultValue: tomorrow });
+
+        expect(birth).toContain('aria-invalid="true"');
+        expect(filter).not.toContain('aria-invalid="true"');
+    });
 });

@@ -48,7 +48,7 @@ final class CaseStudyFieldRules
             'person.full_name' => ['nullable', 'string', 'max:190'],
             'person.national_id' => ['nullable', 'string', 'max:40'],
             'person.gender' => ['required', Rule::enum(Gender::class)],
-            'person.birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'person.birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.BusinessTime::today()->toDateString(), 'after:1900-01-01'],
             'person.marital_status' => ['required', Rule::enum(MaritalStatus::class)],
             'person.address' => ['nullable', 'string', 'max:255'],
             'person.phone_primary' => ['nullable', 'string', 'max:30'],

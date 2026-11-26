@@ -7,6 +7,7 @@ import {
     formatIsoDate,
     parseDisplayDate,
     todayIso,
+    typedDateValue,
 } from '@/lib/date-input';
 
 describe('formatDateInput', () => {
@@ -80,9 +81,14 @@ describe('date limits and pasted ISO dates', () => {
         expect(formatDateInput('2026-11-25 10:30:00')).toBe('25-11-2026');
     });
 
-    it('refuses years before 1900 and dates after today', () => {
-        expect(parseDisplayDate('31-12-1899', today)).toBeNull();
-        expect(parseDisplayDate('01-01-1900', today)).toBe('1900-01-01');
+    it('matches the server: after 1900-01-01, so that day itself is refused', () => {
+        expect(parseDisplayDate('31-12-1899')).toBeNull();
+        expect(parseDisplayDate('01-01-1900')).toBeNull();
+        expect(parseDisplayDate('02-01-1900')).toBe('1900-01-02');
+    });
+
+    it('refuses dates after the upper bound only when one is given', () => {
+        expect(parseDisplayDate('27-11-2026')).toBe('2026-11-27');
         expect(parseDisplayDate('26-11-2026', today)).toBe('2026-11-26');
         expect(parseDisplayDate('27-11-2026', today)).toBeNull();
     });
@@ -92,9 +98,27 @@ describe('date limits and pasted ISO dates', () => {
         expect(dateInputError('25-11-20', true)).toBe(DATE_INCOMPLETE_ERROR);
         expect(dateInputError('', true)).toBeNull();
         expect(dateInputError('27-11-2026', false, today)).toBe(DATE_ERROR);
+        expect(dateInputError('27-11-2026')).toBeNull();
     });
 
-    it('gives today in the business time zone', () => {
+    it('gives today in the business time zone, like the server', () => {
         expect(todayIso(new Date('2026-11-25T22:30:00Z'))).toBe('2026-11-26');
+        expect(todayIso(new Date('2026-11-25T12:00:00Z'))).toBe('2026-11-25');
+    });
+});
+
+describe('typedDateValue', () => {
+    it('clears the parent only when the text is emptied', () => {
+        expect(typedDateValue('')).toBe('');
+    });
+
+    it('applies a valid date', () => {
+        expect(typedDateValue('25-11-2026')).toBe('2026-11-25');
+    });
+
+    it('leaves the parent unchanged for a half-typed or impossible date', () => {
+        expect(typedDateValue('25-11')).toBeNull();
+        expect(typedDateValue('31-02-2026')).toBeNull();
+        expect(typedDateValue('27-11-2026', '2026-11-26')).toBeNull();
     });
 });

@@ -1,8 +1,8 @@
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useId } from 'react';
 import type { ReactNode } from 'react';
+import { FormFieldContext } from '@/components/form-field-context';
 import InputError from '@/components/input-error';
 import { Label } from '@/components/ui/label';
-import { linkErrorToControl } from '@/lib/form-errors';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -19,8 +19,8 @@ type Props = {
 
 /**
  * Label, control, hint and server-side (Arabic) validation error in one block.
- * While there is an error the control gets `aria-invalid` and `aria-describedby`, which is
- * also what the focus-first-error handler in app.tsx looks for.
+ * While there is an error the control (through `useFieldAria`) gets `aria-invalid` and
+ * `aria-describedby`, which is also what the focus-first-error handler in app.tsx looks for.
  */
 export function FormField({
     label,
@@ -34,32 +34,26 @@ export function FormField({
     const generatedId = useId();
     const errorId = useId();
     const controlId = htmlFor ?? generatedId;
-    const block = useRef<HTMLDivElement>(null);
-
-    useLayoutEffect(() => {
-        const control = error
-            ? block.current?.querySelector(`[id="${controlId}"]`)
-            : null;
-
-        return control ? linkErrorToControl(control, errorId) : undefined;
-    }, [error, controlId, errorId]);
+    const state = { controlId, errorId, invalid: Boolean(error) };
 
     return (
-        <div ref={block} className={cn('grid gap-2', wide && 'md:col-span-2')}>
-            <Label htmlFor={controlId}>
-                {label}
-                {required && (
-                    <span className="text-destructive" aria-hidden="true">
-                        {' *'}
-                    </span>
+        <FormFieldContext value={state}>
+            <div className={cn('grid gap-2', wide && 'md:col-span-2')}>
+                <Label htmlFor={controlId}>
+                    {label}
+                    {required && (
+                        <span className="text-destructive" aria-hidden="true">
+                            {' *'}
+                        </span>
+                    )}
+                </Label>
+                {typeof children === 'function' ? children(controlId) : children}
+                {hint && !error && (
+                    <p className="text-xs text-muted-foreground">{hint}</p>
                 )}
-            </Label>
-            {typeof children === 'function' ? children(controlId) : children}
-            {hint && !error && (
-                <p className="text-xs text-muted-foreground">{hint}</p>
-            )}
-            <InputError id={errorId} message={error} />
-        </div>
+                <InputError id={errorId} message={error} />
+            </div>
+        </FormFieldContext>
     );
 }
 

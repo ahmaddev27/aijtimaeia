@@ -197,6 +197,7 @@ export function PersonForm({
                                 <DateField
                                     id="birth_date"
                                     name="birth_date"
+                                    notAfterToday
                                     defaultValue={values.birth_date}
                                     className="min-h-11"
                                 />

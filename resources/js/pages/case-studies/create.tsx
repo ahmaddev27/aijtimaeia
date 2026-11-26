@@ -7,7 +7,10 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
+import {
+    leaveWithoutWarning,
+    useUnsavedChanges,
+} from '@/hooks/use-unsaved-changes';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import type {
@@ -189,7 +192,7 @@ export default function CreateCaseStudy({
         }
 
         if (failure === 'expired') {
-            router.visit(login());
+            leaveWithoutWarning(() => router.visit(login()));
 
             return;
         }

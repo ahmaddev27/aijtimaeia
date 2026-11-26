@@ -6,7 +6,8 @@ import {
     dateInputError,
     formatDateInput,
     formatIsoDate,
-    parseDisplayDate,
+    todayIso,
+    typedDateValue,
 } from '@/lib/date-input';
 import { cn } from '@/lib/utils';
 
@@ -19,7 +20,12 @@ type Props = Omit<
     /** Y-m-d. Pass it (with `onValueChange`) to control the field. */
     value?: string | null;
     defaultValue?: string | null;
-    /** Called with Y-m-d, or '' while the text is empty, incomplete or impossible. */
+    /** Birth dates: refuse a date after today (the server's `before_or_equal`). */
+    notAfterToday?: boolean;
+    /**
+     * Called with Y-m-d when the text is a valid date, and with '' when it is emptied. While the
+     * text is half-typed or impossible it is not called: the field shows an error instead.
+     */
     onValueChange?: (iso: string) => void;
 };
 
@@ -32,6 +38,7 @@ export function DateField({
     value,
     defaultValue,
     onValueChange,
+    notAfterToday = false,
     id,
     className,
     ...props
@@ -39,17 +46,23 @@ export function DateField({
     const errorId = useId();
     const hidden = useRef<HTMLInputElement>(null);
     const initial = formatIsoDate(value ?? defaultValue);
+    const max = notAfterToday ? todayIso() : null;
     const [text, setText] = useState(initial);
     const [left, setLeft] = useState(false);
     const controlled = value !== undefined;
-    const synced =
-        controlled && (parseDisplayDate(text) ?? '') !== (value ?? '');
-    const shown = synced ? formatIsoDate(value) : text;
-    const iso = parseDisplayDate(shown) ?? '';
-    const error = dateInputError(shown, left);
+    const lastEmitted = useRef(value ?? '');
+    // A controlled field has no later chance to explain why its typed text is not applied.
+    const error = dateInputError(text, left || controlled, max);
     // A half-typed date goes to the server as typed, so it answers with its own error
     // instead of silently saving the record without a date.
-    const submitted = iso || shown.trim();
+    const submitted = typedDateValue(text, max) || text.trim();
+
+    useEffect(() => {
+        if (controlled && (value ?? '') !== lastEmitted.current) {
+            lastEmitted.current = value ?? '';
+            setText(formatIsoDate(value));
+        }
+    }, [controlled, value]);
 
     useEffect(() => {
         const form = hidden.current?.form;
@@ -68,7 +81,12 @@ export function DateField({
 
         setText(next);
         setLeft(false);
-        onValueChange?.(parseDisplayDate(next) ?? '');
+        const applied = typedDateValue(next, max);
+
+        if (applied !== null) {
+            lastEmitted.current = applied;
+            onValueChange?.(applied);
+        }
     };
 
     return (
@@ -82,7 +100,7 @@ export function DateField({
                 autoComplete="off"
                 maxLength={10}
                 placeholder="يوم-شهر-سنة"
-                value={shown}
+                value={text}
                 onChange={change}
                 onBlur={(event) => {
                     setLeft(true);

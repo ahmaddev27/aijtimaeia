@@ -204,6 +204,7 @@ export function CreatePersonSection({
                 {fixed('birth_date') ? (
                     <LockedValue
                         id="person-birth-date"
+                        notAfterToday
                         text={formatIsoDate(values.birth_date)}
                     />
                 ) : (

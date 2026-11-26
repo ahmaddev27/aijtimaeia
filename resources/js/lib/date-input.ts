@@ -8,13 +8,20 @@ export const DATE_ERROR =
 export const DATE_INCOMPLETE_ERROR =
     'التاريخ غير مكتمل. اكتبه بالشكل يوم-شهر-سنة، مثل 25-11-2026.';
 
-/** The server refuses dates before this one (and in the future). */
-export const MIN_YEAR = 1900;
+/**
+ * The server accepts only dates after this one (`after:1900-01-01`), so the day itself is refused.
+ * Every date field keeps this lower bound; only birth dates also have an upper one (today).
+ */
+export const DATE_AFTER = '1900-01-01';
 
+/** The server's business time zone (config app.business_timezone), which decides what "today" is. */
 const DISPLAY_TIME_ZONE = 'Asia/Gaza';
 const ISO_PASTE = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/;
 
-/** Today as Y-m-d in the business time zone, so the browser's own zone cannot shift the limit. */
+/**
+ * Today as Y-m-d in the business time zone. The server computes `before_or_equal` from the same
+ * zone (BusinessTime::today()), so the browser's own zone cannot shift the limit.
+ */
 export function todayIso(now: Date = new Date()): string {
     return new Intl.DateTimeFormat('en-CA', {
         timeZone: DISPLAY_TIME_ZONE,
@@ -42,12 +49,12 @@ export function formatDateInput(raw: string): string {
 }
 
 /**
- * dd-mm-yyyy to Y-m-d, or null when the text is incomplete, the date does not exist,
- * or it falls before 1900 or after today (what the server accepts).
+ * dd-mm-yyyy to Y-m-d, or null when the text is incomplete, the date does not exist, or it is
+ * not after 1900-01-01. With `max` (a birth date passes `todayIso()`) later dates are refused too.
  */
 export function parseDisplayDate(
     text: string,
-    today: string = todayIso(),
+    max: string | null = null,
 ): string | null {
     const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(toWesternDigits(text).trim());
 
@@ -57,12 +64,24 @@ export function parseDisplayDate(
 
     const [, day, month, year] = match;
     const daysInMonth = new Date(Date.UTC(+year, +month, 0)).getUTCDate();
-    const valid = +year >= MIN_YEAR && +month >= 1 && +month <= 12;
+    const real =
+        +month >= 1 && +month <= 12 && +day >= 1 && +day <= daysInMonth;
     const iso = `${year}-${month}-${day}`;
 
-    return valid && +day >= 1 && +day <= daysInMonth && iso <= today
+    return real && iso > DATE_AFTER && (max === null || iso <= max)
         ? iso
         : null;
+}
+
+/**
+ * What typing `text` means for the parent: '' for an empty field (clears the value), the
+ * Y-m-d for a valid date, and null for anything else, which must leave the parent unchanged.
+ */
+export function typedDateValue(
+    text: string,
+    max: string | null = null,
+): string | null {
+    return text === '' ? '' : parseDisplayDate(text, max);
 }
 
 /** Y-m-d (or a date-time string starting with it) to dd-mm-yyyy; empty when missing. */
@@ -79,11 +98,11 @@ export function formatIsoDate(iso: string | null | undefined): string {
 export function dateInputError(
     text: string,
     leaving = false,
-    today?: string,
+    max: string | null = null,
 ): string | null {
     if (text.length < DISPLAY_LENGTH) {
         return leaving && text !== '' ? DATE_INCOMPLETE_ERROR : null;
     }
 
-    return parseDisplayDate(text, today) === null ? DATE_ERROR : null;
+    return parseDisplayDate(text, max) === null ? DATE_ERROR : null;
 }
