@@ -9,7 +9,6 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 class EloquentUserRepository implements UserRepository
@@ -90,11 +89,6 @@ class EloquentUserRepository implements UserRepository
         ])->save();
     }
 
-    public function loadAccess(User $user): User
-    {
-        return $user->load(['roles.permissions:id,name', 'permissions:id,name']);
-    }
-
     public function syncRoles(User $user, array $roleNames): void
     {
         foreach ($roleNames as $name) {
@@ -104,13 +98,13 @@ class EloquentUserRepository implements UserRepository
         $user->syncRoles($roleNames);
     }
 
-    public function syncDirectPermissions(User $user, array $permissionNames): void
+    public function rolePermissionNames(): array
     {
-        foreach ($permissionNames as $name) {
-            Permission::findOrCreate($name, 'web');
-        }
-
-        $user->syncPermissions($permissionNames);
+        return Role::query()
+            ->with('permissions:id,name')
+            ->get(['id', 'name'])
+            ->mapWithKeys(fn (Role $role): array => [$role->name => $role->permissions->pluck('name')->values()->all()])
+            ->all();
     }
 
     public function clearTwoFactor(User $user): void
