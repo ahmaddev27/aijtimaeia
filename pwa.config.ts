@@ -35,8 +35,8 @@ export const pwaOptions: Partial<VitePWAOptions> = {
     manifestFilename: 'manifest.webmanifest',
     includeManifestIcons: false,
     manifest: {
-        name: 'إدارة المساعدات الاجتماعية',
-        short_name: 'المساعدات',
+        name: 'اللجنة الاجتماعية',
+        short_name: 'اللجنة',
         description: 'نظام إدارة دراسات الحالة والمساعدات الاجتماعية',
         lang: 'ar',
         dir: 'rtl',
