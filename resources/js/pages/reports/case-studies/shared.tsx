@@ -1,5 +1,4 @@
 import { Link, router } from '@inertiajs/react';
-import { FileSpreadsheet, FileText } from 'lucide-react';
 import { useState } from 'react';
 import { DownloadButton } from '@/components/download-button';
 import { ExportGroup } from '@/components/export-group';
@@ -19,6 +18,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
+import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
 import { formatNumber } from '@/lib/format';
 import { download } from '@/routes/exports';
@@ -145,12 +145,18 @@ export function ExportButtons(props: {
 
     return (
         <ExportGroup>
-            <DownloadButton variant="outline" href={link('xlsx')}>
-                <FileSpreadsheet aria-hidden />
+            <DownloadButton
+                variant="outline"
+                icon={actionIcons.exportExcel}
+                href={link('xlsx')}
+            >
                 تصدير Excel
             </DownloadButton>
-            <DownloadButton variant="outline" href={link('pdf')}>
-                <FileText aria-hidden />
+            <DownloadButton
+                variant="outline"
+                icon={actionIcons.downloadPdf}
+                href={link('pdf')}
+            >
                 تصدير PDF
             </DownloadButton>
         </ExportGroup>

@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { store } from '@/routes/login';
 
 type Props = {
@@ -69,6 +70,7 @@ export default function Login({ status }: Props) {
                         <Button
                             type="submit"
                             className="mt-4 w-full"
+                            icon={actionIcons.login}
                             tabIndex={4}
                             loading={processing}
                             data-test="login-button"

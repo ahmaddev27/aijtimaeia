@@ -2,6 +2,7 @@ import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
 import { Input } from '@/components/ui/input';
 import { useInertiaDialogForm } from '@/hooks/use-inertia-dialog-form';
+import { actionIcons } from '@/lib/action-icons';
 import { store } from '@/routes/admin/users';
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void };
@@ -19,6 +20,7 @@ export function UserCreateDialog({ open, onOpenChange }: Props) {
             title="مستخدم جديد"
             description="تُنشأ كلمة مرور مؤقتة تظهر مرة واحدة، ويُطلب من المستخدم تغييرها عند أول دخول."
             submitLabel="إنشاء المستخدم"
+            submitIcon={actionIcons.addPerson}
             processing={form.processing}
             onSubmit={(event) => {
                 event.preventDefault();

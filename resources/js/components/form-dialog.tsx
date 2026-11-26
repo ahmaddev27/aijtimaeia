@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -8,6 +9,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { actionIcons } from '@/lib/action-icons';
 import { cn } from '@/lib/utils';
 
 type Size = 'sm' | 'md' | 'lg';
@@ -18,6 +20,7 @@ type Props = {
     title: string;
     description?: string;
     submitLabel?: string;
+    submitIcon?: LucideIcon;
     cancelLabel?: string;
     processing?: boolean;
     submitDisabled?: boolean;
@@ -42,6 +45,7 @@ export function FormDialog({
     title,
     description,
     submitLabel = 'حفظ',
+    submitIcon = actionIcons.save,
     cancelLabel = 'إلغاء',
     processing = false,
     submitDisabled = false,
@@ -77,7 +81,8 @@ export function FormDialog({
                     <DialogFooter className="gap-2">
                         <Button
                             type="button"
-                            variant="secondary"
+                            variant="outline"
+                            icon={actionIcons.cancel}
                             disabled={processing}
                             onClick={() => onOpenChange(false)}
                         >
@@ -85,6 +90,7 @@ export function FormDialog({
                         </Button>
                         <Button
                             type="submit"
+                            icon={submitIcon}
                             loading={processing}
                             disabled={submitDisabled}
                         >

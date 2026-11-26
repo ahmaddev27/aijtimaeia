@@ -259,16 +259,17 @@ function SidebarTrigger({
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon"
+      icon={
+        isMobile || state === "collapsed" ? PanelLeftOpenIcon : PanelLeftCloseIcon
+      }
+      aria-label="تبديل القائمة الجانبية"
       className={cn("h-7 w-7", className)}
       onClick={(event) => {
         onClick?.(event)
         toggleSidebar()
       }}
       {...props}
-    >
-      {isMobile || state === "collapsed" ? <PanelLeftOpenIcon /> : <PanelLeftCloseIcon />}
-      <span className="sr-only">تبديل القائمة الجانبية</span>
-    </Button>
+    />
   )
 }
 

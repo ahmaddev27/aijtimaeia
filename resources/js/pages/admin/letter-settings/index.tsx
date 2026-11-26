@@ -12,6 +12,7 @@ import { PageTabs, tabId, tabPanelId } from '@/components/page-tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import {
     firstInvalidTab,
     initialLetterTab,
@@ -297,7 +298,10 @@ export default function LetterSettings({
                                         />
                                     </FormField>
                                     <FormActions>
-                                        <Button loading={processing}>
+                                        <Button
+                                            icon={actionIcons.upload}
+                                            loading={processing}
+                                        >
                                             رفع الصورة
                                         </Button>
                                     </FormActions>
@@ -308,6 +312,7 @@ export default function LetterSettings({
                             <Form {...destroyHeaderImage.form()}>
                                 {({ processing }) => (
                                     <Button
+                                        icon={actionIcons.delete}
                                         variant="secondary"
                                         loading={processing}
                                     >
@@ -343,7 +348,10 @@ export default function LetterSettings({
                                         />
                                     </FormField>
                                     <FormActions>
-                                        <Button loading={processing}>
+                                        <Button
+                                            icon={actionIcons.apply}
+                                            loading={processing}
+                                        >
                                             ضبط الرقم
                                         </Button>
                                         {recentlySuccessful && (
@@ -362,7 +370,12 @@ export default function LetterSettings({
                 <Form {...update.form()} id={FORM_ID} noValidate>
                     {({ processing, recentlySuccessful }) => (
                         <FormActions sticky>
-                            <Button loading={processing}>حفظ الإعدادات</Button>
+                            <Button
+                                icon={actionIcons.save}
+                                loading={processing}
+                            >
+                                حفظ الإعدادات
+                            </Button>
                             {recentlySuccessful && (
                                 <span className="text-sm text-muted-foreground">
                                     تم الحفظ.
