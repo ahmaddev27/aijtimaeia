@@ -60,7 +60,7 @@ function childHasLucideIcon(source, tagEnd, names) {
     const close = source.indexOf('</', tagEnd);
     const body = source.slice(tagEnd, close === -1 ? source.length : close);
 
-    return [...names].some((name) => new RegExp(`<${name}\b`).test(body));
+    return [...names].some((name) => body.includes(`<${name}`));
 }
 
 /** Returns the buttons without an icon, with their line numbers. */
