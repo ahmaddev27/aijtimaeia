@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import { show } from '@/routes/case-studies';
 
 export type PersonCaseStudy = {
@@ -11,13 +11,6 @@ export type PersonCaseStudy = {
     currency: string;
     status: { value: string; label: string };
 };
-
-const statusVariant = (value: string) =>
-    value === 'disbursed'
-        ? 'default'
-        : value === 'rejected'
-          ? 'destructive'
-          : 'secondary';
 
 export function CaseStudiesTab({
     caseStudies,
@@ -55,9 +48,10 @@ export function CaseStudiesTab({
                     <span dir="ltr" className="font-medium">
                         {study.amount} {study.currency}
                     </span>
-                    <Badge variant={statusVariant(study.status.value)}>
-                        {study.status.label}
-                    </Badge>
+                    <StatusBadge
+                        status={study.status.value}
+                        label={study.status.label}
+                    />
                 </li>
             ))}
         </ul>

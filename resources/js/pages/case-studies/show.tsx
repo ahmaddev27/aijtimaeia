@@ -1,15 +1,26 @@
-import { Deferred, Head, Link, router } from '@inertiajs/react';
-import { FileDown, Pencil, Trash2 } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import {
+    FileDown,
+    FileText,
+    History,
+    Home,
+    NotebookText,
+    Pencil,
+    Trash2,
+    UserRound,
+    Wallet,
+} from 'lucide-react';
 import { useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
-import type { PagedHistory } from '@/components/audit-history-list';
-import { AuditHistoryList } from '@/components/audit-history-list';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import {
+    DetailField,
+    DetailGrid,
+    DetailSection,
+} from '@/components/detail-section';
 import { DownloadButton } from '@/components/download-button';
-import { PageHeader } from '@/components/page-header';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { dashboard } from '@/routes';
@@ -17,7 +28,21 @@ import { destroy, edit, letter, show } from '@/routes/case-studies';
 import { show as showPerson } from '@/routes/persons';
 import type { BreadcrumbItem } from '@/types';
 
-type Money = { amount: string; currency: string | null; currency_label: string | null };
+type Money = {
+    amount: string;
+    currency: string | null;
+    currency_label: string | null;
+};
+
+type PreviousLetter = {
+    id: number;
+    number: string;
+    date: string | null;
+    amount: string;
+    currency_label: string;
+    status: string;
+    status_label: string;
+};
 
 type Study = {
     id: number;
@@ -40,44 +65,198 @@ type Study = {
     created_by: string | null;
     created_at: string | null;
     disbursement: { at: string | null; by: string | null } | null;
-    rejection: { at: string | null; by: string | null; reason: string | null } | null;
+    rejection: {
+        at: string | null;
+        by: string | null;
+        reason: string | null;
+    } | null;
+    previous_letters: PreviousLetter[];
 };
 
 type Props = {
     study: Study;
-    history?: PagedHistory;
     can_print: boolean;
     can_update: boolean;
     can_delete: boolean;
     status: string | null;
 };
 
-const PERSON_LABELS: [string, string][] = [
-    ['full_name', 'الاسم'],
-    ['national_id', 'الهوية'],
-    ['id_status', 'حالة الهوية'],
-    ['gender', 'الجنس'],
-    ['birth_date', 'تاريخ الميلاد'],
-    ['marital_status', 'الحالة الاجتماعية'],
-    ['phone_primary', 'الجوال'],
-    ['governorate', 'المحافظة'],
-    ['sector', 'القاطع'],
-    ['region', 'المنطقة'],
-    ['address', 'العنوان'],
+const PERSON_FIELDS: [string, string, boolean][] = [
+    ['full_name', 'الاسم', false],
+    ['national_id', 'الهوية', true],
+    ['id_status', 'حالة الهوية', false],
+    ['gender', 'الجنس', false],
+    ['birth_date', 'تاريخ الميلاد', true],
+    ['marital_status', 'الحالة الاجتماعية', false],
+    ['phone_primary', 'الجوال', true],
+    ['governorate', 'المحافظة', false],
+    ['sector', 'القاطع', false],
+    ['region', 'المنطقة', false],
+    ['address', 'العنوان', false],
 ];
 
-function Field({ label, value }: { label: string; value: string | null | undefined }) {
+function PersonSection({ study }: { study: Study }) {
     return (
-        <div className="flex flex-col gap-1">
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="font-medium">{value || '—'}</dd>
-        </div>
+        <DetailSection title="بيانات الشخص" icon={UserRound}>
+            <DetailGrid>
+                {PERSON_FIELDS.map(([key, label, numeric]) => (
+                    <DetailField
+                        key={key}
+                        label={label}
+                        value={study.person[key]}
+                        numeric={numeric}
+                    />
+                ))}
+                <DetailField label="المهمة" value={study.task_title} />
+            </DetailGrid>
+            <Link
+                href={showPerson(study.person_id)}
+                className="mt-4 inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline"
+            >
+                فتح صفحة الشخص
+            </Link>
+        </DetailSection>
+    );
+}
+
+function LetterSection({ study }: { study: Study }) {
+    return (
+        <DetailSection title="الكتاب" icon={FileText}>
+            <DetailGrid>
+                <DetailField label="رقم الصادر" value={study.number} numeric />
+                <DetailField label="التاريخ" value={study.date} numeric />
+                <DetailField label="المرسل إليه" value={study.recipient} />
+                <DetailField label="الموقّع" value={study.signatory} />
+                <DetailField label="أنشأها" value={study.created_by} />
+                <DetailField
+                    label="تاريخ الإنشاء"
+                    value={study.created_at}
+                    numeric
+                />
+            </DetailGrid>
+        </DetailSection>
+    );
+}
+
+function FamilySection({ study }: { study: Study }) {
+    const rent = study.rent
+        ? `${study.rent.amount} ${study.rent.currency_label ?? ''}`
+        : null;
+
+    return (
+        <DetailSection title="الأسرة والسكن" icon={Home}>
+            <DetailGrid>
+                <DetailField
+                    label="عدد أفراد الأسرة"
+                    value={String(study.family_size)}
+                    numeric
+                />
+                <DetailField label="نوع السكن" value={study.housing_type} />
+                <DetailField
+                    label="حالة السكن"
+                    value={study.housing_condition}
+                />
+                {study.rent && (
+                    <DetailField label="قيمة الإيجار" value={rent} numeric />
+                )}
+            </DetailGrid>
+        </DetailSection>
+    );
+}
+
+function AmountSection({ study }: { study: Study }) {
+    const outcome = study.disbursement ?? study.rejection;
+
+    return (
+        <DetailSection title="المبلغ والحالة" icon={Wallet}>
+            <DetailGrid>
+                <DetailField
+                    label="المبلغ"
+                    value={`${study.amount} ${study.currency_label}`}
+                    numeric
+                />
+                <DetailField
+                    label="الحالة"
+                    value={
+                        <StatusBadge
+                            status={study.status}
+                            label={study.status_label}
+                        />
+                    }
+                />
+                {outcome && (
+                    <>
+                        <DetailField
+                            label={
+                                study.disbursement
+                                    ? 'تاريخ الصرف'
+                                    : 'تاريخ الرفض'
+                            }
+                            value={outcome.at}
+                            numeric
+                        />
+                        <DetailField
+                            label={
+                                study.disbursement
+                                    ? 'تم الصرف بواسطة'
+                                    : 'تم الرفض بواسطة'
+                            }
+                            value={outcome.by}
+                        />
+                    </>
+                )}
+                {study.rejection && (
+                    <DetailField
+                        label="سبب الرفض"
+                        value={study.rejection.reason}
+                        wide
+                    />
+                )}
+            </DetailGrid>
+        </DetailSection>
+    );
+}
+
+function PreviousLetters({ letters }: { letters: PreviousLetter[] }) {
+    if (letters.length === 0) {
+        return (
+            <p className="text-sm text-muted-foreground">لا توجد كتب سابقة.</p>
+        );
+    }
+
+    return (
+        <ul className="grid gap-2">
+            {letters.map((previous) => (
+                <li
+                    key={previous.id}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border p-3 text-sm"
+                >
+                    <Link
+                        href={show(previous.id)}
+                        className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                        <bdi dir="ltr" className="tabular-nums">
+                            {previous.number}
+                        </bdi>
+                    </Link>
+                    <bdi dir="ltr" className="tabular-nums">
+                        {previous.date}
+                    </bdi>
+                    <bdi dir="ltr" className="tabular-nums">
+                        {previous.amount} {previous.currency_label}
+                    </bdi>
+                    <StatusBadge
+                        status={previous.status}
+                        label={previous.status_label}
+                    />
+                </li>
+            ))}
+        </ul>
     );
 }
 
 export default function CaseStudyShow({
     study,
-    history,
     can_print,
     can_update,
     can_delete,
@@ -95,111 +274,83 @@ export default function CaseStudyShow({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`دراسة الحالة ${study.number}`} />
 
-            <div className="max-w-4xl space-y-6 p-4">
+            <div className="mx-auto w-full max-w-6xl space-y-4 p-4 md:p-6">
                 {status && <AppAlert tone="success">{status}</AppAlert>}
 
-                <PageHeader
-                    title={`دراسة الحالة ${study.number}`}
-                    description={`تاريخ الكتاب: ${study.date ?? '—'}`}
-                    actions={
-                        <>
-                            <Badge variant="secondary">{study.status_label}</Badge>
-                            {can_print && (
-                                <DownloadButton
-                                    className="min-h-11"
-                                    href={letter(study.id).url}
-                                >
-                                    <FileDown />
-                                    تحميل الكتاب PDF
-                                </DownloadButton>
-                            )}
-                        </>
-                    }
-                />
-
-                <div data-slot="study-actions" className="flex flex-wrap gap-2">
-                    {pending && can_update && (
-                        <Button asChild variant="outline" className="min-h-11">
-                            <Link href={edit(study.id)}>
-                                <Pencil />
-                                تعديل
-                            </Link>
-                        </Button>
-                    )}
-                    {pending && can_delete && (
-                        <Button
-                            variant="destructive"
-                            className="min-h-11"
-                            onClick={() => setConfirmDelete(true)}
-                        >
-                            <Trash2 />
-                            حذف
-                        </Button>
-                    )}
+                <div
+                    data-slot="study-header"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-3"
+                >
+                    <h1 className="text-xl font-semibold tracking-tight">
+                        دراسة الحالة{' '}
+                        <bdi dir="ltr" className="tabular-nums">
+                            {study.number}
+                        </bdi>
+                    </h1>
+                    <StatusBadge
+                        status={study.status}
+                        label={study.status_label}
+                    />
+                    <div
+                        data-slot="study-actions"
+                        className="flex w-full flex-wrap gap-2 sm:ms-auto sm:w-auto"
+                    >
+                        {can_print && (
+                            <DownloadButton
+                                className="min-h-11"
+                                href={letter(study.id).url}
+                            >
+                                <FileDown />
+                                تحميل الكتاب PDF
+                            </DownloadButton>
+                        )}
+                        {pending && can_update && (
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="min-h-11"
+                            >
+                                <Link href={edit(study.id)}>
+                                    <Pencil />
+                                    تعديل
+                                </Link>
+                            </Button>
+                        )}
+                        {pending && can_delete && (
+                            <Button
+                                variant="outline"
+                                className="min-h-11 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                onClick={() => setConfirmDelete(true)}
+                            >
+                                <Trash2 />
+                                حذف
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
-                <section className="space-y-3">
-                    <h2 className="text-lg font-semibold">بيانات الشخص</h2>
-                    <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {PERSON_LABELS.map(([key, label]) => (
-                            <Field key={key} label={label} value={study.person[key]} />
-                        ))}
-                        <Field label="المهمة" value={study.task_title} />
-                    </dl>
-                    <Link
-                        href={showPerson(study.person_id)}
-                        className="text-sm text-primary underline-offset-4 hover:underline"
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <PersonSection study={study} />
+                    <LetterSection study={study} />
+                    <FamilySection study={study} />
+                    <AmountSection study={study} />
+                    <DetailSection
+                        title="وصف الحالة"
+                        icon={NotebookText}
+                        className="lg:col-span-2"
                     >
-                        فتح صفحة الشخص
-                    </Link>
-                </section>
-
-                <section className="space-y-3">
-                    <h2 className="text-lg font-semibold">الأسرة والسكن</h2>
-                    <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <Field label="عدد أفراد الأسرة" value={String(study.family_size)} />
-                        <Field label="نوع السكن" value={study.housing_type} />
-                        <Field label="حالة السكن" value={study.housing_condition} />
-                        {study.rent && (
-                            <Field
-                                label="قيمة الإيجار"
-                                value={`${study.rent.amount} ${study.rent.currency_label ?? ''}`}
-                            />
-                        )}
-                    </dl>
-                </section>
-
-                <section className="space-y-3">
-                    <h2 className="text-lg font-semibold">وصف الحالة والمبلغ</h2>
-                    <p className="whitespace-pre-line">{study.case_description}</p>
-                    <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <Field label="المبلغ" value={`${study.amount} ${study.currency_label}`} />
-                        <Field label="المرسل إليه" value={study.recipient} />
-                        <Field label="الموقّع" value={study.signatory} />
-                        <Field label="أنشأها" value={study.created_by} />
-                        <Field label="تاريخ الإنشاء" value={study.created_at} />
-                    </dl>
-                </section>
-
-                {study.disbursement && (
-                    <AppAlert tone="success" title="تم الصرف">
-                        {study.disbursement.at} {study.disbursement.by}
-                    </AppAlert>
-                )}
-                {study.rejection && (
-                    <AppAlert tone="error" title="مرفوضة">
-                        {study.rejection.at} {study.rejection.by}: {study.rejection.reason}
-                    </AppAlert>
-                )}
-
-                <section className="space-y-3">
-                    <h2 className="text-lg font-semibold">سجل التعديلات</h2>
-                    <Deferred data="history" fallback={<Skeleton className="h-24 w-full" />}>
-                        {history && (
-                            <AuditHistoryList history={history} prop="history" param="history_page" />
-                        )}
-                    </Deferred>
-                </section>
+                        <p className="whitespace-pre-line">
+                            {study.case_description}
+                        </p>
+                    </DetailSection>
+                    <DetailSection
+                        title="الكتب السابقة"
+                        icon={History}
+                        className="lg:col-span-2"
+                    >
+                        <PreviousLetters letters={study.previous_letters} />
+                    </DetailSection>
+                </div>
             </div>
             <ConfirmDialog
                 open={confirmDelete}

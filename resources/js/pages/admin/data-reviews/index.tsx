@@ -160,6 +160,25 @@ export default function DataReviewsIndex({
                     description="بنود أنتجها الدمج وتحتاج قراراً: إبقاء الحالي أو استخدام الوارد أو تعديل يدوي أو تجاهل."
                 />
 
+                {filters.person && (
+                    <div className="flex flex-wrap items-center gap-3 rounded-md border bg-muted/50 p-3 text-sm">
+                        <span>
+                            بنود الشخص رقم{' '}
+                            <bdi dir="ltr" className="tabular-nums">
+                                {filters.person}
+                            </bdi>{' '}
+                            فقط.
+                        </span>
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => apply({ ...filters, person: null })}
+                        >
+                            عرض كل البنود
+                        </Button>
+                    </div>
+                )}
+
                 <FilterBar
                     activeCount={active}
                     onClear={() => apply({ status: 'open', type: null, field: null })}

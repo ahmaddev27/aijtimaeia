@@ -2,14 +2,11 @@
 
 namespace App\Repositories\Eloquent;
 
-use App\Enums\AuditLogName;
 use App\Enums\CaseStudyStatus;
 use App\Models\CaseStudy;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyRepository;
-use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
-use Spatie\Activitylog\Models\Activity;
 
 class EloquentCaseStudyRepository implements CaseStudyRepository
 {
@@ -62,17 +59,6 @@ class EloquentCaseStudyRepository implements CaseStudyRepository
             ->select(self::SHOW_COLUMNS)
             ->with(['creator:id,name', 'disburser:id,name', 'rejecter:id,name'])
             ->find($id);
-    }
-
-    public function history(int $id, int $page, int $perPage): Paginator
-    {
-        return Activity::query()
-            ->with('causer:id,name')
-            ->where('subject_type', (new CaseStudy)->getMorphClass())
-            ->where('subject_id', $id)
-            ->where('log_name', AuditLogName::CaseStudy->value)
-            ->orderByDesc('id')
-            ->simplePaginate($perPage, ['*'], 'history_page', $page);
     }
 
     public function personByNationalId(string $nationalId): ?Person

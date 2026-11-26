@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { FilterBar, FilterSelect as BarSelect } from '@/components/filter-bar';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
+import { PageTabs } from '@/components/page-tabs';
 import AppLayout from '@/layouts/app-layout';
 import { countActiveFilters } from '@/lib/filters';
 import { formatNumber } from '@/lib/format';
@@ -166,26 +167,15 @@ export function ReportShell({
                         )
                     }
                 />
-                <nav
-                    aria-label="التقارير"
-                    className="flex flex-wrap gap-1 border-b"
-                >
-                    {tabs.map((tab) => (
-                        <Link
-                            key={tab.key}
-                            href={tab.route()}
-                            aria-current={tab.key === active ? 'page' : undefined}
-                            className={cn(
-                                '-mb-px inline-flex min-h-11 items-center border-b-2 px-4 py-2 text-sm font-medium transition-colors',
-                                tab.key === active
-                                    ? 'border-primary text-primary'
-                                    : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground',
-                            )}
-                        >
-                            {tab.label}
-                        </Link>
-                    ))}
-                </nav>
+                <PageTabs
+                    tabs={tabs.map((tab) => ({
+                        key: tab.key,
+                        label: tab.label,
+                        href: tab.route().url,
+                    }))}
+                    active={active}
+                    label="التقارير"
+                />
                 {filters && (
                     <FilterBar
                         activeCount={countActiveFilters(filterValues)}

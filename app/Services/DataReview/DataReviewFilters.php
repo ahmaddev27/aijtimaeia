@@ -17,11 +17,12 @@ final readonly class DataReviewFilters
         public ?DataReviewType $type = null,
         public ?string $field = null,
         public int $perPage = self::DEFAULT_PER_PAGE,
+        public ?int $person = null,
     ) {}
 
-    /** @return array{status: string, type: ?string, field: ?string} */
+    /** @return array{status: string, type: ?string, field: ?string, person: ?int} */
     public function toQuery(): array
     {
-        return ['status' => $this->status->value, 'type' => $this->type?->value, 'field' => $this->field];
+        return ['status' => $this->status->value, 'type' => $this->type?->value, 'field' => $this->field, 'person' => $this->person];
     }
 }

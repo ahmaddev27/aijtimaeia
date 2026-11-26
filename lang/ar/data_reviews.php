@@ -37,6 +37,7 @@ return [
         'status' => 'الحالة',
         'type' => 'النوع',
         'field' => 'الحقل',
+        'person' => 'الشخص',
         'per_page' => 'حجم الصفحة',
         'resolution' => 'الإجراء',
         'value' => 'القيمة',

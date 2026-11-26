@@ -5,9 +5,7 @@ namespace App\Repositories\Contracts;
 use App\Enums\CaseStudyStatus;
 use App\Models\CaseStudy;
 use App\Models\Person;
-use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
-use Spatie\Activitylog\Models\Activity;
 
 interface CaseStudyRepository
 {
@@ -31,13 +29,6 @@ interface CaseStudyRepository
 
     /** The study with the names of the users who created, disbursed or rejected it; null when missing or deleted. */
     public function findForShow(int $id): ?CaseStudy;
-
-    /**
-     * The audit entries of one study, newest first.
-     *
-     * @return Paginator<int, Activity>
-     */
-    public function history(int $id, int $page, int $perPage): Paginator;
 
     /** The person who holds this normalized national id, a soft-deleted one included (the form must tell them apart). */
     public function personByNationalId(string $nationalId): ?Person;

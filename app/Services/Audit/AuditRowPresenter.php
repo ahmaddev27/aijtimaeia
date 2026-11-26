@@ -11,6 +11,8 @@ use Spatie\Activitylog\Models\Activity;
 /** Turns one audit entry into what the screen and the Excel export show. */
 class AuditRowPresenter
 {
+    public function __construct(private readonly PersonChangeTranslator $person) {}
+
     /**
      * @return array<string, mixed>
      */
@@ -18,7 +20,7 @@ class AuditRowPresenter
     {
         return [
             'id' => $entry->id,
-            'at' => $entry->created_at?->format('Y-m-d H:i:s'),
+            'at' => $entry->created_at?->format('d-m-Y H:i'),
             'log' => AuditLogName::tryFrom((string) $entry->log_name)?->label() ?? (string) $entry->log_name,
             'event' => AuditEvent::tryFrom((string) $entry->event)?->label() ?? (string) $entry->event,
             'user' => $this->userName($entry),
@@ -75,13 +77,21 @@ class AuditRowPresenter
         $old = $entry->attribute_changes?->get('old') ?? [];
         $new = $entry->attribute_changes?->get('attributes') ?? [];
         $changes = [];
+        $ofPerson = AuditSubjectType::fromModelClass($entry->subject_type) === AuditSubjectType::Person;
 
         foreach (array_unique([...array_keys($old), ...array_keys($new)]) as $field) {
-            $changes[] = [
-                'field' => (string) $field,
-                'old' => $this->show($old[$field] ?? null),
-                'new' => $this->show($new[$field] ?? null),
-            ];
+            $field = (string) $field;
+            $changes[] = $ofPerson
+                ? [
+                    'field' => $this->person->label($field),
+                    'old' => $this->person->value($field, $old[$field] ?? null),
+                    'new' => $this->person->value($field, $new[$field] ?? null),
+                ]
+                : [
+                    'field' => $field,
+                    'old' => $this->show($old[$field] ?? null),
+                    'new' => $this->show($new[$field] ?? null),
+                ];
         }
 
         return $changes;

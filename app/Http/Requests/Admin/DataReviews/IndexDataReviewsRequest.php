@@ -20,6 +20,7 @@ class IndexDataReviewsRequest extends FormRequest
             'status' => ['nullable', Rule::enum(DataReviewStatus::class)],
             'type' => ['nullable', Rule::enum(DataReviewType::class)],
             'field' => ['nullable', 'string', Rule::in(array_keys(trans('data_reviews.fields')))],
+            'person' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.DataReviewFilters::MAX_PER_PAGE],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
@@ -42,6 +43,7 @@ class IndexDataReviewsRequest extends FormRequest
             DataReviewType::tryFrom((string) $data->input('type')),
             $data->input('field') ?: null,
             (int) ($data->input('per_page') ?: DataReviewFilters::DEFAULT_PER_PAGE),
+            $data->input('person') ? (int) $data->input('person') : null,
         );
     }
 }

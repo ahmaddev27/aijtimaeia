@@ -20,7 +20,7 @@ import {
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { TableSkeleton } from '@/components/skeletons';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
@@ -74,13 +74,6 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'دراسات الحالة', href: index() },
 ];
 
-const statusVariant = (value: string) =>
-    value === 'disbursed'
-        ? 'default'
-        : value === 'rejected'
-          ? 'destructive'
-          : 'secondary';
-
 function Amount({ row }: { row: Row }) {
     return (
         <span className="font-medium">
@@ -101,9 +94,10 @@ function RowCard({ row }: { row: Row }) {
                 >
                     <LtrText>{row.number}</LtrText>
                 </Link>
-                <Badge variant={statusVariant(row.status.value)}>
-                    {row.status.label}
-                </Badge>
+                <StatusBadge
+                    status={row.status.value}
+                    label={row.status.label}
+                />
             </div>
             <div>{row.person_name ?? '—'}</div>
             <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
@@ -299,13 +293,10 @@ export default function CaseStudiesIndex({
                                             <Amount row={row} />
                                         </Td>
                                         <Td>
-                                            <Badge
-                                                variant={statusVariant(
-                                                    row.status.value,
-                                                )}
-                                            >
-                                                {row.status.label}
-                                            </Badge>
+                                            <StatusBadge
+                                                status={row.status.value}
+                                                label={row.status.label}
+                                            />
                                         </Td>
                                         <Td>{row.creator ?? '—'}</Td>
                                     </ClickableRow>
