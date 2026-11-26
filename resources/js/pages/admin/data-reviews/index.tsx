@@ -204,14 +204,12 @@ export default function DataReviewsIndex({
                     <FilterSelect
                         label="النوع"
                         value={filters.type ?? undefined}
-                        allLabel="كل الأنواع"
                         options={options.types}
                         onChange={(type) => apply({ ...filters, type })}
                     />
                     <FilterSelect
                         label="الحقل"
                         value={filters.field ?? undefined}
-                        allLabel="كل الحقول"
                         options={options.fields}
                         onChange={(field) => apply({ ...filters, field })}
                     />

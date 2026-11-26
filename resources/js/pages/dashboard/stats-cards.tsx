@@ -23,18 +23,31 @@ export type StatsSnapshot = {
 const REFRESH_MS = 60_000;
 const DISPLAY_TIME_ZONE = 'Asia/Gaza';
 
-/** Re-reads only the `stats` prop every minute while the page is open. */
+/** Re-reads only the `stats` prop every minute while the tab is visible, and once when it comes back. */
 export function useStatsAutoRefresh(enabled: boolean): void {
     useEffect(() => {
         if (!enabled) {
             return;
         }
 
+        const refresh = () => router.reload({ only: ['stats'] });
         const timer = window.setInterval(() => {
-            router.reload({ only: ['stats'] });
+            if (!document.hidden) {
+                refresh();
+            }
         }, REFRESH_MS);
+        const catchUp = () => {
+            if (!document.hidden) {
+                refresh();
+            }
+        };
 
-        return () => window.clearInterval(timer);
+        document.addEventListener('visibilitychange', catchUp);
+
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', catchUp);
+        };
     }, [enabled]);
 }
 

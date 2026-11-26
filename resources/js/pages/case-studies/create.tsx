@@ -1,5 +1,5 @@
-import { Head, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, router, useForm } from '@inertiajs/react';
+import { useRef, useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import {
     FormActions,
@@ -12,24 +12,31 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import {
+    leaveWithoutWarning,
+    useUnsavedChanges,
+} from '@/hooks/use-unsaved-changes';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import type {
     AlertRow,
+    LookupFailure,
     Lookups,
     LookupResult,
     Option,
     PersonFields,
 } from '@/lib/case-study';
 import {
+    classifyLookupError,
     EMPTY_PERSON,
     lockedFields,
+    LOOKUP_MESSAGES,
     lookupPerson,
     personFields,
 } from '@/lib/case-study';
 import type { IdStatus } from '@/lib/national-id';
 import { ID_STATUS_LABELS, inspectNationalId } from '@/lib/national-id';
-import { dashboard } from '@/routes';
+import { dashboard, login } from '@/routes';
 import { create, store, storeWithUpdate } from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
 import { CreateAlerts } from './create-alerts';
@@ -108,6 +115,10 @@ export default function CreateCaseStudy({
     const [editOpen, setEditOpen] = useState(false);
     const [withUpdate, setWithUpdate] = useState(false);
 
+    const searching = useRef<AbortController | null>(null);
+
+    useUnsavedChanges(form.isDirty && !form.processing);
+
     const existing = form.data.person_id !== null;
     const locked = editOpen ? new Set<keyof PersonFields>() : lockedFields(stored);
     const typedStatus: IdStatus = inspectNationalId(idInput);
@@ -164,14 +175,35 @@ export default function CreateCaseStudy({
     };
 
     const search = async () => {
+        if (phase === 'loading' || idInput === '') {
+            return;
+        }
+
+        searching.current?.abort();
+        const request = new AbortController();
+        searching.current = request;
         setPhase('loading');
 
         try {
-            applyResult(await lookupPerson(idInput), idInput);
-        } catch {
-            setPhase('error');
-            setMessage('تعذّر البحث، حاول مرة أخرى.');
+            applyResult(await lookupPerson(idInput, request.signal), idInput);
+        } catch (error) {
+            reportLookupFailure(classifyLookupError(error));
         }
+    };
+
+    const reportLookupFailure = (failure: LookupFailure) => {
+        if (failure === 'aborted') {
+            return;
+        }
+
+        if (failure === 'expired') {
+            leaveWithoutWarning(() => router.visit(login()));
+
+            return;
+        }
+
+        setPhase('error');
+        setMessage(LOOKUP_MESSAGES[failure]);
     };
 
     const enterByHand = () => {
@@ -330,14 +362,6 @@ export default function CreateCaseStudy({
                             />
 
                             <FormActions sticky>
-                                <Button
-                                    className="min-h-11"
-                                    icon={actionIcons.createCaseStudy}
-                                    loading={form.processing && !withUpdate}
-                                    disabled={blocked || form.processing}
-                                >
-                                    إنشاء دراسة حالة
-                                </Button>
                                 {canEditPerson && (
                                     <Button
                                         type="button"
@@ -351,10 +375,18 @@ export default function CreateCaseStudy({
                                         تعديل البيانات وإنشاء دراسة حالة
                                     </Button>
                                 )}
+                                <Button
+                                    className="min-h-11"
+                                    icon={actionIcons.createCaseStudy}
+                                    loading={form.processing && !withUpdate}
+                                    disabled={blocked || form.processing}
+                                >
+                                    إنشاء دراسة حالة
+                                </Button>
                                 {canEditPerson && (
                                     <p className="basis-full text-xs text-muted-foreground">
-                                        الزر الأول يحفظ الدراسة فقط. الزر الثاني
-                                        يحدّث بيانات الشخص أيضاً، ويلزم فتح حقول
+                                        زر «إنشاء دراسة حالة» يحفظ الدراسة فقط. الزر
+                                        الآخر يحدّث بيانات الشخص أيضاً، ويلزم فتح حقول
                                         الشخص للتعديل أولاً.
                                     </p>
                                 )}

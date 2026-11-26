@@ -3,8 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Services\PermissionService;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Lang;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -19,6 +21,17 @@ class HandleInertiaRequests extends Middleware
     protected $rootView = 'app';
 
     public function __construct(private readonly PermissionService $permissions) {}
+
+    /**
+     * Pages of a signed-in user keep their props in the browser history encrypted, so the
+     * back button on a shared device cannot show them after logout (the key dies with the session).
+     */
+    public function handle(Request $request, Closure $next)
+    {
+        Inertia::encryptHistory($request->user() !== null);
+
+        return parent::handle($request, $next);
+    }
 
     /**
      * Determines the current asset version.

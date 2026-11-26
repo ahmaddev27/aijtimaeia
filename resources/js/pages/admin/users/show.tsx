@@ -357,7 +357,7 @@ export default function ShowUser(props: Props) {
                     <CardHeader>
                         <CardTitle>إجراءات الحساب</CardTitle>
                     </CardHeader>
-                    <CardContent className="flex flex-wrap gap-2">
+                    <CardContent className="flex flex-wrap justify-end gap-2">
                         {user.is_active ? (
                             <Button
                                 variant="soft-destructive"

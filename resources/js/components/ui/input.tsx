@@ -1,8 +1,11 @@
 import * as React from "react"
 
+import { useFieldAria } from "@/components/form-field-context"
 import { cn } from "@/lib/utils"
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+  const fieldAria = useFieldAria(props.id, props)
+
   return (
     <input
       type={type}
@@ -14,6 +17,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         className
       )}
       {...props}
+      {...fieldAria}
     />
   )
 }

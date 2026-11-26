@@ -35,4 +35,23 @@ describe('DateField', () => {
         expect(html).not.toContain('role="alert"');
         expect(html).not.toContain('aria-invalid="true"');
     });
+
+    it('shows the Arabic placeholder', () => {
+        expect(render({ name: 'to' })).toContain('placeholder="يوم-شهر-سنة"');
+    });
+
+    it('submits a half-typed date as typed so the server can refuse it', () => {
+        const html = render({ name: 'to', defaultValue: null, value: '' });
+
+        expect(html).toContain('name="to" value=""');
+    });
+
+    it('marks a date after today invalid only for a birth date', () => {
+        const tomorrow = '2999-01-01';
+        const birth = render({ defaultValue: tomorrow, notAfterToday: true });
+        const filter = render({ defaultValue: tomorrow });
+
+        expect(birth).toContain('aria-invalid="true"');
+        expect(filter).not.toContain('aria-invalid="true"');
+    });
 });

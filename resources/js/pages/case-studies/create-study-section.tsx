@@ -1,13 +1,7 @@
 import { FormField, FormGrid, FormSection } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
+import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import type { Option } from '@/lib/case-study';
 import { FIELD_LIMITS } from '@/lib/field-limits';
@@ -33,33 +27,6 @@ type Props = {
 };
 
 const RENTED = 'rented';
-
-function OptionSelect({
-    id,
-    value,
-    options,
-    onChange,
-}: {
-    id: string;
-    value: string;
-    options: Option[];
-    onChange: (value: string) => void;
-}) {
-    return (
-        <Select value={value} onValueChange={onChange}>
-            <SelectTrigger id={id} className="min-h-11 w-full">
-                <SelectValue placeholder="— اختر —" />
-            </SelectTrigger>
-            <SelectContent>
-                {options.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    );
-}
 
 /** Task, family and housing, the case description, and the amount with its currency (FR-CS-04). */
 export function CreateStudySection({
@@ -111,9 +78,13 @@ export function CreateStudySection({
                     >
                         <OptionSelect
                             id="housing-type"
+                            label="نوع السكن"
                             value={values.housing_type}
                             options={housingTypes}
-                            onChange={(value) => onChange('housing_type', value)}
+                            emptyLabel={null}
+                            onValueChange={(value) =>
+                                onChange('housing_type', value)
+                            }
                         />
                     </FormField>
                     <FormField
@@ -154,9 +125,13 @@ export function CreateStudySection({
                             >
                                 <OptionSelect
                                     id="rent-currency"
+                                    label="عملة الإيجار"
                                     value={values.rent_currency}
                                     options={currencies}
-                                    onChange={(value) => onChange('rent_currency', value)}
+                                    emptyLabel={null}
+                                    onValueChange={(value) =>
+                                        onChange('rent_currency', value)
+                                    }
                                 />
                             </FormField>
                         </>
@@ -207,9 +182,13 @@ export function CreateStudySection({
                     >
                         <OptionSelect
                             id="currency"
+                            label="العملة"
                             value={values.currency}
                             options={currencies}
-                            onChange={(value) => onChange('currency', value)}
+                            emptyLabel={null}
+                            onValueChange={(value) =>
+                                onChange('currency', value)
+                            }
                         />
                     </FormField>
                 </FormGrid>

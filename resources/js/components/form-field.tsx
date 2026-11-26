@@ -1,21 +1,27 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
+import { FormFieldContext } from '@/components/form-field-context';
 import InputError from '@/components/input-error';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
 type Props = {
     label: string;
-    htmlFor: string;
+    /** The control's id. Leave it out to use a generated one, handed to a `children` function. */
+    htmlFor?: string;
     error?: string;
     hint?: string;
     required?: boolean;
     /** Spans both columns of a FormGrid (long text, address, notes). */
     wide?: boolean;
-    children: ReactNode;
+    children: ReactNode | ((id: string) => ReactNode);
 };
 
-/** Label, control, hint and server-side (Arabic) validation error in one block. */
+/**
+ * Label, control, hint and server-side (Arabic) validation error in one block.
+ * While there is an error the control (through `useFieldAria`) gets `aria-invalid` and
+ * `aria-describedby`, which is also what the focus-first-error handler in app.tsx looks for.
+ */
 export function FormField({
     label,
     htmlFor,
@@ -25,22 +31,34 @@ export function FormField({
     wide,
     children,
 }: Props) {
+    const generatedId = useId();
+    const errorId = useId();
+    const controlId = htmlFor ?? generatedId;
+    const state = { controlId, errorId, invalid: Boolean(error) };
+
     return (
-        <div className={cn('grid gap-2', wide && 'md:col-span-2')}>
-            <Label htmlFor={htmlFor}>
-                {label}
-                {required && (
-                    <span className="text-destructive" aria-hidden="true">
-                        {' *'}
-                    </span>
+        <FormFieldContext value={state}>
+            <div
+                className={cn(
+                    'grid content-start gap-2',
+                    wide && 'md:col-span-2',
                 )}
-            </Label>
-            {children}
-            {hint && !error && (
-                <p className="text-sm text-muted-foreground">{hint}</p>
-            )}
-            <InputError message={error} />
-        </div>
+            >
+                <Label htmlFor={controlId}>
+                    {label}
+                    {required && (
+                        <span className="text-destructive" aria-hidden="true">
+                            {' *'}
+                        </span>
+                    )}
+                </Label>
+                {typeof children === 'function' ? children(controlId) : children}
+                {hint && !error && (
+                    <p className="text-xs text-muted-foreground">{hint}</p>
+                )}
+                <InputError id={errorId} message={error} />
+            </div>
+        </FormFieldContext>
     );
 }
 
@@ -90,8 +108,9 @@ export function FormGrid({
 }
 
 /**
- * The primary action goes first (the start side in RTL), then cancel. The sticky bar
- * sits above the fixed mobile tab bar (4rem plus the safe area) so it never covers inputs.
+ * Actions sit at the end side (the left in RTL). Put cancel first in the DOM and the primary
+ * action last, so the primary lands at the far end and focus order matches the visual order.
+ * The sticky bar sits above the fixed mobile tab bar (4rem plus the safe area) so it never covers inputs.
  */
 export function FormActions({
     sticky = false,
@@ -103,7 +122,7 @@ export function FormActions({
     return (
         <div
             className={cn(
-                'flex flex-wrap items-center gap-3',
+                'flex flex-wrap items-center justify-end gap-3',
                 sticky &&
                     'sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t bg-background/95 py-3 backdrop-blur md:bottom-0',
             )}

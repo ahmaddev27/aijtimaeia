@@ -1,4 +1,5 @@
 import { Form, Head, usePage } from '@inertiajs/react';
+import { ImageIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -7,6 +8,7 @@ import {
     FormGrid,
     FormSection,
 } from '@/components/form-field';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { PageTabs, tabId, tabPanelId } from '@/components/page-tabs';
 import { Button } from '@/components/ui/button';
@@ -54,6 +56,19 @@ const FORM_ID = 'letter-settings-form';
 const KEEP_STATE = { preserveState: true };
 const ID_PREFIX = 'letter';
 
+function HeaderImagePreview({ present }: { present: boolean }) {
+    return (
+        <div className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/30 p-4 text-center text-sm text-muted-foreground">
+            <ImageIcon className="size-8" aria-hidden="true" />
+            <p>
+                {present
+                    ? 'توجد صورة ترويسة مرفوعة وتُستخدم عند اختيار «صورة الترويسة».'
+                    : 'لم تُرفع صورة ترويسة بعد.'}
+            </p>
+        </div>
+    );
+}
+
 function Panel({
     tab,
     active,
@@ -69,7 +84,7 @@ function Panel({
             id={tabPanelId(ID_PREFIX, tab)}
             aria-labelledby={tabId(ID_PREFIX, tab)}
             hidden={tab !== active}
-            className="grid gap-6"
+            className="grid items-start gap-6 lg:grid-cols-2"
         >
             {children}
         </div>
@@ -127,7 +142,7 @@ export default function LetterSettings({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="إعدادات الكتاب" />
 
-            <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-6">
+            <PageContainer>
                 <PageHeader
                     title="إعدادات الكتاب"
                     description="تُطبَّق على الدراسات الجديدة فقط، ولا تتغير الكتب التي أُنشئت سابقاً."
@@ -278,6 +293,7 @@ export default function LetterSettings({
                         description="تُستخدم عند اختيار «صورة الترويسة». تُرفع وتُحذف بشكل مستقل عن زر حفظ الإعدادات."
                     >
                         {/* preserveState: the unsaved edits of the main form sit in uncontrolled fields; a remount would bring back the saved values. */}
+                        <HeaderImagePreview present={hasHeaderImage} />
                         <Form
                             {...storeHeaderImage.form()}
                             options={KEEP_STATE}
@@ -355,17 +371,17 @@ export default function LetterSettings({
                                         />
                                     </FormField>
                                     <FormActions>
+                                        {recentlySuccessful && (
+                                            <span className="text-sm text-muted-foreground">
+                                                تم الضبط.
+                                            </span>
+                                        )}
                                         <Button
                                             icon={actionIcons.apply}
                                             loading={processing}
                                         >
                                             ضبط الرقم
                                         </Button>
-                                        {recentlySuccessful && (
-                                            <span className="text-sm text-muted-foreground">
-                                                تم الضبط.
-                                            </span>
-                                        )}
                                     </FormActions>
                                 </>
                             )}
@@ -377,21 +393,21 @@ export default function LetterSettings({
                 <Form {...update.form()} id={FORM_ID} noValidate>
                     {({ processing, recentlySuccessful }) => (
                         <FormActions sticky>
+                            {recentlySuccessful && (
+                                <span className="text-sm text-muted-foreground">
+                                    تم الحفظ.
+                                </span>
+                            )}
                             <Button
                                 icon={actionIcons.save}
                                 loading={processing}
                             >
                                 حفظ الإعدادات
                             </Button>
-                            {recentlySuccessful && (
-                                <span className="text-sm text-muted-foreground">
-                                    تم الحفظ.
-                                </span>
-                            )}
                         </FormActions>
                     )}
                 </Form>
-            </div>
+            </PageContainer>
         </AppLayout>
     );
 }

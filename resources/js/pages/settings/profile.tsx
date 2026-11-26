@@ -127,15 +127,7 @@ export default function Profile({
                                     />
                                 </FormField>
 
-                                <div className="flex items-center gap-4">
-                                    <Button
-                                        icon={actionIcons.save}
-                                        loading={processing}
-                                        data-test="update-password-button"
-                                    >
-                                        حفظ كلمة المرور
-                                    </Button>
-
+                                <div className="flex items-center justify-end gap-4">
                                     <Transition
                                         show={recentlySuccessful}
                                         enter="transition ease-in-out"
@@ -147,6 +139,14 @@ export default function Profile({
                                             تم الحفظ
                                         </p>
                                     </Transition>
+
+                                    <Button
+                                        icon={actionIcons.save}
+                                        loading={processing}
+                                        data-test="update-password-button"
+                                    >
+                                        حفظ كلمة المرور
+                                    </Button>
                                 </div>
                             </>
                         )}
