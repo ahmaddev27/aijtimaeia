@@ -213,7 +213,7 @@ export default function AuditIndex({ entries, filters, options }: Props) {
                             {entries.data.map((entry) => (
                                 <li
                                     key={entry.id}
-                                    className="space-y-2 rounded-xl border p-4 text-sm"
+                                    className="space-y-2 rounded-lg border p-4 text-sm"
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="font-medium">

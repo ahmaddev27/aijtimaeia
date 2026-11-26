@@ -25,16 +25,23 @@ class UserController extends Controller
 
     public function index(IndexUsersRequest $request): Response
     {
+        return $this->listPage($request, openCreate: false);
+    }
+
+    /** The one create form is the dialog on the list; this address opens the list with it already open. */
+    public function create(IndexUsersRequest $request): Response
+    {
+        return $this->listPage($request, openCreate: true);
+    }
+
+    private function listPage(IndexUsersRequest $request, bool $openCreate): Response
+    {
         return Inertia::render('admin/users/index', [
             'users' => UserResource::collection($this->users->list($request->filters())),
             'filters' => (object) $request->filters(),
             'roles' => $this->users->filterRoleOptions($request->user()),
+            'open_create' => $openCreate,
         ]);
-    }
-
-    public function create(): Response
-    {
-        return Inertia::render('admin/users/create');
     }
 
     public function store(StoreUserRequest $request): RedirectResponse

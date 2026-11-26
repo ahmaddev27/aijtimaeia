@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import {
     SearchResultCards,
@@ -16,9 +16,9 @@ import { useSyncedState } from '@/hooks/use-synced-state';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { cleanSearchInput, emptyTitle } from '@/lib/disbursement-search';
-import type { SearchResults } from '@/lib/disbursement-search';
-import { toWesternDigits } from '@/lib/format';
-import { index } from '@/routes/disbursements';
+import type { SearchResults, SearchRow } from '@/lib/disbursement-search';
+import { formatNumber, toWesternDigits } from '@/lib/format';
+import { index, pending } from '@/routes/disbursements';
 import type { BreadcrumbItem } from '@/types';
 import { CaseStudyCard } from './card';
 import type { StudyCard } from './card';
@@ -29,11 +29,40 @@ type Props = {
     searched: boolean;
     card: StudyCard | null;
     results: SearchResults | null;
+    /** The queue size and today's latest disbursements; null once a search was made. */
+    overview: { pending: number; today: SearchRow[] } | null;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'الاعتماد والصرف', href: index() },
 ];
+
+function Overview({ data }: { data: NonNullable<Props['overview']> }) {
+    return (
+        <section aria-label="نظرة سريعة" className="grid gap-4">
+            <Link
+                href={pending()}
+                className="flex min-h-11 w-fit items-center gap-2 rounded-md text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+                قيد الانتظار:
+                <bdi dir="ltr" className="font-bold tabular-nums">
+                    {formatNumber(data.pending)}
+                </bdi>
+            </Link>
+            <h2 className="text-base font-semibold">آخر ما صُرف اليوم</h2>
+            {data.today.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                    لم يُصرف شيء اليوم بعد.
+                </p>
+            ) : (
+                <>
+                    <SearchResultTable rows={data.today} />
+                    <SearchResultCards rows={data.today} />
+                </>
+            )}
+        </section>
+    );
+}
 
 export default function DisbursementSearch({
     number,
@@ -41,6 +70,7 @@ export default function DisbursementSearch({
     searched,
     card,
     results,
+    overview,
 }: Props) {
     const [value, setValue] = useSyncedState(number);
     const { busy, handlers } = useBusy();
@@ -93,6 +123,7 @@ export default function DisbursementSearch({
                         بحث
                     </Button>
                 </form>
+                {overview && <Overview data={overview} />}
                 {card && <CaseStudyCard card={card} />}
                 {busy && results ? (
                     <>

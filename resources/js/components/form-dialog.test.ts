@@ -36,8 +36,6 @@ vi.mock('@/components/ui/dialog', async () => {
     };
 });
 
-type Handler = (event: Event) => void;
-
 type Props = Partial<ComponentProps<typeof FormDialog>>;
 
 const render = (props: Props = {}) =>
@@ -52,8 +50,6 @@ const render = (props: Props = {}) =>
             ...props,
         } as ComponentProps<typeof FormDialog>),
     );
-
-const fakeEvent = () => ({ preventDefault: vi.fn() }) as unknown as Event;
 
 describe('FormDialog', () => {
     beforeEach(() => {
@@ -95,20 +91,13 @@ describe('FormDialog', () => {
         expect(html).not.toContain('animate-spin');
     });
 
-    it('blocks Escape and outside clicks only while processing', () => {
+    it('locks the dialog through lockWhileBusy only while processing', () => {
         render({ processing: true });
-        const busy = fakeEvent();
-        (captured.content.onEscapeKeyDown as Handler)(busy);
-        const busyOutside = fakeEvent();
-        (captured.content.onInteractOutside as Handler)(busyOutside);
+        expect(captured.content.lockWhileBusy).toBe(true);
+        expect(captured.content.onEscapeKeyDown).toBeUndefined();
 
         render({ processing: false });
-        const idle = fakeEvent();
-        (captured.content.onEscapeKeyDown as Handler)(idle);
-
-        expect(busy.preventDefault).toHaveBeenCalled();
-        expect(busyOutside.preventDefault).toHaveBeenCalled();
-        expect(idle.preventDefault).not.toHaveBeenCalled();
+        expect(captured.content.lockWhileBusy).toBe(false);
     });
 
     it('anchors the sheet to the bottom on small screens', () => {

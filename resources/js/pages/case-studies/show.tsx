@@ -1,5 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { FileText, History, Home, NotebookText, UserRound, Wallet } from 'lucide-react';
+import {
+    FileText,
+    History,
+    Home,
+    NotebookText,
+    UserRound,
+    Wallet,
+} from 'lucide-react';
 import { useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { Amount } from '@/components/amount';
@@ -12,6 +19,7 @@ import {
 } from '@/components/detail-section';
 import { DownloadButton } from '@/components/download-button';
 import { LtrText } from '@/components/ltr-text';
+import { PageContainer } from '@/components/page-container';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { useBusy } from '@/hooks/use-busy';
@@ -271,7 +279,7 @@ export default function CaseStudyShow({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`دراسة الحالة ${study.number}`} />
 
-            <div className="mx-auto w-full max-w-6xl space-y-4 p-4 md:p-6">
+            <PageContainer>
                 {status && <AppAlert tone="success">{status}</AppAlert>}
 
                 <div
@@ -348,7 +356,7 @@ export default function CaseStudyShow({
                         <PreviousLetters letters={study.previous_letters} />
                     </DetailSection>
                 </div>
-            </div>
+            </PageContainer>
             <ConfirmDialog
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}

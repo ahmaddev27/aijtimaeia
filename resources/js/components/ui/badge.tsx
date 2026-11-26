@@ -17,6 +17,16 @@ const badgeVariants = cva(
           "border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
         outline:
           "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+        // One soft style for every state: light background, dark text, 30% border. The filled
+        // variants above stay for the filter counter only.
+        success:
+          "border-green-700/30 bg-green-50 text-green-900 dark:bg-green-950 dark:text-green-100",
+        warning:
+          "border-amber-600/30 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100",
+        danger:
+          "border-red-600/30 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-100",
+        neutral:
+          "border-border bg-muted text-muted-foreground",
       },
     },
     defaultVariants: {

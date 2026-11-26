@@ -2,12 +2,15 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\CaseStudyStatus;
 use App\Models\CaseStudy;
 use App\Repositories\Contracts\DisbursementRepository;
 use App\Repositories\Contracts\PersonSearchRepository;
 use App\Services\Search\SearchQuery;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class EloquentDisbursementRepository implements DisbursementRepository
 {
@@ -43,6 +46,22 @@ class EloquentDisbursementRepository implements DisbursementRepository
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($perPage, page: $page);
+    }
+
+    public function pendingCount(): int
+    {
+        return CaseStudy::query()->where('status', CaseStudyStatus::Pending)->count();
+    }
+
+    public function disbursedBetween(CarbonInterface $from, CarbonInterface $to, int $limit): Collection
+    {
+        return CaseStudy::query()
+            ->select(self::RESULT_COLUMNS)
+            ->where('disbursed_at', '>=', $from)
+            ->where('disbursed_at', '<', $to)
+            ->orderByDesc('disbursed_at')
+            ->limit($limit)
+            ->get();
     }
 
     public function findForCard(int $id): ?CaseStudy

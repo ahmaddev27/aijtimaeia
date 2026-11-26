@@ -3,8 +3,13 @@ import { FileText, History } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { DateTimeText } from '@/components/date-time-text';
-import { DetailSection } from '@/components/detail-section';
+import {
+    DetailField,
+    DetailGrid,
+    DetailSection,
+} from '@/components/detail-section';
 import { DownloadButton } from '@/components/download-button';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -13,6 +18,7 @@ import { actionIcons } from '@/lib/action-icons';
 import type { ComboboxOption } from '@/lib/combobox';
 import { formatAmount } from '@/lib/format';
 import type { Currency } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { letter } from '@/routes/case-studies';
 import { index } from '@/routes/disbursements';
 import type { BreadcrumbItem } from '@/types';
@@ -57,33 +63,38 @@ function money(amount: string | null, currency: Currency | null): string {
     return amount && currency ? formatAmount(Number(amount), currency) : '—';
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
-    return (
-        <div className="grid gap-1 sm:grid-cols-3">
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="sm:col-span-2">{children || '—'}</dd>
-        </div>
-    );
-}
-
 function Outcome({ card }: { card: StudyCard }) {
     if (card.disbursed) {
         return (
-            <Row label="تم الصرف بواسطة">
-                {card.disbursed.by ?? '—'} —{' '}
-                <DateTimeText value={card.disbursed.at} />
-            </Row>
+            <DetailField
+                label="تم الصرف بواسطة"
+                value={
+                    <>
+                        {card.disbursed.by ?? '—'} —{' '}
+                        <DateTimeText value={card.disbursed.at} />
+                    </>
+                }
+            />
         );
     }
 
     if (card.rejected) {
         return (
             <>
-                <Row label="تم الرفض بواسطة">
-                    {card.rejected.by ?? '—'} —{' '}
-                    <DateTimeText value={card.rejected.at} />
-                </Row>
-                <Row label="سبب الرفض">{card.rejected.reason}</Row>
+                <DetailField
+                    label="تم الرفض بواسطة"
+                    value={
+                        <>
+                            {card.rejected.by ?? '—'} —{' '}
+                            <DateTimeText value={card.rejected.at} />
+                        </>
+                    }
+                />
+                <DetailField
+                    label="سبب الرفض"
+                    value={card.rejected.reason}
+                    wide
+                />
             </>
         );
     }
@@ -91,9 +102,15 @@ function Outcome({ card }: { card: StudyCard }) {
     return null;
 }
 
-function PreviousLetters({ letters }: { letters: StudyCard['previous_letters'] }) {
+function PreviousLetters({
+    letters,
+}: {
+    letters: StudyCard['previous_letters'];
+}) {
     if (letters.length === 0) {
-        return <p className="text-sm text-muted-foreground">لا توجد كتب سابقة.</p>;
+        return (
+            <p className="text-sm text-muted-foreground">لا توجد كتب سابقة.</p>
+        );
     }
 
     return (
@@ -104,9 +121,7 @@ function PreviousLetters({ letters }: { letters: StudyCard['previous_letters'] }
                     className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm"
                 >
                     <span>{previous.date}</span>
-                    <span>
-                        {money(previous.amount, previous.currency)}
-                    </span>
+                    <span>{money(previous.amount, previous.currency)}</span>
                     <StatusBadge
                         status={previous.status_value}
                         label={previous.status}
@@ -117,49 +132,133 @@ function PreviousLetters({ letters }: { letters: StudyCard['previous_letters'] }
     );
 }
 
+type DecisionProps = {
+    actions: StudyCard['actions'];
+    onApprove: () => void;
+    onDecide: (action: ReasonAction) => void;
+};
+
+/** The decision buttons: primary first. On a phone they sit fixed above the tab bar so they are always in reach. */
+function DecisionBar({ actions, onApprove, onDecide }: DecisionProps) {
+    return (
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 border-t bg-background/95 p-3 backdrop-blur md:static md:z-auto md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+            {actions.approve && (
+                <Button
+                    className="min-h-11"
+                    icon={actionIcons.disburse}
+                    onClick={onApprove}
+                >
+                    تم الصرف
+                </Button>
+            )}
+            {actions.reject && (
+                <Button
+                    className="min-h-11"
+                    variant="soft-destructive"
+                    icon={actionIcons.reject}
+                    onClick={() => onDecide('reject')}
+                >
+                    رفض
+                </Button>
+            )}
+            {actions.revert && (
+                <Button
+                    className="min-h-11"
+                    variant="outline"
+                    icon={actionIcons.revert}
+                    onClick={() => onDecide('revert')}
+                >
+                    تراجع
+                </Button>
+            )}
+        </div>
+    );
+}
+
+/** Outgoing number, status, amount and name at the top, with the decision beside them. */
+function Summary({ card, children }: { card: StudyCard; children: ReactNode }) {
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4 md:p-5 xl:col-span-2">
+            <div className="grid gap-1">
+                <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-lg font-bold">
+                        رقم الصادر{' '}
+                        <bdi dir="ltr" className="tabular-nums">
+                            {card.outgoing_number}
+                        </bdi>
+                    </h2>
+                    <StatusBadge
+                        status={card.status.value}
+                        label={card.status.label}
+                    />
+                </div>
+                <p className="text-muted-foreground">
+                    {card.person.name || '—'}
+                </p>
+                <bdi
+                    dir="ltr"
+                    className="text-start text-2xl font-bold tabular-nums"
+                >
+                    {money(card.amount, card.currency)}
+                </bdi>
+            </div>
+            {children}
+        </div>
+    );
+}
+
 /** The study card with the action buttons its state and the user's permissions allow. */
 export function CaseStudyCard({ card }: { card: StudyCard }) {
     const [approving, setApproving] = useState(false);
     const [reasonFor, setReasonFor] = useState<ReasonAction | null>(null);
     const { actions } = card;
+    const decidable = actions.approve || actions.reject || actions.revert;
 
     return (
         <section
             aria-label={`دراسة ${card.outgoing_number}`}
-            className="grid gap-4"
+            className={cn(
+                'grid items-start gap-4 xl:grid-cols-2',
+                decidable && 'max-md:pb-20',
+            )}
         >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-bold">
-                    رقم الصادر {card.outgoing_number}
-                </h2>
-                <StatusBadge
-                    status={card.status.value}
-                    label={card.status.label}
-                />
-            </div>
+            <Summary card={card}>
+                {decidable && (
+                    <DecisionBar
+                        actions={actions}
+                        onApprove={() => setApproving(true)}
+                        onDecide={setReasonFor}
+                    />
+                )}
+            </Summary>
             <DetailSection title="بيانات الدراسة" icon={FileText}>
-                <dl className="grid gap-3">
-                    <Row label="الاسم">{card.person.name}</Row>
-                    <Row label="رقم الهوية">{card.person.national_id}</Row>
-                    <Row label="المبلغ">
-                        {money(card.amount, card.currency)}
-                    </Row>
-                    <Row label="الوصف">{card.description}</Row>
-                    <Row label="المحافظة">{card.governorate}</Row>
-                    <Row label="المنشئ">{card.creator}</Row>
-                    <Row label="تاريخ الإنشاء">
-                        <DateTimeText value={card.created_at} />
-                    </Row>
+                <DetailGrid>
+                    <DetailField
+                        label="رقم الهوية"
+                        value={card.person.national_id}
+                        numeric
+                    />
+                    <DetailField
+                        label="المبلغ"
+                        value={money(card.amount, card.currency)}
+                    />
+                    <DetailField label="المحافظة" value={card.governorate} />
+                    <DetailField label="المنشئ" value={card.creator} />
+                    <DetailField
+                        label="تاريخ الإنشاء"
+                        value={<DateTimeText value={card.created_at} />}
+                    />
+                    <DetailField label="الوصف" value={card.description} wide />
                     <Outcome card={card} />
-                </dl>
+                </DetailGrid>
             </DetailSection>
 
             <DetailSection title="الكتب السابقة" icon={History}>
                 <PreviousLetters letters={card.previous_letters} />
             </DetailSection>
 
-            <div className="flex flex-wrap justify-end gap-2">
-                {card.can_print && (
+            {card.can_print && (
+                <div className="xl:col-span-2">
                     <DownloadButton
                         className="min-h-11"
                         variant="secondary"
@@ -169,37 +268,8 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                     >
                         تحميل الكتاب PDF
                     </DownloadButton>
-                )}
-                {actions.revert && (
-                    <Button
-                        className="min-h-11"
-                        variant="outline"
-                        icon={actionIcons.revert}
-                        onClick={() => setReasonFor('revert')}
-                    >
-                        تراجع
-                    </Button>
-                )}
-                {actions.reject && (
-                    <Button
-                        className="min-h-11"
-                        variant="soft-destructive"
-                        icon={actionIcons.reject}
-                        onClick={() => setReasonFor('reject')}
-                    >
-                        رفض
-                    </Button>
-                )}
-                {actions.approve && (
-                    <Button
-                        className="min-h-11"
-                        icon={actionIcons.disburse}
-                        onClick={() => setApproving(true)}
-                    >
-                        تم الصرف
-                    </Button>
-                )}
-            </div>
+                </div>
+            )}
 
             <ApproveDialog
                 studyId={card.id}
@@ -234,7 +304,7 @@ export default function DisbursementCard({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`دراسة ${card.outgoing_number}`} />
-            <div className="max-w-3xl space-y-4 p-4">
+            <PageContainer>
                 <PageHeader title="بطاقة الدراسة" />
                 {notice && (
                     <p role="status" className="rounded-md border p-3 text-sm">
@@ -242,7 +312,7 @@ export default function DisbursementCard({
                     </p>
                 )}
                 <CaseStudyCard card={card} />
-            </div>
+            </PageContainer>
         </AppLayout>
     );
 }

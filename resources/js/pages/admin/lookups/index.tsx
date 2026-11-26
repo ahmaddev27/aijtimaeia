@@ -210,8 +210,8 @@ export default function LookupsIndex(props: Props) {
                                             <Badge
                                                 variant={
                                                     row.is_active
-                                                        ? 'default'
-                                                        : 'secondary'
+                                                        ? 'success'
+                                                        : 'neutral'
                                                 }
                                             >
                                                 {row.is_active ? 'فعّال' : 'معطّل'}
@@ -235,6 +235,7 @@ export default function LookupsIndex(props: Props) {
                                                 <Button
                                                     variant="soft-destructive"
                                                     size="icon"
+                                                    className="size-11 md:size-9"
                                                     icon={actionIcons.delete}
                                                     aria-label={`حذف ${row.name}`}
                                                     onClick={() => setToDelete(row)}

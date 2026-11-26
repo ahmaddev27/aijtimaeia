@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { PersonForm } from '@/components/persons/person-form';
 import type { PersonFormValues } from '@/components/persons/person-form';
@@ -19,7 +20,7 @@ export default function EditPerson({ person, lookups }: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="تعديل بيانات الشخص" />
-            <div className="max-w-3xl space-y-6 p-4">
+            <PageContainer>
                 <PageHeader
                     title="تعديل بيانات الشخص"
                     description="تُسجَّل القيم القديمة والجديدة في سجل التعديلات."
@@ -31,7 +32,7 @@ export default function EditPerson({ person, lookups }: Props) {
                     submitLabel="حفظ التعديلات"
                     cancelHref={show(person.id).url}
                 />
-            </div>
+            </PageContainer>
         </AppLayout>
     );
 }

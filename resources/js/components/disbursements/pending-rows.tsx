@@ -25,7 +25,7 @@ export function PendingCards({ rows }: { rows: PendingRow[] }) {
             renderItem={(row) => (
                 <li
                     key={row.id}
-                    className="space-y-2 rounded-xl border p-4 text-sm"
+                    className="space-y-2 rounded-lg border p-4 text-sm"
                 >
                     <p className="text-base font-bold break-words">
                         <RowLink row={row}>{row.person_name}</RowLink>

@@ -39,16 +39,12 @@ export function ConfirmDialog({
     processing = false,
 }: Props) {
     const cancelRef = useRef<HTMLButtonElement>(null);
-    const lockWhileBusy = (event: Event) => {
-        if (processing) {
-            event.preventDefault();
-        }
-    };
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 role="alertdialog"
+                lockWhileBusy={processing}
                 className={cn(
                     'max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none',
                     destructive && '[&>button]:hidden',
@@ -57,8 +53,6 @@ export function ConfirmDialog({
                     event.preventDefault();
                     cancelRef.current?.focus();
                 }}
-                onEscapeKeyDown={lockWhileBusy}
-                onInteractOutside={lockWhileBusy}
             >
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>

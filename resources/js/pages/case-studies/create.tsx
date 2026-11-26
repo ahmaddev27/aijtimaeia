@@ -1,8 +1,14 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
-import { FormActions, FormField, FormSection } from '@/components/form-field';
+import {
+    FormActions,
+    FormField,
+    FormSection,
+    RequiredNote,
+} from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -79,6 +85,8 @@ function initialPhase(prefill: LookupResult | null): Phase {
     return prefill?.state === 'found' ? 'found' : 'idle';
 }
 
+const PERSON_FIELD = 'input:not([disabled]), [role="combobox"]:not([disabled])';
+
 export default function CreateCaseStudy({
     prefill,
     lookups,
@@ -109,11 +117,36 @@ export default function CreateCaseStudy({
     const [withUpdate, setWithUpdate] = useState(false);
 
     const searching = useRef<AbortController | null>(null);
+    const personRef = useRef<HTMLDivElement>(null);
+    const focusPerson = useRef(false);
+
+    // After the fields unlock by the button, bring the person section into view and focus its first field.
+    useEffect(() => {
+        if (!editOpen || !focusPerson.current) {
+            return;
+        }
+
+        focusPerson.current = false;
+        const section = personRef.current;
+        const calm = window.matchMedia?.(
+            '(prefers-reduced-motion: reduce)',
+        ).matches;
+
+        section?.scrollIntoView({
+            block: 'start',
+            behavior: calm ? 'auto' : 'smooth',
+        });
+        section
+            ?.querySelector<HTMLElement>(PERSON_FIELD)
+            ?.focus({ preventScroll: true });
+    }, [editOpen]);
 
     useUnsavedChanges(form.isDirty && !form.processing);
 
     const existing = form.data.person_id !== null;
-    const locked = editOpen ? new Set<keyof PersonFields>() : lockedFields(stored);
+    const locked = editOpen
+        ? new Set<keyof PersonFields>()
+        : lockedFields(stored);
     const typedStatus: IdStatus = inspectNationalId(idInput);
     const showIdWarning =
         phase === 'manual' && typedStatus !== 'valid' && idInput !== '';
@@ -229,121 +262,153 @@ export default function CreateCaseStudy({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="إنشاء دراسة حالة" />
 
-            <div className="max-w-3xl space-y-6 p-4">
+            <PageContainer>
                 <PageHeader
                     title="إنشاء دراسة حالة"
                     description="ابحث برقم الهوية ثم أكمل بيانات الدراسة، أو أدخل شخصاً بلا هوية يدوياً."
                 />
 
-                <FormSection
-                    title="البحث برقم الهوية"
-                    description="أدخل رقم الهوية لتعبئة بيانات الشخص وتنبيه الكتب السابقة."
-                >
-                    <FormField
-                        label="رقم الهوية"
-                        htmlFor="national-id"
-                        error={form.errors['person.national_id']}
+                <div className="grid items-start gap-6 xl:grid-cols-2">
+                    <FormSection
+                        title="البحث برقم الهوية"
+                        description="أدخل رقم الهوية لتعبئة بيانات الشخص وتنبيه الكتب السابقة."
                     >
-                        <div className="flex gap-2">
-                            <NumericInput
-                                id="national-id"
-                                dir="ltr"
-                                className="min-h-11 text-start"
-                                value={idInput}
-                                disabled={existing}
-                                onValueChange={setIdInput}
-                                onKeyDown={(event) => {
-                                    if (event.key === 'Enter') {
-                                        event.preventDefault();
-                                        void search();
-                                    }
-                                }}
-                            />
-                            <Button
-                                type="button"
-                                className="min-h-11"
-                                icon={actionIcons.search}
-                                loading={phase === 'loading'}
-                                disabled={existing || idInput === ''}
-                                onClick={() => void search()}
-                            >
-                                بحث
-                            </Button>
-                        </div>
-                    </FormField>
-                    {phase === 'idle' && (
-                        <div>
-                            <Button
-                                type="button"
-                                variant="secondary"
-                                className="min-h-11"
-                                icon={actionIcons.edit}
-                                onClick={enterByHand}
-                            >
-                                شخص بلا هوية: إدخال يدوي
-                            </Button>
-                        </div>
-                    )}
-                    {message && (
-                        <AppAlert
-                            tone={phase === 'found' ? 'warning' : 'info'}
+                        <FormField
+                            label="رقم الهوية"
+                            htmlFor="national-id"
+                            error={form.errors['person.national_id']}
                         >
-                            {message}
-                        </AppAlert>
+                            <div className="flex gap-2">
+                                <NumericInput
+                                    id="national-id"
+                                    dir="ltr"
+                                    className="min-h-11 text-start"
+                                    value={idInput}
+                                    disabled={existing}
+                                    onValueChange={setIdInput}
+                                    onKeyDown={(event) => {
+                                        if (event.key === 'Enter') {
+                                            event.preventDefault();
+                                            void search();
+                                        }
+                                    }}
+                                />
+                                <Button
+                                    type="button"
+                                    className="min-h-11"
+                                    icon={actionIcons.search}
+                                    loading={phase === 'loading'}
+                                    disabled={existing || idInput === ''}
+                                    onClick={() => void search()}
+                                >
+                                    بحث
+                                </Button>
+                            </div>
+                        </FormField>
+                        {phase === 'idle' && (
+                            <div>
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    className="min-h-11"
+                                    icon={actionIcons.edit}
+                                    onClick={enterByHand}
+                                >
+                                    شخص بلا هوية: إدخال يدوي
+                                </Button>
+                            </div>
+                        )}
+                        {message && (
+                            <AppAlert
+                                tone={phase === 'found' ? 'warning' : 'info'}
+                            >
+                                {message}
+                            </AppAlert>
+                        )}
+                        {showIdWarning && (
+                            <AppAlert
+                                tone="warning"
+                                title="رقم الهوية غير سليم"
+                            >
+                                حالة الهوية: {ID_STATUS_LABELS[typedStatus]}.
+                                يمكنك المتابعة وسيُسجَّل الرقم كما أُدخل.
+                            </AppAlert>
+                        )}
+                        {blocked && (
+                            <AppAlert tone="error">
+                                إضافة شخص جديد تتطلب صلاحية إضافة الأشخاص.
+                            </AppAlert>
+                        )}
+                    </FormSection>
+                    {ready && (
+                        <div className="grid gap-6">
+                            <PersonSummary
+                                person={form.data.person}
+                                governorate={governorateName}
+                            />
+                            <CreateAlerts
+                                previous={previous}
+                                pending={pending}
+                            />
+                        </div>
                     )}
-                    {showIdWarning && (
-                        <AppAlert tone="warning" title="رقم الهوية غير سليم">
-                            حالة الهوية: {ID_STATUS_LABELS[typedStatus]}. يمكنك
-                            المتابعة وسيُسجَّل الرقم كما أُدخل.
-                        </AppAlert>
-                    )}
-                    {blocked && (
-                        <AppAlert tone="error">
-                            إضافة شخص جديد تتطلب صلاحية إضافة الأشخاص.
-                        </AppAlert>
-                    )}
-                </FormSection>
+                </div>
 
                 {ready && (
                     <>
-                        <PersonSummary
-                            person={form.data.person}
-                            governorate={governorateName}
-                        />
-                        <CreateAlerts previous={previous} pending={pending} />
                         <form
-                            className="grid gap-6"
+                            className="grid items-start gap-6 xl:grid-cols-2"
                             onSubmit={(event) => {
                                 event.preventDefault();
                                 submit(false);
                             }}
                         >
-                            <FormSection title="بيانات الشخص">
-                                {canEditPerson && (
-                                    <div className="flex items-center gap-2">
-                                        <Checkbox
-                                            id="open-person-edit"
-                                            checked={editOpen}
-                                            onCheckedChange={(checked) =>
-                                                setEditOpen(checked === true)
-                                            }
-                                        />
-                                        <Label htmlFor="open-person-edit">
-                                            فتح كل حقول الشخص للتعديل
-                                        </Label>
-                                    </div>
-                                )}
-                                <CreatePersonSection
-                                    values={form.data.person}
-                                    errors={form.errors}
-                                    locked={locked}
-                                    existing={existing}
-                                    lookups={lookups}
-                                    genders={options.genders}
-                                    maritalStatuses={options.marital_statuses}
-                                    onChange={setPerson}
-                                />
-                            </FormSection>
+                            <RequiredNote className="xl:col-span-2" />
+                            <div ref={personRef}>
+                                <FormSection title="بيانات الشخص">
+                                    {canEditPerson && (
+                                        <div className="flex items-center gap-2">
+                                            <Checkbox
+                                                id="open-person-edit"
+                                                checked={editOpen}
+                                                onCheckedChange={(checked) =>
+                                                    setEditOpen(
+                                                        checked === true,
+                                                    )
+                                                }
+                                            />
+                                            <Label htmlFor="open-person-edit">
+                                                فتح كل حقول الشخص للتعديل
+                                            </Label>
+                                            {editOpen && (
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    icon={actionIcons.cancel}
+                                                    onClick={() =>
+                                                        setEditOpen(false)
+                                                    }
+                                                >
+                                                    إلغاء التعديل
+                                                </Button>
+                                            )}
+                                        </div>
+                                    )}
+                                    <CreatePersonSection
+                                        values={form.data.person}
+                                        errors={form.errors}
+                                        locked={locked}
+                                        existing={existing}
+                                        lookups={lookups}
+                                        genders={options.genders}
+                                        maritalStatuses={
+                                            options.marital_statuses
+                                        }
+                                        onChange={setPerson}
+                                    />
+                                </FormSection>
+                            </div>
 
                             <CreateStudySection
                                 values={form.data}
@@ -353,18 +418,33 @@ export default function CreateCaseStudy({
                                 onChange={setStudy}
                             />
 
-                            <FormActions sticky>
+                            <FormActions sticky className="xl:col-span-2">
                                 {canEditPerson && (
                                     <Button
                                         type="button"
                                         variant="secondary"
                                         className="min-h-11"
-                                        icon={actionIcons.edit}
+                                        icon={
+                                            editOpen
+                                                ? actionIcons.save
+                                                : actionIcons.edit
+                                        }
                                         loading={form.processing && withUpdate}
-                                        disabled={!editOpen || form.processing}
-                                        onClick={() => submit(true)}
+                                        disabled={form.processing}
+                                        onClick={() => {
+                                            if (editOpen) {
+                                                submit(true);
+
+                                                return;
+                                            }
+
+                                            focusPerson.current = true;
+                                            setEditOpen(true);
+                                        }}
                                     >
-                                        تعديل البيانات وإنشاء دراسة حالة
+                                        {editOpen
+                                            ? 'حفظ التعديلات وإنشاء دراسة حالة'
+                                            : 'تعديل بيانات الشخص'}
                                     </Button>
                                 )}
                                 <Button
@@ -377,16 +457,15 @@ export default function CreateCaseStudy({
                                 </Button>
                                 {canEditPerson && (
                                     <p className="basis-full text-xs text-muted-foreground">
-                                        زر «إنشاء دراسة حالة» يحفظ الدراسة فقط. الزر
-                                        الآخر يحدّث بيانات الشخص أيضاً، ويلزم فتح حقول
-                                        الشخص للتعديل أولاً.
+                                        «إنشاء دراسة حالة» يحفظ الدراسة فقط،
+                                        والزر الآخر يحدّث بيانات الشخص معها.
                                     </p>
                                 )}
                             </FormActions>
                         </form>
                     </>
                 )}
-            </div>
+            </PageContainer>
         </AppLayout>
     );
 }

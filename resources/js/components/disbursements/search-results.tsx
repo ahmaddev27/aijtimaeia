@@ -3,7 +3,7 @@ import { Amount } from '@/components/amount';
 import { ClickableRow, ListTable, Td, Th } from '@/components/list-table';
 import { LtrText } from '@/components/ltr-text';
 import { MobileList } from '@/components/mobile-list';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import type { SearchRow } from '@/lib/disbursement-search';
 
 function NameLink({ row }: { row: SearchRow }) {
@@ -25,7 +25,7 @@ export function SearchResultCards({ rows }: { rows: SearchRow[] }) {
             renderItem={(row) => (
                 <li
                     key={row.id}
-                    className="space-y-2 rounded-xl border p-4 text-sm"
+                    className="space-y-2 rounded-lg border p-4 text-sm"
                 >
                     <p className="text-base font-bold break-words">
                         <NameLink row={row} />
@@ -52,7 +52,10 @@ export function SearchResultCards({ rows }: { rows: SearchRow[] }) {
                         </dd>
                         <dt className="text-muted-foreground">الحالة</dt>
                         <dd>
-                            <Badge variant="outline">{row.status.label}</Badge>
+                            <StatusBadge
+                                status={row.status.value}
+                                label={row.status.label}
+                            />
                         </dd>
                     </dl>
                 </li>
@@ -91,7 +94,10 @@ export function SearchResultTable({ rows }: { rows: SearchRow[] }) {
                             />
                         </Td>
                         <Td>
-                            <Badge variant="outline">{row.status.label}</Badge>
+                            <StatusBadge
+                                status={row.status.value}
+                                label={row.status.label}
+                            />
                         </Td>
                         <Td>
                             <LtrText>{row.national_id}</LtrText>

@@ -130,7 +130,7 @@ export default function LookupAliases(props: Props) {
                         }
                     />
                 ) : (
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div className="overflow-x-auto rounded-lg border">
                         <Table>
                             <TableHeader>
                                 <TableRow>

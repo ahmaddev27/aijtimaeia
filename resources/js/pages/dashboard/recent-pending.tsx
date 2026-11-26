@@ -26,16 +26,16 @@ export function RecentPendingList({ rows }: { rows: RecentPending[] }) {
                             href={row.href}
                             className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md py-2 transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         >
-                            <span className="flex flex-col">
-                                <span className="font-medium">
-                                    {row.name || '—'}
-                                </span>
+                            <span className="flex min-w-0 flex-col">
                                 <bdi
                                     dir="ltr"
-                                    className="text-start text-xs text-muted-foreground tabular-nums"
+                                    className="text-start font-bold tabular-nums"
                                 >
                                     {row.outgoing_number}
                                 </bdi>
+                                <span className="truncate text-sm text-muted-foreground">
+                                    {row.name || '—'}
+                                </span>
                             </span>
                             <bdi
                                 dir="ltr"

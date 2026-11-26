@@ -108,7 +108,7 @@ export function DateField({
                 }}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? errorId : undefined}
-                className={cn('text-start tabular-nums', className)}
+                className={cn('text-end tabular-nums', className)}
             />
             {name && (
                 <input
