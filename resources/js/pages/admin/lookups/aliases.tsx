@@ -8,6 +8,7 @@ import { FormField } from '@/components/form-field';
 import { LookupTabs } from '@/components/lookup-tabs';
 import type { LookupTab } from '@/components/lookup-tabs';
 import { LtrText } from '@/components/ltr-text';
+import { OptionSelect } from '@/components/option-select';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,7 @@ import {
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
+import { toOptions, toSelectValue } from '@/lib/select-value';
 import { index as lookupsIndex } from '@/routes/admin/lookups';
 import { apply, destroy, index, store } from '@/routes/admin/lookups/aliases';
 import type { BreadcrumbItem } from '@/types';
@@ -296,21 +298,17 @@ function AliasDialog({
                     htmlFor="alias-scope"
                     error={errors.scope_id}
                 >
-                    <select
+                    <OptionSelect
                         id="alias-scope"
-                        className="h-9 rounded-md border bg-background px-3 text-sm"
-                        value={scopeId}
-                        onChange={(event) =>
-                            setScopeId(Number(event.target.value))
-                        }
-                    >
-                        <option value={0}>عام</option>
-                        {scopes.map((scope) => (
-                            <option key={scope.id} value={scope.id}>
-                                {scope.name}
-                            </option>
-                        ))}
-                    </select>
+                        label="النطاق"
+                        value={toSelectValue(scopeId)}
+                        onValueChange={(next) => setScopeId(Number(next))}
+                        options={[
+                            { value: '0', label: 'عام' },
+                            ...toOptions(scopes),
+                        ]}
+                        emptyLabel={null}
+                    />
                 </FormField>
             )}
             <FormField
@@ -318,20 +316,14 @@ function AliasDialog({
                 htmlFor="alias-target"
                 error={errors.target_id}
             >
-                <select
+                <OptionSelect
                     id="alias-target"
-                    className="h-9 rounded-md border bg-background px-3 text-sm"
-                    value={targetId}
-                    onChange={(event) =>
-                        setTargetId(Number(event.target.value))
-                    }
-                >
-                    {targets.map((target) => (
-                        <option key={target.id} value={target.id}>
-                            {target.name}
-                        </option>
-                    ))}
-                </select>
+                    label="القيمة الهدف"
+                    value={toSelectValue(targetId)}
+                    onValueChange={(next) => setTargetId(Number(next))}
+                    options={toOptions(targets)}
+                    emptyLabel={null}
+                />
             </FormField>
         </FormDialog>
     );

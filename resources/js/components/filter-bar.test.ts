@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FilterBar } from '@/components/filter-bar';
+import { FilterBar, isFilterSet } from '@/components/filter-bar';
 
 const state = vi.hoisted(() => ({
     buttons: [] as { text: string; onClick?: () => void }[],
@@ -124,5 +124,18 @@ describe('FilterBar', () => {
         const html = render({ chips: createElement('b', null, 'اختصار') });
 
         expect(html.indexOf('اختصار')).toBeLessThan(html.indexOf('bg-card'));
+    });
+});
+
+describe('isFilterSet', () => {
+    it('is false for no value and for a draft that picked «الكل»', () => {
+        expect(isFilterSet(undefined)).toBe(false);
+        expect(isFilterSet(null)).toBe(false);
+        expect(isFilterSet('')).toBe(false);
+    });
+
+    it('is true for a chosen value, including zero', () => {
+        expect(isFilterSet('open')).toBe(true);
+        expect(isFilterSet(0)).toBe(true);
     });
 });

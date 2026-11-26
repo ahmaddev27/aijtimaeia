@@ -115,18 +115,6 @@ export function withFilter(
     return next;
 }
 
-/** Name matching for the searchable task list. */
-export function filterByName<T extends { name: string }>(
-    items: T[],
-    term: string,
-): T[] {
-    const needle = term.trim();
-
-    return needle === ''
-        ? items
-        : items.filter((item) => item.name.includes(needle));
-}
-
 /** Link to a person's details page; hovering it prefetches the page (the server ignores prefetch for the view log). */
 export function personLink(id: number): {
     href: string;

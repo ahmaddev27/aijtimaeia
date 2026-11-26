@@ -3,6 +3,7 @@ import { ActionIcon } from '@/components/action-icon';
 import { FormActions } from '@/components/form-field';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import type { Option } from '@/lib/case-study';
@@ -24,6 +25,8 @@ type Props = {
 
 export default function EditCaseStudy({ study, options }: Props) {
     const form = useForm<StudyFields>(study.values);
+
+    useUnsavedChanges(form.isDirty && !form.processing);
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الرئيسية', href: dashboard() },
@@ -64,18 +67,18 @@ export default function EditCaseStudy({ study, options }: Props) {
                         onChange={change}
                     />
                     <FormActions sticky>
+                        <Button asChild variant="outline" className="min-h-11">
+                            <Link href={show(study.id)}>
+                                <ActionIcon name="cancel" />
+                                إلغاء
+                            </Link>
+                        </Button>
                         <Button
                             className="min-h-11"
                             icon={actionIcons.save}
                             loading={form.processing}
                         >
                             حفظ التعديلات
-                        </Button>
-                        <Button asChild variant="outline" className="min-h-11">
-                            <Link href={show(study.id)}>
-                                <ActionIcon name="cancel" />
-                                إلغاء
-                            </Link>
                         </Button>
                     </FormActions>
                 </form>

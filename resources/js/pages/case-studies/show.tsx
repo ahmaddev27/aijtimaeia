@@ -274,7 +274,7 @@ export default function CaseStudyShow({
                     data-slot="study-header"
                     className="flex flex-wrap items-center gap-x-3 gap-y-3"
                 >
-                    <h1 className="text-xl font-semibold tracking-tight">
+                    <h1 className="text-xl font-bold tracking-tight">
                         دراسة الحالة{' '}
                         <bdi dir="ltr" className="tabular-nums">
                             {study.number}

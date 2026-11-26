@@ -8,6 +8,7 @@ use App\Models\Governorate;
 use App\Models\OrgTask;
 use App\Models\Region;
 use App\Models\Sector;
+use App\Support\BusinessTime;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -26,7 +27,7 @@ abstract class PersonWriteRequest extends FormRequest
             'full_name' => ['string', 'max:190'],
             'national_id' => ['nullable', 'string', 'max:20'],
             'gender' => ['nullable', Rule::enum(Gender::class)],
-            'birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today', 'after:1900-01-01'],
+            'birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.BusinessTime::today()->toDateString(), 'after:1900-01-01'],
             'marital_status' => ['nullable', Rule::enum(MaritalStatus::class)],
             'address' => ['nullable', 'string', 'max:255'],
             'phone_primary' => ['nullable', 'string', 'max:20'],

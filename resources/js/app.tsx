@@ -6,7 +6,13 @@ import { createRoot } from 'react-dom/client';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import '../css/app.css';
 import { initializeTheme } from '@/hooks/use-appearance';
+import { toast } from '@/hooks/use-toast';
+import { focusFirstErrorSoon } from '@/lib/form-errors';
 import { registerServiceWorker } from '@/lib/pwa';
+import {
+    NETWORK_ERROR_MESSAGE,
+    responseErrorMessage,
+} from '@/lib/request-errors';
 import { login } from '@/routes';
 
 // react-remove-scroll / react-style-singleton (Radix Dialog, Dropdown, Select) inject <style>
@@ -26,7 +32,10 @@ createInertiaApp({
     resolve: (name) =>
         resolvePageComponent(
             `./pages/${name}.tsx`,
-            import.meta.glob('./pages/**/*.tsx'),
+            import.meta.glob([
+                './pages/**/*.tsx',
+                '!./pages/**/*.test.tsx',
+            ]),
         ),
     setup({ el, App, props }) {
         const root = createRoot(el);
@@ -52,10 +61,27 @@ initializeTheme();
 
 registerServiceWorker();
 
-// Fallback for a 419 the server could not turn into a redirect (e.g. a proxy page).
+// A response Inertia cannot show as a page: 419 logs in again, anything else gets one Arabic notice
+// instead of the raw error page in a modal.
 router.on('invalid', (event) => {
-    if (event.detail.response.status === 419) {
-        event.preventDefault();
+    const { status } = event.detail.response;
+
+    event.preventDefault();
+
+    if (status === 419) {
         router.visit(login());
+
+        return;
     }
+
+    toast.error(responseErrorMessage(status));
 });
+
+// The request never got an answer (network down, server unreachable).
+router.on('exception', (event) => {
+    event.preventDefault();
+    toast.error(NETWORK_ERROR_MESSAGE);
+});
+
+// After a failed submit, take the user to the first field with an error.
+router.on('error', () => focusFirstErrorSoon());

@@ -3,5 +3,5 @@ main { min-height: 100vh; display: flex; flex-direction: column; align-items: ce
 img { border-radius: 1rem; }
 h1 { margin: 0; font-size: 1.5rem; }
 p { margin: 0; max-width: 24rem; color: #4b5563; }
-button { min-height: 3rem; padding-inline: 2rem; border: 0; border-radius: 0.5rem; background: #0f766e; color: #fff; font-size: 1rem; cursor: pointer; }
+button { min-height: 3rem; padding-inline: 2rem; border: 0; border-radius: 0.5rem; background: #095c34; color: #fff; font-size: 1rem; cursor: pointer; }
 @media (prefers-color-scheme: dark) { body { background: #171717; color: #f5f5f5; } p { color: #a3a3a3; } }

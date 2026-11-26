@@ -67,12 +67,12 @@ export function Count({
     return href ? (
         <Link
             href={href}
-            className="inline-flex min-w-10 items-center justify-center rounded-md bg-primary/10 px-2.5 py-0.5 font-semibold text-primary tabular-nums transition-colors hover:bg-primary/20 max-md:min-h-11 max-md:min-w-11"
+            className="inline-flex min-w-10 items-center justify-center rounded-md bg-primary/10 px-2.5 py-0.5 font-bold text-primary tabular-nums transition-colors hover:bg-primary/20 max-md:min-h-11 max-md:min-w-11"
         >
             {text}
         </Link>
     ) : (
-        <span className="font-semibold tabular-nums">{text}</span>
+        <span className="font-bold tabular-nums">{text}</span>
     );
 }
 
@@ -85,7 +85,7 @@ export function FilterSelect({
 }: {
     label: string;
     value: string | number | undefined;
-    allLabel: string;
+    allLabel?: string;
     options: Option[];
     onChange: (value: string | null) => void;
 }) {
@@ -206,7 +206,7 @@ export function ReportRow({
         <div
             className={cn(
                 'flex min-h-11 items-center justify-between gap-3 rounded-md border px-3 py-2',
-                strong && 'bg-muted font-semibold',
+                strong && 'bg-muted font-bold',
             )}
         >
             <span>{name}</span>

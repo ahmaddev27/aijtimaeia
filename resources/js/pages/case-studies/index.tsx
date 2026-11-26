@@ -23,6 +23,7 @@ import { useSyncedState } from '@/hooks/use-synced-state';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
+import { toOptions } from '@/lib/select-value';
 import { exportMethod as exportRoute, index, show } from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
 
@@ -81,7 +82,7 @@ function RowCard({ row }: { row: Row }) {
             <div className="flex items-center justify-between gap-2">
                 <Link
                     href={show(row.id)}
-                    className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+                    className="inline-flex min-h-11 min-w-11 items-center font-bold text-primary underline-offset-4 hover:underline"
                 >
                     <LtrText>{row.number}</LtrText>
                 </Link>
@@ -99,9 +100,6 @@ function RowCard({ row }: { row: Row }) {
         </li>
     );
 }
-
-const toOptions = (items: IdOption[]): Option[] =>
-    items.map((item) => ({ value: String(item.id), label: item.name }));
 
 type Query = Record<string, string | number | null | undefined>;
 

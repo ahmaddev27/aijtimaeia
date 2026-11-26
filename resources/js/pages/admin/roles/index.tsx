@@ -222,7 +222,7 @@ function RoleHead({ role, onRename, onDelete }: RoleHeadProps) {
     return (
         <TableHead className="sticky top-0 z-20 min-w-32 bg-muted text-center align-top">
             <div className="flex flex-col items-center gap-1 py-1">
-                <span className="font-semibold">{role.label}</span>
+                <span className="font-bold">{role.label}</span>
                 <span className="text-xs font-normal text-muted-foreground">
                     <LtrText>{role.users_count}</LtrText> مستخدم
                 </span>
@@ -260,7 +260,7 @@ function GroupRows({ group, roles, draft, onToggle }: GroupRowsProps) {
     return (
         <>
             <TableRow className="bg-muted/50 hover:bg-muted/50">
-                <TableCell colSpan={roles.length + 1} className="font-semibold">
+                <TableCell colSpan={roles.length + 1} className="font-bold">
                     {group.label}
                 </TableCell>
             </TableRow>
