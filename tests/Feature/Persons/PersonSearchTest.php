@@ -169,6 +169,20 @@ it('applies the list, id status and committee filters', function () {
         ->and(searchTotal(['committee_id' => $committee->id + 100]))->toBe(0);
 });
 
+it('accepts true and false as boolean filter values like 1 and 0', function (string $key) {
+    makePerson('خالد سالم', [$key => true]);
+    makePerson('ماجد نصر', [$key => false]);
+
+    expect(searchNames([$key => 'true']))->toBe(['خالد سالم'])
+        ->and(searchNames([$key => 'TRUE']))->toBe(searchNames([$key => 1]))
+        ->and(searchTotal([$key => 'false']))->toBe(searchTotal([$key => 0]));
+})->with(['is_leadership', 'in_allowance_list']);
+
+it('still rejects junk boolean filter values', function () {
+    $this->actingAs(searcher())->get(route('persons.index', ['in_allowance_list' => 'yes2']))
+        ->assertSessionHasErrors('in_allowance_list');
+});
+
 it('sorts by the allow-listed columns in both directions', function () {
     foreach (['باسم خالد', 'سامر خالد', 'علي خالد'] as $name) {
         makePerson($name);

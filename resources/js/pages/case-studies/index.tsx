@@ -25,6 +25,7 @@ import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { clearedQuery, countActiveFilters } from '@/lib/filters';
+import { toOptions } from '@/lib/select-value';
 import { exportMethod as exportRoute, index, show } from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
 
@@ -108,9 +109,6 @@ function RowCard({ row }: { row: Row }) {
         </li>
     );
 }
-
-const toOptions = (items: IdOption[]): Option[] =>
-    items.map((item) => ({ value: String(item.id), label: item.name }));
 
 const toDraft = (filters: Props['filters']): Record<string, string> =>
     Object.fromEntries(

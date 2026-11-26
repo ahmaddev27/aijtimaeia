@@ -65,17 +65,17 @@ export default function CreateUser() {
                             </FormSection>
 
                             <FormActions>
-                                <Button
-                                    icon={actionIcons.addPerson}
-                                    loading={processing}
-                                >
-                                    إنشاء المستخدم
-                                </Button>
                                 <Button asChild variant="outline">
                                     <Link href={index()}>
                                         <ActionIcon name="cancel" />
                                         إلغاء
                                     </Link>
+                                </Button>
+                                <Button
+                                    icon={actionIcons.addPerson}
+                                    loading={processing}
+                                >
+                                    إنشاء المستخدم
                                 </Button>
                             </FormActions>
                         </>
