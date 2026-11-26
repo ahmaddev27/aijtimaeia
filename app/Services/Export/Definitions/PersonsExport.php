@@ -116,20 +116,6 @@ final class PersonsExport extends ExcelOnlyDefinition
         return $this->exportColumns($criteria)->textColumns();
     }
 
-    public function filterLines(ExportCriteria $criteria): array
-    {
-        $search = $this->search($criteria);
-        $lines = [];
-        if ($search->query->value !== '') {
-            $lines[] = __('export.person_filters.q').' '.$search->query->value;
-        }
-        foreach ($search->filters->toArray() as $key => $value) {
-            $lines[] = __("export.person_filters.$key").' '.$this->filterValue($key, $value);
-        }
-
-        return $lines;
-    }
-
     /** The free text is kept as itself only so the logger can store its length. */
     public function auditFilters(ExportCriteria $criteria): array
     {
@@ -205,21 +191,5 @@ final class PersonsExport extends ExcelOnlyDefinition
         };
 
         $message === null || throw ValidationException::withMessages(['q' => $message]);
-    }
-
-    private function filterValue(string $key, mixed $value): string
-    {
-        return match ($key) {
-            'governorate_id' => $this->lookups->governorates()[$value] ?? (string) $value,
-            'sector_id' => $this->lookups->sectors()[$value][0] ?? (string) $value,
-            'region_id' => $this->lookups->regions()[$value][0] ?? (string) $value,
-            'org_task_id' => $this->lookups->orgTasks()[$value] ?? (string) $value,
-            'committee_id' => $this->lookups->committees()[$value] ?? (string) $value,
-            'gender' => Gender::from($value)->label(),
-            'id_status' => IdStatus::from($value)->label(),
-            'source' => PersonSource::from($value)->label(),
-            'case_study_status' => CaseStudyStatus::from($value)->label(),
-            default => (string) __($value ? 'export.yes' : 'export.no'),
-        };
     }
 }

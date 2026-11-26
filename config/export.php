@@ -10,9 +10,30 @@ return [
         'font_size' => (int) env('EXPORT_EXCEL_FONT_SIZE', 16),
         'header_fill' => 'FFFF00',
 
-        /** Column width limits, in characters of the default font; the heading length picks a value in between. */
-        'min_column_width' => 18,
-        'max_column_width' => 60,
+        /** Thin black border on every cell of the table, the header row included. */
+        'border_color' => '000000',
+
+        /** Column widths, in characters of the default font. */
+        'column_widths' => [
+            'text' => 40,
+            'medium' => 24,
+            'short' => 16,
+        ],
+
+        /**
+         * The width kind of a column, by its column key (ExportDefinition::columnKeys()): names, descriptions and free
+         * text are `text`, lookup names and date-times are `medium`. Any key not listed here is `short` (dates, numbers,
+         * status, currency).
+         */
+        'column_kinds' => [
+            'full_name' => 'text', 'person_name' => 'text', 'name' => 'text', 'person' => 'text',
+            'org_task' => 'text', 'task' => 'text', 'item' => 'text', 'details' => 'text', 'subject' => 'text',
+            'causer' => 'text', 'creator' => 'text', 'existing_value' => 'text', 'incoming_value' => 'text',
+            'governorate' => 'medium', 'sector' => 'medium', 'region' => 'medium', 'committee' => 'medium',
+            'list' => 'medium', 'section' => 'medium', 'log' => 'medium', 'event' => 'medium', 'type' => 'medium',
+            'field' => 'medium', 'resolution' => 'medium', 'existing_source' => 'medium', 'incoming_source' => 'medium',
+            'time' => 'medium', 'created_at' => 'medium',
+        ],
     ],
 
     /** Look of the report PDF (ReportPdfRenderer); the font itself is the letter's (config/letter.php). */

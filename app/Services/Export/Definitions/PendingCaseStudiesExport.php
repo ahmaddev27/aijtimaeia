@@ -86,19 +86,6 @@ final class PendingCaseStudiesExport implements ExportDefinition
         return [];
     }
 
-    public function filterLines(ExportCriteria $criteria): array
-    {
-        $filters = $this->filters($criteria);
-        $lines = [__('pending_list.export.filter_oldest_first')];
-
-        $filters->governorateId === null || $lines[] = __('pending_list.export.filter_governorate').' '.($this->lookups->governorates()[$filters->governorateId] ?? $filters->governorateId);
-        $filters->createdBy === null || $lines[] = __('pending_list.export.filter_creator').' '.$filters->createdBy;
-        $filters->from === null || $lines[] = __('pending_list.export.filter_from').' '.$filters->from;
-        $filters->to === null || $lines[] = __('pending_list.export.filter_to').' '.$filters->to;
-
-        return $lines;
-    }
-
     /** Filter keys only, never their values. */
     public function auditFilters(ExportCriteria $criteria): array
     {

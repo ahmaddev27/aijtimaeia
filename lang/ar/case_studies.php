@@ -18,16 +18,6 @@ return [
         'page' => 'الصفحة',
         'per_page' => 'حجم الصفحة',
     ],
-    'filter_lines' => [
-        'status' => 'الحالة',
-        'date_from' => 'من تاريخ',
-        'date_to' => 'إلى تاريخ',
-        'governorate_id' => 'المحافظة',
-        'creator_id' => 'المُنشئ',
-        'outgoing_number' => 'رقم الصادر',
-        'outgoing_year' => 'سنة الصادر',
-        'currency' => 'العملة',
-    ],
     'columns' => [
         'number' => 'رقم الصادر',
         'letter_date' => 'تاريخ الكتاب',

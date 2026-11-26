@@ -8,12 +8,10 @@ use App\Services\Export\ExportActor;
 use App\Services\Export\ExportConcurrencyGuard;
 use App\Services\Export\ExportCriteria;
 use App\Services\Export\ExportFormat;
-use App\Services\Export\ExportHeader;
 use App\Services\Export\ExportManager;
 use App\Services\Export\ExportRegistry;
 use App\Services\Pdf\ReportPdfRenderer;
 use App\Services\SettingsService;
-use Carbon\CarbonImmutable;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -157,7 +155,7 @@ it('refuses the pdf of a definition without one', function () {
 it('writes a pdf with total rows and audits it with the rows written', function () {
     $output = tempnam(sys_get_temp_dir(), 'pdf');
 
-    $rows = $this->manager->write(new FakeExportDefinition(rowCount: 4), ExportFormat::Pdf, $this->criteria, 'مصدّر', $output);
+    $rows = $this->manager->write(new FakeExportDefinition(rowCount: 4), ExportFormat::Pdf, $this->criteria, $output);
     $bytes = file_get_contents($output);
     unlink($output);
 
@@ -168,21 +166,18 @@ it('writes a pdf with total rows and audits it with the rows written', function 
         ->and($entry->properties['format'])->toBe('pdf');
 });
 
-it('builds the report html right to left with the unified header, headings, rows and a total row', function () {
-    $header = new ExportHeader('قائمة تجريبية', ['البحث سامر'], 'مصدّر', CarbonImmutable::parse('2026-03-04 10:30', 'Asia/Gaza'));
-
-    $html = app(ReportPdfRenderer::class)->html($header, ['الاسم', 'المبلغ', 'العملة'], [['اسم 1', 11, 'USD']], [['الإجمالي', '11', 'USD']]);
+it('builds the report html right to left with the title, headings, rows and a total row, and no filter or exporter text', function () {
+    $html = app(ReportPdfRenderer::class)->html('قائمة تجريبية', ['الاسم', 'المبلغ', 'العملة'], [['اسم 1', 11, 'USD']], [['الإجمالي', '11', 'USD']]);
 
     expect($html)->toContain('<html lang="ar" dir="rtl">')
-        ->toContain('قائمة تجريبية')->toContain('البحث سامر')->toContain('مصدّر')->toContain('2026-03-04 10:30')
+        ->toContain('قائمة تجريبية')->toContain('border="1"')
+        ->not->toContain('الفلاتر')->not->toContain('المصدّر')->not->toContain('وقت التصدير')
         ->toContain('<th>المبلغ</th>')->toContain('<th>العملة</th>')
         ->toContain('<td>اسم 1</td>')->toContain('class="total"');
 });
 
 it('escapes cell values in the report html', function () {
-    $header = new ExportHeader('x', [], 'y', CarbonImmutable::now());
-
-    $html = app(ReportPdfRenderer::class)->html($header, ['a'], [['<script>alert(1)</script>']]);
+    $html = app(ReportPdfRenderer::class)->html('x', ['a'], [['<script>alert(1)</script>']]);
 
     expect($html)->not->toContain('<script>alert')->toContain('&lt;script&gt;');
 });
@@ -197,16 +192,16 @@ it('writes a hostile first row as text in the excel sheet', function () {
     $definition = new FakeExportDefinition(firstRow: ['=HYPERLINK("http://x")', '+1', '-2']);
     $output = tempnam(sys_get_temp_dir(), 'xl');
 
-    $this->manager->write($definition, ExportFormat::Xlsx, $this->criteria, 'x', $output);
+    $this->manager->write($definition, ExportFormat::Xlsx, $this->criteria, $output);
     $rows = managerCells((string) file_get_contents($output));
     unlink($output);
 
-    expect(array_slice($rows, 5)[0])->toBe(['=HYPERLINK("http://x")', '+1', '-2']);
+    expect($rows[1])->toBe(['=HYPERLINK("http://x")', '+1', '-2']);
 });
 
 it('writes cells that start like a formula as text, never as a formula', function () {
     $output = tempnam(sys_get_temp_dir(), 'xl');
-    app(ExcelStreamWriter::class)->write($output, 'جدول', [], 'x', CarbonImmutable::now(), ['أ', 'ب', 'ج', 'د', 'هـ'], [['=1+1', '+SUM(A1)', '-cmd', '@A1', 'عادي']]);
+    app(ExcelStreamWriter::class)->write($output, ['أ', 'ب', 'ج', 'د', 'هـ'], ['a', 'b', 'c', 'd', 'e'], [['=1+1', '+SUM(A1)', '-cmd', '@A1', 'عادي']]);
 
     $zip = new ZipArchive;
     $zip->open($output);
@@ -216,14 +211,14 @@ it('writes cells that start like a formula as text, never as a formula', functio
     unlink($output);
 
     expect($sheet)->not->toContain('<f>')->not->toContain('<f ')
-        ->and(array_slice($rows, 5)[0])->toBe(['=1+1', '+SUM(A1)', '-cmd', '@A1', 'عادي']);
+        ->and($rows[1])->toBe(['=1+1', '+SUM(A1)', '-cmd', '@A1', 'عادي']);
 });
 
 it('keeps numbers and ordinary text untouched', function () {
     $output = tempnam(sys_get_temp_dir(), 'xl');
-    app(ExcelStreamWriter::class)->write($output, 'جدول', [], 'x', CarbonImmutable::now(), ['أ', 'ب', 'ج'], [[-5, 'نص - وسط', 'a=b']]);
+    app(ExcelStreamWriter::class)->write($output, ['أ', 'ب', 'ج'], ['a', 'b', 'c'], [[-5, 'نص - وسط', 'a=b']]);
     $rows = managerCells((string) file_get_contents($output));
     unlink($output);
 
-    expect(array_slice($rows, 5)[0])->toBe([-5, 'نص - وسط', 'a=b']);
+    expect($rows[1])->toBe([-5, 'نص - وسط', 'a=b']);
 });

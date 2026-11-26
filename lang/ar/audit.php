@@ -12,14 +12,6 @@ return [
         'causer_id' => 'المستخدم',
         'subject_type' => 'نوع الكائن',
     ],
-    'filters' => [
-        'from' => 'من',
-        'to' => 'إلى',
-        'log_name' => 'السجل',
-        'event' => 'العملية',
-        'causer_id' => 'المستخدم رقم',
-        'subject_type' => 'الكائن',
-    ],
     'columns' => [
         'time' => 'الوقت',
         'user' => 'المستخدم',

@@ -31,7 +31,7 @@ class PersonExportService
      *
      * @throws ExportLimitReached
      */
-    public function prepare(PersonSearchCriteria $criteria, mixed $visibleColumns, int $userId, string $exporter): Closure
+    public function prepare(PersonSearchCriteria $criteria, mixed $visibleColumns, int $userId): Closure
     {
         $columns = PersonExportColumns::for($visibleColumns, $this->lookups);
 
@@ -39,18 +39,17 @@ class PersonExportService
             $this->definition,
             ExportFormat::Xlsx,
             $this->definition->forSearch($criteria, $columns),
-            ExportActor::trusted($userId, $exporter),
+            ExportActor::trusted($userId),
         )->stream;
     }
 
     /** Writes the sheet to $output and logs the finished export; returns the data rows written. */
-    public function stream(PersonSearchCriteria $criteria, PersonExportColumns $columns, string $exporter, string $output): int
+    public function stream(PersonSearchCriteria $criteria, PersonExportColumns $columns, string $output): int
     {
         return $this->exports->write(
             $this->definition,
             ExportFormat::Xlsx,
             $this->definition->forSearch($criteria, $columns),
-            $exporter,
             $output,
         );
     }

@@ -4,7 +4,6 @@ namespace App\Services\Export\Definitions;
 
 use App\Services\Export\ExportCriteria;
 use App\Services\Export\ProvidesTotals;
-use App\Services\Lookups\LookupMapCache;
 use App\Services\Reports\PersonReportFilters;
 use App\Services\Reports\StructureReportService;
 
@@ -13,10 +12,7 @@ final class StructureReportExport extends PersonReportExport implements Provides
 {
     public const KEY = 'persons_structure';
 
-    public function __construct(private readonly StructureReportService $report, LookupMapCache $lookups)
-    {
-        parent::__construct($lookups);
-    }
+    public function __construct(private readonly StructureReportService $report) {}
 
     public function key(): string
     {

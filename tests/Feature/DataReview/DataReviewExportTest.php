@@ -55,9 +55,9 @@ it('streams only the items matching the filters and logs the export', function (
         ->and(substr($content, 0, 2))->toBe('PK');
 
     $rows = reviewSheetRows($content);
-    // Table, filters and exporter lines, the column headings, then one row per matching item.
-    expect($rows)->toHaveCount(4 + 1 + 1)
-        ->and($rows[1][0])->toContain(DataReviewType::PhoneConflict->label())
+    // The column headings, then one row per matching item.
+    expect($rows)->toHaveCount(1 + 1)
+        ->and($rows[0][0])->not->toContain(DataReviewType::PhoneConflict->label())
         ->and(end($rows)[8])->toBe($person->full_name);
 
     $entry = Activity::query()->where('log_name', 'export')->sole();
@@ -70,5 +70,5 @@ it('exports the open items when no filter is given', function () {
 
     $content = $this->actingAs($this->reviewer)->get(route('admin.data-reviews.export'))->streamedContent();
 
-    expect(reviewSheetRows($content))->toHaveCount(4 + 1 + 3);
+    expect(reviewSheetRows($content))->toHaveCount(1 + 3);
 });

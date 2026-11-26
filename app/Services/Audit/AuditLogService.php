@@ -40,9 +40,9 @@ class AuditLogService
     }
 
     /** Streams the filtered entries as .xlsx to $output and audits the export with the rows written. */
-    public function export(AuditFilters $filters, string $exporter, string $output = 'php://output'): int
+    public function export(AuditFilters $filters, string $output = 'php://output'): int
     {
-        return $this->exports->write($this->export, ExportFormat::Xlsx, $this->export->forFilters($filters), $exporter, $output);
+        return $this->exports->write($this->export, ExportFormat::Xlsx, $this->export->forFilters($filters), $output);
     }
 
     /**
@@ -53,13 +53,13 @@ class AuditLogService
      *
      * @throws ExportLimitReached
      */
-    public function guardedExport(AuditFilters $filters, string $exporter, int $userId): Closure
+    public function guardedExport(AuditFilters $filters, int $userId): Closure
     {
         return $this->exports->prepare(
             $this->export,
             ExportFormat::Xlsx,
             $this->export->forFilters($filters),
-            ExportActor::trusted($userId, $exporter),
+            ExportActor::trusted($userId),
         )->stream;
     }
 

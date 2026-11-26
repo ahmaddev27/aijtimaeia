@@ -64,7 +64,7 @@ it('streams the filtered queue, oldest first, one row per study', function () {
 
     $response = $this->actingAs(pendingExporter('disbursements.view', 'case_studies.export'))
         ->get(route('exports.download', ['type' => PendingCaseStudiesExport::KEY]));
-    $rows = array_slice(pendingSheetRows($response->streamedContent()), 5);
+    $rows = array_slice(pendingSheetRows($response->streamedContent()), 1);
 
     $response->assertOk();
     expect($response->headers->get('Content-Type'))->toContain('spreadsheetml')
@@ -85,7 +85,7 @@ it('applies the screen filters to the export', function () {
     $response = $this->actingAs(pendingExporter('disbursements.view', 'case_studies.export'))
         ->get(route('exports.download', ['type' => PendingCaseStudiesExport::KEY, 'governorate_id' => $gazaGov->id]));
 
-    expect(array_slice(pendingSheetRows($response->streamedContent()), 5))->toHaveCount(2);
+    expect(array_slice(pendingSheetRows($response->streamedContent()), 1))->toHaveCount(2);
 });
 
 it('validates the filters', function () {

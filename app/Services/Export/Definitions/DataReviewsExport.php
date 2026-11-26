@@ -84,16 +84,6 @@ final class DataReviewsExport extends ExcelOnlyDefinition
         return [];
     }
 
-    public function filterLines(ExportCriteria $criteria): array
-    {
-        $filters = $this->filters($criteria);
-        $lines = [__('data_reviews.export.filter_status').' '.$filters->status->label()];
-        $filters->type === null || $lines[] = __('data_reviews.export.filter_type').' '.$filters->type->label();
-        $filters->field === null || $lines[] = __('data_reviews.export.filter_field').' '.__('data_reviews.fields.'.$filters->field);
-
-        return $lines;
-    }
-
     public function auditFilters(ExportCriteria $criteria): array
     {
         return $this->filters($criteria)->toQuery();

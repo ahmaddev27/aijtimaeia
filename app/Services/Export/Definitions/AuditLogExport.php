@@ -83,26 +83,6 @@ final class AuditLogExport extends ExcelOnlyDefinition
         return [];
     }
 
-    public function filterLines(ExportCriteria $criteria): array
-    {
-        $filters = $this->filters($criteria);
-        $values = [
-            'from' => $filters->from->toDateString(),
-            'to' => $filters->to->toDateString(),
-            'log_name' => $filters->logName?->label(),
-            'event' => $filters->event?->label(),
-            'causer_id' => $filters->causerId,
-            'subject_type' => $filters->subjectType?->label(),
-        ];
-
-        $lines = [];
-        foreach (array_filter($values, fn (mixed $value): bool => $value !== null) as $key => $value) {
-            $lines[] = __("audit.filters.$key").' '.$value;
-        }
-
-        return $lines;
-    }
-
     public function auditFilters(ExportCriteria $criteria): array
     {
         return $this->filters($criteria)->used();

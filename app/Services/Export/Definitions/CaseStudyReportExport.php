@@ -3,7 +3,6 @@
 namespace App\Services\Export\Definitions;
 
 use App\Services\Export\ExportCriteria;
-use App\Services\Lookups\LookupMapCache;
 use App\Services\Reports\CaseStudyReportDefinition;
 use App\Services\Reports\CaseStudyReportFilters;
 use App\Services\Reports\CaseStudyReportService;
@@ -13,10 +12,7 @@ final class CaseStudyReportExport extends CaseStudyReportDefinition
 {
     public const KEY = 'report_case_studies';
 
-    public function __construct(LookupMapCache $lookups, private readonly CaseStudyReportService $reports)
-    {
-        parent::__construct($lookups);
-    }
+    public function __construct(private readonly CaseStudyReportService $reports) {}
 
     public function key(): string
     {

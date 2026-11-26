@@ -44,10 +44,9 @@ class DataReviewController extends Controller
     public function export(IndexDataReviewsRequest $request): StreamedResponse
     {
         $filters = $request->filters();
-        $exporter = (string) $request->user()?->name;
 
         return response()->streamDownload(
-            $this->reviews->guardedExport($filters, $exporter, (int) $request->user()?->getAuthIdentifier()),
+            $this->reviews->guardedExport($filters, (int) $request->user()?->getAuthIdentifier()),
             'data-reviews-'.Carbon::now()->format('Ymd-His').'.xlsx',
             ['Content-Type' => self::XLSX, 'Cache-Control' => 'no-store'],
         );

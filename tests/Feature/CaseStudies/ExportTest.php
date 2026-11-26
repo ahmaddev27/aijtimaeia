@@ -53,16 +53,15 @@ it('exports the filtered studies with amount and currency in separate columns', 
     $path = tempnam(sys_get_temp_dir(), 'cs');
     $definition = app(CaseStudiesExport::class);
     $criteria = $definition->forFilters(new CaseStudyListFilters(currency: Currency::Ils));
-    $count = app(ExportManager::class)->write($definition, ExportFormat::Xlsx, $criteria, 'مصدّر', $path);
+    $count = app(ExportManager::class)->write($definition, ExportFormat::Xlsx, $criteria, $path);
     $rows = caseStudySheetRows($path);
     unlink($path);
 
     $columns = array_values(__('case_studies.columns'));
-    $headerAt = array_search($columns[0], array_column($rows, 0), true);
-    $data = array_slice($rows, $headerAt + 1);
+    $data = array_slice($rows, 1);
 
     expect($count)->toBe(2)
-        ->and($rows[$headerAt])->toBe($columns)
+        ->and($rows[0])->toBe($columns)
         ->and($data)->toHaveCount(2)
         ->and(array_unique(array_column($data, 5)))->toBe([Currency::Ils->label()])
         ->and(collect($data)->pluck(4)->map(fn ($amount) => (float) $amount)->sort()->values()->all())->toBe([100.0, 400.0]);

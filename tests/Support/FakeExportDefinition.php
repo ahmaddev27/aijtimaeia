@@ -76,11 +76,6 @@ final class FakeExportDefinition implements ExportDefinition, ProvidesTotals
         return [];
     }
 
-    public function filterLines(ExportCriteria $criteria): array
-    {
-        return isset($criteria->input['q']) ? ['البحث '.$criteria->input['q']] : [];
-    }
-
     public function auditFilters(ExportCriteria $criteria): array
     {
         return $criteria->input;

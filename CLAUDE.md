@@ -122,9 +122,13 @@ Controllers → Services → Repositories → Models.
   - `<html dir="rtl" lang="ar">`.
   - Excel sheets are RTL. All Excel formatting comes from `ExcelStreamWriter` (`config/export.php`); never restyle per export:
     - font Sakkal Majalla, size 16, for all text (the name is only written into the file, never embedded);
-    - header row bold on a yellow fill (`FFFF00`);
+    - no information block: no table name, filters, exporter or time in the file (decision of 2026-11-26; the audit log keeps them), so row 1 is the header;
+    - header row bold on a yellow fill (`FFFF00`) and frozen;
     - every cell centred horizontally and vertically;
+    - thin black borders on every table cell, header and data (`export.excel.border_color`);
+    - column widths per column: wide for names and free text, narrow for dates, numbers, status and currency (`export.excel.column_kinds`, keyed by the definition's column keys);
     - national ID and phone columns written as text (the `$textColumns` argument), so the leading zero stays.
+  - Report PDFs show only the report title and a fully bordered table, no filters, exporter or time block.
   - PDFs are RTL (`dir="rtl"`) and embed an Arabic font with correct letter joining (mPDF `autoArabic`/OTL). Never commit a font without an open licence. A licensed font such as Sakkal Majalla may be used only from a server path set in config, never committed.
 - **Layout:** use logical utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`), never left/right.
 - **Fonts:** a self-hosted Arabic font with an open license. PDFs embed an Arabic font so letters shape correctly.

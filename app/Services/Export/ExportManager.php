@@ -69,7 +69,7 @@ class ExportManager
         try {
             $stream = $this->guard->guarded(
                 $actor->id,
-                fn (): int => $this->write($definition, $format, $criteria, $actor->name, 'php://output'),
+                fn (): int => $this->write($definition, $format, $criteria, 'php://output'),
             );
         } catch (ExportLimitReached $refused) {
             $this->refused($definition, $format, $criteria, $refused->reason);
@@ -85,18 +85,11 @@ class ExportManager
      *
      * @return int the data rows written
      */
-    public function write(ExportDefinition $definition, ExportFormat $format, ExportCriteria $criteria, string $exporter, string $output): int
+    public function write(ExportDefinition $definition, ExportFormat $format, ExportCriteria $criteria, string $output): int
     {
-        $header = new ExportHeader(
-            $definition->title(),
-            $definition->filterLines($criteria),
-            $exporter,
-            CarbonImmutable::now((string) config('app.business_timezone')),
-        );
-
         $rows = $format === ExportFormat::Pdf
-            ? $this->writePdf($definition, $criteria, $header, $output)
-            : $this->writeXlsx($definition, $criteria, $header, $output);
+            ? $this->writePdf($definition, $criteria, $output)
+            : $this->writeXlsx($definition, $criteria, $output);
 
         // Logged after the stream so the entry is not part of its own file and `rows` matches it.
         $this->audit->exported($definition->key(), $definition->auditFilters($criteria), $rows, $this->details($definition, $format, $criteria));
@@ -104,26 +97,23 @@ class ExportManager
         return $rows;
     }
 
-    private function writeXlsx(ExportDefinition $definition, ExportCriteria $criteria, ExportHeader $header, string $output): int
+    private function writeXlsx(ExportDefinition $definition, ExportCriteria $criteria, string $output): int
     {
         return $this->writer->write(
             $output,
-            $header->title,
-            $header->filterLines,
-            $header->exporter,
-            $header->at,
             $definition->columns($criteria),
+            $definition->columnKeys($criteria),
             $definition->rows($criteria),
             $definition->textColumns($criteria),
         );
     }
 
-    private function writePdf(ExportDefinition $definition, ExportCriteria $criteria, ExportHeader $header, string $output): int
+    private function writePdf(ExportDefinition $definition, ExportCriteria $criteria, string $output): int
     {
         $rows = [...$definition->rows($criteria)];
         $totals = $definition instanceof ProvidesTotals ? $definition->totalRows($criteria) : [];
 
-        file_put_contents($output, $this->pdf->render($header, $definition->columns($criteria), $rows, $totals));
+        file_put_contents($output, $this->pdf->render($definition->title(), $definition->columns($criteria), $rows, $totals));
 
         return count($rows);
     }

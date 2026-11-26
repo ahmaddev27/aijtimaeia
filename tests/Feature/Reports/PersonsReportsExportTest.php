@@ -8,7 +8,6 @@ use App\Models\Person;
 use App\Models\Region;
 use App\Models\Sector;
 use App\Models\User;
-use App\Services\Export\Definitions\DataQualityReportExport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
@@ -55,7 +54,7 @@ function personReportSheet(string $xlsx): array
     return $rows;
 }
 
-it('exports the structure report as Excel with the filter in the header and one row per region', function () {
+it('exports the structure report as Excel with the heading row first and one row per region', function () {
     $governorate = Governorate::factory()->create();
     $sector = Sector::factory()->create(['governorate_id' => $governorate->id]);
     $first = Region::factory()->create(['sector_id' => $sector->id]);
@@ -69,9 +68,9 @@ it('exports the structure report as Excel with the filter in the header and one 
     $rows = personReportSheet($response->streamedContent());
 
     $response->assertOk();
-    expect($rows[1][0])->toContain($governorate->name)
-        ->and(array_slice($rows, 5))->toHaveCount(2)
-        ->and(array_sum(array_column(array_slice($rows, 5), 3)))->toBe(5);
+    expect($rows[0])->toBe(array_values((array) __('reports_persons.export.persons_structure.columns')))
+        ->and(array_slice($rows, 1))->toHaveCount(2)
+        ->and(array_sum(array_column(array_slice($rows, 1), 3)))->toBe(5);
 });
 
 it('exports each report as Excel for a user with reports.export', function (string $type) {
@@ -134,13 +133,12 @@ it('audits the export with the filter keys and never a name', function () {
     expect(json_encode($entry->properties))->toContain('governorate_id')->not->toContain($governorate->name);
 });
 
-it('prints the footnote about review items without a person in the Excel header and the PDF filter lines', function () {
+it('does not print the review items footnote in the quality report Excel', function () {
     $user = exportUser('reports.export', 'data_review.manage');
     $note = __('reports_persons.reviews_note');
 
     $rows = personReportSheet($this->actingAs($user)->get(route('exports.download', ['type' => 'persons_quality']))->streamedContent());
     $printed = collect($rows)->flatten()->contains(fn ($cell): bool => is_string($cell) && str_contains($cell, $note));
-    $lines = app(DataQualityReportExport::class)->filterLines(app(DataQualityReportExport::class)->criteria([], $user));
 
-    expect($printed)->toBeTrue()->and($lines)->toContain($note);
+    expect($printed)->toBeFalse();
 });

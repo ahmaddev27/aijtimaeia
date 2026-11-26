@@ -10,15 +10,15 @@ use App\Models\User;
  */
 final readonly class ExportActor
 {
-    private function __construct(public int $id, public string $name, public ?User $user) {}
+    private function __construct(public int $id, public ?User $user) {}
 
     public static function fromUser(User $user): self
     {
-        return new self((int) $user->getKey(), (string) $user->name, $user);
+        return new self((int) $user->getKey(), $user);
     }
 
-    public static function trusted(int $id, string $name): self
+    public static function trusted(int $id): self
     {
-        return new self($id, $name, null);
+        return new self($id, null);
     }
 }
