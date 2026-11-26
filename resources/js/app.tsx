@@ -25,7 +25,7 @@ if (cspNonce) {
     (globalThis as { __webpack_nonce__?: string }).__webpack_nonce__ = cspNonce;
 }
 
-const appName = import.meta.env.VITE_APP_NAME || 'إدارة المساعدات الاجتماعية';
+const appName = import.meta.env.VITE_APP_NAME || 'اللجنة الاجتماعية';
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
