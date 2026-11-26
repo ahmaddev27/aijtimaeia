@@ -38,14 +38,11 @@ final class CaseStudyFieldRules
         ];
     }
 
-    /** The amount is entered once, when the study is marked as disbursed. */
-    public const DISBURSEMENT_FIELDS = ['amount', 'currency'];
-
     /** @return array<string, array<int, mixed>> */
     public static function disbursementRules(): array
     {
         return [
-            'amount' => ['required', 'numeric', 'gt:0', 'max:'.self::MAX_AMOUNT],
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:'.self::MAX_AMOUNT],
             'currency' => ['required', Rule::enum(Currency::class)],
         ];
     }

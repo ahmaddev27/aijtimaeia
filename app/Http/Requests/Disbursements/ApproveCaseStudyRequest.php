@@ -20,6 +20,17 @@ class ApproveCaseStudyRequest extends FormRequest
         return CaseStudyFieldRules::disbursementRules();
     }
 
+    /** The validated amount with exactly two decimals, so the column and the audit hold the same string. */
+    public function amount(): string
+    {
+        return number_format((float) $this->validated('amount'), 2, '.', '');
+    }
+
+    public function currency(): string
+    {
+        return (string) $this->validated('currency');
+    }
+
     /** @return array<string, string> */
     public function attributes(): array
     {

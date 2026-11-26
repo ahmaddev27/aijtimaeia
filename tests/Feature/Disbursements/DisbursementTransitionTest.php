@@ -178,7 +178,46 @@ it('refuses an approval without a valid amount and currency', function (array $b
     'not a number' => [['amount' => 'abc', 'currency' => 'USD'], ['amount']],
     'too large' => [['amount' => '10000000000', 'currency' => 'USD'], ['amount']],
     'unknown currency' => [['amount' => '10', 'currency' => 'EUR'], ['currency']],
+    'three decimals' => [['amount' => '10.999', 'currency' => 'USD'], ['amount']],
+    'exponent' => [['amount' => '1e3', 'currency' => 'USD'], ['amount']],
 ]);
+
+it('stores the amount with two decimals, from Arabic digits and separators too', function (string $typed, string $stored) {
+    $study = CaseStudy::factory()->create();
+
+    $this->actingAs(moverWith('disbursements.approve'))->postJson(route('disbursements.approve', $study), approvalBody(['amount' => $typed]))->assertRedirect();
+
+    $entry = Activity::query()->where('log_name', 'case_study')->sole();
+    expect($study->fresh()->amount)->toBe($stored)->and($entry->attribute_changes['attributes']['amount'])->toBe($stored);
+})->with([
+    'one decimal' => ['250.5', '250.50'],
+    'whole number' => ['250', '250.00'],
+    'Arabic digits and decimal mark' => ['١٥٠٫٥', '150.50'],
+    'Arabic thousands separator' => ['١٬٢٠٠٫٧٥', '1200.75'],
+]);
+
+it('overwrites the amount a legacy pending study holds and audits the old value', function () {
+    $study = CaseStudy::factory()->create(['amount' => 80, 'currency' => 'USD']);
+
+    $this->actingAs(moverWith('disbursements.approve'))->postJson(route('disbursements.approve', $study), approvalBody())->assertRedirect();
+
+    $changes = Activity::query()->where('log_name', 'case_study')->sole()->attribute_changes;
+    expect($study->fresh()->amount)->toBe('250.50')->and($study->fresh()->currency->value)->toBe('ILS')
+        ->and($changes['old']['amount'])->toBe('80.00')->and($changes['old']['currency'])->toBe('USD')
+        ->and($changes['attributes']['amount'])->toBe('250.50')->and($changes['attributes']['currency'])->toBe('ILS');
+});
+
+it('audits the old amount and currency of a reverted study and nulls them in the new values', function () {
+    $admin = AuthorizationHelpers::superAdmin();
+    $study = CaseStudy::factory()->disbursed($admin->id)->create(['amount' => 75.5, 'currency' => 'ILS']);
+
+    $this->actingAs($admin)->postJson(route('disbursements.revert', $study), ['reason' => 'خطأ في الصرف'])->assertRedirect();
+
+    $changes = Activity::query()->where('log_name', 'case_study')->sole()->attribute_changes;
+    expect($changes['old']['amount'])->toBe('75.50')->and($changes['old']['currency'])->toBe('ILS')
+        ->and($changes['attributes'])->toHaveKeys(['amount', 'currency'])
+        ->and($changes['attributes']['amount'])->toBeNull()->and($changes['attributes']['currency'])->toBeNull();
+});
 
 it('refuses a rejection or a revert without a reason, or with one over 500 characters', function (string $route, string $permission, array $body) {
     $study = $route === 'disbursements.revert' ? CaseStudy::factory()->disbursed()->create() : CaseStudy::factory()->create();

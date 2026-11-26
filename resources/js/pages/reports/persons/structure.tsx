@@ -63,7 +63,6 @@ export default function StructureReport({
                     <FilterSelect
                         label="المحافظة"
                         value={filters.governorate_id}
-                        allLabel="كل المحافظات"
                         options={options.governorates}
                         onChange={(value) =>
                             applyFilters(structure.url, {
@@ -74,7 +73,6 @@ export default function StructureReport({
                     <FilterSelect
                         label="القاطع"
                         value={filters.sector_id}
-                        allLabel="كل القواطع"
                         options={sectors}
                         onChange={(value) =>
                             applyFilters(structure.url, {

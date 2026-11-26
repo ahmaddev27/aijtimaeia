@@ -2,6 +2,7 @@
 
 use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
+use App\Models\CaseStudy;
 use App\Models\Governorate;
 use App\Models\User;
 use App\Repositories\Contracts\CaseStudyListRepository;
@@ -39,6 +40,20 @@ it('totals each currency on its own and never adds dollars to shekels', function
         ->and(currencyTotals($report['totals']['currencies']))->toBe([
             'USD' => ['count' => 2, 'total' => '201.00'],
             'ILS' => ['count' => 1, 'total' => '40.25'],
+        ]);
+});
+
+it('leaves out the money an old pending or rejected study still holds', function () {
+    disbursedStudyOn('2026-03-10', ['amount' => 100, 'currency' => Currency::Usd]);
+    studyOn('2026-03-11', ['amount' => 900, 'currency' => Currency::Usd]);
+    CaseStudy::factory()->rejected()->create(['letter_date' => '2026-03-12', 'amount' => 700, 'currency' => Currency::Ils]);
+
+    $report = app(CaseStudyReportService::class)->report(new CaseStudyReportFilters('2026-03-01', '2026-03-31'));
+
+    expect($report['totals']['count'])->toBe(3)
+        ->and(currencyTotals($report['totals']['currencies']))->toBe([
+            'USD' => ['count' => 1, 'total' => '100.00'],
+            'ILS' => ['count' => 0, 'total' => '0.00'],
         ]);
 });
 

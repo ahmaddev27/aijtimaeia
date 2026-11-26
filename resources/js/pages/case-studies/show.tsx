@@ -22,7 +22,7 @@ import { show as showPerson } from '@/routes/persons';
 import type { BreadcrumbItem } from '@/types';
 
 type Money = {
-    amount: string;
+    amount: string | null;
     currency: string | null;
     currency_label: string | null;
 };

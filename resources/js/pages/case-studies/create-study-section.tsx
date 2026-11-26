@@ -74,9 +74,13 @@ export function CreateStudySection({
                     >
                         <OptionSelect
                             id="housing-type"
+                            label="نوع السكن"
                             value={values.housing_type}
                             options={housingTypes}
-                            onChange={(value) => onChange('housing_type', value)}
+                            emptyLabel={null}
+                            onValueChange={(value) =>
+                                onChange('housing_type', value)
+                            }
                         />
                     </FormField>
                     <FormField
@@ -116,9 +120,13 @@ export function CreateStudySection({
                             >
                                 <OptionSelect
                                     id="rent-currency"
+                                    label="عملة الإيجار"
                                     value={values.rent_currency}
                                     options={currencies}
-                                    onChange={(value) => onChange('rent_currency', value)}
+                                    emptyLabel={null}
+                                    onValueChange={(value) =>
+                                        onChange('rent_currency', value)
+                                    }
                                 />
                             </FormField>
                         </>

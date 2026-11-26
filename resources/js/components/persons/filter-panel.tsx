@@ -1,11 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { FilterSelect } from '@/components/filter-bar';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { actionIcons } from '@/lib/action-icons';
 import type { FilterValue, Lookups, SearchState } from '@/lib/persons';
-import { filterByName } from '@/lib/persons';
+import { fromSelectId, toOptions } from '@/lib/select-value';
 
 type Props = {
     lookups: Lookups;
@@ -32,22 +30,17 @@ function ListSelect({
     value,
     items,
     disabled,
+    disabledHint,
     onChange,
 }: {
     label: string;
     value: number | undefined;
     items: { id: number; name: string }[];
     disabled?: boolean;
+    disabledHint?: string;
     onChange: (value: number | null) => void;
 }) {
-    const options = useMemo(
-        () =>
-            items.map((item) => ({
-                value: String(item.id),
-                label: item.name,
-            })),
-        [items],
-    );
+    const options = useMemo(() => toOptions(items), [items]);
 
     return (
         <FilterSelect
@@ -55,63 +48,9 @@ function ListSelect({
             value={value}
             options={options}
             disabled={disabled}
-            onChange={(next) => onChange(next === null ? null : Number(next))}
+            disabledHint={disabledHint}
+            onChange={(next) => onChange(fromSelectId(next ?? ''))}
         />
-    );
-}
-
-function TaskList({
-    items,
-    selected,
-    onChange,
-}: {
-    items: Lookups['orgTasks'];
-    selected: number | undefined;
-    onChange: (value: number | null) => void;
-}) {
-    const [term, setTerm] = useState('');
-    const shown = filterByName(items, term);
-
-    return (
-        <div className="space-y-1.5">
-            <Label htmlFor="task-search">المهمة التنظيمية</Label>
-            <Input
-                id="task-search"
-                value={term}
-                onChange={(event) => setTerm(event.target.value)}
-                placeholder="ابحث في المهام"
-                className="min-h-11"
-            />
-            <ul
-                role="listbox"
-                aria-label="المهام التنظيمية"
-                className="max-h-40 overflow-y-auto rounded-md border"
-            >
-                {shown.length === 0 && (
-                    <li className="p-2 text-sm text-muted-foreground">
-                        لا توجد مهام مطابقة
-                    </li>
-                )}
-                {shown.map((task) => (
-                    <li
-                        key={task.id}
-                        role="option"
-                        aria-selected={selected === task.id}
-                    >
-                        <button
-                            type="button"
-                            onClick={() =>
-                                onChange(selected === task.id ? null : task.id)
-                            }
-                            className="min-h-11 w-full px-3 text-start text-sm hover:bg-muted aria-pressed:bg-primary/10 aria-pressed:font-medium"
-                            aria-pressed={selected === task.id}
-                        >
-                            {task.name}
-                        </button>
-                    </li>
-                ))}
-            </ul>
-        </div>
     );
 }
 
@@ -169,6 +108,7 @@ export function PersonFilterFields({
                 value={sector}
                 items={sectors}
                 disabled={governorate === undefined}
+                disabledHint="اختر المحافظة أولاً"
                 onChange={(v) => onChange('sector_id', v)}
             />
             <ListSelect
@@ -176,6 +116,7 @@ export function PersonFilterFields({
                 value={filters.region_id as number | undefined}
                 items={regions}
                 disabled={sector === undefined}
+                disabledHint="اختر القاطع أولاً"
                 onChange={(v) => onChange('region_id', v)}
             />
             <FilterSelect
@@ -192,13 +133,12 @@ export function PersonFilterFields({
                     onChange={(v) => onChange('case_study_status', v)}
                 />
             )}
-            <div className="md:col-span-2">
-                <TaskList
-                    items={lookups.orgTasks}
-                    selected={filters.org_task_id as number | undefined}
-                    onChange={(v) => onChange('org_task_id', v)}
-                />
-            </div>
+            <ListSelect
+                label="المهمة التنظيمية"
+                value={filters.org_task_id as number | undefined}
+                items={lookups.orgTasks}
+                onChange={(v) => onChange('org_task_id', v)}
+            />
             <div className="flex flex-wrap items-end gap-2 md:col-span-2">
                 <Toggle
                     label="هيئة القيادة"

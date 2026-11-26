@@ -6,7 +6,7 @@ import { FormField } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
 import { OptionSelect } from '@/components/option-select';
 import { actionIcons } from '@/lib/action-icons';
-import type { Option } from '@/lib/case-study';
+import type { ComboboxOption } from '@/lib/combobox';
 import { approve } from '@/routes/disbursements';
 
 type Props = {
@@ -15,7 +15,7 @@ type Props = {
     /** What the study already holds (an older study), or empty strings. */
     amount: string | null;
     currency: string | null;
-    currencies: Option[];
+    currencies: ComboboxOption[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
 };
@@ -38,8 +38,7 @@ function missingFields(amount: string, currency: string): Errors {
     };
 }
 
-/** «تم الصرف»: the amount and its currency are entered here and saved with the status change. */
-export function ApproveDialog({
+function ApproveForm({
     studyId,
     outgoingNumber,
     amount: storedAmount,
@@ -109,11 +108,22 @@ export function ApproveDialog({
             >
                 <OptionSelect
                     id="disburse-currency"
+                    label="العملة"
                     value={currency}
                     options={currencies}
-                    onChange={setCurrency}
+                    onValueChange={setCurrency}
+                    emptyLabel={null}
+                    aria-invalid={!!errors.currency}
                 />
             </FormField>
         </FormDialog>
     );
+}
+
+/**
+ * «تم الصرف»: the amount and its currency are entered here and saved with the status change. The form is mounted
+ * only while the dialog is open, so every opening starts from what the study holds now (a revert clears it).
+ */
+export function ApproveDialog(props: Props) {
+    return props.open ? <ApproveForm {...props} /> : null;
 }

@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
-import type { Option } from '@/lib/case-study';
+import type { ComboboxOption } from '@/lib/combobox';
 import { formatAmount } from '@/lib/format';
 import type { Currency } from '@/lib/format';
 import { letter } from '@/routes/case-studies';
@@ -26,7 +26,7 @@ export type StudyCard = {
     person: { name: string; national_id: string };
     amount: string | null;
     currency: Currency | null;
-    currencies: Option[];
+    currencies: ComboboxOption[];
     description: string;
     task_title: string | null;
     family_size: number;

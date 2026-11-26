@@ -207,6 +207,30 @@ describe('ApproveDialog', () => {
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
+    it('starts from the study as it is now each time it opens', async () => {
+        const props = {
+            studyId: 7,
+            outgoingNumber: '12/2026',
+            currencies,
+            onOpenChange: vi.fn(),
+        };
+        const { rerender } = render(
+            <ApproveDialog {...props} amount="150.00" currency="ILS" open />,
+        );
+        submit();
+        fireEvent.change(amountField(), { target: { value: '' } });
+        submit();
+        expect(await screen.findByText('المبلغ مطلوب.')).toBeTruthy();
+
+        rerender(
+            <ApproveDialog {...props} amount="150.00" currency="ILS" open={false} />,
+        );
+        rerender(<ApproveDialog {...props} amount={null} currency={null} open />);
+
+        expect(amountField().value).toBe('');
+        expect(screen.queryByText('المبلغ مطلوب.')).toBeNull();
+    });
+
     it('ignores a close request while the request is in flight', () => {
         const onOpenChange = open();
         fireEvent.change(amountField(), { target: { value: '5' } });
