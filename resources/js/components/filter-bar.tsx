@@ -52,6 +52,11 @@ type SelectProps = {
     disabledHint?: string;
 };
 
+/** A filter is set when it holds a value; a draft that picked «الكل» keeps '' and is not set. */
+export function isFilterSet(value: string | number | null | undefined) {
+    return toSelectValue(value) !== '';
+}
+
 /** A labelled, searchable select whose first choice, «الكل», clears the filter. */
 export function FilterSelect({
     label,
@@ -77,7 +82,7 @@ export function FilterSelect({
                 disabledLabel={disabledHint}
                 className={cn(
                     'min-h-11',
-                    value !== undefined && 'border-primary font-medium',
+                    isFilterSet(value) && 'border-primary font-medium',
                 )}
             />
         </FilterField>

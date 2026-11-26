@@ -1,5 +1,11 @@
 import { ChevronsUpDown } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
 import type { KeyboardEvent } from 'react';
 import { OptionList, useListbox } from '@/components/combobox-list';
 import { Input } from '@/components/ui/input';
@@ -111,10 +117,45 @@ function useComboboxState(props: Props) {
     return { box, open, setOpen, choose, shown: shownText(props, selected) };
 }
 
+/** Room the list needs: its max height (15rem) plus the gap. */
+const LIST_SPACE = 256;
+
+function scrollParent(node: HTMLElement | null): HTMLElement | null {
+    for (let el = node?.parentElement; el; el = el.parentElement) {
+        if (/(auto|scroll)/.test(getComputedStyle(el).overflowY)) {
+            return el;
+        }
+    }
+
+    return null;
+}
+
+/** Opens the list upward when a scrolling container (a dialog body) leaves too little room below. */
+function useOpensUpward(open: boolean) {
+    const anchor = useRef<HTMLDivElement>(null);
+    const [upward, setUpward] = useState(false);
+
+    useLayoutEffect(() => {
+        if (!open || !anchor.current) {
+            return;
+        }
+
+        const field = anchor.current.getBoundingClientRect();
+        const bounds = scrollParent(anchor.current)?.getBoundingClientRect();
+        const below = (bounds?.bottom ?? window.innerHeight) - field.bottom;
+        const above = field.top - (bounds?.top ?? 0);
+
+        setUpward(below < LIST_SPACE && above > below);
+    }, [open]);
+
+    return { anchor, upward };
+}
+
 function DesktopCombobox(props: Props) {
     const { id, name, value, disabled, className } = props;
     const { box, open, setOpen, choose, shown } = useComboboxState(props);
     const close = useCallback(() => setOpen(false), [setOpen]);
+    const { anchor, upward } = useOpensUpward(open);
     const activeId = box.activeId;
 
     useCloseOnEscape(open, close);
@@ -147,7 +188,7 @@ function DesktopCombobox(props: Props) {
     };
 
     return (
-        <div className="relative">
+        <div className="relative" ref={anchor}>
             <Input
                 id={id}
                 role="combobox"
@@ -178,7 +219,12 @@ function DesktopCombobox(props: Props) {
             />
             {name && <input type="hidden" name={name} value={value} />}
             {open && (
-                <div className="absolute inset-x-0 z-50 mt-1 rounded-md border bg-popover text-popover-foreground shadow-md">
+                <div
+                    className={cn(
+                        'absolute inset-x-0 z-50 rounded-md border bg-popover text-popover-foreground shadow-md',
+                        upward ? 'bottom-full mb-1' : 'mt-1',
+                    )}
+                >
                     <OptionList
                         box={box}
                         value={value}
