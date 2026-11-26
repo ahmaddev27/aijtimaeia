@@ -1,26 +1,22 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
+import { X } from 'lucide-react';
 import { useState } from 'react';
 import { DataTable } from '@/components/data-table';
+import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { countActiveFilters } from '@/lib/filters';
 import { dashboard } from '@/routes';
 import { index } from '@/routes/admin/data-reviews';
 import type { BreadcrumbItem } from '@/types';
 import { ResolveDialog } from './resolve-dialog';
 import type {
     DataReviewItem,
-    Option,
     PaginationLink,
     ReviewFilters,
     ReviewOptions,
@@ -31,8 +27,6 @@ type Props = {
     filters: ReviewFilters;
     options: ReviewOptions;
 };
-
-const ALL = 'all';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'الرئيسية', href: dashboard() },
@@ -63,53 +57,32 @@ function Pager({ links }: { links: PaginationLink[] }) {
     );
 }
 
-function FilterSelect({
-    label,
-    value,
-    allLabel,
-    options,
-    onChange,
-}: {
-    label: string;
-    value: string | null;
-    allLabel?: string;
-    options: Option[];
-    onChange: (value: string | null) => void;
-}) {
-    return (
-        <Select
-            value={value ?? ALL}
-            onValueChange={(next) => onChange(next === ALL ? null : next)}
-        >
-            <SelectTrigger aria-label={label}>
-                <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-                {allLabel && <SelectItem value={ALL}>{allLabel}</SelectItem>}
-                {options.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    );
-}
-
 export default function DataReviewsIndex({
     reviews,
     filters,
     options,
 }: Props) {
     const [selected, setSelected] = useState<DataReviewItem | null>(null);
+    const { busy, handlers } = useBusy();
 
     const apply = (next: ReviewFilters) => {
         const query = Object.fromEntries(
             Object.entries(next).filter(([, value]) => value),
         );
 
-        router.get(index.url({ query }), {}, { preserveState: true });
+        router.get(
+            index.url({ query }),
+            {},
+            { preserveState: true, ...handlers },
+        );
     };
+
+    // «مفتوحة» is the default status, so only another status narrows the list.
+    const active = countActiveFilters({
+        status: filters.status === 'open' ? null : filters.status,
+        type: filters.type,
+        field: filters.field,
+    });
 
     const columns: ColumnDef<DataReviewItem>[] = [
         {
@@ -181,7 +154,7 @@ export default function DataReviewsIndex({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="مراجعة البيانات" />
 
-            <PageContainer className="gap-6">
+            <PageContainer>
                 <PageHeader
                     title="مراجعة البيانات"
                     description="بنود أنتجها الدمج وتحتاج قراراً: إبقاء الحالي أو استخدام الوارد أو تعديل يدوي أو تجاهل."
@@ -206,10 +179,14 @@ export default function DataReviewsIndex({
                     </div>
                 )}
 
-                <div className="grid gap-3 sm:grid-cols-3">
+                <FilterBar
+                    activeCount={active}
+                    onClear={() => apply({ status: 'open', type: null, field: null })}
+                >
                     <FilterSelect
                         label="الحالة"
                         value={filters.status}
+                        allLabel="الافتراضي (مفتوحة)"
                         options={options.statuses}
                         onChange={(value) =>
                             apply({ ...filters, status: value ?? 'open' })
@@ -217,24 +194,43 @@ export default function DataReviewsIndex({
                     />
                     <FilterSelect
                         label="النوع"
-                        value={filters.type}
+                        value={filters.type ?? undefined}
                         allLabel="كل الأنواع"
                         options={options.types}
                         onChange={(type) => apply({ ...filters, type })}
                     />
                     <FilterSelect
                         label="الحقل"
-                        value={filters.field}
+                        value={filters.field ?? undefined}
                         allLabel="كل الحقول"
                         options={options.fields}
                         onChange={(field) => apply({ ...filters, field })}
                     />
-                </div>
+                </FilterBar>
 
                 <DataTable
                     columns={columns}
                     data={reviews.data}
+                    isLoading={busy}
                     emptyTitle="لا توجد بنود مطابقة"
+                    emptyAction={
+                        active > 0 && (
+                            <Button
+                                variant="outline"
+                                className="min-h-11"
+                                onClick={() =>
+                                    apply({
+                                        status: 'open',
+                                        type: null,
+                                        field: null,
+                                    })
+                                }
+                            >
+                                <X aria-hidden />
+                                مسح الفلاتر
+                            </Button>
+                        )
+                    }
                 />
 
                 <Pager links={reviews.meta.links} />

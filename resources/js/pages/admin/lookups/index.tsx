@@ -1,12 +1,13 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import type { FormEvent } from 'react';
+import { useId, useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { FilterBar, FilterField } from '@/components/filter-bar';
 import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
+import { ListPager } from '@/components/list-pager';
 import { LookupTabs } from '@/components/lookup-tabs';
 import type { LookupTab } from '@/components/lookup-tabs';
 import { PageContainer } from '@/components/page-container';
@@ -59,6 +60,7 @@ export default function LookupsIndex(props: Props) {
     const [editing, setEditing] = useState<Editing | null>(null);
     const [toDelete, setToDelete] = useState<Row | null>(null);
     const [search, setSearch] = useState(props.search);
+    const searchId = useId();
     const { busy, handlers } = useBusy();
     const removal = useBusy();
     const parentNames = new Map(
@@ -123,24 +125,29 @@ export default function LookupsIndex(props: Props) {
                     <AppAlert tone="error">{errors.lookup}</AppAlert>
                 )}
 
-                <form
-                    className="flex gap-2"
-                    onSubmit={(event: FormEvent) => {
-                        event.preventDefault();
-                        go({ search });
+                <FilterBar
+                    activeCount={props.search === '' ? 0 : 1}
+                    onClear={() => {
+                        setSearch('');
+                        go({});
                     }}
-                >
-                    <Input
-                        value={search}
-                        placeholder="بحث بالاسم"
-                        aria-label="بحث بالاسم"
-                        maxLength={100}
-                        onChange={(event) => setSearch(event.target.value)}
-                    />
-                    <Button type="submit" variant="secondary" loading={busy}>
-                        بحث
-                    </Button>
-                </form>
+                    onApply={() => go({ search })}
+                    applying={busy}
+                    search={
+                        <FilterField label="بحث بالاسم" htmlFor={searchId}>
+                            <Input
+                                id={searchId}
+                                value={search}
+                                placeholder="بحث بالاسم"
+                                className="min-h-11"
+                                maxLength={100}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
+                            />
+                        </FilterField>
+                    }
+                />
 
                 {rows.length === 0 ? (
                     <EmptyState
@@ -224,32 +231,13 @@ export default function LookupsIndex(props: Props) {
                     </div>
                 )}
 
-                <div className="flex items-center justify-between text-sm text-muted-foreground tabular-nums">
-                    <span>الإجمالي: {pagination.total}</span>
-                    <div className="flex items-center gap-2">
-                        <Button
-                            variant="secondary"
-                            disabled={pagination.current <= 1}
-                            onClick={() =>
-                                go({ search, page: pagination.current - 1 })
-                            }
-                        >
-                            السابق
-                        </Button>
-                        <span>
-                            {pagination.current} / {pagination.last}
-                        </span>
-                        <Button
-                            variant="secondary"
-                            disabled={pagination.current >= pagination.last}
-                            onClick={() =>
-                                go({ search, page: pagination.current + 1 })
-                            }
-                        >
-                            التالي
-                        </Button>
-                    </div>
-                </div>
+                <ListPager
+                    noun="القيم"
+                    total={pagination.total}
+                    page={pagination.current}
+                    lastPage={pagination.last}
+                    onPage={(page) => go({ search, page })}
+                />
             </PageContainer>
 
             {editing && (

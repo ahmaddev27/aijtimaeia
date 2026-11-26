@@ -1,23 +1,30 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowDownUp, Download } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { ArrowDownUp, Download, X } from 'lucide-react';
 import { useState } from 'react';
-import { DateField } from '@/components/date-field';
 import { DownloadButton } from '@/components/download-button';
+import { EmptyState } from '@/components/empty-state';
+import {
+    DateRangeFilter,
+    FilterBar,
+    FilterSelect,
+    FilterText,
+} from '@/components/filter-bar';
+import { ListPager } from '@/components/list-pager';
+import {
+    ClickableRow,
+    ListTable,
+    LtrText,
+    Td,
+    Th,
+} from '@/components/list-table';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
+import { TableSkeleton } from '@/components/skeletons';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { clearedQuery, countActiveFilters } from '@/lib/filters';
 import { exportMethod as exportRoute, index, show } from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
 
@@ -67,75 +74,12 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'دراسات الحالة', href: index() },
 ];
 
-const selectClass =
-    'border-input bg-background h-11 w-full rounded-md border px-3 text-sm';
-
-function SelectFilter(props: {
-    name: string;
-    label: string;
-    value: string | number | undefined;
-    options: { value: string | number; label: string }[];
-}) {
-    return (
-        <label className="space-y-1 text-sm">
-            <span className="text-muted-foreground">{props.label}</span>
-            <select
-                name={props.name}
-                defaultValue={props.value ?? ''}
-                className={selectClass}
-            >
-                <option value="">الكل</option>
-                {props.options.map((option) => (
-                    <option key={option.value} value={option.value}>
-                        {option.label}
-                    </option>
-                ))}
-            </select>
-        </label>
-    );
-}
-
-function TextFilter(props: {
-    name: string;
-    label: string;
-    value: string | number | undefined;
-    date?: boolean;
-    numeric?: boolean;
-}) {
-    return (
-        <label className="space-y-1 text-sm">
-            <span className="text-muted-foreground">{props.label}</span>
-            {props.date ? (
-                <DateField
-                    name={props.name}
-                    defaultValue={String(props.value ?? '')}
-                    className="h-11"
-                />
-            ) : (
-                <Input
-                    name={props.name}
-                    type="text"
-                    inputMode={props.numeric ? 'numeric' : undefined}
-                    defaultValue={props.value ?? ''}
-                    className="h-11"
-                />
-            )}
-        </label>
-    );
-}
-
-const toQuery = (form: HTMLFormElement): Record<string, string> =>
-    Object.fromEntries(
-        [...new FormData(form).entries()].filter(
-            (pair): pair is [string, string] =>
-                typeof pair[1] === 'string' && pair[1] !== '',
-        ),
-    );
-
 function Amount({ row }: { row: Row }) {
     return (
-        <span dir="ltr" className="font-medium">
-            {row.amount} {row.currency}
+        <span className="font-medium">
+            <LtrText>
+                {row.amount} {row.currency}
+            </LtrText>
         </span>
     );
 }
@@ -147,9 +91,8 @@ function RowCard({ row }: { row: Row }) {
                 <Link
                     href={show(row.id)}
                     className="inline-flex min-h-11 min-w-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
-                    dir="ltr"
                 >
-                    {row.number}
+                    <LtrText>{row.number}</LtrText>
                 </Link>
                 <StatusBadge
                     status={row.status.value}
@@ -159,14 +102,25 @@ function RowCard({ row }: { row: Row }) {
             <div>{row.person_name ?? '—'}</div>
             <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
                 <span>{row.governorate ?? '—'}</span>
-                <span dir="ltr" className="tabular-nums">
-                    {row.letter_date}
-                </span>
+                <LtrText>{row.letter_date}</LtrText>
             </div>
             <Amount row={row} />
         </li>
     );
 }
+
+const toOptions = (items: IdOption[]): Option[] =>
+    items.map((item) => ({ value: String(item.id), label: item.name }));
+
+const toDraft = (filters: Props['filters']): Record<string, string> =>
+    Object.fromEntries(
+        Object.entries(filters).map(([key, value]) => [key, String(value)]),
+    );
+
+const cleanDraft = (draft: Record<string, string>): Record<string, string> =>
+    Object.fromEntries(
+        Object.entries(draft).filter(([, value]) => value !== ''),
+    );
 
 export default function CaseStudiesIndex({
     studies,
@@ -176,9 +130,11 @@ export default function CaseStudiesIndex({
     options,
     can,
 }: Props) {
-    const [query, setQuery] = useState<Record<string, string>>({});
+    const [draft, setDraft] = useState(() => toDraft(filters));
     const { busy, handlers } = useBusy();
-    const exportUrl = exportRoute.url({ query });
+    const exportUrl = exportRoute.url({ query: cleanDraft(draft) });
+    const set = (key: string) => (value: string | null) =>
+        setDraft((current) => ({ ...current, [key]: value ?? '' }));
 
     const go = (params: Record<string, string | number>) =>
         router.get(index.url(), params, {
@@ -186,9 +142,9 @@ export default function CaseStudiesIndex({
             ...handlers,
         });
 
-    const apply = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        go({ ...toQuery(event.currentTarget), sort, dir });
+    const clear = () => {
+        setDraft({});
+        go(clearedQuery({ sort, dir, per_page: studies.per_page }));
     };
 
     const toggleDate = () =>
@@ -204,201 +160,165 @@ export default function CaseStudiesIndex({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="دراسات الحالة" />
-            <div className="flex flex-1 flex-col gap-4 p-4">
+            <PageContainer>
                 <PageHeader
                     title="دراسات الحالة"
                     description="الدراسات المسجلة مع حالتها. كل مبلغ يظهر بعملته ولا تُجمع العملتان."
                     actions={
                         can.export && (
-                            <DownloadButton
-                                variant="secondary"
-                                href={exportUrl}
-                            >
-                                <Download />
+                            <DownloadButton variant="outline" href={exportUrl}>
+                                <Download aria-hidden />
                                 تصدير Excel
                             </DownloadButton>
                         )
                     }
                 />
 
-                <form
-                    onSubmit={apply}
-                    onChange={(e) => setQuery(toQuery(e.currentTarget))}
-                    className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                <FilterBar
+                    activeCount={countActiveFilters(filters)}
+                    onClear={clear}
+                    onApply={() => go({ ...cleanDraft(draft), sort, dir })}
+                    applying={busy}
                 >
-                    <SelectFilter
-                        name="status"
+                    <FilterSelect
                         label="الحالة"
-                        value={filters.status}
+                        value={draft.status}
                         options={options.statuses}
+                        onChange={set('status')}
                     />
-                    <SelectFilter
-                        name="currency"
+                    <FilterSelect
                         label="العملة"
-                        value={filters.currency}
+                        value={draft.currency}
                         options={options.currencies}
+                        onChange={set('currency')}
                     />
-                    <SelectFilter
-                        name="governorate_id"
+                    <FilterSelect
                         label="المحافظة"
-                        value={filters.governorate_id}
-                        options={options.governorates.map((item) => ({
-                            value: item.id,
-                            label: item.name,
-                        }))}
+                        value={draft.governorate_id}
+                        options={toOptions(options.governorates)}
+                        onChange={set('governorate_id')}
                     />
-                    <SelectFilter
-                        name="creator_id"
+                    <FilterSelect
                         label="المُنشئ"
-                        value={filters.creator_id}
-                        options={options.creators.map((item) => ({
-                            value: item.id,
-                            label: item.name,
-                        }))}
+                        value={draft.creator_id}
+                        options={toOptions(options.creators)}
+                        onChange={set('creator_id')}
                     />
-                    <TextFilter
-                        name="date_from"
-                        label="من تاريخ"
-                        date
-                        value={filters.date_from}
+                    <DateRangeFilter
+                        from={draft.date_from}
+                        to={draft.date_to}
+                        onChange={({ from, to }) =>
+                            setDraft((current) => ({
+                                ...current,
+                                date_from: from,
+                                date_to: to,
+                            }))
+                        }
                     />
-                    <TextFilter
-                        name="date_to"
-                        label="إلى تاريخ"
-                        date
-                        value={filters.date_to}
-                    />
-                    <TextFilter
-                        name="outgoing_number"
+                    <FilterText
                         label="رقم الصادر"
                         numeric
-                        value={filters.outgoing_number}
+                        value={draft.outgoing_number}
+                        onChange={set('outgoing_number')}
                     />
-                    <TextFilter
-                        name="outgoing_year"
+                    <FilterText
                         label="سنة الصادر (اختياري)"
                         numeric
-                        value={filters.outgoing_year}
+                        value={draft.outgoing_year}
+                        onChange={set('outgoing_year')}
                     />
-                    <div className="flex items-end gap-2">
-                        <Button type="submit" className="h-11" loading={busy}>
-                            تطبيق
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="h-11"
-                            onClick={() => router.get(index.url())}
-                        >
-                            إعادة ضبط
-                        </Button>
-                    </div>
-                </form>
+                </FilterBar>
 
-                <div className="hidden overflow-x-auto rounded-xl border md:block">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>رقم الصادر</TableHead>
-                                <TableHead>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={toggleDate}
-                                    >
-                                        تاريخ الكتاب
-                                        <ArrowDownUp />
-                                    </Button>
-                                </TableHead>
-                                <TableHead>الاسم</TableHead>
-                                <TableHead>المحافظة</TableHead>
-                                <TableHead>المبلغ</TableHead>
-                                <TableHead>الحالة</TableHead>
-                                <TableHead>المُنشئ</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {studies.data.map((row) => (
-                                <TableRow key={row.id}>
-                                    <TableCell dir="ltr" className="text-end">
-                                        <Link
-                                            href={show(row.id)}
-                                            className="inline-flex min-h-11 min-w-11 items-center text-primary underline-offset-4 hover:underline"
+                {busy ? (
+                    <TableSkeleton columns={7} />
+                ) : studies.data.length === 0 ? (
+                    <EmptyState
+                        title="لا توجد دراسات مطابقة"
+                        action={
+                            countActiveFilters(filters) > 0 && (
+                                <Button
+                                    variant="outline"
+                                    className="min-h-11"
+                                    onClick={clear}
+                                >
+                                    <X aria-hidden />
+                                    مسح الفلاتر
+                                </Button>
+                            )
+                        }
+                    />
+                ) : (
+                    <>
+                        <ListTable>
+                            <thead>
+                                <tr>
+                                    <Th>رقم الصادر</Th>
+                                    <Th>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={toggleDate}
                                         >
-                                            {row.number}
-                                        </Link>
-                                    </TableCell>
-                                    <TableCell
-                                        dir="ltr"
-                                        className="text-end tabular-nums"
+                                            تاريخ الكتاب
+                                            <ArrowDownUp aria-hidden />
+                                        </Button>
+                                    </Th>
+                                    <Th className="w-1/4">الاسم</Th>
+                                    <Th>المحافظة</Th>
+                                    <Th>المبلغ</Th>
+                                    <Th>الحالة</Th>
+                                    <Th>المُنشئ</Th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {studies.data.map((row) => (
+                                    <ClickableRow
+                                        key={row.id}
+                                        href={show.url(row.id)}
                                     >
-                                        {row.letter_date}
-                                    </TableCell>
-                                    <TableCell>
-                                        {row.person_name ?? '—'}
-                                    </TableCell>
-                                    <TableCell>
-                                        {row.governorate ?? '—'}
-                                    </TableCell>
-                                    <TableCell>
-                                        <Amount row={row} />
-                                    </TableCell>
-                                    <TableCell>
-                                        <StatusBadge
-                                            status={row.status.value}
-                                            label={row.status.label}
-                                        />
-                                    </TableCell>
-                                    <TableCell>{row.creator ?? '—'}</TableCell>
-                                </TableRow>
+                                        <Td>
+                                            <Link
+                                                href={show(row.id)}
+                                                className="inline-flex min-h-11 min-w-11 items-center text-primary underline-offset-4 hover:underline"
+                                            >
+                                                <LtrText>{row.number}</LtrText>
+                                            </Link>
+                                        </Td>
+                                        <Td>
+                                            <LtrText>{row.letter_date}</LtrText>
+                                        </Td>
+                                        <Td>{row.person_name ?? '—'}</Td>
+                                        <Td>{row.governorate ?? '—'}</Td>
+                                        <Td>
+                                            <Amount row={row} />
+                                        </Td>
+                                        <Td>
+                                            <StatusBadge
+                                                status={row.status.value}
+                                                label={row.status.label}
+                                            />
+                                        </Td>
+                                        <Td>{row.creator ?? '—'}</Td>
+                                    </ClickableRow>
+                                ))}
+                            </tbody>
+                        </ListTable>
+                        <ul className="flex flex-col gap-3 md:hidden">
+                            {studies.data.map((row) => (
+                                <RowCard key={row.id} row={row} />
                             ))}
-                            {studies.data.length === 0 && (
-                                <TableRow>
-                                    <TableCell
-                                        colSpan={7}
-                                        className="text-center text-muted-foreground"
-                                    >
-                                        لا توجد دراسات مطابقة.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
+                        </ul>
+                    </>
+                )}
 
-                <ul className="flex flex-col gap-3 md:hidden">
-                    {studies.data.map((row) => (
-                        <RowCard key={row.id} row={row} />
-                    ))}
-                    {studies.data.length === 0 && (
-                        <li className="text-center text-muted-foreground">
-                            لا توجد دراسات مطابقة.
-                        </li>
-                    )}
-                </ul>
-
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="text-muted-foreground">
-                        {studies.total} دراسة
-                        {studies.from !== null &&
-                            ` (${studies.from}–${studies.to})`}
-                    </span>
-                    <Button
-                        variant="outline"
-                        disabled={studies.page <= 1}
-                        onClick={() => toPage(studies.page - 1)}
-                    >
-                        السابق
-                    </Button>
-                    <Button
-                        variant="outline"
-                        disabled={studies.page >= studies.last_page}
-                        onClick={() => toPage(studies.page + 1)}
-                    >
-                        التالي
-                    </Button>
-                </div>
-            </div>
+                <ListPager
+                    noun="الدراسات"
+                    total={studies.total}
+                    page={studies.page}
+                    lastPage={studies.last_page}
+                    onPage={toPage}
+                />
+            </PageContainer>
         </AppLayout>
     );
 }
