@@ -12,6 +12,18 @@ const render = (node: Parameters<typeof renderToStaticMarkup>[0]) =>
     renderToStaticMarkup(node);
 
 describe('FormField', () => {
+    it('packs its rows at the top so a taller neighbour cannot stretch them', () => {
+        const html = render(
+            createElement(FormField, {
+                label: 'س',
+                htmlFor: 'a',
+                children: createElement('input', { id: 'a' }),
+            }),
+        );
+
+        expect(html).toContain('content-start');
+    });
+
     it('marks a required field and shows the error instead of the hint', () => {
         const html = render(
             createElement(

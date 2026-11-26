@@ -26,7 +26,7 @@ export function FormField({
     children,
 }: Props) {
     return (
-        <div className={cn('grid gap-2', wide && 'md:col-span-2')}>
+        <div className={cn('grid content-start gap-2', wide && 'md:col-span-2')}>
             <Label htmlFor={htmlFor}>
                 {label}
                 {required && (
