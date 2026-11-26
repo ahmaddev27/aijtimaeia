@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\Currency;
 use App\Repositories\Contracts\PendingCaseStudyRepository;
 use App\Services\CaseStudies\PendingQueueFilters;
 use App\Services\CaseStudies\PendingRowPresenter;
@@ -33,7 +32,7 @@ class PendingCaseStudyService
         return ['data' => $data, 'total' => $total, 'current_page' => $page, 'per_page' => $perPage, 'last_page' => $lastPage];
     }
 
-    /** @return array{governorates: list<array{value: string, label: string}>, currencies: list<array{value: string, label: string}>, creators: list<array{value: string, label: string}>} */
+    /** @return array{governorates: list<array{value: string, label: string}>, creators: list<array{value: string, label: string}>} */
     public function options(): array
     {
         return [
@@ -42,7 +41,6 @@ class PendingCaseStudyService
                 array_keys($this->lookups->governorates()),
                 array_values($this->lookups->governorates()),
             ),
-            'currencies' => array_map(fn (Currency $c): array => ['value' => $c->value, 'label' => $c->label()], Currency::cases()),
             'creators' => array_map(
                 fn (array $user): array => ['value' => (string) $user['id'], 'label' => $user['name']],
                 $this->queue->creatorOptions(),

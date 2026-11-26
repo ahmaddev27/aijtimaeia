@@ -67,14 +67,16 @@ class AuditLogger
      * when), so a revert keeps what it clears.
      *
      * @param  array<string, mixed>  $previous
+     * @param  array<string, mixed>  $oldValues  more columns the move changes, as they were (the amount of a revert)
+     * @param  array<string, mixed>  $newValues  the same columns after the move (the amount of an approval)
      */
-    public function statusTransition(AuditLogName $log, Model $subject, string $from, string $to, ?string $reason, array $previous): void
+    public function statusTransition(AuditLogName $log, Model $subject, string $from, string $to, ?string $reason, array $previous, array $oldValues = [], array $newValues = []): void
     {
         $this->write(
             $log,
             AuditEvent::StatusChanged,
             $subject,
-            ['old' => ['status' => $from], 'attributes' => ['status' => $to]],
+            ['old' => ['status' => $from] + $oldValues, 'attributes' => ['status' => $to] + $newValues],
             array_filter(['reason' => $reason, 'previous' => $previous], fn (mixed $value): bool => $value !== null),
         );
     }

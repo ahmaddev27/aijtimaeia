@@ -41,8 +41,6 @@ final class CaseStudyFormInput
             'housing_type' => 'owned',
             'housing_condition' => 'حالة جيدة',
             'case_description' => 'وصف الحالة للاختبار',
-            'amount' => '150.50',
-            'currency' => 'USD',
             ...$study,
         ];
     }

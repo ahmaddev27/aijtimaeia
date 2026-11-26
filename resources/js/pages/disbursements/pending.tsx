@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/page-header';
 import { TableSkeleton } from '@/components/skeletons';
 import { Button } from '@/components/ui/button';
 import { useBusy } from '@/hooks/use-busy';
+import { useLastPageRedirect } from '@/hooks/use-last-page-redirect';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import type {
@@ -43,12 +44,22 @@ export default function PendingList({
     canExport,
 }: Props) {
     const { busy, handlers } = useBusy();
-    const go = (query: Record<string, string | number | undefined>) =>
+    const go = (
+        query: Record<string, string | number | undefined>,
+        replace = false,
+    ) =>
         router.get(
             pending.url({ query: cleanQuery(query) }),
             {},
-            { preserveState: true, ...handlers },
+            { preserveState: true, replace, ...handlers },
         );
+
+    useLastPageRedirect(
+        cases.current_page,
+        cases.last_page,
+        cases.total,
+        (page) => go({ ...filters, page }, true),
+    );
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -75,9 +86,17 @@ export default function PendingList({
                 />
 
                 {busy ? (
-                    <TableSkeleton columns={6} />
+                    <TableSkeleton
+                        rows={Math.min(cases.per_page, 20)}
+                        columns={6}
+                    />
                 ) : cases.data.length === 0 ? (
                     <EmptyState
+                        kind={
+                            Object.keys(cleanQuery({ ...filters })).length > 0
+                                ? 'filtered'
+                                : 'none'
+                        }
                         title="لا توجد دراسات قيد الانتظار"
                         action={
                             Object.keys(cleanQuery({ ...filters })).length >

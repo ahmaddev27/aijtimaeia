@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { StatusBadge } from '@/components/status-badge';
+import { formatMoney } from '@/lib/format';
 import { show } from '@/routes/case-studies';
 
 export type PersonCaseStudy = {
@@ -7,8 +8,8 @@ export type PersonCaseStudy = {
     number: string;
     letter_date: string | null;
     governorate: string | null;
-    amount: string;
-    currency: string;
+    amount: string | null;
+    currency: string | null;
     status: { value: string; label: string };
 };
 
@@ -46,7 +47,7 @@ export function CaseStudiesTab({
                     <span dir="ltr">{study.letter_date}</span>
                     <span>{study.governorate ?? '—'}</span>
                     <span dir="ltr" className="font-medium">
-                        {study.amount} {study.currency}
+                        {formatMoney(study.amount, study.currency)}
                     </span>
                     <StatusBadge
                         status={study.status.value}

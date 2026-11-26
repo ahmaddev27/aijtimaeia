@@ -72,6 +72,17 @@ it('prints the first letter without history and the second with the first and it
         ->and($secondHtml)->toContain('<span dir="ltr">150</span> شيكل')->not->toContain('ILS')->toContain('رقم الهوية')->toContain('#4CAF50')->toContain('تم الصرف')->not->toContain('777')->not->toContain('لم يسجل طرفنا');
 });
 
+it('shows a dash for an earlier study that has no amount yet', function () {
+    $person = Person::factory()->create();
+    CaseStudy::factory()->for($person)->create(['person_snapshot' => snapshot()]);
+    $second = CaseStudy::factory()->for($person)->create(['person_snapshot' => snapshot()]);
+
+    $data = app(CaseStudyLetterService::class)->data($second);
+
+    expect($data->previousLetters)->toHaveCount(1)
+        ->and($data->previousLetters[0]->amountWithCurrency)->toBe('—');
+});
+
 it('lists only live earlier studies, at most 50, oldest first', function () {
     $person = Person::factory()->create();
     $old = CaseStudy::factory()->for($person)->count(52)->create();

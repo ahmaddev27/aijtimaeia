@@ -8,9 +8,13 @@ import { index } from '@/routes/persons';
 /** Only the table's props are reloaded; lookups and column options stay as they are. */
 const PARTIAL = ['results', 'query', 'filters', 'sort', 'dir'];
 
+type Search = { state: SearchState; replace: boolean };
+
 /**
  * The URL is the state: every change is a partial Inertia visit that keeps the component state,
  * and typing is debounced so a pause sends one request and the previous one is cancelled.
+ * Typing replaces the history entry (a search box makes no Back steps); a filter, a sort or a
+ * page adds one, so Back returns to the previous criteria.
  */
 export function usePersonSearch(current: SearchState) {
     const [loading, setLoading] = useState(false);
@@ -22,15 +26,15 @@ export function usePersonSearch(current: SearchState) {
 
     const scheduler = useMemo(
         () =>
-            createRequestScheduler<SearchState>(
+            createRequestScheduler<Search>(
                 DEBOUNCE_MS,
-                (state, ticket) => {
+                ({ state, replace }, ticket) => {
                     let cancel: (() => void) | undefined;
 
                     router.get(index.url(), buildParams(state), {
                         preserveState: true,
                         preserveScroll: true,
-                        replace: true,
+                        replace,
                         only: PARTIAL,
                         onCancelToken: (token) => {
                             cancel = () => token.cancel();
@@ -54,9 +58,10 @@ export function usePersonSearch(current: SearchState) {
     return {
         loading,
         /** Debounced: for the search box. */
-        typed: (state: SearchState) => scheduler.schedule(state),
+        typed: (state: SearchState) =>
+            scheduler.schedule({ state, replace: true }),
         /** Immediate: for filters, sorting and paging. */
-        go: (state: SearchState) => scheduler.flush(state),
+        go: (state: SearchState) => scheduler.flush({ state, replace: false }),
         latest,
     };
 }

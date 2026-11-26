@@ -14,7 +14,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property HousingType $housing_type
- * @property Currency $currency
+ * @property Currency|null $currency
+ * @property string|null $amount
  * @property Currency|null $rent_currency
  * @property CaseStudyStatus $status
  */

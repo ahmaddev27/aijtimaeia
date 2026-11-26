@@ -32,7 +32,7 @@ $actor = User::query()->findOrFail((int) $userId);
 Auth::setUser($actor);
 
 try {
-    $app->make(DisbursementService::class)->approve((int) $studyId, $actor);
+    $app->make(DisbursementService::class)->approve((int) $studyId, $actor, '100.00', 'USD');
     echo "approved\n";
 } catch (InvalidStatusTransition) {
     echo "refused\n";

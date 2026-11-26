@@ -4,7 +4,11 @@ import { actionIcons } from '@/lib/action-icons';
 import type { FilterValue } from '@/lib/persons';
 import { exportMethod } from '@/routes/persons';
 
-type Props = { params: Record<string, FilterValue>; disabled: boolean };
+export type Exporter = {
+    busy: boolean;
+    error: string | null;
+    download: () => Promise<void>;
+};
 
 const FAILED = 'تعذّر التصدير. حاول مرة أخرى.';
 
@@ -27,7 +31,9 @@ function saveBlob(blob: Blob, disposition: string | null) {
 }
 
 /** Downloads every match of the current search as an Excel file (not only the visible page). */
-export function ExportButton({ params, disabled }: Props) {
+export function useExcelExport(
+    params: Record<string, FilterValue>,
+): Exporter {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -60,24 +66,27 @@ export function ExportButton({ params, disabled }: Props) {
         }
     };
 
+    return { busy, error, download };
+}
+
+export function ExportButton({
+    exporter,
+    disabled,
+}: {
+    exporter: Exporter;
+    disabled: boolean;
+}) {
     return (
-        <>
-            <Button
-                type="button"
-                variant="outline"
-                className="min-h-11"
-                icon={actionIcons.exportExcel}
-                loading={busy}
-                disabled={disabled}
-                onClick={download}
-            >
-                تصدير Excel
-            </Button>
-            {error && (
-                <p role="alert" className="w-full text-sm text-destructive">
-                    {error}
-                </p>
-            )}
-        </>
+        <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            icon={actionIcons.exportExcel}
+            loading={exporter.busy}
+            disabled={disabled}
+            onClick={exporter.download}
+        >
+            تصدير Excel
+        </Button>
     );
 }

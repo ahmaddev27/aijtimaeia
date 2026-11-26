@@ -13,7 +13,7 @@ class DashboardPendingService
 
     public function __construct(private readonly DashboardStatsRepository $stats) {}
 
-    /** @return list<array{id: int, outgoing_number: string, name: string, letter_date: string, amount: string, currency: string, href: string}>|null */
+    /** @return list<array{id: int, outgoing_number: string, name: string, letter_date: string, href: string}>|null */
     public function for(User $user): ?array
     {
         if (! $user->can(Permission::DisbursementsView->value)) {

@@ -1,4 +1,5 @@
-import { cellValue } from '@/components/persons/cell-value';
+import { MobileList } from '@/components/mobile-list';
+import { columnCell } from '@/components/persons/cell-value';
 import { PersonNameLink } from '@/components/persons/person-name-link';
 import type { PersonRow } from '@/lib/persons';
 
@@ -19,8 +20,9 @@ export function PersonCards({
     const fields = FIELDS.filter(([key]) => columns.includes(key));
 
     return (
-        <ul className="space-y-3 md:hidden">
-            {rows.map((row) => (
+        <MobileList
+            items={rows}
+            renderItem={(row) => (
                 <li
                     key={row.id}
                     className="space-y-2 rounded-lg border p-4 text-sm"
@@ -35,13 +37,13 @@ export function PersonCards({
                                     {label}
                                 </dt>
                                 <dd className="min-w-0 break-words">
-                                    {cellValue(row[key])}
+                                    {columnCell(key, row[key])}
                                 </dd>
                             </div>
                         ))}
                     </dl>
                 </li>
-            ))}
-        </ul>
+            )}
+        />
     );
 }

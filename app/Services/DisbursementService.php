@@ -13,6 +13,7 @@ use App\Support\DataVersion;
 use App\Support\OutgoingNumberInput;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -23,6 +24,8 @@ use Illuminate\Support\Facades\Gate;
  */
 class DisbursementService
 {
+    private const MONEY_FIELDS = ['amount', 'currency'];
+
     public function __construct(
         private readonly DisbursementRepository $studies,
         private readonly AuditLogger $audit,
@@ -41,9 +44,12 @@ class DisbursementService
         return $this->studies->findForCard($id);
     }
 
-    public function approve(int $id, User $actor): CaseStudy
+    /** The amount and its currency are entered here, together with the status change. */
+    public function approve(int $id, User $actor, string $amount, string $currency): CaseStudy
     {
         return $this->transition($id, $actor, 'approve', CaseStudyStatus::Disbursed, null, [
+            'amount' => $amount,
+            'currency' => $currency,
             'disbursed_at' => now(),
             'disbursed_by' => $actor->getKey(),
         ]);
@@ -61,6 +67,8 @@ class DisbursementService
     public function revert(int $id, User $actor, string $reason): CaseStudy
     {
         return $this->transition($id, $actor, 'revert', CaseStudyStatus::Pending, $reason, [
+            'amount' => null,
+            'currency' => null,
             'disbursed_at' => null,
             'disbursed_by' => null,
             'rejected_at' => null,
@@ -85,8 +93,12 @@ class DisbursementService
             }
 
             $previous = $this->previousState($study);
+            $money = Arr::only($fields, self::MONEY_FIELDS);
             $this->studies->applyTransition($study, ['status' => $to, 'updated_by' => $actor->getKey()] + $fields);
-            $this->audit->statusTransition(AuditLogName::CaseStudy, $study, $from->value, $to->value, $reason, $previous);
+            $this->audit->statusTransition(
+                AuditLogName::CaseStudy, $study, $from->value, $to->value, $reason, $previous,
+                Arr::only($previous, array_keys($money)), $money,
+            );
             DataVersion::bumpAfterCommit();
 
             return $study;
@@ -103,6 +115,8 @@ class DisbursementService
             'disbursed_at' => self::iso($study->getAttribute('disbursed_at')),
             'rejected_by' => $study->rejected_by,
             'rejected_at' => self::iso($study->getAttribute('rejected_at')),
+            'amount' => $study->amount,
+            'currency' => $study->currency?->value,
         ];
     }
 

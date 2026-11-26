@@ -1,5 +1,4 @@
 import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
 import type { FormEvent } from 'react';
 import {
     SearchResultCards,
@@ -13,6 +12,7 @@ import { CardSkeleton, TableSkeleton } from '@/components/skeletons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useBusy } from '@/hooks/use-busy';
+import { useSyncedState } from '@/hooks/use-synced-state';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { cleanSearchInput, emptyTitle } from '@/lib/disbursement-search';
@@ -42,7 +42,7 @@ export default function DisbursementSearch({
     card,
     results,
 }: Props) {
-    const [value, setValue] = useState(number);
+    const [value, setValue] = useSyncedState(number);
     const { busy, handlers } = useBusy();
 
     const go = (page?: number) =>
