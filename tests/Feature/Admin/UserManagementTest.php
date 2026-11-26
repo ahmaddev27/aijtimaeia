@@ -89,6 +89,24 @@ it('filters the list by search, role and status', function () {
         ->and($names(['search' => '%']))->toBe([]);
 });
 
+it('never lists super admins, even to a super admin', function () {
+    Role::findOrCreate(RoleName::SuperAdmin->value, 'web');
+    $superAdmin = User::factory()->create(['username' => 'root.fake'])->assignRole(RoleName::SuperAdmin->value);
+    User::factory()->create(['username' => 'plain.fake']);
+
+    $names = fn (User $viewer, array $query = []) => collect(
+        $this->actingAs($viewer)->get(route('admin.users.index', $query))->viewData('page')['props']['users']['data'],
+    )->pluck('username')->all();
+
+    expect($names(manager()))->toContain('plain.fake')->not->toContain('root.fake')
+        ->and($names($superAdmin))->not->toContain('root.fake')
+        ->and($names(manager(), ['role' => RoleName::SuperAdmin->value]))->toBe([]);
+
+    $this->actingAs($superAdmin)->get(route('admin.users.index'))->assertInertia(
+        fn (Assert $page) => $page->where('roles', fn ($roles) => ! collect($roles)->contains('name', RoleName::SuperAdmin->value)),
+    );
+});
+
 it('never sends secrets in the list', function () {
     User::factory()->withTwoFactor()->create();
 
