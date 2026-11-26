@@ -314,3 +314,14 @@ it('still validates the body for an authorised manager', function (string $route
         ->putJson(route($route, User::factory()->create()), [])
         ->assertUnprocessable();
 })->with(['admin.users.update', 'admin.users.access.update']);
+
+it('opens the list with the new-user dialog at the create address', function () {
+    $this->actingAs(manager())
+        ->get(route('admin.users.create'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/users/index')
+            ->where('open_create', true));
+
+    $this->get(route('admin.users.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('open_create', false));
+});

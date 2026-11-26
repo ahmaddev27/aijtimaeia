@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { PersonForm } from '@/components/persons/person-form';
 import { Button } from '@/components/ui/button';
@@ -16,16 +17,13 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'إضافة شخص', href: create() },
 ];
 
-export default function CreatePerson({
-    lookups,
-    restorable_person_id,
-}: Props) {
+export default function CreatePerson({ lookups, restorable_person_id }: Props) {
     const restoring = useBusy();
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="إضافة شخص" />
-            <div className="max-w-3xl space-y-6 p-4">
+            <PageContainer>
                 <PageHeader
                     title="إضافة شخص"
                     description="يُسجَّل الشخص كإدخال يدوي، ويظهر في الاستعلام فوراً."
@@ -57,7 +55,7 @@ export default function CreatePerson({
                     submitLabel="إضافة"
                     cancelHref={index().url}
                 />
-            </div>
+            </PageContainer>
         </AppLayout>
     );
 }

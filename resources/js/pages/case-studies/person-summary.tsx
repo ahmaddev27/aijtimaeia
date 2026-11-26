@@ -15,13 +15,13 @@ export function PersonSummary({ person, governorate }: Props) {
     return (
         <section
             aria-label="ملخص الشخص"
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border bg-card p-4 text-card-foreground"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card p-4 text-card-foreground"
         >
             <span className="font-bold">{person.full_name || '—'}</span>
             <bdi dir="ltr" className="text-sm tabular-nums">
                 {person.national_id || '—'}
             </bdi>
-            {governorate && <Badge variant="secondary">{governorate}</Badge>}
+            {governorate && <Badge variant="neutral">{governorate}</Badge>}
         </section>
     );
 }

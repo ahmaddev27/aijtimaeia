@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ActionIcon } from '@/components/action-icon';
 import { FormActions } from '@/components/form-field';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
@@ -46,17 +47,19 @@ export default function EditCaseStudy({ study, options }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`تعديل دراسة الحالة ${study.number}`} />
 
-            <div className="max-w-3xl space-y-6 p-4">
+            <PageContainer>
                 <PageHeader
                     title={`تعديل دراسة الحالة ${study.number}`}
                     description={`الشخص: ${study.person_name ?? '—'}. بيانات الشخص في الكتاب لا تتغير، ويمكن تعديل بيانات الدراسة فقط.`}
                 />
 
                 <form
-                    className="space-y-8"
+                    className="grid gap-6"
                     onSubmit={(event) => {
                         event.preventDefault();
-                        form.put(update(study.id).url, { preserveScroll: true });
+                        form.put(update(study.id).url, {
+                            preserveScroll: true,
+                        });
                     }}
                 >
                     <CreateStudySection
@@ -65,6 +68,7 @@ export default function EditCaseStudy({ study, options }: Props) {
                         housingTypes={options.housing_types}
                         currencies={options.currencies}
                         onChange={change}
+                        className="xl:grid-cols-2"
                     />
                     <FormActions sticky>
                         <Button asChild variant="outline" className="min-h-11">
@@ -82,7 +86,7 @@ export default function EditCaseStudy({ study, options }: Props) {
                         </Button>
                     </FormActions>
                 </form>
-            </div>
+            </PageContainer>
         </AppLayout>
     );
 }

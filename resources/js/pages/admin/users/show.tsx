@@ -222,10 +222,7 @@ function AccessCard({
                             {accessError}
                         </p>
                     )}
-                    <Button
-                        icon={actionIcons.save}
-                        loading={form.processing}
-                    >
+                    <Button icon={actionIcons.save} loading={form.processing}>
                         حفظ الأدوار والصلاحيات
                     </Button>
                 </form>
@@ -325,16 +322,14 @@ export default function ShowUser(props: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={user.name} />
 
-            <PageContainer className="max-w-3xl gap-6">
+            <PageContainer className="gap-6">
                 <PageHeader
                     title={user.name}
                     description={user.username}
                     actions={
                         <>
                             <Badge
-                                variant={
-                                    user.is_active ? 'default' : 'secondary'
-                                }
+                                variant={user.is_active ? 'success' : 'neutral'}
                             >
                                 {user.is_active ? 'مفعّل' : 'معطّل'}
                             </Badge>
@@ -353,68 +348,72 @@ export default function ShowUser(props: Props) {
                     <GeneratedPassword password={generatedPassword} />
                 )}
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle>إجراءات الحساب</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-wrap justify-end gap-2">
-                        {user.is_active ? (
-                            <Button
-                                variant="soft-destructive"
-                                icon={actionIcons.disableUser}
-                                disabled={isSelf}
-                                onClick={() => setConfirming('deactivate')}
-                            >
-                                تعطيل
-                            </Button>
-                        ) : (
-                            <Button
-                                icon={actionIcons.enableUser}
-                                onClick={() => setConfirming('activate')}
-                            >
-                                تفعيل
-                            </Button>
-                        )}
-                        <Button
-                            variant="outline"
-                            icon={actionIcons.resetPassword}
-                            onClick={() => setConfirming('resetPassword')}
-                        >
-                            إعادة كلمة المرور
-                        </Button>
-                        <Button
-                            variant="outline"
-                            icon={actionIcons.reset2fa}
-                            onClick={() => setConfirming('resetTwoFactor')}
-                        >
-                            إعادة التحقق الثنائي
-                        </Button>
-                        {canToggleExemption && (
+                <div className="grid items-start gap-6 xl:grid-cols-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>إجراءات الحساب</CardTitle>
+                        </CardHeader>
+                        <CardContent className="flex flex-wrap justify-end gap-2">
+                            {user.is_active ? (
+                                <Button
+                                    variant="soft-destructive"
+                                    icon={actionIcons.disableUser}
+                                    disabled={isSelf}
+                                    onClick={() => setConfirming('deactivate')}
+                                >
+                                    تعطيل
+                                </Button>
+                            ) : (
+                                <Button
+                                    icon={actionIcons.enableUser}
+                                    onClick={() => setConfirming('activate')}
+                                >
+                                    تفعيل
+                                </Button>
+                            )}
                             <Button
                                 variant="outline"
-                                icon={
-                                    user.two_factor_exempt
-                                        ? actionIcons.requireTwoFactor
-                                        : actionIcons.exemptTwoFactor
-                                }
-                                onClick={() => setConfirming('toggleExemption')}
+                                icon={actionIcons.resetPassword}
+                                onClick={() => setConfirming('resetPassword')}
                             >
-                                {user.two_factor_exempt
-                                    ? 'إلغاء الإعفاء من التحقق الثنائي'
-                                    : 'إعفاء من التحقق الثنائي'}
+                                إعادة كلمة المرور
                             </Button>
-                        )}
-                        {canToggleExemption && !twoFactorRequired && (
-                            <p className="w-full text-sm text-muted-foreground">
-                                التحقق الثنائي اختياري حالياً للجميع، ولا يُفرض
-                                على أي مستخدم.
-                            </p>
-                        )}
-                    </CardContent>
-                </Card>
+                            <Button
+                                variant="outline"
+                                icon={actionIcons.reset2fa}
+                                onClick={() => setConfirming('resetTwoFactor')}
+                            >
+                                إعادة التحقق الثنائي
+                            </Button>
+                            {canToggleExemption && (
+                                <Button
+                                    variant="outline"
+                                    icon={
+                                        user.two_factor_exempt
+                                            ? actionIcons.requireTwoFactor
+                                            : actionIcons.exemptTwoFactor
+                                    }
+                                    onClick={() =>
+                                        setConfirming('toggleExemption')
+                                    }
+                                >
+                                    {user.two_factor_exempt
+                                        ? 'إلغاء الإعفاء من التحقق الثنائي'
+                                        : 'إعفاء من التحقق الثنائي'}
+                                </Button>
+                            )}
+                            {canToggleExemption && !twoFactorRequired && (
+                                <p className="w-full text-sm text-muted-foreground">
+                                    التحقق الثنائي اختياري حالياً للجميع، ولا
+                                    يُفرض على أي مستخدم.
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
 
-                <AccessCard {...props} />
-                <EffectiveCard items={props.effectivePermissions} />
+                    <AccessCard {...props} />
+                    <EffectiveCard items={props.effectivePermissions} />
+                </div>
             </PageContainer>
 
             {editing && (

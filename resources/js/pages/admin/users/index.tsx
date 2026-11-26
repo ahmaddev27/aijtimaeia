@@ -1,6 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { DataTable } from '@/components/data-table';
 import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
@@ -15,7 +15,7 @@ import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
 import { dashboard } from '@/routes';
-import { index, show } from '@/routes/admin/users';
+import { create, index, show } from '@/routes/admin/users';
 import type { BreadcrumbItem } from '@/types';
 import type {
     ManagedUser,
@@ -32,6 +32,8 @@ type Props = {
     };
     filters: UserFilters;
     roles: RoleOption[];
+    /** True at the create address: the list opens with the new-user dialog. */
+    open_create: boolean;
 };
 
 const STATUS_OPTIONS = [
@@ -72,7 +74,7 @@ const columns: ColumnDef<ManagedUser>[] = [
         header: 'الحالة',
         id: 'status',
         cell: ({ row }) => (
-            <Badge variant={row.original.is_active ? 'default' : 'secondary'}>
+            <Badge variant={row.original.is_active ? 'success' : 'neutral'}>
                 {row.original.is_active ? 'مفعّل' : 'معطّل'}
             </Badge>
         ),
@@ -121,9 +123,13 @@ function Pager({ links }: { links: PaginationLink[] }) {
     );
 }
 
-export default function UsersIndex({ users, filters, roles }: Props) {
+export default function UsersIndex({
+    users,
+    filters,
+    roles,
+    open_create: openCreate,
+}: Props) {
     const [search, setSearch] = useSyncedState(filters.search ?? '');
-    const [creating, setCreating] = useState(false);
 
     const searchId = useId();
     const { busy, typed, go } = useListVisit(index.url());
@@ -133,6 +139,12 @@ export default function UsersIndex({ users, filters, roles }: Props) {
         Object.fromEntries(
             Object.entries(next).filter(([, value]) => value),
         ) as Record<string, string>;
+
+    // The address mirrors the dialog: /create while it is open, the list address otherwise.
+    const visitDialog = (url: string) =>
+        router.get(url, {}, { preserveState: true, preserveScroll: true });
+    const openDialog = () => visitDialog(create.url({ query: query(filters) }));
+    const closeDialog = () => visitDialog(index.url({ query: query(filters) }));
 
     const clear = () => {
         setSearch('');
@@ -150,7 +162,7 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                     actions={
                         <Button
                             icon={actionIcons.addPerson}
-                            onClick={() => setCreating(true)}
+                            onClick={openDialog}
                         >
                             مستخدم جديد
                         </Button>
@@ -243,7 +255,10 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                 <Pager links={users.meta.links} />
             </PageContainer>
 
-            <UserCreateDialog open={creating} onOpenChange={setCreating} />
+            <UserCreateDialog
+                open={openCreate}
+                onOpenChange={(open) => (open ? openDialog() : closeDialog())}
+            />
         </AppLayout>
     );
 }

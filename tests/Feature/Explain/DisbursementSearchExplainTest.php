@@ -55,3 +55,21 @@ it('finds the studies of a name through the fulltext index without scanning case
         DB::select('EXPLAIN '.$s[0], $s[1]),
     ), $statements)))->toContain('ft_persons_search_name');
 });
+
+it('reads the disbursements of a day by idx_case_studies_disbursed_at, newest first, without a filesort', function () {
+    $captured = [];
+    DB::listen(function ($executed) use (&$captured) {
+        if (str_contains($executed->sql, 'from `case_studies`')) {
+            $captured[] = [$executed->sql, $executed->bindings];
+        }
+    });
+    app(DisbursementRepository::class)->disbursedBetween(now()->startOfDay(), now()->endOfDay(), 5);
+
+    expect($captured)->not->toBeEmpty();
+    foreach ($captured as [$sql, $bindings]) {
+        $this->assertNoFullScan($sql, $bindings);
+        foreach (DB::select('EXPLAIN '.$sql, $bindings) as $row) {
+            expect((string) ($row->Extra ?? ''))->not->toContain('filesort');
+        }
+    }
+});
