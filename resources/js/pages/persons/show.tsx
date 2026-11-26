@@ -398,7 +398,7 @@ export default function PersonShow({
             <Head title={person.full_name} />
             <div className="flex flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <h1 className="text-xl font-semibold">
+                    <h1 className="text-xl font-bold">
                         {person.full_name}
                     </h1>
                     <Badge

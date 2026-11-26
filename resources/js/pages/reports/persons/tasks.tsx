@@ -31,7 +31,6 @@ export default function TasksReport({
                 <FilterSelect
                     label="المحافظة"
                     value={filters.governorate_id}
-                    allLabel="كل المحافظات"
                     options={options.governorates}
                     onChange={(value) =>
                         applyFilters(tasks.url, {

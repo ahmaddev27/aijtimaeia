@@ -38,7 +38,12 @@ export function FormField({
 
     return (
         <FormFieldContext value={state}>
-            <div className={cn('grid gap-2', wide && 'md:col-span-2')}>
+            <div
+                className={cn(
+                    'grid content-start gap-2',
+                    wide && 'md:col-span-2',
+                )}
+            >
                 <Label htmlFor={controlId}>
                     {label}
                     {required && (
@@ -103,8 +108,9 @@ export function FormGrid({
 }
 
 /**
- * The primary action goes first (the start side in RTL), then cancel. The sticky bar
- * sits above the fixed mobile tab bar (4rem plus the safe area) so it never covers inputs.
+ * Actions sit at the end side (the left in RTL). Put cancel first in the DOM and the primary
+ * action last, so the primary lands at the far end and focus order matches the visual order.
+ * The sticky bar sits above the fixed mobile tab bar (4rem plus the safe area) so it never covers inputs.
  */
 export function FormActions({
     sticky = false,
@@ -116,7 +122,7 @@ export function FormActions({
     return (
         <div
             className={cn(
-                'flex flex-wrap items-center gap-3',
+                'flex flex-wrap items-center justify-end gap-3',
                 sticky &&
                     'sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t bg-background/95 py-3 backdrop-blur md:bottom-0',
             )}

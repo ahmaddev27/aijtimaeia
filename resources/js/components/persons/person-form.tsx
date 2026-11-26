@@ -1,7 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
-import { Combobox } from '@/components/combobox';
 import { DateField } from '@/components/date-field';
 import {
     FormActions,
@@ -9,11 +8,13 @@ import {
     FormGrid,
     FormSection,
 } from '@/components/form-field';
+import { OptionSelect } from '@/components/option-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
 import { actionIcons } from '@/lib/action-icons';
 import type { Lookups } from '@/lib/persons';
+import { toOptions, toSelectValue } from '@/lib/select-value';
 
 export type PersonFormValues = {
     full_name: string;
@@ -43,12 +44,6 @@ type Props = {
     cancelHref?: string;
 };
 
-const selectClass =
-    'min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm';
-
-const toOptions = (items: { id: number; name: string }[]) =>
-    items.map((item) => ({ value: String(item.id), label: item.name }));
-
 const GENDERS = [
     { value: 'male', label: 'ذكر' },
     { value: 'female', label: 'أنثى' },
@@ -61,21 +56,6 @@ const MARITAL = [
     { value: 'divorced', label: 'مطلق / مطلقة' },
 ];
 
-type Item = { value: string | number; label: string };
-
-function Options({ items }: { items: Item[] }) {
-    return (
-        <>
-            <option value="">— اختر —</option>
-            {items.map((item) => (
-                <option key={item.value} value={item.value}>
-                    {item.label}
-                </option>
-            ))}
-        </>
-    );
-}
-
 /** The fields shared by adding and editing a person; the server validates and answers in Arabic. */
 export function PersonForm({
     action,
@@ -84,12 +64,16 @@ export function PersonForm({
     submitLabel,
     cancelHref,
 }: Props) {
-    const [governorate, setGovernorate] = useState(
-        String(values.governorate_id ?? ''),
+    const [gender, setGender] = useState(toSelectValue(values.gender));
+    const [marital, setMarital] = useState(
+        toSelectValue(values.marital_status),
     );
-    const [sector, setSector] = useState(String(values.sector_id ?? ''));
-    const [region, setRegion] = useState(String(values.region_id ?? ''));
-    const [task, setTask] = useState(String(values.org_task_id ?? ''));
+    const [governorate, setGovernorate] = useState(
+        toSelectValue(values.governorate_id),
+    );
+    const [sector, setSector] = useState(toSelectValue(values.sector_id));
+    const [region, setRegion] = useState(toSelectValue(values.region_id));
+    const [task, setTask] = useState(toSelectValue(values.org_task_id));
     const sectors = lookups.sectors.filter(
         (s) => String(s.governorate_id) === governorate,
     );
@@ -141,14 +125,15 @@ export function PersonForm({
                                 htmlFor="gender"
                                 error={errors.gender}
                             >
-                                <select
+                                <OptionSelect
                                     id="gender"
                                     name="gender"
-                                    defaultValue={values.gender ?? ''}
-                                    className={selectClass}
-                                >
-                                    <Options items={GENDERS} />
-                                </select>
+                                    label="الجنس"
+                                    value={gender}
+                                    onValueChange={setGender}
+                                    options={GENDERS}
+                                    aria-invalid={!!errors.gender}
+                                />
                             </FormField>
                         </FormGrid>
                     </FormSection>
@@ -207,14 +192,15 @@ export function PersonForm({
                                 htmlFor="marital_status"
                                 error={errors.marital_status}
                             >
-                                <select
+                                <OptionSelect
                                     id="marital_status"
                                     name="marital_status"
-                                    defaultValue={values.marital_status ?? ''}
-                                    className={selectClass}
-                                >
-                                    <Options items={MARITAL} />
-                                </select>
+                                    label="الحالة الاجتماعية"
+                                    value={marital}
+                                    onValueChange={setMarital}
+                                    options={MARITAL}
+                                    aria-invalid={!!errors.marital_status}
+                                />
                             </FormField>
                         </FormGrid>
                     </FormSection>
@@ -229,62 +215,56 @@ export function PersonForm({
                                 htmlFor="governorate_id"
                                 error={errors.governorate_id}
                             >
-                                <select
+                                <OptionSelect
                                     id="governorate_id"
                                     name="governorate_id"
+                                    label="المحافظة"
                                     value={governorate}
-                                    onChange={(event) => {
-                                        setGovernorate(event.target.value);
+                                    onValueChange={(next) => {
+                                        setGovernorate(next);
                                         setSector('');
                                         setRegion('');
                                     }}
-                                    className={selectClass}
-                                >
-                                    <Options
-                                        items={lookups.governorates.map(
-                                            (g) => ({
-                                                value: g.id,
-                                                label: g.name,
-                                            }),
-                                        )}
-                                    />
-                                </select>
+                                    options={toOptions(lookups.governorates)}
+                                    aria-invalid={!!errors.governorate_id}
+                                />
                             </FormField>
                             <FormField
                                 label="القاطع"
                                 htmlFor="sector_id"
                                 error={errors.sector_id}
                             >
-                                <select
+                                <OptionSelect
                                     id="sector_id"
                                     name="sector_id"
+                                    label="القاطع"
                                     value={sector}
-                                    onChange={(event) => {
-                                        setSector(event.target.value);
+                                    onValueChange={(next) => {
+                                        setSector(next);
                                         setRegion('');
                                     }}
-                                    className={selectClass}
-                                >
-                                    <Options
-                                        items={sectors.map((s) => ({
-                                            value: s.id,
-                                            label: s.name,
-                                        }))}
-                                    />
-                                </select>
+                                    options={toOptions(sectors)}
+                                    disabled={governorate === ''}
+                                    disabledLabel="اختر المحافظة أولاً"
+                                    aria-invalid={!!errors.sector_id}
+                                />
                             </FormField>
                             <FormField
                                 label="المنطقة"
                                 htmlFor="region_id"
                                 error={errors.region_id}
                             >
-                                <Combobox
+                                <OptionSelect
                                     id="region_id"
                                     name="region_id"
+                                    label="المنطقة"
                                     value={region}
                                     onValueChange={setRegion}
                                     options={toOptions(regions)}
-                                    className="min-h-11"
+                                    disabled={sector === ''}
+                                    disabledLabel="اختر القاطع أولاً"
+                                    searchable
+                                    aria-invalid={!!errors.region_id}
                                 />
                             </FormField>
                             <FormField
@@ -292,13 +272,15 @@ export function PersonForm({
                                 htmlFor="org_task_id"
                                 error={errors.org_task_id}
                             >
-                                <Combobox
+                                <OptionSelect
                                     id="org_task_id"
                                     name="org_task_id"
+                                    label="المهمة التنظيمية"
                                     value={task}
                                     onValueChange={setTask}
                                     options={toOptions(lookups.orgTasks)}
-                                    className="min-h-11"
+                                    searchable
+                                    aria-invalid={!!errors.org_task_id}
                                 />
                             </FormField>
                         </FormGrid>
@@ -321,13 +303,6 @@ export function PersonForm({
                     </FormSection>
 
                     <FormActions sticky>
-                        <Button
-                            className="min-h-11"
-                            icon={actionIcons.save}
-                            loading={processing}
-                        >
-                            {submitLabel}
-                        </Button>
                         {cancelHref && (
                             <Button
                                 asChild
@@ -340,6 +315,13 @@ export function PersonForm({
                                 </Link>
                             </Button>
                         )}
+                        <Button
+                            className="min-h-11"
+                            icon={actionIcons.save}
+                            loading={processing}
+                        >
+                            {submitLabel}
+                        </Button>
                     </FormActions>
                 </>
             )}

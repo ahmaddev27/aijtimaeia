@@ -10,6 +10,11 @@ import {
 } from '@/components/ui/breadcrumb';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
+/** A list page's trail is one crumb that repeats its heading; only deeper pages need it. */
+export const hasBreadcrumbTrail = (
+    breadcrumbs: BreadcrumbItemType[],
+): boolean => breadcrumbs.length > 1;
+
 export function Breadcrumbs({
     breadcrumbs,
 }: {
@@ -17,7 +22,7 @@ export function Breadcrumbs({
 }) {
     return (
         <>
-            {breadcrumbs.length > 0 && (
+            {hasBreadcrumbTrail(breadcrumbs) && (
                 <Breadcrumb>
                     <BreadcrumbList>
                         {breadcrumbs.map((item, index) => {

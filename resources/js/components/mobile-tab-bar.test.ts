@@ -97,4 +97,40 @@ describe('MobileTabBar', () => {
 
         expect(render()).toContain('min-h-14');
     });
+
+    it('shows the short title on a tab and keeps the full one elsewhere', () => {
+        state.items = [
+            {
+                title: 'الاعتماد والصرف',
+                shortTitle: 'الصرف',
+                href: '/item-1',
+                icon: Home,
+            },
+            ...makeItems(6).slice(1),
+        ];
+        const html = render();
+
+        expect(html).toContain('الصرف');
+        expect(html).not.toContain('الاعتماد والصرف');
+    });
+
+    it('lights only the longest matching tab', () => {
+        state.items = [
+            { title: 'الصرف', href: '/disbursements', icon: Home },
+            { title: 'الانتظار', href: '/disbursements/pending', icon: Home },
+        ];
+        state.currentUrl = '/disbursements/pending';
+        const html = render();
+
+        const [, first, second] = html.split('<a ');
+
+        expect(first).not.toContain('aria-current');
+        expect(second).toContain('aria-current="page"');
+    });
+
+    it('marks the active icon with a soft accent pill', () => {
+        state.items = makeItems(3);
+
+        expect(render()).toContain('bg-primary/10');
+    });
 });

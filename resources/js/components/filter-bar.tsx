@@ -17,6 +17,8 @@ import {
 } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { actionIcons } from '@/lib/action-icons';
+import { fromSelectValue, toSelectValue } from '@/lib/select-value';
+import { cn } from '@/lib/utils';
 
 export type FilterOption = { value: string; label: string };
 
@@ -43,11 +45,19 @@ type SelectProps = {
     value: string | number | undefined;
     options: FilterOption[];
     onChange: (value: string | null) => void;
+    /** Only where «no choice» is not «all»: a status filter that defaults to open items. */
     allLabel?: string;
     disabled?: boolean;
+    /** Why the filter is disabled, shown in place of the empty label. */
+    disabledHint?: string;
 };
 
-/** A labelled, searchable select whose first choice clears the filter. */
+/** A filter is set when it holds a value; a draft that picked «الكل» keeps '' and is not set. */
+export function isFilterSet(value: string | number | null | undefined) {
+    return toSelectValue(value) !== '';
+}
+
+/** A labelled, searchable select whose first choice, «الكل», clears the filter. */
 export function FilterSelect({
     label,
     value,
@@ -55,6 +65,7 @@ export function FilterSelect({
     onChange,
     allLabel = 'الكل',
     disabled,
+    disabledHint,
 }: SelectProps) {
     const id = useId();
 
@@ -62,12 +73,17 @@ export function FilterSelect({
         <FilterField label={label} htmlFor={id}>
             <Combobox
                 id={id}
+                label={label}
                 disabled={disabled}
-                value={value === undefined ? '' : String(value)}
-                onValueChange={(next) => onChange(next === '' ? null : next)}
+                value={toSelectValue(value)}
+                onValueChange={(next) => onChange(fromSelectValue(next))}
                 options={options}
                 emptyLabel={allLabel}
-                className="min-h-11"
+                disabledLabel={disabledHint}
+                className={cn(
+                    'min-h-11',
+                    isFilterSet(value) && 'border-primary font-medium',
+                )}
             />
         </FilterField>
     );
@@ -203,7 +219,13 @@ function DesktopFilters({
                 {children}
             </div>
             {(onApply || activeCount > 0) && (
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                    {activeCount > 0 && (
+                        <ClearButton
+                            activeCount={activeCount}
+                            onClear={onClear}
+                        />
+                    )}
                     {onApply && (
                         <Button
                             type="submit"
@@ -213,12 +235,6 @@ function DesktopFilters({
                         >
                             تطبيق
                         </Button>
-                    )}
-                    {activeCount > 0 && (
-                        <ClearButton
-                            activeCount={activeCount}
-                            onClear={onClear}
-                        />
                     )}
                 </div>
             )}
@@ -280,21 +296,21 @@ function MobileFilters({
                     <SheetFooter className="flex-row gap-2">
                         <Button
                             type="button"
-                            className="min-h-11 flex-1"
-                            icon={actionIcons.apply}
-                            loading={applying}
-                            onClick={apply}
-                        >
-                            تطبيق
-                        </Button>
-                        <Button
-                            type="button"
                             variant="outline"
                             className="min-h-11 flex-1"
                             icon={actionIcons.clearFilters}
                             onClick={onClear}
                         >
                             مسح
+                        </Button>
+                        <Button
+                            type="button"
+                            className="min-h-11 flex-1"
+                            icon={actionIcons.apply}
+                            loading={applying}
+                            onClick={apply}
+                        >
+                            تطبيق
                         </Button>
                     </SheetFooter>
                 </SheetContent>

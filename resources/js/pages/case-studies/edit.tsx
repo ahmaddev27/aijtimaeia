@@ -67,18 +67,18 @@ export default function EditCaseStudy({ study, options }: Props) {
                         onChange={change}
                     />
                     <FormActions sticky>
+                        <Button asChild variant="outline" className="min-h-11">
+                            <Link href={show(study.id)}>
+                                <ActionIcon name="cancel" />
+                                إلغاء
+                            </Link>
+                        </Button>
                         <Button
                             className="min-h-11"
                             icon={actionIcons.save}
                             loading={form.processing}
                         >
                             حفظ التعديلات
-                        </Button>
-                        <Button asChild variant="outline" className="min-h-11">
-                            <Link href={show(study.id)}>
-                                <ActionIcon name="cancel" />
-                                إلغاء
-                            </Link>
                         </Button>
                     </FormActions>
                 </form>

@@ -3,9 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PermissionNavItem } from '@/lib/navigation';
 import { navigationItems, visibleNavItems } from '@/lib/navigation';
 import {
+    activeGroupId,
+    activeNavItem,
     groupVisibleNav,
     isActiveNavItem,
     navigationGroups,
+    parseOpenGroups,
 } from '@/lib/navigation-groups';
 
 vi.mock('@/routes', () => ({ dashboard: () => '/dashboard' }));
@@ -150,5 +153,99 @@ describe('isActiveNavItem', () => {
         expect(
             isActiveNavItem('/admin/users/5', 'http://app.test/admin/users'),
         ).toBe(true);
+    });
+});
+
+describe('activeNavItem', () => {
+    const items = [
+        { title: 'الاعتماد والصرف', href: '/disbursements' },
+        { title: 'قيد الانتظار', href: '/disbursements/pending' },
+        { title: 'الاستعلام', href: '/persons' },
+    ];
+
+    it('lights only the longest matching item', () => {
+        expect(activeNavItem('/disbursements/pending', items)?.title).toBe(
+            'قيد الانتظار',
+        );
+    });
+
+    it('keeps the parent active on its own detail pages', () => {
+        expect(activeNavItem('/disbursements/12', items)?.title).toBe(
+            'الاعتماد والصرف',
+        );
+    });
+
+    it('returns null when nothing matches', () => {
+        expect(activeNavItem('/settings', items)).toBeNull();
+    });
+
+    it('resolves items that share a path to the later, more specific one', () => {
+        const shared = [
+            { title: 'التقارير', href: '/reports/structure' },
+            { title: 'تقرير الهيكل', href: '/reports/structure' },
+        ];
+
+        expect(activeNavItem('/reports/structure', shared)?.title).toBe(
+            'تقرير الهيكل',
+        );
+    });
+});
+
+describe('activeGroupId', () => {
+    const groups = groupVisibleNav([
+        { ...item('الاستعلام'), href: '/persons' },
+        { ...item('المستخدمون'), href: '/admin/users' },
+        { ...item('قسم جديد'), href: '/new' },
+    ]);
+
+    it('finds the group that holds the current page', () => {
+        expect(activeGroupId('/admin/users', groups)).toBe('admin');
+        expect(activeGroupId('/persons/5', groups)).toBe('persons');
+    });
+
+    it('is null on a page outside the menu', () => {
+        expect(activeGroupId('/profile', groups)).toBeNull();
+    });
+});
+
+describe('collapsible groups', () => {
+    it('folds the long groups, reports and admin, and nothing else', () => {
+        expect(
+            navigationGroups
+                .filter((group) => group.collapsible)
+                .map((group) => group.id),
+        ).toEqual(['reports', 'admin']);
+    });
+
+    it('passes the flag on to the visible groups', () => {
+        const groups = groupVisibleNav([item('الاستعلام'), item('المستخدمون')]);
+
+        expect(groups.map((group) => group.collapsible)).toEqual([
+            false,
+            true,
+        ]);
+    });
+});
+
+describe('parseOpenGroups', () => {
+    it('reads saved booleans', () => {
+        expect(parseOpenGroups('{"admin":true,"reports":false}')).toEqual({
+            admin: true,
+            reports: false,
+        });
+    });
+
+    it('drops values that are not booleans', () => {
+        expect(parseOpenGroups('{"admin":"yes","reports":true}')).toEqual({
+            reports: true,
+        });
+    });
+
+    it('treats missing or broken storage as empty', () => {
+        expect(parseOpenGroups(null)).toEqual({});
+        expect(parseOpenGroups('')).toEqual({});
+        expect(parseOpenGroups('{oops')).toEqual({});
+        expect(parseOpenGroups('[1,2]')).toEqual({});
+        expect(parseOpenGroups('null')).toEqual({});
     });
 });

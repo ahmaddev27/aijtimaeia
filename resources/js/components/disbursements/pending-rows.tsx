@@ -38,7 +38,7 @@ export function PendingCards({ rows }: { rows: PendingRow[] }) {
                     key={row.id}
                     className="space-y-2 rounded-xl border p-4 text-sm"
                 >
-                    <p className="text-base font-semibold break-words">
+                    <p className="text-base font-bold break-words">
                         <RowLink row={row}>{row.person_name}</RowLink>
                     </p>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
