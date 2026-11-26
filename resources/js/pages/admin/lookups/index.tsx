@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { AppAlert } from '@/components/app-alert';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { destroy, index, store, update } from '@/routes/admin/lookups';
 import { index as aliasesIndex } from '@/routes/admin/lookups/aliases';
 import type { BreadcrumbItem } from '@/types';
@@ -98,17 +99,18 @@ export default function LookupsIndex(props: Props) {
                     description="التعطيل يُخفي القيمة من القوائم الجديدة ويُبقيها في البيانات القديمة. لا تُحذف قيمة مرتبطة بأشخاص أو أدوار."
                     actions={
                         <>
-                            <Button variant="secondary" asChild>
+                            <Button variant="outline" asChild>
                                 <Link
                                     href={aliasesIndex.url({ query: { type } })}
                                 >
+                                    <ActionIcon name="aliases" />
                                     الأسماء البديلة
                                 </Link>
                             </Button>
                             <Button
+                                icon={actionIcons.add}
                                 onClick={() => setEditing({ mode: 'create' })}
                             >
-                                <Plus />
                                 إضافة
                             </Button>
                         </>
@@ -155,9 +157,9 @@ export default function LookupsIndex(props: Props) {
                         action={
                             <Button
                                 variant="secondary"
+                                icon={actionIcons.add}
                                 onClick={() => setEditing({ mode: 'create' })}
                             >
-                                <Plus />
                                 إضافة
                             </Button>
                         }
@@ -203,6 +205,7 @@ export default function LookupsIndex(props: Props) {
                                                     variant="ghost"
                                                     size="icon"
                                                     className="size-11 md:size-9"
+                                                    icon={actionIcons.edit}
                                                     aria-label={`تعديل ${row.name}`}
                                                     onClick={() =>
                                                         setEditing({
@@ -210,18 +213,14 @@ export default function LookupsIndex(props: Props) {
                                                             row,
                                                         })
                                                     }
-                                                >
-                                                    <Pencil />
-                                                </Button>
+                                                />
                                                 <Button
-                                                    variant="ghost"
+                                                    variant="soft-destructive"
                                                     size="icon"
-                                                    className="size-11 md:size-9"
+                                                    icon={actionIcons.delete}
                                                     aria-label={`حذف ${row.name}`}
                                                     onClick={() => setToDelete(row)}
-                                                >
-                                                    <Trash2 />
-                                                </Button>
+                                                />
                                             </div>
                                         </TableCell>
                                     </TableRow>

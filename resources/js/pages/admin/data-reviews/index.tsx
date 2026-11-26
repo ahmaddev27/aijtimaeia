@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { X } from 'lucide-react';
 import { useState } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { DataTable } from '@/components/data-table';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import { PageContainer } from '@/components/page-container';
@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
 import { dashboard } from '@/routes';
 import { index } from '@/routes/admin/data-reviews';
@@ -45,12 +46,18 @@ function Pager({ links }: { links: PaginationLink[] }) {
         <nav className="flex gap-2" aria-label="الصفحات">
             {previous?.url && (
                 <Button asChild size="sm" variant="outline">
-                    <Link href={previous.url}>السابق</Link>
+                    <Link href={previous.url}>
+                        <ActionIcon name="back" />
+                        السابق
+                    </Link>
                 </Button>
             )}
             {next?.url && (
                 <Button asChild size="sm" variant="outline">
-                    <Link href={next.url}>التالي</Link>
+                    <Link href={next.url}>
+                        <ActionIcon name="next" />
+                        التالي
+                    </Link>
                 </Button>
             )}
         </nav>
@@ -142,6 +149,7 @@ export default function DataReviewsIndex({
                         size="sm"
                         variant="outline"
                         className="max-md:min-h-11"
+                        icon={actionIcons.resolveReview}
                         onClick={() => setSelected(row.original)}
                     >
                         حل
@@ -172,6 +180,7 @@ export default function DataReviewsIndex({
                         <Button
                             size="sm"
                             variant="outline"
+                            icon={actionIcons.clearFilters}
                             onClick={() => apply({ ...filters, person: null })}
                         >
                             عرض كل البنود
@@ -218,6 +227,7 @@ export default function DataReviewsIndex({
                             <Button
                                 variant="outline"
                                 className="min-h-11"
+                                icon={actionIcons.clearFilters}
                                 onClick={() =>
                                     apply({
                                         status: 'open',
@@ -226,7 +236,6 @@ export default function DataReviewsIndex({
                                     })
                                 }
                             >
-                                <X aria-hidden />
                                 مسح الفلاتر
                             </Button>
                         )

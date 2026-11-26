@@ -1,5 +1,4 @@
 import { Head, router } from '@inertiajs/react';
-import { X } from 'lucide-react';
 import { PendingExport } from '@/components/disbursements/pending-export';
 import { PendingFilterBar } from '@/components/disbursements/pending-filters';
 import {
@@ -14,6 +13,7 @@ import { TableSkeleton } from '@/components/skeletons';
 import { Button } from '@/components/ui/button';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import type {
     PendingFilters,
     PendingOptions,
@@ -85,9 +85,9 @@ export default function PendingList({
                                 <Button
                                     variant="outline"
                                     className="min-h-11"
+                                    icon={actionIcons.clearFilters}
                                     onClick={() => go({})}
                                 >
-                                    <X aria-hidden />
                                     مسح الفلاتر
                                 </Button>
                             )

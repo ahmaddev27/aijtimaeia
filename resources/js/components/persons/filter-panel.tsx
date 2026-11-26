@@ -3,6 +3,7 @@ import { FilterSelect } from '@/components/filter-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { actionIcons } from '@/lib/action-icons';
 import type { FilterValue, Lookups, SearchState } from '@/lib/persons';
 import { filterByName } from '@/lib/persons';
 
@@ -128,6 +129,7 @@ function Toggle({
             type="button"
             variant={active ? 'default' : 'outline'}
             className="min-h-11"
+            icon={active ? actionIcons.confirm : actionIcons.add}
             aria-pressed={active}
             onClick={() => onChange(!active)}
         >

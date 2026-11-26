@@ -1,5 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 import { useState } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { Combobox } from '@/components/combobox';
 import { DateField } from '@/components/date-field';
 import {
@@ -11,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
+import { actionIcons } from '@/lib/action-icons';
 import type { Lookups } from '@/lib/persons';
 
 export type PersonFormValues = {
@@ -318,7 +320,11 @@ export function PersonForm({
                     </FormSection>
 
                     <FormActions sticky>
-                        <Button className="min-h-11" loading={processing}>
+                        <Button
+                            className="min-h-11"
+                            icon={actionIcons.save}
+                            loading={processing}
+                        >
                             {submitLabel}
                         </Button>
                         {cancelHref && (
@@ -327,7 +333,10 @@ export function PersonForm({
                                 variant="outline"
                                 className="min-h-11"
                             >
-                                <Link href={cancelHref}>إلغاء</Link>
+                                <Link href={cancelHref}>
+                                    <ActionIcon name="cancel" />
+                                    إلغاء
+                                </Link>
                             </Button>
                         )}
                     </FormActions>

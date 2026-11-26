@@ -49,6 +49,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                         {sidebarNavItems.map((item, index) => (
                             <Button
                                 key={`${toUrl(item.href)}-${index}`}
+                                // button-icon-allow: the icon comes from the nav item data inside the link
                                 size="sm"
                                 variant="ghost"
                                 asChild

@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { actionIcons } from '@/lib/action-icons';
 import { edit } from '@/routes/profile';
 import type { BreadcrumbItem } from '@/types';
 
@@ -136,6 +137,7 @@ export default function Profile({
 
                                 <div className="flex items-center gap-4">
                                     <Button
+                                        icon={actionIcons.save}
                                         loading={processing}
                                         data-test="update-password-button"
                                     >

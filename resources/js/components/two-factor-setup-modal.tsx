@@ -1,6 +1,6 @@
 import { Form } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
-import { Check, Copy, ScanLine } from 'lucide-react';
+import { Check, ScanLine } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import InputError from '@/components/input-error';
@@ -21,6 +21,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
+import { actionIcons } from '@/lib/action-icons';
 import { confirm } from '@/routes/two-factor';
 
 function GridScanIcon() {
@@ -64,7 +65,8 @@ function TwoFactorSetupStep({
 }) {
     const { resolvedAppearance } = useAppearance();
     const [copiedText, copy] = useClipboard();
-    const IconComponent = copiedText === manualSetupKey ? Check : Copy;
+    const IconComponent =
+        copiedText === manualSetupKey ? Check : actionIcons.copy;
 
     return (
         <>
@@ -95,7 +97,11 @@ function TwoFactorSetupStep({
                     </div>
 
                     <div className="flex w-full space-x-5">
-                        <Button className="w-full" onClick={onNextStep}>
+                        <Button
+                            className="w-full"
+                            icon={actionIcons.next}
+                            onClick={onNextStep}
+                        >
                             {buttonText}
                         </Button>
                     </div>
@@ -122,12 +128,15 @@ function TwoFactorSetupStep({
                                         dir="ltr"
                                         className="h-full w-full bg-background p-3 text-foreground outline-none"
                                     />
-                                    <button
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label="نسخ مفتاح الإعداد"
+                                        icon={IconComponent}
                                         onClick={() => copy(manualSetupKey)}
-                                        className="border-s border-border px-3 hover:bg-muted"
-                                    >
-                                        <IconComponent className="w-4" />
-                                    </button>
+                                        className="h-full rounded-none border-s border-border"
+                                    />
                                 </>
                             )}
                         </div>
@@ -206,6 +215,7 @@ function TwoFactorVerificationStep({
                                 type="button"
                                 variant="outline"
                                 className="flex-1"
+                                icon={actionIcons.back}
                                 onClick={onBack}
                                 disabled={processing}
                             >
@@ -214,6 +224,7 @@ function TwoFactorVerificationStep({
                             <Button
                                 type="submit"
                                 className="flex-1"
+                                icon={actionIcons.confirm}
                                 loading={processing}
                                 disabled={code.length < OTP_MAX_LENGTH}
                             >

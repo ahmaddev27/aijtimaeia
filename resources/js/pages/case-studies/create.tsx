@@ -1,5 +1,4 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Search } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { FormActions, FormField, FormSection } from '@/components/form-field';
@@ -10,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import type {
     AlertRow,
     LookupFailure,
@@ -261,11 +261,11 @@ export default function CreateCaseStudy({
                             <Button
                                 type="button"
                                 className="min-h-11"
+                                icon={actionIcons.search}
                                 loading={phase === 'loading'}
                                 disabled={existing || idInput === ''}
                                 onClick={() => void search()}
                             >
-                                <Search />
                                 بحث
                             </Button>
                         </div>
@@ -276,6 +276,7 @@ export default function CreateCaseStudy({
                                 type="button"
                                 variant="secondary"
                                 className="min-h-11"
+                                icon={actionIcons.edit}
                                 onClick={enterByHand}
                             >
                                 شخص بلا هوية: إدخال يدوي
@@ -354,6 +355,7 @@ export default function CreateCaseStudy({
                             <FormActions sticky>
                                 <Button
                                     className="min-h-11"
+                                    icon={actionIcons.createCaseStudy}
                                     loading={form.processing && !withUpdate}
                                     disabled={blocked || form.processing}
                                 >
@@ -364,6 +366,7 @@ export default function CreateCaseStudy({
                                         type="button"
                                         variant="secondary"
                                         className="min-h-11"
+                                        icon={actionIcons.edit}
                                         loading={form.processing && withUpdate}
                                         disabled={!editOpen || form.processing}
                                         onClick={() => submit(true)}
