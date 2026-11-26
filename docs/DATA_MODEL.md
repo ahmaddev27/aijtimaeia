@@ -1456,7 +1456,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `settings:all` | مصفوفة الإعدادات **بدون** `letter.header_image` | دائم | تعديل الإعدادات |
 | `settings:letter_header_image` | data URI لصورة الترويسة (يُقرأ عند توليد PDF فقط) | دائم | تعديل صورة الترويسة |
 | `spatie.permission.cache` | (الحزمة) | دائم | تعديل الأدوار/الصلاحيات |
-| `stats:dashboard` | أعداد: الأشخاص، قيد الانتظار، المصروف هذا الشهر لكل عملة، المرفوض | دائم (يُستبدل بالـ Job) | `RefreshDashboardStatsJob` بعد أي تغيير |
+| `stats:dashboard` | أعداد: الأشخاص (ومن يحتاج مراجعة ولكل محافظة)، قيد الانتظار وأقدمها، الدراسات حسب الحالة، المصروف والمرفوض هذا الشهر، الدراسات المنشأة والمبالغ المصروفة لكل عملة في آخر 12 شهراً، المراجعات المفتوحة حسب النوع | دائم (يُستبدل بالـ Job) | `RefreshDashboardStatsJob` بعد أي تغيير |
 | `stats:dashboard:meta` | `{computed_at, data_version}` | دائم | مع المفتاح السابق |
 | `stats:report:{name}:{v}:{hash}` | نتيجة تقرير مجمّعة (أعداد ومجاميع لكل عملة) | 900 ثانية | بتغيّر `v` |
 | `lock:persons-import` | قفل | حتى الانتهاء | |

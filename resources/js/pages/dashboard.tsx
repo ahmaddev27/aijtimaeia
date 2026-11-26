@@ -1,7 +1,17 @@
 import { Head } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { dashboard } from '@/routes';
+import { index as dataReviewsIndex } from '@/routes/admin/data-reviews';
 import type { BreadcrumbItem } from '@/types';
+import {
+    CreatedPerMonth,
+    DisbursedPerMonth,
+    GovernorateChart,
+    ReviewsChart,
+    StatusChart,
+} from './dashboard/charts';
+import { RecentPendingList } from './dashboard/recent-pending';
+import type { RecentPending } from './dashboard/recent-pending';
 import { Shortcuts } from './dashboard/shortcuts';
 import type { Shortcut } from './dashboard/shortcuts';
 import { StatsCards, useStatsAutoRefresh } from './dashboard/stats-cards';
@@ -16,19 +26,42 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 type Props = {
     shortcuts: Shortcut[];
-    /** Absent for users without reports.view: the server sends no numbers at all. */
+    /** Only the sections the user may see; null when there is none. */
     stats: StatsSnapshot | null;
+    /** Only for users with disbursements.view. */
+    recent_pending: RecentPending[] | null;
 };
 
-export default function Dashboard({ shortcuts, stats }: Props) {
+export default function Dashboard({ shortcuts, stats, recent_pending }: Props) {
     useStatsAutoRefresh(stats !== null);
+
+    const reviewsHref = shortcuts.some((s) => s.key === 'data_review.manage')
+        ? dataReviewsIndex.url()
+        : null;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="الرئيسية" />
-            <div className="flex flex-col gap-6 p-4">
+            <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6">
                 {stats && <StatsCards snapshot={stats} />}
-                <Shortcuts shortcuts={shortcuts} />
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                    {stats && (
+                        <>
+                            <CreatedPerMonth stats={stats.stats} />
+                            <DisbursedPerMonth stats={stats.stats} />
+                            <StatusChart stats={stats.stats} />
+                            <GovernorateChart stats={stats.stats} />
+                            <ReviewsChart
+                                stats={stats.stats}
+                                reviewsHref={reviewsHref}
+                            />
+                        </>
+                    )}
+                    {recent_pending && (
+                        <RecentPendingList rows={recent_pending} />
+                    )}
+                    <Shortcuts shortcuts={shortcuts} />
+                </div>
             </div>
         </AppLayout>
     );
