@@ -1,4 +1,3 @@
-import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Combobox } from '@/components/combobox';
@@ -17,6 +16,7 @@ import {
     SheetTrigger,
 } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { actionIcons } from '@/lib/action-icons';
 
 export type FilterOption = { value: string; label: string };
 
@@ -169,9 +169,9 @@ function ClearButton({
                 type="button"
                 variant="ghost"
                 className="min-h-11"
+                icon={actionIcons.clearFilters}
                 onClick={onClear}
             >
-                <X aria-hidden />
                 مسح الفلاتر
             </Button>
         </>
@@ -208,9 +208,9 @@ function DesktopFilters({
                         <Button
                             type="submit"
                             className="min-h-11"
+                            icon={actionIcons.apply}
                             loading={applying}
                         >
-                            <Search aria-hidden />
                             تطبيق
                         </Button>
                     )}
@@ -260,8 +260,8 @@ function MobileFilters({
                         type="button"
                         variant="outline"
                         className="min-h-11 w-full"
+                        icon={actionIcons.filters}
                     >
-                        <SlidersHorizontal aria-hidden />
                         <span className="tabular-nums">
                             الفلاتر ({activeCount})
                         </span>
@@ -281,19 +281,19 @@ function MobileFilters({
                         <Button
                             type="button"
                             className="min-h-11 flex-1"
+                            icon={actionIcons.apply}
                             loading={applying}
                             onClick={apply}
                         >
-                            <Search aria-hidden />
                             تطبيق
                         </Button>
                         <Button
                             type="button"
                             variant="outline"
                             className="min-h-11 flex-1"
+                            icon={actionIcons.clearFilters}
                             onClick={onClear}
                         >
-                            <X aria-hidden />
                             مسح
                         </Button>
                     </SheetFooter>

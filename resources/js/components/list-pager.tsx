@@ -1,4 +1,3 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -7,6 +6,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { actionIcons } from '@/lib/action-icons';
 import { formatNumber } from '@/lib/format';
 
 type Props = {
@@ -67,10 +67,10 @@ export function ListPager({
                 <Button
                     variant="outline"
                     className="min-h-11"
+                    icon={actionIcons.back}
                     disabled={page <= 1}
                     onClick={() => onPage(page - 1)}
                 >
-                    <ChevronRight aria-hidden />
                     السابق
                 </Button>
                 <span className="text-sm tabular-nums">
@@ -79,11 +79,11 @@ export function ListPager({
                 <Button
                     variant="outline"
                     className="min-h-11"
+                    icon={actionIcons.next}
                     disabled={page >= lastPage}
                     onClick={() => onPage(page + 1)}
                 >
                     التالي
-                    <ChevronLeft aria-hidden />
                 </Button>
             </div>
         </nav>

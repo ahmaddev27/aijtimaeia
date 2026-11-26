@@ -4,6 +4,7 @@ import { PersonForm } from '@/components/persons/person-form';
 import { Button } from '@/components/ui/button';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import type { Lookups } from '@/lib/persons';
 import { create, index, restore, store } from '@/routes/persons';
 import type { BreadcrumbItem } from '@/types';
@@ -36,6 +37,7 @@ export default function CreatePerson({
                             type="button"
                             variant="outline"
                             className="min-h-11"
+                            icon={actionIcons.revert}
                             loading={restoring.busy}
                             onClick={() =>
                                 router.post(

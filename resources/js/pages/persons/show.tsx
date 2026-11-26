@@ -1,13 +1,7 @@
 import { Deferred, Head, Link, router, usePage } from '@inertiajs/react';
-import {
-    FileText,
-    IdCard,
-    ListChecks,
-    Network,
-    Settings2,
-    UserRound,
-} from 'lucide-react';
+import { IdCard, ListChecks, Network, Settings2, UserRound } from 'lucide-react';
 import { useState } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { AppAlert } from '@/components/app-alert';
 import { AuditHistoryList } from '@/components/audit-history-list';
 import type { PagedHistory } from '@/components/audit-history-list';
@@ -23,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { index as reviewsIndex } from '@/routes/admin/data-reviews';
 import { create as createCaseStudy } from '@/routes/case-studies';
 import { destroy, edit, index, show } from '@/routes/persons';
@@ -275,6 +270,7 @@ function Pager({
             <Button
                 variant="outline"
                 size="sm"
+                icon={actionIcons.back}
                 disabled={paged.page <= 1}
                 onClick={() => go(paged.page - 1)}
             >
@@ -286,6 +282,7 @@ function Pager({
             <Button
                 variant="outline"
                 size="sm"
+                icon={actionIcons.next}
                 disabled={!paged.has_more}
                 onClick={() => go(paged.page + 1)}
             >
@@ -424,7 +421,7 @@ export default function PersonShow({
                                         query: { person: person.id },
                                     })}
                                 >
-                                    <FileText />
+                                    <ActionIcon name="createCaseStudy" />
                                     إنشاء دراسة حالة
                                 </Link>
                             </Button>
@@ -435,13 +432,17 @@ export default function PersonShow({
                                 variant="outline"
                                 className="min-h-11"
                             >
-                                <Link href={edit(person.id)}>تعديل</Link>
+                                <Link href={edit(person.id)}>
+                                    <ActionIcon name="edit" />
+                                    تعديل
+                                </Link>
                             </Button>
                         )}
                         {can('persons.delete') && (
                             <Button
-                                variant="outline"
-                                className="min-h-11 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                variant="soft-destructive"
+                                className="min-h-11"
+                                icon={actionIcons.delete}
                                 onClick={() => setConfirmDelete(true)}
                             >
                                 حذف

@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Copy, Pencil } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -12,6 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useClipboard } from '@/hooks/use-clipboard';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { dashboard } from '@/routes';
 import {
     activate,
@@ -76,6 +77,14 @@ const CONFIRM_TEXT: Record<ConfirmAction, { title: string; body: string }> = {
     },
 };
 
+const CONFIRM_ICON: Record<ConfirmAction, LucideIcon> = {
+    deactivate: actionIcons.disableUser,
+    activate: actionIcons.enableUser,
+    toggleExemption: actionIcons.exemptTwoFactor,
+    resetPassword: actionIcons.resetPassword,
+    resetTwoFactor: actionIcons.reset2fa,
+};
+
 function toggle(list: string[], name: string, checked: boolean): string[] {
     const without = list.filter((item) => item !== name);
 
@@ -98,9 +107,9 @@ function GeneratedPassword({ password }: { password: string }) {
                     type="button"
                     size="sm"
                     variant="outline"
+                    icon={actionIcons.copy}
                     onClick={() => copy(password)}
                 >
-                    <Copy />
                     نسخ
                 </Button>
                 <span>تظهر مرة واحدة فقط.</span>
@@ -213,7 +222,10 @@ function AccessCard({
                             {accessError}
                         </p>
                     )}
-                    <Button loading={form.processing}>
+                    <Button
+                        icon={actionIcons.save}
+                        loading={form.processing}
+                    >
                         حفظ الأدوار والصلاحيات
                     </Button>
                 </form>
@@ -328,9 +340,9 @@ export default function ShowUser(props: Props) {
                             </Badge>
                             <Button
                                 variant="secondary"
+                                icon={actionIcons.edit}
                                 onClick={() => setEditing(true)}
                             >
-                                <Pencil />
                                 تعديل البيانات
                             </Button>
                         </>
@@ -348,25 +360,31 @@ export default function ShowUser(props: Props) {
                     <CardContent className="flex flex-wrap gap-2">
                         {user.is_active ? (
                             <Button
-                                variant="destructive"
+                                variant="soft-destructive"
+                                icon={actionIcons.disableUser}
                                 disabled={isSelf}
                                 onClick={() => setConfirming('deactivate')}
                             >
                                 تعطيل
                             </Button>
                         ) : (
-                            <Button onClick={() => setConfirming('activate')}>
+                            <Button
+                                icon={actionIcons.enableUser}
+                                onClick={() => setConfirming('activate')}
+                            >
                                 تفعيل
                             </Button>
                         )}
                         <Button
                             variant="outline"
+                            icon={actionIcons.resetPassword}
                             onClick={() => setConfirming('resetPassword')}
                         >
                             إعادة كلمة المرور
                         </Button>
                         <Button
                             variant="outline"
+                            icon={actionIcons.reset2fa}
                             onClick={() => setConfirming('resetTwoFactor')}
                         >
                             إعادة التحقق الثنائي
@@ -374,6 +392,11 @@ export default function ShowUser(props: Props) {
                         {canToggleExemption && (
                             <Button
                                 variant="outline"
+                                icon={
+                                    user.two_factor_exempt
+                                        ? actionIcons.requireTwoFactor
+                                        : actionIcons.exemptTwoFactor
+                                }
                                 onClick={() => setConfirming('toggleExemption')}
                             >
                                 {user.two_factor_exempt
@@ -405,6 +428,7 @@ export default function ShowUser(props: Props) {
                     onConfirm={() => run(confirming)}
                     title={CONFIRM_TEXT[confirming].title}
                     description={CONFIRM_TEXT[confirming].body}
+                    confirmIcon={CONFIRM_ICON[confirming]}
                     destructive={confirming === 'deactivate'}
                     processing={processing}
                 />

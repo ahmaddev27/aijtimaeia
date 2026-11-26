@@ -1,5 +1,4 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -21,6 +20,7 @@ import {
 } from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { changedRoles, toggleSelection } from '@/lib/role-matrix';
 import type { Selection } from '@/lib/role-matrix';
 import { destroy, index, store, update } from '@/routes/roles';
@@ -104,14 +104,15 @@ export default function RolesIndex({ roles, groups }: Props) {
                         <>
                             <Button
                                 variant="secondary"
+                                icon={actionIcons.add}
                                 onClick={() =>
                                     setNameDialog({ mode: 'create' })
                                 }
                             >
-                                <Plus />
                                 دور جديد
                             </Button>
                             <Button
+                                icon={actionIcons.save}
                                 onClick={save}
                                 loading={processing}
                                 disabled={!dirty}
@@ -130,11 +131,11 @@ export default function RolesIndex({ roles, groups }: Props) {
                         action={
                             <Button
                                 variant="secondary"
+                                icon={actionIcons.add}
                                 onClick={() =>
                                     setNameDialog({ mode: 'create' })
                                 }
                             >
-                                <Plus />
                                 دور جديد
                             </Button>
                         }
@@ -230,21 +231,17 @@ function RoleHead({ role, onRename, onDelete }: RoleHeadProps) {
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="size-11 md:size-9"
+                            icon={actionIcons.edit}
                             aria-label={`إعادة تسمية ${role.label}`}
                             onClick={onRename}
-                        >
-                            <Pencil />
-                        </Button>
+                        />
                         <Button
-                            variant="ghost"
+                            variant="soft-destructive"
                             size="icon"
-                            className="size-11 md:size-9"
+                            icon={actionIcons.delete}
                             aria-label={`حذف ${role.label}`}
                             onClick={onDelete}
-                        >
-                            <Trash2 />
-                        </Button>
+                        />
                     </div>
                 )}
             </div>

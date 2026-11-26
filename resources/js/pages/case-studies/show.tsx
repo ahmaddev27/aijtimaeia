@@ -1,16 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
-import {
-    FileDown,
-    FileText,
-    History,
-    Home,
-    NotebookText,
-    Pencil,
-    Trash2,
-    UserRound,
-    Wallet,
-} from 'lucide-react';
+import { FileText, History, Home, NotebookText, UserRound, Wallet } from 'lucide-react';
 import { useState } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { AppAlert } from '@/components/app-alert';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import {
@@ -23,6 +14,7 @@ import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
+import { actionIcons } from '@/lib/action-icons';
 import { dashboard } from '@/routes';
 import { destroy, edit, letter, show } from '@/routes/case-studies';
 import { show as showPerson } from '@/routes/persons';
@@ -298,9 +290,9 @@ export default function CaseStudyShow({
                         {can_print && (
                             <DownloadButton
                                 className="min-h-11"
+                                icon={actionIcons.downloadPdf}
                                 href={letter(study.id).url}
                             >
-                                <FileDown />
                                 تحميل الكتاب PDF
                             </DownloadButton>
                         )}
@@ -311,18 +303,18 @@ export default function CaseStudyShow({
                                 className="min-h-11"
                             >
                                 <Link href={edit(study.id)}>
-                                    <Pencil />
+                                    <ActionIcon name="edit" />
                                     تعديل
                                 </Link>
                             </Button>
                         )}
                         {pending && can_delete && (
                             <Button
-                                variant="outline"
-                                className="min-h-11 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                variant="soft-destructive"
+                                className="min-h-11"
+                                icon={actionIcons.delete}
                                 onClick={() => setConfirmDelete(true)}
                             >
-                                <Trash2 />
                                 حذف
                             </Button>
                         )}

@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { DateTimeText } from '@/components/date-time-text';
 import { Button } from '@/components/ui/button';
+import { actionIcons } from '@/lib/action-icons';
 
 export type HistoryEntry = {
     id: number;
@@ -105,6 +106,7 @@ export function AuditHistoryList({ history, prop, param }: Props) {
                 <Button
                     variant="outline"
                     size="sm"
+                    icon={actionIcons.back}
                     disabled={history.page <= 1}
                     onClick={() => go(history.page - 1)}
                 >
@@ -116,6 +118,7 @@ export function AuditHistoryList({ history, prop, param }: Props) {
                 <Button
                     variant="outline"
                     size="sm"
+                    icon={actionIcons.next}
                     disabled={!history.has_more}
                     onClick={() => go(history.page + 1)}
                 >
