@@ -192,5 +192,4 @@ final class PersonsExport extends ExcelOnlyDefinition
 
         $message === null || throw ValidationException::withMessages(['q' => $message]);
     }
-
 }
