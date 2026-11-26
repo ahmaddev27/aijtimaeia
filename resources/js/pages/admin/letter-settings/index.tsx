@@ -1,5 +1,5 @@
 import { Form, Head, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
     FormActions,
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import {
+    firstInvalidTab,
     initialLetterTab,
     LETTER_TABS,
     tabsWithErrors,
@@ -74,19 +75,34 @@ function Panel({
 }
 
 // The tab lives in the URL (?tab=) so a reload or a shared link opens the same tab; no new request is made.
-function useLetterTab(errors: Errors) {
+function useLetterTab(errors: Errors, pageUrl: string) {
     const [tab, setTabState] = useState<LetterTabKey>(() =>
         initialLetterTab(window.location.search, errors),
     );
+    const invalidKey = [...tabsWithErrors(errors)].sort().join(',');
 
-    const setTab = (key: string) => {
-        setTabState(key as LetterTabKey);
+    // A failed save keeps the page mounted, so move to the first tab with an error.
+    useEffect(() => {
+        const first = firstInvalidTab(errors);
+
+        if (first) {
+            setTabState(first);
+        }
+        // Keyed on which tabs are invalid, not on the errors object (a new object on every visit).
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [invalidKey]);
+
+    // A redirect after a save drops ?tab=; put it back so the URL matches the open tab.
+    useEffect(() => {
         const url = new URL(window.location.href);
-        url.searchParams.set('tab', key);
-        window.history.replaceState(window.history.state, '', url);
-    };
 
-    return [tab, setTab] as const;
+        if (url.searchParams.get('tab') !== tab) {
+            url.searchParams.set('tab', tab);
+            window.history.replaceState(window.history.state, '', url);
+        }
+    }, [tab, pageUrl]);
+
+    return [tab, (key: string) => setTabState(key as LetterTabKey)] as const;
 }
 
 export default function LetterSettings({
@@ -94,8 +110,9 @@ export default function LetterSettings({
     has_header_image: hasHeaderImage,
     next_number: nextNumberInfo,
 }: Props) {
-    const errors = usePage().props.errors as Errors;
-    const [tab, setTab] = useLetterTab(errors);
+    const page = usePage();
+    const errors = page.props.errors as Errors;
+    const [tab, setTab] = useLetterTab(errors, page.url);
     const invalid = tabsWithErrors(errors);
     const tabs = LETTER_TABS.map((item) => ({
         ...item,

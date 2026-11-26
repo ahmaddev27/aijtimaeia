@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { initialLetterTab, tabsWithErrors } from './letter-settings-tabs';
+import {
+    firstInvalidTab,
+    initialLetterTab,
+    tabsWithErrors,
+} from './letter-settings-tabs';
 
 describe('letter settings tabs', () => {
     it('opens the first tab by default', () => {
@@ -33,5 +37,12 @@ describe('letter settings tabs', () => {
             'signatory',
             'paper',
         ]);
+    });
+
+    it('finds the first invalid tab in display order, for a failed save', () => {
+        expect(firstInvalidTab({})).toBeUndefined();
+        expect(
+            firstInvalidTab({ next_number: 'y', signatory_name: 'x' }),
+        ).toBe('signatory');
     });
 });

@@ -40,6 +40,15 @@ export function tabsWithErrors(
     return found;
 }
 
+/** The first tab, in display order, that holds a field with an error. */
+export function firstInvalidTab(
+    errors: Record<string, string | undefined>,
+): LetterTabKey | undefined {
+    const invalid = tabsWithErrors(errors);
+
+    return LETTER_TABS.find((tab) => invalid.has(tab.key))?.key;
+}
+
 /**
  * The tab to open: the first one with an error, else the tab named in the URL (`?tab=`), else the first tab.
  */
@@ -47,11 +56,10 @@ export function initialLetterTab(
     search: string,
     errors: Record<string, string | undefined>,
 ): LetterTabKey {
-    const invalid = tabsWithErrors(errors);
-    const firstInvalid = LETTER_TABS.find((tab) => invalid.has(tab.key));
+    const firstInvalid = firstInvalidTab(errors);
 
     if (firstInvalid) {
-        return firstInvalid.key;
+        return firstInvalid;
     }
 
     const wanted = new URLSearchParams(search).get('tab');

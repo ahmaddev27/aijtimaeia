@@ -93,4 +93,16 @@ describe('PageTabs', () => {
         expect(html).toContain('href="/t/roles"');
         expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     });
+
+    it('shows the error dot with its label only on an invalid tab', () => {
+        const flagged = tabs.map((tab) => ({
+            ...tab,
+            invalid: tab.key === 'roles',
+        }));
+        const html = renderToStaticMarkup(
+            createElement(PageTabs, { tabs: flagged, active: 'data', label: 'x' }),
+        );
+
+        expect(html.match(/aria-label="يحتوي على أخطاء"/g)).toHaveLength(1);
+    });
 });
