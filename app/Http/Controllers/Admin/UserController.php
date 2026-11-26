@@ -28,7 +28,7 @@ class UserController extends Controller
         return Inertia::render('admin/users/index', [
             'users' => UserResource::collection($this->users->list($request->filters())),
             'filters' => (object) $request->filters(),
-            'roles' => $this->users->roleOptions($request->user()),
+            'roles' => $this->users->filterRoleOptions($request->user()),
         ]);
     }
 

@@ -68,6 +68,14 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
             ->all();
     }
 
+    public function personIdsQuery(SearchQuery $search): Builder
+    {
+        $query = Person::query()->select('persons.id');
+        $this->applyQuery($query, $search);
+
+        return $query;
+    }
+
     /**
      * @param  Builder<Person>  $query
      * @return Builder<Person>
