@@ -18,13 +18,13 @@ import {
     DetailSection,
 } from '@/components/detail-section';
 import { PrevNextPager } from '@/components/list-pager';
-import { usePartialPage } from '@/hooks/use-partial-page';
-import { useQueryTab } from '@/hooks/use-query-tab';
 import { PageTabs, tabPanelId } from '@/components/page-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBusy } from '@/hooks/use-busy';
+import { usePartialPage } from '@/hooks/use-partial-page';
+import { useQueryTab } from '@/hooks/use-query-tab';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { index as reviewsIndex } from '@/routes/admin/data-reviews';
