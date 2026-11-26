@@ -7,8 +7,8 @@ import {
     Th,
 } from '@/components/list-table';
 import { Badge } from '@/components/ui/badge';
-import { formatMoney } from '@/lib/format';
 import type { SearchRow } from '@/lib/disbursement-search';
+import { formatMoney } from '@/lib/format';
 
 function NameLink({ row }: { row: SearchRow }) {
     return (

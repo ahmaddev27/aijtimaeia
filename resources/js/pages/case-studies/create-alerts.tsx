@@ -1,7 +1,7 @@
 import { AppAlert } from '@/components/app-alert';
 import { StatusBadge } from '@/components/status-badge';
-import { formatMoney } from '@/lib/format';
 import type { AlertRow } from '@/lib/case-study';
+import { formatMoney } from '@/lib/format';
 
 function Rows({ rows }: { rows: AlertRow[] }) {
     return (
