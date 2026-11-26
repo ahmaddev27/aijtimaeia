@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property Currency|null $rent_currency
  * @property CaseStudyStatus $status
  */
-#[Fillable(['person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'recipient_name', 'recipient_title', 'signatory_name', 'person_snapshot', 'governorate_id', 'task_title', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description', 'amount', 'currency', 'status', 'disbursed_at', 'disbursed_by', 'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'updated_by'])]
+#[Fillable(['person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'governorate_id', 'task_title', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description', 'amount', 'currency', 'status', 'disbursed_at', 'disbursed_by', 'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'updated_by'])]
 class CaseStudy extends Model
 {
     /** @use HasFactory<CaseStudyFactory> */

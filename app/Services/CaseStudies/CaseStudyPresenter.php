@@ -6,6 +6,7 @@ use App\Enums\Gender;
 use App\Enums\IdStatus;
 use App\Enums\MaritalStatus;
 use App\Models\CaseStudy;
+use App\Services\SettingsService;
 use App\Support\BusinessTime;
 use App\Support\OutgoingNumber;
 use Carbon\Carbon;
@@ -18,6 +19,8 @@ use Carbon\CarbonInterface;
 class CaseStudyPresenter
 {
     private const DATE_FORMAT = 'd-m-Y';
+
+    public function __construct(private readonly SettingsService $settings) {}
 
     /**
      * One line of the duplicate alert (FR-CS-02): number, date, amount with its currency and status.
@@ -39,12 +42,14 @@ class CaseStudyPresenter
     }
 
     /**
-     * The study page. The person comes from the frozen snapshot, never from the live person.
+     * The study page. The person comes from the frozen snapshot, never from the live person; the recipient and signatory are the current letter settings, as the letter prints them.
      *
      * @return array<string, mixed>
      */
     public function show(CaseStudy $study): array
     {
+        $letter = $this->settings->letter();
+
         return [
             ...$this->alertRow($study),
             'person_id' => $study->person_id,
@@ -59,8 +64,8 @@ class CaseStudyPresenter
                 'currency_label' => $study->rent_currency?->label(),
             ],
             'case_description' => $study->case_description,
-            'recipient' => trim($study->recipient_title.' '.$study->recipient_name),
-            'signatory' => $study->signatory_name,
+            'recipient' => trim($letter->recipientTitle.' '.$letter->recipientName),
+            'signatory' => $letter->signatoryName,
             'created_by' => $study->creator?->name,
             'created_at' => $this->dateTime($study->created_at),
             'disbursement' => $study->disbursed_at === null ? null : [

@@ -12,7 +12,6 @@ use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\CaseStudies\FilledFieldGuard;
-use App\Services\CaseStudies\LetterPartiesProvider;
 use App\Services\CaseStudies\NewCaseStudy;
 use App\Services\CaseStudies\PersonSnapshotBuilder;
 use App\Support\BusinessTime;
@@ -39,7 +38,6 @@ class CaseStudyService
         private readonly OutgoingNumberService $numbers,
         private readonly PersonSnapshotBuilder $snapshots,
         private readonly FilledFieldGuard $guard,
-        private readonly LetterPartiesProvider $parties,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -81,9 +79,6 @@ class CaseStudyService
                 'outgoing_number' => $number->number,
                 'outgoing_year' => $number->year,
                 'letter_date' => BusinessTime::fromUtc($moment)->toDateString(),
-                'recipient_name' => $this->parties->recipientName(),
-                'recipient_title' => $this->parties->recipientTitle(),
-                'signatory_name' => $this->parties->signatoryName(),
                 'person_snapshot' => $snapshot,
                 'governorate_id' => $person->governorate_id,
                 'status' => CaseStudyStatus::Pending->value,

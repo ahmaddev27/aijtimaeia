@@ -145,7 +145,7 @@ export default function LetterSettings({
             <PageContainer>
                 <PageHeader
                     title="إعدادات الكتاب"
-                    description="تُطبَّق على الدراسات الجديدة فقط، ولا تتغير الكتب التي أُنشئت سابقاً."
+                    description="تُطبَّق على كل الكتب عند تنزيلها، بما فيها الكتب السابقة."
                 />
 
                 <PageTabs
