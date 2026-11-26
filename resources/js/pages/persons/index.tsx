@@ -1,10 +1,13 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Plus, SlidersHorizontal } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
+import { FilterBar, FilterField } from '@/components/filter-bar';
+import { PageContainer } from '@/components/page-container';
+import { PageHeader } from '@/components/page-header';
 import { ColumnPicker } from '@/components/persons/column-picker';
 import { ExportButton } from '@/components/persons/export-button';
-import { FilterPanel } from '@/components/persons/filter-panel';
+import { PersonFilterFields } from '@/components/persons/filter-panel';
 import { PaginationBar } from '@/components/persons/pagination-bar';
 import { PersonCards } from '@/components/persons/person-cards';
 import { ResultsTable } from '@/components/persons/results-table';
@@ -13,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { usePersonSearch } from '@/hooks/use-person-search';
 import AppLayout from '@/layouts/app-layout';
+import { countActiveFilters } from '@/lib/filters';
 import type {
     ColumnOption,
     FilterValue,
@@ -48,9 +52,6 @@ export default function PersonsIndex(props: Props) {
     const canCreate = permissions.includes('persons.create');
     const canFilterByCaseStudy = permissions.includes('case_studies.view');
     const [text, setText] = useState(props.query);
-    const [showFilters, setShowFilters] = useState(
-        Object.keys(props.filters).length > 0,
-    );
     const current: SearchState = {
         q: props.query,
         filters: props.filters,
@@ -86,50 +87,56 @@ export default function PersonsIndex(props: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="الاستعلام" />
-            <div className="flex flex-col gap-4 p-4">
-                <div className="flex flex-wrap gap-2">
-                    <Input
-                        value={text}
-                        onChange={(event) => onType(event.target.value)}
-                        placeholder="ابحث بالاسم أو الهوية أو الجوال"
-                        inputMode="search"
-                        maxLength={100}
-                        aria-label="بحث"
-                        className="min-h-11 min-w-0 flex-1 basis-60"
-                    />
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11"
-                        aria-expanded={showFilters}
-                        onClick={() => setShowFilters((open) => !open)}
-                    >
-                        <SlidersHorizontal aria-hidden />
-                        الفلاتر
-                    </Button>
-                    {canCreate && (
-                        <Button asChild className="min-h-11">
-                            <Link href={create()}>
-                                <Plus aria-hidden />
-                                إضافة شخص
-                            </Link>
-                        </Button>
-                    )}
-                    <ColumnPicker
-                        options={columnOptions}
-                        visible={columns}
-                        onChange={saveVisibleColumns}
-                    />
-                    {canExport && (
-                        <ExportButton
-                            params={exportParams(current)}
-                            disabled={!hasCriteria || results.total === 0}
-                        />
-                    )}
-                </div>
+            <PageContainer>
+                <PageHeader
+                    title="الاستعلام"
+                    description="البحث في سجل الأشخاص بالاسم أو الهوية أو الجوال، مع فلاتر الهيكل والمهام."
+                    actions={
+                        <>
+                            {canCreate && (
+                                <Button asChild className="min-h-11">
+                                    <Link href={create()}>
+                                        <Plus aria-hidden />
+                                        إضافة شخص
+                                    </Link>
+                                </Button>
+                            )}
+                            <ColumnPicker
+                                options={columnOptions}
+                                visible={columns}
+                                onChange={saveVisibleColumns}
+                            />
+                            {canExport && (
+                                <ExportButton
+                                    params={exportParams(current)}
+                                    disabled={
+                                        !hasCriteria || results.total === 0
+                                    }
+                                />
+                            )}
+                        </>
+                    }
+                />
 
-                {showFilters && (
-                    <FilterPanel
+                <FilterBar
+                    activeCount={countActiveFilters(props.filters)}
+                    onClear={() => change({ filters: {} })}
+                    search={
+                        <FilterField label="بحث" htmlFor="person-search">
+                            <Input
+                                id="person-search"
+                                aria-label="بحث"
+                                value={text}
+                                onChange={(event) => onType(event.target.value)}
+                                placeholder="ابحث بالاسم أو الهوية أو الجوال"
+                                inputMode="search"
+                                maxLength={100}
+                                className="min-h-11"
+                            />
+                        </FilterField>
+                    }
+                >
+                    <PersonFilterFields
                         lookups={lookups}
                         filters={props.filters}
                         onChange={(key, value) =>
@@ -137,10 +144,9 @@ export default function PersonsIndex(props: Props) {
                                 filters: withFilter(props.filters, key, value),
                             })
                         }
-                        onClear={() => change({ filters: {} })}
                         canFilterByCaseStudy={canFilterByCaseStudy}
                     />
-                )}
+                </FilterBar>
 
                 {Object.values(errors).map((message) => (
                     <p key={message} className="text-sm text-destructive">
@@ -172,6 +178,18 @@ export default function PersonsIndex(props: Props) {
                                 ? 'جرّب تعديل نص البحث أو الفلاتر.'
                                 : 'اكتب اسماً أو رقم هوية أو جوال، أو اختر فلتراً.'
                         }
+                        action={
+                            countActiveFilters(props.filters) > 0 && (
+                                <Button
+                                    variant="outline"
+                                    className="min-h-11"
+                                    onClick={() => change({ filters: {} })}
+                                >
+                                    <X aria-hidden />
+                                    مسح الفلاتر
+                                </Button>
+                            )
+                        }
                     />
                 ) : (
                     <>
@@ -195,7 +213,7 @@ export default function PersonsIndex(props: Props) {
                         onPerPage={(perPage) => change({ perPage })}
                     />
                 )}
-            </div>
+            </PageContainer>
         </AppLayout>
     );
 }

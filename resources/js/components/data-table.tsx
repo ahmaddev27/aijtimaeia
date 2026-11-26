@@ -6,15 +6,8 @@ import {
 } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
 import { EmptyState } from '@/components/empty-state';
+import { ClickableRow, ListTable, Td, Th } from '@/components/list-table';
 import { TableSkeleton } from '@/components/skeletons';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 
 type Props<TData> = {
     columns: ColumnDef<TData, any>[];
@@ -23,6 +16,8 @@ type Props<TData> = {
     emptyTitle?: string;
     emptyDescription?: string;
     emptyAction?: ReactNode;
+    /** Where a row leads, so the whole row opens its details page. */
+    rowHref?: (row: TData) => string | null;
 };
 
 function columnTitle<TData>(column: ColumnDef<TData, any>): string {
@@ -67,6 +62,7 @@ export function DataTable<TData>({
     emptyTitle,
     emptyDescription,
     emptyAction,
+    rowHref,
 }: Props<TData>) {
     const table = useReactTable({
         columns,
@@ -92,41 +88,41 @@ export function DataTable<TData>({
 
     return (
         <>
-            <div className="hidden rounded-lg border md:block">
-                <Table>
-                    <TableHeader>
-                        {table.getHeaderGroups().map((group) => (
-                            <TableRow key={group.id}>
-                                {group.headers.map((header) => (
-                                    <TableHead key={header.id}>
-                                        {header.isPlaceholder
-                                            ? null
-                                            : flexRender(
-                                                  header.column.columnDef
-                                                      .header,
-                                                  header.getContext(),
-                                              )}
-                                    </TableHead>
-                                ))}
-                            </TableRow>
-                        ))}
-                    </TableHeader>
-                    <TableBody>
-                        {rows.map((row) => (
-                            <TableRow key={row.id}>
-                                {row.getVisibleCells().map((cell) => (
-                                    <TableCell key={cell.id}>
-                                        {flexRender(
-                                            cell.column.columnDef.cell,
-                                            cell.getContext(),
-                                        )}
-                                    </TableCell>
-                                ))}
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </div>
+            <ListTable>
+                <thead>
+                    {table.getHeaderGroups().map((group) => (
+                        <tr key={group.id}>
+                            {group.headers.map((header) => (
+                                <Th key={header.id}>
+                                    {header.isPlaceholder
+                                        ? null
+                                        : flexRender(
+                                              header.column.columnDef.header,
+                                              header.getContext(),
+                                          )}
+                                </Th>
+                            ))}
+                        </tr>
+                    ))}
+                </thead>
+                <tbody>
+                    {rows.map((row) => (
+                        <ClickableRow
+                            key={row.id}
+                            href={rowHref?.(row.original) ?? null}
+                        >
+                            {row.getVisibleCells().map((cell) => (
+                                <Td key={cell.id}>
+                                    {flexRender(
+                                        cell.column.columnDef.cell,
+                                        cell.getContext(),
+                                    )}
+                                </Td>
+                            ))}
+                        </ClickableRow>
+                    ))}
+                </tbody>
+            </ListTable>
             <div className="space-y-3 md:hidden">
                 {rows.map((row) => (
                     <RowCard key={row.id} row={row} />

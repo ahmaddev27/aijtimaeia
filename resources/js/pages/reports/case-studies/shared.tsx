@@ -1,9 +1,14 @@
 import { Link, router } from '@inertiajs/react';
-import { Download } from 'lucide-react';
-import type { FormEvent } from 'react';
-import { DateField } from '@/components/date-field';
+import { FileSpreadsheet, FileText } from 'lucide-react';
+import { useState } from 'react';
 import { DownloadButton } from '@/components/download-button';
-import { Button } from '@/components/ui/button';
+import { ExportGroup } from '@/components/export-group';
+import {
+    DateRangeFilter,
+    FilterBar,
+    FilterSelect,
+} from '@/components/filter-bar';
+import type { FilterOption } from '@/components/filter-bar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Table,
@@ -14,6 +19,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useBusy } from '@/hooks/use-busy';
+import { countActiveFilters } from '@/lib/filters';
 import { formatNumber } from '@/lib/format';
 import { download } from '@/routes/exports';
 
@@ -41,46 +47,21 @@ export type RowHref = (row: Breakdown, currency?: string) => string | null;
 
 export type Filters = Record<string, string | number | undefined>;
 
-const selectClass =
-    'border-input bg-background h-9 w-full rounded-md border px-3 text-sm';
-
 /** An amount with its own currency; two currencies are never added into one figure. */
 export function money(row: CurrencyRow): string {
     return `${formatNumber(Number(row.total), 2)} ${row.label}`;
 }
 
-const toQuery = (form: HTMLFormElement): Record<string, string> =>
-    Object.fromEntries(
-        [...new FormData(form).entries()].filter(
-            (pair): pair is [string, string] =>
-                typeof pair[1] === 'string' && pair[1] !== '',
-        ),
-    );
+const toOptions = (options: Option[]): FilterOption[] =>
+    options.map((option) => ({
+        value: String(option.value),
+        label: option.label,
+    }));
 
-function SelectFilter(props: {
-    name: string;
-    label: string;
-    value: string | number | undefined;
-    options: Option[];
-}) {
-    return (
-        <label className="space-y-1 text-sm">
-            <span className="text-muted-foreground">{props.label}</span>
-            <select
-                name={props.name}
-                defaultValue={props.value ?? ''}
-                className={selectClass}
-            >
-                <option value="">الكل</option>
-                {props.options.map((option) => (
-                    <option key={option.value} value={option.value}>
-                        {option.label}
-                    </option>
-                ))}
-            </select>
-        </label>
+const toDraft = (filters: Filters): Record<string, string> =>
+    Object.fromEntries(
+        Object.entries(filters).map(([key, value]) => [key, String(value ?? '')]),
     );
-}
 
 export function FilterForm(props: {
     url: string;
@@ -90,64 +71,60 @@ export function FilterForm(props: {
     statuses?: Option[];
 }) {
     const { busy, handlers } = useBusy();
+    const [draft, setDraft] = useState(() => toDraft(props.filters));
+    const set = (key: string) => (value: string | null) =>
+        setDraft((current) => ({ ...current, [key]: value ?? '' }));
 
-    const apply = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        router.get(props.url, toQuery(event.currentTarget), {
-            preserveState: true,
-            ...handlers,
-        });
+    const go = (query: Record<string, string>) =>
+        router.get(props.url, query, { preserveState: true, ...handlers });
+
+    const apply = () =>
+        go(
+            Object.fromEntries(
+                Object.entries(draft).filter(([, value]) => value !== ''),
+            ),
+        );
+
+    const clear = () => {
+        setDraft({});
+        go({});
     };
 
     return (
-        <form
-            onSubmit={apply}
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        <FilterBar
+            activeCount={countActiveFilters(props.filters)}
+            onClear={clear}
+            onApply={apply}
+            applying={busy}
         >
-            <label className="space-y-1 text-sm">
-                <span className="text-muted-foreground">من تاريخ</span>
-                <DateField
-                    name="from"
-                    defaultValue={String(props.filters.from ?? '')}
-                />
-            </label>
-            <label className="space-y-1 text-sm">
-                <span className="text-muted-foreground">إلى تاريخ</span>
-                <DateField
-                    name="to"
-                    defaultValue={String(props.filters.to ?? '')}
-                />
-            </label>
-            <SelectFilter
-                name="governorate_id"
+            <DateRangeFilter
+                from={draft.from}
+                to={draft.to}
+                onChange={({ from, to }) =>
+                    setDraft((current) => ({ ...current, from, to }))
+                }
+            />
+            <FilterSelect
                 label="المحافظة"
-                value={props.filters.governorate_id}
-                options={props.governorates}
+                value={draft.governorate_id}
+                options={toOptions(props.governorates)}
+                onChange={set('governorate_id')}
             />
             {props.statuses && (
-                <SelectFilter
-                    name="status"
+                <FilterSelect
                     label="الحالة"
-                    value={props.filters.status}
-                    options={props.statuses}
+                    value={draft.status}
+                    options={toOptions(props.statuses)}
+                    onChange={set('status')}
                 />
             )}
-            <SelectFilter
-                name="currency"
+            <FilterSelect
                 label="العملة"
-                value={props.filters.currency}
-                options={props.currencies}
+                value={draft.currency}
+                options={toOptions(props.currencies)}
+                onChange={set('currency')}
             />
-            <div className="flex items-end">
-                <Button
-                    type="submit"
-                    className="h-11 w-full sm:h-9 sm:w-auto"
-                    loading={busy}
-                >
-                    تطبيق
-                </Button>
-            </div>
-        </form>
+        </FilterBar>
     );
 }
 
@@ -167,16 +144,16 @@ export function ExportButtons(props: {
         );
 
     return (
-        <>
-            <DownloadButton variant="secondary" href={link('xlsx')}>
-                <Download />
+        <ExportGroup>
+            <DownloadButton variant="outline" href={link('xlsx')}>
+                <FileSpreadsheet aria-hidden />
                 تصدير Excel
             </DownloadButton>
-            <DownloadButton variant="secondary" href={link('pdf')}>
-                <Download />
+            <DownloadButton variant="outline" href={link('pdf')}>
+                <FileText aria-hidden />
                 تصدير PDF
             </DownloadButton>
-        </>
+        </ExportGroup>
     );
 }
 
@@ -193,7 +170,7 @@ export function TotalsCards({ totals }: { totals: Totals }) {
                         عدد الدراسات
                     </CardTitle>
                 </CardHeader>
-                <CardContent className="text-2xl font-bold">
+                <CardContent className="text-2xl font-bold tabular-nums">
                     {formatNumber(totals.count)}
                 </CardContent>
             </Card>
@@ -205,7 +182,7 @@ export function TotalsCards({ totals }: { totals: Totals }) {
                             {formatNumber(row.count)})
                         </CardTitle>
                     </CardHeader>
-                    <CardContent className="text-2xl font-bold">
+                    <CardContent className="text-2xl font-bold tabular-nums">
                         {money(row)}
                     </CardContent>
                 </Card>
@@ -226,7 +203,7 @@ function CountLink(props: { href: string | null; children: string }) {
 
 function Amounts(props: { row: Breakdown; href?: RowHref }) {
     return (
-        <ul className="space-y-1">
+        <ul className="space-y-1 tabular-nums">
             {props.row.currencies.map((currency) => (
                 <li key={currency.currency}>
                     <CountLink
@@ -276,7 +253,7 @@ export function BreakdownList(props: {
                             </TableRow>
                         ))}
                         {props.totals.currencies.map((row) => (
-                            <TableRow key={row.currency} className="font-bold">
+                            <TableRow key={row.currency} className="font-bold tabular-nums">
                                 <TableCell>الإجمالي ({row.label})</TableCell>
                                 <TableCell>{formatNumber(row.count)}</TableCell>
                                 <TableCell>{money(row)}</TableCell>

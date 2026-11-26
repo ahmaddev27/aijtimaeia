@@ -7,15 +7,15 @@ import {
     SearchResultTable,
 } from '@/components/disbursements/search-results';
 import { EmptyState } from '@/components/empty-state';
+import { ListPager } from '@/components/list-pager';
+import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
+import { CardSkeleton, TableSkeleton } from '@/components/skeletons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
-import {
-    cleanSearchInput,
-    emptyTitle,
-} from '@/lib/disbursement-search';
+import { cleanSearchInput, emptyTitle } from '@/lib/disbursement-search';
 import type { SearchResults } from '@/lib/disbursement-search';
 import { toWesternDigits } from '@/lib/format';
 import { index } from '@/routes/disbursements';
@@ -62,7 +62,7 @@ export default function DisbursementSearch({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="الاعتماد والصرف" />
-            <div className="space-y-4 p-4">
+            <PageContainer>
                 <PageHeader
                     title="الاعتماد والصرف"
                     description="اكتب رقم الصادر («15» للسنة الحالية أو «15/2026»)، أو رقم الهوية (9 أرقام)، أو الاسم بأي ترتيب."
@@ -90,47 +90,39 @@ export default function DisbursementSearch({
                     </Button>
                 </form>
                 {card && <CaseStudyCard card={card} />}
-                {results && results.data.length > 0 && (
+                {busy && results ? (
                     <>
-                        <SearchResultTable rows={results.data} />
-                        <SearchResultCards rows={results.data} />
-                        <nav
-                            aria-label="الترقيم"
-                            className="flex flex-wrap items-center justify-between gap-3"
-                        >
-                            <p className="text-sm text-muted-foreground">
-                                عدد الدراسات: {results.total}
-                            </p>
-                            <div className="flex items-center gap-2">
-                                <Button
-                                    variant="outline"
-                                    className="min-h-11"
-                                    disabled={results.current_page <= 1}
-                                    onClick={() => go(results.current_page - 1)}
-                                >
-                                    السابق
-                                </Button>
-                                <span className="text-sm">
-                                    {results.current_page} / {results.last_page}
-                                </span>
-                                <Button
-                                    variant="outline"
-                                    className="min-h-11"
-                                    disabled={
-                                        results.current_page >= results.last_page
-                                    }
-                                    onClick={() => go(results.current_page + 1)}
-                                >
-                                    التالي
-                                </Button>
-                            </div>
-                        </nav>
+                        <div className="hidden md:block">
+                            <TableSkeleton rows={6} columns={6} />
+                        </div>
+                        <div className="md:hidden">
+                            <CardSkeleton count={3} />
+                        </div>
                     </>
+                ) : (
+                    results &&
+                    results.data.length > 0 && (
+                        <>
+                            <SearchResultTable rows={results.data} />
+                            <SearchResultCards rows={results.data} />
+                        </>
+                    )
                 )}
-                {searched && !card && (!results || results.data.length === 0) && (
-                    <EmptyState title={emptyTitle(kind)} />
+                {results && results.data.length > 0 && (
+                    <ListPager
+                        noun="الدراسات"
+                        total={results.total}
+                        page={results.current_page}
+                        lastPage={results.last_page}
+                        onPage={go}
+                    />
                 )}
-            </div>
+                {searched &&
+                    !card &&
+                    (!results || results.data.length === 0) && (
+                        <EmptyState title={emptyTitle(kind)} />
+                    )}
+            </PageContainer>
         </AppLayout>
     );
 }
