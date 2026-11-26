@@ -39,6 +39,7 @@ export function ConfirmDialog({
     processing = false,
 }: Props) {
     const cancelRef = useRef<HTMLButtonElement>(null);
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
