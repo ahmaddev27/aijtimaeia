@@ -15,7 +15,7 @@ export function PersonSummary({ person, governorate }: Props) {
     return (
         <section
             aria-label="ملخص الشخص"
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card p-4 text-card-foreground"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card p-4 text-card-foreground shadow"
         >
             <span className="font-bold">{person.full_name || '—'}</span>
             <bdi dir="ltr" className="text-sm tabular-nums">

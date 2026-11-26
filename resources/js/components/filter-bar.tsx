@@ -319,7 +319,7 @@ export function FilterBar({
                 className={cn(
                     'space-y-3',
                     !compact &&
-                        'rounded-xl border bg-card p-4 text-card-foreground',
+                        'rounded-xl border bg-card p-4 text-card-foreground shadow',
                 )}
             >
                 <div className={cn(GRID, 'md:items-end')}>
