@@ -105,7 +105,7 @@ export default function PersonsIndex(props: Props) {
             <PageContainer>
                 <PageHeader
                     title="الاستعلام"
-                    description="البحث في سجل الأشخاص بالاسم أو الهوية أو الجوال، مع فلاتر الهيكل والمهام."
+                    description="البحث في سجل الهيكل بالاسم أو الهوية أو الجوال، مع فلاتر الهيكل والمهام."
                     actions={
                         <>
                             {canCreate && (

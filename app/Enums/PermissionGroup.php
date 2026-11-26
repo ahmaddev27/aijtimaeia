@@ -15,7 +15,7 @@ enum PermissionGroup: string implements HasArabicLabel
     public function label(): string
     {
         return match ($this) {
-            self::Persons => 'الأشخاص',
+            self::Persons => 'الهيكل',
             self::CaseStudies => 'دراسات الحالة',
             self::Disbursements => 'الصرف',
             self::Reports => 'التقارير',

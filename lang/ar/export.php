@@ -6,7 +6,7 @@ return [
     'page' => 'صفحة',
     'of' => 'من',
     'totals' => 'الإجمالي',
-    'persons_title' => 'الأشخاص',
+    'persons_title' => 'الهيكل',
     'errors' => [
         'nothing_to_export' => 'اكتب نص بحث أو اختر فلتراً قبل التصدير.',
         'user_busy' => 'لديك تصدير قيد التنفيذ',
