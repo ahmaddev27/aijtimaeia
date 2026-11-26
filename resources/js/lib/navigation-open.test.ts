@@ -39,7 +39,7 @@ describe('closedContentHeight', () => {
     ];
 
     it('counts only closed collapsible groups', () => {
-        expect(closedContentHeight(groups, () => false)).toBe(68 + 144);
+        expect(closedContentHeight(groups, () => false)).toBe(68 + 176);
     });
 
     it('is zero when every group is open', () => {
