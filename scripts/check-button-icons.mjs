@@ -53,7 +53,7 @@ function lucideNames(source) {
 function hasAllowComment(source, index, tag) {
     const before = source.slice(0, index).split('\n').slice(-3, -1).join('\n');
 
-    return /button-icon-allow:\s*\S+/.test(`${before}\n${tag}`);
+    return /button-icon-allow:[ \t]*\S+/.test(`${before}\n${tag}`);
 }
 
 function childHasLucideIcon(source, tagEnd, names) {
