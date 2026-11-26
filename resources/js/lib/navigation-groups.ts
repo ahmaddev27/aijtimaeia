@@ -174,3 +174,64 @@ export function parseOpenGroups(raw: string | null | undefined): OpenGroups {
         return {};
     }
 }
+
+/** Row sizes of the sidebar in px, taken from the markup (item h-8, heading h-8 or h-9, gap-1, py-1, separator my-1 + 1px). */
+const ITEM_HEIGHT = 32;
+const ITEM_GAP = 4;
+const GROUP_PADDING = 8;
+const SEPARATOR_HEIGHT = 9;
+const PLAIN_HEADING_HEIGHT = 32;
+const COLLAPSIBLE_HEADING_HEIGHT = 36;
+/** Logo header, user footer and the inset frame around the sidebar, plus a little slack. */
+const SIDEBAR_CHROME_HEIGHT = 160;
+
+function headingHeight(group: VisibleNavGroup): number {
+    if (!group.label) {
+        return 0;
+    }
+
+    return group.collapsible
+        ? COLLAPSIBLE_HEADING_HEIGHT
+        : PLAIN_HEADING_HEIGHT;
+}
+
+function groupHeight(group: VisibleNavGroup): number {
+    const items =
+        group.items.length * ITEM_HEIGHT +
+        (group.items.length - 1) * ITEM_GAP;
+
+    return GROUP_PADDING + headingHeight(group) + items;
+}
+
+/** Viewport height (px) from which every group, fully open, shows without scrolling. */
+export function fullNavigationHeight(groups: VisibleNavGroup[]): number {
+    if (groups.length === 0) {
+        return 0;
+    }
+
+    const separators = (groups.length - 1) * SEPARATOR_HEIGHT;
+
+    return (
+        SIDEBAR_CHROME_HEIGHT +
+        separators +
+        groups.reduce((sum, group) => sum + groupHeight(group), 0)
+    );
+}
+
+export type GroupOpenInput = {
+    /** The user's saved choice for this group, if any. */
+    stored: boolean | undefined;
+    /** The whole navigation fits the viewport with every group open. */
+    fits: boolean;
+    /** The group was opened automatically because the current page is inside it. */
+    autoOpened: boolean;
+};
+
+/** A saved choice beats the default; the default is open when everything fits; the active group always opens. */
+export function resolveGroupOpen({
+    stored,
+    fits,
+    autoOpened,
+}: GroupOpenInput): boolean {
+    return autoOpened || (stored ?? fits);
+}

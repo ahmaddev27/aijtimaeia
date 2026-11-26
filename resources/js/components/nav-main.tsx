@@ -98,7 +98,7 @@ export function NavMain({ groups = [] }: { groups: VisibleNavGroup[] }) {
         groups.flatMap((group) => group.items),
     );
     const currentGroupId = activeGroupId(currentUrl, groups);
-    const { isOpen, setOpen } = useOpenNavGroups(currentGroupId);
+    const { isOpen, setOpen } = useOpenNavGroups(groups, currentGroupId);
 
     return (
         <nav aria-label="القائمة الرئيسية">

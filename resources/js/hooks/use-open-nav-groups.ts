@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
-import { parseOpenGroups } from '@/lib/navigation-groups';
-import type { OpenGroups } from '@/lib/navigation-groups';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import {
+    fullNavigationHeight,
+    parseOpenGroups,
+    resolveGroupOpen,
+} from '@/lib/navigation-groups';
+import type { OpenGroups, VisibleNavGroup } from '@/lib/navigation-groups';
 
-const STORAGE_KEY = 'sidebar-open-groups';
+/** v2: the first version saved states the user never chose, so it is dropped once. */
+const STORAGE_KEY = 'sidebar-open-groups:v2';
 const listeners = new Set<() => void>();
 
 function readRaw(): string {
@@ -23,7 +28,7 @@ function subscribe(listener: () => void): () => void {
     };
 }
 
-function setGroupOpen(id: string, open: boolean): void {
+function saveGroupOpen(id: string, open: boolean): void {
     const next = { ...parseOpenGroups(readRaw()), [id]: open };
 
     try {
@@ -35,25 +40,62 @@ function setGroupOpen(id: string, open: boolean): void {
     listeners.forEach((listener) => listener());
 }
 
-/**
- * Open/closed state of the collapsible sidebar groups, saved in the browser.
- * A group the user never touched is open only when it holds the current page,
- * and moving into a group opens it.
- */
-export function useOpenNavGroups(activeGroupId: string | null) {
-    const raw = useSyncExternalStore(subscribe, readRaw, () => '');
-    const stored = useMemo<OpenGroups>(() => parseOpenGroups(raw), [raw]);
+/** True while the viewport is tall enough to show the whole navigation open. */
+function useNavigationFits(groups: VisibleNavGroup[]): boolean {
+    const query = `(min-height: ${fullNavigationHeight(groups)}px)`;
+    const subscribeToQuery = useCallback(
+        (onChange: () => void) => {
+            const media = window.matchMedia(query);
 
-    useEffect(() => {
-        if (activeGroupId) {
-            setGroupOpen(activeGroupId, true);
-        }
-    }, [activeGroupId]);
+            media.addEventListener('change', onChange);
 
-    const isOpen = useCallback(
-        (id: string) => stored[id] ?? id === activeGroupId,
-        [stored, activeGroupId],
+            return () => media.removeEventListener('change', onChange);
+        },
+        [query],
     );
 
-    return { isOpen, setOpen: setGroupOpen };
+    return useSyncExternalStore(
+        subscribeToQuery,
+        () => window.matchMedia(query).matches,
+        () => false,
+    );
+}
+
+/**
+ * Open/closed state of the collapsible sidebar groups. An untouched group is
+ * open when the whole navigation fits the viewport, otherwise closed; the
+ * group holding the current page opens when the page moves into it. Only a
+ * click on a heading is saved in the browser.
+ */
+export function useOpenNavGroups(
+    groups: VisibleNavGroup[],
+    activeGroupId: string | null,
+) {
+    const raw = useSyncExternalStore(subscribe, readRaw, () => '');
+    const stored = useMemo<OpenGroups>(() => parseOpenGroups(raw), [raw]);
+    const fits = useNavigationFits(groups);
+    const [autoOpened, setAutoOpened] = useState(activeGroupId);
+    const [seenActive, setSeenActive] = useState(activeGroupId);
+
+    if (seenActive !== activeGroupId) {
+        setSeenActive(activeGroupId);
+        setAutoOpened(activeGroupId);
+    }
+
+    const isOpen = useCallback(
+        (id: string) =>
+            resolveGroupOpen({
+                stored: stored[id],
+                fits,
+                autoOpened: id === autoOpened,
+            }),
+        [stored, fits, autoOpened],
+    );
+
+    const setOpen = useCallback((id: string, open: boolean) => {
+        setAutoOpened((current) => (current === id ? null : current));
+        saveGroupOpen(id, open);
+    }, []);
+
+    return { isOpen, setOpen };
 }
