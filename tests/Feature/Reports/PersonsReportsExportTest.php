@@ -68,7 +68,7 @@ it('exports the structure report as Excel with the heading row first and one row
     $rows = personReportSheet($response->streamedContent());
 
     $response->assertOk();
-    expect(json_encode($rows, JSON_UNESCAPED_UNICODE))->not->toContain($governorate->name)
+    expect($rows[0])->toBe(array_values((array) __('reports_persons.export.persons_structure.columns')))
         ->and(array_slice($rows, 1))->toHaveCount(2)
         ->and(array_sum(array_column(array_slice($rows, 1), 3)))->toBe(5);
 });
