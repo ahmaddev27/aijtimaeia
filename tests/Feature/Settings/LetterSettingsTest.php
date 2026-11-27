@@ -107,7 +107,7 @@ it('saves the settings, reads them from the cache and audits each change', funct
     expect($service->letter()->paperSize)->toBe('A5')
         ->and($service->letter()->recipientName)->toBe('جهة تجريبية')
         ->and($service->get(SettingsService::MAX_PDF_ROWS))->toBe(500)
-        ->and(Cache::has(SettingsService::CACHE_ALL))->toBeTrue();
+        ->and(Cache::has(app(SettingsService::class)->versionedKey(SettingsService::CACHE_ALL)))->toBeTrue();
 
     DB::enableQueryLog();
     $service->all();
@@ -232,7 +232,7 @@ it('does not touch the cache when the write is rolled back', function () {
     try {
         DB::transaction(function () use ($service): void {
             $service->update([SettingsService::PAPER_SIZE => 'A5'], null);
-            expect(Cache::has(SettingsService::CACHE_ALL))->toBeTrue();
+            expect(Cache::has(app(SettingsService::class)->versionedKey(SettingsService::CACHE_ALL)))->toBeTrue();
             throw new RuntimeException('rollback');
         });
     } catch (RuntimeException) {
@@ -329,4 +329,33 @@ describe('next outgoing number', function () {
         $this->actingAs(settingsManager())->post(route('admin.letter-settings.next-number'), ['next_number' => $value])
             ->assertSessionHasErrors('next_number');
     })->with(['', 'abc', 0, -4, 1.5]);
+});
+
+it('reads the new value after an update even when an old-version entry holds the previous one', function () {
+    $service = app(SettingsService::class);
+    $service->update([SettingsService::PAPER_SIZE => 'A4'], null);
+    $oldKey = $service->versionedKey(SettingsService::CACHE_ALL);
+    $service->all();
+
+    $service->update([SettingsService::PAPER_SIZE => 'A5'], null);
+    // A reader that read the database before the commit fills the old version's key late.
+    Cache::put($oldKey, [SettingsService::PAPER_SIZE => 'A4']);
+
+    expect($service->versionedKey(SettingsService::CACHE_ALL))->not->toBe($oldKey)
+        ->and($service->letter()->paperSize)->toBe('A5');
+});
+
+it('refuses a header image whose pixel count is too high even when the file is small', function () {
+    $image = imagecreatetruecolor(5000, 5000);
+    ob_start();
+    imagepng($image, null, 9);
+    $png = (string) ob_get_clean();
+
+    expect(strlen($png))->toBeLessThan(1_048_576);
+
+    $this->actingAs(settingsManager())
+        ->post(route('admin.letter-settings.header-image.store'), ['image' => UploadedFile::fake()->createWithContent('wide.png', $png)])
+        ->assertSessionHasErrors(['image' => __('letter_settings.image.too_many_pixels')]);
+
+    expect(Setting::query()->where('key', SettingsService::HEADER_IMAGE)->exists())->toBeFalse();
 });

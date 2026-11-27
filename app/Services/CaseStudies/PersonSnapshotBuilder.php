@@ -7,7 +7,8 @@ use App\Services\Lookups\LookupMapCache;
 
 /**
  * The `person_snapshot` of a study (DATA_MODEL 9.5): the person as the letter prints them, with the lookup names as
- * text so the letter stays the same when a lookup value is renamed. Built from the person after any update.
+ * text so the letter stays the same when a lookup value is renamed. Built from the person after any update, and
+ * again from the person's current data when a pending study is edited (FR-LTR-09).
  */
 class PersonSnapshotBuilder
 {
@@ -30,17 +31,5 @@ class PersonSnapshotBuilder
             'region' => $this->lookups->regions()[$person->region_id][0] ?? null,
             'task_title' => $taskTitle,
         ];
-    }
-
-    /**
-     * The snapshot after an edit: only the task title is editable, the rest stays the frozen print and the live person
-     * is never read.
-     *
-     * @param  array<string, string|null>  $snapshot
-     * @return array<string, string|null>
-     */
-    public function withTaskTitle(array $snapshot, ?string $taskTitle): array
-    {
-        return [...$snapshot, 'task_title' => $taskTitle];
     }
 }

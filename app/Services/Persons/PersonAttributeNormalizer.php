@@ -24,6 +24,9 @@ class PersonAttributeNormalizer
 
     private const ID_COLUMNS = [...self::LOOKUP_COLUMNS, 'org_task_id'];
 
+    /** The size of the `full_name` column. */
+    private const FULL_NAME_MAX = 190;
+
     private const EARLIEST_BIRTH_DATE = '1900-01-01';
 
     public function __construct(private readonly PersonRepository $persons) {}
@@ -65,7 +68,11 @@ class PersonAttributeNormalizer
     {
         $name = ArabicNormalizer::forDisplay($value);
 
-        return $name === '' ? throw $this->invalid('full_name', 'full_name_required') : ['full_name' => $name];
+        return match (true) {
+            $name === '' => throw $this->invalid('full_name', 'full_name_required'),
+            mb_strlen($name) > self::FULL_NAME_MAX => throw $this->invalid('full_name', 'full_name_too_long'),
+            default => ['full_name' => $name],
+        };
     }
 
     /**
