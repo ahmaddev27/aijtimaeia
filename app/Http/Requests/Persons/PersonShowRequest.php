@@ -54,12 +54,6 @@ class PersonShowRequest extends FormRequest
         return $this->integer('sources_page', 1);
     }
 
-    /** Inertia sends the requested props of a partial reload as a comma separated header. */
-    public function isPartialReload(): bool
-    {
-        return $this->headers->has('X-Inertia-Partial-Data');
-    }
-
     private function asksForSources(): bool
     {
         $wanted = array_map('trim', explode(',', (string) $this->header('X-Inertia-Partial-Data')));

@@ -29,7 +29,7 @@ Route::middleware(['auth', 'permission:persons.create'])->group(function () {
 });
 
 Route::middleware(['auth', 'permission:persons.update'])->group(function () {
-    Route::get('persons/{person}/edit', [PersonWriteController::class, 'edit'])->whereNumber('person')->name('persons.edit');
+    Route::get('persons/{person}/edit', [PersonWriteController::class, 'edit'])->middleware('throttle:details')->whereNumber('person')->name('persons.edit');
     Route::put('persons/{person}', [PersonWriteController::class, 'update'])->whereNumber('person')->name('persons.update');
 });
 

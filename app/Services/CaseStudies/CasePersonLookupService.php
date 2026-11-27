@@ -11,6 +11,7 @@ use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Contracts\PersonDetailsRepository;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\Persons\PersonIndexService;
+use App\Services\Persons\PersonViewService;
 use App\Support\NationalId;
 use Illuminate\Support\Collection;
 
@@ -29,12 +30,15 @@ class CasePersonLookupService
         private readonly LookupMapCache $lookups,
         private readonly PersonIndexService $index,
         private readonly CaseStudyPresenter $presenter,
+        private readonly PersonViewService $views,
     ) {}
 
     /**
+     * A found person is a view of that person, so it is audited like opening their details (de-duplicated).
+     *
      * @return array<string, mixed> `state` is found, not_found or deleted
      */
-    public function byNationalId(string $rawNationalId): array
+    public function byNationalId(string $rawNationalId, ?int $viewerId = null): array
     {
         $id = NationalId::inspect($rawNationalId);
         $person = $id->normalized === null ? null : $this->studies->personByNationalId($id->normalized);
@@ -43,7 +47,13 @@ class CasePersonLookupService
             return $this->notFound($id->status);
         }
 
-        return $this->forPerson($person);
+        $result = $this->forPerson($person);
+
+        if ($result['state'] === 'found') {
+            $this->views->record((int) $person->getKey(), $viewerId);
+        }
+
+        return $result;
     }
 
     /**

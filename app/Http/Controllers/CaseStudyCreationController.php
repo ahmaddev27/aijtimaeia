@@ -38,7 +38,7 @@ class CaseStudyCreationController extends Controller
 
     public function lookupPerson(LookupCasePersonRequest $request, CasePersonLookupService $lookup): JsonResponse
     {
-        return response()->json($lookup->byNationalId((string) $request->validated('national_id')));
+        return response()->json($lookup->byNationalId((string) $request->validated('national_id'), $request->user()?->getAuthIdentifier()));
     }
 
     /** Button 1: locks the person's filled fields and saves the empty ones. */

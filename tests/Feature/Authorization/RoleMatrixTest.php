@@ -35,10 +35,11 @@ function permissionsOf(string $name): array
 
 it('loads the matrix in at most 3 queries', function () {
     Role::create(['name' => 'دور تجريبي', 'guard_name' => 'web']);
+    auth()->user()->loadMissing('roles');
     DB::flushQueryLog();
     DB::enableQueryLog();
 
-    $matrix = app(RoleService::class)->matrix();
+    $matrix = app(RoleService::class)->matrix(auth()->user());
 
     expect(count(DB::getQueryLog()))->toBeLessThanOrEqual(3)
         ->and($matrix['roles'])->toHaveCount(7)
@@ -46,7 +47,7 @@ it('loads the matrix in at most 3 queries', function () {
 });
 
 it('lists permissions by Arabic label, with the super admin first and fully granted', function () {
-    $matrix = app(RoleService::class)->matrix();
+    $matrix = app(RoleService::class)->matrix(auth()->user());
 
     expect($matrix['roles'][0]['locked'])->toBeTrue()
         ->and($matrix['roles'][0]['permissions'])->toHaveCount(count(Permission::cases()))
@@ -113,7 +114,7 @@ it('flushes the permission cache after the commit', function () {
     $registrar->getPermissions();
     expect(Cache::store()->has(config('permission.cache.key')))->toBeTrue();
 
-    app(RoleService::class)->syncMatrix([$dataEntry->id => ['reports.view']]);
+    app(RoleService::class)->syncMatrix([$dataEntry->id => ['reports.view']], auth()->user());
 
     expect(Cache::store()->has(config('permission.cache.key')))->toBeFalse();
 });
@@ -176,7 +177,7 @@ it('audits role creation, rename, deletion and permission changes in the same tr
     $service->create('دور مراقبة');
     $role = Role::findByName('دور مراقبة', 'web');
     $service->rename($role->id, 'دور مراقبة 2');
-    $service->syncMatrix([$role->id => ['audit.view']]);
+    $service->syncMatrix([$role->id => ['audit.view']], auth()->user());
     $service->delete($role->id);
 
     expect(Activity::query()->where('log_name', 'settings')->orderBy('id')->pluck('event')->all())
@@ -187,6 +188,6 @@ it('keeps no audit entry when the matrix save fails', function () {
     $before = Activity::query()->count();
     $viewer = roleNamed('super_admin');
 
-    expect(fn () => app(RoleService::class)->syncMatrix([$viewer->id => ['audit.view']]))->toThrow(Exception::class);
+    expect(fn () => app(RoleService::class)->syncMatrix([$viewer->id => ['audit.view']], auth()->user()))->toThrow(Exception::class);
     expect(Activity::query()->count())->toBe($before);
 });

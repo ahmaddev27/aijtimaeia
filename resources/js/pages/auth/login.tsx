@@ -2,7 +2,6 @@ import { Form, Head } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
@@ -58,20 +57,11 @@ export default function Login({ status }: Props) {
                             <InputError message={errors.password} />
                         </div>
 
-                        <Label className="flex min-h-11 items-center gap-3">
-                            <Checkbox
-                                id="remember"
-                                name="remember"
-                                tabIndex={3}
-                            />
-                            تذكّرني
-                        </Label>
-
                         <Button
                             type="submit"
                             className="mt-4 w-full"
                             icon={actionIcons.login}
-                            tabIndex={4}
+                            tabIndex={3}
                             loading={processing}
                             data-test="login-button"
                         >
