@@ -6,7 +6,7 @@ declare(strict_types=1);
 // Keep this allow-list empty unless a place genuinely must keep the old word (relative path => reason).
 it('never shows the plural «الأشخاص» to a user', function (): void {
     $allowList = [];
-    $root = str_replace('\\', '/',base_path());
+    $root = str_replace('\\', '/', base_path());
     $offenders = [];
 
     foreach (['lang/ar', 'resources/js', 'app'] as $dir) {
@@ -15,7 +15,7 @@ it('never shows the plural «الأشخاص» to a user', function (): void {
         );
 
         foreach ($iterator as $file) {
-            $path = str_replace('\\', '/',$file->getPathname());
+            $path = str_replace('\\', '/', $file->getPathname());
             $relative = substr($path, strlen($root) + 1);
             $isSource = preg_match('/\.(php|tsx?)$/', $path) === 1;
             $isTest = preg_match('/\.test\.tsx?$/', $path) === 1;
