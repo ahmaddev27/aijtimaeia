@@ -42,11 +42,11 @@ enum Permission: string implements HasArabicLabel
     public function label(): string
     {
         return match ($this) {
-            self::PersonsView => 'عرض الأشخاص',
+            self::PersonsView => 'عرض الهيكل',
             self::PersonsCreate => 'إضافة شخص',
             self::PersonsUpdate => 'تعديل بيانات شخص',
             self::PersonsDelete => 'حذف شخص',
-            self::PersonsExport => 'تصدير الأشخاص',
+            self::PersonsExport => 'تصدير الهيكل',
             self::PersonsViewSources => 'عرض مصادر البيانات',
             self::CaseStudiesView => 'عرض الدراسات',
             self::CaseStudiesCreate => 'إنشاء دراسة',

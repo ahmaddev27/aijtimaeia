@@ -336,7 +336,7 @@ export default function CreateCaseStudy({
                         )}
                         {blocked && (
                             <AppAlert tone="error">
-                                إضافة شخص جديد تتطلب صلاحية إضافة الأشخاص.
+                                إضافة شخص جديد تتطلب صلاحية «إضافة شخص».
                             </AppAlert>
                         )}
                     </FormSection>

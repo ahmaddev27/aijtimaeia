@@ -24,8 +24,8 @@ export default function TasksReport({
                 params: filters,
                 allowed: canExport,
             }}
-            title="تقرير الأشخاص حسب المهمة"
-            description="عدد الأشخاص لكل مهمة أساسية. من لا مهمة له يظهر تحت «غير محدد»."
+            title="تقرير أفراد الهيكل حسب المهمة"
+            description="عدد أفراد الهيكل لكل مهمة أساسية. من لا مهمة له يظهر تحت «غير محدد»."
             filterValues={filters}
             filters={
                 <FilterSelect

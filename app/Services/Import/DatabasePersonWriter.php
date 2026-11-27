@@ -176,7 +176,7 @@ final class DatabasePersonWriter implements PersonWriter
 
         $ids = array_map(fn (PersonState $p): int => $p->id, $chunk);
         $matching = DB::table('persons')->whereIn('id', $ids)->whereNull('national_id')->count();
-        $matching === count($ids) || throw new RuntimeException('تعذّر تحديد معرّفات أشخاص أُدخلوا دفعة واحدة.');
+        $matching === count($ids) || throw new RuntimeException('تعذّر تحديد معرّفات أفراد الهيكل المُدخلين دفعة واحدة.');
     }
 
     /** @return array<string, mixed> */
