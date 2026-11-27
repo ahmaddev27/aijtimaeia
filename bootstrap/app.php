@@ -4,12 +4,14 @@ use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureAccountSetupIsComplete;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\IgnoreRememberMe;
 use App\Http\Middleware\NoStoreForAuthenticated;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -24,7 +26,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias(['permission' => PermissionMiddleware::class]);
 
+        // AuthenticateSession ends every other session of a user whose password hash changed (an admin reset);
+        // the session that changed it stores the new hash after the response, so it keeps working.
         $middleware->web(append: [
+            IgnoreRememberMe::class,
+            AuthenticateSession::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

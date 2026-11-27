@@ -15,10 +15,12 @@ use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\PermissionService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\CommittedData;
 use Tests\Support\FakeViteManifest;
@@ -98,39 +100,80 @@ it('queues exactly one view job on low with ids only', function () {
     });
 });
 
-it('does not record a view for a prefetch or a partial reload', function () {
-    Queue::fake();
+function viewRows(int $personId): int
+{
+    return Activity::query()->where('log_name', AuditLogName::PersonView->value)->where('subject_id', $personId)->count();
+}
+
+it('audits a prefetch like any other request for the person, because headers are not trusted', function () {
     $user = detailsViewer();
     $person = Person::factory()->create();
 
     $this->actingAs($user)->withHeaders(['Purpose' => 'prefetch'])->get(route('persons.show', $person))->assertOk();
-    $this->actingAs($user)->withHeaders(partial('history'))->get(route('persons.show', $person))->assertOk();
+    expect(viewRows($person->id))->toBe(1);
 
-    Queue::assertNothingPushed();
+    $other = Person::factory()->create();
+    $this->withHeaders(['Sec-Purpose' => 'prefetch'])->get(route('persons.show', $other))->assertOk();
+    expect(viewRows($other->id))->toBe(1);
 });
 
-it('does not count a prefetch against the details limit', function () {
+it('audits a partial reload that returns the person, whatever the header says', function () {
+    $user = detailsViewer();
+    $person = Person::factory()->create();
+
+    $this->actingAs($user)->withHeaders(partial('person,not_a_real_prop'))->get(route('persons.show', $person))->assertOk();
+
+    expect(viewRows($person->id))->toBe(1);
+});
+
+it('writes no view for a partial reload that asks only for history, sources or case studies', function () {
+    $user = detailsViewer(sources: true);
+    $person = Person::factory()->create();
+    $this->actingAs($user);
+
+    foreach (['history', 'sources', 'case_studies'] as $prop) {
+        $this->withHeaders(partial($prop))->get(route('persons.show', $person))->assertOk();
+    }
+
+    expect(viewRows($person->id))->toBe(0);
+});
+
+it('writes one view for two opens within five minutes and another after the window', function () {
+    $user = detailsViewer();
+    $person = Person::factory()->create();
+    $this->actingAs($user);
+
+    $this->withHeaders(['Purpose' => 'prefetch'])->get(route('persons.show', $person))->assertOk();
+    $this->get(route('persons.show', $person))->assertOk();
+    expect(viewRows($person->id))->toBe(1);
+
+    $this->travel(6)->minutes();
+    $this->get(route('persons.show', $person))->assertOk();
+    expect(viewRows($person->id))->toBe(2);
+});
+
+it('keeps the dedupe per user and per person, with ids only in the cache key', function () {
+    $first = detailsViewer();
+    $second = User::factory()->create()->givePermissionTo('persons.view');
+    $person = Person::factory()->create();
+
+    $this->actingAs($first)->get(route('persons.show', $person))->assertOk();
+    $this->actingAs($second)->get(route('persons.show', $person))->assertOk();
+
+    expect(viewRows($person->id))->toBe(2)
+        ->and(Cache::has("person-view:{$first->id}:{$person->id}"))->toBeTrue();
+});
+
+it('counts a prefetch against the details limit and answers 429 after 120', function () {
     Queue::fake();
     $user = detailsViewer();
     $person = Person::factory()->create();
     $this->actingAs($user);
 
-    foreach (range(1, 70) as $i) {
+    foreach (range(1, 120) as $i) {
         $this->withHeaders(['Purpose' => 'prefetch'])->get(route('persons.show', $person))->assertOk();
     }
-    $this->get(route('persons.show', $person))->assertOk();
-});
-
-it('answers 429 over the limit', function () {
-    Queue::fake();
-    $user = detailsViewer();
-    $person = Person::factory()->create();
-    $this->actingAs($user);
-
-    foreach (range(1, 60) as $i) {
-        $this->get(route('persons.show', $person))->assertOk();
-    }
-    $this->get(route('persons.show', $person))->assertStatus(429);
+    $this->withHeaders(['Purpose' => 'prefetch'])->get(route('persons.show', $person))->assertStatus(429);
     RateLimiter::clear('details');
 });
 

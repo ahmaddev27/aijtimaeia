@@ -1,0 +1,50 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
+use Spatie\Permission\Models\Permission;
+
+uses(RefreshDatabase::class);
+
+it('puts the right limiter on each route that had none', function (string $route, string $limiter) {
+    $middleware = Route::getRoutes()->getByName($route)->gatherMiddleware();
+
+    expect($middleware)->toContain("throttle:$limiter");
+})->with([
+    'person edit form' => ['persons.edit', 'details'],
+    'case studies list' => ['case-studies.index', 'search'],
+    'case study show' => ['case-studies.show', 'details'],
+    'data review export' => ['admin.data-reviews.export', 'export'],
+]);
+
+it('no longer gives the data review export its own 10 a minute limit', function () {
+    expect(Route::getRoutes()->getByName('admin.data-reviews.export')->gatherMiddleware())
+        ->not->toContain('throttle:10,1');
+});
+
+it('answers 429 on the person edit form after 120 requests a minute', function () {
+    Permission::findOrCreate('persons.update', 'web');
+    $this->actingAs(tap(User::factory()->create())->givePermissionTo('persons.update'));
+
+    // A missing person answers 404 cheaply; the limiter counts every request that reaches it.
+    foreach (range(1, 120) as $ignored) {
+        $this->get(route('persons.edit', 999999))->assertNotFound();
+    }
+
+    $this->get(route('persons.edit', 999999))->assertStatus(429);
+    RateLimiter::clear('details');
+});
+
+it('answers 429 on the case study page after 120 requests a minute', function () {
+    Permission::findOrCreate('case_studies.view', 'web');
+    $this->actingAs(tap(User::factory()->create())->givePermissionTo('case_studies.view'));
+
+    foreach (range(1, 120) as $ignored) {
+        $this->get(route('case-studies.show', 999999))->assertStatus(404);
+    }
+
+    $this->get(route('case-studies.show', 999999))->assertStatus(429);
+    RateLimiter::clear('details');
+});

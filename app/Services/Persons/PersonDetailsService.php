@@ -2,11 +2,9 @@
 
 namespace App\Services\Persons;
 
-use App\Jobs\RecordPersonView;
 use App\Repositories\Contracts\PersonDetailsRepository;
 use App\Services\Audit\AuditRowPresenter;
 use App\Services\CaseStudyListService;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\Paginator;
 
 class PersonDetailsService
@@ -20,6 +18,7 @@ class PersonDetailsService
         private readonly PersonDetailsPresenter $presenter,
         private readonly AuditRowPresenter $audit,
         private readonly CaseStudyListService $caseStudies,
+        private readonly PersonViewService $views,
     ) {}
 
     /**
@@ -71,10 +70,10 @@ class PersonDetailsService
         return $this->caseStudies->ofPerson($personId);
     }
 
-    /** Queues the view entry; the payload is the two internal ids and the time, nothing else (FR-AUD-02). */
+    /** Queues the view entry once per user and person in the dedupe window; the payload is ids and the time (FR-AUD-02). */
     public function recordView(int $personId, ?int $userId): void
     {
-        RecordPersonView::dispatch($personId, $userId, CarbonImmutable::now());
+        $this->views->record($personId, $userId);
     }
 
     /**

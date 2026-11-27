@@ -38,15 +38,16 @@ class PersonController extends Controller
         $details = function () use (&$loaded, $service, $person): array {
             return $loaded ??= $service->details($person) ?? abort(404);
         };
-
-        // Paging history or sources (a partial reload) and a prefetch are not a new view of the person.
-        if (! $request->isPartialReload() && ! $request->prefetch()) {
-            $details();
-            $persons->recordView($person, $request->user()?->getAuthIdentifier());
-        }
+        $viewerId = $request->user()?->getAuthIdentifier();
 
         return Inertia::render('persons/show', [
-            'person' => fn (): array => $details()['person'],
+            // The view is written when the person is actually sent, never because of a header the client chose.
+            'person' => function () use ($details, $persons, $person, $viewerId): array {
+                $data = $details()['person'];
+                $persons->recordView($person, $viewerId);
+
+                return $data;
+            },
             'roles' => fn (): array => $details()['roles'],
             'history' => Inertia::defer(fn (): array => $persons->history($person, $request->historyPage()), 'history'),
             ...($request->canViewSources()
