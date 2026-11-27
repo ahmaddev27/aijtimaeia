@@ -178,7 +178,7 @@ final class ImportReport
     /** @return list<string> */
     private function summaryLines(): array
     {
-        $lines = [sprintf('الأشخاص (أُنشئ) | %d', $this->counters['persons_created'])];
+        $lines = [sprintf('الهيكل (أُنشئ) | %d', $this->counters['persons_created'])];
 
         foreach ($this->createdBySource() as $source => $count) {
             $lines[] = "  أُنشئ من {$source} | {$count}";

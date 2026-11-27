@@ -64,7 +64,7 @@ class PerformanceSeeder extends Seeder
         }
 
         if (DB::table('persons')->exists()) {
-            throw new RuntimeException('جدول الأشخاص ليس فارغاً. شغّل بذر الأداء على قاعدة بيانات فارغة فقط.');
+            throw new RuntimeException('جدول الهيكل ليس فارغاً. شغّل بذر الأداء على قاعدة بيانات فارغة فقط.');
         }
     }
 
