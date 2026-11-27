@@ -40,14 +40,20 @@ export default function Profile({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="الملف الشخصي" />
 
-            <SettingsLayout>
-                {mustChangePassword && (
-                    <AppAlert tone="warning" title="مطلوب تغيير كلمة المرور">
-                        هذا أول دخول لك أو أعاد مدير النظام تعيين كلمة مرورك.
-                        غيّر كلمة المرور الآن لتتمكن من استخدام النظام.
-                    </AppAlert>
-                )}
-
+            <SettingsLayout
+                notice={
+                    mustChangePassword && (
+                        <AppAlert
+                            tone="warning"
+                            title="مطلوب تغيير كلمة المرور"
+                        >
+                            هذا أول دخول لك أو أعاد مدير النظام تعيين كلمة
+                            مرورك. غيّر كلمة المرور الآن لتتمكن من استخدام
+                            النظام.
+                        </AppAlert>
+                    )
+                }
+            >
                 <FormSection
                     title="معلومات الحساب"
                     description="يُنشئ مدير النظام الحسابات ويعدّلها."
@@ -77,7 +83,6 @@ export default function Profile({
                             : '10 أحرف على الأقل، وتحتوي حروفاً وأرقاماً.'
                     }
                 >
-
                     <Form
                         {...ProfileController.updatePassword.form()}
                         options={{ preserveScroll: true }}

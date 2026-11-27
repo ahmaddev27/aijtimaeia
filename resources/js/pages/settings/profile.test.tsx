@@ -30,7 +30,18 @@ vi.mock('@/layouts/app-layout', () => ({
     default: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 vi.mock('@/layouts/settings/layout', () => ({
-    default: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+    default: ({
+        children,
+        notice,
+    }: {
+        children: ReactNode;
+        notice?: ReactNode;
+    }) => (
+        <div>
+            {notice}
+            {children}
+        </div>
+    ),
 }));
 
 beforeEach(() => {
