@@ -15,7 +15,10 @@ use InvalidArgumentException;
  * The `settings` table behind a forever cache (DATA_MODEL 3.10 and 8).
  *
  * `settings:all` never holds the header image: it has its own key and is read only when a PDF is made.
- * Both keys are cleared after the writing transaction commits, so a rolled-back write leaves the cache alone.
+ * Every cache key carries a settings version. A reader takes the version first and the database second, and stores
+ * what it read under that version; a write bumps the version after its commit. So a reader that read old values
+ * before the commit can only fill the old version's key, which nobody reads any more. A rolled-back write never
+ * bumps it. Entries of older versions are not deleted: they expire on their own after STALE_TTL_SECONDS.
  */
 class SettingsService
 {
@@ -36,6 +39,10 @@ class SettingsService
     public const CACHE_ALL = 'settings:all';
 
     public const CACHE_HEADER_IMAGE = 'settings:letter_header_image';
+
+    public const CACHE_VERSION = 'settings:version';
+
+    private const STALE_TTL_SECONDS = 86_400;
 
     public function __construct(
         private readonly SettingsRepository $settings,
@@ -62,7 +69,7 @@ class SettingsService
     /** @return array<string, mixed> every setting but the header image, defaults filled in */
     public function all(): array
     {
-        $stored = Cache::rememberForever(self::CACHE_ALL, fn (): array => array_map(
+        $stored = Cache::remember($this->versionedKey(self::CACHE_ALL), self::STALE_TTL_SECONDS, fn (): array => array_map(
             fn (?string $raw): mixed => $this->decode($raw),
             $this->settings->allExcept(self::HEADER_IMAGE),
         ));
@@ -83,7 +90,7 @@ class SettingsService
     /** The header image as a data URI, null when none was uploaded. */
     public function headerImage(): ?string
     {
-        $image = Cache::rememberForever(self::CACHE_HEADER_IMAGE, fn (): string => $this->settings->value(self::HEADER_IMAGE) ?? '');
+        $image = Cache::remember($this->versionedKey(self::CACHE_HEADER_IMAGE), self::STALE_TTL_SECONDS, fn (): string => $this->settings->value(self::HEADER_IMAGE) ?? '');
 
         return $image === '' ? null : $image;
     }
@@ -141,11 +148,19 @@ class SettingsService
         });
     }
 
+    /** The key the current settings version reads and writes; read before the database, never after. */
+    public function versionedKey(string $base): string
+    {
+        Cache::add(self::CACHE_VERSION, 1);
+
+        return $base.':v'.(int) Cache::get(self::CACHE_VERSION, 1);
+    }
+
     private function forgetCacheAfterCommit(): void
     {
         DB::afterCommit(static function (): void {
-            Cache::forget(self::CACHE_ALL);
-            Cache::forget(self::CACHE_HEADER_IMAGE);
+            Cache::add(self::CACHE_VERSION, 1);
+            Cache::increment(self::CACHE_VERSION);
         });
     }
 
