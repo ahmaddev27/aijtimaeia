@@ -145,6 +145,7 @@ it('rejects an invalid manual id, phone, gender and an empty name', function (st
     'bad phone' => ['phone_primary', '0212345'],
     'bad gender' => ['gender', 'غير معروف'],
     'blank name' => ['full_name', '   '],
+    'name over 190 characters' => ['full_name', str_repeat('ا', 191)],
 ]);
 
 it('requires a value for a manual edit', function () {
@@ -195,3 +196,27 @@ it('rolls the person back when the item cannot be closed', function () {
 
     expect($person->fresh()->full_name)->toBe($name)->and($review->fresh()->status)->toBe(DataReviewStatus::Open);
 });
+
+it('refuses to apply a value to a deleted person and leaves the item open', function (string $resolution) {
+    $person = Person::factory()->create();
+    $name = $person->full_name;
+    $person->delete();
+    $review = reviewFor($person, 'full_name', 'اسم جديد');
+
+    resolveReview($review, $resolution, ['value' => 'اسم جديد'])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.resolution.0', __('data_reviews.errors.person_deleted'));
+
+    expect($review->fresh()->status)->toBe(DataReviewStatus::Open)
+        ->and(Person::withTrashed()->find($person->id)->full_name)->toBe($name);
+})->with(['use_incoming', 'manual_edit']);
+
+it('still lets the item of a deleted person be dismissed or kept as it is', function (string $resolution) {
+    $person = Person::factory()->create();
+    $person->delete();
+    $review = reviewFor($person, 'full_name', 'اسم جديد');
+
+    resolveReview($review, $resolution)->assertRedirect();
+
+    expect($review->fresh()->status)->not->toBe(DataReviewStatus::Open);
+})->with(['dismissed', 'keep_existing']);

@@ -21,6 +21,11 @@ class RoleOperationException extends RuntimeException
         return new self(__('roles.errors.super_admin_locked'));
     }
 
+    public static function exceedsOwnAccess(): self
+    {
+        return new self(__('roles.errors.exceeds_own_access'));
+    }
+
     public static function builtInLocked(): self
     {
         return new self(__('roles.errors.built_in_locked'));

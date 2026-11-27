@@ -1,4 +1,4 @@
-export type RoleOption = { name: string; label: string };
+export type RoleOption = { name: string; label: string; grantable?: boolean };
 
 export type ManagedUser = {
     id: number;

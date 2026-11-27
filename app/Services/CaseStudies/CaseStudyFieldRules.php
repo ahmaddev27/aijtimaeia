@@ -33,7 +33,7 @@ final class CaseStudyFieldRules
             'family_size' => ['required', 'integer', 'between:1,99'],
             'housing_type' => ['required', Rule::enum(HousingType::class)],
             'housing_condition' => ['nullable', 'string', 'max:255'],
-            'rent_amount' => ["required_if:housing_type,{$rented}", "prohibited_unless:housing_type,{$rented}", 'nullable', 'numeric', 'gt:0', 'max:'.self::MAX_AMOUNT],
+            'rent_amount' => ["required_if:housing_type,{$rented}", "prohibited_unless:housing_type,{$rented}", 'nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:'.self::MAX_AMOUNT],
             'rent_currency' => ["required_if:housing_type,{$rented}", "prohibited_unless:housing_type,{$rented}", 'nullable', Rule::enum(Currency::class)],
             'case_description' => ['required', 'string', 'max:5000'],
         ];

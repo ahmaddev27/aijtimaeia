@@ -12,6 +12,8 @@ class HeaderImageValidator
 
     private const MAX_SIDE = 6000;
 
+    private const MAX_PIXELS = 8_000_000;
+
     private const TYPES = [IMAGETYPE_PNG => 'image/png', IMAGETYPE_JPEG => 'image/jpeg'];
 
     /** The Arabic reason the bytes are refused, or null when they are an acceptable image. */
@@ -21,7 +23,11 @@ class HeaderImageValidator
             return __('letter_settings.image.too_large');
         }
 
-        return $this->mime($bytes) === null ? __('letter_settings.image.not_an_image') : null;
+        return match (true) {
+            $this->mime($bytes) === null => __('letter_settings.image.not_an_image'),
+            ! $this->withinPixelBudget($bytes) => __('letter_settings.image.too_many_pixels'),
+            default => null,
+        };
     }
 
     /** The MIME type of a valid PNG or JPEG, null for anything else. */
@@ -36,6 +42,14 @@ class HeaderImageValidator
         $withinBounds = $info[0] > 0 && $info[1] > 0 && $info[0] <= self::MAX_SIDE && $info[1] <= self::MAX_SIDE;
 
         return $withinBounds ? self::TYPES[$info[2]] : null;
+    }
+
+    /** A small file can decode into a huge bitmap, so the pixel count is capped as well as each side. */
+    private function withinPixelBudget(string $bytes): bool
+    {
+        $info = @getimagesizefromstring($bytes);
+
+        return $info !== false && $info[0] * $info[1] <= self::MAX_PIXELS;
     }
 
     public function toDataUri(string $bytes): string

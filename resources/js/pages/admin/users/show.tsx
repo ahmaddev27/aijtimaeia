@@ -203,6 +203,7 @@ function AccessCard({
                             >
                                 <Checkbox
                                     id={`role-${role.name}`}
+                                    disabled={role.grantable === false}
                                     checked={form.data.roles.includes(
                                         role.name,
                                     )}
@@ -220,6 +221,11 @@ function AccessCard({
                                 <Label htmlFor={`role-${role.name}`}>
                                     {role.label}
                                 </Label>
+                                {role.grantable === false && (
+                                    <span className="text-xs text-muted-foreground">
+                                        يتضمن صلاحيات لا تملكها
+                                    </span>
+                                )}
                             </div>
                         ))}
                     </fieldset>

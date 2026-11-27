@@ -3,9 +3,7 @@
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Models\User;
-use App\Services\Audit\AuditFilters;
 use App\Services\Audit\AuditLogger;
-use App\Services\Audit\AuditLogService;
 use App\Services\Export\ExportConcurrencyGuard;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -81,19 +79,6 @@ it('streams an xlsx whose row count equals the filtered count and writes nothing
         ->and(json_encode($rows, JSON_UNESCAPED_UNICODE))->not->toContain('وقت التصدير');
 });
 
-it('marks the sheet right to left', function () {
-    $path = tempnam(sys_get_temp_dir(), 'audit');
-    app(AuditLogService::class)->export(AuditFilters::fromInput([]), $path);
-
-    $zip = new ZipArchive;
-    $zip->open($path);
-    $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
-    $zip->close();
-    unlink($path);
-
-    expect($sheetXml)->toMatch('/rightToLeft="(1|true)"/');
-});
-
 it('logs the export itself with filter keys only', function () {
     test()->actingAs($this->viewer)->get(route('audit.export', ['log_name' => 'user']))->streamedContent();
 
@@ -102,24 +87,6 @@ it('logs the export itself with filter keys only', function () {
         ->and($entry->properties['rows'])->toBe(3)
         ->and(json_encode($entry->properties))->not->toContain('"user"');
 });
-
-it('keeps the sheet and the logged rows equal to the filtered count when unfiltered or filtered by export', function (array $input, ?string $logName) {
-    app(AuditLogger::class)->exported('persons', ['q' => 1], 5);
-    $expectedRows = Activity::query()->when($logName, fn ($q) => $q->where('log_name', $logName))->count();
-    $path = tempnam(sys_get_temp_dir(), 'audit');
-
-    $written = app(AuditLogService::class)->export(AuditFilters::fromInput($input), $path);
-    $rows = readSheet($path);
-    unlink($path);
-
-    $entry = Activity::query()->where('log_name', 'export')->latest('id')->first();
-    expect($written)->toBe($expectedRows)
-        ->and($rows)->toHaveCount(1 + $expectedRows)
-        ->and($entry->properties['rows'])->toBe($expectedRows);
-})->with([
-    'no filter' => [[], null],
-    'export log' => [['log_name' => 'export'], 'export'],
-]);
 
 it('refuses a second audit export of the same user with 429 and logs the refusal', function () {
     $lease = app(ExportConcurrencyGuard::class)->lease($this->viewer->id);

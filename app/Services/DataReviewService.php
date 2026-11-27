@@ -43,12 +43,6 @@ class DataReviewService
         return $this->reviews->paginate($filters);
     }
 
-    /** Streams the filtered list as .xlsx to $output, then records the export in the audit trail. */
-    public function export(DataReviewFilters $filters, string $output = 'php://output'): int
-    {
-        return $this->exports->write($this->export, ExportFormat::Xlsx, $this->export->forFilters($filters), $output);
-    }
-
     /**
      * The export as a stream callback that already holds the user's lock and a system slot (FR-EXP-04).
      *
@@ -103,6 +97,7 @@ class DataReviewService
         }
 
         $person = $this->persons->lockById((int) $review->person_id);
+        $person->trashed() && throw ValidationException::withMessages(['resolution' => __('data_reviews.errors.person_deleted')]);
 
         try {
             $this->people->update($person, $this->fields->attributes($person, $review->field, $text));

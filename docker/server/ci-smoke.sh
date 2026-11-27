@@ -73,6 +73,51 @@ check_healthy() {
     done
 }
 
+# The shared public volume is filled once by public-init, then mounted read-only everywhere else.
+# shellcheck disable=SC2016  # the braces are a docker template, not shell expansions
+check_public_read_only() {
+    local service id writable init_id init_state
+    for service in app caddy; do
+        id="$("${compose[@]}" ps -q "$service")"
+        writable="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/www/html/public"}}{{.RW}}{{end}}{{end}}' "$id")"
+        [[ "$writable" == "false" ]] || fail "$service mounts public as writable ($writable)"
+    done
+    "${compose[@]}" exec -T app sh -c 'touch /var/www/html/public/probe.php' 2> /dev/null && fail "app could write a file into public"
+    "${compose[@]}" exec -T app test -f /var/www/html/public/index.php || fail "public volume was not filled from the image"
+    "${compose[@]}" exec -T app test -d /var/www/html/public/build || fail "public volume has no build assets"
+    init_id="$("${compose[@]}" ps -q -a public-init)"
+    init_state="$(docker inspect -f '{{.State.Status}}/{{.State.ExitCode}}' "$init_id")"
+    [[ "$init_state" == "exited/0" ]] || fail "public-init is $init_state, expected exited/0"
+    return 0
+}
+
+check_redis_password_not_in_argv() {
+    local cmdline
+    cmdline="$("${compose[@]}" exec -T redis sh -c 'cat /proc/1/cmdline | tr "\0" " "')"
+    [[ "$cmdline" != *"$redis_password"* ]] || fail "the redis password is visible in the process arguments"
+    "${compose[@]}" exec -T redis sh -c 'redis-cli ping' | grep -q PONG || fail "redis-cli with REDISCLI_AUTH cannot ping"
+    "${compose[@]}" exec -T -e REDISCLI_AUTH= redis redis-cli ping 2>&1 | grep -qi 'NOAUTH\|Authentication' || fail "redis answered without a password"
+    return 0
+}
+
+check_memory_limits() {
+    local service limit
+    for service in caddy app horizon scheduler mysql redis; do
+        limit="$(docker inspect -f '{{.HostConfig.Memory}}' "$("${compose[@]}" ps -q "$service")")"
+        [[ "$limit" -gt 0 ]] || fail "$service has no memory limit"
+    done
+}
+
+check_default_headers() {
+    local headers name
+    headers="$(curl -sk -D - -o /dev/null https://localhost/robots.txt)"
+    for name in x-content-type-options x-frame-options referrer-policy permissions-policy strict-transport-security; do
+        grep -qi "^$name:" <<< "$headers" || fail "static response lacks $name"
+    done
+    headers="$(curl -sk -D - -o /dev/null https://localhost/.env)"
+    grep -qi '^x-content-type-options:' <<< "$headers" || fail "a 404 lacks the default headers"
+}
+
 check_https_redirect() {
     local code location
     code="$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)"
@@ -130,6 +175,10 @@ main() {
     check_non_root
     check_healthy
     check_https_redirect
+    check_public_read_only
+    check_redis_password_not_in_argv
+    check_memory_limits
+    check_default_headers
     check_slow_log_private
     check_image_has_no_secrets
     check_backup_roundtrip
