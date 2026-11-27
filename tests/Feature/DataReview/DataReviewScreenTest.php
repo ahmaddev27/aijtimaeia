@@ -87,3 +87,15 @@ it('rejects a person filter that is not a number', function () {
     $this->actingAs($this->reviewer)->getJson(route('admin.data-reviews.index', ['person' => 'abc']))
         ->assertUnprocessable();
 });
+
+it('shows gender values with their Arabic labels', function () {
+    DataReview::factory()->create([
+        'type' => DataReviewType::GenderConflict, 'field' => 'gender',
+        'existing_value' => 'male', 'incoming_value' => 'female',
+    ]);
+
+    $this->actingAs($this->reviewer)->get(route('admin.data-reviews.index'))
+        ->assertInertia(fn ($page) => $page
+            ->where('reviews.data.0.existing_value', 'ذكر')
+            ->where('reviews.data.0.incoming_value', 'أنثى'));
+});

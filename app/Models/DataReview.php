@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\DataReviewStatus;
 use App\Enums\DataReviewType;
+use App\Enums\Gender;
 use App\Enums\RoleSource;
 use Database\Factories\DataReviewFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -35,6 +36,16 @@ class DataReview extends Model
             'incoming_source' => RoleSource::class,
             'resolved_at' => 'datetime',
         ];
+    }
+
+    /** Values stay stored raw (resolving writes them back); screens and exports show the Arabic label. */
+    public function displayValue(?string $value): ?string
+    {
+        if ($this->field === 'gender' && $value !== null) {
+            return Gender::tryFrom($value)?->label() ?? $value;
+        }
+
+        return $value;
     }
 
     /** @return BelongsTo<Person, $this> */
