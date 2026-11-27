@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { PageTabs } from '@/components/page-tabs';
@@ -15,8 +15,13 @@ const TABS: PageTab[] = [
     { key: 'appearance', label: 'المظهر', href: toUrl(editAppearance()) },
 ];
 
+type Props = PropsWithChildren<{
+    /** A page-wide notice shown right under the title, above the tabs and the two columns. */
+    notice?: ReactNode;
+}>;
+
 /** The title «الإعدادات» with the three pages as tabs, like the letter settings; each page is a column of FormSections. */
-export default function SettingsLayout({ children }: PropsWithChildren) {
+export default function SettingsLayout({ children, notice }: Props) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
     // When server-side rendering, we only render the layout on the client...
@@ -34,6 +39,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 title="الإعدادات"
                 description="إدارة ملفك الشخصي وإعدادات حسابك"
             />
+            {notice}
             <PageTabs tabs={TABS} active={active} label="أقسام الإعدادات" />
             <div className="grid items-start gap-6 lg:grid-cols-2">
                 {children}
