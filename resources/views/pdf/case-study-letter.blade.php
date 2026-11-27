@@ -10,7 +10,9 @@
         .meta .start { text-align: right; width: 50%; }
         .meta .end { text-align: left; width: 50%; }
         .recipient { width: 100%; margin-top: 6px; font-weight: bold; }
-        .recipient td { width: 33%; vertical-align: top; }
+        .recipient td { vertical-align: top; }
+        /* The name and «حفظه الله» never wrap; only the title column may take a second line. */
+        .recipient .name, .recipient .blessing { white-space: nowrap; }
         .bold { font-weight: bold; margin: 8px 0; }
         .subject { font-weight: bold; text-align: center; margin: 10px 0; }
         .intro { margin: 6px 0; text-align: justify; }
@@ -43,9 +45,9 @@
 
 <table class="recipient">
     <tr>
-        <td style="text-align: right;">الأخ المناضل / {{ $data->recipientName }}</td>
+        <td class="name" style="text-align: right;">الأخ المناضل / {{ $data->recipientName }}</td>
         <td style="text-align: center;">{{ $data->recipientTitle }}</td>
-        <td style="text-align: left;">حفظه الله</td>
+        <td class="blessing" style="text-align: left;">حفظه الله</td>
     </tr>
 </table>
 
