@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\Roles\StoreRoleRequest;
 use App\Http\Requests\Admin\Roles\UpdateMatrixRequest;
 use App\Services\RoleService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,9 +16,9 @@ class RoleController extends Controller
 {
     public function __construct(private readonly RoleService $roles) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        return Inertia::render('admin/roles/index', $this->roles->matrix());
+        return Inertia::render('admin/roles/index', $this->roles->matrix($request->user()));
     }
 
     public function store(StoreRoleRequest $request): RedirectResponse
@@ -43,7 +44,7 @@ class RoleController extends Controller
 
     public function updateMatrix(UpdateMatrixRequest $request): RedirectResponse
     {
-        $this->roles->syncMatrix($request->desiredByRole());
+        $this->roles->syncMatrix($request->desiredByRole(), $request->user());
 
         return back();
     }

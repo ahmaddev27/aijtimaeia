@@ -2,9 +2,12 @@
 
 namespace App\Http\Requests\Admin\Users;
 
+use App\Services\UserService;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateUserAccessRequest extends FormRequest
 {
@@ -25,6 +28,24 @@ class UpdateUserAccessRequest extends FormRequest
             'roles' => ['present', 'array'],
             'roles.*' => ['string', 'distinct', Rule::exists('roles', 'name')],
         ];
+    }
+
+    /**
+     * The server-side twin of the disabled checkboxes: a role holding a permission the actor lacks is refused.
+     *
+     * @return list<Closure(Validator): void>
+     */
+    public function after(UserService $users): array
+    {
+        return [function (Validator $validator) use ($users): void {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            if ($users->ungrantableRoles($this->user(), $this->validated('roles')) !== []) {
+                $validator->errors()->add('roles', trans('users.access_exceeds_own'));
+            }
+        }];
     }
 
     /**
