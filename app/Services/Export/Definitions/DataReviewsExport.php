@@ -96,7 +96,7 @@ final class DataReviewsExport extends ExcelOnlyDefinition
             yield [
                 $review->id, $review->type->label(), $review->status->label(),
                 $review->field === null ? null : __('data_reviews.fields.'.$review->field),
-                $review->existing_value, $review->incoming_value,
+                $review->displayValue($review->existing_value), $review->displayValue($review->incoming_value),
                 $review->existing_source?->label(), $review->incoming_source?->label(),
                 $review->person?->full_name,
                 $review->resolution === null ? null : DataReviewResolution::tryFrom($review->resolution)?->label(),

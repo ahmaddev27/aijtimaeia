@@ -72,3 +72,16 @@ it('exports the open items when no filter is given', function () {
 
     expect(reviewSheetRows($content))->toHaveCount(1 + 3);
 });
+
+it('exports gender values with their Arabic labels', function () {
+    DataReview::factory()->create([
+        'type' => DataReviewType::GenderConflict, 'field' => 'gender',
+        'existing_value' => 'male', 'incoming_value' => 'female',
+    ]);
+
+    $response = $this->actingAs($this->reviewer)->get(route('admin.data-reviews.export', ['type' => 'gender_conflict']));
+    $rows = reviewSheetRows($response->streamedContent());
+
+    // Columns: number, type, status, field, existing value, incoming value, ...
+    expect(array_slice(end($rows), 4, 2))->toBe(['ذكر', 'أنثى']);
+});
