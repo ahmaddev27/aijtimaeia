@@ -7,6 +7,7 @@ import {
     FilePlus2Icon,
     FolderCogIcon,
     HistoryIcon,
+    KeyRoundIcon,
     SearchIcon,
     ShieldCheckIcon,
     UserCogIcon,
@@ -25,21 +26,12 @@ const ICONS: Record<string, LucideIcon> = {
     'data_review.manage': ShieldCheckIcon,
     'lookups.manage': FolderCogIcon,
     'users.manage': UserCogIcon,
-    'roles.manage': ShieldCheckIcon,
+    'roles.manage': KeyRoundIcon,
     'audit.view': HistoryIcon,
 };
 
-/** The four everyday entries; the rest are already in the sidebar and the tab bar. */
-const MAIN_KEYS = [
-    'case_studies.create',
-    'persons.view',
-    'disbursements.pending',
-    'disbursements.view',
-];
-
-export function Shortcuts({ shortcuts: all }: { shortcuts: Shortcut[] }) {
-    const shortcuts = all.filter((shortcut) => MAIN_KEYS.includes(shortcut.key));
-
+/** Every screen the user may open; the server already filters by permission. */
+export function Shortcuts({ shortcuts }: { shortcuts: Shortcut[] }) {
     if (shortcuts.length === 0) {
         return null;
     }
