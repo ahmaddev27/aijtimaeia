@@ -18,7 +18,7 @@ class PersonDetailsService
         private readonly PersonDetailsPresenter $presenter,
         private readonly AuditRowPresenter $audit,
         private readonly CaseStudyListService $caseStudies,
-        private readonly PersonViewRecorder $views,
+        private readonly PersonViewService $views,
     ) {}
 
     /**

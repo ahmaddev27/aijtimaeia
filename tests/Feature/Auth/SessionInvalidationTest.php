@@ -30,7 +30,7 @@ it('ends an existing session of a user whose password an admin reset', function 
     app(UserService::class)->resetPassword($target);
 
     $this->actingAs($target->fresh())->withSession([SESSION_HASH_KEY => $hashInTheOldSession])
-        ->get(route('profile.edit'))
+        ->get(route('dashboard'))
         ->assertRedirect(route('login'));
     $this->assertGuest();
 });
@@ -39,7 +39,7 @@ it('keeps a session whose stored hash is still the current one', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)->withSession([SESSION_HASH_KEY => $user->password])
-        ->get(route('profile.edit'))->assertOk();
+        ->get(route('dashboard'))->assertOk();
 });
 
 it('keeps the session that changed the password and stores the new hash in it', function () {
@@ -57,9 +57,9 @@ it('keeps the session that changed the password and stores the new hash in it', 
 
     // The same session, with the hash it now holds, is still logged in; another one with the old hash is not.
     $this->actingAs($user->fresh())->withSession([SESSION_HASH_KEY => $stored])
-        ->get(route('profile.edit'))->assertOk();
+        ->get(route('dashboard'))->assertOk();
     $this->actingAs($user->fresh())->withSession([SESSION_HASH_KEY => $oldHash])
-        ->get(route('profile.edit'))->assertRedirect(route('login'));
+        ->get(route('dashboard'))->assertRedirect(route('login'));
 });
 
 it('lets the forced first password change finish and then use the app', function () {
@@ -75,5 +75,5 @@ it('lets the forced first password change finish and then use the app', function
     expect($fresh->must_change_password)->toBeFalse();
 
     $this->actingAs($fresh)->withSession([SESSION_HASH_KEY => $stored])
-        ->get(route('appearance.edit'))->assertOk();
+        ->get(route('dashboard'))->assertOk();
 });

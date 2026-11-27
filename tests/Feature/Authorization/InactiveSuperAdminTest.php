@@ -16,7 +16,7 @@ it('lets an active super admin through every gate', function () {
 
 it('gives a deactivated super admin no bypass', function () {
     $admin = AuthorizationHelpers::superAdmin();
-    $admin->forceFill(['is_active' => false])->save();
+    User::query()->whereKey($admin->id)->update(['is_active' => false]); // a query update skips the last-super-admin guard
 
     expect(Gate::forUser($admin->fresh())->allows('only-for-the-super-admin'))->toBeFalse();
 });

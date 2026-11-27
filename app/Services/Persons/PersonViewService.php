@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
  * the window is not logged twice, so a hover prefetch followed by a click writes one row. The cache key holds
  * the two internal ids only; the queue payload holds the two ids and the time.
  */
-class PersonViewRecorder
+class PersonViewService
 {
     public const DEDUPE_SECONDS = 300;
 

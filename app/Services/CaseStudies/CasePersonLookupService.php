@@ -11,7 +11,7 @@ use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Contracts\PersonDetailsRepository;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\Persons\PersonIndexService;
-use App\Services\Persons\PersonViewRecorder;
+use App\Services\Persons\PersonViewService;
 use App\Support\NationalId;
 use Illuminate\Support\Collection;
 
@@ -30,7 +30,7 @@ class CasePersonLookupService
         private readonly LookupMapCache $lookups,
         private readonly PersonIndexService $index,
         private readonly CaseStudyPresenter $presenter,
-        private readonly PersonViewRecorder $views,
+        private readonly PersonViewService $views,
     ) {}
 
     /**
