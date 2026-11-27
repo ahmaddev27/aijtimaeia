@@ -14,11 +14,13 @@ uses(RefreshDatabase::class);
 beforeEach(fn () => FakeViteManifest::install());
 afterEach(fn () => FakeViteManifest::remove());
 
-function manager(): User
+function manager(string ...$extra): User
 {
-    Permission::findOrCreate('users.manage', 'web');
+    foreach (['users.manage', ...$extra] as $name) {
+        Permission::findOrCreate($name, 'web');
+    }
 
-    return User::factory()->create(['name' => 'مدير تجريبي'])->givePermissionTo('users.manage');
+    return User::factory()->create(['name' => 'مدير تجريبي'])->givePermissionTo(['users.manage', ...$extra]);
 }
 
 it('creates a user with a one-time password that must be changed', function () {
@@ -225,7 +227,7 @@ it('assigns roles and shows the permissions those roles grant', function () {
     );
     $target = User::factory()->create();
 
-    $this->actingAs(manager())->put(route('admin.users.access.update', $target), [
+    $this->actingAs(manager('reports.view'))->put(route('admin.users.access.update', $target), [
         'roles' => [RoleName::ReportsViewer->value],
     ])->assertSessionHasNoErrors();
 
@@ -241,7 +243,7 @@ it('ignores a direct permissions payload and leaves the user without direct perm
     Role::findOrCreate(RoleName::ReportsViewer->value, 'web');
     $target = User::factory()->create();
 
-    $this->actingAs(manager())->put(route('admin.users.access.update', $target), [
+    $this->actingAs(manager('reports.view'))->put(route('admin.users.access.update', $target), [
         'roles' => [RoleName::ReportsViewer->value],
         'permissions' => ['persons.view'],
     ])->assertSessionHasNoErrors();

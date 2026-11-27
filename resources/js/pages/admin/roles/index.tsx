@@ -33,6 +33,7 @@ type RoleRow = {
     label: string;
     built_in: boolean;
     locked: boolean;
+    editable: boolean;
     users_count: number;
     permissions: string[];
 };
@@ -43,7 +44,7 @@ type Group = {
     permissions: { name: string; label: string }[];
 };
 
-type Props = { roles: RoleRow[]; groups: Group[] };
+type Props = { roles: RoleRow[]; groups: Group[]; grantable: string[] };
 
 type NameDialog = { mode: 'create' } | { mode: 'rename'; role: RoleRow };
 
@@ -54,7 +55,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 const toSelection = (roles: RoleRow[]): Selection =>
     Object.fromEntries(roles.map((role) => [role.id, role.permissions]));
 
-export default function RolesIndex({ roles, groups }: Props) {
+export default function RolesIndex({ roles, groups, grantable }: Props) {
     const { errors } = usePage().props;
     const saved = useMemo(() => toSelection(roles), [roles]);
     const [edits, setEdits] = useState<Selection>({});
@@ -173,6 +174,7 @@ export default function RolesIndex({ roles, groups }: Props) {
                                         group={group}
                                         roles={roles}
                                         draft={draft}
+                                        grantable={grantable}
                                         onToggle={(roleId, name, on) =>
                                             setEdits(
                                                 changedRoles(
@@ -231,6 +233,11 @@ function RoleHead({ role, onRename, onDelete }: RoleHeadProps) {
                 <span className="text-xs font-normal text-muted-foreground">
                     <LtrText>{role.users_count}</LtrText> مستخدم
                 </span>
+                {!role.locked && !role.editable && (
+                    <span className="text-xs font-normal text-muted-foreground">
+                        للقراءة فقط: يتضمن صلاحيات لا تملكها
+                    </span>
+                )}
                 {!role.built_in && (
                     <div className="flex gap-2">
                         <Button
@@ -258,10 +265,11 @@ type GroupRowsProps = {
     group: Group;
     roles: RoleRow[];
     draft: Selection;
+    grantable: string[];
     onToggle: (roleId: number, name: string, on: boolean) => void;
 };
 
-function GroupRows({ group, roles, draft, onToggle }: GroupRowsProps) {
+function GroupRows({ group, roles, draft, grantable, onToggle }: GroupRowsProps) {
     return (
         <>
             <TableRow className="bg-muted/50 hover:bg-muted/50">
@@ -282,7 +290,11 @@ function GroupRows({ group, roles, draft, onToggle }: GroupRowsProps) {
                                     checked={(draft[role.id] ?? []).includes(
                                         permission.name,
                                     )}
-                                    disabled={role.locked}
+                                    disabled={
+                                        role.locked ||
+                                        !role.editable ||
+                                        !grantable.includes(permission.name)
+                                    }
                                     aria-label={`${permission.label} — ${role.label}`}
                                     onCheckedChange={(on) =>
                                         onToggle(

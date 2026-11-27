@@ -15,6 +15,7 @@ use App\Support\TemporaryPassword;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -26,6 +27,7 @@ class UserService
         private readonly UserRepository $users,
         private readonly SuperAdminService $superAdmins,
         private readonly AuditLogger $audit,
+        private readonly PermissionService $permissions,
     ) {}
 
     /**
@@ -148,6 +150,7 @@ class UserService
     {
         $this->guardSelfEscalation($user, $actor);
         $this->guardSuperAdminRole($user, $actor, $roles);
+        $this->guardGrantable($actor, $roles);
 
         $this->refusingLastSuperAdmin(function () use ($user, $roles): void {
             DB::transaction(function () use ($user, $roles): void {
@@ -159,15 +162,22 @@ class UserService
     }
 
     /**
-     * Roles the actor may hand out: only a super admin may hand out the super admin role.
+     * Roles shown to the actor. `grantable` is false for a role holding a permission the actor lacks;
+     * the screen disables those, and syncAccess refuses them. Only a super admin sees the super admin role.
      *
-     * @return list<array{name: string, label: string}>
+     * @return list<array{name: string, label: string, grantable: bool}>
      */
     public function roleOptions(User $actor): array
     {
-        return $this->users->roleNames()
-            ->reject(fn (string $name): bool => $name === RoleName::SuperAdmin->value && ! $this->isSuperAdmin($actor))
-            ->map(fn (string $name): array => ['name' => $name, 'label' => RoleLabel::for($name)])
+        $granted = $this->grantedByRole();
+        $held = $this->permissions->namesFor($actor);
+
+        return $this->visibleRoleNames($actor)
+            ->map(fn (string $name): array => [
+                'name' => $name,
+                'label' => RoleLabel::for($name),
+                'grantable' => array_diff($granted[$name] ?? [], $held) === [],
+            ])
             ->values()
             ->all();
     }
@@ -179,10 +189,11 @@ class UserService
      */
     public function filterRoleOptions(User $actor): array
     {
-        return array_values(array_filter(
-            $this->roleOptions($actor),
-            fn (array $role): bool => $role['name'] !== RoleName::SuperAdmin->value,
-        ));
+        return $this->visibleRoleNames($actor)
+            ->reject(fn (string $name): bool => $name === RoleName::SuperAdmin->value)
+            ->map(fn (string $name): array => ['name' => $name, 'label' => RoleLabel::for($name)])
+            ->values()
+            ->all();
     }
 
     /**
@@ -192,17 +203,64 @@ class UserService
      */
     public function rolePermissions(User $actor): array
     {
-        $granted = $this->users->rolePermissionNames();
-        $granted[RoleName::SuperAdmin->value] = Permission::values();
+        $granted = $this->grantedByRole();
 
-        return collect($this->roleOptions($actor))
-            ->mapWithKeys(fn (array $role): array => [$role['name'] => $granted[$role['name']] ?? []])
+        return $this->visibleRoleNames($actor)
+            ->mapWithKeys(fn (string $name): array => [$name => $granted[$name] ?? []])
             ->all();
+    }
+
+    /**
+     * Roles among `$roles` that hold a permission the actor lacks.
+     *
+     * @param  list<string>  $roles
+     * @return list<string>
+     */
+    public function ungrantableRoles(User $actor, array $roles): array
+    {
+        $held = $this->permissions->namesFor($actor);
+        $granted = $this->grantedByRole();
+
+        // The super admin role is refused with a 403 by guardSuperAdminRole, not as a missing permission.
+        return array_values(array_filter(
+            $roles,
+            fn (string $name): bool => $name !== RoleName::SuperAdmin->value && array_diff($granted[$name] ?? [], $held) !== [],
+        ));
     }
 
     public function isSuperAdmin(User $user): bool
     {
         return $user->hasRole(RoleName::SuperAdmin->value);
+    }
+
+    /**
+     * @return Collection<int, string>
+     */
+    private function visibleRoleNames(User $actor): Collection
+    {
+        return $this->users->roleNames()
+            ->reject(fn (string $name): bool => $name === RoleName::SuperAdmin->value && ! $this->isSuperAdmin($actor));
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private function grantedByRole(): array
+    {
+        $granted = $this->users->rolePermissionNames();
+        $granted[RoleName::SuperAdmin->value] = Permission::values();
+
+        return $granted;
+    }
+
+    /**
+     * @param  list<string>  $roles
+     */
+    private function guardGrantable(User $actor, array $roles): void
+    {
+        if ($this->ungrantableRoles($actor, $roles) !== []) {
+            throw ValidationException::withMessages(['roles' => trans('users.access_exceeds_own')]);
+        }
     }
 
     private function guardSelfEscalation(User $user, User $actor): void

@@ -13,7 +13,12 @@ return [
 
     'cannot_change_own_access' => 'لا يمكنك تعديل أدوارك بنفسك.',
     'cannot_deactivate_self' => 'لا يمكنك تعطيل حسابك بنفسك.',
+    'access_exceeds_own' => 'لا يمكنك منح دور يتضمن صلاحيات لا تملكها أنت.',
     'super_admin_only' => 'منح صفة السوبر أدمن أو سحبها من صلاحيات السوبر أدمن فقط.',
+
+    'hints' => [
+        'role_not_grantable' => 'يتضمن صلاحيات لا تملكها.',
+    ],
 
     'validation' => [
         'username_unique' => 'اسم المستخدم مستخدم من قبل.',
