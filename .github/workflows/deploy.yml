@@ -26,7 +26,8 @@ env:
 jobs:
   test-and-publish:
     name: Build, test and push the image
-    if: ${{ inputs.rollback_tag == '' }}
+    # Only main may be built and published, even though workflow_dispatch can be started from any branch.
+    if: ${{ github.ref == 'refs/heads/main' && inputs.rollback_tag == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -108,7 +109,8 @@ jobs:
     name: Pull and run on the server
     needs: test-and-publish
     # Runs after a release build, and for a rollback (when the build job is skipped).
-    if: ${{ always() && (needs.test-and-publish.result == 'success' || (inputs.rollback_tag != '' && needs.test-and-publish.result == 'skipped')) }}
+    # Same rule for a rollback: only a run started from main reaches the server.
+    if: ${{ always() && github.ref == 'refs/heads/main' && (needs.test-and-publish.result == 'success' || (inputs.rollback_tag != '' && needs.test-and-publish.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: production

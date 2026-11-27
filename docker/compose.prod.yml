@@ -21,9 +21,11 @@ x-hardening: &hardening
 
 # Laravel containers share one image and one env file. Host names and the production switches are
 # forced here so a wrong value in .env cannot point the app at the wrong place.
+x-app-image: &app_image ${APP_IMAGE_REPO:?APP_IMAGE_REPO is not set, deploy with docker/server/deploy.sh}:${IMAGE_TAG:?IMAGE_TAG is not set, deploy with docker/server/deploy.sh}
+
 x-app: &app
   <<: *hardening
-  image: ${APP_IMAGE_REPO:?APP_IMAGE_REPO is not set, deploy with docker/server/deploy.sh}:${IMAGE_TAG:?IMAGE_TAG is not set, deploy with docker/server/deploy.sh}
+  image: *app_image
   user: www-data
   env_file:
     - ../.env
@@ -31,6 +33,8 @@ x-app: &app
     APP_ENV: production
     APP_DEBUG: "false"
     LOG_CHANNEL: stderr
+    # Production never logs debug output, whatever LOG_LEVEL says in .env (it may hold personal data).
+    LOG_LEVEL: ${PROD_LOG_LEVEL:-warning}
     DB_CONNECTION: mysql
     DB_HOST: mysql
     DB_PORT: "3306"
@@ -44,6 +48,8 @@ x-app: &app
     # Session payloads in Redis are AES-encrypted with APP_KEY (one encrypt/decrypt per request).
     SESSION_ENCRYPT: "true"
     QUEUE_CONNECTION: redis
+    # Read by php-fpm's pool file (docker/php/fpm-pool.conf); ignored by horizon and scheduler.
+    FPM_MAX_CHILDREN: ${FPM_MAX_CHILDREN:-10}
   networks:
     - backend
   depends_on:
@@ -59,6 +65,11 @@ services:
     # Not root. NET_BIND_SERVICE lets it bind 80 and 443. Certificates live in a host directory
     # owned by this uid (created by docs/DEPLOYMENT.md step "install directories").
     user: "10001:10001"
+    mem_limit: ${CADDY_MEM_LIMIT:-128m}
+    # Every path Caddy writes is a mounted volume (/data, /config) or the tmpfs below.
+    read_only: true
+    tmpfs:
+      - /tmp
     cap_add:
       - NET_BIND_SERVICE
     # The only published ports of the whole stack. Docker bypasses UFW for published ports.
@@ -88,13 +99,35 @@ services:
       retries: 5
       start_period: 20s
 
+  # One-shot: the only container that mounts `public` read-write. Docker fills an empty named volume from
+  # the image on its first mount, so the volume name carries the tag: a new release gets a new public/
+  # (assets) for Caddy, and a rollback gets the old one back. It exits at once; everyone else mounts the
+  # volume read-only, so a file dropped into public/ (for example a .php file) can never be written.
+  public-init:
+    <<: *hardening
+    image: *app_image
+    user: www-data
+    restart: "no"
+    command: ["true"]
+    mem_limit: ${PUBLIC_INIT_MEM_LIMIT:-64m}
+    volumes:
+      - public:/var/www/html/public
+    networks:
+      - backend
+
   app:
     <<: *app
     command: ["php-fpm"]
-    # The first container to mount a fresh volume fills it from the image, so the volume name carries the
-    # tag: a new release gets a new public/ (assets) for Caddy, and a rollback gets the old one back.
+    mem_limit: ${APP_MEM_LIMIT:-1g}
     volumes:
-      - public:/var/www/html/public
+      - public:/var/www/html/public:ro
+    depends_on:
+      public-init:
+        condition: service_completed_successfully
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     networks:
       - backend
       - edge
@@ -108,6 +141,7 @@ services:
   horizon:
     <<: *app
     command: ["horizon"]
+    mem_limit: ${HORIZON_MEM_LIMIT:-512m}
     # Horizon traps SIGTERM and finishes the running job before it exits.
     stop_grace_period: 60s
     healthcheck:
@@ -120,6 +154,7 @@ services:
   scheduler:
     <<: *app
     command: ["scheduler"]
+    mem_limit: ${SCHEDULER_MEM_LIMIT:-256m}
     healthcheck:
       test: ["CMD-SHELL", "pgrep -f '[s]chedule:work' > /dev/null"]
       interval: 30s
@@ -131,6 +166,8 @@ services:
     <<: *hardening
     image: mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
     user: mysql
+    # InnoDB buffer pool and connections are sized in docker/mysql/my.cnf to fit under this ceiling.
+    mem_limit: ${MYSQL_MEM_LIMIT:-1536m}
     # The app user owns only its own schema. Migrations need DDL there, which is the least that works;
     # it never receives global privileges. The root password is random and never stored: no application
     # or script can log in as root (docs/DEPLOYMENT.md explains the recovery path).
@@ -155,14 +192,21 @@ services:
     <<: *hardening
     image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     user: redis
-    # Password required, append-only file on, sessions and queues survive a restart.
+    mem_limit: ${REDIS_MEM_LIMIT:-256m}
+    # Password required, append-only file on, sessions and queues survive a restart. The password goes into a
+    # private config file on the tmpfs, never into the command line (visible in `ps` and `docker inspect`).
+    # deploy.sh refuses a password with quotes or backslashes, which would break the quoting here.
     command:
       - sh
       - -c
-      - exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --appendfsync everysec --dir /data
+      - umask 077 && printf 'requirepass "%s"\n' "$$REDIS_PASSWORD" > /tmp/redis.conf && exec redis-server /tmp/redis.conf --appendonly yes --appendfsync everysec --dir /data
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is not set}
+      # redis-cli reads the password from here, so the healthcheck has none in its arguments.
       REDISCLI_AUTH: ${REDIS_PASSWORD}
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
     volumes:
       - redis_data:/data
     networks:

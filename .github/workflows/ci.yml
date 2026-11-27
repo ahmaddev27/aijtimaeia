@@ -337,6 +337,15 @@ jobs:
       - name: Bring the stack up and check it
         run: docker/server/ci-smoke.sh
 
+  deploy-script:
+    name: Deploy script (stub docker)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run deploy.sh against a stub docker
+        run: scripts/test-deploy-script.sh
+
   transfer-scripts:
     name: Transfer scripts (dump, encrypt, restore, compare)
     runs-on: ubuntu-24.04

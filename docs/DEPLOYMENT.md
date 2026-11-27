@@ -40,7 +40,12 @@ sudo chown deploy:deploy /opt/aijtimaeia
 | `APP_URL` | `https://<النطاق>` |
 | `APP_DOMAIN` | النطاق الذي يوجّه سجل DNS إلى الخادم |
 | `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | يُنشأ مستخدم MySQL بهذه البيانات وصلاحياته على قاعدته فقط |
-| `REDIS_PASSWORD` | كلمة مرور قوية عشوائية |
+| `REDIS_PASSWORD` | كلمة مرور قوية عشوائية بلا علامات اقتباس أو شرطة مائلة عكسية أو مسافات (`openssl rand -hex 24`) |
+
+يرفض `deploy.sh` النشر إذا كان `APP_KEY` أو `DB_PASSWORD` أو `REDIS_PASSWORD` فارغاً أو `null` أو احتوت كلمة مرور Redis على رموز غير مسموحة، ولا يطبع القيم. مستوى السجل في الإنتاج `warning` دائماً (`PROD_LOG_LEVEL` لتغييره)؛ قيمة `LOG_LEVEL` في `.env` تُتجاهل.
+
+#### حدود الذاكرة وعدد العمّال (خادم 4 GB)
+كل خدمة لها `mem_limit` في `docker/compose.prod.yml` وتُضبط من `.env`: `MYSQL_MEM_LIMIT` (1536m، و`innodb_buffer_pool_size` 896M في `docker/mysql/my.cnf`)، `REDIS_MEM_LIMIT` (256m)، `APP_MEM_LIMIT` (1g)، `HORIZON_MEM_LIMIT` (512m)، `SCHEDULER_MEM_LIMIT` (256m)، `CADDY_MEM_LIMIT` (128m). عدد عمّال PHP-FPM `FPM_MAX_CHILDREN` (الافتراضي 10، نحو 100 MB لكل عامل). على خادم أكبر ارفع `FPM_MAX_CHILDREN` و`APP_MEM_LIMIT` معاً، وقِس بـ `docker stats` و`ps --no-headers -o rss -C php-fpm` داخل حاوية `app`. التصدير والـ PDF يبقيان بثّاً مع مهلات طويلة، لذلك لا تخفّض `APP_MEM_LIMIT` تحت 1g.
 
 كلمات المرور عشوائية وطويلة (`openssl rand -hex 24`). لا تُكتب في أي ملف داخل المستودع.
 مستخدم root في MySQL له كلمة مرور عشوائية لا تُحفظ؛ التطبيق لا يحتاجه. للصيانة الاستثنائية استخدم `docker compose exec mysql` مع إعادة تهيئة موثقة من MySQL.
@@ -61,7 +66,7 @@ echo "<التوكن>" | docker login ghcr.io -u <مستخدم-github> --password
 | `DEPLOY_PORT` | اختياري، الافتراضي 22 |
 | `DEPLOY_PATH` | اختياري، الافتراضي `/opt/aijtimaeia` |
 
-أنشئ أيضاً بيئة (Environment) باسم `production` في GitHub، ويمكن إضافة موافقة يدوية عليها.
+أنشئ أيضاً بيئة (Environment) باسم `production` في GitHub، **وإضافة Required reviewers عليها خطوة إلزامية** في قائمة تجهيز الخادم (لا يُنشر شيء قبل موافقة مراجع)، مع تقييد فروع النشر على `main`. يعمل workflow النشر (البناء والنشر والرجوع) فقط عند تشغيله من `main`.
 `harden.sh` يقيّد SSH بعناوين `ADMIN_IPS`، لذلك لا يصل مشغّل GitHub العادي إلى خادم مقسّى. المساران المدعومان: (أ) تشغيل `docker/server/deploy.sh` على الخادم نفسه (القسم 2)، أو (ب) تشغيل workflow النشر على self-hosted runner عنوانه ضمن `ADMIN_IPS`.
 
 ## 2. النشر
@@ -89,7 +94,9 @@ cd /opt/aijtimaeia && docker/server/deploy.sh <الوسم> ghcr.io/<المالك
 - من GitHub: Run workflow وضع الوسم القديم في `rollback_tag`.
 - أو من الخادم: `docker/server/deploy.sh <الوسم-القديم>`. يُحفظ الوسم السابق في `/opt/aijtimaeia/.deploy.env` (`PREVIOUS_IMAGE_TAG`).
 
-ملاحظات: الـ migrations لا تُعاد للخلف تلقائياً؛ إذا غيّرت النسخة الجديدة المخطط فاستعد النسخة الاحتياطية أو اكتب migration عكسي قبل الرجوع. حجم `public` مرتبط بالوسم فيرجع معه ملف assets الصحيح.
+ملاحظات: الـ migrations لا تُعاد للخلف تلقائياً؛ إذا غيّرت النسخة الجديدة المخطط فاستعد النسخة الاحتياطية أو اكتب migration عكسي قبل الرجوع. حجم `public` مرتبط بالوسم فيرجع معه ملف assets الصحيح. بعد نجاح كل نشر يحذف `deploy.sh` أحجام `public` لكل وسم غير الحالي والسابق.
+
+مجلد `public` يملؤه من الصورة مرة واحدة service قصير العمر اسمه `public-init` (الوحيد الذي يركّبه للكتابة)، ثم يركّبه `app` و`caddy` للقراءة فقط (`:ro`)، فلا يستطيع أحد كتابة ملف `.php` فيه ليُنفَّذ. `horizon` و`scheduler` لا يركّبانه. يفحص CI ذلك في `compose-smoke`. لا يُستخدم `read_only` على الجذر في `app` لأن Laravel وmPDF يكتبان في `storage` و`/tmp`؛ يُستخدم في `caddy` و`redis` (مساراتهما كلها أحجام أو tmpfs). كلمة مرور Redis تُكتب في ملف إعداد على tmpfs عند الإقلاع فلا تظهر في `ps`.
 
 ## 5. النقل إلى خادم جديد
 1. جهّز الخادم الجديد (القسم 1) واستنسخ `/opt/aijtimaeia/.env` بالاحتفاظ بنفس `APP_KEY` (ضروري لفك المشفّر).
@@ -224,6 +231,8 @@ scripts/server-leftover-check.sh --exclude <app-path>/vendor <app-path> <home-pa
 
 ### 9.7 اختبار السكربتات في CI
 مهمة `transfer-scripts` تنفّذ `scripts/test-transfer-dump.sh` على MySQL مؤقت ببيانات وهمية: dump وتشفير بمفتاح age مؤقت، استرجاع بـ `restore-backup.sh` إلى قاعدة جديدة، مقارنة الأعداد، واختبار ماسح الملفات المتبقية.
+
+مهمة `deploy-script` تنفّذ `scripts/test-deploy-script.sh`: يشغَّل `deploy.sh` مع `docker` وهمي على PATH ويُتحقق من تمرير ملفي البيئة وملف compose كوسائط منفصلة، ومن مسار الرجوع، وبقاء حالة `.deploy.env` عند فشل `up`، ورفض الأسرار الفارغة، وتنظيف أحجام `public` القديمة.
 
 ### 9.8 بعد أول نشر (يسجَّل هنا)
 - لوحة Pulse تعمل.
