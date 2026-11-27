@@ -101,7 +101,7 @@ it('marks roles the actor cannot grant on the user screen', function () {
 
     $this->actingAs($actor)->get(route('admin.users.show', $target))->assertInertia(
         fn (Assert $page) => $page->where('roleOptions', fn ($options) => collect($options)->every(
-            fn ($option) => $option['grantable'] === ($option['name'] === RoleName::ReportsViewer->value),
+            fn ($option) => $option['grantable'] === in_array($option['name'], [RoleName::ReportsViewer->value, 'دور مخصص تجريبي'], true),
         )),
     );
 });

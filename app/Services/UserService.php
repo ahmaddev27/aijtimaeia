@@ -221,9 +221,10 @@ class UserService
         $held = $this->permissions->namesFor($actor);
         $granted = $this->grantedByRole();
 
+        // The super admin role is refused with a 403 by guardSuperAdminRole, not as a missing permission.
         return array_values(array_filter(
             $roles,
-            fn (string $name): bool => array_diff($granted[$name] ?? [], $held) !== [],
+            fn (string $name): bool => $name !== RoleName::SuperAdmin->value && array_diff($granted[$name] ?? [], $held) !== [],
         ));
     }
 

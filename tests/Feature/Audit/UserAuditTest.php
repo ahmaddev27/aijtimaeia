@@ -63,10 +63,11 @@ it('audits an update with field names only and skips an unchanged one', function
 });
 
 it('audits an access change', function () {
+    $actor = auditManager();
     Role::findOrCreate(RoleName::ReportsViewer->value, 'web')->givePermissionTo('reports.view');
     $target = User::factory()->create();
 
-    $this->actingAs(auditManager())->put(route('admin.users.access.update', $target), [
+    $this->actingAs($actor)->put(route('admin.users.access.update', $target), [
         'roles' => [RoleName::ReportsViewer->value],
     ]);
 
