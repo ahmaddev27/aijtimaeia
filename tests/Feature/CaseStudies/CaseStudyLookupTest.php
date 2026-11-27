@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AuditLogName;
 use App\Enums\Gender;
 use App\Enums\IdStatus;
 use App\Models\CaseStudy;
@@ -8,6 +9,7 @@ use App\Models\PersonRole;
 use App\Support\NumericText;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Activitylog\Models\Activity;
 use Tests\Support\CaseStudyFormInput;
 use Tests\Support\FakeNationalId;
 use Tests\Support\FakeViteManifest;
@@ -128,4 +130,27 @@ it('shows the create button on the person page only for case_studies.create', fu
 
     $this->actingAs($viewer)->get(route('persons.show', $person))
         ->assertInertia(fn (Assert $page) => $page->where('auth.permissions', fn ($permissions) => collect($permissions)->contains('case_studies.create')));
+});
+
+it('records a person view for a found person, once within the dedupe window', function () {
+    $person = Person::factory()->create();
+    $user = formCreator();
+    $this->actingAs($user);
+
+    $this->postJson(route('case-studies.lookup-person'), lookupBody($person->national_id))->assertOk();
+    $this->postJson(route('case-studies.lookup-person'), lookupBody($person->national_id))->assertOk();
+
+    $row = Activity::query()->where('log_name', AuditLogName::PersonView->value)->sole();
+    expect($row->subject_id)->toBe($person->id)->and($row->causer_id)->toBe($user->id);
+});
+
+it('records no view when the lookup finds nobody or a deleted person', function () {
+    $deleted = Person::factory()->create();
+    $deleted->delete();
+    $this->actingAs(formCreator());
+
+    $this->postJson(route('case-studies.lookup-person'), lookupBody(FakeNationalId::withChecksum()))->assertOk();
+    $this->postJson(route('case-studies.lookup-person'), lookupBody($deleted->national_id))->assertOk();
+
+    expect(Activity::query()->where('log_name', AuditLogName::PersonView->value)->count())->toBe(0);
 });
