@@ -78,22 +78,23 @@ class PersonService
      * Adds a person by hand (source: manual).
      *
      * @param  array<string, mixed>  $attributes  column => value
+     * @param  array<string, mixed>  $stored  columns stored as given and audited with the rest, past the normalizer (an id kept as typed)
      *
      * @throws ValidationException with the Arabic message under the offending column
      * @throws DeletedPersonExistsException when the national id belongs to a soft-deleted person
      */
-    public function create(array $attributes): Person
+    public function create(array $attributes, array $stored = []): Person
     {
-        return $this->mapNationalIdRace(fn (): Person => DB::transaction(function () use ($attributes): Person {
-            $values = $this->normalizer->normalize($attributes);
+        return $this->mapNationalIdRace(fn (): Person => DB::transaction(function () use ($attributes, $stored): Person {
+            $values = $this->normalizer->normalize($attributes) + $stored;
             isset($values['full_name']) || throw ValidationException::withMessages(['full_name' => __('person_update.full_name_required')]);
             $this->assertHierarchy($values);
 
+            $values += ['updated_by' => auth()->id()];
             $person = $this->persons->create($values + [
                 'id_status' => IdStatus::Missing->value,
                 'source' => PersonSource::Manual->value,
                 'created_by' => auth()->id(),
-                'updated_by' => auth()->id(),
             ]);
             $this->audit->created(AuditLogName::Person, $person, $values);
             DataVersion::bumpAfterCommit();
@@ -111,6 +112,8 @@ class PersonService
     public function update(Person $person, array $attributes): Person
     {
         return $this->mapNationalIdRace(fn (): Person => DB::transaction(function () use ($person, $attributes): Person {
+            // The caller's copy may be stale: the diff, the checks and the audit's old values use the locked row.
+            $person = $this->lockedLive($person);
             $changes = $this->normalizer->normalize($attributes, $person);
             array_intersect(PersonAttributeNormalizer::LOOKUP_COLUMNS, array_keys($changes)) === []
                 || $this->assertHierarchy($changes + $person->getAttributes());
@@ -136,6 +139,7 @@ class PersonService
     public function delete(Person $person): void
     {
         DB::transaction(function () use ($person): void {
+            $person = $this->persons->lockById($person->getKey());
             $this->assertDeletable($person);
 
             $this->persons->softDelete($person);
@@ -181,6 +185,14 @@ class PersonService
 
             throw ValidationException::withMessages(['national_id' => __('person_update.national_id_taken')]);
         }
+    }
+
+    /** @throws ModelNotFoundException when the person was soft-deleted since the caller loaded them */
+    private function lockedLive(Person $person): Person
+    {
+        $locked = $this->persons->lockById($person->getKey());
+
+        return $locked->trashed() ? throw (new ModelNotFoundException)->setModel(Person::class, [$locked->getKey()]) : $locked;
     }
 
     /** A person with a live case study stays: the study's letter and payments point at them. */

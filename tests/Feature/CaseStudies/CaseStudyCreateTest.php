@@ -145,6 +145,23 @@ it('allows a manual person with an id that is not sound and keeps it as typed', 
         ->and(CaseStudy::query()->firstOrFail()->person_snapshot['national_id'])->toBe($id);
 });
 
+it('audits the raw id and its status in the single created entry of a manual person', function () {
+    $id = FakeNationalId::withChecksum(false);
+
+    $this->actingAs(saver(['persons.create']))->post(route('case-studies.store'), Form::body(null, ['national_id' => $id]))
+        ->assertSessionHasNoErrors();
+
+    $person = Person::query()->where('national_id_raw', $id)->firstOrFail();
+    $entries = Activity::query()->where('log_name', 'person')->where('subject_id', $person->id)->get();
+    expect($entries)->toHaveCount(1)
+        ->and($entries->first()->event)->toBe('created')
+        ->and($entries->first()->attribute_changes['attributes'])->toMatchArray([
+            'national_id_raw' => $id,
+            'id_status' => IdStatus::InvalidChecksum->value,
+            'updated_by' => auth()->id(),
+        ]);
+});
+
 it('allows a manual person without an id', function () {
     $this->actingAs(saver(['persons.create']))->post(route('case-studies.store'), Form::body(null))->assertSessionHasNoErrors();
 

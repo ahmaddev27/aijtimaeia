@@ -1,14 +1,16 @@
-# Caddy 2 front end: TLS, HTTP/1.1, HTTP/2, HTTP/3, compression, static caching, PHP-FPM proxy.
+# Caddy 2 front end: TLS, HTTP/1.1, HTTP/2, compression, static caching, PHP-FPM proxy.
 # Environment (set by compose):
 #   SITE_ADDRESS   public host name, or ":80" for plain HTTP (CI). Default ":80".
 #   PHP_UPSTREAM   FPM address, default "app:9000".
 #   APP_PUBLIC_DIR document root, which must be the same path in the app container
 #                  (the app image's /var/www/html/public). Default "/var/www/html/public".
-# Security headers (CSP, HSTS, X-Frame-Options, ...) are set by Laravel; do not repeat them here.
-# HTTP/3 needs UDP 443 published next to TCP 443.
+# Laravel sets the full security headers (including the CSP) on its own responses. The "header ?" defaults
+# below only fill in what is missing, so they cover static files and 404s without overriding the app.
+# No CSP here for static files: the app's CSP is per request (nonce) and offline.html, sw.js and the build
+# files were not verified against a fixed one. HTTP/3 is off because UDP 443 is not published.
 {
 	servers {
-		protocols h1 h2 h3
+		protocols h1 h2
 	}
 }
 
@@ -16,6 +18,15 @@
 	root * {$APP_PUBLIC_DIR:/var/www/html/public}
 
 	encode zstd gzip
+
+	# "?" sets a header only if the response has none yet, so the app's own values win.
+	header {
+		?X-Content-Type-Options nosniff
+		?X-Frame-Options DENY
+		?Referrer-Policy strict-origin-when-cross-origin
+		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		?Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
 
 	# Hashed build output only: the file name changes whenever the content does.
 	@hashed path /build/assets/*
@@ -48,6 +59,7 @@
 			fields {
 				request>headers delete
 				request>uri regexp \?.* ""
+				resp_headers>Location delete
 			}
 		}
 	}

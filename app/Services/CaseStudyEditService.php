@@ -8,6 +8,7 @@ use App\Enums\Currency;
 use App\Enums\HousingType;
 use App\Models\CaseStudy;
 use App\Repositories\Contracts\CaseStudyEditRepository;
+use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\CaseStudies\CaseStudyFieldRules;
 use App\Services\CaseStudies\PersonSnapshotBuilder;
@@ -28,6 +29,7 @@ class CaseStudyEditService
 {
     public function __construct(
         private readonly CaseStudyEditRepository $studies,
+        private readonly PersonRepository $persons,
         private readonly AuditLogger $audit,
         private readonly PersonSnapshotBuilder $snapshots,
     ) {}
@@ -67,8 +69,9 @@ class CaseStudyEditService
     }
 
     /**
-     * Edits a pending study (FR-CS-09). The old and new values of the changed fields go to the audit; the
-     * snapshot keeps the frozen person and takes only the new task title.
+     * Edits a pending study (FR-CS-09, FR-LTR-09). The old and new values of the changed fields go to the audit; the
+     * snapshot is rebuilt from the locked person as they are now, with the new task title. Only a pending study
+     * reaches this point, so the snapshot of a disbursed or rejected one never changes.
      *
      * @param  array<string, mixed>  $fields  the validated study fields (CaseStudyFieldRules::studyRules)
      *
@@ -80,7 +83,10 @@ class CaseStudyEditService
         return DB::transaction(function () use ($id, $fields): CaseStudy {
             $study = $this->lockPending($id, 'not_pending_update');
             $attributes = [...array_fill_keys(array_keys(CaseStudyFieldRules::studyRules()), null), ...$fields];
-            $attributes['person_snapshot'] = $this->snapshots->withTaskTitle($study->person_snapshot ?? [], $attributes['task_title'] ?? null);
+            $attributes['person_snapshot'] = $this->snapshots->build(
+                $this->persons->lockById($study->person_id),
+                $attributes['task_title'] ?? null,
+            );
 
             $study->fill($attributes);
             $new = array_diff_key($study->getDirty(), ['person_snapshot' => true]);

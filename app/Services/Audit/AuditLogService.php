@@ -39,12 +39,6 @@ class AuditLogService
         ];
     }
 
-    /** Streams the filtered entries as .xlsx to $output and audits the export with the rows written. */
-    public function export(AuditFilters $filters, string $output = 'php://output'): int
-    {
-        return $this->exports->write($this->export, ExportFormat::Xlsx, $this->export->forFilters($filters), $output);
-    }
-
     /**
      * The export as a stream callback that already holds the user's lock and a system slot (FR-EXP-04), so a
      * refusal is answered, and logged, before the response starts.

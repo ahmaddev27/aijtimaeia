@@ -15,6 +15,8 @@ use App\Support\ArabicNormalizer;
 use App\Support\DataVersion;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
@@ -297,4 +299,31 @@ it('renders the add and edit pages', function () {
         ->assertInertia(fn (Assert $page) => $page->component('persons/create')->has('lookups'));
     $this->actingAs(writer('persons.update'))->get(route('persons.edit', $person))
         ->assertInertia(fn (Assert $page) => $page->component('persons/edit')->where('person.id', $person->id)->has('lookups'));
+});
+
+it('locks the person row before it deletes and checks the live studies on the locked row', function () {
+    $stale = Person::factory()->create();
+    CaseStudy::factory()->create(['person_id' => $stale->id]);
+    $statements = [];
+    DB::listen(function ($query) use (&$statements): void {
+        $statements[] = strtolower($query->sql);
+    });
+
+    expect(fn () => app(PersonService::class)->delete($stale))->toThrow(ValidationException::class);
+
+    $lock = collect($statements)->search(fn (string $sql): bool => str_contains($sql, 'from `persons`') && str_contains($sql, 'for update'));
+    $check = collect($statements)->search(fn (string $sql): bool => str_contains($sql, 'from `case_studies`'));
+    expect($lock)->not->toBeFalse()->and($lock)->toBeLessThan($check)
+        ->and(Person::query()->find($stale->id))->not->toBeNull();
+});
+
+it('diffs and audits an edit against the locked row, not the copy the caller loaded', function () {
+    $stale = Person::factory()->create(['full_name' => 'الاسم الأول']);
+    Person::query()->whereKey($stale->id)->update(['full_name' => 'الاسم الثاني']);
+
+    app(PersonService::class)->update($stale, ['full_name' => 'الاسم الثالث']);
+
+    $entry = personLog($stale, 'updated');
+    expect($entry->attribute_changes['old']['full_name'])->toBe('الاسم الثاني')
+        ->and($entry->attribute_changes['attributes']['full_name'])->toBe('الاسم الثالث');
 });

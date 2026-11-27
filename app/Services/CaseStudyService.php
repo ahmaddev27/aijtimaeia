@@ -122,24 +122,23 @@ class CaseStudyService
     /**
      * A person typed by hand is saved with every field they were given. An id that is missing or does not pass the
      * checks is allowed (SRS assumption 32): the person is stored with the id as typed and its computed status.
-     * An invalid id is stored by a second update (create() refuses it), so the audit shows a created and an updated entry.
+     * PersonService::create() refuses an invalid id, so the raw id and its status go in as stored columns of the same
+     * create, and the one created audit entry holds them.
      *
      * @param  array<string, mixed>  $fields
      */
     private function createManualPerson(array $fields): Person
     {
         $this->assertAllowed(Permission::PersonsCreate, 'create_person_forbidden');
-        // PersonService::create() refuses an invalid id, so a bad or missing-checksum id is stored raw through the repository.
 
         $id = NationalId::inspect($fields['national_id'] ?? null);
-        $person = $this->people->create([
-            ...$this->guard->submitted($fields),
-            ...($id->status === IdStatus::Valid ? ['national_id' => $id->normalized] : []),
-        ]);
+        $attributes = $this->guard->submitted($fields);
 
-        return $id->status === IdStatus::Valid || $id->status === IdStatus::Missing
-            ? $person
-            : $this->persons->update($person, ['national_id_raw' => $id->raw, 'id_status' => $id->status->value]);
+        return match ($id->status) {
+            IdStatus::Valid => $this->people->create([...$attributes, 'national_id' => $id->normalized]),
+            IdStatus::Missing => $this->people->create($attributes),
+            default => $this->people->create($attributes, ['national_id_raw' => $id->raw, 'id_status' => $id->status->value]),
+        };
     }
 
     /** The person service names the column; the form names it `person.<column>`. */
