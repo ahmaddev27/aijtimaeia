@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\AuditEvent;
+use App\Enums\AuditLogName;
 use App\Enums\Gender;
 use App\Enums\HousingType;
 use App\Enums\MaritalStatus;
@@ -220,4 +222,27 @@ it('prints the current addressee and signatory on a study made before they chang
             ->and($data->signatoryName)->toBe('موقّع ثان')
             ->and($html)->toContain('جهة ثانية')->toContain('موقّع ثان')->not->toContain('جهة أولى')->not->toContain('موقّع أول');
     }
+});
+
+it('audits a printed letter as one export with the study id and no personal data', function () {
+    $study = CaseStudy::factory()->create(['person_snapshot' => snapshot()]);
+
+    $response = $this->actingAs(printer())->get(route('case-studies.letter', $study));
+    $response->streamedContent();
+
+    $row = Activity::query()->where('log_name', AuditLogName::Export->value)->sole();
+    expect($row->event)->toBe(AuditEvent::Exported->value)
+        ->and($row->properties['table'])->toBe('case_study_letter')
+        ->and($row->properties['format'])->toBe('pdf')
+        ->and($row->properties['case_study_id'])->toBe($study->id)
+        ->and($row->properties['rows'])->toBe(1)
+        ->and(json_encode($row->getAttributes()))->not->toContain('فلان')->not->toContain('900000001'); // @fake-pii
+});
+
+it('writes no print entry when the letter could not be built', function () {
+    $study = CaseStudy::factory()->create(['person_snapshot' => ['full_name' => 'فلان الفلاني']]);
+
+    $this->actingAs(printer())->get(route('case-studies.letter', $study))->assertRedirect();
+
+    expect(Activity::query()->where('event', AuditEvent::Exported->value)->count())->toBe(0);
 });

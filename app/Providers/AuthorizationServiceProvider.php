@@ -14,8 +14,8 @@ class AuthorizationServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        // The super admin passes every gate, including viewHorizon and viewPulse.
-        Gate::before(fn (?User $user) => $user?->hasRole(RoleName::SuperAdmin->value) ? true : null);
+        // The super admin passes every gate, including viewHorizon and viewPulse. A deactivated one passes none.
+        Gate::before(fn (?User $user) => $user?->is_active && $user->hasRole(RoleName::SuperAdmin->value) ? true : null);
 
         Gate::policy(CaseStudy::class, CaseStudyPolicy::class);
 

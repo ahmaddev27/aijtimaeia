@@ -12,7 +12,7 @@ Route::middleware(['auth', 'permission:case_studies.print', 'throttle:letter'])-
 });
 
 Route::middleware(['auth', 'permission:case_studies.view'])->group(function () {
-    Route::get('case-studies', [CaseStudyController::class, 'index'])->name('case-studies.index');
+    Route::get('case-studies', [CaseStudyController::class, 'index'])->middleware('throttle:search')->name('case-studies.index');
 });
 
 // Registered before any {caseStudy} route so "export" is never read as an id.
@@ -40,7 +40,7 @@ Route::middleware(['auth', 'permission:case_studies.create'])->group(function ()
 });
 
 Route::middleware(['auth', 'permission:case_studies.view'])->group(function () {
-    Route::get('case-studies/{caseStudy}', [CaseStudyShowController::class, 'show'])->whereNumber('caseStudy')->name('case-studies.show');
+    Route::get('case-studies/{caseStudy}', [CaseStudyShowController::class, 'show'])->middleware('throttle:details')->whereNumber('caseStudy')->name('case-studies.show');
 });
 
 Route::middleware(['auth', 'permission:case_studies.update'])->group(function () {

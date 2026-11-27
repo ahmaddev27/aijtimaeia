@@ -40,11 +40,16 @@ class CaseStudyLetterController extends Controller
     private function build(Request $request, CaseStudy $caseStudy, CaseStudyLetterService $letters, ExportConcurrencyGuard $guard, AuditLogger $audit): string
     {
         try {
-            return $guard->run((int) $request->user()?->getAuthIdentifier(), fn (): string => $letters->pdf($caseStudy));
+            $pdf = $guard->run((int) $request->user()?->getAuthIdentifier(), fn (): string => $letters->pdf($caseStudy));
         } catch (ExportLimitReached $refused) {
             $audit->exportRefused(self::AUDIT_TABLE, [], $refused->reason, ['type' => self::AUDIT_TABLE, 'format' => 'pdf']);
 
             throw $refused;
         }
+
+        // Only a letter that was built is a print: ids only, never the person's data.
+        $audit->exported(self::AUDIT_TABLE, [], 1, ['type' => self::AUDIT_TABLE, 'format' => 'pdf', 'case_study_id' => $caseStudy->getKey()]);
+
+        return $pdf;
     }
 }
