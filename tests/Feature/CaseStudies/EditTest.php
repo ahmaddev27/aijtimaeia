@@ -4,6 +4,8 @@ use App\Enums\AuditLogName;
 use App\Models\CaseStudy;
 use App\Models\Person;
 use App\Models\User;
+use App\Services\CaseStudies\CaseStudyLetterService;
+use App\Services\Pdf\CaseStudyLetterRenderer;
 use App\Support\DataVersion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -71,11 +73,12 @@ it('sends an editor without case_studies.view to the dashboard after saving when
         ->assertRedirect(route('dashboard'));
 });
 
-it('updates the study and the task title of its snapshot, audits old and new values and bumps the version', function () {
+it('updates the study and the snapshot, audits old and new values and bumps the version', function () {
     $study = CaseStudy::factory()->create([
         'task_title' => 'مهمة قديمة',
         'person_snapshot' => ['full_name' => 'اسم تجريبي', 'task_title' => 'مهمة قديمة', 'address' => 'عنوان'],
     ]);
+    $name = $study->person->full_name;
     $before = DataVersion::current();
 
     $this->actingAs(studyEditor(['case_studies.update', 'case_studies.view']))->put(route('case-studies.update', $study), editBody())
@@ -84,7 +87,8 @@ it('updates the study and the task title of its snapshot, audits old and new val
     $fresh = $study->fresh();
     expect($fresh->family_size)->toBe(7)
         ->and($fresh->amount)->toBeNull()
-        ->and($fresh->person_snapshot)->toEqual(['full_name' => 'اسم تجريبي', 'task_title' => 'مهمة جديدة', 'address' => 'عنوان'])
+        ->and($fresh->person_snapshot['task_title'])->toBe('مهمة جديدة')
+        ->and($fresh->person_snapshot['full_name'])->toBe($name)
         ->and(DataVersion::current())->toBeGreaterThan($before);
 
     $entry = Activity::query()->where('log_name', AuditLogName::CaseStudy->value)->where('event', 'updated')->first();
@@ -93,14 +97,27 @@ it('updates the study and the task title of its snapshot, audits old and new val
         ->and(json_encode($entry->attribute_changes))->toContain('family_size');
 });
 
-it('does not read the live person: the snapshot keeps the frozen data', function () {
-    $study = CaseStudy::factory()->create(['person_snapshot' => ['full_name' => 'الاسم وقت الكتابة']]);
-    $study->person->update(['full_name' => 'اسم آخر بعد الكتابة']);
+it('rebuilds the snapshot from the live person when a pending study is edited, and the letter shows it', function () {
+    $study = CaseStudy::factory()->create(['person_snapshot' => ['full_name' => 'الاسم وقت الكتابة', 'gender' => 'male', 'marital_status' => 'single']]);
+    $study->person->update(['full_name' => 'اسم آخر بعد الكتابة', 'gender' => 'male', 'marital_status' => 'single']);
 
     $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody())->assertRedirect();
 
-    expect($study->fresh()->person_snapshot['full_name'])->toBe('الاسم وقت الكتابة');
+    $fresh = $study->fresh();
+    $html = app(CaseStudyLetterRenderer::class)->html(app(CaseStudyLetterService::class)->data($fresh));
+    expect($fresh->person_snapshot['full_name'])->toBe('اسم آخر بعد الكتابة')
+        ->and($fresh->person_snapshot['task_title'])->toBe('مهمة جديدة')
+        ->and($html)->toContain('اسم آخر بعد الكتابة')->not->toContain('الاسم وقت الكتابة');
 });
+
+it('keeps the snapshot when the edit is refused because the study is no longer pending', function (string $state) {
+    $study = CaseStudy::factory()->{$state}()->create(['person_snapshot' => ['full_name' => 'الاسم وقت الكتابة']]);
+    $study->person->update(['full_name' => 'اسم آخر بعد الكتابة']);
+
+    $this->actingAs(studyEditor())->putJson(route('case-studies.update', $study), editBody())->assertUnprocessable();
+
+    expect($study->fresh()->person_snapshot)->toBe(['full_name' => 'الاسم وقت الكتابة']);
+})->with(['disbursed', 'rejected']);
 
 it('clears the rent when the housing type stops being rented', function () {
     $study = CaseStudy::factory()->create(['housing_type' => 'rented', 'rent_amount' => 100, 'rent_currency' => 'USD']);
@@ -178,4 +195,15 @@ it('shows the study page without a change history and with the person earlier le
             ->has('study.previous_letters', 1)
             ->where('study.previous_letters.0.id', $earlier->id)
             ->where('study.previous_letters.0.status', 'disbursed'));
+});
+
+it('refuses a rent amount with more than two decimals', function () {
+    $study = CaseStudy::factory()->create();
+
+    $this->actingAs(studyEditor())->putJson(route('case-studies.update', $study), editBody(['housing_type' => 'rented', 'rent_amount' => '100.005', 'rent_currency' => 'USD']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('rent_amount');
+
+    $this->actingAs(studyEditor())->putJson(route('case-studies.update', $study), editBody(['housing_type' => 'rented', 'rent_amount' => '100.5', 'rent_currency' => 'USD']))
+        ->assertSessionHasNoErrors();
 });
