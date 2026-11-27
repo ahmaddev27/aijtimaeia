@@ -84,12 +84,15 @@ Controllers → Services → Repositories → Models.
   - Every name search anywhere (persons, case-study lists, the pending list, reports, any admin screen that filters by a person) reuses this same normalisation and matching: any word order, any subset of the name's parts, `ArabicNormalizer::forSearch` (أ=ا=إ=آ, ة=ه, ى=ي). Never a raw `LIKE` on `full_name`.
 - **Bulk writes:** chunks of 1000 with `upsert`, one transaction per chunk.
 - **Outgoing number (رقم الصادر):** generated with `lockForUpdate` on `document_sequences` inside a short transaction. It is unique on `(outgoing_number, outgoing_year)`.
+- **Row locks on writes:** a person edit or delete first re-reads the person with `lockById` inside its transaction, and runs its checks, diff and audit on that locked row.
+- **Case-study snapshot:** a pending study's `person_snapshot` is rebuilt from the locked person on every edit (FR-LTR-09). A disbursed or rejected study's snapshot never changes.
 
 ## 5. Caching and queues
 - **Search cache:** only the page's IDs and the total count, for 5 minutes. The key holds a hash of the filters and the current data version. Rows are always fetched fresh.
 - **Data version:** any write to a person or case study bumps it after commit.
 - **No personal data in the cache.**
-- **Long-lived cache:** lookups, settings and permissions are cached forever and cleared when an admin edits them.
+- **Long-lived cache:** lookups and permissions are cached forever and cleared when an admin edits them.
+  - Settings are cached under a key that carries a settings version. A write bumps the version after commit. A reader that raced the write can then only fill an old key.
 - **After commit:** cache invalidation, data-version bumps and job dispatch all happen only after the transaction commits.
 - **Queues:** `critical`, `default`, `low`. Every Job declares `tries` and `backoff` (Horizon supervisors in `config/horizon.php` set both).
 - **Backup:** `BackupDatabaseJob` runs on the `critical` queue and logs only the object name, size and duration.
@@ -103,15 +106,31 @@ Controllers → Services → Repositories → Models.
 - **Login and sessions:**
   - Username login; TOTP 2FA is optional in the MVP (`TWO_FACTOR_REQUIRED`, default false); when true it is mandatory unless the super admin exempts a user.
   - No public registration, no password reset by email.
-  - Lockout after 5 failed attempts per username+IP, then 15 minutes (`App\Support\LoginThrottle`); sessions expire after 30 idle minutes.
+  - Lockout (`App\Support\LoginThrottle`), for 15 minutes:
+    - after 5 failed attempts per username+IP;
+    - after 20 failed attempts per IP within 15 minutes.
+  - No "remember me": `IgnoreRememberMe` forces `remember=false` on login and on the 2FA challenge.
+  - `AuthenticateSession` ends a user's other sessions when their password changes. The session that made the change survives.
+  - Sessions expire after 30 idle minutes.
+- **Access grants follow the subset rule:** a non-super-admin who manages users or roles must hold every permission involved:
+  - to manage a user: the target's roles and direct permissions;
+  - to assign a role: that role's permissions;
+  - to edit a role: its current and its new permissions.
+
+  Enforce it in `UserPolicy`, `UserService` and `RoleService` through `PermissionService::missing()`. The UI disables what the actor cannot grant.
 - **Headers:** strict CSP (self-hosted assets only, no CDNs), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`.
   - Every inline `<script>`/`<style>` carries the CSP nonce (`Vite::cspNonce()`). Libraries that inject styles at
     runtime get it through `__webpack_nonce__`, set in `resources/js/app.tsx` from the `csp-nonce` meta tag.
 - **Route permissions:** every route guarded by `permission:` or `can:` gets a row in
   `Tests\Support\AuthorizationHelpers::guardedRoutes()` in the same commit, or `RoutePermissionsTest` fails.
-- **Rate limits:** on search, person details and exports.
-- **Audit log:** create, update, delete, status change, export, person-details view (queued, low priority) and login.
+- **Rate limits:** every person and case-study detail, list and export route carries a limiter. `details` allows 120 a minute per user and counts prefetches.
+- **Audit log:** create, update, delete, status change, export (including every letter print) and login.
+  - Person-details views are queued on low priority.
+  - They are written only through `App\Services\Persons\PersonViewService`, once per user and person per 5 minutes.
+  - A failed login records the target account id when the username matches an account, never the typed text.
+- **DB errors:** every connection sets `mask_bindings_in_exception_messages`, so a failed query never puts a searched name or ID in a log.
 - **Never:**
+  - Trust a client header (`Purpose`, `Sec-Purpose`, `X-Inertia-*`) to skip or force an audit entry, a rate limit or an authorization check.
   - `dangerouslySetInnerHTML`.
   - Raw SQL built from user input (always bindings).
   - Mass assignment without `$fillable`.
