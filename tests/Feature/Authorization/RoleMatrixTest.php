@@ -42,7 +42,7 @@ it('loads the matrix in at most 3 queries', function () {
 
     expect(count(DB::getQueryLog()))->toBeLessThanOrEqual(3)
         ->and($matrix['roles'])->toHaveCount(7)
-        ->and($matrix['groups'][0]['label'])->toBe('الأشخاص');
+        ->and($matrix['groups'][0]['label'])->toBe('الهيكل');
 });
 
 it('lists permissions by Arabic label, with the super admin first and fully granted', function () {
@@ -50,7 +50,7 @@ it('lists permissions by Arabic label, with the super admin first and fully gran
 
     expect($matrix['roles'][0]['locked'])->toBeTrue()
         ->and($matrix['roles'][0]['permissions'])->toHaveCount(count(Permission::cases()))
-        ->and($matrix['groups'][0]['permissions'][0]['label'])->toBe('عرض الأشخاص');
+        ->and($matrix['groups'][0]['permissions'][0]['label'])->toBe('عرض الهيكل');
 });
 
 it('saves only the differences and leaves other roles untouched', function () {

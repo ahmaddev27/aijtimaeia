@@ -105,7 +105,7 @@ export function StatTile({ row, tone, whole, badge }: StatProps) {
                     href={row.href}
                     className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline"
                 >
-                    عرض الأشخاص
+                    عرض أفراد الهيكل
                 </Link>
             )}
         </div>

@@ -2,7 +2,7 @@
 
 return [
     'shortcuts' => [
-        'persons_view' => 'الاستعلام عن الأشخاص',
+        'persons_view' => 'الاستعلام عن الهيكل',
         'case_studies_create' => 'دراسة حالة جديدة',
         'disbursements_view' => 'الاعتماد والصرف',
         'disbursements_pending' => 'قيد الانتظار',

@@ -98,7 +98,7 @@ export default function LookupsIndex(props: Props) {
             <PageContainer>
                 <PageHeader
                     title="الجداول المرجعية"
-                    description="التعطيل يُخفي القيمة من القوائم الجديدة ويُبقيها في البيانات القديمة. لا تُحذف قيمة مرتبطة بأشخاص أو أدوار."
+                    description="التعطيل يُخفي القيمة من القوائم الجديدة ويُبقيها في البيانات القديمة. لا تُحذف قيمة مرتبطة بأفراد الهيكل أو أدوار."
                     actions={
                         <>
                             <Button
@@ -269,7 +269,7 @@ export default function LookupsIndex(props: Props) {
                 onConfirm={remove}
                 processing={removal.busy}
                 title="حذف القيمة"
-                description={`ستُحذف «${deleteExit.value?.name ?? ''}» مع أسمائها البديلة. إن كانت مرتبطة بأشخاص فسيُرفض الحذف.`}
+                description={`ستُحذف «${deleteExit.value?.name ?? ''}» مع أسمائها البديلة. إن كانت مرتبطة بأفراد الهيكل فسيُرفض الحذف.`}
                 confirmLabel="حذف"
                 destructive
             />

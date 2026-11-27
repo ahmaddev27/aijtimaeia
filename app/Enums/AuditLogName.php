@@ -21,7 +21,7 @@ enum AuditLogName: string implements HasArabicLabel
     public function label(): string
     {
         return match ($this) {
-            self::Person => 'الأشخاص',
+            self::Person => 'الهيكل',
             self::PersonView => 'عرض تفاصيل شخص',
             self::CaseStudy => 'دراسات الحالة',
             self::Export => 'التصدير',

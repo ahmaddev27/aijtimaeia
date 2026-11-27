@@ -55,8 +55,8 @@ export default function StructureReport({
                 params: filters,
                 allowed: canExport,
             }}
-            title="تقرير الأشخاص حسب الهيكل"
-            description="عدد الأشخاص في كل محافظة، ثم قاطع، ثم منطقة. من لا قاطع أو منطقة له يظهر تحت «غير محدد»."
+            title="تقرير أفراد الهيكل حسب المحافظة والقاطع والمنطقة"
+            description="عدد أفراد الهيكل في كل محافظة، ثم قاطع، ثم منطقة. من لا قاطع أو منطقة له يظهر تحت «غير محدد»."
             filterValues={filters}
             filters={
                 <>

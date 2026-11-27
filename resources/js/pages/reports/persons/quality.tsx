@@ -74,7 +74,7 @@ function Summary({ report }: { report: Report }) {
                 icon={CheckCircle2}
             />
             <KpiTile
-                label="أشخاص بلا ربط بالهيكل"
+                label="أفراد بلا ربط بالهيكل"
                 value={totals.unlinked}
                 tone={attention(totals.unlinked)}
                 icon={Unlink}
