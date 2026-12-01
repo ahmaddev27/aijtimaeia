@@ -33,12 +33,30 @@
                 margin-top: 0.5rem;
                 font-size: 1.25rem;
             }
+
+            .error-back {
+                display: inline-block;
+                margin-top: 1.5rem;
+                padding: 0.75rem 1.5rem;
+                min-height: 44px;
+                box-sizing: border-box;
+                border-radius: 0.5rem;
+                background: #334155;
+                color: #fff;
+                text-decoration: none;
+            }
         </style>
     </head>
     <body>
         <div class="error-box">
             <div class="error-code">@yield('code')</div>
             <div class="error-message">@yield('message')</div>
+            {{-- hasUser() never queries: a 500 from a database outage must not break this page --}}
+            @if (auth()->hasUser())
+                <a class="error-back" href="{{ route('dashboard') }}">العودة إلى الرئيسية</a>
+            @else
+                <a class="error-back" href="{{ route('login') }}">العودة إلى تسجيل الدخول</a>
+            @endif
         </div>
     </body>
 </html>

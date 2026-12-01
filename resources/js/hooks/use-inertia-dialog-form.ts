@@ -21,8 +21,17 @@ export function useInertiaDialogForm<TData extends FormDataType<TData>>(
         onClose();
     }, [reset, clearErrors, onClose]);
 
-    const submit = (method: Method, url: string) =>
-        form[method](url, { preserveScroll: true, onSuccess: close });
+    const resetForm = useCallback(() => {
+        reset();
+        clearErrors();
+    }, [reset, clearErrors]);
 
-    return { form, submit, close };
+    /** `onSuccess` replaces `close` for dialogs whose server redirect already picked the next page. */
+    const submit = (
+        method: Method,
+        url: string,
+        onSuccess: () => void = close,
+    ) => form[method](url, { preserveScroll: true, onSuccess });
+
+    return { form, submit, close, resetForm };
 }
