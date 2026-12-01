@@ -8,7 +8,7 @@ function RowLink({ row, children }: { row: PendingRow; children: string }) {
     return row.href ? (
         <Link
             href={row.href}
-            className="font-medium underline-offset-4 hover:underline"
+            className="font-medium underline-offset-4 hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
         >
             {children}
         </Link>

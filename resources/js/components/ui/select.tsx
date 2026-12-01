@@ -8,6 +8,7 @@ import {
 import * as React from "react"
 
 import { useFieldAria } from "@/components/form-field-context"
+import { cspNonce } from "@/lib/csp-nonce"
 import { cn } from "@/lib/utils"
 
 function Select({
@@ -85,6 +86,7 @@ function SelectContent({
       >
         <SelectScrollUpButton />
         <SelectPrimitive.Viewport
+          nonce={cspNonce()}
           className={cn(
             "p-1",
             position === "popper" &&
