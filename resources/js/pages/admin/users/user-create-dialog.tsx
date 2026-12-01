@@ -10,7 +10,7 @@ type Props = { open: boolean; onOpenChange: (open: boolean) => void };
 
 export function UserCreateDialog({ open, onOpenChange }: Props) {
     const uid = useId();
-    const { form, submit, close } = useInertiaDialogForm(
+    const { form, submit, close, resetForm } = useInertiaDialogForm(
         { name: '', username: '' },
         () => onOpenChange(false),
     );
@@ -26,7 +26,9 @@ export function UserCreateDialog({ open, onOpenChange }: Props) {
             processing={form.processing}
             onSubmit={(event) => {
                 event.preventDefault();
-                submit('post', store.url());
+                // The server redirects to the new user's page, which shows the one-time
+                // password; closing through onOpenChange would visit the list and lose it.
+                submit('post', store.url(), resetForm);
             }}
         >
             <FormField
