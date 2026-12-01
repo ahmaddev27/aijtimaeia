@@ -45,7 +45,16 @@ return [
         'reason' => 'السبب',
         'previous' => 'الحالة السابقة',
     ],
+    'actions' => [
+        'set' => 'تعيين',
+        'removed' => 'إزالة',
+    ],
+    'header_modes' => [
+        'blank' => 'فراغ للورق المطبوع مسبقاً',
+        'image' => 'صورة الترويسة',
+    ],
     'fields' => [
+        'letter_header_image' => 'صورة ترويسة الكتاب',
         'name' => 'الاسم',
         'username' => 'اسم المستخدم',
         'is_active' => 'مفعّل',

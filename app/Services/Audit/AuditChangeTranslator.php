@@ -10,6 +10,8 @@ use App\Enums\DataReviewStatus;
 use App\Enums\HousingType;
 use App\Enums\ImportRunStatus;
 use App\Enums\LookupType;
+use App\Enums\Permission;
+use App\Enums\RoleName;
 use Illuminate\Support\Facades\Lang;
 
 /**
@@ -42,6 +44,46 @@ class AuditChangeTranslator
         };
     }
 
+    /** A value of the `properties` column: lists become labelled items joined with «، », never JSON. */
+    public function detail(string $key, mixed $value, ?AuditSubjectType $subject = null): string
+    {
+        if (is_array($value)) {
+            return $this->items($key, $value, $subject);
+        }
+
+        return match ($key) {
+            'key' => is_string($value) ? $this->label($value) : $this->value($key, $value, $subject),
+            'action' => Lang::has("audit.actions.$value") ? (string) trans("audit.actions.$value") : (string) $value,
+            default => $this->value($key, $value, $subject),
+        };
+    }
+
+    /** @param  array<array-key, mixed>  $items */
+    private function items(string $key, array $items, ?AuditSubjectType $subject): string
+    {
+        if ($items === []) {
+            return '—';
+        }
+
+        $parts = array_is_list($items)
+            ? array_map(fn (mixed $item): string => $this->listItem($key, $item), $items)
+            : array_map(fn (mixed $item, int|string $name): string => $this->label((string) $name).': '.$this->detail((string) $name, $item, $subject), $items, array_keys($items));
+
+        return implode('، ', $parts);
+    }
+
+    private function listItem(string $key, mixed $item): string
+    {
+        $text = is_scalar($item) ? (string) $item : (string) json_encode($item, JSON_UNESCAPED_UNICODE);
+
+        return match ($key) {
+            'fields', 'filter_keys', 'columns' => $this->label($text),
+            'granted', 'revoked', 'permissions' => Permission::tryFrom($text)?->label() ?? $text,
+            'roles' => RoleName::tryFrom($text)?->label() ?? $text,
+            default => $text,
+        };
+    }
+
     private function named(string $field, mixed $value, ?AuditSubjectType $subject): ?string
     {
         $raw = (string) (is_scalar($value) ? $value : '');
@@ -52,6 +94,7 @@ class AuditChangeTranslator
             'resolution' => DataReviewResolution::tryFrom($raw)?->label(),
             'housing_type' => HousingType::tryFrom($raw)?->label(),
             'rent_currency' => Currency::tryFrom($raw)?->label(),
+            'letter.header_mode' => Lang::has("audit.header_modes.$raw") ? (string) trans("audit.header_modes.$raw") : null,
             default => null,
         };
     }

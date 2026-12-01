@@ -125,16 +125,6 @@ class AuditRowPresenter
 
     private function detailValue(string $key, mixed $value, ?AuditSubjectType $subject): string
     {
-        return is_array($value) ? $this->show($value) : $this->generic->value($key, $value, $subject);
-    }
-
-    private function show(mixed $value): string
-    {
-        return match (true) {
-            $value === null => '—',
-            is_bool($value) => __($value ? 'audit.yes' : 'audit.no'),
-            is_scalar($value) => (string) $value,
-            default => (string) json_encode($value, JSON_UNESCAPED_UNICODE),
-        };
+        return $this->generic->detail($key, $value, $subject);
     }
 }
