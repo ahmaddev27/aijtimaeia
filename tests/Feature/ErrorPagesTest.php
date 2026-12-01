@@ -28,3 +28,11 @@ it('translates every spatie authorization message', function (string $english) {
     'User does not have any of the necessary access rights.',
     'User is not logged in.',
 ]);
+
+it('shows the login link on an error page when no user is resolved', function () {
+    $this->get('/no-such-page')
+        ->assertNotFound()
+        ->assertSee('العودة إلى تسجيل الدخول')
+        ->assertSee(route('login'), false)
+        ->assertDontSee('العودة إلى الرئيسية');
+});

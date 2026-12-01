@@ -51,7 +51,8 @@
         <div class="error-box">
             <div class="error-code">@yield('code')</div>
             <div class="error-message">@yield('message')</div>
-            @if (auth()->check())
+            {{-- hasUser() never queries: a 500 from a database outage must not break this page --}}
+            @if (auth()->hasUser())
                 <a class="error-back" href="{{ route('dashboard') }}">العودة إلى الرئيسية</a>
             @else
                 <a class="error-back" href="{{ route('login') }}">العودة إلى تسجيل الدخول</a>
