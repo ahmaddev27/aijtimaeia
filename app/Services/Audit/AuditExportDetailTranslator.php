@@ -5,6 +5,7 @@ namespace App\Services\Audit;
 use App\Services\Export\ExportDefinition;
 use App\Services\Export\ExportFormat;
 use App\Services\Export\ExportRegistry;
+use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\Facades\Lang;
 
 /**
@@ -14,7 +15,8 @@ use Illuminate\Support\Facades\Lang;
  */
 class AuditExportDetailTranslator
 {
-    public function __construct(private readonly ExportRegistry $exports) {}
+    /** The registry is resolved on use: the audit export definition needs the presenter, which needs this class. */
+    public function __construct(private readonly Container $container) {}
 
     /** @param  array<string, mixed>  $properties  the whole entry, for the `type` that the columns belong to */
     public function detail(string $key, mixed $value, array $properties): ?string
@@ -38,7 +40,7 @@ class AuditExportDetailTranslator
             return (string) trans("audit.export_types.$key");
         }
 
-        return $this->exports->find($key)?->title();
+        return $this->registry()->find($key)?->title();
     }
 
     /**
@@ -64,6 +66,11 @@ class AuditExportDetailTranslator
     {
         $key = $properties['type'] ?? $properties['table'] ?? null;
 
-        return is_string($key) ? $this->exports->find($key) : null;
+        return is_string($key) ? $this->registry()->find($key) : null;
+    }
+
+    private function registry(): ExportRegistry
+    {
+        return $this->container->make(ExportRegistry::class);
     }
 }
