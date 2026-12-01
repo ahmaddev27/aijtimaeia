@@ -51,7 +51,7 @@ it('shows the diff of an update', function () {
 
     test()->actingAs($this->viewer)->get(route('audit.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('entries.data.0.changes.0', ['field' => 'name', 'old' => 'قديم', 'new' => 'جديد']));
+            ->where('entries.data.0.changes.0', ['field' => 'الاسم', 'old' => 'قديم', 'new' => 'جديد']));
 });
 
 it('rejects an invalid filter', function () {

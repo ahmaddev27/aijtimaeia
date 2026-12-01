@@ -3,10 +3,18 @@
 namespace App\Enums;
 
 use App\Enums\Contracts\HasArabicLabel;
+use App\Models\Committee;
 use App\Models\DataReview;
+use App\Models\DocumentSequence;
+use App\Models\Governorate;
 use App\Models\ImportRun;
+use App\Models\OrgTask;
 use App\Models\Person;
+use App\Models\Region;
+use App\Models\Sector;
+use App\Models\Setting;
 use App\Models\User;
+use Spatie\Permission\Models\Role;
 
 /** The object types the audit screen can filter on; the value is the short key sent in the URL. */
 enum AuditSubjectType: string implements HasArabicLabel
@@ -16,6 +24,14 @@ enum AuditSubjectType: string implements HasArabicLabel
     case User = 'user';
     case ImportRun = 'import_run';
     case DataReview = 'data_review';
+    case Governorate = 'governorate';
+    case Sector = 'sector';
+    case Region = 'region';
+    case OrgTask = 'org_task';
+    case Committee = 'committee';
+    case Role = 'role';
+    case Setting = 'setting';
+    case DocumentSequence = 'document_sequence';
 
     public function label(): string
     {
@@ -25,6 +41,14 @@ enum AuditSubjectType: string implements HasArabicLabel
             self::User => 'مستخدم',
             self::ImportRun => 'تشغيلة استيراد',
             self::DataReview => 'مراجعة بيانات',
+            self::Governorate => 'محافظة',
+            self::Sector => 'قاطع',
+            self::Region => 'منطقة',
+            self::OrgTask => 'مهمة',
+            self::Committee => 'لجنة',
+            self::Role => 'دور',
+            self::Setting => 'إعداد',
+            self::DocumentSequence => 'عدّاد الصادر',
         };
     }
 
@@ -37,6 +61,14 @@ enum AuditSubjectType: string implements HasArabicLabel
             self::User => User::class,
             self::ImportRun => ImportRun::class,
             self::DataReview => DataReview::class,
+            self::Governorate => Governorate::class,
+            self::Sector => Sector::class,
+            self::Region => Region::class,
+            self::OrgTask => OrgTask::class,
+            self::Committee => Committee::class,
+            self::Role => Role::class,
+            self::Setting => Setting::class,
+            self::DocumentSequence => DocumentSequence::class,
         };
     }
 

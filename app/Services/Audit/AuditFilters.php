@@ -5,11 +5,15 @@ namespace App\Services\Audit;
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\AuditSubjectType;
+use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
 
 /**
  * The filters of the audit screen. The period is always present, so every query is bounded by `created_at`
  * and can use an index (DATA_MODEL Q17).
+ *
+ * The user picks days of the business time zone (Asia/Gaza); `from` and `to` hold the matching UTC instants,
+ * because `created_at` is stored in UTC.
  */
 final readonly class AuditFilters
 {
@@ -27,17 +31,29 @@ final readonly class AuditFilters
      */
     public static function fromInput(array $input): self
     {
-        $to = filled($input['to'] ?? null) ? CarbonImmutable::parse($input['to']) : CarbonImmutable::now();
-        $from = filled($input['from'] ?? null) ? CarbonImmutable::parse($input['from']) : $to->subDays(6);
+        $to = filled($input['to'] ?? null) ? CarbonImmutable::parse($input['to'], BusinessTime::zone()) : BusinessTime::now();
+        $from = filled($input['from'] ?? null) ? CarbonImmutable::parse($input['from'], BusinessTime::zone()) : $to->subDays(6);
 
         return new self(
-            from: $from->startOfDay(),
-            to: $to->endOfDay(),
+            from: $from->startOfDay()->utc(),
+            to: $to->endOfDay()->utc(),
             logName: filled($input['log_name'] ?? null) ? AuditLogName::from($input['log_name']) : null,
             event: filled($input['event'] ?? null) ? AuditEvent::from($input['event']) : null,
             causerId: filled($input['causer_id'] ?? null) ? (int) $input['causer_id'] : null,
             subjectType: filled($input['subject_type'] ?? null) ? AuditSubjectType::from($input['subject_type']) : null,
         );
+    }
+
+    /** The first day of the period as the user picked it (business time zone). */
+    public function fromDay(): string
+    {
+        return BusinessTime::fromUtc($this->from)->toDateString();
+    }
+
+    /** The last day of the period as the user picked it (business time zone). */
+    public function toDay(): string
+    {
+        return BusinessTime::fromUtc($this->to)->toDateString();
     }
 
     /**
@@ -48,8 +64,8 @@ final readonly class AuditFilters
     public function used(): array
     {
         return array_filter([
-            'from' => $this->from->toDateString(),
-            'to' => $this->to->toDateString(),
+            'from' => $this->fromDay(),
+            'to' => $this->toDay(),
             'log_name' => $this->logName?->value,
             'event' => $this->event?->value,
             'causer_id' => $this->causerId,
