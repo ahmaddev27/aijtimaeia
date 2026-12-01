@@ -39,6 +39,12 @@ final class DisbursementReportExport extends CaseStudyReportDefinition
         return ['governorate', 'count', 'amount', 'currency'];
     }
 
+    /** @return array<string, string> every column key the definition can write, with its Arabic heading */
+    public function columnHeadings(): array
+    {
+        return (array) __('reports_cases.disbursements.columns');
+    }
+
     protected function hasStatus(): bool
     {
         return false;

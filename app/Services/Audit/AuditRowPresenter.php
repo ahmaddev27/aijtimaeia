@@ -16,6 +16,7 @@ class AuditRowPresenter
     public function __construct(
         private readonly PersonChangeTranslator $person,
         private readonly AuditChangeTranslator $generic,
+        private readonly AuditExportDetailTranslator $exports,
     ) {}
 
     /**
@@ -111,8 +112,12 @@ class AuditRowPresenter
         $details = [];
         $subject = AuditSubjectType::fromModelClass($entry->subject_type);
 
-        foreach ($entry->properties?->toArray() ?? [] as $key => $value) {
-            $details[] = $this->detailLabel((string) $key).': '.$this->detailValue((string) $key, $value, $subject);
+        $properties = $entry->properties?->toArray() ?? [];
+        $ofExport = $entry->log_name === AuditLogName::Export->value;
+
+        foreach ($properties as $key => $value) {
+            $text = $ofExport ? $this->exports->detail((string) $key, $value, $properties) : null;
+            $details[] = $this->detailLabel((string) $key).': '.($text ?? $this->detailValue((string) $key, $value, $subject));
         }
 
         return $details;

@@ -41,6 +41,9 @@ interface ExportDefinition
     /** @return list<string> the column keys written to the audit entry */
     public function columnKeys(ExportCriteria $criteria): array;
 
+    /** @return array<string, string> every column key this table can write, with its Arabic heading; read by the audit screen */
+    public function columnHeadings(): array;
+
     /** @return list<int> zero-based columns kept as text (national ID, phone) */
     public function textColumns(ExportCriteria $criteria): array;
 

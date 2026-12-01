@@ -81,6 +81,12 @@ final class PendingCaseStudiesExport implements ExportDefinition
         return self::COLUMN_KEYS;
     }
 
+    /** @return array<string, string> every column key the definition can write, with its Arabic heading */
+    public function columnHeadings(): array
+    {
+        return array_combine(self::COLUMN_KEYS, array_values((array) __('pending_list.export.columns')));
+    }
+
     public function textColumns(ExportCriteria $criteria): array
     {
         return [];

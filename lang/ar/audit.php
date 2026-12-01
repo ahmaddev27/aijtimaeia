@@ -20,6 +20,15 @@ return [
         'subject' => 'الكائن',
         'details' => 'التفاصيل',
     ],
+    // Audited as an export but not a table definition: the printed letter.
+    'export_types' => [
+        'case_study_letter' => 'طباعة كتاب دراسة حالة',
+    ],
+    'refusals' => [
+        'row_limit' => 'تجاوز الحد الأقصى لصفوف PDF',
+        'user_busy' => 'لدى المستخدم تصدير قيد التنفيذ',
+        'system_busy' => 'النظام مشغول بتصديرات أخرى',
+    ],
     'details' => [
         'ip' => 'العنوان',
         'table' => 'الجدول',

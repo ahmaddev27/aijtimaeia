@@ -55,6 +55,12 @@ abstract class PersonReportExport implements ExportDefinition
         return array_keys((array) __("reports_persons.export.{$this->key()}.columns"));
     }
 
+    /** @return array<string, string> every column key the definition can write, with its Arabic heading */
+    public function columnHeadings(): array
+    {
+        return (array) __("reports_persons.export.{$this->key()}.columns");
+    }
+
     public function textColumns(ExportCriteria $criteria): array
     {
         return [];
