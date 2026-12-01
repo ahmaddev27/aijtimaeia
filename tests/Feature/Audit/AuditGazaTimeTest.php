@@ -104,7 +104,7 @@ it('covers a whole 23 or 25 hour Gaza day on a clock change day', function (stri
     $before = AuditFilters::fromInput(['from' => CarbonImmutable::parse($day)->subDay()->toDateString(), 'to' => CarbonImmutable::parse($day)->subDay()->toDateString()]);
     $after = AuditFilters::fromInput(['from' => CarbonImmutable::parse($day)->addDay()->toDateString(), 'to' => CarbonImmutable::parse($day)->addDay()->toDateString()]);
 
-    expect(($filters->to->getTimestamp() - $filters->from->getTimestamp() + 1) / 3600)->toBe((float) $hours)
+    expect(($filters->to->getTimestamp() - $filters->from->getTimestamp() + 1) / 3600)->toEqual($hours)
         ->and($before->to->getTimestamp() + 1)->toBe($filters->from->getTimestamp())
         ->and($filters->to->getTimestamp() + 1)->toBe($after->from->getTimestamp());
 })->with(fn () => gazaTransitionDays());
