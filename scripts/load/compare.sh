@@ -23,7 +23,7 @@ rows="$(jq -n --slurpfile cand "$candidate" --slurpfile base "$baseline" \
   --argjson ceilings "${LOAD_CEILINGS_MS:?LOAD_CEILINGS_MS is not set}" \
   --argjson pct "$pct" --argjson slack "$slack" --argjson compare "$([ "$compare" = true ] && echo true || echo false)" '
   def series($s): $s.metrics | to_entries
-    | map(select(.key | test("^http_req_duration\{endpoint:[a-z_]+,expected_response:true\}$")))
+    | map(select(.key | test("^http_req_duration[{]endpoint:[a-z_]+,expected_response:true[}]$")))
     | map({key: (.key | capture("endpoint:(?<e>[a-z_]+)").e), value: .value["p(95)"]}) | from_entries;
   def r1: . * 10 | round / 10;
   series($cand[0]) as $c | series($base[0]) as $b

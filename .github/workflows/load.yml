@@ -230,7 +230,7 @@ jobs:
           echo "COMPARE_EXIT=${PIPESTATUS[0]}" >> "$GITHUB_ENV"
           exit 0
 
-      - name: Slow log during the measured runs (fails above 0.5 s)
+      - name: Slow log during the measured runs (this commit fails above 0.5 s)
         if: always()
         run: |
           set -uo pipefail
@@ -243,7 +243,8 @@ jobs:
             echo "- slow queries over 0.5 s during the $run run: $count" >> "$GITHUB_STEP_SUMMARY"
             if [ "$count" -gt 0 ]; then
               head -n 300 "$WORK/out/slow-$run.log"
-              status=1
+              # Main's own slow queries are shown but do not fail this commit: a broken main must not block its fix.
+              [ "$run" = baseline ] || status=1
             fi
           done
           exit "$status"
