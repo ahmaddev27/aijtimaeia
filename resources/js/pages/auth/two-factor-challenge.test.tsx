@@ -18,6 +18,7 @@ vi.mock('@inertiajs/react', async () => ({
     ),
 }));
 vi.mock('@/routes/two-factor/login', () => ({
+    default: {},
     store: { form: () => ({}) },
 }));
 vi.mock('@/layouts/auth-layout', () => ({

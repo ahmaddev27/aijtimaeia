@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import '@/test/dom';
 
 vi.mock('@inertiajs/react', async () => ({
@@ -22,17 +23,19 @@ afterEach(cleanup);
 describe('TwoFactorSetupModal', () => {
     it('names the verification code input in Arabic', () => {
         render(
-            <TwoFactorSetupModal
-                isOpen
-                onClose={() => {}}
-                requiresConfirmation
-                twoFactorEnabled={false}
-                qrCodeSrc="<svg></svg>"
-                manualSetupKey="TESTKEY"
-                clearSetupData={() => {}}
-                fetchSetupData={async () => {}}
-                errors={[]}
-            />,
+            <TooltipProvider>
+                <TwoFactorSetupModal
+                    isOpen
+                    onClose={() => {}}
+                    requiresConfirmation
+                    twoFactorEnabled={false}
+                    qrCodeSrc="<svg></svg>"
+                    manualSetupKey="TESTKEY"
+                    clearSetupData={() => {}}
+                    fetchSetupData={async () => {}}
+                    errors={[]}
+                />
+            </TooltipProvider>,
         );
 
         fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
