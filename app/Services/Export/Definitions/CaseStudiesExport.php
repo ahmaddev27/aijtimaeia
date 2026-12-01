@@ -99,6 +99,12 @@ final class CaseStudiesExport extends ExcelOnlyDefinition
         return [];
     }
 
+    /** @return array<string, string> the Arabic name of every filter this table can use, the one the filter screen already shows */
+    public function filterLabels(): array
+    {
+        return (array) __('case_studies.attributes');
+    }
+
     public function auditFilters(ExportCriteria $criteria): array
     {
         return array_map(fn (): bool => true, $this->filters($criteria)->used());

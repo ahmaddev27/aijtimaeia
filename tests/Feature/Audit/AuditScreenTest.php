@@ -90,3 +90,31 @@ it('writes the same Arabic export details to the audit Excel rows', function () 
     expect($cells[5])->toContain('الجدول: تقرير الصرف')->toContain('الصيغة: PDF')->toContain('الأعمدة: المحافظة، العدد')
         ->not->toContain('report_disbursements');
 });
+
+it('shows the filters of an export entry by their Arabic names and no raw keys', function () {
+    app(AuditLogger::class)->exported('report_disbursements', ['from' => '2026-01-01', 'to' => '2026-01-31'], 3, [
+        'type' => 'report_disbursements',
+        'format' => 'xlsx',
+        'columns' => ['governorate', 'count'],
+    ]);
+
+    test()->actingAs($this->viewer)->get(route('audit.index', ['log_name' => 'export']))
+        ->assertInertia(function (Assert $page) {
+            $page->where('entries.data.0.details', fn ($details) => collect($details)->contains('الفلاتر المستخدمة: من تاريخ، إلى تاريخ')
+                && collect($details)->contains('أطوال النصوص: من تاريخ: 10، إلى تاريخ: 10')
+                && ! preg_match('/\b(from|to)\b/', json_encode($details)));
+        });
+});
+
+it('writes the Arabic filter names to the audit Excel rows too', function () {
+    app(AuditLogger::class)->exported('report_disbursements', ['from' => '2026-01-01', 'to' => '2026-01-31'], 3, [
+        'type' => 'report_disbursements',
+        'format' => 'xlsx',
+        'columns' => ['governorate'],
+    ]);
+
+    $cells = app(AuditRowPresenter::class)->forExport(Activity::query()->latest('id')->firstOrFail());
+
+    expect($cells[5])->toContain('الفلاتر المستخدمة: من تاريخ، إلى تاريخ')->toContain('أطوال النصوص: من تاريخ: 10، إلى تاريخ: 10')
+        ->not->toMatch('/\b(from|to)\b/');
+});
