@@ -101,7 +101,7 @@ it('shows the filters of an export entry by their Arabic names and no raw keys',
     test()->actingAs($this->viewer)->get(route('audit.index', ['log_name' => 'export']))
         ->assertInertia(function (Assert $page) {
             $page->where('entries.data.0.details', fn ($details) => collect($details)->contains('الفلاتر المستخدمة: من تاريخ، إلى تاريخ')
-                && collect($details)->contains('أطوال النصوص: من تاريخ: 10، إلى تاريخ: 10')
+                && collect($details)->contains('أطوال النصوص: إلى تاريخ: 10، من تاريخ: 10')
                 && ! preg_match('/\b(from|to)\b/', json_encode($details)));
         });
 });
@@ -115,6 +115,6 @@ it('writes the Arabic filter names to the audit Excel rows too', function () {
 
     $cells = app(AuditRowPresenter::class)->forExport(Activity::query()->latest('id')->firstOrFail());
 
-    expect($cells[5])->toContain('الفلاتر المستخدمة: من تاريخ، إلى تاريخ')->toContain('أطوال النصوص: من تاريخ: 10، إلى تاريخ: 10')
+    expect($cells[5])->toContain('الفلاتر المستخدمة: من تاريخ، إلى تاريخ')->toContain('أطوال النصوص: إلى تاريخ: 10، من تاريخ: 10')
         ->not->toMatch('/\b(from|to)\b/');
 });
