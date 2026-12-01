@@ -22,7 +22,6 @@ import { Input } from '@/components/ui/input';
 import { usePersonSearch } from '@/hooks/use-person-search';
 import { useSyncedState } from '@/hooks/use-synced-state';
 import AppLayout from '@/layouts/app-layout';
-import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
 import type {
     ColumnOption,
