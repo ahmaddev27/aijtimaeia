@@ -6,12 +6,17 @@ use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\AuditSubjectType;
 use App\Models\User;
+use App\Support\BusinessTime;
+use Illuminate\Support\Facades\Lang;
 use Spatie\Activitylog\Models\Activity;
 
 /** Turns one audit entry into what the screen and the Excel export show. */
 class AuditRowPresenter
 {
-    public function __construct(private readonly PersonChangeTranslator $person) {}
+    public function __construct(
+        private readonly PersonChangeTranslator $person,
+        private readonly AuditChangeTranslator $generic,
+    ) {}
 
     /**
      * @return array<string, mixed>
@@ -20,7 +25,7 @@ class AuditRowPresenter
     {
         return [
             'id' => $entry->id,
-            'at' => $entry->created_at?->format('d-m-Y H:i'),
+            'at' => $entry->created_at === null ? null : BusinessTime::fromUtc($entry->created_at)->format('d-m-Y H:i'),
             'log' => AuditLogName::tryFrom((string) $entry->log_name)?->label() ?? (string) $entry->log_name,
             'event' => AuditEvent::tryFrom((string) $entry->event)?->label() ?? (string) $entry->event,
             'user' => $this->userName($entry),
@@ -77,7 +82,8 @@ class AuditRowPresenter
         $old = $entry->attribute_changes?->get('old') ?? [];
         $new = $entry->attribute_changes?->get('attributes') ?? [];
         $changes = [];
-        $ofPerson = AuditSubjectType::fromModelClass($entry->subject_type) === AuditSubjectType::Person;
+        $subject = AuditSubjectType::fromModelClass($entry->subject_type);
+        $ofPerson = $subject === AuditSubjectType::Person;
 
         foreach (array_unique([...array_keys($old), ...array_keys($new)]) as $field) {
             $field = (string) $field;
@@ -88,9 +94,9 @@ class AuditRowPresenter
                     'new' => $this->person->value($field, $new[$field] ?? null),
                 ]
                 : [
-                    'field' => $field,
-                    'old' => $this->show($old[$field] ?? null),
-                    'new' => $this->show($new[$field] ?? null),
+                    'field' => $this->generic->label($field),
+                    'old' => $this->generic->value($field, $old[$field] ?? null, $subject),
+                    'new' => $this->generic->value($field, $new[$field] ?? null, $subject),
                 ];
         }
 
@@ -103,21 +109,22 @@ class AuditRowPresenter
     private function details(Activity $entry): array
     {
         $details = [];
+        $subject = AuditSubjectType::fromModelClass($entry->subject_type);
 
         foreach ($entry->properties?->toArray() ?? [] as $key => $value) {
-            $details[] = __("audit.details.$key").': '.$this->show($value);
+            $details[] = $this->detailLabel((string) $key).': '.$this->detailValue((string) $key, $value, $subject);
         }
 
         return $details;
     }
 
-    private function show(mixed $value): string
+    private function detailLabel(string $key): string
     {
-        return match (true) {
-            $value === null => '—',
-            is_bool($value) => __($value ? 'audit.yes' : 'audit.no'),
-            is_scalar($value) => (string) $value,
-            default => (string) json_encode($value, JSON_UNESCAPED_UNICODE),
-        };
+        return Lang::has("audit.details.$key") ? (string) trans("audit.details.$key") : $key;
+    }
+
+    private function detailValue(string $key, mixed $value, ?AuditSubjectType $subject): string
+    {
+        return $this->generic->detail($key, $value, $subject);
     }
 }

@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Services\Audit;
+
+use App\Enums\AuditSubjectType;
+use App\Enums\CaseStudyStatus;
+use App\Enums\Currency;
+use App\Enums\DataReviewResolution;
+use App\Enums\DataReviewStatus;
+use App\Enums\HousingType;
+use App\Enums\ImportRunStatus;
+use App\Enums\LookupType;
+use App\Enums\Permission;
+use App\Enums\RoleName;
+use Illuminate\Support\Facades\Lang;
+
+/**
+ * Arabic field labels and value labels for the audited objects that are not persons (lookups, roles, settings,
+ * users, case studies, ...). A person's change goes through PersonChangeTranslator; this class falls back to it for
+ * the fields both share (lookup parents, dates), so no label is written twice.
+ */
+class AuditChangeTranslator
+{
+    private const BOOLEAN_FIELDS = ['is_active', 'exempt'];
+
+    public function __construct(private readonly PersonChangeTranslator $person) {}
+
+    public function label(string $field): string
+    {
+        $key = 'audit.fields.'.str_replace('.', '_', $field);
+
+        return Lang::has($key) ? (string) trans($key) : $this->person->label($field);
+    }
+
+    public function value(string $field, mixed $value, ?AuditSubjectType $subject = null): string
+    {
+        if ($value === null || $value === '') {
+            return '—';
+        }
+
+        return match (true) {
+            is_bool($value), in_array($field, self::BOOLEAN_FIELDS, true) => __(filter_var($value, FILTER_VALIDATE_BOOLEAN) ? 'audit.yes' : 'audit.no'),
+            default => $this->named($field, $value, $subject) ?? $this->person->value($field, $value),
+        };
+    }
+
+    /** A value of the `properties` column: lists become labelled items joined with «، », never JSON. */
+    public function detail(string $key, mixed $value, ?AuditSubjectType $subject = null): string
+    {
+        if (is_array($value)) {
+            return $this->items($key, $value, $subject);
+        }
+
+        return match ($key) {
+            'key' => is_string($value) ? $this->label($value) : $this->value($key, $value, $subject),
+            'action' => Lang::has("audit.actions.$value") ? (string) trans("audit.actions.$value") : (string) $value,
+            default => $this->value($key, $value, $subject),
+        };
+    }
+
+    /** @param  array<array-key, mixed>  $items */
+    private function items(string $key, array $items, ?AuditSubjectType $subject): string
+    {
+        if ($items === []) {
+            return '—';
+        }
+
+        $parts = array_is_list($items)
+            ? array_map(fn (mixed $item): string => $this->listItem($key, $item), $items)
+            : array_map(fn (mixed $item, int|string $name): string => $this->label((string) $name).': '.$this->detail((string) $name, $item, $subject), $items, array_keys($items));
+
+        return implode('، ', $parts);
+    }
+
+    private function listItem(string $key, mixed $item): string
+    {
+        $text = is_scalar($item) ? (string) $item : (string) json_encode($item, JSON_UNESCAPED_UNICODE);
+
+        return match ($key) {
+            'fields', 'filter_keys', 'columns' => $this->label($text),
+            'granted', 'revoked', 'permissions' => Permission::tryFrom($text)?->label() ?? $text,
+            'roles' => RoleName::tryFrom($text)?->label() ?? $text,
+            default => $text,
+        };
+    }
+
+    private function named(string $field, mixed $value, ?AuditSubjectType $subject): ?string
+    {
+        $raw = (string) (is_scalar($value) ? $value : '');
+
+        return match ($field) {
+            'type' => LookupType::tryFrom($raw)?->singularLabel(),
+            'status' => $this->status($raw, $subject),
+            'resolution' => DataReviewResolution::tryFrom($raw)?->label(),
+            'housing_type' => HousingType::tryFrom($raw)?->label(),
+            'rent_currency' => Currency::tryFrom($raw)?->label(),
+            'letter.header_mode' => Lang::has("audit.header_modes.$raw") ? (string) trans("audit.header_modes.$raw") : null,
+            default => null,
+        };
+    }
+
+    private function status(string $value, ?AuditSubjectType $subject): ?string
+    {
+        return match ($subject) {
+            AuditSubjectType::DataReview => DataReviewStatus::tryFrom($value)?->label(),
+            AuditSubjectType::ImportRun => ImportRunStatus::tryFrom($value)?->label(),
+            default => CaseStudyStatus::tryFrom($value)?->label(),
+        };
+    }
+}

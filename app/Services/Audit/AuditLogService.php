@@ -63,8 +63,8 @@ class AuditLogService
     private function filtersForForm(AuditFilters $filters): array
     {
         return [
-            'from' => $filters->from->toDateString(),
-            'to' => $filters->to->toDateString(),
+            'from' => $filters->fromDay(),
+            'to' => $filters->toDay(),
             'log_name' => $filters->logName?->value,
             'event' => $filters->event?->value,
             'causer_id' => $filters->causerId,
