@@ -21,13 +21,25 @@ final class CaseStudyRowGenerator
     /** @var array<int, int> */
     private array $lastNumbers = [];
 
-    /** @param  array<int, int|null>  $governorateByPerson */
-    public function __construct(private readonly array $governorateByPerson, private readonly int $personCount) {}
+    public function __construct(
+        private readonly PersonSnapshotRow $snapshots,
+        private readonly int $personCount,
+        private readonly int $createdBy,
+    ) {}
 
-    /** @return array<string, mixed> */
-    public function row(int $index): array
+    /** The person a study at this index belongs to; the seeder loads these persons once per batch. */
+    public function personIdFor(int $index): int
     {
-        $personId = $index % $this->personCount + 1;
+        return $index % $this->personCount + 1;
+    }
+
+    /**
+     * @param  array<string, mixed>  $person  the persons-table row of personIdFor($index), with PersonSnapshotRow::COLUMNS
+     * @return array<string, mixed>
+     */
+    public function row(int $index, array $person): array
+    {
+        $personId = $this->personIdFor($index);
         $day = CarbonImmutable::parse(self::FIRST_DAY)->addDays($index * 7 % self::SPAN_DAYS);
         $status = $this->status($index);
         $createdAt = $day->setTime(8, 0);
@@ -38,8 +50,9 @@ final class CaseStudyRowGenerator
             'outgoing_number' => $this->nextNumber($day->year),
             'outgoing_year' => $day->year,
             'letter_date' => $day->toDateString(),
-            'person_snapshot' => json_encode(['person_id' => $personId]),
-            'governorate_id' => $this->governorateByPerson[$personId] ?? null,
+            'person_snapshot' => json_encode($this->snapshots->make($person), JSON_UNESCAPED_UNICODE),
+            'governorate_id' => $person['governorate_id'] ?? null,
+            'task_title' => $this->snapshots->taskTitle($person),
             'family_size' => $index % 9 + 1,
             'housing_type' => HousingType::Owned->value,
             'case_description' => 'وصف تجريبي للحالة',
@@ -49,6 +62,8 @@ final class CaseStudyRowGenerator
             'disbursed_at' => $status === CaseStudyStatus::Disbursed ? $closedAt : null,
             'rejected_at' => $status === CaseStudyStatus::Rejected ? $closedAt : null,
             'rejection_reason' => $status === CaseStudyStatus::Rejected ? 'سبب تجريبي' : null,
+            'created_by' => $this->createdBy,
+            'updated_by' => $this->createdBy,
             'created_at' => $createdAt,
             'updated_at' => $createdAt,
         ];
