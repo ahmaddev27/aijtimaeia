@@ -18,6 +18,11 @@ const unexpected = new Rate('unexpected_errors');
 const saved = new Counter('studies_saved');
 const letters = new Counter('letters_ok');
 
+// p95 ceilings in ms. The defaults are the production targets of the SRS. The CI gate (load.yml) passes looser ceilings in
+// CEILINGS_JSON, because a GitHub runner is not the production server; it judges a pull request against main in the same job.
+const SRS_CEILINGS_MS = { national_id: 50, phone: 50, outgoing_number: 50, name_filters: 300, far_page: 300, details: 200, save_study: 300, letter_pdf: 2000 };
+const ceilings = Object.assign({}, SRS_CEILINGS_MS, JSON.parse(__ENV.CEILINGS_JSON || '{}'));
+
 // Thresholds only see the intended responses: a 429 has expected_response=false, so it is left out of the timings.
 const timed = (endpoint) => `http_req_duration{endpoint:${endpoint},expected_response:true}`;
 
@@ -37,14 +42,14 @@ export const options = {
         },
     },
     thresholds: {
-        [timed('national_id')]: ['p(95)<50'], // NFR-PERF-01
-        [timed('phone')]: ['p(95)<50'], // NFR-PERF-01 (an exact index lookup like the national id)
-        [timed('outgoing_number')]: ['p(95)<50'], // NFR-PERF-01
-        [timed('name_filters')]: ['p(95)<300'], // NFR-PERF-02
-        [timed('far_page')]: ['p(95)<300'], // NFR-PERF-02 (deep paging with a filter)
-        [timed('details')]: ['p(95)<200'], // NFR-PERF-03
-        [timed('save_study')]: ['p(95)<300'], // NFR-PERF-04
-        [timed('letter_pdf')]: ['p(95)<2000'], // NFR-PERF-06
+        [timed('national_id')]: [`p(95)<${ceilings.national_id}`], // NFR-PERF-01
+        [timed('phone')]: [`p(95)<${ceilings.phone}`], // NFR-PERF-01 (an exact index lookup like the national id)
+        [timed('outgoing_number')]: [`p(95)<${ceilings.outgoing_number}`], // NFR-PERF-01
+        [timed('name_filters')]: [`p(95)<${ceilings.name_filters}`], // NFR-PERF-02
+        [timed('far_page')]: [`p(95)<${ceilings.far_page}`], // NFR-PERF-02 (deep paging with a filter)
+        [timed('details')]: [`p(95)<${ceilings.details}`], // NFR-PERF-03
+        [timed('save_study')]: [`p(95)<${ceilings.save_study}`], // NFR-PERF-04
+        [timed('letter_pdf')]: [`p(95)<${ceilings.letter_pdf}`], // NFR-PERF-06
         unexpected_errors: ['rate==0'], // NFR-PERF-08: no unexpected errors under load
         studies_saved: ['count>0'],
         letters_ok: ['count>0'],

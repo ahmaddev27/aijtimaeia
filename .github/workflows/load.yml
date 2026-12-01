@@ -1,8 +1,12 @@
 name: Load
 
-# NFR-PERF-01 to 04, 06, 07 and 08 (issue #48): 20 concurrent users with k6 against the production compose stack built from
-# this commit, on the 100K persons / 20K studies fake data set. The runner is not the production server: the numbers prove the
-# code and the indexes, not the VPS. Own file so it never conflicts with ci.yml.
+# NFR-PERF-01 to 04, 06, 07 and 08 (issue #48): 20 concurrent users with k6 against the production compose stack, on the
+# 100K persons / 20K studies fake data set. The runner is not the production server, and its speed changes from one run to the
+# next (the same commit gave 24 ms and 72 ms p95 on a lookup), so the gate is RELATIVE: main and this commit are measured one
+# after the other in this job, on this runner, and the commit fails when an endpoint's p95 is more than LOAD_MAX_SLOWER_PCT
+# slower than main's (plus LOAD_SLACK_MS). A loose absolute ceiling per endpoint still catches a gross slowdown that main
+# shares. The production targets of the SRS (lookups < 50 ms, names p95 < 300 ms) are checked on the real server after a
+# deploy. Own file so it never conflicts with ci.yml.
 on:
   workflow_dispatch:
   pull_request:
@@ -10,6 +14,7 @@ on:
       - 'tests/k6/**'
       - 'database/migrations/**'
       - 'database/seeders/**'
+      - 'scripts/load/**'
       - 'app/Repositories/**'
       - '.github/workflows/load.yml'
 
@@ -19,6 +24,13 @@ permissions:
 env:
   # Pinned by tag; the image only ever runs against the throw-away local stack.
   K6_IMAGE: grafana/k6:0.55.0
+  # A commit fails when an endpoint's p95 is above main's * (1 + 25%) + 15 ms. The slack keeps a 40 ms endpoint from failing
+  # on 8 ms of noise; same-runner reruns of one commit differed by up to 12 ms at 50 ms and 26 ms at 150 ms.
+  LOAD_MAX_SLOWER_PCT: '25'
+  LOAD_SLACK_MS: '15'
+  # Loose absolute guard (p95 ms), for a slowdown that main shares. The worst runner seen in 12 runs gave 185 ms on a lookup,
+  # 141 on a save, 408 on a name search, 361 on a far page and 408 on a letter.
+  LOAD_CEILINGS_MS: '{"national_id":250,"phone":250,"outgoing_number":250,"details":250,"save_study":250,"name_filters":800,"far_page":800,"letter_pdf":2000}'
 
 jobs:
   k6:
@@ -28,24 +40,52 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
+      # On main the commit IS the baseline: no second build, no second run, only the absolute ceilings apply.
+      - name: Decide what is compared
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" = "refs/heads/${{ github.event.repository.default_branch }}" ]; then
+            { echo "COMPARE=false"; echo "SEED_CONTEXT=."; echo "STACK_TAG=cand"; } >> "$GITHUB_ENV"
+          else
+            { echo "COMPARE=true"; echo "SEED_CONTEXT=base"; echo "STACK_TAG=base"; } >> "$GITHUB_ENV"
+          fi
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: env.COMPARE == 'true'
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: base
+          persist-credentials: false
+
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - name: Build prod image
+      - name: Build prod image (this commit)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: docker/Dockerfile
           target: prod
           load: true
-          tags: aijtimaeia:prod
+          tags: aijtimaeia:cand
           cache-from: type=gha,scope=docker-prod
 
-      # Only its CLI is used: this image carries the dev dependencies (Faker) the seeders need.
+      - name: Build prod image (main, the baseline)
+        if: env.COMPARE == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: base
+          file: base/docker/Dockerfile
+          target: prod
+          load: true
+          tags: aijtimaeia:base
+          cache-from: type=gha,scope=docker-prod
+
+      # Only its CLI is used: this image carries the dev dependencies (Faker) the seeders need. Built from main when comparing.
       - name: Build test image (seeders)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: .
-          file: docker/Dockerfile
+          context: ${{ env.SEED_CONTEXT }}
+          file: ${{ env.SEED_CONTEXT }}/docker/Dockerfile
           target: test
           load: true
           tags: aijtimaeia:test
@@ -57,7 +97,7 @@ jobs:
         run: |
           set -euo pipefail
           js_dir="$(mktemp -d)"
-          cid="$(docker create aijtimaeia:prod)"
+          cid="$(docker create aijtimaeia:cand)"
           mkdir -p "$js_dir/public"
           docker cp "$cid:/var/www/html/public/build" "$js_dir/public/build"
           docker rm "$cid" > /dev/null
@@ -71,7 +111,8 @@ jobs:
           set -euo pipefail
           work="$RUNNER_TEMP/load"
           mkdir -p "$work/caddy/data" "$work/caddy/config" "$work/out"
-          cp -r docker "$work/docker"
+          # main's compose files for main's stack; they are swapped for this commit's when the stack is switched
+          cp -r "$SEED_CONTEXT/docker" "$work/docker"
           sudo chown -R 10001:10001 "$work/caddy"
           chmod 777 "$work/out"
           load_password="$(openssl rand -hex 16)"
@@ -87,19 +128,23 @@ jobs:
             echo "DB_PASSWORD=$(openssl rand -hex 16)"
             echo "REDIS_PASSWORD=$(openssl rand -hex 16)"
             echo "APP_IMAGE_REPO=aijtimaeia"
-            echo "IMAGE_TAG=prod"
+            echo "IMAGE_TAG=$STACK_TAG"
           } > "$work/.env"
           printf '#!/usr/bin/env bash\nexec docker compose --env-file "%s/.env" -f "%s/docker/compose.prod.yml" "$@"\n' "$work" "$work" > "$work/dc"
           chmod +x "$work/dc"
           echo "WORK=$work" >> "$GITHUB_ENV"
           echo "LOAD_TEST_PASSWORD=$load_password" >> "$GITHUB_ENV"
 
+      # Main's stack first: its code never meets a schema it does not know. The pull request is switched in after main is measured.
       - name: Bring the production stack up and migrate
         run: |
           set -euo pipefail
           "$WORK/dc" up -d --wait --wait-timeout 240
           "$WORK/dc" exec -T app php artisan migrate --force
 
+      # The shared data is seeded by main's seeders (the test image is built from main when comparing): the schema at this
+      # point is main's, and a pull request that changed a seeder would otherwise seed columns main's code has not
+      # migrated yet.
       # The seeders refuse a production APP_ENV, so they run from the test image with APP_ENV=testing on the stack's internal
       # network. The running stack keeps APP_ENV=production: nothing in it can create the fake accounts.
       - name: Seed 100K persons, 20K studies and 20 fake accounts
@@ -139,58 +184,85 @@ jobs:
           test "$(jq '.persons | length' "$WORK/out/sample.json")" -ge 50
           test "$(jq '.studies | length' "$WORK/out/sample.json")" -ge 50
 
-      - name: Run k6
+      # Each measured run is preceded by a warm-up (opcache, MySQL buffer pool, lookup caches), then the cache store is flushed:
+      # the measured run starts without the search-ID cache (5 minutes, keyed by the data version) or the rate-limit counters
+      # of the run before it. Sessions live in their own Redis database and survive; every virtual user signs in again anyway.
+      # Main goes first and this commit second, because the migrations of this commit cannot be undone for a second round of main
+      # (an A/B/A/B order is not possible), so the warm-ups are what keeps the order from favouring one side.
+      - name: Warm up main
+        if: env.COMPARE == 'true'
+        run: bash scripts/load/run-k6.sh warmup-baseline 45s
+
+      - name: Measure main (baseline)
+        if: env.COMPARE == 'true'
         run: |
-          set -uo pipefail
-          # Whatever the slow log held before this point (seeding, migrations) is not part of the test.
-          size="$("$WORK/dc" exec -T mysql stat -c %s /var/lib/mysql/slow.log)"
-          echo "SLOW_LOG_START=$size" >> "$GITHUB_ENV"
-          docker run --rm --network host \
-            -v "$GITHUB_WORKSPACE/tests/k6:/scripts:ro" -v "$WORK/out:/data" \
-            -e BASE_URL=https://localhost -e LOAD_TEST_PASSWORD -e SAMPLE_FILE=/data/sample.json \
-            "$K6_IMAGE" run --summary-export /data/summary.json /scripts/search-and-details.js && code=0 || code=$?
-          echo "K6_EXIT=$code" >> "$GITHUB_ENV"
+          set -euo pipefail
+          "$WORK/dc" exec -T app php artisan cache:clear
+          bash scripts/load/run-k6.sh baseline
+          # The app container is replaced below: keep what main's one logged.
+          "$WORK/dc" logs --no-color app > "$WORK/out/app-baseline.log" 2>&1 || true
+
+      # The schema moves only now, with this commit's code. The public-assets volume name carries the image tag, so caddy is
+      # recreated with the new one; MySQL and Redis keep running, which keeps the buffer pool warm for both sides.
+      - name: Switch the stack to this commit and migrate
+        if: env.COMPARE == 'true'
+        run: |
+          set -euo pipefail
+          sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=cand/' "$WORK/.env"
+          rm -rf "$WORK/docker" && cp -r docker "$WORK/docker"
+          "$WORK/dc" up -d --wait --wait-timeout 240
+          "$WORK/dc" exec -T app php artisan migrate --force
+
+      - name: Warm up this commit
+        run: bash scripts/load/run-k6.sh warmup-candidate 45s
+
+      - name: Measure this commit
+        run: |
+          set -euo pipefail
+          "$WORK/dc" exec -T app php artisan cache:clear
+          bash scripts/load/run-k6.sh candidate
 
       - name: Report the timings
         if: always()
         run: |
-          test -f "$WORK/out/summary.json" || { echo "k6 wrote no summary"; exit 0; }
-          {
-            echo "### k6, 20 users, GitHub runner (not the production server)"
-            echo "| endpoint (intended responses only) | p95 ms | avg ms | max ms |"
-            echo "|---|---|---|---|"
-            jq -r '.metrics | to_entries[] | select(.key | startswith("http_req_duration{endpoint:")) | select(.key | endswith(",expected_response:true}")) | "| \(.key | capture("endpoint:(?<e>[a-z_]+)").e) | \(.value["p(95)"] | floor) | \(.value.avg | floor) | \(.value.max | floor) |"' "$WORK/out/summary.json"
-            echo ""
-            echo "- requests: $(jq '.metrics.http_reqs.count' "$WORK/out/summary.json")"
-            echo "- throttled by the designed limiters (429, not failures): $(jq '.metrics.throttled_429.count // 0' "$WORK/out/summary.json")"
-            echo "- studies saved: $(jq '.metrics.studies_saved.count // 0' "$WORK/out/summary.json"), letters downloaded: $(jq '.metrics.letters_ok.count // 0' "$WORK/out/summary.json")"
-            echo "- unexpected error rate: $(jq '.metrics.unexpected_errors.value // 0' "$WORK/out/summary.json")"
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          set +e
+          bash scripts/load/compare.sh | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "COMPARE_EXIT=${PIPESTATUS[0]}" >> "$GITHUB_ENV"
+          exit 0
 
-      - name: Slow log during the run (fails above 0.5 s)
+      - name: Slow log during the measured runs (fails above 0.5 s)
         if: always()
         run: |
           set -uo pipefail
-          test -n "${SLOW_LOG_START:-}" || { echo "k6 never started"; exit 0; }
-          log="$("$WORK/dc" exec -T mysql sh -c "tail -c +$((SLOW_LOG_START + 1)) /var/lib/mysql/slow.log" | tr -d '\000')"
-          count="$(printf '%s\n' "$log" | grep -ac '^# Query_time:' || true)"
-          echo "slow queries (over 0.5 s) during the run: $count"
-          echo "- slow queries over 0.5 s during the run: $count" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$count" -gt 0 ]; then
-            printf '%s\n' "$log" | head -n 300
-            exit 1
-          fi
+          status=0
+          test -f "$WORK/out/slow-candidate.log" || echo "k6 never started"
+          for run in baseline candidate; do
+            test -f "$WORK/out/slow-$run.log" || continue
+            count="$(grep -ac '^# Query_time:' "$WORK/out/slow-$run.log" || true)"
+            echo "slow queries (over 0.5 s) during the $run run: $count"
+            echo "- slow queries over 0.5 s during the $run run: $count" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$count" -gt 0 ]; then
+              head -n 300 "$WORK/out/slow-$run.log"
+              status=1
+            fi
+          done
+          exit "$status"
 
-      - name: Application errors during the run
+      - name: Application errors during the runs
         if: always()
         run: |
-          "$WORK/dc" logs --no-color app 2>&1 | grep -aE 'production\.(ERROR|CRITICAL)|PHP (Fatal|Warning)' | cut -c1-600 | head -n 20 || true
+          { cat "$WORK/out/app-baseline.log" 2>/dev/null; "$WORK/dc" logs --no-color app 2>&1; } | grep -aE 'production\.(ERROR|CRITICAL)|PHP (Fatal|Warning)' | cut -c1-600 | head -n 20 || true
 
-      - name: k6 thresholds
+      # This commit's k6 exit covers the ceilings, the unexpected errors and the saved studies. The relative verdict is the
+      # comparison above. Main's own k6 exit is only reported: a broken main must not block the pull request that fixes it.
+      - name: k6 thresholds and comparison
         if: always()
         run: |
-          echo "k6 exit code: ${K6_EXIT:-not run}"
-          test "${K6_EXIT:-1}" = "0"
+          echo "k6 exit code, main: $(cat "$WORK/out/exit-baseline" 2>/dev/null || echo 'not run')"
+          echo "k6 exit code, this commit: $(cat "$WORK/out/exit-candidate" 2>/dev/null || echo 'not run')"
+          echo "comparison exit code: ${COMPARE_EXIT:-not run}"
+          test "$(cat "$WORK/out/exit-candidate" 2>/dev/null || echo 1)" = "0"
+          test "${COMPARE_EXIT:-1}" = "0"
 
       - name: Stack logs and cleanup
         if: always()
