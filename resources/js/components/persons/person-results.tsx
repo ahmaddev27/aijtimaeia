@@ -8,7 +8,7 @@ import type { ColumnOption, Results } from '@/lib/persons';
 
 type Props = {
     loading: boolean;
-    /** The server refused the query: the previous results no longer match it, so none are shown. */
+    /** The server refused the query: the previous results no longer match it, so none are shown (not while loading). */
     rejected: boolean;
     results: Results;
     columns: string[];
@@ -26,10 +26,6 @@ type Props = {
 export function PersonResults(props: Props) {
     const { loading, rejected, results, columns, hasCriteria } = props;
 
-    if (rejected) {
-        return null;
-    }
-
     if (loading) {
         return (
             <>
@@ -44,6 +40,11 @@ export function PersonResults(props: Props) {
                 </div>
             </>
         );
+    }
+
+    // The refused query's error stays until the next visit ends, so a loading retry must show its skeleton first.
+    if (rejected) {
+        return null;
     }
 
     if (results.data.length === 0) {

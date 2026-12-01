@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PersonResults } from '@/components/persons/person-results';
 import type { Results } from '@/lib/persons';
@@ -20,12 +20,28 @@ const RESULTS: Results = {
     hint: null,
 };
 
-function show(rejected: boolean) {
+type Overrides = {
+    rejected?: boolean;
+    loading?: boolean;
+    results?: Results;
+    hasCriteria?: boolean;
+    activeFilters?: number;
+    onClearFilters?: () => void;
+};
+
+function show({
+    rejected = false,
+    loading = false,
+    results = RESULTS,
+    hasCriteria = true,
+    activeFilters = 0,
+    onClearFilters = () => {},
+}: Overrides = {}) {
     return (
         <PersonResults
-            loading={false}
+            loading={loading}
             rejected={rejected}
-            results={RESULTS}
+            results={results}
             columns={['full_name']}
             columnOptions={[
                 { key: 'full_name', label: 'الاسم', required: true },
@@ -33,27 +49,67 @@ function show(rejected: boolean) {
             sortable={[]}
             sort="full_name"
             dir="asc"
-            hasCriteria
-            activeFilters={0}
+            hasCriteria={hasCriteria}
+            activeFilters={activeFilters}
             onSort={() => {}}
-            onClearFilters={() => {}}
+            onClearFilters={onClearFilters}
         />
     );
 }
 
 describe('PersonResults', () => {
     it('shows the results of an accepted query', () => {
-        render(show(false));
+        render(show());
 
         expect(screen.getAllByText('اسم تجريبي').length).toBeGreaterThan(0);
     });
 
     it('drops the previous results once the query is rejected', () => {
-        const { rerender } = render(show(false));
+        const { rerender } = render(show());
 
-        rerender(show(true));
+        rerender(show({ rejected: true }));
 
         expect(screen.queryByText('اسم تجريبي')).toBeNull();
         expect(screen.queryByText('لا توجد نتائج مطابقة')).toBeNull();
+    });
+
+    it('shows the skeleton while loading a rejected query', () => {
+        render(show({ rejected: true, loading: true }));
+
+        expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
+        expect(screen.queryByText('اسم تجريبي')).toBeNull();
+    });
+
+    it('invites a search when there are no criteria and no results', () => {
+        render(
+            show({
+                results: { ...RESULTS, data: [], total: 0 },
+                hasCriteria: false,
+            }),
+        );
+
+        expect(screen.getByText('ابدأ بالبحث')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'مسح الفلاتر' })).toBeNull();
+    });
+
+    it('says nothing matched when criteria give no results', () => {
+        render(show({ results: { ...RESULTS, data: [], total: 0 } }));
+
+        expect(screen.getByText('لا توجد نتائج مطابقة')).toBeTruthy();
+    });
+
+    it('offers to clear the filters of an empty filtered result', () => {
+        const onClear = vi.fn();
+
+        render(
+            show({
+                results: { ...RESULTS, data: [], total: 0 },
+                activeFilters: 2,
+                onClearFilters: onClear,
+            }),
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'مسح الفلاتر' }));
+
+        expect(onClear).toHaveBeenCalledTimes(1);
     });
 });

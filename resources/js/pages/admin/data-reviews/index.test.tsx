@@ -50,4 +50,31 @@ describe('DataReviewsIndex export', () => {
         expect(url).toContain('type=phone_conflict');
         expect(url).not.toContain('field=');
     });
+
+    it('passes the person filter to the export', () => {
+        const fetchSpy = vi.fn().mockResolvedValue({
+            ok: false,
+            status: 429,
+            redirected: false,
+            headers: new Headers(),
+        });
+        vi.stubGlobal('fetch', fetchSpy);
+
+        render(
+            <DataReviewsIndex
+                reviews={{ data: [], meta: { links: [] } }}
+                filters={{
+                    status: 'open',
+                    type: null,
+                    field: null,
+                    person: 7,
+                }}
+                options={OPTIONS}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'تصدير Excel' }));
+
+        expect(String(fetchSpy.mock.calls[0][0])).toContain('person=7');
+    });
 });
