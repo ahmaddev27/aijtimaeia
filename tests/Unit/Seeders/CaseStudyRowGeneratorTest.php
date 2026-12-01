@@ -63,3 +63,28 @@ it('writes a full person snapshot and an author on every seeded study', function
         ->and($row['task_title'])->toBe('مهمة تجريبية')
         ->and($row['governorate_id'])->toBe(1);
 });
+
+it('keeps parity with the real builder when optional person fields are empty or a lookup is unknown', function () {
+    $person = array_merge(seededPersonRow(), [
+        'national_id' => null,
+        'national_id_raw' => '12345',
+        'id_status' => 'invalid_format',
+        'gender' => null,
+        'birth_date' => null,
+        'marital_status' => null,
+        'address' => null,
+        'phone_primary' => null,
+        'governorate_id' => 99,
+        'sector_id' => 98,
+        'region_id' => 97,
+        'org_task_id' => null,
+    ]);
+    $snapshots = new PersonSnapshotRow([1 => 'محافظة تجريبية'], [2 => 'قاطع تجريبي'], [3 => 'منطقة تجريبية'], [4 => 'مهمة تجريبية']);
+    $row = (new CaseStudyRowGenerator($snapshots, 1, 77))->row(0, $person);
+
+    $real = (new PersonSnapshotBuilder(fakeLookups()))->build((new Person)->forceFill($person), null);
+
+    expect(json_decode($row['person_snapshot'], true))->toBe($real)
+        ->and($row['task_title'])->toBeNull()
+        ->and($row['governorate_id'])->toBe(99);
+});

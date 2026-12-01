@@ -101,6 +101,10 @@ class PerformanceSeeder extends Seeder
     private function seedCaseStudies(): void
     {
         $total = $this->caseStudyTotal();
+        if ($total === 0) {
+            return;
+        }
+
         $generator = new CaseStudyRowGenerator($this->snapshotRow(), $this->count, $this->seedUser()->id);
 
         for ($first = 0; $first < $total; $first += self::BATCH_SIZE) {
@@ -146,19 +150,20 @@ class PerformanceSeeder extends Seeder
         return new PersonSnapshotRow($names('governorates'), $names('sectors'), $names('regions'), $names('org_tasks'));
     }
 
-    /** The author of the seeded studies, so the pages show a creator. Fake, with a random password nobody knows. */
+    /** The author of the seeded studies, so the pages show a creator. Inactive and without 2FA exemption: it never logs in, even if an admin resets its password. */
     private function seedUser(): User
     {
-        return User::query()->updateOrCreate(
-            ['username' => 'perfseed'],
-            [
-                'name' => 'مستخدم بذر الأداء',
-                'password' => Str::random(40),
-                'is_active' => true,
-                'two_factor_exempt' => true,
-                'must_change_password' => false,
-            ],
-        );
+        $user = User::withTrashed()->firstOrNew(['username' => 'perfseed']);
+        $user->forceFill([
+            'name' => 'مستخدم بذر الأداء',
+            'password' => $user->exists ? $user->password : Str::random(40),
+            'is_active' => false,
+            'two_factor_exempt' => false,
+            'must_change_password' => false,
+            'deleted_at' => null,
+        ])->save();
+
+        return $user;
     }
 
     /** The next real save must continue after the seeded numbers instead of colliding with them.
