@@ -15,6 +15,7 @@ use App\Services\Export\ExportCriteria;
 use App\Services\Export\PersonExportColumns;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\Persons\ColumnPreferenceService;
+use App\Services\Search\PersonColumns;
 use App\Services\Search\PersonSearchCriteria;
 use App\Services\Search\PersonSearchFilters;
 use App\Services\Search\SearchQueryClassifier;
@@ -109,6 +110,12 @@ final class PersonsExport extends ExcelOnlyDefinition
     public function columnKeys(ExportCriteria $criteria): array
     {
         return $this->exportColumns($criteria)->keys;
+    }
+
+    /** @return array<string, string> every column key the definition can write, with its Arabic heading */
+    public function columnHeadings(): array
+    {
+        return PersonColumns::LABELS;
     }
 
     public function textColumns(ExportCriteria $criteria): array

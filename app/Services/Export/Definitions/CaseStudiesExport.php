@@ -88,6 +88,12 @@ final class CaseStudiesExport extends ExcelOnlyDefinition
         return self::COLUMN_KEYS;
     }
 
+    /** @return array<string, string> every column key the definition can write, with its Arabic heading */
+    public function columnHeadings(): array
+    {
+        return (array) __('case_studies.columns');
+    }
+
     public function textColumns(ExportCriteria $criteria): array
     {
         return [];

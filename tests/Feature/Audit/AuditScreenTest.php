@@ -4,6 +4,7 @@ use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Audit\AuditRowPresenter;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -57,4 +58,35 @@ it('shows the diff of an update', function () {
 it('rejects an invalid filter', function () {
     test()->actingAs($this->viewer)->get(route('audit.index', ['event' => 'nope', 'from' => '2026-02-01', 'to' => '2026-01-01']))
         ->assertSessionHasErrors(['event', 'to']);
+});
+
+it('shows an export entry with Arabic values and no raw keys', function () {
+    app(AuditLogger::class)->exported('report_disbursements', [], 3, [
+        'type' => 'report_disbursements',
+        'format' => 'xlsx',
+        'columns' => ['governorate', 'count', 'amount', 'currency'],
+    ]);
+
+    test()->actingAs($this->viewer)->get(route('audit.index', ['log_name' => 'export']))
+        ->assertInertia(function (Assert $page) {
+            $page->where('entries.data.0.details', fn ($details) => collect($details)->contains('نوع التقرير: تقرير الصرف')
+                && collect($details)->contains('الجدول: تقرير الصرف')
+                && collect($details)->contains('الصيغة: Excel')
+                && collect($details)->contains('الأعمدة: المحافظة، العدد، المبلغ، العملة')
+                && ! str_contains(json_encode($details), 'report_disbursements')
+                && ! str_contains(json_encode($details), 'xlsx'));
+        });
+});
+
+it('writes the same Arabic export details to the audit Excel rows', function () {
+    app(AuditLogger::class)->exported('report_disbursements', [], 3, [
+        'type' => 'report_disbursements',
+        'format' => 'pdf',
+        'columns' => ['governorate', 'count'],
+    ]);
+
+    $cells = app(AuditRowPresenter::class)->forExport(Activity::query()->latest('id')->firstOrFail());
+
+    expect($cells[5])->toContain('الجدول: تقرير الصرف')->toContain('الصيغة: PDF')->toContain('الأعمدة: المحافظة، العدد')
+        ->not->toContain('report_disbursements');
 });

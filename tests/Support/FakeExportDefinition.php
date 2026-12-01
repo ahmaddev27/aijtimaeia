@@ -71,6 +71,11 @@ final class FakeExportDefinition implements ExportDefinition, ProvidesTotals
         return array_slice(['name', 'amount', 'currency', 'status', 'note', 'sector', 'region', 'task'], 0, $this->columnCount);
     }
 
+    public function columnHeadings(): array
+    {
+        return array_combine($this->columnKeys(new ExportCriteria([])), $this->columns(new ExportCriteria([])));
+    }
+
     public function textColumns(ExportCriteria $criteria): array
     {
         return [];
