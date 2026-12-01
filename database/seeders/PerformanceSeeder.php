@@ -2,15 +2,18 @@
 
 namespace Database\Seeders;
 
+use App\Models\User;
 use Database\Seeders\Performance\ArabicNameGenerator;
 use Database\Seeders\Performance\CaseStudyRowGenerator;
 use Database\Seeders\Performance\FakeIdGenerator;
 use Database\Seeders\Performance\LookupSeeder;
 use Database\Seeders\Performance\LookupSet;
 use Database\Seeders\Performance\PersonRowGenerator;
+use Database\Seeders\Performance\PersonSnapshotRow;
 use Faker\Factory;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -98,11 +101,15 @@ class PerformanceSeeder extends Seeder
     private function seedCaseStudies(): void
     {
         $total = $this->caseStudyTotal();
-        $generator = new CaseStudyRowGenerator($this->governorates(), $this->count);
+        $generator = new CaseStudyRowGenerator($this->snapshotRow(), $this->count, $this->seedUser()->id);
 
         for ($first = 0; $first < $total; $first += self::BATCH_SIZE) {
-            $last = min($first + self::BATCH_SIZE, $total);
-            DB::table('case_studies')->insert(array_map($generator->row(...), range($first, $last - 1)));
+            $indexes = range($first, min($first + self::BATCH_SIZE, $total) - 1);
+            $persons = $this->personsFor($generator, $indexes);
+            DB::table('case_studies')->insert(array_map(
+                fn (int $index): array => $generator->row($index, $persons[$generator->personIdFor($index)]),
+                $indexes,
+            ));
         }
 
         $this->storeSequences($generator->lastNumbers());
@@ -117,10 +124,41 @@ class PerformanceSeeder extends Seeder
             : intdiv($this->count, 5));
     }
 
-    /** @return array<int, int|null> person id => governorate id */
-    private function governorates(): array
+    /**
+     * One query per batch: the persons of these indexes, keyed by id.
+     *
+     * @param  list<int>  $indexes
+     * @return array<int, array<string, mixed>>
+     */
+    private function personsFor(CaseStudyRowGenerator $generator, array $indexes): array
     {
-        return DB::table('persons')->pluck('governorate_id', 'id')->all();
+        $ids = array_values(array_unique(array_map($generator->personIdFor(...), $indexes)));
+
+        return DB::table('persons')->whereIn('id', $ids)->get(PersonSnapshotRow::COLUMNS)
+            ->mapWithKeys(fn (object $row): array => [(int) $row->id => (array) $row])
+            ->all();
+    }
+
+    private function snapshotRow(): PersonSnapshotRow
+    {
+        $names = fn (string $table): array => DB::table($table)->pluck('name', 'id')->all();
+
+        return new PersonSnapshotRow($names('governorates'), $names('sectors'), $names('regions'), $names('org_tasks'));
+    }
+
+    /** The author of the seeded studies, so the pages show a creator. Fake, with a random password nobody knows. */
+    private function seedUser(): User
+    {
+        return User::query()->updateOrCreate(
+            ['username' => 'perfseed'],
+            [
+                'name' => 'مستخدم بذر الأداء',
+                'password' => Str::random(40),
+                'is_active' => true,
+                'two_factor_exempt' => true,
+                'must_change_password' => false,
+            ],
+        );
     }
 
     /** The next real save must continue after the seeded numbers instead of colliding with them.
