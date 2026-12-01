@@ -49,6 +49,12 @@ abstract class CaseStudyReportDefinition implements ExportDefinition
         return [];
     }
 
+    /** @return array<string, string> the Arabic name of every filter this table can use, the one the filter screen already shows */
+    public function filterLabels(): array
+    {
+        return (array) __('reports_cases.attributes');
+    }
+
     public function auditFilters(ExportCriteria $criteria): array
     {
         return $this->filters($criteria)->toArray();

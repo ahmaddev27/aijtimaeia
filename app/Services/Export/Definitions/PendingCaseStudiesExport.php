@@ -92,6 +92,12 @@ final class PendingCaseStudiesExport implements ExportDefinition
         return [];
     }
 
+    /** @return array<string, string> the Arabic name of every filter this table can use, the one the filter screen already shows */
+    public function filterLabels(): array
+    {
+        return (array) __('pending_list.attributes');
+    }
+
     /** Filter keys only, never their values. */
     public function auditFilters(ExportCriteria $criteria): array
     {

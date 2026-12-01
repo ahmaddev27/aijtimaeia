@@ -76,6 +76,11 @@ final class FakeExportDefinition implements ExportDefinition, ProvidesTotals
         return array_combine($this->columnKeys(new ExportCriteria([])), $this->columns(new ExportCriteria([])));
     }
 
+    public function filterLabels(): array
+    {
+        return ['q' => 'نص البحث', 'status' => 'الحالة'];
+    }
+
     public function textColumns(ExportCriteria $criteria): array
     {
         return [];

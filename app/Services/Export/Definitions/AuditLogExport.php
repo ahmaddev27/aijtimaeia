@@ -89,6 +89,12 @@ final class AuditLogExport extends ExcelOnlyDefinition
         return [];
     }
 
+    /** @return array<string, string> the Arabic name of every filter this table can use, the one the filter screen already shows */
+    public function filterLabels(): array
+    {
+        return (array) __('audit.attributes');
+    }
+
     public function auditFilters(ExportCriteria $criteria): array
     {
         return $this->filters($criteria)->used();

@@ -123,6 +123,12 @@ final class PersonsExport extends ExcelOnlyDefinition
         return $this->exportColumns($criteria)->textColumns();
     }
 
+    /** @return array<string, string> the Arabic name of every filter this table can use, the one the filter screen already shows */
+    public function filterLabels(): array
+    {
+        return (array) __('persons.attributes');
+    }
+
     /** The free text is kept as itself only so the logger can store its length. */
     public function auditFilters(ExportCriteria $criteria): array
     {

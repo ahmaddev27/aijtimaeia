@@ -53,6 +53,7 @@ return [
         'person_id' => 'رقم الشخص',
         'reason' => 'السبب',
         'previous' => 'الحالة السابقة',
+        'case_study_id' => 'رقم دراسة الحالة',
     ],
     'actions' => [
         'set' => 'تعيين',
