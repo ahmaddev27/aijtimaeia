@@ -1,6 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ActionIcon } from '@/components/action-icon';
-import { EmptyState } from '@/components/empty-state';
 import { FilterBar, FilterField } from '@/components/filter-bar';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
@@ -17,9 +16,7 @@ import {
 } from '@/components/persons/filter-panel';
 import { PersonsMobileActions } from '@/components/persons/mobile-actions';
 import { PaginationBar } from '@/components/persons/pagination-bar';
-import { PersonCards } from '@/components/persons/person-cards';
-import { ResultsTable } from '@/components/persons/results-table';
-import { CardSkeleton, TableSkeleton } from '@/components/skeletons';
+import { PersonResults } from '@/components/persons/person-results';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { usePersonSearch } from '@/hooks/use-person-search';
@@ -203,58 +200,22 @@ export default function PersonsIndex(props: Props) {
                     </p>
                 )}
 
-                {loading ? (
-                    <>
-                        <div className="hidden md:block">
-                            <TableSkeleton
-                                rows={Math.min(results.per_page, 20)}
-                                columns={columns.length}
-                            />
-                        </div>
-                        <div className="md:hidden">
-                            <CardSkeleton count={4} />
-                        </div>
-                    </>
-                ) : results.data.length === 0 ? (
-                    <EmptyState
-                        kind={hasCriteria ? 'filtered' : 'none'}
-                        title={
-                            hasCriteria ? 'لا توجد نتائج مطابقة' : 'ابدأ بالبحث'
-                        }
-                        description={
-                            hasCriteria
-                                ? 'جرّب تعديل نص البحث أو الفلاتر.'
-                                : 'اكتب اسماً أو رقم هوية أو جوال، أو اختر فلتراً.'
-                        }
-                        action={
-                            countActiveFilters(props.filters) > 0 && (
-                                <Button
-                                    variant="outline"
-                                    className="min-h-11"
-                                    icon={actionIcons.clearFilters}
-                                    onClick={() => change({ filters: {} })}
-                                >
-                                    مسح الفلاتر
-                                </Button>
-                            )
-                        }
-                    />
-                ) : (
-                    <>
-                        <ResultsTable
-                            rows={results.data}
-                            columns={columns}
-                            options={columnOptions}
-                            sortable={sortable}
-                            sort={props.sort}
-                            dir={props.dir}
-                            onSort={(column) => change(nextSort(props, column))}
-                        />
-                        <PersonCards rows={results.data} columns={columns} />
-                    </>
-                )}
+                <PersonResults
+                    loading={loading}
+                    rejected={Boolean(errors.q)}
+                    results={results}
+                    columns={columns}
+                    columnOptions={columnOptions}
+                    sortable={sortable}
+                    sort={props.sort}
+                    dir={props.dir}
+                    hasCriteria={hasCriteria}
+                    activeFilters={countActiveFilters(props.filters)}
+                    onSort={(column) => change(nextSort(props, column))}
+                    onClearFilters={() => change({ filters: {} })}
+                />
 
-                {results.total > 0 && (
+                {results.total > 0 && !errors.q && (
                     <PaginationBar
                         results={results}
                         onPage={(page) => change({ page })}

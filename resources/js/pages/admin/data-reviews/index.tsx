@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useState } from 'react';
 import { DataTable } from '@/components/data-table';
+import { DownloadButton } from '@/components/download-button';
 import { FilterBar, FilterSelect } from '@/components/filter-bar';
 import { LinkPager } from '@/components/list-pager';
 import { PageContainer } from '@/components/page-container';
@@ -13,7 +14,7 @@ import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
 import { dashboard } from '@/routes';
-import { index } from '@/routes/admin/data-reviews';
+import { exportMethod, index } from '@/routes/admin/data-reviews';
 import type { BreadcrumbItem } from '@/types';
 import { ResolveDialog } from './resolve-dialog';
 import type {
@@ -34,17 +35,16 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'مراجعة البيانات', href: index() },
 ];
 
+const withoutEmpty = (values: ReviewFilters) =>
+    Object.fromEntries(Object.entries(values).filter(([, value]) => value));
+
 export default function DataReviewsIndex({ reviews, filters, options }: Props) {
     const [selected, setSelected] = useState<DataReviewItem | null>(null);
     const { busy, handlers } = useBusy();
 
     const apply = (next: ReviewFilters) => {
-        const query = Object.fromEntries(
-            Object.entries(next).filter(([, value]) => value),
-        );
-
         router.get(
-            index.url({ query }),
+            index.url({ query: withoutEmpty(next) }),
             {},
             { preserveState: true, ...handlers },
         );
@@ -132,6 +132,18 @@ export default function DataReviewsIndex({ reviews, filters, options }: Props) {
                 <PageHeader
                     title="مراجعة البيانات"
                     description="بنود أنتجها الدمج وتحتاج قراراً: إبقاء الحالي أو استخدام الوارد أو تعديل يدوي أو تجاهل."
+                    actions={
+                        <DownloadButton
+                            variant="outline"
+                            className="min-h-11"
+                            icon={actionIcons.exportExcel}
+                            href={exportMethod.url({
+                                query: withoutEmpty(filters),
+                            })}
+                        >
+                            تصدير Excel
+                        </DownloadButton>
+                    }
                 />
 
                 {filters.person && (

@@ -53,7 +53,7 @@ const columns: ColumnDef<ManagedUser>[] = [
         cell: ({ row }) => (
             <Link
                 href={show(row.original.id)}
-                className="font-medium underline-offset-4 hover:underline"
+                className="font-medium underline-offset-4 hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
             >
                 {row.original.name}
             </Link>

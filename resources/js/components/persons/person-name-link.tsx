@@ -6,7 +6,7 @@ export function PersonNameLink({ id, name }: { id: number; name: string }) {
     return (
         <Link
             {...personLink(id)}
-            className="font-medium text-primary hover:underline"
+            className="font-medium text-primary hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
         >
             {name}
         </Link>
