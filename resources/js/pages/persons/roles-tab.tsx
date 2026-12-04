@@ -1,0 +1,198 @@
+import { router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { FormDialog } from '@/components/form-dialog';
+import { FormField } from '@/components/form-field';
+import { OptionSelect } from '@/components/option-select';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { useBusy } from '@/hooks/use-busy';
+import { actionIcons } from '@/lib/action-icons';
+import { FIELD_LIMITS } from '@/lib/field-limits';
+import { toOptions, toSelectValue } from '@/lib/select-value';
+import { destroy, store } from '@/routes/persons/roles';
+import type { PageErrors } from '@/types/ui';
+
+export type PersonRole = {
+    id: number;
+    title: string | null;
+    source: string;
+    org_task: string | null;
+    committee: string | null;
+};
+
+export type CommitteeOption = { id: number; name: string };
+
+type Props = {
+    personId: number;
+    roles: PersonRole[];
+    committees: CommitteeOption[];
+    canManage: boolean;
+};
+
+type AddProps = {
+    personId: number;
+    committees: CommitteeOption[];
+    open: boolean;
+    onClose: () => void;
+};
+
+function AddRoleDialog({ personId, committees, open, onClose }: AddProps) {
+    const { errors } = usePage<{ errors: PageErrors }>().props;
+    const [title, setTitle] = useState('');
+    const [committee, setCommittee] = useState('');
+    const { busy, handlers } = useBusy();
+
+    const submit = () =>
+        router.post(
+            store.url(personId),
+            { title, committee_id: committee === '' ? null : committee },
+            {
+                ...handlers,
+                preserveScroll: true,
+                onSuccess: () => {
+                    setTitle('');
+                    setCommittee('');
+                    onClose();
+                },
+            },
+        );
+
+    return (
+        <FormDialog
+            open={open}
+            onOpenChange={(next) => !next && onClose()}
+            title="إضافة دور"
+            description="يُسجَّل الدور بمصدر «يدوي» ولا يتكرر لنفس الشخص."
+            processing={busy}
+            onSubmit={(event) => {
+                event.preventDefault();
+                submit();
+            }}
+        >
+            <FormField
+                label="المسمى التنظيمي"
+                htmlFor="role-title"
+                error={errors.title}
+                required
+            >
+                <Input
+                    id="role-title"
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    maxLength={FIELD_LIMITS.roleTitle}
+                    className="min-h-11"
+                />
+            </FormField>
+            <FormField
+                label="اللجنة"
+                htmlFor="role-committee"
+                error={errors.committee_id}
+            >
+                <OptionSelect
+                    id="role-committee"
+                    label="اللجنة"
+                    value={toSelectValue(committee)}
+                    onValueChange={setCommittee}
+                    options={toOptions(committees)}
+                    emptyLabel="بدون لجنة"
+                    searchable
+                />
+            </FormField>
+        </FormDialog>
+    );
+}
+
+function RoleRow({
+    role,
+    canManage,
+    onRemove,
+}: {
+    role: PersonRole;
+    canManage: boolean;
+    onRemove: (role: PersonRole) => void;
+}) {
+    return (
+        <li className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
+            <span className="font-medium">{role.title || '—'}</span>
+            {role.org_task && <span>{role.org_task}</span>}
+            {role.committee && <span>{role.committee}</span>}
+            <Badge variant="secondary">{role.source}</Badge>
+            {canManage && (
+                <Button
+                    type="button"
+                    variant="soft-destructive"
+                    className="min-h-11 sm:ms-auto"
+                    icon={actionIcons.delete}
+                    aria-label={`حذف الدور ${role.title || role.committee || ''}`.trim()}
+                    onClick={() => onRemove(role)}
+                >
+                    حذف
+                </Button>
+            )}
+        </li>
+    );
+}
+
+/** The organisational roles of a person; adding and removing one needs `persons.update`. */
+export function RolesTab({ personId, roles, committees, canManage }: Props) {
+    const [adding, setAdding] = useState(false);
+    const [removing, setRemoving] = useState<PersonRole | null>(null);
+    const removal = useBusy();
+
+    const confirmRemove = () =>
+        removing &&
+        router.delete(destroy.url({ person: personId, role: removing.id }), {
+            ...removal.handlers,
+            preserveScroll: true,
+            onSuccess: () => setRemoving(null),
+        });
+
+    return (
+        <div className="flex flex-col gap-3">
+            {canManage && (
+                <Button
+                    type="button"
+                    className="min-h-11 self-start"
+                    icon={actionIcons.add}
+                    onClick={() => setAdding(true)}
+                >
+                    إضافة دور
+                </Button>
+            )}
+            {roles.length === 0 ? (
+                <p className="text-muted-foreground">لا توجد أدوار تنظيمية.</p>
+            ) : (
+                <ul className="divide-y rounded-md border">
+                    {roles.map((role) => (
+                        <RoleRow
+                            key={role.id}
+                            role={role}
+                            canManage={canManage}
+                            onRemove={setRemoving}
+                        />
+                    ))}
+                </ul>
+            )}
+            {canManage && (
+                <AddRoleDialog
+                    personId={personId}
+                    committees={committees}
+                    open={adding}
+                    onClose={() => setAdding(false)}
+                />
+            )}
+            <ConfirmDialog
+                open={removing !== null}
+                onOpenChange={(open) => !open && setRemoving(null)}
+                onConfirm={confirmRemove}
+                processing={removal.busy}
+                title="حذف الدور التنظيمي"
+                description={`سيُحذف دور «${removing?.title || removing?.committee || ''}» من هذا الشخص، ويظهر الحذف في سجل التعديلات.`}
+                confirmLabel="حذف"
+                destructive
+            />
+        </div>
+    );
+}

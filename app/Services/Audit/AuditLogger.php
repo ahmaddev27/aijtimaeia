@@ -52,6 +52,18 @@ class AuditLogger
         ]);
     }
 
+    /**
+     * A change to something the subject owns (an organisational role), kept as one entry of old and new values.
+     * Unlike updated(), an entry with no old or no new side is still written: that is an add or a removal.
+     *
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
+     */
+    public function related(AuditLogName $log, Model $subject, array $old, array $new): void
+    {
+        $this->write($log, AuditEvent::Updated, $subject, ['old' => $old, 'attributes' => $new]);
+    }
+
     public function deleted(AuditLogName $log, Model $subject): void
     {
         $this->write($log, AuditEvent::Deleted, $subject);

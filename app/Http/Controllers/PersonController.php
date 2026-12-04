@@ -32,7 +32,7 @@ class PersonController extends Controller
         ]);
     }
 
-    public function show(PersonShowRequest $request, PersonService $service, PersonDetailsService $persons, int $person): Response
+    public function show(PersonShowRequest $request, PersonService $service, PersonDetailsService $persons, PersonIndexService $index, int $person): Response
     {
         $loaded = null;
         $details = function () use (&$loaded, $service, $person): array {
@@ -49,6 +49,7 @@ class PersonController extends Controller
                 return $data;
             },
             'roles' => fn (): array => $details()['roles'],
+            'committees' => fn (): array => $index->committeeOptions(),
             'history' => Inertia::defer(fn (): array => $persons->history($person, $request->historyPage()), 'history'),
             ...($request->canViewSources()
                 ? ['sources' => Inertia::defer(fn (): array => $persons->sources($person, $request->sourcesPage()), 'sources')]

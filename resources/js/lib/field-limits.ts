@@ -5,6 +5,7 @@
  */
 export const FIELD_LIMITS = {
     fullName: 190,
+    roleTitle: 190,
     address: 255,
     /** The registry `national_id` column; the case-study lookup accepts up to 40. */
     nationalId: 20,

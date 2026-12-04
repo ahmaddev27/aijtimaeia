@@ -10,7 +10,7 @@ use App\Support\ArabicNormalizer;
  */
 final class RoleBuilder
 {
-    private const TITLE_LIMIT = 190;
+    public const TITLE_LIMIT = 190;
 
     public function __construct(private readonly ImportState $state) {}
 
@@ -40,7 +40,7 @@ final class RoleBuilder
             return;
         }
 
-        $normalized = mb_substr(ArabicNormalizer::forSearch($text), 0, self::TITLE_LIMIT);
+        $normalized = self::normalizeTitle($text);
         $key = ImportState::roleKey($person->ref, $source->value, $normalized, $committee);
 
         if (isset($this->state->existingRoles[$key])) {
@@ -49,5 +49,11 @@ final class RoleBuilder
 
         $this->state->existingRoles[$key] = true;
         $set->roles[] = new RoleDraft($person, $source, $text, $normalized, $resolved->taskId, $committee);
+    }
+
+    /** The `title_normalized` column: the search form of the title, cut to the column size. Manual roles use it too. */
+    public static function normalizeTitle(string $title): string
+    {
+        return mb_substr(ArabicNormalizer::forSearch($title), 0, self::TITLE_LIMIT);
     }
 }

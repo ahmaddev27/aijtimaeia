@@ -3,6 +3,7 @@
 use App\Http\Controllers\PersonColumnController;
 use App\Http\Controllers\PersonController;
 use App\Http\Controllers\PersonExportController;
+use App\Http\Controllers\PersonRoleController;
 use App\Http\Controllers\PersonWriteController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,8 @@ Route::middleware(['auth', 'permission:persons.create'])->group(function () {
 Route::middleware(['auth', 'permission:persons.update'])->group(function () {
     Route::get('persons/{person}/edit', [PersonWriteController::class, 'edit'])->middleware('throttle:details')->whereNumber('person')->name('persons.edit');
     Route::put('persons/{person}', [PersonWriteController::class, 'update'])->whereNumber('person')->name('persons.update');
+    Route::post('persons/{person}/roles', [PersonRoleController::class, 'store'])->middleware('throttle:details')->whereNumber('person')->name('persons.roles.store');
+    Route::delete('persons/{person}/roles/{role}', [PersonRoleController::class, 'destroy'])->middleware('throttle:details')->whereNumber(['person', 'role'])->name('persons.roles.destroy');
 });
 
 Route::middleware(['auth', 'permission:persons.delete'])->group(function () {

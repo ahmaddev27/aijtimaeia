@@ -22,6 +22,7 @@ class LookupMapCache
         'lookup:regions',
         'lookup:org_tasks',
         'lookup:committees',
+        'lookup:committees_active',
         'lookup:tree',
     ];
 
@@ -59,6 +60,12 @@ class LookupMapCache
     public function committees(): array
     {
         return Cache::rememberForever('lookup:committees', fn (): array => Committee::query()->pluck('name', 'id')->all());
+    }
+
+    /** @return array<int, string> the committees a new role can be given */
+    public function activeCommittees(): array
+    {
+        return Cache::rememberForever('lookup:committees_active', fn (): array => Committee::query()->where('is_active', true)->pluck('name', 'id')->all());
     }
 
     public function forgetAll(): void
