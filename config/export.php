@@ -43,4 +43,13 @@ return [
         /** More columns than this and the page turns landscape. */
         'landscape_from_columns' => 6,
     ],
+
+    /** The SQL copy (mysqldump | gzip), streamed to the browser. */
+    'data_copy' => [
+        /** Seconds the dump may run; the connection of a slow download stays within it. */
+        'timeout' => (int) env('DATA_COPY_TIMEOUT', 900),
+
+        /** Downloads per user per hour, Excel and SQL together. */
+        'per_hour' => (int) env('DATA_COPY_PER_HOUR', 4),
+    ],
 ];

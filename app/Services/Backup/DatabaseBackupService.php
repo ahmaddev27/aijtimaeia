@@ -15,9 +15,9 @@ use Illuminate\Support\Str;
  */
 class DatabaseBackupService
 {
-    private const SCRIPT = 'mysqldump --host="$BACKUP_DB_HOST" --port="$BACKUP_DB_PORT" --user="$BACKUP_DB_USER"'
-        .' --single-transaction --quick --routines --triggers --no-tablespaces "$BACKUP_DB_NAME"'
-        .' | gzip | age -r "$BACKUP_AGE_RECIPIENT" | rclone rcat "$BACKUP_TARGET"';
+    private const PIPE = ' | gzip | age -r "$BACKUP_AGE_RECIPIENT" | rclone rcat "$BACKUP_TARGET"';
+
+    public function __construct(private readonly MysqldumpCommand $dump) {}
 
     public function run(): BackupResult
     {
@@ -44,20 +44,14 @@ class DatabaseBackupService
 
     public function command(): string
     {
-        return "bash -o pipefail -c '".self::SCRIPT."'";
+        return "bash -o pipefail -c '".$this->dump->script(withRoutines: true).self::PIPE."'";
     }
 
     /** @return array<string, string> */
     public function environment(string $target): array
     {
-        $db = config('database.connections.'.config('database.default'));
-
         return [
-            'BACKUP_DB_HOST' => (string) $db['host'],
-            'BACKUP_DB_PORT' => (string) $db['port'],
-            'BACKUP_DB_USER' => (string) $db['username'],
-            'BACKUP_DB_NAME' => (string) $db['database'],
-            'MYSQL_PWD' => (string) $db['password'],
+            ...$this->dump->environment(),
             'BACKUP_AGE_RECIPIENT' => (string) config('backup.age_recipient'),
             'BACKUP_TARGET' => $target,
         ];
