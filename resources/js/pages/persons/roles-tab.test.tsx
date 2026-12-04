@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
+import '@/test/dom';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RolesTab } from '@/pages/persons/roles-tab';
 import type { PersonRole } from '@/pages/persons/roles-tab';
 import { inertia, resetInertia, setPageProps } from '@/test/inertia';
-import '@/test/dom';
 
 vi.mock('@inertiajs/react', async () =>
     (await import('@/test/inertia')).inertiaMock(),

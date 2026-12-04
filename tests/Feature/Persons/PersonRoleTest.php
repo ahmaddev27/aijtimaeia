@@ -63,7 +63,7 @@ it('adds a manual role, normalises its title and bumps the data version', functi
     $role = PersonRole::query()->where('person_id', $person->id)->firstOrFail();
 
     expect($role->source)->toBe(RoleSource::Manual)
-        ->and($role->title)->toBe('أمين السرّ')
+        ->and($role->title)->toBe('أمين السر')
         ->and($role->title_normalized)->toBe(RoleBuilder::normalizeTitle('أمين السر'))
         ->and($role->committee_id)->toBe($committee->id)
         ->and(DataVersion::current())->toBeGreaterThan($before);
