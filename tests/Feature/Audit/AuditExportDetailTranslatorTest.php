@@ -26,6 +26,7 @@ use App\Services\Export\Definitions\PendingCaseStudiesExport;
 use App\Services\Export\Definitions\PersonsExport;
 use App\Services\Export\ExportCriteria;
 use App\Services\Export\ExportRegistry;
+use App\Services\Export\WorkbookDefinition;
 use App\Services\Reports\CaseStudyReportFilters;
 use App\Services\Reports\PersonReportFilters;
 use App\Services\Search\PersonSearchCriteria;
@@ -52,6 +53,7 @@ it('shows the printed letter by its Arabic name', function () {
 it('shows the format by its label', function () {
     expect(exportTranslator()->detail('format', 'xlsx', []))->toBe('Excel')
         ->and(exportTranslator()->detail('format', 'pdf', []))->toBe('PDF')
+        ->and(exportTranslator()->detail('format', 'sql', []))->toBe('SQL')
         ->and(exportTranslator()->detail('format', 'odt', []))->toBeNull();
 });
 
@@ -150,6 +152,10 @@ function fullCriteria(string $class): ExportCriteria
 
 it('has a filter name for every filter key a registered export can put in its audit entry', function (string $class) {
     $definition = app($class);
+
+    if ($definition instanceof WorkbookDefinition) {
+        return expect($definition->auditFilters(new ExportCriteria))->toBe([]); // a workbook has no filters
+    }
     $emitted = array_keys($definition->auditFilters(fullCriteria($class)));
 
     expect($emitted)->not->toBeEmpty()

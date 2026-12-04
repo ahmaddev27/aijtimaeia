@@ -41,6 +41,54 @@ class ExcelStreamWriter
         $writer->openToFile($output);
         $writer->getCurrentSheet()->setSheetView((new SheetView)->withRightToLeft(true)->withFreezeRow(2));
 
+        $count = $this->writeTable($writer, $columns, $rows, $textColumns);
+
+        $writer->close();
+
+        return $count;
+    }
+
+    /**
+     * A workbook of several sheets, each styled exactly like a single-sheet export. Rows are pulled one sheet after
+     * the other, so memory stays flat whatever the sheet sizes.
+     *
+     * @param  list<ExportSheet>  $sheets
+     * @return array<string, int> the data rows written, by sheet key
+     */
+    public function writeSheets(string $output, array $sheets): array
+    {
+        $writer = new Writer(new Options(FALLBACK_STYLE: $this->baseStyle()));
+        $writer->openToFile($output);
+        $counts = [];
+
+        foreach ($sheets as $index => $sheet) {
+            $this->startSheet($writer, $sheet, $index === 0);
+            $counts[$sheet->key] = $this->writeTable($writer, $sheet->columns, $sheet->rows, $sheet->textColumns);
+        }
+
+        $writer->close();
+
+        return $counts;
+    }
+
+    private function startSheet(Writer $writer, ExportSheet $sheet, bool $first): void
+    {
+        $current = $first ? $writer->getCurrentSheet() : $writer->addNewSheetAndMakeItCurrent();
+        $current->setName($sheet->name);
+        $current->setSheetView((new SheetView)->withRightToLeft(true)->withFreezeRow(2));
+
+        foreach ($sheet->columnKeys as $index => $key) {
+            $current->setColumnWidth($this->widthOf($key), $index + 1);
+        }
+    }
+
+    /**
+     * @param  list<string>  $columns
+     * @param  iterable<list<scalar|null>>  $rows
+     * @param  list<int>  $textColumns
+     */
+    private function writeTable(Writer $writer, array $columns, iterable $rows, array $textColumns): int
+    {
         $writer->addRow(Row::fromValuesWithStyle($columns, $this->headerStyle()));
 
         $plainStyle = $this->baseStyle();
@@ -51,8 +99,6 @@ class ExcelStreamWriter
             $writer->addRow($this->dataRow($row, $textLookup, $plainStyle, $textStyle));
             $count++;
         }
-
-        $writer->close();
 
         return $count;
     }

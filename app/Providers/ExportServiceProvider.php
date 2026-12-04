@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Services\Export\Definitions\AuditLogExport;
 use App\Services\Export\Definitions\CaseStudiesExport;
 use App\Services\Export\Definitions\CaseStudyReportExport;
+use App\Services\Export\Definitions\DataCopyExport;
 use App\Services\Export\Definitions\DataQualityReportExport;
 use App\Services\Export\Definitions\DataReviewsExport;
 use App\Services\Export\Definitions\DisbursementReportExport;
@@ -34,6 +35,7 @@ class ExportServiceProvider extends ServiceProvider
         CaseStudyReportExport::class,
         DisbursementReportExport::class,
         PendingCaseStudiesExport::class,
+        DataCopyExport::class,
     ];
 
     public function register(): void
