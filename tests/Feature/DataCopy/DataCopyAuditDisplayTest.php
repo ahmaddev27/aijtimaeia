@@ -18,7 +18,7 @@ it('shows a data copy entry with Arabic labels on the screen and in the audit ex
 
     expect($details)->toContain('الجدول: نسخة من البيانات')
         ->toContain('الصيغة: Excel')
-        ->toContain('عدد الأشخاص: 3')
+        ->toContain('عدد أفراد الهيكل: 3')
         ->toContain('عدد الأدوار التنظيمية: 2')
         ->and($presenter->forExport($entry)[5])->toBe(implode("\n", $presenter->forScreen($entry)['details']));
 });

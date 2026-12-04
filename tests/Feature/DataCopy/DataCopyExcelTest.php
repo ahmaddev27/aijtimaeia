@@ -25,7 +25,7 @@ it('streams one workbook of seven sheets in order, with the right row counts', f
     $sheets = DataCopyFixtures::readWorkbook($response->streamedContent());
 
     $response->assertOk();
-    expect(array_keys($sheets))->toBe(['الأشخاص', 'الأدوار التنظيمية', 'المحافظات', 'القواطع', 'المناطق', 'المهام', 'اللجان'])
+    expect(array_keys($sheets))->toBe(['الهيكل', 'الأدوار التنظيمية', 'المحافظات', 'القواطع', 'المناطق', 'المهام', 'اللجان'])
         ->and(array_map(fn (array $rows): int => count($rows) - 1, array_values($sheets)))
         ->toBe(array_values([$seeded['persons'], $seeded['person_roles'], $seeded['governorates'], $seeded['sectors'], $seeded['regions'], $seeded['org_tasks'], $seeded['committees']]));
 });
@@ -36,7 +36,7 @@ it('writes names instead of ids, the national id as text and the deleted people 
 
     $content = $this->actingAs($this->user)->withSession($this->confirmed)->get(route('admin.data-copy.excel'))->streamedContent();
     $sheets = DataCopyFixtures::readWorkbook($content);
-    $people = $sheets['الأشخاص'];
+    $people = $sheets['الهيكل'];
     $first = Person::query()->orderBy('id')->first();
 
     expect($people[0][0])->toBe('الهوية')

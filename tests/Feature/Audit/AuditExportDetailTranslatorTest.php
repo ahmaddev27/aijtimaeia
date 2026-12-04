@@ -53,7 +53,7 @@ it('shows the printed letter by its Arabic name', function () {
 it('shows the format by its label', function () {
     expect(exportTranslator()->detail('format', 'xlsx', []))->toBe('Excel')
         ->and(exportTranslator()->detail('format', 'pdf', []))->toBe('PDF')
-        ->and(exportTranslator()->detail('format', 'sql', []))->toBe('SQL')
+        ->and(exportTranslator()->detail('format', 'sql', []))->toBe('ملف SQL')
         ->and(exportTranslator()->detail('format', 'odt', []))->toBeNull();
 });
 

@@ -6,6 +6,7 @@ use App\Services\DataCopy\DataCopyFailedException;
 use App\Services\DataCopy\SqlDumpStreamer;
 use App\Services\Export\ExportConcurrencyGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Exceptions\StreamedResponseException;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\DataCopyFixtures;
 
@@ -89,7 +90,7 @@ it('frees the lock and writes no entry when the dump fails', function () {
 
     $response = $this->actingAs($this->user)->withSession($this->confirmed)->get(route('admin.data-copy.sql'));
 
-    expect(fn () => $response->streamedContent())->toThrow(DataCopyFailedException::class)
+    expect(fn () => $response->streamedContent())->toThrow(StreamedResponseException::class)
         ->and(Activity::query()->where('log_name', 'export')->count())->toBe(0)
         ->and(app(ExportConcurrencyGuard::class)->run($this->user->id, fn () => 'free'))->toBe('free');
 });

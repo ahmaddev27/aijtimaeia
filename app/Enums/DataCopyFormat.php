@@ -13,8 +13,8 @@ enum DataCopyFormat: string implements HasArabicLabel
     public function label(): string
     {
         return match ($this) {
-            self::Xlsx => 'Excel',
-            self::Sql => 'SQL',
+            self::Xlsx => 'ملف Excel',
+            self::Sql => 'ملف SQL',
         };
     }
 }

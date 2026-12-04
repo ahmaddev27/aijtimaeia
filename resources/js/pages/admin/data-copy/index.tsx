@@ -39,7 +39,7 @@ export default function DataCopyIndex() {
             <PageContainer>
                 <PageHeader
                     title="نسخة من البيانات"
-                    description="تنزيل سجل الأشخاص والهيكل كاملاً. للتنزيل فقط، ولا يوجد استيراد من هذه الصفحة."
+                    description="تنزيل سجل الهيكل والجداول المرجعية كاملاً. للتنزيل فقط، ولا يوجد استيراد من هذه الصفحة."
                 />
 
                 <Alert>
@@ -56,7 +56,7 @@ export default function DataCopyIndex() {
                 <div className="grid gap-4 md:grid-cols-2">
                     <CopyOption
                         title="ملف Excel"
-                        description="سبع شيتات: الأشخاص، الأدوار التنظيمية، المحافظات، القواطع، المناطق، المهام، اللجان. الأشخاص المحذوفون غير مشمولين."
+                        description="سبع شيتات: الهيكل، الأدوار التنظيمية، المحافظات، القواطع، المناطق، المهام، اللجان. المحذوفون من الهيكل غير مشمولين."
                         action={
                             <DownloadButton
                                 href={excel.url()}

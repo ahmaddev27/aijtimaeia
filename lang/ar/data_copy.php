@@ -3,7 +3,7 @@
 return [
     'title' => 'نسخة من البيانات',
     'sheets' => [
-        'persons' => 'الأشخاص',
+        'persons' => 'الهيكل',
         'person_roles' => 'الأدوار التنظيمية',
         'governorates' => 'المحافظات',
         'sectors' => 'القواطع',
