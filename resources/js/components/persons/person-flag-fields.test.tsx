@@ -32,8 +32,10 @@ describe('PersonFlagFields', () => {
         );
 
         expect(
-            screen.getByRole('checkbox', { name: 'عضو هيئة القيادة' }),
-        ).toBeChecked();
+            screen
+                .getByRole('checkbox', { name: 'عضو هيئة القيادة' })
+                .getAttribute('aria-checked'),
+        ).toBe('true');
         expect(posted(container)).toEqual({
             is_leadership: '1',
             in_allowance_list: '0',
