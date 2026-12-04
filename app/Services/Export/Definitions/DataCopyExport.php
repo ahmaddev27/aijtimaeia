@@ -19,7 +19,7 @@ use Generator;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The registry and its structure in one workbook (FR-EXP-08): the people (not deleted), their organisational roles and
+ * The registry and its structure in one workbook (FR-EXP-06): the people (not deleted), their organisational roles and
  * the five lookup tables, as seven sheets. Names come from the cached lookup maps; people and roles are read in keyset
  * batches by `id`, so memory stays flat at 100K rows.
  */
