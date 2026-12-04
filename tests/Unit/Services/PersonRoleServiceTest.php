@@ -7,6 +7,7 @@ use App\Models\PersonRole;
 use App\Repositories\Contracts\PersonRepository;
 use App\Repositories\Contracts\PersonRoleRepository;
 use App\Services\Audit\AuditLogger;
+use App\Services\Lookups\LookupMapCache;
 use App\Services\Persons\PersonRoleService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +25,10 @@ function roleService(?Person $person, ?PersonRoleRepository $roles = null, ?Audi
     $people = Mockery::mock(PersonRepository::class);
     $people->shouldReceive('lockById')->with(7)->andReturn($person ?? lockedPerson());
 
-    return new PersonRoleService($people, $roles ?? Mockery::mock(PersonRoleRepository::class), $audit ?? Mockery::mock(AuditLogger::class));
+    $lookups = Mockery::mock(LookupMapCache::class);
+    $lookups->shouldReceive('activeCommittees')->andReturn([3 => 'لجنة اختبار']);
+
+    return new PersonRoleService($people, $roles ?? Mockery::mock(PersonRoleRepository::class), $audit ?? Mockery::mock(AuditLogger::class), $lookups);
 }
 
 it('stores a manual role with the title cleaned and normalised, then audits what it stored', function () {
@@ -43,6 +47,19 @@ it('stores a manual role with the title cleaned and normalised, then audits what
 it('refuses a blank title without touching the repository', function () {
     expect(fn () => roleService(null)->add(7, "  \t ", null))->toThrow(ValidationException::class);
 });
+
+it('refuses an inactive or unknown committee under committee_id before it writes anything', function (int $committeeId) {
+    $roles = Mockery::mock(PersonRoleRepository::class);
+    $roles->shouldNotReceive('exists');
+    $roles->shouldNotReceive('create');
+
+    try {
+        roleService(null, $roles)->add(7, 'أمين سر', $committeeId);
+        $this->fail('a committee that is not active must be refused');
+    } catch (ValidationException $e) {
+        expect($e->errors())->toBe(['committee_id' => [__('persons.roles.committee_missing')]]);
+    }
+})->with([[4], [999]]);
 
 it('refuses a duplicate role before it writes anything', function () {
     $roles = Mockery::mock(PersonRoleRepository::class);

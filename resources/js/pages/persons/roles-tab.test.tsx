@@ -67,10 +67,33 @@ describe('RolesTab', () => {
         setup(true, { title: 'هذا الدور مسجل لهذا الشخص من قبل.' });
 
         fireEvent.click(screen.getByRole('button', { name: 'إضافة دور' }));
+        expect(
+            screen.queryByText('هذا الدور مسجل لهذا الشخص من قبل.'),
+        ).toBeNull();
+        fireEvent.change(screen.getByLabelText(/المسمى التنظيمي/), {
+            target: { value: 'أمين سر' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
 
         expect(
             screen.getByText('هذا الدور مسجل لهذا الشخص من قبل.'),
         ).toBeTruthy();
+    });
+
+    it('empties the title when the dialog is cancelled and reopened', () => {
+        setup(true);
+
+        fireEvent.click(screen.getByRole('button', { name: 'إضافة دور' }));
+        fireEvent.change(screen.getByLabelText(/المسمى التنظيمي/), {
+            target: { value: 'نص مؤقت' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'إلغاء' }));
+        fireEvent.click(screen.getByRole('button', { name: 'إضافة دور' }));
+
+        expect(
+            (screen.getByLabelText(/المسمى التنظيمي/) as HTMLInputElement)
+                .value,
+        ).toBe('');
     });
 
     it('asks before it deletes and deletes only on confirm', () => {

@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
@@ -42,27 +42,35 @@ function AddRoleDialog({ personId, committees, open, onClose }: AddProps) {
     const { errors } = usePage<{ errors: PageErrors }>().props;
     const [title, setTitle] = useState('');
     const [committee, setCommittee] = useState('');
+    // The page's errors outlive the dialog, so they show only for a submit made since it last opened.
+    const [submitted, setSubmitted] = useState(false);
     const { busy, handlers } = useBusy();
 
-    const submit = () =>
+    const close = () => {
+        setTitle('');
+        setCommittee('');
+        setSubmitted(false);
+        onClose();
+    };
+    const shown = (field: string) => (submitted ? errors[field] : undefined);
+
+    const submit = () => {
+        setSubmitted(true);
         router.post(
             store.url(personId),
             { title, committee_id: committee === '' ? null : committee },
             {
                 ...handlers,
                 preserveScroll: true,
-                onSuccess: () => {
-                    setTitle('');
-                    setCommittee('');
-                    onClose();
-                },
+                onSuccess: close,
             },
         );
+    };
 
     return (
         <FormDialog
             open={open}
-            onOpenChange={(next) => !next && onClose()}
+            onOpenChange={(next) => !next && close()}
             title="إضافة دور"
             description="يُسجَّل الدور بمصدر «يدوي» ولا يتكرر لنفس الشخص."
             processing={busy}
@@ -74,7 +82,7 @@ function AddRoleDialog({ personId, committees, open, onClose }: AddProps) {
             <FormField
                 label="المسمى التنظيمي"
                 htmlFor="role-title"
-                error={errors.title}
+                error={shown('title')}
                 required
             >
                 <Input
@@ -88,7 +96,7 @@ function AddRoleDialog({ personId, committees, open, onClose }: AddProps) {
             <FormField
                 label="اللجنة"
                 htmlFor="role-committee"
-                error={errors.committee_id}
+                error={shown('committee_id')}
             >
                 <OptionSelect
                     id="role-committee"
@@ -139,7 +147,11 @@ function RoleRow({
 export function RolesTab({ personId, roles, committees, canManage }: Props) {
     const [adding, setAdding] = useState(false);
     const [removing, setRemoving] = useState<PersonRole | null>(null);
+    // The confirmation keeps the role's name while it fades out, after `removing` is cleared.
+    const lastRemoved = useRef<PersonRole | null>(null);
     const removal = useBusy();
+    const named = removing ?? lastRemoved.current;
+    lastRemoved.current = named;
 
     const confirmRemove = () =>
         removing &&
@@ -189,7 +201,7 @@ export function RolesTab({ personId, roles, committees, canManage }: Props) {
                 onConfirm={confirmRemove}
                 processing={removal.busy}
                 title="حذف الدور التنظيمي"
-                description={`سيُحذف دور «${removing?.title || removing?.committee || ''}» من هذا الشخص، ويظهر الحذف في سجل التعديلات.`}
+                description={`سيُحذف دور «${named?.title || named?.committee || ''}» من هذا الشخص، ويظهر الحذف في سجل التعديلات.`}
                 confirmLabel="حذف"
                 destructive
             />

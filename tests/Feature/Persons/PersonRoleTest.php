@@ -203,6 +203,8 @@ it('offers only the active committees to the person page', function () {
     $active = Committee::factory()->create();
     Committee::factory()->create(['is_active' => false]);
 
-    $this->actingAs(roleEditor('persons.view'))->get(route('persons.show', $person))
+    $this->actingAs(roleEditor('persons.view', 'persons.update'))->get(route('persons.show', $person))
         ->assertInertia(fn (Assert $page) => $page->component('persons/show')->where('committees', [['id' => $active->id, 'name' => $active->name]]));
+    $this->actingAs(roleEditor('persons.view'))->get(route('persons.show', $person))
+        ->assertInertia(fn (Assert $page) => $page->where('committees', []));
 });

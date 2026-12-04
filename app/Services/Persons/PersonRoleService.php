@@ -10,6 +10,7 @@ use App\Repositories\Contracts\PersonRepository;
 use App\Repositories\Contracts\PersonRoleRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\Import\RoleBuilder;
+use App\Services\Lookups\LookupMapCache;
 use App\Support\ArabicNormalizer;
 use App\Support\DataVersion;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -28,6 +29,7 @@ class PersonRoleService
         private readonly PersonRepository $persons,
         private readonly PersonRoleRepository $roles,
         private readonly AuditLogger $audit,
+        private readonly LookupMapCache $lookups,
     ) {}
 
     /**
@@ -39,6 +41,7 @@ class PersonRoleService
         return DB::transaction(function () use ($personId, $title, $committeeId): PersonRole {
             $person = $this->lockedLive($personId);
             $text = $this->cleanTitle($title);
+            $this->assertCommitteeActive($committeeId);
             $normalized = RoleBuilder::normalizeTitle($text);
 
             $this->roles->exists($person->getKey(), RoleSource::Manual, $normalized, $committeeId)
@@ -95,6 +98,13 @@ class PersonRoleService
             mb_strlen($text) > RoleBuilder::TITLE_LIMIT => throw ValidationException::withMessages(['title' => __('persons.roles.title_too_long')]),
             default => $text,
         };
+    }
+
+    /** The request checks this too; the service does not rely on its caller. */
+    private function assertCommitteeActive(?int $committeeId): void
+    {
+        $committeeId === null || isset($this->lookups->activeCommittees()[$committeeId])
+            || throw ValidationException::withMessages(['committee_id' => __('persons.roles.committee_missing')]);
     }
 
     private function duplicate(): ValidationException
