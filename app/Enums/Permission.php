@@ -38,6 +38,7 @@ enum Permission: string implements HasArabicLabel
     case RolesManage = 'roles.manage';
     case SettingsManage = 'settings.manage';
     case AuditView = 'audit.view';
+    case DataExportFull = 'data.export_full';
 
     public function label(): string
     {
@@ -66,6 +67,7 @@ enum Permission: string implements HasArabicLabel
             self::RolesManage => 'إدارة الأدوار',
             self::SettingsManage => 'إدارة الإعدادات',
             self::AuditView => 'عرض سجل التدقيق',
+            self::DataExportFull => 'تنزيل نسخة كاملة من البيانات',
         };
     }
 
