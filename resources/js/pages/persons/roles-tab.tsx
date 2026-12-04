@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FormDialog } from '@/components/form-dialog';
 import { FormField } from '@/components/form-field';
@@ -147,18 +147,17 @@ function RoleRow({
 export function RolesTab({ personId, roles, committees, canManage }: Props) {
     const [adding, setAdding] = useState(false);
     const [removing, setRemoving] = useState<PersonRole | null>(null);
-    // The confirmation keeps the role's name while it fades out, after `removing` is cleared.
-    const lastRemoved = useRef<PersonRole | null>(null);
+    // The role stays set after the dialog closes, so its name does not blank while the dialog fades out.
+    const [confirming, setConfirming] = useState(false);
     const removal = useBusy();
-    const named = removing ?? lastRemoved.current;
-    lastRemoved.current = named;
+    const named = removing;
 
     const confirmRemove = () =>
         removing &&
         router.delete(destroy.url({ person: personId, role: removing.id }), {
             ...removal.handlers,
             preserveScroll: true,
-            onSuccess: () => setRemoving(null),
+            onSuccess: () => setConfirming(false),
         });
 
     return (
@@ -182,7 +181,10 @@ export function RolesTab({ personId, roles, committees, canManage }: Props) {
                             key={role.id}
                             role={role}
                             canManage={canManage}
-                            onRemove={setRemoving}
+                            onRemove={(role) => {
+                                setRemoving(role);
+                                setConfirming(true);
+                            }}
                         />
                     ))}
                 </ul>
@@ -196,8 +198,8 @@ export function RolesTab({ personId, roles, committees, canManage }: Props) {
                 />
             )}
             <ConfirmDialog
-                open={removing !== null}
-                onOpenChange={(open) => !open && setRemoving(null)}
+                open={confirming}
+                onOpenChange={setConfirming}
                 onConfirm={confirmRemove}
                 processing={removal.busy}
                 title="حذف الدور التنظيمي"
