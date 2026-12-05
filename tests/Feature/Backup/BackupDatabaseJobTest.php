@@ -46,7 +46,7 @@ it('runs one static pipeline with every value passed through the environment', f
         $env = $process->environment;
 
         return str_starts_with($process->command, "bash -o pipefail -c 'mysqldump")
-            && str_contains($process->command, '--single-transaction --quick --routines --triggers --no-tablespaces')
+            && str_contains($process->command, '--default-character-set=utf8mb4 --single-transaction --quick --routines --triggers --no-tablespaces')
             && str_contains($process->command, '| gzip | age -r "$BACKUP_AGE_RECIPIENT" | rclone rcat "$BACKUP_TARGET"')
             && ! str_contains($process->command, FAKE_AGE_KEY)
             && $env['BACKUP_AGE_RECIPIENT'] === FAKE_AGE_KEY

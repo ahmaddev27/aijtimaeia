@@ -70,9 +70,13 @@ class DataCopyService
 
     private function dumpAndAudit(): void
     {
-        // Counted before the dump starts, so the entry exists only for a copy that was sent whole.
+        // The counts are those of the dump itself: every person row, soft-deleted ones included, and every role row.
         $persons = $this->copy->countPersons();
         $roles = $this->copy->countRoles();
+
+        // Audited before the first byte: a gzip stream cut half way still reads up to the cut, so a download that
+        // fails or is aborted must already have its entry.
+        $this->audit->exported(DataCopyExport::KEY, [], $persons + $roles, $this->details($persons, $roles));
 
         try {
             $this->dump->stream($this->send(...));
@@ -81,8 +85,6 @@ class DataCopyService
 
             throw $failed;
         }
-
-        $this->audit->exported(DataCopyExport::KEY, [], $persons + $roles, $this->details($persons, $roles));
     }
 
     private function send(string $chunk): void

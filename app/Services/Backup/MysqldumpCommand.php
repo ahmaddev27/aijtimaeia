@@ -15,7 +15,7 @@ class MysqldumpCommand
     public function script(bool $withRoutines = false, array $tables = []): string
     {
         return 'mysqldump --host="$BACKUP_DB_HOST" --port="$BACKUP_DB_PORT" --user="$BACKUP_DB_USER"'
-            .' --single-transaction --quick'.($withRoutines ? ' --routines --triggers' : '').' --no-tablespaces "$BACKUP_DB_NAME"'
+            .' --default-character-set=utf8mb4 --single-transaction --quick'.($withRoutines ? ' --routines --triggers' : '').' --no-tablespaces "$BACKUP_DB_NAME"'
             .implode('', array_map(fn (string $table): string => ' '.escapeshellarg($table), $tables));
     }
 

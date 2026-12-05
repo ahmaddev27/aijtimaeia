@@ -3,6 +3,7 @@
 namespace App\Services\DataCopy;
 
 use App\Services\Backup\MysqldumpCommand;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 
 /**
@@ -41,8 +42,12 @@ class SqlDumpStreamer
         $process->start();
         $errors = '';
 
-        foreach ($process as $type => $chunk) {
-            $type === Process::OUT ? $emit($chunk) : $errors = substr($errors.$chunk, -self::ERROR_TAIL);
+        try {
+            foreach ($process as $type => $chunk) {
+                $type === Process::OUT ? $emit($chunk) : $errors = substr($errors.$chunk, -self::ERROR_TAIL);
+            }
+        } catch (ProcessTimedOutException) {
+            throw new DataCopyFailedException('mysqldump timed out after '.(int) config('export.data_copy.timeout').' seconds');
         }
 
         $process->isSuccessful() || throw new DataCopyFailedException('mysqldump failed (exit '.$process->getExitCode().'): '.trim($errors));

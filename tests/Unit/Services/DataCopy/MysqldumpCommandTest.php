@@ -31,11 +31,11 @@ it('never puts a connection value or the password on the command line', function
 
     expect($script)->not->toContain('s3cret-value')->not->toContain('copy_user')->not->toContain('db.internal')
         ->not->toContain('--password')->not->toContain(' -p')
-        ->toContain('--single-transaction --quick --routines --triggers --no-tablespaces "$BACKUP_DB_NAME" \'persons\'');
+        ->toContain('--default-character-set=utf8mb4 --single-transaction --quick --routines --triggers --no-tablespaces "$BACKUP_DB_NAME" \'persons\'');
 });
 
 it('leaves routines and triggers out unless asked', function () {
-    expect((new MysqldumpCommand)->script())->not->toContain('--routines')->toContain('--single-transaction --quick --no-tablespaces');
+    expect((new MysqldumpCommand)->script())->not->toContain('--routines')->toContain('--default-character-set=utf8mb4 --single-transaction --quick --no-tablespaces');
 });
 
 it('builds the copy as mysqldump of the eight tables into gzip, failing when either step fails', function () {

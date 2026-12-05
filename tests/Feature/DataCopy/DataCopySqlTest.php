@@ -85,13 +85,13 @@ it('refuses with 429 while the user has an export running and audits the refusal
     expect($entry->properties['refused'])->toBe('user_busy')->and($entry->properties['format'])->toBe('sql');
 });
 
-it('frees the lock and writes no entry when the dump fails', function () {
+it('frees the lock and keeps the audit entry when the dump fails', function () {
     fakeDump(new DataCopyFailedException('mysqldump failed (exit 2)'));
 
     $response = $this->actingAs($this->user)->withSession($this->confirmed)->get(route('admin.data-copy.sql'));
 
     expect(fn () => $response->streamedContent())->toThrow(StreamedResponseException::class)
-        ->and(Activity::query()->where('log_name', 'export')->count())->toBe(0)
+        ->and(Activity::query()->where('log_name', 'export')->where('properties->format', 'sql')->count())->toBe(1)
         ->and(app(ExportConcurrencyGuard::class)->run($this->user->id, fn () => 'free'))->toBe('free');
 });
 
