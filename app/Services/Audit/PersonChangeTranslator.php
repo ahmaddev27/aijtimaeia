@@ -6,6 +6,7 @@ use App\Enums\Gender;
 use App\Enums\IdStatus;
 use App\Enums\MaritalStatus;
 use App\Enums\PersonSource;
+use App\Enums\RoleSource;
 use App\Services\Lookups\LookupMapCache;
 use Illuminate\Support\Facades\Lang;
 
@@ -63,6 +64,9 @@ class PersonChangeTranslator
             'marital_status' => MaritalStatus::tryFrom((string) $value)?->label(),
             'id_status' => IdStatus::tryFrom((string) $value)?->label(),
             'source' => PersonSource::tryFrom((string) $value)?->label(),
+            'role_source' => RoleSource::tryFrom((string) $value)?->label(),
+            'role_committee_id' => $this->lookups->committees()[$id] ?? null,
+            'role_org_task_id' => $this->lookups->orgTasks()[$id] ?? null,
             'governorate_id' => $this->lookups->governorates()[$id] ?? null,
             'sector_id' => $this->lookups->sectors()[$id][0] ?? null,
             'region_id' => $this->lookups->regions()[$id][0] ?? null,

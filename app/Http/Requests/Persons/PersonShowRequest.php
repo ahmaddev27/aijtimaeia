@@ -39,6 +39,12 @@ class PersonShowRequest extends FormRequest
         return $this->user()?->can(Permission::DataReviewManage->value) ?? false;
     }
 
+    /** The roles tab offers add and delete only to who may update the person. */
+    public function canManageRoles(): bool
+    {
+        return $this->user()?->can(Permission::PersonsUpdate->value) ?? false;
+    }
+
     public function canViewCaseStudies(): bool
     {
         return $this->user()?->can(Permission::CaseStudiesView->value) ?? false;

@@ -37,6 +37,8 @@ abstract class PersonWriteRequest extends FormRequest
             'region_id' => ['nullable', 'integer', Rule::exists(Region::class, 'id')],
             'org_task_id' => ['nullable', 'integer', Rule::exists(OrgTask::class, 'id')],
             'is_verified' => ['boolean'],
+            'is_leadership' => ['boolean'],
+            'in_allowance_list' => ['boolean'],
         ];
     }
 

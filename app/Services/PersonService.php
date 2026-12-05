@@ -71,6 +71,8 @@ class PersonService
             'region_id' => $person->region_id,
             'org_task_id' => $person->org_task_id,
             'is_verified' => $person->is_verified,
+            'is_leadership' => $person->is_leadership,
+            'in_allowance_list' => $person->in_allowance_list,
         ];
     }
 

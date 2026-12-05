@@ -46,6 +46,8 @@ final class AuthorizationHelpers
             'person store' => ['persons.store', 'persons.create', []],
             'person edit form' => ['persons.edit', 'persons.update', ['person' => 999999]],
             'person update' => ['persons.update', 'persons.update', ['person' => 999999]],
+            'person role add' => ['persons.roles.store', 'persons.update', ['person' => 999999]],
+            'person role delete' => ['persons.roles.destroy', 'persons.update', ['person' => 999999, 'role' => 999999]],
             'person delete' => ['persons.destroy', 'persons.delete', ['person' => 999999]],
             'person restore' => ['persons.restore', 'persons.delete', ['person' => 999999]],
             'users list' => ['admin.users.index', 'users.manage', []],
