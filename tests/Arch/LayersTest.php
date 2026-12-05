@@ -48,6 +48,7 @@ arch('services have a Service suffix')
         'App\Services\Audit',
         'App\Services\Backup',
         'App\Services\CaseStudies',
+        'App\Services\DataCopy',
         'App\Services\DataReview',
         'App\Services\Export',
         'App\Services\Import',
@@ -62,7 +63,8 @@ arch('services have a Service suffix')
 /** The role words a helper class of each exempt sub-namespace may end in; a new role is a conscious addition here. */
 const SERVICE_HELPER_ROLES = [
     'Audit' => ['Service', 'Presenter', 'Logger', 'Filters', 'Translator'],
-    'Backup' => ['Service', 'Result', 'Exception'],
+    'Backup' => ['Service', 'Result', 'Exception', 'Command'],
+    'DataCopy' => ['Service', 'Streamer', 'Exception'],
     'CaseStudies' => ['Service', 'Provider', 'Presenter', 'Filters', 'Study', 'Rules', 'Rows', 'Guard', 'Builder'],
     'DataReview' => ['Filters'],
     'Lookups' => ['Service', 'Notifier', 'Cache', 'Applier'],

@@ -72,6 +72,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('export', fn (Request $request): Limit => Limit::perHour(10)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('export.errors.throttled'), 429, $headers)));
+        RateLimiter::for('data-copy', fn (Request $request): Limit => Limit::perHour((int) config('export.data_copy.per_hour'))
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response(__('data_copy.errors.throttled'), 429, $headers)));
         RateLimiter::for('letter', fn (Request $request): Limit => Limit::perMinute(120)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('persons.errors.throttled'), 429, $headers)));

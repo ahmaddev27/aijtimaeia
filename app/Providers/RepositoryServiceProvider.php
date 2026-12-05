@@ -8,6 +8,7 @@ use App\Repositories\Contracts\CaseStudyListRepository;
 use App\Repositories\Contracts\CaseStudyReportRepository;
 use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Contracts\DashboardStatsRepository;
+use App\Repositories\Contracts\DataCopyRepository;
 use App\Repositories\Contracts\DataReviewRepository;
 use App\Repositories\Contracts\DisbursementRepository;
 use App\Repositories\Contracts\DocumentSequenceRepository;
@@ -27,6 +28,7 @@ use App\Repositories\Eloquent\EloquentCaseStudyListRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyReportRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyRepository;
 use App\Repositories\Eloquent\EloquentDashboardStatsRepository;
+use App\Repositories\Eloquent\EloquentDataCopyRepository;
 use App\Repositories\Eloquent\EloquentDataReviewRepository;
 use App\Repositories\Eloquent\EloquentDisbursementRepository;
 use App\Repositories\Eloquent\EloquentDocumentSequenceRepository;
@@ -55,6 +57,7 @@ class RepositoryServiceProvider extends ServiceProvider
      */
     public const BINDINGS = [
         UserRepository::class => EloquentUserRepository::class,
+        DataCopyRepository::class => EloquentDataCopyRepository::class,
         RoleRepository::class => EloquentRoleRepository::class,
         AuditLogRepository::class => EloquentAuditLogRepository::class,
         PersonSearchRepository::class => EloquentPersonSearchRepository::class,

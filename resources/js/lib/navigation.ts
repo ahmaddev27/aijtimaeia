@@ -4,6 +4,7 @@ import {
     ClipboardCheck,
     ClipboardList,
     Database,
+    DatabaseBackup,
     FileText,
     HandCoins,
     Hourglass,
@@ -15,6 +16,7 @@ import {
     Users,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
+import { index as dataCopyIndex } from '@/routes/admin/data-copy';
 import { index as dataReviewsIndex } from '@/routes/admin/data-reviews';
 import { edit as letterSettingsEdit } from '@/routes/admin/letter-settings';
 import { index as lookupsIndex } from '@/routes/admin/lookups';
@@ -120,6 +122,12 @@ export const navigationItems: PermissionNavItem[] = [
         href: letterSettingsEdit(),
         icon: FileText,
         permission: 'settings.manage',
+    },
+    {
+        title: 'نسخة من البيانات',
+        href: dataCopyIndex(),
+        icon: DatabaseBackup,
+        permission: 'data.export_full',
     },
     {
         title: 'تقرير الهيكل',
