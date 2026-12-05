@@ -3,9 +3,11 @@ name: Load
 # NFR-PERF-01 to 04, 06, 07 and 08 (issue #48): 20 concurrent users with k6 against the production compose stack, on the
 # 100K persons / 20K studies fake data set. The runner is not the production server, and its speed changes from one run to the
 # next (the same commit gave 24 ms and 72 ms p95 on a lookup), so the gate is RELATIVE: main and this commit are measured one
-# after the other in this job, on this runner, and the commit fails when an endpoint's p95 is more than LOAD_MAX_SLOWER_PCT
-# slower than main's (plus LOAD_SLACK_MS). A loose absolute ceiling per endpoint still catches a gross slowdown that main
-# shares. The production targets of the SRS (lookups < 50 ms, names p95 < 300 ms) are checked on the real server after a
+# after the other in this job, on this runner, and an endpoint is "slower" when its p95 is more than LOAD_MAX_SLOWER_PCT
+# above main's (plus LOAD_SLACK_MS). One slower round is not a verdict (a shared runner is noisy, issue #200): a second round
+# runs, in the reverse order, only when the first one failed, and the commit fails only on an endpoint slower in both. Each
+# run starts from the same snapshot of the seeded database. A loose absolute ceiling per endpoint fails at once, in the first
+# round, and catches a gross slowdown that main shares. The production targets of the SRS (lookups < 50 ms, names p95 < 300 ms) are checked on the real server after a
 # deploy. Own file so it never conflicts with ci.yml.
 on:
   workflow_dispatch:
@@ -24,7 +26,7 @@ permissions:
 env:
   # Pinned by tag; the image only ever runs against the throw-away local stack.
   K6_IMAGE: grafana/k6:0.55.0
-  # A commit fails when an endpoint's p95 is above main's * (1 + 25%) + 15 ms. The slack keeps a 40 ms endpoint from failing
+  # An endpoint is slower when its p95 is above main's * (1 + 25%) + 15 ms (it fails when so in two rounds). The slack keeps a 40 ms endpoint from failing
   # on 8 ms of noise; same-runner reruns of one commit differed by up to 12 ms at 50 ms and 26 ms at 150 ms.
   LOAD_MAX_SLOWER_PCT: '25'
   LOAD_SLACK_MS: '15'
@@ -184,67 +186,75 @@ jobs:
           test "$(jq '.persons | length' "$WORK/out/sample.json")" -ge 50
           test "$(jq '.studies | length' "$WORK/out/sample.json")" -ge 50
 
-      # Each measured run is preceded by a warm-up (opcache, MySQL buffer pool, lookup caches), then the cache store is flushed:
-      # the measured run starts without the search-ID cache (5 minutes, keyed by the data version) or the rate-limit counters
-      # of the run before it. Sessions live in their own Redis database and survive; every virtual user signs in again anyway.
-      # Main goes first and this commit second, because the migrations of this commit cannot be undone for a second round of main
-      # (an A/B/A/B order is not possible), so the warm-ups are what keeps the order from favouring one side.
-      - name: Warm up main
+      # Every measured run starts from this snapshot: the runs write studies, activity_log and pulse rows, and the one that
+      # runs second would otherwise meet a bigger database than the one that runs first.
+      - name: Snapshot the seeded database
+        run: bash scripts/load/db-snapshot.sh save
+
+      # Round 1: main, then this commit. Each run restores the snapshot, runs its own code, warms up, then is measured (see
+      # scripts/load/measure.sh). The comparison exits 2 when only the relative gate failed: that is not yet a verdict.
+      - name: Measure main (baseline), round 1
         if: env.COMPARE == 'true'
-        run: bash scripts/load/run-k6.sh warmup-baseline 45s
+        run: bash scripts/load/measure.sh base baseline
 
-      - name: Measure main (baseline)
-        if: env.COMPARE == 'true'
-        run: |
-          set -euo pipefail
-          "$WORK/dc" exec -T app php artisan cache:clear
-          bash scripts/load/run-k6.sh baseline
-          # The app container is replaced below: keep what main's one logged.
-          "$WORK/dc" logs --no-color app > "$WORK/out/app-baseline.log" 2>&1 || true
+      - name: Measure this commit, round 1
+        run: bash scripts/load/measure.sh cand candidate
 
-      # The schema moves only now, with this commit's code. The public-assets volume name carries the image tag, so caddy is
-      # recreated with the new one; MySQL and Redis keep running, which keeps the buffer pool warm for both sides.
-      - name: Switch the stack to this commit and migrate
-        if: env.COMPARE == 'true'
-        run: |
-          set -euo pipefail
-          sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=cand/' "$WORK/.env"
-          rm -rf "$WORK/docker" && cp -r docker "$WORK/docker"
-          "$WORK/dc" up -d --wait --wait-timeout 240
-          "$WORK/dc" exec -T app php artisan migrate --force
-
-      - name: Warm up this commit
-        run: bash scripts/load/run-k6.sh warmup-candidate 45s
-
-      - name: Measure this commit
-        run: |
-          set -euo pipefail
-          "$WORK/dc" exec -T app php artisan cache:clear
-          bash scripts/load/run-k6.sh candidate
-
-      - name: Report the timings
+      - name: Report round 1
         if: always()
         run: |
           set +e
-          bash scripts/load/compare.sh | tee -a "$GITHUB_STEP_SUMMARY"
+          bash scripts/load/compare.sh 1 | tee -a "$GITHUB_STEP_SUMMARY"
           echo "COMPARE_EXIT=${PIPESTATUS[0]}" >> "$GITHUB_ENV"
           exit 0
 
+      # Round 2 runs only when round 1 failed on the relative gate alone (it costs Actions minutes), in the reverse order:
+      # this commit first, then main. An endpoint fails the gate only when it was slower in both rounds.
+      - name: Measure this commit, round 2
+        if: env.COMPARE_EXIT == '2'
+        run: bash scripts/load/measure.sh cand candidate-r2
+
+      - name: Measure main (baseline), round 2
+        if: env.COMPARE_EXIT == '2'
+        run: bash scripts/load/measure.sh base baseline-r2
+
+      - name: Report round 2
+        if: env.COMPARE_EXIT == '2'
+        run: |
+          set +e
+          bash scripts/load/compare.sh 2 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "COMPARE_EXIT=${PIPESTATUS[0]}" >> "$GITHUB_ENV"
+          exit 0
+
+
+      # A slow statement fails the commit, except an INSERT/REPLACE that examined no row and waited for no lock: that one was
+      # stalled by the runner's disk, not slow by itself. Those are listed, not counted. A slow SELECT, UPDATE or DELETE, or a
+      # write that examined rows, always counts.
       - name: Slow log during the measured runs (this commit fails above 0.5 s)
         if: always()
         run: |
           set -uo pipefail
           status=0
           test -f "$WORK/out/slow-candidate.log" || echo "k6 never started"
-          for run in baseline candidate; do
+          for run in baseline candidate baseline-r2 candidate-r2; do
             test -f "$WORK/out/slow-$run.log" || continue
-            count="$(grep -ac '^# Query_time:' "$WORK/out/slow-$run.log" || true)"
-            echo "slow queries (over 0.5 s) during the $run run: $count"
+            bash scripts/load/slow-queries.sh "$run"
+            count="$(grep -ac '^# Query_time:' "$WORK/out/slow-$run.counted.log" || true)"
+            stalls="$(grep -ac '^# Query_time:' "$WORK/out/slow-$run.stalls.log" || true)"
+            echo "slow queries (over 0.5 s) during the $run run: $count, I/O stalls not counted: $stalls"
             echo "- slow queries over 0.5 s during the $run run: $count" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$stalls" -gt 0 ]; then
+              {
+                echo "- توقفات I/O، غير محسوبة ($run): $stalls"
+                echo '```'
+                grep -a -A8 '^# Query_time:' "$WORK/out/slow-$run.stalls.log" | grep -aE '^(# Query_time:|INSERT|REPLACE|insert|replace)' | cut -c1-200 | head -n 40
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
             if [ "$count" -gt 0 ]; then
-              head -n 300 "$WORK/out/slow-$run.log"
+              head -n 300 "$WORK/out/slow-$run.counted.log"
               # Main's own slow queries are shown but do not fail this commit: a broken main must not block its fix.
-              [ "$run" = baseline ] || status=1
+              case "$run" in baseline*) ;; *) status=1 ;; esac
             fi
           done
           exit "$status"
@@ -252,18 +262,26 @@ jobs:
       - name: Application errors during the runs
         if: always()
         run: |
-          { cat "$WORK/out/app-baseline.log" 2>/dev/null; "$WORK/dc" logs --no-color app 2>&1; } | grep -aE 'production\.(ERROR|CRITICAL)|PHP (Fatal|Warning)' | cut -c1-600 | head -n 20 || true
+          { cat "$WORK"/out/app-*.log 2>/dev/null; "$WORK/dc" logs --no-color app 2>&1; } | grep -aE 'production\.(ERROR|CRITICAL)|PHP (Fatal|Warning)' | cut -c1-600 | sort -u | head -n 20 || true
 
-      # This commit's k6 exit covers the ceilings, the unexpected errors and the saved studies. The relative verdict is the
-      # comparison above. Main's own k6 exit is only reported: a broken main must not block the pull request that fixes it.
+      # This commit's k6 exits cover the ceilings, the unexpected errors and the saved studies, in every round that ran. The
+      # relative verdict is the comparison above (round 2 when there was one). Main's own k6 exit is only reported: a broken
+      # main must not block the pull request that fixes it.
       - name: k6 thresholds and comparison
         if: always()
         run: |
+          set -uo pipefail
           echo "k6 exit code, main: $(cat "$WORK/out/exit-baseline" 2>/dev/null || echo 'not run')"
-          echo "k6 exit code, this commit: $(cat "$WORK/out/exit-candidate" 2>/dev/null || echo 'not run')"
+          status=0
+          for run in candidate candidate-r2; do
+            test -f "$WORK/out/exit-$run" || [ "$run" = candidate ] || continue
+            code="$(cat "$WORK/out/exit-$run" 2>/dev/null || echo 1)"
+            echo "k6 exit code, this commit ($run): $code"
+            [ "$code" = 0 ] || status=1
+          done
           echo "comparison exit code: ${COMPARE_EXIT:-not run}"
-          test "$(cat "$WORK/out/exit-candidate" 2>/dev/null || echo 1)" = "0"
-          test "${COMPARE_EXIT:-1}" = "0"
+          [ "${COMPARE_EXIT:-1}" = 0 ] || status=1
+          exit "$status"
 
       - name: Stack logs and cleanup
         if: always()
