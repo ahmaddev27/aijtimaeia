@@ -22,6 +22,8 @@ class PersonAttributeNormalizer
 {
     public const LOOKUP_COLUMNS = ['governorate_id', 'sector_id', 'region_id'];
 
+    private const FLAG_COLUMNS = ['is_verified', 'is_leadership', 'in_allowance_list'];
+
     private const ID_COLUMNS = [...self::LOOKUP_COLUMNS, 'org_task_id'];
 
     /** The size of the `full_name` column. */
@@ -57,7 +59,7 @@ class PersonAttributeNormalizer
             $column === 'marital_status' => ['marital_status' => $this->maritalStatus($value)],
             $column === 'birth_date' => ['birth_date' => $this->birthDate($value)],
             $column === 'address' => ['address' => $this->address($value)],
-            $column === 'is_verified' => ['is_verified' => (int) filter_var($value, FILTER_VALIDATE_BOOLEAN)],
+            in_array($column, self::FLAG_COLUMNS, true) => [$column => (int) filter_var($value, FILTER_VALIDATE_BOOLEAN)],
             in_array($column, self::ID_COLUMNS, true) => [$column => $this->lookupId($column, $value)],
             default => throw $this->invalid($column, 'unsupported_field'),
         };

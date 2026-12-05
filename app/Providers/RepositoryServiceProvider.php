@@ -16,6 +16,7 @@ use App\Repositories\Contracts\PendingCaseStudyRepository;
 use App\Repositories\Contracts\PersonDetailsRepository;
 use App\Repositories\Contracts\PersonReportRepository;
 use App\Repositories\Contracts\PersonRepository;
+use App\Repositories\Contracts\PersonRoleRepository;
 use App\Repositories\Contracts\PersonSearchRepository;
 use App\Repositories\Contracts\RoleRepository;
 use App\Repositories\Contracts\SettingsRepository;
@@ -34,6 +35,7 @@ use App\Repositories\Eloquent\EloquentPendingCaseStudyRepository;
 use App\Repositories\Eloquent\EloquentPersonDetailsRepository;
 use App\Repositories\Eloquent\EloquentPersonReportRepository;
 use App\Repositories\Eloquent\EloquentPersonRepository;
+use App\Repositories\Eloquent\EloquentPersonRoleRepository;
 use App\Repositories\Eloquent\EloquentPersonSearchRepository;
 use App\Repositories\Eloquent\EloquentRoleRepository;
 use App\Repositories\Eloquent\EloquentSettingsRepository;
@@ -58,6 +60,7 @@ class RepositoryServiceProvider extends ServiceProvider
         PersonSearchRepository::class => EloquentPersonSearchRepository::class,
         DataReviewRepository::class => EloquentDataReviewRepository::class,
         PersonRepository::class => EloquentPersonRepository::class,
+        PersonRoleRepository::class => EloquentPersonRoleRepository::class,
         LookupRepository::class => EloquentLookupRepository::class,
         DocumentSequenceRepository::class => EloquentDocumentSequenceRepository::class,
         PersonDetailsRepository::class => EloquentPersonDetailsRepository::class,

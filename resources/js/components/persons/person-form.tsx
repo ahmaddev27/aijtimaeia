@@ -11,6 +11,7 @@ import {
 } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
 import { OptionSelect } from '@/components/option-select';
+import { PersonFlagFields } from '@/components/persons/person-flag-fields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { UnsavedChangesGuard } from '@/components/unsaved-changes-guard';
@@ -32,6 +33,8 @@ export type PersonFormValues = {
     sector_id: number | null;
     region_id: number | null;
     org_task_id: number | null;
+    is_leadership: boolean;
+    in_allowance_list: boolean;
 };
 
 type Props = {
@@ -294,6 +297,11 @@ export function PersonForm({
                             />
                         </FormField>
                     </FormSection>
+
+                    <PersonFlagFields
+                        leadership={values.is_leadership}
+                        allowance={values.in_allowance_list}
+                    />
 
                     <FormActions sticky className="xl:col-span-2">
                         {cancelHref && (

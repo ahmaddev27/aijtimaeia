@@ -34,6 +34,8 @@ import type { Auth, BreadcrumbItem } from '@/types';
 import type { PageErrors } from '@/types/ui';
 import { CaseStudiesTab } from './case-studies-tab';
 import type { PersonCaseStudy } from './case-studies-tab';
+import { RolesTab } from './roles-tab';
+import type { CommitteeOption, PersonRole } from './roles-tab';
 
 type Person = {
     id: number;
@@ -61,14 +63,6 @@ type Person = {
     updated_at: string | null;
 };
 
-type Role = {
-    id: number;
-    title: string | null;
-    source: string;
-    org_task: string | null;
-    committee: string | null;
-};
-
 type SourceEntry = {
     id: number;
     source: string;
@@ -84,7 +78,8 @@ type Paged<T> = { data: T[]; page: number; has_more: boolean };
 
 type Props = {
     person: Person;
-    roles: Role[];
+    roles: PersonRole[];
+    committees: CommitteeOption[];
     history?: PagedHistory;
     sources?: Paged<SourceEntry>;
     case_studies?: PersonCaseStudy[];
@@ -222,28 +217,6 @@ function ReviewReasons({
     );
 }
 
-function RolesTab({ roles }: { roles: Role[] }) {
-    if (roles.length === 0) {
-        return <p className="text-muted-foreground">لا توجد أدوار تنظيمية.</p>;
-    }
-
-    return (
-        <ul className="divide-y rounded-md border">
-            {roles.map((role) => (
-                <li
-                    key={role.id}
-                    className="flex flex-wrap gap-x-4 gap-y-1 p-3"
-                >
-                    <span className="font-medium">{role.title ?? '—'}</span>
-                    {role.org_task && <span>{role.org_task}</span>}
-                    {role.committee && <span>{role.committee}</span>}
-                    <Badge variant="secondary">{role.source}</Badge>
-                </li>
-            ))}
-        </ul>
-    );
-}
-
 function Pager({
     paged,
     param,
@@ -326,6 +299,7 @@ const loading = <Skeleton className="h-24 w-full" />;
 export default function PersonShow({
     person,
     roles,
+    committees,
     history,
     sources,
     case_studies,
@@ -417,7 +391,7 @@ export default function PersonShow({
                 <ReviewReasons person={person} canManage={can_manage_reviews} />
 
                 {errors.person && (
-                    <p className="text-sm text-destructive">{errors.person}</p>
+                    <p className="text-destructive text-sm">{errors.person}</p>
                 )}
 
                 <PageTabs
@@ -430,7 +404,14 @@ export default function PersonShow({
 
                 <div role="tabpanel" id={tabPanelId('person', tab)}>
                     {tab === 'data' && <DataTab person={person} />}
-                    {tab === 'roles' && <RolesTab roles={roles} />}
+                    {tab === 'roles' && (
+                        <RolesTab
+                            personId={person.id}
+                            roles={roles}
+                            committees={committees}
+                            canManage={can('persons.update')}
+                        />
+                    )}
                     {tab === 'cases' && can_view_case_studies && (
                         <Deferred data="case_studies" fallback={loading}>
                             <CaseStudiesTab caseStudies={case_studies} />
