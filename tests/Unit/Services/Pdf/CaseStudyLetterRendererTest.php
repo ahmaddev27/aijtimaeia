@@ -45,12 +45,35 @@ function renderer(): CaseStudyLetterRenderer
     return app(CaseStudyLetterRenderer::class);
 }
 
+/**
+ * The x position of every text run in the PDF, grouped by baseline, top line first.
+ *
+ * @return list<list<float>>
+ */
+function pdfTextLines(string $pdf): array
+{
+    preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $streams);
+    $lines = [];
+    foreach ($streams[1] as $stream) {
+        $content = @gzuncompress($stream);
+        if ($content === false) {
+            continue;
+        }
+        preg_match_all('/BT ([\d.]+) ([\d.]+) Td/', $content, $runs, PREG_SET_ORDER);
+        foreach ($runs as [, $x, $y]) {
+            $lines[sprintf('%.1f', $y)][] = (float) $x;
+        }
+    }
+
+    return array_values($lines);
+}
+
 it('writes the fixed order and sentences of the letter', function () {
     $html = renderer()->html(letterData());
 
     expect($html)->toContain('الموضوع : دراسة حالة لــ فلان الفلاني')
-        ->toContain('رقم الصادر : <span dir="ltr">15/2026</span>')
-        ->toContain('التاريخ : <span dir="ltr">04-03-2026</span>')
+        ->toMatch('/>التاريخ<\/td>\s*<td class="colon" nowrap>:<\/td>\s*<td class="value" nowrap><span dir="ltr">04-03-2026<\/span>/u')
+        ->toMatch('/>رقم الصادر<\/td>\s*<td class="colon" nowrap>:<\/td>\s*<td class="value" nowrap><span dir="ltr">15\/2026<\/span>/u')
         ->toContain('وأسرته مكونة من سبعة أفراد')
         ->toContain('ويدفع إيجاراً شهرياً قدره <span dir="ltr">300</span> دولار')
         ->toContain('وحالة المسكن متهالك')
@@ -63,12 +86,26 @@ it('writes the fixed order and sentences of the letter', function () {
         ->and(mb_strpos($html, 'المهمة'))->toBeLessThan(mb_strpos($html, 'وتفضلوا'));
 });
 
-it('places the date and the outgoing number on the left of the page', function () {
-    $html = renderer()->html(letterData());
+it('prints the date and the outgoing number flush on the left margin, one line each', function (string $outgoing, int $fontSize) {
+    config(['letter.font_size_pt' => $fontSize]);
+    $data = new LetterData(...[...get_object_vars(letterData()), 'outgoingNumber' => $outgoing]);
 
-    // In an RTL table the first cell renders on the right, so an empty first cell pushes the block to the left.
-    expect($html)->toMatch('/<td class="spacer"><\/td>\s*<td class="details">\s*<div>التاريخ :/u');
-});
+    [$dateLine, $outgoingLine] = array_slice(pdfTextLines(renderer()->render($data)), 0, 2);
+
+    // The left margin is 20 mm. A wrapped or squeezed cell leaves fewer runs on the line, or crowds them at the margin.
+    $leftMargin = 20 * 72 / 25.4;
+    foreach ([$dateLine, $outgoingLine] as $runs) {
+        expect(count($runs))->toBeGreaterThanOrEqual(3)
+            ->and(min($runs))->toEqualWithDelta($leftMargin, 0.5)
+            ->and(max($runs) - min($runs))->toBeGreaterThan(2 * $fontSize)
+            ->and(max($runs))->toBeLessThan(595.28 / 2);
+    }
+})->with([
+    'short number' => ['1/2026', 14],
+    'long number' => ['123456/2026', 14],
+    'large font' => ['15/2026', 20],
+    'small font' => ['99999/2026', 12],
+]);
 
 it('does not print the greeting, the intro or the day name in the header', function () {
     $html = renderer()->html(letterData());

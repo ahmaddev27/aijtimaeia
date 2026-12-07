@@ -5,11 +5,12 @@
     <title>كتاب دراسة حالة</title>
     <style>
         body { font-family: {{ $fontFamily }}; font-size: {{ $fontSize }}pt; direction: rtl; text-align: right; line-height: 1.6; }
-        .meta { width: 100%; margin-bottom: 8px; font-weight: bold; }
-        .meta td { vertical-align: top; }
-        .meta .spacer { width: 60%; }
-        {{-- The block sits on the left of the page; its lines stay right-aligned so the labels line up. --}}
-        .meta .details { width: 40%; text-align: right; }
+        {{-- The meta table has no width, so it shrinks to its text, and align="left" pins it to the left margin. Fixed or percentage widths made mPDF wrap the digits; nowrap keeps any date or outgoing number on one line. --}}
+        .meta { margin-bottom: 8px; font-weight: bold; border-collapse: collapse; }
+        .meta td { vertical-align: top; padding: 0; white-space: nowrap; }
+        .meta .label { text-align: right; }
+        .meta .colon { text-align: center; padding: 0 3px; }
+        .meta .value { text-align: left; }
         .subject { font-weight: bold; font-size: {{ $fontSize + 2 }}pt; text-align: center; margin: 10px 0; }
         ul.points { margin: 6px 0; padding: 0; }
         ul.points li { margin: 4px 0; text-align: justify; }
@@ -29,13 +30,16 @@
     <div class="letterhead" style="height: {{ $letterheadHeight }}mm;"></div>
 @endif
 
-<table class="meta">
+<table class="meta" align="left">
     <tr>
-        <td class="spacer"></td>
-        <td class="details">
-            <div>التاريخ : {!! $phrases->ltr($date) !!}</div>
-            <div>رقم الصادر : {!! $phrases->ltr($data->outgoingNumber) !!}</div>
-        </td>
+        <td class="label" nowrap>التاريخ</td>
+        <td class="colon" nowrap>:</td>
+        <td class="value" nowrap>{!! $phrases->ltr($date) !!}</td>
+    </tr>
+    <tr>
+        <td class="label" nowrap>رقم الصادر</td>
+        <td class="colon" nowrap>:</td>
+        <td class="value" nowrap>{!! $phrases->ltr($data->outgoingNumber) !!}</td>
     </tr>
 </table>
 
