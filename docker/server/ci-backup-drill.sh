@@ -102,6 +102,7 @@ restore_into_fresh_database() {
         --host "$drill_restore_container" --user root --mysql-arg --ssl-verify-server-cert=0
 }
 
+# Pulse telemetry is dumped without rows on purpose (see DatabaseBackupService), so its counts are not compared.
 check_backup_roundtrip() {
     local expected restored
     "${compose[@]}" exec -T scheduler mkdir -p "$drill_remote_dir"
@@ -111,7 +112,7 @@ check_backup_roundtrip() {
     check_backup_object
     check_no_dump_left_on_disk
     start_restore_target || return 0
-    restored="$(restore_into_fresh_database | tr -d '\r' | sed '1,/^table\trows$/d')"
+    restored="$(restore_into_fresh_database | tr -d '\r' | sed '1,/^table\trows$/d' | grep -v '^pulse_' || true)"
     [[ -n "$expected" && "$restored" == "$expected" ]] || fail "restored row counts differ from the source"
     if "${compose[@]}" exec -T -e MYSQL_PWD="$drill_restore_password" scheduler bash /tmp/restore-backup.sh \
         --latest "offsite:${drill_remote_dir}" --identity /tmp/drill-key.txt --database restored \
