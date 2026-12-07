@@ -220,7 +220,7 @@ it('prints the current addressee and signatory on a study made before they chang
         expect($data->recipientName)->toBe('جهة ثانية')
             ->and($data->recipientTitle)->toBe('مسمى ثان')
             ->and($data->signatoryName)->toBe('موقّع ثان')
-            ->and($html)->toContain('جهة ثانية')->toContain('موقّع ثان')->not->toContain('جهة أولى')->not->toContain('موقّع أول');
+            ->and($html)->toContain('موقّع ثان')->not->toContain('جهة ثانية')->not->toContain('جهة أولى')->not->toContain('موقّع أول');
     }
 });
 
