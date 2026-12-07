@@ -37,7 +37,12 @@ export const navigationGroups: NavigationGroup[] = [
     {
         id: 'case-studies',
         label: 'دراسات الحالة والصرف',
-        titles: ['دراسات الحالة', 'الاعتماد والصرف', 'قيد الانتظار'],
+        titles: [
+            'دراسات الحالة',
+            'حالات خارج الهيكل',
+            'الاعتماد والصرف',
+            'قيد الانتظار',
+        ],
     },
     {
         id: 'reports',

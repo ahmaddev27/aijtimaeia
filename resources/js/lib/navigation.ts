@@ -13,6 +13,7 @@ import {
     ScrollText,
     Settings,
     ShieldCheck,
+    UserRoundSearch,
     Users,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
@@ -23,6 +24,7 @@ import { index as lookupsIndex } from '@/routes/admin/lookups';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as auditIndex } from '@/routes/audit';
 import { index as caseStudiesIndex } from '@/routes/case-studies';
+import { index as externalCasesIndex } from '@/routes/external-cases';
 import {
     index as disbursementsIndex,
     pending as pendingList,
@@ -72,6 +74,13 @@ export const navigationItems: PermissionNavItem[] = [
         href: caseStudiesIndex(),
         icon: ClipboardList,
         permission: 'case_studies.view',
+    },
+    {
+        title: 'حالات خارج الهيكل',
+        shortTitle: 'خارج الهيكل',
+        href: externalCasesIndex(),
+        icon: UserRoundSearch,
+        permission: 'external_cases.view',
     },
     {
         title: 'الاعتماد والصرف',
