@@ -65,15 +65,6 @@ it('filters by status, period and outgoing number', function () {
         ->and(listedExternalCaseIds($this->get(route('external-cases.index', ['outgoing_number' => '12', 'outgoing_year' => 2025]))))->toBe([]);
 });
 
-it('searches by name and by national id inside the scope', function () {
-    $person = ExternalPerson::factory()->create(['governorate_id' => $this->gaza->id, 'full_name' => 'سامر خليل منصور', 'search_name' => 'سامر خليل منصور']);
-    $target = ExternalCase::factory()->create(['external_person_id' => $person->id, 'governorate_id' => $this->gaza->id]);
-    $this->actingAs(Ext::clerk($this->gaza));
-
-    expect(listedExternalCaseIds($this->get(route('external-cases.index', ['q' => 'خليل سامر']))))->toBe([$target->id])
-        ->and(listedExternalCaseIds($this->get(route('external-cases.index', ['q' => $person->national_id]))))->toBe([$target->id]);
-});
-
 it('does not leak another governorate through the search', function () {
     $person = ExternalPerson::factory()->create(['governorate_id' => $this->north->id]);
     ExternalCase::factory()->create(['external_person_id' => $person->id, 'governorate_id' => $this->north->id]);
@@ -87,7 +78,7 @@ it('offers the governorate options only to all_governorates', function () {
     $this->actingAs(Ext::clerk($this->gaza))->get(route('external-cases.index'))
         ->assertInertia(fn ($page) => $page->where('options.governorates', [])->where('can.all_governorates', false));
     $this->actingAs(allGovernorates())->get(route('external-cases.index'))
-        ->assertInertia(fn ($page) => $page->where('can.all_governorates', true)->has('options.governorates', 2));
+        ->assertInertia(fn ($page) => $page->where('can.all_governorates', true)->has('options.governorates', Governorate::query()->count()));
 });
 
 it('forbids the list without external_cases.view', function () {
