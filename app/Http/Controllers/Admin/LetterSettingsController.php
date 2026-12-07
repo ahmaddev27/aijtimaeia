@@ -26,8 +26,6 @@ class LetterSettingsController extends Controller
 
         return Inertia::render('admin/letter-settings/index', [
             'settings' => [
-                'recipient_name' => $letter->recipientName,
-                'recipient_title' => $letter->recipientTitle,
                 'signatory_name' => $letter->signatoryName,
                 'header_mode' => $letter->headerMode,
                 'paper_size' => $letter->paperSize,

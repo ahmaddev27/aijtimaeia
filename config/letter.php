@@ -2,16 +2,11 @@
 
 /*
  * Defaults of the case-study letter. The settings screen (M5-06) overrides the
- * recipient, the signatory, the header and the paper size; a key with no
- * stored row falls back to the value here. The recipient and the signatory are
- * frozen on each study when it is created (FR-LTR-09). Neutral text only,
- * never real names.
+ * signatory, the header and the paper size; a key with no stored row falls
+ * back to the value here. The signatory is read from the current settings
+ * when the letter is printed. Neutral text only, never real names.
  */
 return [
-    'recipient_name' => 'المرسل إليه',
-
-    'recipient_title' => '',
-
     'signatory_name' => 'الموقّع',
 
     /** `blank` keeps the space for pre-printed paper; `image` prints the uploaded header image. */
