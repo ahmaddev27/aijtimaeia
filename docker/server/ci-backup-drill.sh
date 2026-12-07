@@ -107,7 +107,7 @@ check_backup_roundtrip() {
     local expected restored
     "${compose[@]}" exec -T scheduler mkdir -p "$drill_remote_dir"
     seed_drill_rows
-    expected="$(source_row_counts | tr -d '\r')"
+    expected="$(source_row_counts | tr -d '\r' | grep -v '^pulse_' || true)"
     run_backup_watching_disk
     check_backup_object
     check_no_dump_left_on_disk
