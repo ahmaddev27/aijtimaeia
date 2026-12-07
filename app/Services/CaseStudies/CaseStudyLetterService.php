@@ -118,7 +118,7 @@ class CaseStudyLetterService
     }
 
     /** The place of residence as it reads inside «يسكن في ...». */
-    private static function housingLabel(HousingType $type): string
+    public static function housingLabel(HousingType $type): string
     {
         return match ($type) {
             HousingType::Owned => 'بيت ملك',

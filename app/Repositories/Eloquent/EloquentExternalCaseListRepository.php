@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Repositories\Eloquent;
+
+use App\Models\ExternalCase;
+use App\Models\ExternalPerson;
+use App\Models\User;
+use App\Repositories\Contracts\ExternalCaseListRepository;
+use App\Repositories\Contracts\ExternalCaseRepository;
+use App\Services\ExternalCases\ExternalCaseListFilters;
+use App\Services\Search\NameSearchTerms;
+use App\Support\ArabicNormalizer;
+use App\Support\NationalId;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+
+class EloquentExternalCaseListRepository implements ExternalCaseListRepository
+{
+    private const COLUMNS = [
+        'id', 'external_person_id', 'governorate_id', 'outgoing_number', 'outgoing_year', 'letter_date',
+        'amount', 'currency', 'status', 'created_at',
+    ];
+
+    public function __construct(private readonly ExternalCaseRepository $cases) {}
+
+    public function paginate(ExternalCaseListFilters $filters, User $user, int $perPage): LengthAwarePaginator
+    {
+        return $this->query($filters, $user)->paginate($perPage)->withQueryString();
+    }
+
+    public function query(ExternalCaseListFilters $filters, User $user): Builder
+    {
+        return $this->filtered($this->cases->visibleTo($user), $filters)
+            ->select(self::COLUMNS)
+            ->orderByDesc('letter_date')
+            ->orderByDesc('id');
+    }
+
+    /**
+     * @param  Builder<ExternalCase>  $query
+     * @return Builder<ExternalCase>
+     */
+    private function filtered(Builder $query, ExternalCaseListFilters $filters): Builder
+    {
+        return $query
+            ->when($filters->status, fn (Builder $q) => $q->where('status', $filters->status?->value))
+            ->when($filters->governorateId, fn (Builder $q) => $q->where('governorate_id', $filters->governorateId))
+            ->when($filters->dateFrom, fn (Builder $q) => $q->where('letter_date', '>=', $filters->dateFrom))
+            ->when($filters->dateTo, fn (Builder $q) => $q->where('letter_date', '<=', $filters->dateTo))
+            ->when($filters->hasOutgoingNumber(), fn (Builder $q) => $q
+                ->where('outgoing_number', $filters->outgoingNumber)
+                ->where('outgoing_year', $filters->effectiveYear()))
+            ->when($filters->search !== null, fn (Builder $q) => $q->whereIn('external_person_id', $this->personIds((string) $filters->search)));
+    }
+
+    /**
+     * A national id matches exactly through its unique index; anything else is a name, matched on `search_name`
+     * the way the structure search matches it (FULLTEXT for long words, a word-start LIKE for short ones).
+     *
+     * @return Builder<ExternalPerson>
+     */
+    private function personIds(string $search): Builder
+    {
+        $query = ExternalPerson::query()->select('id');
+        $nationalId = NationalId::inspect($search)->normalized;
+
+        if ($nationalId !== null) {
+            return $query->where('national_id', $nationalId);
+        }
+
+        $terms = NameSearchTerms::fromNormalized(ArabicNormalizer::forSearch($search));
+
+        if ($terms->fulltext !== null) {
+            $query->whereRaw('MATCH(search_name) AGAINST (? IN BOOLEAN MODE)', [$terms->fulltext]);
+        }
+
+        foreach ($terms->likeWords as $word) {
+            [$start, $inside] = NameSearchTerms::likePatterns($word);
+            $query->where(fn (Builder $name) => $name->where('search_name', 'like', $start)->orWhere('search_name', 'like', $inside));
+        }
+
+        return $query;
+    }
+}
