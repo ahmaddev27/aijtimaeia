@@ -55,6 +55,11 @@ class ExternalCaseIndexRequest extends FormRequest
         return (array) __('external_cases.attributes');
     }
 
+    public function canCreate(): bool
+    {
+        return (bool) $this->user()?->can('create', ExternalCase::class);
+    }
+
     public function filters(): ExternalCaseListFilters
     {
         return ExternalCaseListFilters::fromInput($this->validated());

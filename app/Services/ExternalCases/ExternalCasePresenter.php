@@ -2,8 +2,10 @@
 
 namespace App\Services\ExternalCases;
 
+use App\Enums\Currency;
 use App\Enums\ExternalCaseStatus;
 use App\Enums\Gender;
+use App\Enums\HousingType;
 use App\Enums\IdStatus;
 use App\Enums\MaritalStatus;
 use App\Models\ExternalCase;
@@ -70,6 +72,36 @@ class ExternalCasePresenter
             'disbursement' => $case->disbursed_at === null ? null : ['at' => $this->dateTime($case->disbursed_at), 'by' => $case->disburser?->name],
             'rejection' => $case->rejected_at === null ? null : [
                 'at' => $this->dateTime($case->rejected_at), 'by' => $case->rejecter?->name, 'reason' => $case->rejection_reason,
+            ],
+        ];
+    }
+
+    /**
+     * The edit page: the request's own fields as strings, the person's name for the title, and the option lists.
+     *
+     * @return array<string, mixed>
+     */
+    public function editForm(ExternalCase $case): array
+    {
+        return [
+            'case' => [
+                'id' => $case->id,
+                'number' => $this->number($case),
+                'person_name' => data_get($case->person_snapshot, 'full_name'),
+                'values' => [
+                    'family_size' => (string) $case->family_size,
+                    'housing_type' => $case->housing_type->value,
+                    'housing_condition' => $case->housing_condition ?? '',
+                    'rent_amount' => $case->rent_amount ?? '',
+                    'rent_currency' => $case->rent_currency?->value ?? '',
+                    'case_description' => $case->case_description,
+                    'amount' => $case->amount ?? '',
+                    'currency' => $case->currency?->value ?? '',
+                ],
+            ],
+            'options' => [
+                'housing_types' => array_map(fn (HousingType $t): array => ['value' => $t->value, 'label' => $t->label()], HousingType::cases()),
+                'currencies' => array_map(fn (Currency $c): array => ['value' => $c->value, 'label' => $c->label()], Currency::cases()),
             ],
         ];
     }
