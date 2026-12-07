@@ -17,6 +17,9 @@ class DatabaseBackupService
 {
     private const PIPE = ' | gzip | age -r "$BACKUP_AGE_RECIPIENT" | rclone rcat "$BACKUP_TARGET"';
 
+    /** Pulse telemetry: not worth restoring, and its virtual column cannot be loaded back from a dump. */
+    private const TELEMETRY_TABLES = ['pulse_aggregates', 'pulse_entries', 'pulse_values'];
+
     public function __construct(private readonly MysqldumpCommand $dump) {}
 
     public function run(): BackupResult
@@ -44,7 +47,10 @@ class DatabaseBackupService
 
     public function command(): string
     {
-        return "bash -o pipefail -c '".$this->dump->script(withRoutines: true).self::PIPE."'";
+        $data = $this->dump->script(withRoutines: true, skipTables: self::TELEMETRY_TABLES);
+        $structure = $this->dump->structureScript(self::TELEMETRY_TABLES);
+
+        return "bash -o pipefail -c '{ ".$data.'; '.$structure.'; }'.self::PIPE."'";
     }
 
     /** @return array<string, string> */
