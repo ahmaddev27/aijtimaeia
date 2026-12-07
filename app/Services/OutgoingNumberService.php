@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
- * Hands out the yearly outgoing number of a case-study letter (DATA_MODEL 3.9).
+ * Hands out the yearly outgoing number of a case-study letter, and of the external-cases letters and batches, each in its own series (DATA_MODEL 3.9).
  *
  * It must run inside the save transaction, as its very last step, so the row lock is held only for the insert
  * that follows. If the save fails the transaction rolls back and the number goes back with it, so there are no gaps.
@@ -20,19 +20,28 @@ class OutgoingNumberService
 {
     public const SEQUENCE = 'case_study_outgoing';
 
+    /** The external-cases section counts on its own, so its numbers never move the case-study series. */
+    public const EXTERNAL_CASE_SEQUENCE = 'external_case_outgoing';
+
+    /** The batch (كشف) number of the external-cases section. */
+    public const EXTERNAL_BATCH_SEQUENCE = 'external_case_batch';
+
     public function __construct(private readonly DocumentSequenceRepository $sequences) {}
 
-    /** The year is the year of the letter date in the business time zone, not the UTC year. */
-    public function next(CarbonInterface $letterMoment): OutgoingNumber
+    /**
+     * The year is the year of the letter date in the business time zone, not the UTC year.
+     * `$sequence` names the series (one of the constants above); the default is the case-study series.
+     */
+    public function next(CarbonInterface $letterMoment, string $sequence = self::SEQUENCE): OutgoingNumber
     {
         if (DB::transactionLevel() < 1) {
             throw new LogicException('رقم الصادر يُحجز داخل transaction الحفظ فقط.');
         }
 
         $year = BusinessTime::fromUtc($letterMoment)->year;
-        $this->sequences->ensureExists(self::SEQUENCE, $year);
-        $number = $this->sequences->lockLastNumber(self::SEQUENCE, $year) + 1;
-        $this->sequences->setLastNumber(self::SEQUENCE, $year, $number);
+        $this->sequences->ensureExists($sequence, $year);
+        $number = $this->sequences->lockLastNumber($sequence, $year) + 1;
+        $this->sequences->setLastNumber($sequence, $year, $number);
 
         return new OutgoingNumber($number, $year);
     }

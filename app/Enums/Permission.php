@@ -29,6 +29,16 @@ enum Permission: string implements HasArabicLabel
     case DisbursementsReject = 'disbursements.reject';
     case DisbursementsRevert = 'disbursements.revert';
 
+    case ExternalCasesView = 'external_cases.view';
+    case ExternalCasesAllGovernorates = 'external_cases.all_governorates';
+    case ExternalCasesCreate = 'external_cases.create';
+    case ExternalCasesUpdate = 'external_cases.update';
+    case ExternalCasesDelete = 'external_cases.delete';
+    case ExternalCasesReview = 'external_cases.review';
+    case ExternalCasesBatch = 'external_cases.batch';
+    case ExternalCasesPrint = 'external_cases.print';
+    case ExternalCasesExport = 'external_cases.export';
+
     case ReportsView = 'reports.view';
     case ReportsExport = 'reports.export';
 
@@ -59,6 +69,15 @@ enum Permission: string implements HasArabicLabel
             self::DisbursementsApprove => 'تأكيد الصرف',
             self::DisbursementsReject => 'رفض الدراسة',
             self::DisbursementsRevert => 'التراجع عن الصرف أو الرفض',
+            self::ExternalCasesView => 'عرض حالات خارج الهيكل',
+            self::ExternalCasesAllGovernorates => 'كل المحافظات في حالات خارج الهيكل',
+            self::ExternalCasesCreate => 'إضافة حالة خارج الهيكل',
+            self::ExternalCasesUpdate => 'تعديل حالة خارج الهيكل',
+            self::ExternalCasesDelete => 'حذف حالة خارج الهيكل',
+            self::ExternalCasesReview => 'اعتماد المحافظة للحالة',
+            self::ExternalCasesBatch => 'إنشاء كشف حالات خارج الهيكل',
+            self::ExternalCasesPrint => 'طباعة كتاب حالة خارج الهيكل',
+            self::ExternalCasesExport => 'تصدير حالات خارج الهيكل',
             self::ReportsView => 'عرض التقارير',
             self::ReportsExport => 'تصدير التقارير',
             self::DataReviewManage => 'إدارة مراجعة البيانات',
@@ -77,6 +96,7 @@ enum Permission: string implements HasArabicLabel
             str_starts_with($this->value, 'persons.') => PermissionGroup::Persons,
             str_starts_with($this->value, 'case_studies.') => PermissionGroup::CaseStudies,
             str_starts_with($this->value, 'disbursements.') => PermissionGroup::Disbursements,
+            str_starts_with($this->value, 'external_cases.') => PermissionGroup::ExternalCases,
             str_starts_with($this->value, 'reports.') => PermissionGroup::Reports,
             default => PermissionGroup::Administration,
         };
