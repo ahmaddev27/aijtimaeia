@@ -6,7 +6,7 @@ export const REVEAL_MS = 30_000;
 
 /** The search box only asks the server for a complete number, so typing never fires a request per digit. */
 export function isCompleteCode(value: string): boolean {
-    return new RegExp(`^\d{${TICKET_DIGITS}}$`).test(value);
+    return value.length === TICKET_DIGITS && /^\d+$/.test(value);
 }
 
 /** What a search box may send: a complete number, or nothing. */

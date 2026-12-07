@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * The ticket number itself is never an attribute: only its HMAC and its encrypted copy are, and neither is
@@ -16,6 +17,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property IntakeTicketStatus $status
  * @property int $governorate_id
  * @property string $code_encrypted
+ * @property Carbon $expires_at
+ * @property Carbon|null $used_at
+ * @property Carbon|null $revoked_at
+ * @property Carbon $period
  */
 #[Fillable(['governorate_id', 'period', 'code_hmac', 'code_encrypted', 'expires_at', 'failed_attempts', 'note', 'status', 'used_at', 'used_person_id', 'revoked_at', 'revoked_by', 'created_by'])]
 class IntakeTicket extends Model

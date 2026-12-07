@@ -160,7 +160,7 @@ class IntakeTicketService
     {
         $date = IntakePeriod::toDate($period);
         $quota = $this->quotas->lockFor($governorateId, $date);
-        $remaining = max(0, ($quota?->quota ?? 0) - $this->tickets->countGenerated($governorateId, $date));
+        $remaining = max(0, ($quota->quota ?? 0) - $this->tickets->countGenerated($governorateId, $date));
 
         $count <= $remaining || throw ValidationException::withMessages(['count' => __('intake.errors.over_quota', ['remaining' => $remaining])]);
 
