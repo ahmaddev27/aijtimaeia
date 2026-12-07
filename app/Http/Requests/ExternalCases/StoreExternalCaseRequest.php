@@ -47,6 +47,7 @@ class StoreExternalCaseRequest extends FormRequest
         return ExternalCaseFieldRules::attributes();
     }
 
+    /** @return list<callable(Validator): void> */
     public function after(): array
     {
         return [function (Validator $validator): void {

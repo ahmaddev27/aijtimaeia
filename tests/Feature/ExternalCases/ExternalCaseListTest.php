@@ -21,7 +21,7 @@ beforeEach(function () {
 
 afterEach(fn () => FakeViteManifest::remove());
 
-function listedIds($response): array
+function listedExternalCaseIds($response): array
 {
     return collect($response->viewData('page')['props']['cases']['data'])->pluck('id')->sort()->values()->all();
 }
@@ -34,35 +34,35 @@ function allGovernorates()
 it('lists only the own governorate for a scoped user', function () {
     $response = $this->actingAs(Ext::clerk($this->gaza))->get(route('external-cases.index'))->assertOk();
 
-    expect(listedIds($response))->toBe([$this->gazaCase->id]);
+    expect(listedExternalCaseIds($response))->toBe([$this->gazaCase->id]);
 });
 
 it('lists nothing for a user with no governorate', function () {
     $response = $this->actingAs(Ext::user(['external_cases.view']))->get(route('external-cases.index'))->assertOk();
 
-    expect(listedIds($response))->toBe([]);
+    expect(listedExternalCaseIds($response))->toBe([]);
 });
 
 it('ignores a governorate filter that points outside the scope', function () {
     $response = $this->actingAs(Ext::clerk($this->gaza))->get(route('external-cases.index', ['governorate_id' => $this->north->id]));
 
-    expect(listedIds($response))->toBe([]);
+    expect(listedExternalCaseIds($response))->toBe([]);
 });
 
 it('lists every governorate for all_governorates and filters by governorate', function () {
     $this->actingAs(allGovernorates());
 
-    expect(listedIds($this->get(route('external-cases.index'))))->toBe([$this->gazaCase->id, $this->northCase->id])
-        ->and(listedIds($this->get(route('external-cases.index', ['governorate_id' => $this->north->id]))))->toBe([$this->northCase->id]);
+    expect(listedExternalCaseIds($this->get(route('external-cases.index'))))->toBe([$this->gazaCase->id, $this->northCase->id])
+        ->and(listedExternalCaseIds($this->get(route('external-cases.index', ['governorate_id' => $this->north->id]))))->toBe([$this->northCase->id]);
 });
 
 it('filters by status, period and outgoing number', function () {
     $this->actingAs(allGovernorates());
 
-    expect(listedIds($this->get(route('external-cases.index', ['status' => 'governorate_approved']))))->toBe([$this->northCase->id])
-        ->and(listedIds($this->get(route('external-cases.index', ['date_from' => '2026-03-01', 'date_to' => '2026-03-31']))))->toBe([$this->northCase->id])
-        ->and(listedIds($this->get(route('external-cases.index', ['outgoing_number' => '11/2026']))))->toBe([$this->gazaCase->id])
-        ->and(listedIds($this->get(route('external-cases.index', ['outgoing_number' => '12', 'outgoing_year' => 2025]))))->toBe([]);
+    expect(listedExternalCaseIds($this->get(route('external-cases.index', ['status' => 'governorate_approved']))))->toBe([$this->northCase->id])
+        ->and(listedExternalCaseIds($this->get(route('external-cases.index', ['date_from' => '2026-03-01', 'date_to' => '2026-03-31']))))->toBe([$this->northCase->id])
+        ->and(listedExternalCaseIds($this->get(route('external-cases.index', ['outgoing_number' => '11/2026']))))->toBe([$this->gazaCase->id])
+        ->and(listedExternalCaseIds($this->get(route('external-cases.index', ['outgoing_number' => '12', 'outgoing_year' => 2025]))))->toBe([]);
 });
 
 it('searches by name and by national id inside the scope', function () {
@@ -70,8 +70,8 @@ it('searches by name and by national id inside the scope', function () {
     $target = ExternalCase::factory()->create(['external_person_id' => $person->id, 'governorate_id' => $this->gaza->id]);
     $this->actingAs(Ext::clerk($this->gaza));
 
-    expect(listedIds($this->get(route('external-cases.index', ['q' => 'خليل سامر']))))->toBe([$target->id])
-        ->and(listedIds($this->get(route('external-cases.index', ['q' => $person->national_id]))))->toBe([$target->id]);
+    expect(listedExternalCaseIds($this->get(route('external-cases.index', ['q' => 'خليل سامر']))))->toBe([$target->id])
+        ->and(listedExternalCaseIds($this->get(route('external-cases.index', ['q' => $person->national_id]))))->toBe([$target->id]);
 });
 
 it('does not leak another governorate through the search', function () {
@@ -80,7 +80,7 @@ it('does not leak another governorate through the search', function () {
 
     $response = $this->actingAs(Ext::clerk($this->gaza))->get(route('external-cases.index', ['q' => $person->national_id]));
 
-    expect(listedIds($response))->toBe([]);
+    expect(listedExternalCaseIds($response))->toBe([]);
 });
 
 it('offers the governorate options only to all_governorates', function () {

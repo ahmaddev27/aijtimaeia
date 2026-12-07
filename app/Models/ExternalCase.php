@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Currency;
 use App\Enums\ExternalCaseStatus;
 use App\Enums\HousingType;
+use Carbon\CarbonInterface;
 use Database\Factories\ExternalCaseFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
+ * @property CarbonInterface $letter_date
+ * @property array<string, mixed> $person_snapshot
  * @property HousingType $housing_type
  * @property Currency|null $currency
  * @property string|null $amount

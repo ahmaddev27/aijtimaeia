@@ -93,10 +93,10 @@ class ExternalCasePresenter
                     'housing_type' => $case->housing_type->value,
                     'housing_condition' => $case->housing_condition ?? '',
                     'rent_amount' => $case->rent_amount ?? '',
-                    'rent_currency' => $case->rent_currency?->value ?? '',
+                    'rent_currency' => $case->rent_currency->value ?? '',
                     'case_description' => $case->case_description,
                     'amount' => $case->amount ?? '',
-                    'currency' => $case->currency?->value ?? '',
+                    'currency' => $case->currency->value ?? '',
                 ],
             ],
             'options' => [
