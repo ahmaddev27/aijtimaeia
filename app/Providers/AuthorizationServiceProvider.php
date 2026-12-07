@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Enums\RoleName;
 use App\Models\CaseStudy;
+use App\Models\ExternalCase;
 use App\Models\User;
 use App\Observers\UserObserver;
 use App\Policies\CaseStudyPolicy;
+use App\Policies\ExternalCasePolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -18,6 +20,7 @@ class AuthorizationServiceProvider extends ServiceProvider
         Gate::before(fn (?User $user) => $user?->is_active && $user->hasRole(RoleName::SuperAdmin->value) ? true : null);
 
         Gate::policy(CaseStudy::class, CaseStudyPolicy::class);
+        Gate::policy(ExternalCase::class, ExternalCasePolicy::class);
 
         User::observe(UserObserver::class);
     }

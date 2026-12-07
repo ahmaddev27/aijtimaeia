@@ -26,12 +26,18 @@ import {
 import { update as updateAccess } from '@/routes/admin/users/access';
 import { update as updateExemption } from '@/routes/admin/users/two-factor-exemption';
 import type { BreadcrumbItem } from '@/types';
-import type { ManagedUser, PermissionGroup, RoleOption } from './types';
+import type {
+    GovernorateOption,
+    ManagedUser,
+    PermissionGroup,
+    RoleOption,
+} from './types';
 import { UserEditDialog } from './user-edit-dialog';
 
 type Props = {
     user: ManagedUser;
     roleOptions: RoleOption[];
+    governorates: GovernorateOption[];
     assignedRoles: string[];
     permissionGroups: PermissionGroup[];
     rolePermissions: Record<string, string[]>;
@@ -252,6 +258,7 @@ function AccessCard({
 export default function ShowUser(props: Props) {
     const {
         user,
+        governorates,
         isSelf,
         canToggleExemption,
         twoFactorRequired,
@@ -392,6 +399,7 @@ export default function ShowUser(props: Props) {
             <UserEditDialog
                 key={editExit.session}
                 user={user}
+                governorates={governorates}
                 open={editing}
                 onOpenChange={setEditing}
             />

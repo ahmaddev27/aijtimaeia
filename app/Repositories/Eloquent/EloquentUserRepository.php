@@ -55,7 +55,7 @@ class EloquentUserRepository implements UserRepository
         return User::query()
             ->select([
                 'id', 'name', 'username', 'email', 'is_active', 'two_factor_exempt',
-                'must_change_password', 'two_factor_confirmed_at', 'last_login_at', 'created_at',
+                'must_change_password', 'two_factor_confirmed_at', 'last_login_at', 'governorate_id', 'created_at',
             ])
             ->with('roles:id,name')
             ->when($filters['search'] ?? null, fn (Builder $query, string $term) => $this->matchingTerm($query, $term))

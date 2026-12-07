@@ -23,6 +23,7 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'username' => $this->username,
+            'governorate_id' => $this->governorate_id,
             'is_active' => $this->is_active,
             'two_factor_exempt' => $this->two_factor_exempt,
             'two_factor_enabled' => $this->two_factor_confirmed_at !== null,

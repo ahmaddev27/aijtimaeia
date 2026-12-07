@@ -53,6 +53,7 @@ return [
         'resolution' => 'القرار',
         'status' => 'الحالة',
         'person_id' => 'رقم الشخص',
+        'governorate_id' => 'المحافظة',
         'reason' => 'السبب',
         'previous' => 'الحالة السابقة',
         'case_study_id' => 'رقم دراسة الحالة',

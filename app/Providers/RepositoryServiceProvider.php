@@ -12,6 +12,9 @@ use App\Repositories\Contracts\DataCopyRepository;
 use App\Repositories\Contracts\DataReviewRepository;
 use App\Repositories\Contracts\DisbursementRepository;
 use App\Repositories\Contracts\DocumentSequenceRepository;
+use App\Repositories\Contracts\ExternalCaseBatchRepository;
+use App\Repositories\Contracts\ExternalCaseRepository;
+use App\Repositories\Contracts\ExternalPersonRepository;
 use App\Repositories\Contracts\LookupRepository;
 use App\Repositories\Contracts\PendingCaseStudyRepository;
 use App\Repositories\Contracts\PersonDetailsRepository;
@@ -32,6 +35,9 @@ use App\Repositories\Eloquent\EloquentDataCopyRepository;
 use App\Repositories\Eloquent\EloquentDataReviewRepository;
 use App\Repositories\Eloquent\EloquentDisbursementRepository;
 use App\Repositories\Eloquent\EloquentDocumentSequenceRepository;
+use App\Repositories\Eloquent\EloquentExternalCaseBatchRepository;
+use App\Repositories\Eloquent\EloquentExternalCaseRepository;
+use App\Repositories\Eloquent\EloquentExternalPersonRepository;
 use App\Repositories\Eloquent\EloquentLookupRepository;
 use App\Repositories\Eloquent\EloquentPendingCaseStudyRepository;
 use App\Repositories\Eloquent\EloquentPersonDetailsRepository;
@@ -76,6 +82,9 @@ class RepositoryServiceProvider extends ServiceProvider
         DisbursementRepository::class => EloquentDisbursementRepository::class,
         CaseStudyReportRepository::class => EloquentCaseStudyReportRepository::class,
         PendingCaseStudyRepository::class => EloquentPendingCaseStudyRepository::class,
+        ExternalPersonRepository::class => EloquentExternalPersonRepository::class,
+        ExternalCaseRepository::class => EloquentExternalCaseRepository::class,
+        ExternalCaseBatchRepository::class => EloquentExternalCaseBatchRepository::class,
     ];
 
     public function register(): void

@@ -10,6 +10,7 @@ use App\Exceptions\LastSuperAdminException;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepository;
 use App\Services\Audit\AuditLogger;
+use App\Services\Lookups\LookupMapCache;
 use App\Support\RoleLabel;
 use App\Support\TemporaryPassword;
 use Closure;
@@ -28,6 +29,7 @@ class UserService
         private readonly SuperAdminService $superAdmins,
         private readonly AuditLogger $audit,
         private readonly PermissionService $permissions,
+        private readonly LookupMapCache $lookups,
     ) {}
 
     /**
@@ -43,7 +45,7 @@ class UserService
     /**
      * The account starts with a one-time password the user must change at the first login.
      *
-     * @param  array{name: string, username: string}  $data
+     * @param  array{name: string, username: string, governorate_id?: int|string|null}  $data
      * @return array{user: User, password: string}
      */
     public function create(array $data): array
@@ -54,6 +56,7 @@ class UserService
             $user = $this->users->create([
                 'name' => $data['name'],
                 'username' => $data['username'],
+                'governorate_id' => $this->governorateId($data),
                 'password' => $password,
                 'is_active' => true,
                 'two_factor_exempt' => false,
@@ -68,17 +71,24 @@ class UserService
     }
 
     /**
-     * @param  array{name: string, username: string}  $data
+     * The governorate changes only when the request carries it, so a client that does not know the field keeps it.
+     *
+     * @param  array{name: string, username: string, governorate_id?: int|string|null}  $data
      */
     public function update(User $user, array $data): User
     {
         return DB::transaction(function () use ($user, $data): User {
+            $attributes = ['name' => $data['name'], 'username' => $data['username']];
+            if (array_key_exists('governorate_id', $data)) {
+                $attributes['governorate_id'] = $this->governorateId($data);
+            }
+
             $changed = array_keys(array_filter(
-                ['name' => $data['name'], 'username' => $data['username']],
-                fn (string $value, string $field): bool => $user->{$field} !== $value,
+                $attributes,
+                fn (mixed $value, string $field): bool => $user->{$field} !== $value,
                 ARRAY_FILTER_USE_BOTH,
             ));
-            $updated = $this->users->update($user, ['name' => $data['name'], 'username' => $data['username']]);
+            $updated = $this->users->update($user, $attributes);
 
             // Field names only: staff names and usernames stay out of the trail.
             if ($changed !== []) {
@@ -87,6 +97,19 @@ class UserService
 
             return $updated;
         });
+    }
+
+    /**
+     * Governorates for the user form, as id and name.
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    public function governorateOptions(): array
+    {
+        return collect($this->lookups->governorates())
+            ->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])
+            ->values()
+            ->all();
     }
 
     public function activate(User $user): void
@@ -299,5 +322,13 @@ class UserService
         } catch (LastSuperAdminException $e) {
             throw ValidationException::withMessages(['user' => $e->getMessage()]);
         }
+    }
+
+    /** @param  array{governorate_id?: int|string|null}  $data */
+    private function governorateId(array $data): ?int
+    {
+        $id = $data['governorate_id'] ?? null;
+
+        return $id === null ? null : (int) $id;
     }
 }
