@@ -21,10 +21,21 @@ class IntakeTicketFactory extends Factory
             'governorate_id' => Governorate::factory(),
             'period' => now(config('app.business_timezone'))->startOfMonth()->toDateString(),
             'code_hmac' => $codec->hash($code),
+            'active_code_hmac' => $codec->hash($code),
             'code_encrypted' => $codec->encrypt($code),
             'expires_at' => now()->addDays(30),
             'status' => IntakeTicketStatus::Active,
         ];
+    }
+
+    /** Only an active ticket holds its number in the unique pool. */
+    public function configure(): static
+    {
+        return $this->afterMaking(function (IntakeTicket $ticket): void {
+            if ($ticket->status !== IntakeTicketStatus::Active) {
+                $ticket->active_code_hmac = null;
+            }
+        });
     }
 
     /** A ticket whose number is known to the test. */
@@ -32,7 +43,7 @@ class IntakeTicketFactory extends Factory
     {
         $codec = app(TicketCodeCodec::class);
 
-        return $this->state(['code_hmac' => $codec->hash($code), 'code_encrypted' => $codec->encrypt($code)]);
+        return $this->state(['code_hmac' => $codec->hash($code), 'active_code_hmac' => $codec->hash($code), 'code_encrypted' => $codec->encrypt($code)]);
     }
 
     public function status(IntakeTicketStatus $status): static

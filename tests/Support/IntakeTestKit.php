@@ -33,9 +33,16 @@ final class IntakeTestKit
         return User::factory()->create(['governorate_id' => $governorate?->id])->assignRole($role);
     }
 
+    /** A manager of every governorate. */
     public static function manager(): User
     {
-        return self::userWith(['intake_tickets.manage']);
+        return self::userWith(['intake_tickets.manage', 'member_requests.all_governorates']);
+    }
+
+    /** A manager restricted to the governorate they belong to. */
+    public static function scopedManager(Governorate $governorate): User
+    {
+        return self::userWith(['intake_tickets.manage'], $governorate);
     }
 
     public static function quota(Governorate $governorate, int $quota, ?CarbonImmutable $period = null): GovernorateIntakeQuota

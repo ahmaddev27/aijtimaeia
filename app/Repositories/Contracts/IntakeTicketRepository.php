@@ -14,9 +14,9 @@ interface IntakeTicketRepository
 
     /**
      * @param  list<string>  $hashes
-     * @return list<string> those already taken by a ticket
+     * @return list<string> those held by an active ticket: a used, revoked or expired ticket has released its number
      */
-    public function takenHashes(array $hashes): array;
+    public function takenActiveHashes(array $hashes): array;
 
     /** @param  list<array<string, mixed>>  $rows */
     public function insertMany(array $rows): void;
@@ -29,7 +29,18 @@ interface IntakeTicketRepository
 
     public function lockById(int $id): IntakeTicket;
 
+    /** The admin search by number: any ticket, whatever became of it (`code_hmac`). */
     public function findByHash(string $hash): ?IntakeTicket;
+
+    /** The lookup that must find an active ticket (`active_code_hmac`); the caller still checks `expires_at`. */
+    public function findActiveByHash(string $hash): ?IntakeTicket;
+
+    /**
+     * Frees the numbers of tickets that expired, one transaction per chunk.
+     *
+     * @return int how many tickets released their number
+     */
+    public function releaseExpiredCodes(CarbonInterface $now, int $chunk): int;
 
     public function save(IntakeTicket $ticket): void;
 

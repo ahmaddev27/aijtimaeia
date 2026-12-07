@@ -1,0 +1,99 @@
+<?php
+
+use App\Enums\RoleName;
+use App\Models\Governorate;
+use App\Models\IntakeTicket;
+use App\Support\IntakePeriod;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\RateLimiter;
+use Spatie\Permission\Models\Role;
+use Tests\Support\FakeViteManifest;
+use Tests\Support\IntakeTestKit;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    FakeViteManifest::install();
+    IntakeTestKit::useKey();
+    RateLimiter::clear('export');
+    $this->own = Governorate::factory()->create();
+    $this->foreign = Governorate::factory()->create();
+    $this->scoped = IntakeTestKit::scopedManager($this->own);
+    $this->month = IntakePeriod::toMonth(IntakePeriod::current());
+    $this->foreignTicket = IntakeTestKit::ticket($this->foreign, [], '246810');
+    $this->ownTicket = IntakeTestKit::ticket($this->own, [], '135791');
+});
+
+afterEach(fn () => FakeViteManifest::remove());
+
+describe('another governorate is refused', function () {
+    it('on every write and on the reveal', function () {
+        $scope = ['governorate_id' => $this->foreign->id, 'period' => $this->month];
+        $as = fn () => $this->actingAs($this->scoped);
+
+        $as()->putJson(route('admin.intake-tickets.quota'), $scope + ['quota' => 5])->assertForbidden();
+        $as()->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 1])->assertForbidden();
+        $as()->postJson(route('admin.intake-tickets.revoke-all'), $scope)->assertForbidden();
+        $as()->patchJson(route('admin.intake-tickets.note', $this->foreignTicket->id), ['note' => 'x'])->assertForbidden();
+        $as()->postJson(route('admin.intake-tickets.revoke', $this->foreignTicket->id))->assertForbidden();
+        $as()->postJson(route('admin.intake-tickets.reveal', $this->foreignTicket->id))->assertForbidden();
+
+        expect($this->foreignTicket->refresh()->status->value)->toBe('active')->and($this->foreignTicket->note)->toBeNull();
+    });
+
+    it('on the list and the export', function () {
+        $this->actingAs($this->scoped)
+            ->get(route('admin.intake-tickets.index', ['governorate_id' => $this->foreign->id]))->assertForbidden();
+        $this->actingAs($this->scoped)
+            ->get(route('exports.download', ['type' => 'intake_tickets', 'governorate_id' => $this->foreign->id, 'period' => $this->month]))
+            ->assertForbidden();
+    });
+});
+
+describe('the own governorate is served', function () {
+    it('on every action', function () {
+        IntakeTestKit::quota($this->own, 5);
+        $scope = ['governorate_id' => $this->own->id, 'period' => $this->month];
+        $as = fn () => $this->actingAs($this->scoped);
+
+        $as()->putJson(route('admin.intake-tickets.quota'), $scope + ['quota' => 6])->assertSuccessful();
+        $as()->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 1])->assertCreated();
+        $as()->postJson(route('admin.intake-tickets.reveal', $this->ownTicket->id))->assertOk()->assertExactJson(['code' => '135791']);
+        $as()->patchJson(route('admin.intake-tickets.note', $this->ownTicket->id), ['note' => 'x'])->assertSuccessful();
+        $as()->postJson(route('admin.intake-tickets.revoke', $this->ownTicket->id))->assertSuccessful();
+        $as()->postJson(route('admin.intake-tickets.revoke-all'), $scope)->assertSuccessful();
+        $as()->get(route('admin.intake-tickets.index', ['governorate_id' => $this->own->id]))->assertOk();
+    });
+
+    it('lists only the reachable governorates in the overview', function () {
+        $this->actingAs($this->scoped)->get(route('admin.intake-tickets.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('overview', 1)->where('overview.0.id', $this->own->id));
+    });
+});
+
+it('shows nothing to a manager with no governorate and no all-governorates permission', function () {
+    $nobody = IntakeTestKit::userWith(['intake_tickets.manage']);
+
+    $this->actingAs($nobody)->get(route('admin.intake-tickets.index'))
+        ->assertOk()->assertInertia(fn ($page) => $page->has('overview', 0));
+    $this->actingAs($nobody)->postJson(route('admin.intake-tickets.reveal', $this->ownTicket->id))->assertForbidden();
+    $this->actingAs($nobody)->putJson(route('admin.intake-tickets.quota'), ['governorate_id' => $this->own->id, 'period' => $this->month, 'quota' => 1])
+        ->assertForbidden();
+});
+
+it('lets the all-governorates holder reach every governorate', function () {
+    $this->actingAs(IntakeTestKit::manager())->get(route('admin.intake-tickets.index'))
+        ->assertOk()->assertInertia(fn ($page) => $page->has('overview', 2));
+});
+
+it('lets the super admin through Gate::before', function () {
+    $super = IntakeTestKit::userWith(['intake_tickets.manage']);
+    $super->assignRole(Role::findOrCreate(RoleName::SuperAdmin->value, 'web'));
+
+    $this->actingAs($super)->postJson(route('admin.intake-tickets.reveal', $this->foreignTicket->id))
+        ->assertOk()->assertExactJson(['code' => '246810']);
+    $this->actingAs($super)->get(route('admin.intake-tickets.index'))
+        ->assertOk()->assertInertia(fn ($page) => $page->has('overview', 2));
+    expect(IntakeTicket::query()->count())->toBe(2);
+});

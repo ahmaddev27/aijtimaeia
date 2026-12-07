@@ -213,7 +213,7 @@ describe('note and stats', function () {
         IntakeTestKit::ticket($this->governorate, ['status' => IntakeTicketStatus::Used]);
         IntakeTestKit::ticket($this->governorate, ['status' => IntakeTicketStatus::Revoked]);
 
-        $row = collect($this->tickets->overview($this->period))->firstWhere('id', $this->governorate->id);
+        $row = collect($this->tickets->overview($this->admin, $this->period))->firstWhere('id', $this->governorate->id);
 
         expect($row)->toMatchArray([
             'quota' => 10, 'generated' => 5, 'active' => 2, 'expired' => 1, 'used' => 1, 'revoked' => 1, 'remaining' => 5,
@@ -225,6 +225,7 @@ describe('note and stats', function () {
         IntakeTestKit::ticket($this->governorate, ['status' => IntakeTicketStatus::Revoked], '222222');
         IntakeTestKit::ticket($this->governorate, ['expires_at' => now()->subDay()], '333333');
         $list = fn (?IntakeTicketDisplayStatus $status = null, ?string $code = null) => $this->tickets->list(
+            $this->admin,
             new IntakeTicketFilters($this->period, $this->governorate->id, $status, $code),
         );
 

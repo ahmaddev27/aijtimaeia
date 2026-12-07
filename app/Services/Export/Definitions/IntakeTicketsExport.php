@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Repositories\Contracts\IntakeTicketRepository;
 use App\Services\Export\ExcelOnlyDefinition;
 use App\Services\Export\ExportCriteria;
+use App\Services\Intake\IntakeAccess;
 use App\Services\Intake\IntakeTicketExportFilters;
 use App\Services\Intake\TicketCodeCodec;
 use App\Services\Lookups\LookupMapCache;
@@ -14,6 +15,7 @@ use App\Support\BusinessTime;
 use App\Support\IntakePeriod;
 use Carbon\CarbonImmutable;
 use Generator;
+use Illuminate\Auth\Access\AuthorizationException;
 
 /**
  * The active, unexpired tickets of one governorate and month, for handing out (FR-INT-06). The numbers are decrypted
@@ -59,8 +61,11 @@ final class IntakeTicketsExport extends ExcelOnlyDefinition
         ];
     }
 
+    /** @throws AuthorizationException a governorate the user does not reach */
     public function criteria(array $input, User $user): ExportCriteria
     {
+        IntakeAccess::authorize($user, (int) $input['governorate_id']);
+
         return new ExportCriteria(query: new IntakeTicketExportFilters(
             (int) $input['governorate_id'],
             IntakePeriod::fromMonth((string) $input['period']),

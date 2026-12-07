@@ -10,6 +10,7 @@ use App\Services\Intake\IntakeTicketFilters;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class EloquentIntakeTicketRepository implements IntakeTicketRepository
 {
@@ -24,9 +25,9 @@ class EloquentIntakeTicketRepository implements IntakeTicketRepository
         return IntakeTicket::query()->where('governorate_id', $governorateId)->where('period', $period)->count();
     }
 
-    public function takenHashes(array $hashes): array
+    public function takenActiveHashes(array $hashes): array
     {
-        return IntakeTicket::query()->whereIn('code_hmac', $hashes)->pluck('code_hmac')->all();
+        return IntakeTicket::query()->whereIn('active_code_hmac', $hashes)->pluck('active_code_hmac')->all();
     }
 
     public function insertMany(array $rows): void
@@ -89,6 +90,39 @@ class EloquentIntakeTicketRepository implements IntakeTicketRepository
         return IntakeTicket::query()->where('code_hmac', $hash)->first();
     }
 
+    public function findActiveByHash(string $hash): ?IntakeTicket
+    {
+        return IntakeTicket::query()->where('active_code_hmac', $hash)->first();
+    }
+
+    public function releaseExpiredCodes(CarbonInterface $now, int $chunk): int
+    {
+        $released = 0;
+
+        do {
+            $count = DB::transaction(function () use ($now, $chunk): int {
+                $ids = $this->expiredHeldIds($now, $chunk);
+
+                return $ids === [] ? 0 : IntakeTicket::query()->whereKey($ids)->update(['active_code_hmac' => null]);
+            });
+            $released += $count;
+        } while ($count > 0);
+
+        return $released;
+    }
+
+    /** @return list<int> */
+    private function expiredHeldIds(CarbonInterface $now, int $chunk): array
+    {
+        return IntakeTicket::query()
+            ->where('expires_at', '<=', $now)
+            ->whereNotNull('active_code_hmac')
+            ->limit($chunk)
+            ->pluck('id')
+            ->map(fn (mixed $id): int => (int) $id)
+            ->all();
+    }
+
     public function save(IntakeTicket $ticket): void
     {
         $ticket->save();
@@ -100,7 +134,7 @@ class EloquentIntakeTicketRepository implements IntakeTicketRepository
             ->where('governorate_id', $governorateId)
             ->where('period', $period)
             ->where('status', IntakeTicketStatus::Active->value)
-            ->update(['status' => IntakeTicketStatus::Revoked->value, 'revoked_at' => $now, 'revoked_by' => $revokedBy, 'updated_at' => $now]);
+            ->update(['status' => IntakeTicketStatus::Revoked->value, 'active_code_hmac' => null, 'revoked_at' => $now, 'revoked_by' => $revokedBy, 'updated_at' => $now]);
     }
 
     public function activeForExport(int $governorateId, string $period, CarbonInterface $now): iterable

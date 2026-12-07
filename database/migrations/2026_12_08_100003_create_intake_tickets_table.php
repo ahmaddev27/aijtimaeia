@@ -6,7 +6,9 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * One-time tickets a structure member needs to file a request from the public link. The plain number is never
- * stored: `code_hmac` serves the lookup and `code_encrypted` lets an administrator view or export it.
+ * stored: `code_hmac` is the permanent record (admin search by number), `active_code_hmac` equals it only while the
+ * ticket is active and is NULL after use, revoke or expiry, so a number returns to the pool without losing the record,
+ * and `code_encrypted` lets an administrator view or export it.
  */
 return new class extends Migration
 {
@@ -17,6 +19,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('governorate_id');
             $table->date('period');
             $table->char('code_hmac', 64)->charset('ascii')->collation('ascii_bin');
+            $table->char('active_code_hmac', 64)->charset('ascii')->collation('ascii_bin')->nullable();
             $table->text('code_encrypted');
             $table->dateTime('expires_at');
             $table->unsignedTinyInteger('failed_attempts')->default(0);
@@ -29,7 +32,8 @@ return new class extends Migration
             $table->unsignedBigInteger('created_by')->nullable();
             $table->timestamps();
 
-            $table->unique('code_hmac', 'uq_intake_tickets_code_hmac');
+            $table->index('code_hmac', 'idx_intake_tickets_code_hmac');
+            $table->unique('active_code_hmac', 'uq_intake_tickets_active_code_hmac');
             $table->index(['governorate_id', 'period', 'status'], 'idx_intake_tickets_scope_status');
             // The overview reads one month for every governorate; the first index leads with the governorate.
             $table->index(['period', 'governorate_id', 'status'], 'idx_intake_tickets_period_scope');

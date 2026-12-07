@@ -738,7 +738,8 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 |---|---|---|
 | `governorate_id` | FK `RESTRICT` | |
 | `period` | `DATE` | شهر الحصة المحسوبة عليها التذكرة |
-| `code_hmac` | `char(64)` `ascii_bin`، **فريد** | HMAC-SHA256 للرقم (ستة أرقام) بمفتاح `INTAKE_TICKET_KEY`؛ به يُبحث عن التذكرة |
+| `code_hmac` | `char(64)` `ascii_bin`، فهرس غير فريد | HMAC-SHA256 للرقم (ستة أرقام) بمفتاح `INTAKE_TICKET_KEY`؛ السجل الدائم للرقم، وبه يبحث المدير عن تذكرة بأي حالة |
+| `active_code_hmac` | `char(64)` `ascii_bin` null، **فريد** | يساوي `code_hmac` ما دامت التذكرة فعّالة، ويصير `NULL` في معاملة الاستخدام أو الإلغاء (الفردي والجماعي)، وبأمر يومي (`intake:release-expired-codes`) عند الانتهاء، على دفعات من 1000 بمعاملة لكل دفعة. توليد الرقم يفحص التصادم عليه وحده فيعود الرقم المستعمل إلى المجموعة؛ وبه يبحث الرابط العام عن تذكرة فعّالة |
 | `code_encrypted` | `text` | الرقم مشفّراً بـ `Crypt` (مفتاح `APP_KEY`)، لعرضه للمدير فقط |
 | `expires_at` | `timestamp` | بعد `INTAKE_TICKET_DAYS` (30) يوماً من التوليد |
 | `failed_attempts` | `unsigned tinyint` افتراضه 0 | للصفحة العامة (طلب لاحق) |
@@ -747,7 +748,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 | `used_at`, `used_person_id` | null | FK إلى `persons` بـ `SET NULL` |
 | `revoked_at`, `revoked_by`, `created_by` | null | FK إلى `users` بـ `SET NULL` |
 
-الفهارس: (`governorate_id`, `period`, `status`) و(`period`, `governorate_id`, `status`) للإحصاءات، و`expires_at`، و`used_person_id`. **لا يُخزَّن رقم وطني خام في أي مكان**، ولا يظهر الرقم الصريح في سجل أو كاش أو تدقيق.
+الفهارس: (`governorate_id`, `period`, `status`) و(`period`, `governorate_id`, `status`) للإحصاءات، و`code_hmac` (بحث المدير)، و`active_code_hmac` الفريد (الفحص عند التوليد والرابط العام)، و`expires_at` (الإحصاءات وتحرير الأرقام المنتهية)، و`used_person_id`. **لا يُخزَّن رقم وطني خام في أي مكان**، ولا يظهر الرقم الصريح في سجل أو كاش أو تدقيق.
 
 ---
 

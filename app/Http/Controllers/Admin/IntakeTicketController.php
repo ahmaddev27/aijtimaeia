@@ -36,7 +36,7 @@ class IntakeTicketController extends Controller
         return Inertia::render('admin/intake-tickets/index', [
             'period' => IntakePeriod::toMonth($filters->period),
             'months' => $this->months(),
-            'overview' => $this->tickets->overview($filters->period),
+            'overview' => $this->tickets->overview($request->user(), $filters->period),
             'filters' => [
                 'governorate_id' => $filters->governorateId,
                 'status' => $filters->status?->value,
@@ -46,7 +46,7 @@ class IntakeTicketController extends Controller
                 fn (IntakeTicketDisplayStatus $status): array => ['value' => $status->value, 'label' => $status->label()],
                 IntakeTicketDisplayStatus::cases(),
             ),
-            'tickets' => $filters->governorateId === null ? null : IntakeTicketResource::collection($this->tickets->list($filters)),
+            'tickets' => $filters->governorateId === null ? null : IntakeTicketResource::collection($this->tickets->list($request->user(), $filters)),
             'maxPerRequest' => GenerateIntakeTicketsRequest::MAX_PER_REQUEST,
         ]);
     }

@@ -2,9 +2,9 @@
 
 namespace App\Services\Intake;
 
+use App\Exceptions\TicketKeyMissingException;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
-use RuntimeException;
 
 /**
  * The only place a ticket number is created, hashed or encrypted. The number is six digits; the database keeps its
@@ -43,13 +43,13 @@ class TicketCodeCodec
         return Crypt::decryptString($payload);
     }
 
-    /** @throws RuntimeException when the secret is missing or too short: a weak key would make the numbers guessable offline */
+    /** @throws TicketKeyMissingException when the secret is missing or too short: a weak key would make the numbers guessable offline */
     private function key(): string
     {
         $key = (string) config('intake.ticket_key');
 
         if (strlen($key) < self::MIN_KEY_LENGTH) {
-            throw new RuntimeException('INTAKE_TICKET_KEY is missing or shorter than '.self::MIN_KEY_LENGTH.' characters.');
+            throw new TicketKeyMissingException(self::MIN_KEY_LENGTH);
         }
 
         return $key;

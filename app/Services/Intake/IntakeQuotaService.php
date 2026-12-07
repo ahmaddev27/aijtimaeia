@@ -10,6 +10,7 @@ use App\Repositories\Contracts\IntakeTicketRepository;
 use App\Services\Audit\AuditLogger;
 use App\Support\IntakePeriod;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -27,9 +28,11 @@ class IntakeQuotaService
      * included: a revoked ticket stays counted so revoking never opens a way around the quota.
      *
      * @throws ValidationException
+     * @throws AuthorizationException a governorate the actor does not reach
      */
     public function set(User $actor, int $governorateId, CarbonImmutable $period, int $quota): GovernorateIntakeQuota
     {
+        IntakeAccess::authorize($actor, $governorateId);
         IntakePeriod::isPlannable($period) || throw ValidationException::withMessages(['period' => __('intake.errors.period_not_plannable')]);
 
         return DB::transaction(function () use ($actor, $governorateId, $period, $quota): GovernorateIntakeQuota {
