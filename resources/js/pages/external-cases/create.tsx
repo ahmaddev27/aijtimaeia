@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useRef, useState } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { AppAlert } from '@/components/app-alert';
 import {
     FormActions,
@@ -219,6 +220,7 @@ export default function CreateExternalCase({
                     {structure && (
                         <Button asChild variant="outline" className="min-h-11">
                             <Link href={createCaseStudy()}>
+                                <ActionIcon name="createCaseStudy" />
                                 الانتقال إلى إنشاء دراسة حالة
                             </Link>
                         </Button>

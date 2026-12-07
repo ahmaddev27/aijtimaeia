@@ -21,7 +21,7 @@ beforeEach(function () {
 
 afterEach(fn () => FakeViteManifest::remove());
 
-function editBody(): array
+function externalCaseEditBody(): array
 {
     return [
         'family_size' => 8, 'housing_type' => 'owned', 'case_description' => 'وصف معدل', 'amount' => '200', 'currency' => 'ILS',
@@ -43,7 +43,7 @@ it('denies another governorate on show, edit, update, delete and letter', functi
     $this->actingAs($clerk);
     $this->get(route('external-cases.show', $this->foreign))->assertForbidden();
     $this->get(route('external-cases.edit', $this->foreign))->assertForbidden();
-    $this->put(route('external-cases.update', $this->foreign), editBody())->assertForbidden();
+    $this->put(route('external-cases.update', $this->foreign), externalCaseEditBody())->assertForbidden();
     $this->delete(route('external-cases.destroy', $this->foreign))->assertForbidden();
     $this->get(route('external-cases.letter', $this->foreign))->assertForbidden();
 
@@ -65,7 +65,7 @@ it('answers 404 for an unknown request', function () {
 });
 
 it('edits a pending request, rebuilds the snapshot and audits the change', function () {
-    $this->actingAs(Ext::clerk($this->gaza))->put(route('external-cases.update', $this->own), editBody())
+    $this->actingAs(Ext::clerk($this->gaza))->put(route('external-cases.update', $this->own), externalCaseEditBody())
         ->assertRedirect(route('external-cases.show', $this->own->id));
 
     $case = $this->own->fresh();
@@ -80,7 +80,7 @@ it('denies the edit once the request is not pending', function () {
     $this->actingAs(Ext::clerk($this->gaza));
 
     $this->get(route('external-cases.edit', $case))->assertForbidden();
-    $this->put(route('external-cases.update', $case), editBody())->assertForbidden();
+    $this->put(route('external-cases.update', $case), externalCaseEditBody())->assertForbidden();
 
     expect($case->fresh()->family_size)->toBe(5);
 });
@@ -89,7 +89,7 @@ it('refuses the super admin an edit or a delete of a request that is not pending
     $case = ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->gaza->id]);
     $this->actingAs(AuthorizationHelpers::superAdmin());
 
-    $this->put(route('external-cases.update', $case), editBody())->assertSessionHasErrors('status');
+    $this->put(route('external-cases.update', $case), externalCaseEditBody())->assertSessionHasErrors('status');
     $this->delete(route('external-cases.destroy', $case))->assertSessionHasErrors('status');
 
     expect($case->fresh()->family_size)->toBe(5)->and($case->fresh()->trashed())->toBeFalse();
