@@ -39,8 +39,6 @@ import type { BreadcrumbItem } from '@/types';
 
 type Props = {
     settings: {
-        recipient_name: string;
-        recipient_title: string;
         signatory_name: string;
         header_mode: 'blank' | 'image';
         paper_size: 'A4' | 'A5';
@@ -166,44 +164,6 @@ export default function LetterSettings({
                 />
 
                 {/* Every tab's fields belong to the one save form below through the `form` attribute, so one save sends them all. */}
-                <Panel tab="recipient" active={tab}>
-                    <FormSection
-                        title="المرسل إليه"
-                        description="الجهة التي يُوجَّه إليها الكتاب."
-                    >
-                        <FormGrid>
-                            <FormField
-                                label="اسم المرسل إليه"
-                                htmlFor="recipient_name"
-                                error={errors.recipient_name}
-                                required
-                            >
-                                <Input
-                                    id="recipient_name"
-                                    name="recipient_name"
-                                    form={FORM_ID}
-                                    defaultValue={settings.recipient_name}
-                                    maxLength={150}
-                                    required
-                                />
-                            </FormField>
-                            <FormField
-                                label="صفة المرسل إليه"
-                                htmlFor="recipient_title"
-                                error={errors.recipient_title}
-                            >
-                                <Input
-                                    id="recipient_title"
-                                    name="recipient_title"
-                                    form={FORM_ID}
-                                    defaultValue={settings.recipient_title}
-                                    maxLength={150}
-                                />
-                            </FormField>
-                        </FormGrid>
-                    </FormSection>
-                </Panel>
-
                 <Panel tab="signatory" active={tab}>
                     <FormSection
                         title="الموقّع"

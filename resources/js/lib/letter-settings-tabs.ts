@@ -1,8 +1,7 @@
-export type LetterTabKey = 'recipient' | 'signatory' | 'paper' | 'number';
+export type LetterTabKey = 'signatory' | 'paper' | 'number';
 
 /** The tabs in display order; the first one is the default. */
 export const LETTER_TABS: { key: LetterTabKey; label: string }[] = [
-    { key: 'recipient', label: 'المرسل إليه' },
     { key: 'signatory', label: 'الموقّع' },
     { key: 'paper', label: 'الترويسة والورق' },
     { key: 'number', label: 'رقم الصادر' },
@@ -10,8 +9,6 @@ export const LETTER_TABS: { key: LetterTabKey; label: string }[] = [
 
 /** Which tab shows each field, so a validation error can point at its tab. */
 const FIELD_TAB: Record<string, LetterTabKey> = {
-    recipient_name: 'recipient',
-    recipient_title: 'recipient',
     signatory_name: 'signatory',
     header_mode: 'paper',
     paper_size: 'paper',

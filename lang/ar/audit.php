@@ -76,6 +76,7 @@ return [
         'roles' => 'الأدوار',
         'exempt' => 'معفى',
         'next_outgoing_number' => 'رقم الصادر التالي',
+        // The recipient setting was removed (2026-12-07); old audit entries still carry these keys.
         'letter_recipient_name' => 'اسم المرسل إليه',
         'letter_recipient_title' => 'صفة المرسل إليه',
         'letter_signatory_name' => 'اسم الموقّع',

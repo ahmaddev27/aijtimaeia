@@ -17,8 +17,6 @@ function letterData(array $previous = [], Gender $gender = Gender::Male): Letter
     return new LetterData(
         outgoingNumber: '15/2026',
         issuedAt: CarbonImmutable::parse('2026-03-04 08:00:00', 'UTC'),
-        recipientName: 'فلان المستلم',
-        recipientTitle: 'مسؤول الشؤون الاجتماعية',
         signatoryName: 'فلان الموقع',
         personName: 'فلان الفلاني',
         nationalId: '900000000',
@@ -72,11 +70,11 @@ it('places the date and the outgoing number on the left of the page', function (
     expect($html)->toMatch('/<td class="spacer"><\/td>\s*<td class="details">\s*<div>التاريخ :/u');
 });
 
-it('does not print the recipient, the greeting, the intro or the day name in the header', function () {
+it('does not print the greeting, the intro or the day name in the header', function () {
     $html = renderer()->html(letterData());
 
     expect($html)->not->toContain('حفظه الله')->not->toContain('تحية الوطن وبعد')->not->toContain('بالإشارة إلى كتابكم')
-        ->not->toContain('الأخ المناضل')->not->toContain('فلان المستلم')->not->toContain('مسؤول الشؤون الاجتماعية')
+        ->not->toContain('الأخ المناضل')
         ->not->toContain('اليوم:')->not->toContain('المذكور صاحب الحالة التالية');
 });
 

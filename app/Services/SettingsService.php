@@ -22,10 +22,6 @@ use InvalidArgumentException;
  */
 class SettingsService
 {
-    public const RECIPIENT_NAME = 'letter.recipient_name';
-
-    public const RECIPIENT_TITLE = 'letter.recipient_title';
-
     public const SIGNATORY_NAME = 'letter.signatory_name';
 
     public const HEADER_MODE = 'letter.header_mode';
@@ -57,8 +53,6 @@ class SettingsService
     public static function defaults(): array
     {
         return [
-            self::RECIPIENT_NAME => (string) config('letter.recipient_name'),
-            self::RECIPIENT_TITLE => (string) config('letter.recipient_title'),
             self::SIGNATORY_NAME => (string) config('letter.signatory_name'),
             self::HEADER_MODE => (string) config('letter.header_mode'),
             self::PAPER_SIZE => strtoupper((string) config('letter.paper')) === 'A5' ? 'A5' : 'A4',

@@ -21,8 +21,8 @@ use Illuminate\Support\Carbon;
 /**
  * Turns a stored study into the letter. The person's name, national id, gender and marital status come from the
  * study's frozen `person_snapshot` (keys full_name, national_id, gender, marital_status), never from the live
- * person row, so a printed letter does not change later (FR-LTR-09). The recipient and the signatory are the opposite:
- * they always come from the current letter settings (product owner decision, 2026-11-26). The current amount is never read here.
+ * person row, so a printed letter does not change later (FR-LTR-09). The signatory is the opposite:
+ * it always comes from the current letter settings (product owner decision, 2026-11-26). The current amount is never read here.
  */
 class CaseStudyLetterService
 {
@@ -40,8 +40,6 @@ class CaseStudyLetterService
         return new LetterData(
             outgoingNumber: self::outgoingNumber($study),
             issuedAt: self::moment($study),
-            recipientName: $letter->recipientName,
-            recipientTitle: $letter->recipientTitle,
             signatoryName: $letter->signatoryName,
             personName: self::snapshotValue($study, 'full_name'),
             nationalId: self::snapshotValue($study, 'national_id'),
