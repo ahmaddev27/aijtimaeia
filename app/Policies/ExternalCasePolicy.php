@@ -13,6 +13,9 @@ use App\Support\GovernorateAccess;
  * through Gate::before. A user with no governorate and no `external_cases.all_governorates` is refused every
  * ability that names a case, and cannot create or export. viewAny only checks the permission: the list itself
  * is cut by ExternalCaseRepository::visibleTo, so such a user gets an empty page rather than a 403.
+ *
+ * Gate::before lets the super admin skip every check here, the status check of `update` included. For that
+ * reason the service layer (#205) enforces the status rules itself and never relies on this policy alone.
  */
 class ExternalCasePolicy
 {
