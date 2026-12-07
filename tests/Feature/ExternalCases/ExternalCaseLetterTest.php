@@ -57,7 +57,7 @@ it('prints the letter without the task line and with the external number', funct
 
     expect($data->task)->toBe('')->and($data->outgoingNumber)->toBe('15/2026')
         ->and($html)->not->toContain('المهمة')
-        ->and($html)->toContain('15/2026')->toContain('بخصوص الأخ / فلان الفلاني');
+        ->and($html)->toContain('15/2026')->toContain('الموضوع : دراسة حالة لــ فلان الفلاني')->not->toContain('بخصوص');
 });
 
 it('lists the same person\'s other requests as the previous letters', function () {
