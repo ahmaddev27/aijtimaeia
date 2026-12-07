@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Turns a request into the case-study letter template's data. The person comes from the frozen `person_snapshot`,
- * the recipient and the signatory from the current letter settings, the number from the external series, and the
+ * the signatory from the current letter settings, the number from the external series, and the
  * «المهمة» line is left out (the task is empty). The previous-letters table lists the same person's other requests.
  */
 class ExternalCaseLetterService
@@ -38,8 +38,6 @@ class ExternalCaseLetterService
         return new LetterData(
             outgoingNumber: $case->outgoing_number.'/'.$case->outgoing_year,
             issuedAt: self::moment($case),
-            recipientName: $letter->recipientName,
-            recipientTitle: $letter->recipientTitle,
             signatoryName: $letter->signatoryName,
             personName: self::value($case, 'full_name'),
             nationalId: self::value($case, 'national_id'),
