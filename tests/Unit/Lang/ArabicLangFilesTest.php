@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Lang;
 /** Arrays that are returned whole as validator attribute names, so their dotted keys are looked up by Laravel itself. */
 const WHOLE_ARRAY_EXCEPTIONS = [
     'case_study_create.attributes' => 'CaseStudyFieldRules::attributes() returns it whole as validator attribute names',
+    'external_cases.attributes' => 'ExternalCaseFieldRules::attributes() returns it whole as validator attribute names',
 ];
 
 /** @return list<string> every dotted key found below the top level, as "group.path" */

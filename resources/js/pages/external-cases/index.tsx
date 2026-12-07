@@ -171,7 +171,7 @@ export default function ExternalCasesIndex({
             <PageContainer>
                 <PageHeader
                     title="حالات خارج الهيكل"
-                    description="حالات أشخاص من خارج الهيكل مع حالتها. كل مبلغ يظهر بعملته ولا تُجمع العملتان."
+                    description="حالات الأفراد من خارج الهيكل مع حالتها. كل مبلغ يظهر بعملته ولا تُجمع العملتان."
                     actions={
                         can.create && (
                             <Button asChild className="min-h-11">
