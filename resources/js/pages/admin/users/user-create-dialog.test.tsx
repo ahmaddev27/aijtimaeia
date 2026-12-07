@@ -45,7 +45,13 @@ describe('UserCreateDialog', () => {
                 options.onSuccess(),
         );
         const onOpenChange = vi.fn();
-        render(<UserCreateDialog open onOpenChange={onOpenChange} />);
+        render(
+            <UserCreateDialog
+                open
+                onOpenChange={onOpenChange}
+                governorates={[]}
+            />,
+        );
 
         fireEvent.click(screen.getByRole('button', { name: /إنشاء المستخدم/ }));
 
@@ -57,7 +63,13 @@ describe('UserCreateDialog', () => {
 
     it('still closes through the list when the admin cancels', () => {
         const onOpenChange = vi.fn();
-        render(<UserCreateDialog open onOpenChange={onOpenChange} />);
+        render(
+            <UserCreateDialog
+                open
+                onOpenChange={onOpenChange}
+                governorates={[]}
+            />,
+        );
 
         fireEvent.click(screen.getByRole('button', { name: 'إلغاء' }));
 
