@@ -241,7 +241,7 @@ it('does not touch the cache when the write is rolled back', function () {
     expect($service->letter()->paperSize)->toBe('A4');
 });
 
-it('prints new settings on old letters too, for every status', function () {
+it('prints the new signatory on old letters too, for every status, and never the recipient', function () {
     $service = app(CaseStudyLetterService::class);
     $renderer = app(CaseStudyLetterRenderer::class);
     $person = ['full_name' => 'فلان الفلاني', 'national_id' => FakeNationalId::withChecksum(), 'gender' => 'male', 'marital_status' => 'single'];
@@ -255,7 +255,7 @@ it('prints new settings on old letters too, for every status', function () {
 
     foreach ($studies as $study) {
         $html = $renderer->html($service->data($study));
-        expect($html)->toContain('جهة تجريبية')->toContain('مدير تجريبي')->toContain('موقّع تجريبي');
+        expect($html)->toContain('موقّع تجريبي')->not->toContain('جهة تجريبية')->not->toContain('مدير تجريبي');
     }
 });
 

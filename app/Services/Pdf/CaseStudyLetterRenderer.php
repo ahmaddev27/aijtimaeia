@@ -33,7 +33,6 @@ final class CaseStudyLetterRenderer
         return $this->views->make('pdf.case-study-letter', [
             'data' => $data,
             'phrases' => $this->phrases,
-            'dayName' => ArabicDate::dayName($data->issuedAt),
             'date' => ArabicDate::date($data->issuedAt),
             'fontFamily' => self::FONT_FAMILY,
             'fontSize' => (int) $this->config->get('letter.font_size_pt'),
