@@ -42,7 +42,7 @@ class EloquentIntakeTicketRepository implements IntakeTicketRepository
             ->where('period', $period)
             ->groupBy('governorate_id')
             ->selectRaw(
-                'governorate_id, count(*) as generated, '
+                'governorate_id, count(*) as `generated`, '
                 .'sum(status = ?) as used, sum(status = ? and expires_at > ?) as active, '
                 .'sum(status = ? and expires_at <= ?) as expired, sum(status = ?) as revoked',
                 [
