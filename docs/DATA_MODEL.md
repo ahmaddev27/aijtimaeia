@@ -651,6 +651,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 | must_change_password | TINYINT(1) | لا | 0 | 1 عند إنشاء المستخدم أو إعادة تعيين كلمة مروره من الأدمن، ويُصفَّر عند تغييرها بنفسه. السوبر أدمن المُنشأ بـ artisan لا يُجبَر |
 | ui_preferences | JSON | نعم | NULL | تفضيلات الواجهة (مفاتيح الأعمدة المعروضة من قائمة مسموحة). لا تُدقَّق ولا ترفع `data_version` |
 | last_login_at | DATETIME | نعم | NULL | |
+| governorate_id | SMALLINT UNSIGNED | نعم | NULL | FK → governorates (`SET NULL`). المحافظة التي يعمل لها المستخدم، وتحدّد ما يراه في قسم حالات خارج الهيكل |
 | created_by | BIGINT UNSIGNED | نعم | NULL | FK → users |
 | deleted_at | TIMESTAMP | نعم | NULL | soft delete |
 
@@ -659,6 +660,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 | uq_users_username | username | UNIQUE | تسجيل الدخول باسم المستخدم |
 | uq_users_email | email | UNIQUE | يُبقى (قيم NULL متعددة مسموحة) |
 | idx_users_created_by | created_by | INDEX | FK |
+| idx_users_governorate | governorate_id | INDEX | FK |
 
 لا عمود `email_verified_at` (يُحذف من الـ migration)، ولا جدول `password_reset_tokens`.
 
@@ -686,6 +688,43 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 الجداول غير المستخدمة تُحذف من الـ migrations المولّدة من الـ starter kit لتجنّب جداول فارغة.
 
 **المهام المجدولة (حاوية `scheduler`):** النسخ الاحتياطي المشفّر، و`queue:prune-failed` لتقليم `failed_jobs`. لا مهمة لتنظيف الجلسات لأنها في Redis وتنتهي بالـ TTL.
+
+### 3.14 حالات خارج الهيكل (`external_persons` و`external_cases` و`external_case_batches`)
+
+الغرض: دراسات حالة اجتماعية لأشخاص ليسوا في الهيكل التنظيمي. **جداول منفصلة كلياً** عن `persons` و`case_studies`: لا مفتاح أجنبي ولا علاقة ولا استعلام يربطها بهما. الرابط الوحيد هو فحص الهوية في أول خطوة من فورم الإضافة، وهو يقف برسالة بدون أي بيانات عن الشخص إذا كانت الهوية في الهيكل. ومن لا يملك `external_cases.all_governorates` لا يصل إلا إلى محافظته (`users.governorate_id`)، ومن لا محافظة له لا يرى شيئاً.
+
+**`external_persons`:**
+
+| المجموعة | الأعمدة |
+|---|---|
+| الهوية | `national_id` (فريد، بنفس تطبيع الهوية)، `id_status` |
+| الاسم | `full_name`، `search_name` (للبحث بنفس قواعد الهيكل) |
+| البيانات الشخصية | `gender`، `birth_date`، `marital_status`، `phone` |
+| العنوان | `governorate_id` (إجباري)، `address` |
+| النظام | `created_by`، `updated_by`، timestamps، soft deletes |
+
+الفهارس: `uq_external_persons_national_id` (UNIQUE)، FULLTEXT على `search_name`، وفهرس لكل مفتاح أجنبي.
+
+**`external_cases`:**
+
+| المجموعة | الأعمدة |
+|---|---|
+| الشخص والمحافظة | `external_person_id`، `governorate_id` (نسخة للتصفية) |
+| الكتاب | `outgoing_year` + `outgoing_number` (فريدان معاً)، `letter_date`، `person_snapshot` (JSON)، `signatory_name` (نسخة من الإعدادات) |
+| تفاصيل الحالة | `family_size`، `housing_type`، `housing_condition`، `rent_amount` + `rent_currency`، `case_description`، `amount` + `currency` (اختياريان كما في دراسة الحالة) |
+| المرحلة | `status` |
+| قرار المحافظة | `reviewed_at`، `reviewed_by`، `review_note` |
+| الكشف | `batch_id` (فارغ إلى أن يدخل كشفاً) |
+| قرار اللجنة | `disbursed_at/by`، `rejected_at/by`، `rejection_reason` |
+| النظام | `created_by`، `updated_by`، timestamps، soft deletes |
+
+الفهارس: `(governorate_id, status, created_at)` لقائمة المحافظة، و`(external_person_id, status)` لطلبات الشخص السابقة، و`UNIQUE (outgoing_number, outgoing_year)`، و`batch_id`، وفهرس لكل مفتاح مستخدم أجنبي آخر.
+
+**`external_case_batches`:** `batch_number` + `batch_year` (فريدان معاً)، `governorate_id`، `created_by`، timestamps (تاريخ الكشف هو `created_at`). هذا الجدول يُنشأ مع الجداول الأخرى لأن `external_cases.batch_id` يشير إليه، وميزة الكشف نفسها في إصدار لاحق.
+
+**تسلسل الأرقام:** رقم الصادر ورقم الكشف من `document_sequences` بآلية قفل الصف نفسها (القسم 3.9)، لكن باسمي تسلسل مستقلين (`external_case_outgoing` و`external_case_batch`)، فلا يتحرك تسلسل دراسة الحالة (`case_study_outgoing`) بأي منهما.
+
+**الحذف:** المفاتيح الأجنبية إلى `governorates` و`external_persons` `RESTRICT`، وإلى `users` وإلى الكشف `SET NULL`.
 
 ---
 
@@ -809,6 +848,29 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 | `running` | قيد التنفيذ |
 | `completed` | مكتملة |
 | `failed` | فشلت |
+
+### 4.12 `App\Enums\ExternalCaseStatus`
+
+| القيمة | التسمية |
+|---|---|
+| `pending_governorate` | بانتظار المحافظة |
+| `governorate_approved` | معتمد من المحافظة |
+| `governorate_declined` | غير معتمد من المحافظة |
+| `in_batch` | بالكشف |
+| `disbursed` | تم الصرف |
+| `rejected` | مرفوضة |
+
+الانتقالات المسموحة (`canTransitionTo`)، وغيرها ممنوع بما فيها البقاء في الحالة نفسها:
+
+| من | إلى |
+|---|---|
+| `pending_governorate` | `governorate_approved`، `governorate_declined` |
+| `governorate_approved` | `governorate_declined`، `in_batch` |
+| `governorate_declined` | `governorate_approved` |
+| `in_batch` | `disbursed`، `rejected` |
+| `disbursed`، `rejected` | `in_batch` (تراجع الأدمن بسبب) |
+
+المحافظة تغيّر قرارها ما دام الطلب ليس بكشف، والتعديل على بيانات الطلب يسمح به فقط وهو `pending_governorate`.
 
 ---
 
