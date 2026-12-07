@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'name_normalized', 'is_active'])]
+#[Fillable(['name', 'name_normalized', 'is_active', 'intake_open'])]
 class Governorate extends Model
 {
     /** @use HasFactory<GovernorateFactory> */
@@ -20,6 +20,7 @@ class Governorate extends Model
     {
         return [
             'is_active' => 'boolean',
+            'intake_open' => 'boolean',
         ];
     }
 

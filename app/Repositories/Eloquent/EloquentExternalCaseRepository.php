@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\Permission;
 use App\Models\ExternalCase;
 use App\Models\User;
 use App\Repositories\Contracts\ExternalCaseRepository;
@@ -22,7 +23,7 @@ class EloquentExternalCaseRepository implements ExternalCaseRepository
     {
         $query = ExternalCase::query();
 
-        if (GovernorateAccess::seesAll($user)) {
+        if (GovernorateAccess::seesAll($user, Permission::ExternalCasesAllGovernorates)) {
             return $query;
         }
 

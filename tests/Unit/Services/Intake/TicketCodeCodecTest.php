@@ -1,0 +1,71 @@
+<?php
+
+use App\Services\Intake\TicketCodeCodec;
+use Tests\Support\IntakeTestKit;
+
+beforeEach(fn () => IntakeTestKit::useKey());
+
+it('draws numbers of exactly six digits, zero padded', function () {
+    $codec = new TicketCodeCodec;
+
+    foreach (range(1, 300) as $ignored) {
+        expect($codec->generate())->toMatch('/^\d{6}$/');
+    }
+});
+
+it('draws different numbers', function () {
+    $codec = new TicketCodeCodec;
+    $codes = array_map(fn () => $codec->generate(), range(1, 200));
+
+    expect(count(array_unique($codes)))->toBeGreaterThan(150);
+});
+
+it('recognises only six digits as well formed', function () {
+    $codec = new TicketCodeCodec;
+
+    expect($codec->isWellFormed('000123'))->toBeTrue()
+        ->and($codec->isWellFormed('12345'))->toBeFalse()
+        ->and($codec->isWellFormed('1234567'))->toBeFalse()
+        ->and($codec->isWellFormed('12a456'))->toBeFalse()
+        ->and($codec->isWellFormed("123456\n"))->toBeFalse();
+});
+
+it('hashes with HMAC-SHA256 under the dedicated key, not the plain digest', function () {
+    $codec = new TicketCodeCodec;
+
+    expect($codec->hash('123456'))->toBe(hash_hmac('sha256', '123456', IntakeTestKit::KEY))
+        ->and($codec->hash('123456'))->toHaveLength(64)
+        ->and($codec->hash('123456'))->not->toBe(hash('sha256', '123456'))
+        ->and($codec->hash('123456'))->not->toBe($codec->hash('123457'));
+});
+
+it('changes the hash when the key changes', function () {
+    $codec = new TicketCodeCodec;
+    $before = $codec->hash('123456');
+
+    config(['intake.ticket_key' => str_repeat('z', 40)]);
+
+    expect($codec->hash('123456'))->not->toBe($before);
+});
+
+it('encrypts so the payload holds no plain number and decrypts back', function () {
+    $codec = new TicketCodeCodec;
+    $payload = $codec->encrypt('048213');
+
+    expect($payload)->not->toContain('048213')
+        ->and($codec->decrypt($payload))->toBe('048213')
+        ->and($codec->encrypt('048213'))->not->toBe($payload);
+});
+
+it('refuses to hash when the key is missing or too short', function (?string $key) {
+    config(['intake.ticket_key' => $key]);
+
+    expect(fn () => (new TicketCodeCodec)->hash('123456'))->toThrow(RuntimeException::class, 'INTAKE_TICKET_KEY');
+})->with([null, '', 'short-key']);
+
+it('does not need the key to draw or check the format', function () {
+    config(['intake.ticket_key' => null]);
+    $codec = new TicketCodeCodec;
+
+    expect($codec->generate())->toMatch('/^\d{6}$/')->and($codec->isWellFormed('123456'))->toBeTrue();
+});

@@ -40,6 +40,11 @@ export const navigationGroups: NavigationGroup[] = [
         titles: ['دراسات الحالة', 'الاعتماد والصرف', 'قيد الانتظار'],
     },
     {
+        id: 'member-requests',
+        label: 'طلبات الأعضاء',
+        titles: ['تذاكر الطلبات', 'استقبال الطلبات'],
+    },
+    {
         id: 'reports',
         label: 'التقارير',
         collapsible: true,

@@ -4,9 +4,9 @@ use App\Enums\Permission;
 use App\Enums\PermissionGroup;
 use App\Enums\RoleName;
 
-it('holds the 34 permissions of the SRS catalog with unique keys', function () {
-    expect(Permission::cases())->toHaveCount(34)
-        ->and(array_unique(Permission::values()))->toHaveCount(34);
+it('holds the 39 permissions of the SRS catalog with unique keys', function () {
+    expect(Permission::cases())->toHaveCount(39)
+        ->and(array_unique(Permission::values()))->toHaveCount(39);
 });
 
 it('gives every permission an Arabic label and a group', function () {
@@ -23,6 +23,7 @@ it('groups the catalog as the SRS does', function (PermissionGroup $group, int $
     [PermissionGroup::CaseStudies, 6],
     [PermissionGroup::Disbursements, 4],
     [PermissionGroup::ExternalCases, 9],
+    [PermissionGroup::MemberRequests, 5],
     [PermissionGroup::Reports, 2],
     [PermissionGroup::Administration, 7],
 ]);
@@ -72,6 +73,19 @@ it('holds the nine external-cases permissions in their own group', function () {
 it('gives the external-cases permissions to the system manager only', function () {
     foreach (RoleName::templates() as $role) {
         $held = array_filter($role->defaultPermissions(), fn (string $key): bool => str_starts_with($key, 'external_cases.'));
+
+        expect($held === [])->toBe($role !== RoleName::SystemManager);
+    }
+});
+
+it('holds the member-requests permissions in their own group and gives them to the system manager only', function () {
+    expect(array_map(fn (Permission $p): string => $p->value, Permission::inGroup(PermissionGroup::MemberRequests)))->toBe([
+        'member_requests.view', 'member_requests.all_governorates', 'member_requests.review',
+        'member_requests.toggle_intake', 'intake_tickets.manage',
+    ])->and(PermissionGroup::MemberRequests->label())->toBe('طلبات الأعضاء');
+
+    foreach (RoleName::templates() as $role) {
+        $held = array_filter($role->defaultPermissions(), fn (string $key): bool => str_starts_with($key, 'member_requests.') || str_starts_with($key, 'intake_tickets.'));
 
         expect($held === [])->toBe($role !== RoleName::SystemManager);
     }

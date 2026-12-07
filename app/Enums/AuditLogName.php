@@ -17,6 +17,7 @@ enum AuditLogName: string implements HasArabicLabel
     case Lookup = 'lookup';
     case DataReview = 'data_review';
     case Import = 'import';
+    case Intake = 'intake';
 
     public function label(): string
     {
@@ -31,6 +32,7 @@ enum AuditLogName: string implements HasArabicLabel
             self::Lookup => 'الجداول المرجعية',
             self::DataReview => 'مراجعة البيانات',
             self::Import => 'الاستيراد',
+            self::Intake => 'استقبال الطلبات',
         };
     }
 }

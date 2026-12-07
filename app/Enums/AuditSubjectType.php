@@ -7,7 +7,9 @@ use App\Models\Committee;
 use App\Models\DataReview;
 use App\Models\DocumentSequence;
 use App\Models\Governorate;
+use App\Models\GovernorateIntakeQuota;
 use App\Models\ImportRun;
+use App\Models\IntakeTicket;
 use App\Models\OrgTask;
 use App\Models\Person;
 use App\Models\Region;
@@ -32,6 +34,8 @@ enum AuditSubjectType: string implements HasArabicLabel
     case Role = 'role';
     case Setting = 'setting';
     case DocumentSequence = 'document_sequence';
+    case IntakeTicket = 'intake_ticket';
+    case IntakeQuota = 'intake_quota';
 
     public function label(): string
     {
@@ -49,6 +53,8 @@ enum AuditSubjectType: string implements HasArabicLabel
             self::Role => 'دور',
             self::Setting => 'إعداد',
             self::DocumentSequence => 'عدّاد الصادر',
+            self::IntakeTicket => 'تذكرة طلب',
+            self::IntakeQuota => 'حصة شهرية',
         };
     }
 
@@ -69,6 +75,8 @@ enum AuditSubjectType: string implements HasArabicLabel
             self::Role => Role::class,
             self::Setting => Setting::class,
             self::DocumentSequence => DocumentSequence::class,
+            self::IntakeTicket => IntakeTicket::class,
+            self::IntakeQuota => GovernorateIntakeQuota::class,
         };
     }
 

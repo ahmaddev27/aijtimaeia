@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Http\Requests\Admin\Intake;
+
+use App\Enums\IntakeTicketDisplayStatus;
+use App\Services\Intake\IntakeTicketFilters;
+use App\Support\IntakePeriod;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class IndexIntakeTicketsRequest extends FormRequest
+{
+    /** @return array<string, ValidationRule|array<mixed>|string> */
+    public function rules(): array
+    {
+        return [
+            'period' => ['nullable', 'date_format:Y-m'],
+            'governorate_id' => ['nullable', 'integer', 'exists:governorates,id'],
+            'status' => ['nullable', Rule::enum(IntakeTicketDisplayStatus::class)],
+            'code' => ['nullable', 'digits:6'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return trans('intake.attributes');
+    }
+
+    public function filters(): IntakeTicketFilters
+    {
+        $period = filled($this->validated('period')) ? IntakePeriod::fromMonth((string) $this->validated('period')) : IntakePeriod::current();
+
+        return new IntakeTicketFilters(
+            $period,
+            filled($this->validated('governorate_id')) ? (int) $this->validated('governorate_id') : null,
+            IntakeTicketDisplayStatus::tryFrom((string) $this->validated('status')),
+            filled($this->validated('code')) ? (string) $this->validated('code') : null,
+        );
+    }
+}

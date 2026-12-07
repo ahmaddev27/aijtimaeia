@@ -726,6 +726,29 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 
 **الحذف:** المفاتيح الأجنبية إلى `governorates` و`external_persons` `RESTRICT`، وكذلك إلى الكشف (`batch_id`) كي لا تبقى حالة بحالة «في كشف» بلا كشف، وإلى `users` `SET NULL`.
 
+### 3.15 استقبال الطلبات (`governorate_intake_quotas` و`intake_tickets`)
+
+**`governorates.intake_open`:** `boolean` افتراضه `false`. مفتاح رابط طلب العضوية العام لكل محافظة؛ يقلبه من يملك `member_requests.toggle_intake` لمحافظته، ويقلب أي محافظة من يملك `member_requests.all_governorates`.
+
+**`governorate_intake_quotas`:** `governorate_id` (FK `RESTRICT`)، `period` (`DATE`، أول الشهر بتوقيت العمل)، `quota` (`unsigned smallint`)، `set_by` (FK `SET NULL`)، timestamps. فريد على (`governorate_id`, `period`). لا تقل الحصة عن عدد التذاكر المولّدة لذلك الشهر.
+
+**`intake_tickets`:**
+
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| `governorate_id` | FK `RESTRICT` | |
+| `period` | `DATE` | شهر الحصة المحسوبة عليها التذكرة |
+| `code_hmac` | `char(64)` `ascii_bin`، **فريد** | HMAC-SHA256 للرقم (ستة أرقام) بمفتاح `INTAKE_TICKET_KEY`؛ به يُبحث عن التذكرة |
+| `code_encrypted` | `text` | الرقم مشفّراً بـ `Crypt` (مفتاح `APP_KEY`)، لعرضه للمدير فقط |
+| `expires_at` | `timestamp` | بعد `INTAKE_TICKET_DAYS` (30) يوماً من التوليد |
+| `failed_attempts` | `unsigned tinyint` افتراضه 0 | للصفحة العامة (طلب لاحق) |
+| `note` | `string(200)` null | |
+| `status` | `active` / `used` / `revoked` | «منتهية» حالة معروضة تُحسب من `expires_at` ولا تُخزَّن |
+| `used_at`, `used_person_id` | null | FK إلى `persons` بـ `SET NULL` |
+| `revoked_at`, `revoked_by`, `created_by` | null | FK إلى `users` بـ `SET NULL` |
+
+الفهارس: (`governorate_id`, `period`, `status`) و(`period`, `governorate_id`, `status`) للإحصاءات، و`expires_at`، و`used_person_id`. **لا يُخزَّن رقم وطني خام في أي مكان**، ولا يظهر الرقم الصريح في سجل أو كاش أو تدقيق.
+
 ---
 
 ## 4. الـ Enums

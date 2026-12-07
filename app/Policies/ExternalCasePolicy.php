@@ -31,7 +31,7 @@ class ExternalCasePolicy
 
     public function create(User $user): bool
     {
-        return $user->can(Permission::ExternalCasesCreate->value) && GovernorateAccess::hasAny($user);
+        return $user->can(Permission::ExternalCasesCreate->value) && GovernorateAccess::hasAny($user, Permission::ExternalCasesAllGovernorates);
     }
 
     /** Only while the governorate has not decided yet. */
@@ -58,11 +58,11 @@ class ExternalCasePolicy
 
     public function export(User $user): bool
     {
-        return $user->can(Permission::ExternalCasesExport->value) && GovernorateAccess::hasAny($user);
+        return $user->can(Permission::ExternalCasesExport->value) && GovernorateAccess::hasAny($user, Permission::ExternalCasesAllGovernorates);
     }
 
     private function allows(User $user, Permission $permission, ExternalCase $case): bool
     {
-        return $user->can($permission->value) && GovernorateAccess::permits($user, (int) $case->governorate_id);
+        return $user->can($permission->value) && GovernorateAccess::permits($user, Permission::ExternalCasesAllGovernorates, (int) $case->governorate_id);
     }
 }
