@@ -65,6 +65,13 @@ it('writes the fixed order and sentences of the letter', function () {
         ->and(mb_strpos($html, 'المهمة'))->toBeLessThan(mb_strpos($html, 'وتفضلوا'));
 });
 
+it('places the date and the outgoing number on the left of the page', function () {
+    $html = renderer()->html(letterData());
+
+    // In an RTL table the first cell renders on the right, so an empty first cell pushes the block to the left.
+    expect($html)->toMatch('/<td class="spacer"><\/td>\s*<td class="details">\s*<div>التاريخ :/u');
+});
+
 it('does not print the recipient, the greeting, the intro or the day name in the header', function () {
     $html = renderer()->html(letterData());
 
