@@ -64,5 +64,5 @@ it('adds the rent for a tenant and the condition when recorded', function () {
 });
 
 it('escapes the dynamic text it puts into the HTML', function () {
-    expect((string) phrases()->identity('<b>x</b>', Gender::Male, 2))->toContain('&lt;b&gt;')->not->toContain('<b>');
+    expect((string) phrases()->identity('اسم', Gender::Male, 2, governorate: '<b>x</b>', sector: '<i>y</i>'))->toContain('&lt;b&gt;')->not->toContain('<b>')->toContain('&lt;i&gt;')->not->toContain('<i>');
 });
