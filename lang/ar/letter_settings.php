@@ -2,8 +2,6 @@
 
 return [
     'attributes' => [
-        'recipient_name' => 'اسم المرسل إليه',
-        'recipient_title' => 'صفة المرسل إليه',
         'signatory_name' => 'اسم الموقّع',
         'header_mode' => 'نوع الترويسة',
         'paper_size' => 'حجم الورق',

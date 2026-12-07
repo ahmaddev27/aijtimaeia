@@ -44,8 +44,6 @@ function tinyPng(): string
 function letterPayload(array $override = []): array
 {
     return array_merge([
-        'recipient_name' => 'جهة تجريبية',
-        'recipient_title' => 'مدير تجريبي',
         'signatory_name' => 'موقّع تجريبي',
         'header_mode' => 'blank',
         'paper_size' => 'A5',
@@ -92,7 +90,7 @@ it('keeps the page props the tabs read unchanged', function () {
     $this->actingAs(settingsManager())->get(route('admin.letter-settings.edit'))
         ->assertInertia(fn (Assert $page) => $page
             ->has('settings', fn (Assert $settings) => $settings
-                ->hasAll(['recipient_name', 'recipient_title', 'signatory_name', 'header_mode', 'paper_size', 'max_pdf_rows'])
+                ->hasAll(['signatory_name', 'header_mode', 'paper_size', 'max_pdf_rows'])
                 ->etc())
             ->has('next_number.year')
             ->has('has_header_image'));
@@ -105,7 +103,7 @@ it('saves the settings, reads them from the cache and audits each change', funct
 
     $service = app(SettingsService::class);
     expect($service->letter()->paperSize)->toBe('A5')
-        ->and($service->letter()->recipientName)->toBe('جهة تجريبية')
+        ->and($service->letter()->signatoryName)->toBe('موقّع تجريبي')
         ->and($service->get(SettingsService::MAX_PDF_ROWS))->toBe(500)
         ->and(Cache::has(app(SettingsService::class)->versionedKey(SettingsService::CACHE_ALL)))->toBeTrue();
 
@@ -137,11 +135,11 @@ it('reads the old value under the lock of the write, so the audit never logs a s
 });
 
 it('takes the defaults from config/letter.php', function () {
-    config(['letter.recipient_name' => 'جهة افتراضية', 'letter.paper' => 'a5', 'letter.max_pdf_rows' => 700]);
+    config(['letter.signatory_name' => 'موقّع افتراضي', 'letter.paper' => 'a5', 'letter.max_pdf_rows' => 700]);
 
     $defaults = SettingsService::defaults();
 
-    expect($defaults[SettingsService::RECIPIENT_NAME])->toBe('جهة افتراضية')
+    expect($defaults[SettingsService::SIGNATORY_NAME])->toBe('موقّع افتراضي')
         ->and($defaults[SettingsService::PAPER_SIZE])->toBe('A5')
         ->and($defaults[SettingsService::MAX_PDF_ROWS])->toBe(700);
 });
@@ -166,8 +164,19 @@ it('refuses invalid values with 422', function (array $override, string $field) 
     'paper size' => [['paper_size' => 'A3'], 'paper_size'],
     'header mode' => [['header_mode' => 'logo'], 'header_mode'],
     'image mode without an image' => [['header_mode' => 'image'], 'header_mode'],
-    'empty recipient' => [['recipient_name' => ''], 'recipient_name'],
+    'empty signatory' => [['signatory_name' => ''], 'signatory_name'],
 ]);
+
+it('saves without any recipient field, and an orphan recipient row is ignored', function () {
+    DB::table('settings')->insert(['key' => 'letter.recipient_name', 'value' => '"قيمة قديمة"', 'created_at' => now(), 'updated_at' => now()]);
+
+    $this->actingAs(settingsManager())
+        ->put(route('admin.letter-settings.update'), letterPayload())
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(app(SettingsService::class)->letter()->signatoryName)->toBe('موقّع تجريبي');
+});
 
 it('accepts the limits of export.max_pdf_rows', function (int $rows) {
     $this->actingAs(settingsManager())
@@ -241,7 +250,7 @@ it('does not touch the cache when the write is rolled back', function () {
     expect($service->letter()->paperSize)->toBe('A4');
 });
 
-it('prints new settings on old letters too, for every status', function () {
+it('prints the new signatory on old letters too, for every status', function () {
     $service = app(CaseStudyLetterService::class);
     $renderer = app(CaseStudyLetterRenderer::class);
     $person = ['full_name' => 'فلان الفلاني', 'national_id' => FakeNationalId::withChecksum(), 'gender' => 'male', 'marital_status' => 'single'];
@@ -255,7 +264,7 @@ it('prints new settings on old letters too, for every status', function () {
 
     foreach ($studies as $study) {
         $html = $renderer->html($service->data($study));
-        expect($html)->toContain('جهة تجريبية')->toContain('مدير تجريبي')->toContain('موقّع تجريبي');
+        expect($html)->toContain('موقّع تجريبي');
     }
 });
 

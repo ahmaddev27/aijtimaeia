@@ -43,16 +43,6 @@ final class LetterPhraseBuilder
         return $status->label($gender);
     }
 
-    /** The intro paragraph before the bullets. */
-    public function intro(Gender $gender, string $name): HtmlString
-    {
-        return new HtmlString(sprintf(
-            'بالإشارة إلى كتابكم المرسل طرفنا، نفيدكم علماً بالبيانات الخاصة وعدد المساعدات المالية المسجلة في اللجنة الاجتماعية بخصوص %s / %s',
-            $this->brother($gender),
-            e($name),
-        ));
-    }
-
     /**
      * Identity bullet. Every part but the family size is optional, so a missing birth date, id, governorate or
      * sector leaves its words out instead of printing a hole. Numbers sit in an LTR isolate.
@@ -124,11 +114,5 @@ final class LetterPhraseBuilder
         }
 
         return $this->ltr($parts[1]).' '.e($parts[2]);
-    }
-
-    /** Lead-in of the free-text case description. */
-    public function descriptionLead(Gender $gender): string
-    {
-        return sprintf('%s %s الحالة التالية:', $this->mentioned($gender), $this->owner($gender));
     }
 }

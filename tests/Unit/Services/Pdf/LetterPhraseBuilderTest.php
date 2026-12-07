@@ -22,12 +22,6 @@ it('picks the gendered words', function () {
         ->and($m->family(Gender::Female))->toBe('أسرتها');
 });
 
-it('writes the intro paragraph in both genders', function (Gender $gender, string $word) {
-    expect((string) phrases()->intro($gender, 'فلان الفلاني'))
-        ->toStartWith('بالإشارة إلى كتابكم المرسل طرفنا، نفيدكم علماً')
-        ->toEndWith('بخصوص '.$word.' / فلان الفلاني');
-})->with([[Gender::Male, 'الأخ'], [Gender::Female, 'الأخت']]);
-
 it('writes the full identity bullet with the numbers in LTR isolates', function (Gender $gender, string $expected) {
     $sentence = (string) phrases()->identity('فلان الفلاني', $gender, 5, '01-02-1980', '900000000', 'الشمال', 'قطاع ص');
 
@@ -70,10 +64,5 @@ it('adds the rent for a tenant and the condition when recorded', function () {
 });
 
 it('escapes the dynamic text it puts into the HTML', function () {
-    expect((string) phrases()->intro(Gender::Male, '<b>x</b>'))->toContain('&lt;b&gt;')->not->toContain('<b>');
-});
-
-it('leads the description by gender', function () {
-    expect(phrases()->descriptionLead(Gender::Male))->toBe('المذكور صاحب الحالة التالية:')
-        ->and(phrases()->descriptionLead(Gender::Female))->toBe('المذكورة صاحبة الحالة التالية:');
+    expect((string) phrases()->identity('اسم', Gender::Male, 2, governorate: '<b>x</b>', sector: '<i>y</i>'))->toContain('&lt;b&gt;')->not->toContain('<b>')->toContain('&lt;i&gt;')->not->toContain('<i>');
 });
