@@ -25,6 +25,9 @@ class ExternalCase extends Model
     /** @use HasFactory<ExternalCaseFactory> */
     use HasFactory, SoftDeletes;
 
+    /** A case built without a status is pending in memory too, so the policy sees the same status the column default gives. */
+    protected $attributes = ['status' => 'pending_governorate'];
+
     /** @return array<string, string> */
     protected function casts(): array
     {
