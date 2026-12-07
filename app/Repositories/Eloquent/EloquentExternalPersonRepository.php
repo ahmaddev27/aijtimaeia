@@ -19,7 +19,7 @@ class EloquentExternalPersonRepository implements ExternalPersonRepository
 
     public function findByNationalId(string $nationalId): ?ExternalPerson
     {
-        return ExternalPerson::query()->select(self::COLUMNS)->where('national_id', $nationalId)->first();
+        return ExternalPerson::withTrashed()->select(self::COLUMNS)->where('national_id', $nationalId)->first();
     }
 
     public function create(array $attributes): ExternalPerson

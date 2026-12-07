@@ -145,3 +145,18 @@ it('sends the governorate options and each user governorate to the list and the 
         ->where('governorates', fn ($options) => collect($options)->contains(fn ($o) => $o['id'] === $governorate->id))
         ->where('user.governorate_id', $governorate->id));
 });
+
+it('rejects an inactive governorate on create and on update', function () {
+    $inactive = Governorate::factory()->create(['is_active' => false]);
+    $target = User::factory()->create(['username' => 'gov.inactive.fake']);
+
+    $this->actingAs(userManager())
+        ->postJson(route('admin.users.store'), ['name' => 'س', 'username' => 'gov.inactive.new', 'governorate_id' => $inactive->id])
+        ->assertJsonValidationErrors('governorate_id');
+    $this->actingAs(userManager())
+        ->putJson(route('admin.users.update', $target), ['name' => 'س', 'username' => 'gov.inactive.fake', 'governorate_id' => $inactive->id])
+        ->assertJsonValidationErrors('governorate_id');
+
+    expect(User::where('username', 'gov.inactive.new')->exists())->toBeFalse()
+        ->and($target->fresh()->governorate_id)->toBeNull();
+});

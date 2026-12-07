@@ -110,3 +110,8 @@ it('saves a request and a batch with their reserved numbers', function () {
     expect($case->outgoing_number)->toBe(1)->and($case->outgoing_year)->toBe(2026)
         ->and($batch->batch_number)->toBe(1)->and($batch->batch_year)->toBe(2026);
 });
+
+it('refuses a sequence name it does not know', function () {
+    expect(fn () => reserve('made_up_sequence'))->toThrow(InvalidArgumentException::class)
+        ->and(DocumentSequence::query()->where('name', 'made_up_sequence')->exists())->toBeFalse();
+});

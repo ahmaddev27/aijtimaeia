@@ -103,3 +103,11 @@ it('sets the governorate of a deleted user to null instead of deleting the user'
 
     expect($user->fresh()->governorate_id)->toBeNull();
 });
+
+it('refuses to delete a batch that still holds cases', function () {
+    $batch = ExternalCaseBatch::factory()->create();
+    $case = ExternalCase::factory()->create(['batch_id' => $batch->id]);
+
+    expect(fn () => DB::table('external_case_batches')->where('id', $batch->id)->delete())->toThrow(QueryException::class)
+        ->and($case->fresh()->batch_id)->toBe($batch->id);
+});

@@ -68,7 +68,7 @@ return new class extends Migration
     {
         $table->foreign('external_person_id', 'fk_external_cases_person')->references('id')->on('external_persons')->restrictOnDelete();
         $table->foreign('governorate_id', 'fk_external_cases_governorate')->references('id')->on('governorates')->restrictOnDelete();
-        $table->foreign('batch_id', 'fk_external_cases_batch')->references('id')->on('external_case_batches')->nullOnDelete();
+        $table->foreign('batch_id', 'fk_external_cases_batch')->references('id')->on('external_case_batches')->restrictOnDelete();
         $table->foreign('reviewed_by', 'fk_external_cases_reviewed_by')->references('id')->on('users')->nullOnDelete();
         $table->foreign('disbursed_by', 'fk_external_cases_disbursed_by')->references('id')->on('users')->nullOnDelete();
         $table->foreign('rejected_by', 'fk_external_cases_rejected_by')->references('id')->on('users')->nullOnDelete();

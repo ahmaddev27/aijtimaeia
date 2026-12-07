@@ -7,6 +7,7 @@ use App\Support\BusinessTime;
 use App\Support\OutgoingNumber;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use LogicException;
 
 /**
@@ -26,6 +27,8 @@ class OutgoingNumberService
     /** The batch (كشف) number of the external-cases section. */
     public const EXTERNAL_BATCH_SEQUENCE = 'external_case_batch';
 
+    private const SEQUENCES = [self::SEQUENCE, self::EXTERNAL_CASE_SEQUENCE, self::EXTERNAL_BATCH_SEQUENCE];
+
     public function __construct(private readonly DocumentSequenceRepository $sequences) {}
 
     /**
@@ -34,6 +37,10 @@ class OutgoingNumberService
      */
     public function next(CarbonInterface $letterMoment, string $sequence = self::SEQUENCE): OutgoingNumber
     {
+        if (! in_array($sequence, self::SEQUENCES, true)) {
+            throw new InvalidArgumentException('اسم تسلسل غير معروف.');
+        }
+
         if (DB::transactionLevel() < 1) {
             throw new LogicException('رقم الصادر يُحجز داخل transaction الحفظ فقط.');
         }

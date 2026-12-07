@@ -20,7 +20,7 @@ class StoreUserRequest extends FormRequest
                 'required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/',
                 Rule::unique(User::class, 'username'),
             ],
-            'governorate_id' => ['nullable', 'integer', 'exists:governorates,id'],
+            'governorate_id' => ['nullable', 'integer', Rule::exists('governorates', 'id')->where('is_active', true)],
         ];
     }
 

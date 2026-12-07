@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useId } from 'react';
+import { useId, useMemo } from 'react';
 import { DataTable } from '@/components/data-table';
 import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
 import { LinkPager } from '@/components/list-pager';
@@ -110,6 +110,20 @@ function governorateColumn(
     };
 }
 
+/** The governorate column sits right after the roles column, found by its id so a reordered table keeps it there. */
+function withGovernorateColumn(
+    governorates: GovernorateOption[],
+): ColumnDef<ManagedUser>[] {
+    const after = baseColumns.findIndex((column) => column.id === 'roles');
+    const at = after === -1 ? baseColumns.length : after + 1;
+
+    return [
+        ...baseColumns.slice(0, at),
+        governorateColumn(governorates),
+        ...baseColumns.slice(at),
+    ];
+}
+
 export default function UsersIndex({
     users,
     filters,
@@ -118,11 +132,10 @@ export default function UsersIndex({
     open_create: openCreate,
 }: Props) {
     const [search, setSearch] = useSyncedState(filters.search ?? '');
-    const columns = [
-        ...baseColumns.slice(0, 3),
-        governorateColumn(governorates),
-        ...baseColumns.slice(3),
-    ];
+    const columns = useMemo(
+        () => withGovernorateColumn(governorates),
+        [governorates],
+    );
 
     const searchId = useId();
     const { busy, typed, go } = useListVisit(index.url());
