@@ -724,7 +724,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 
 **تسلسل الأرقام:** رقم الصادر ورقم الكشف من `document_sequences` بآلية قفل الصف نفسها (القسم 3.9)، لكن باسمي تسلسل مستقلين (`external_case_outgoing` و`external_case_batch`)، فلا يتحرك تسلسل دراسة الحالة (`case_study_outgoing`) بأي منهما.
 
-**الحذف:** المفاتيح الأجنبية إلى `governorates` و`external_persons` `RESTRICT`، وإلى `users` وإلى الكشف `SET NULL`.
+**الحذف:** المفاتيح الأجنبية إلى `governorates` و`external_persons` `RESTRICT`، وكذلك إلى الكشف (`batch_id`) كي لا تبقى حالة بحالة «في كشف» بلا كشف، وإلى `users` `SET NULL`.
 
 ---
 
