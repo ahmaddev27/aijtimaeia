@@ -74,7 +74,7 @@ it('finds every subject type again from its model class', function (AuditSubject
     expect(AuditSubjectType::fromModelClass($case->modelClass()))->toBe($case);
 })->with(AuditSubjectType::cases());
 
-it('presents a setting row with Arabic labels and header-mode values', function () {
+it('presents a setting row with Arabic labels and header-mode values, and keeps the label of the removed recipient key', function () {
     $setting = Setting::query()->create(['key' => 'letter.header_mode', 'value' => '"image"']);
     app(AuditLogger::class)->updated(
         AuditLogName::Settings,

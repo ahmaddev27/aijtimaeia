@@ -7,7 +7,9 @@
         body { font-family: {{ $fontFamily }}; font-size: {{ $fontSize }}pt; direction: rtl; text-align: right; line-height: 1.6; }
         .meta { width: 100%; margin-bottom: 8px; font-weight: bold; }
         .meta td { vertical-align: top; }
-        .meta .start { text-align: right; }
+        .meta .spacer { width: 60%; }
+        {{-- The block sits on the left of the page; its lines stay right-aligned so the labels line up. --}}
+        .meta .details { width: 40%; text-align: right; }
         .subject { font-weight: bold; font-size: {{ $fontSize + 2 }}pt; text-align: center; margin: 10px 0; }
         ul.points { margin: 6px 0; padding: 0; }
         ul.points li { margin: 4px 0; text-align: justify; }
@@ -29,7 +31,8 @@
 
 <table class="meta">
     <tr>
-        <td class="start">
+        <td class="spacer"></td>
+        <td class="details">
             <div>التاريخ : {!! $phrases->ltr($date) !!}</div>
             <div>رقم الصادر : {!! $phrases->ltr($data->outgoingNumber) !!}</div>
         </td>

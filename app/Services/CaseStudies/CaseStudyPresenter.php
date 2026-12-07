@@ -42,7 +42,7 @@ class CaseStudyPresenter
     }
 
     /**
-     * The study page. The person comes from the frozen snapshot, never from the live person; the recipient and signatory are the current letter settings, as the letter prints them.
+     * The study page. The person comes from the frozen snapshot, never from the live person; the signatory is the current letter setting, as the letter prints it.
      *
      * @return array<string, mixed>
      */
@@ -64,7 +64,6 @@ class CaseStudyPresenter
                 'currency_label' => $study->rent_currency?->label(),
             ],
             'case_description' => $study->case_description,
-            'recipient' => trim($letter->recipientTitle.' '.$letter->recipientName),
             'signatory' => $letter->signatoryName,
             'created_by' => $study->creator?->name,
             'created_at' => $this->dateTime($study->created_at),

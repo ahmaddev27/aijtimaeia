@@ -18,8 +18,6 @@ final readonly class LetterData
     public function __construct(
         public string $outgoingNumber,
         public CarbonInterface $issuedAt,
-        public string $recipientName,
-        public string $recipientTitle,
         public string $signatoryName,
         public string $personName,
         public string $nationalId,

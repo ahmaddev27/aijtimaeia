@@ -62,7 +62,6 @@ type Study = {
     housing_condition: string | null;
     rent: Money | null;
     case_description: string;
-    recipient: string;
     signatory: string;
     created_by: string | null;
     created_at: string | null;
@@ -127,7 +126,6 @@ function LetterSection({ study }: { study: Study }) {
             <DetailGrid>
                 <DetailField label="رقم الصادر" value={study.number} numeric />
                 <DetailField label="التاريخ" value={study.date} numeric />
-                <DetailField label="المرسل إليه" value={study.recipient} />
                 <DetailField label="الموقّع" value={study.signatory} />
                 <DetailField label="أنشأها" value={study.created_by} />
                 <DetailField

@@ -202,25 +202,19 @@ it('leaves the optional identity parts empty when the snapshot has none', functi
     expect($data->birthDate)->toBeNull()->and($data->governorate)->toBeNull()->and($data->sector)->toBeNull();
 });
 
-it('prints the current addressee and signatory on a study made before they changed, pending or disbursed', function () {
+it('prints the current signatory on a study made before they changed, pending or disbursed', function () {
     $settings = app(SettingsService::class);
     $pending = CaseStudy::factory()->create(['person_snapshot' => snapshot()]);
     $disbursed = CaseStudy::factory()->disbursed()->create(['person_snapshot' => snapshot()]);
-    $settings->update([SettingsService::RECIPIENT_NAME => 'جهة أولى', SettingsService::SIGNATORY_NAME => 'موقّع أول'], null);
+    $settings->update([SettingsService::SIGNATORY_NAME => 'موقّع أول'], null);
 
-    $settings->update([
-        SettingsService::RECIPIENT_NAME => 'جهة ثانية',
-        SettingsService::RECIPIENT_TITLE => 'مسمى ثان',
-        SettingsService::SIGNATORY_NAME => 'موقّع ثان',
-    ], null);
+    $settings->update([SettingsService::SIGNATORY_NAME => 'موقّع ثان'], null);
 
     foreach ([$pending, $disbursed] as $study) {
         $data = app(CaseStudyLetterService::class)->data($study);
         $html = app(CaseStudyLetterRenderer::class)->html($data);
-        expect($data->recipientName)->toBe('جهة ثانية')
-            ->and($data->recipientTitle)->toBe('مسمى ثان')
-            ->and($data->signatoryName)->toBe('موقّع ثان')
-            ->and($html)->toContain('موقّع ثان')->not->toContain('جهة ثانية')->not->toContain('جهة أولى')->not->toContain('موقّع أول');
+        expect($data->signatoryName)->toBe('موقّع ثان')
+            ->and($html)->toContain('موقّع ثان')->not->toContain('موقّع أول');
     }
 });
 
