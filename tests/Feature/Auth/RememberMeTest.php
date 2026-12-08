@@ -4,6 +4,7 @@ use App\Enums\AuditEvent;
 use App\Models\User;
 use App\Services\PasswordService;
 use App\Services\UserService;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Testing\TestResponse;
@@ -40,9 +41,13 @@ function withRememberCookieOf(User $user, ?string $token = null): void
     test()->withCookie(Auth::guard()->getRecallerName(), $value);
 }
 
-function loginRemembered(string $username = 'amal.test'): User
+function loginRemembered(string $username = 'amal.test', ?string $permission = null): User
 {
     $user = User::factory()->create(['username' => $username]);
+    if ($permission !== null) {
+        test()->seed(RolesAndPermissionsSeeder::class);
+        $user->givePermissionTo($permission);
+    }
     test()->post(route('login.store'), ['username' => $username, 'password' => 'password', 'remember' => '1']);
 
     return $user->fresh();
@@ -118,7 +123,7 @@ it('audits a password login without a method label', function () {
 });
 
 it('sends a remembered session to confirm the password before an export, then lets it through', function () {
-    $user = loginRemembered();
+    $user = loginRemembered('amal.test', 'persons.export');
     withRememberCookieOf($user);
     $this->get(route('dashboard'))->assertOk();
 
@@ -126,8 +131,27 @@ it('sends a remembered session to confirm the password before an export, then le
 
     $this->post(route('password.confirm.store'), ['password' => 'password'])->assertSessionHasNoErrors();
 
-    expect((string) $this->get(route('exports.download', 'persons'))->headers->get('Location'))->not->toContain('confirm-password');
-    expect(session()->has('auth.remembered_unconfirmed'))->toBeFalse();
+    $response = $this->get(route('exports.download', 'persons'));
+    $response->assertOk();
+    $response->streamedContent();
+    expect($response->headers->get('Content-Type'))->toContain('spreadsheetml')
+        ->and(session()->has('auth.remembered_unconfirmed'))->toBeFalse();
+});
+
+it('answers 403, not the confirm page, to a remembered user without the permission', function () {
+    $user = loginRemembered();
+    withRememberCookieOf($user);
+
+    $this->get(route('admin.users.index'))->assertForbidden();
+});
+
+it('sends a restored session to the 2FA setup page when 2FA became required and is not set up', function () {
+    $user = loginRemembered();
+    config(['auth.two_factor_required' => true]);
+    $user->forceFill(['two_factor_exempt' => false])->save();
+    withRememberCookieOf($user);
+
+    $this->get(route('dashboard'))->assertRedirect(route('security.edit'));
 });
 
 it('answers 423 to a JSON call from a remembered session', function () {
@@ -155,6 +179,22 @@ it('gives no session to a deactivated account that holds a valid cookie', functi
 
     $this->assertGuest();
     expect(Activity::query()->where('event', AuditEvent::Login->value)->count())->toBe($logins);
+});
+
+it('cycles the token when a deactivation goes through save(), so a re-enabled account does not honour the old cookie', function () {
+    $user = loginRemembered();
+    $oldToken = $user->remember_token;
+
+    $user->is_active = false;
+    $user->save();
+
+    expect($user->fresh()->remember_token)->not->toBe($oldToken);
+
+    // Re-enabled behind the observer's back: only the token mismatch can keep the old cookie out now.
+    User::query()->whereKey($user->id)->toBase()->update(['is_active' => true]);
+    withRememberCookieOf($user, $oldToken);
+    $this->get(route('dashboard'))->assertRedirect(route('login'));
+    $this->assertGuest();
 });
 
 it('drops every remembered device when access is reset', function (Closure $reset) {
