@@ -1,6 +1,6 @@
 export type DownloadResult =
     | { ok: true; blob: Blob; filename: string }
-    | { ok: false; message: string };
+    | { ok: false; message: string; confirmUrl?: string };
 
 const FALLBACK_NAME = 'download';
 
@@ -12,6 +12,10 @@ export function downloadErrorMessage(status: number): string {
 
     if (status === 403) {
         return 'لا تملك صلاحية تنزيل هذا الملف.';
+    }
+
+    if (status === 423) {
+        return 'يلزم تأكيد كلمة المرور أولاً، سننقلك إلى صفحة التأكيد.';
     }
 
     if (status === 401 || status === 419) {
@@ -42,9 +46,27 @@ export function filenameFromDisposition(header: string | null): string | null {
     return plain ? plain.trim() : null;
 }
 
+/** True when a background request was redirected to the page that asks for the password. */
+export function wasSentToConfirm(response: Response): boolean {
+    return response.redirected && new URL(response.url).pathname.endsWith('/confirm-password');
+}
+
+/** Where the server asks the password to be confirmed (a 423 answer carries it), or undefined for a malformed body. */
+async function readConfirmUrl(response: Response): Promise<string | undefined> {
+    try {
+        const body = (await response.json()) as { confirm_url?: unknown };
+
+        return typeof body.confirm_url === 'string'
+            ? body.confirm_url
+            : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 /**
  * Reads the file in the background instead of navigating the window to it, so a refusal (the hourly export limit, a lost
- * session, no permission) becomes a message and the page, its filters and its draft stay. The browser holds the bytes only
+ * session, no permission, a password to confirm) becomes a message and the page, its filters and its draft stay. The browser holds the bytes only
  * until they are saved; the server stores nothing. A real file always carries an attachment header, so a login page that a
  * redirect answers with is not saved as a file.
  */
@@ -54,6 +76,14 @@ export async function fetchDownload(href: string): Promise<DownloadResult> {
         headers: { Accept: '*/*', 'X-Requested-With': 'XMLHttpRequest' },
     });
     const disposition = response.headers.get('Content-Disposition');
+
+    if (response.status === 423) {
+        return {
+            ok: false,
+            message: downloadErrorMessage(423),
+            confirmUrl: await readConfirmUrl(response),
+        };
+    }
 
     if (!response.ok || !disposition || response.redirected) {
         const status = response.redirected ? 401 : response.status;

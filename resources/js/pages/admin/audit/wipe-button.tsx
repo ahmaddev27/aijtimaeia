@@ -21,7 +21,7 @@ export function WipeAuditButton({ wipe, onWipe }: Props) {
     const ask = async () => {
         const confirmed = await confirm({
             title: 'تفريغ سجل التدقيق',
-            description: `سيُحذف ${wipe.total.toLocaleString('en-US')} قيد من سجل التدقيق نهائياً، ولا يمكن التراجع عن هذا الإجراء. سيبقى قيد واحد يوثّق من نفّذ التفريغ ومتى.`,
+            description: `سيُحذف كل ما في سجل التدقيق (${wipe.total.toLocaleString('en-US')} قيد) نهائياً بغض النظر عن الفلاتر المعروضة، ولا يمكن التراجع عن هذا الإجراء. سيبقى قيد واحد يوثّق من نفّذ التفريغ ومتى. قد تُطلب منك كلمة المرور؛ بعد تأكيدها أعد الضغط على «تفريغ سجل التدقيق» لإكمال العملية.`,
             confirmLabel: 'تفريغ سجل التدقيق',
             tone: 'destructive',
             requireText: WIPE_WORD,

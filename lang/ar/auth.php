@@ -15,5 +15,6 @@ return [
         'two-factor-authentication-confirmed' => 'تم تأكيد التحقق بخطوتين.',
         'two-factor-authentication-disabled' => 'تم تعطيل التحقق بخطوتين.',
         'recovery-codes-generated' => 'تم إنشاء رموز استرداد جديدة.',
+        'password-confirmed-resume' => 'تم تأكيد كلمة المرور. أعد الإجراء الذي طلبته الآن، ولن تُسأل عنها مرة أخرى في هذه الجلسة.',
     ],
 ];
