@@ -33,6 +33,7 @@ return [
             'list' => 'medium', 'section' => 'medium', 'log' => 'medium', 'event' => 'medium', 'type' => 'medium',
             'field' => 'medium', 'resolution' => 'medium', 'existing_source' => 'medium', 'incoming_source' => 'medium',
             'time' => 'medium', 'created_at' => 'medium',
+            'studies' => 'medium', 'external' => 'medium', 'spent' => 'medium',
         ],
     ],
 

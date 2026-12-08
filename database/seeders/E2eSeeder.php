@@ -14,6 +14,7 @@ use App\Models\ExternalCase;
 use App\Models\ExternalCaseBatch;
 use App\Models\ExternalPerson;
 use App\Models\Governorate;
+use App\Models\GovernorateBudgetEntry;
 use App\Models\IntakeTicket;
 use App\Models\Person;
 use App\Models\User;
@@ -59,6 +60,7 @@ class E2eSeeder extends Seeder
         $this->seedCaseStudies($persons, $admin);
         $this->seedExternalCases($governorates, $admin);
         $this->seedIntake($governorates);
+        $this->seedBudgets($governorates['a'], $admin);
         $this->writeState();
     }
 
@@ -301,6 +303,18 @@ class E2eSeeder extends Seeder
             'outsider' => ['national_id' => $outsider->national_id],
             'codes' => $codes,
         ];
+    }
+
+    /** A ledger allocation and a disbursed humanitarian case of governorate A, so the budget report has figures. */
+    private function seedBudgets(Governorate $governorate, User $admin): void
+    {
+        GovernorateBudgetEntry::query()->create([
+            'governorate_id' => $governorate->id, 'currency' => Currency::Usd->value, 'amount' => '1000.00',
+            'entry_date' => '2026-01-05', 'note' => null, 'created_by' => $admin->id,
+        ]);
+        $this->externalCase($governorate, 7, $admin, [
+            'status' => ExternalCaseStatus::Disbursed, 'amount' => 250, 'currency' => Currency::Usd, 'disbursed_at' => '2026-01-20 09:00:00', 'disbursed_by' => $admin->id,
+        ]);
     }
 
     private function writeState(): void

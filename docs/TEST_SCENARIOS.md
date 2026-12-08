@@ -144,6 +144,13 @@
 | migration الحصة تمنح `set_quota` لحاملي `manage` وتمنح الموظف التذاكر والمفتاح بلا مساس بأدوار أخرى، ويعكسها `down` (#245) | إيجابي | النظام | Pest: `Intake/GovernorateStaffIntakeTest.php` |
 | فلتر الدور والمحافظة في قائمة المستخدمين، وفهرس `idx_users_governorate` (#235) | إيجابي | مدير النظام | Playwright: `governorate-staff.spec.ts` + Pest: `Explain/UserGovernorateFilterExplainTest.php` |
 | إلزام المحافظة لحامل الدور عند تعديل المستخدم وعند إسناد الدور (#235) | سلبي | مدير النظام | Pest: `Admin/GovernorateStaffUsersTest.php` |
+| تسجيل تخصيص وتصحيح في دفتر موازنة محافظة، ورفض الصفر والتصحيح بلا ملاحظة، وقيد التدقيق، وأن الدفتر للإضافة فقط (#248) | إيجابي/سلبي | مدير النظام | Pest: `Budgets/GovernorateBudgetTest.php` + Playwright: `budgets.spec.ts` |
+| تقرير الموازنات: مخصص ومصروف دراسات ومصروف إنساني ومتبقٍ لكل محافظة وعملة، وإجمالي لكل عملة بلا جمع عملات، تراكمي وبفترة (#248) | إيجابي | مدير النظام | Pest: `Budgets/BudgetReportTest.php` + `Unit/Budgets/BudgetCalculatorTest.php` + Playwright: `budgets.spec.ts` |
+| تنبيه بطاقة الصرف عند تجاوز المتبقي دون منع الصرف، للدراسة وللحالة الإنسانية (#248) | إيجابي | مدقق الصرف | Pest: `Budgets/BudgetCardWarningTest.php` |
+| تصدير تقرير الموازنات Excel وPDF بصلاحيتيه وتدقيقه (#248) | إيجابي/سلبي | مدير النظام | Pest: `Budgets/BudgetReportExportTest.php` |
+| منح صلاحيتي الموازنات لمدير النظام بـ migration إضافية دون المساس بغيره، و403 لمن لا يملكهما (#248) | إيجابي/سلبي | مدير النظام + مشاهد | Pest: `Budgets/BudgetGrantMigrationTest.php` + Playwright: `budgets.spec.ts` |
+| من التخصيص إلى الصرف وتنبيه البطاقة والتقرير والتصحيح والتصدير (#248) | إيجابي | مدير النظام | Pest: `Flows/GovernorateBudgetFlowTest.php` |
+| استعلامات الموازنة بالفهارس: الدفتر المغطّي، `disbursed_at` للدراسات والحالات الإنسانية (#248) | إيجابي | | Pest: `Explain/BudgetExternalExplainTest.php` و`Explain/BudgetStudyExplainTest.php` |
 | عرض التقارير وتصديرها | إيجابي | مشاهد تقارير | Pest: `tests/Feature/Reports` |
 | إدارة المستخدمين والأدوار وقاعدة المجموعة الجزئية | إيجابي/سلبي | مدير النظام | Pest: `tests/Feature/Admin` |
 | سجل التدقيق | إيجابي | مدير النظام | Pest: `tests/Feature/Audit` |

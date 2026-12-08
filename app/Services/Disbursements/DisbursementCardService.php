@@ -7,6 +7,7 @@ use App\Enums\Currency;
 use App\Models\CaseStudy;
 use App\Models\User;
 use App\Repositories\Contracts\CaseStudyRepository;
+use App\Services\Budgets\BudgetCardService;
 use App\Services\CaseStudies\CaseStudyPresenter;
 use App\Services\Lookups\LookupMapCache;
 use App\Support\OutgoingNumberInput;
@@ -25,6 +26,7 @@ class DisbursementCardService
         private readonly CaseStudyRepository $studies,
         private readonly LookupMapCache $lookups,
         private readonly CaseStudyPresenter $presenter,
+        private readonly BudgetCardService $budgets,
         private readonly Config $config,
     ) {}
 
@@ -33,6 +35,7 @@ class DisbursementCardService
     {
         /** @var array<string, mixed> $snapshot */
         $snapshot = (array) $study->person_snapshot;
+        $actions = $this->actions($study, $viewer);
 
         return [
             'id' => $study->id,
@@ -52,7 +55,9 @@ class DisbursementCardService
             'disbursed' => $this->outcome($study, 'disbursed_at', $study->disburser?->name),
             'rejected' => $this->outcome($study, 'rejected_at', $study->rejecter?->name, $study->rejection_reason),
             'previous_letters' => $this->previousLetters($study),
-            'actions' => $this->actions($study, $viewer),
+            'actions' => $actions,
+            // Only someone who can disburse the letter is told how much is left in the budget; it is a warning, never a block.
+            'budget' => $actions['approve'] ? $this->budgets->forCard($study->governorate_id, $study->amount, $study->currency) : null,
             'can_print' => $viewer->can('case_studies.print'),
         ];
     }

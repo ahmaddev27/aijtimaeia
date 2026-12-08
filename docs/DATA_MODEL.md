@@ -774,6 +774,23 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 
 الفهارس: `active_person_id` الفريد (فحص «طلب سابق» عند التحقق: قراءة ثابتة)، و`ticket_id` الفريد، و(`governorate_id`, `status`, `created_at`) لقائمة مراجعة محافظة واحدة، و(`status`, `created_at`) للقائمة عبر المحافظات، و`person_id`، و`reviewed_by`.
 
+### 3.17 موازنات المحافظات (`governorate_budget_entries`)
+
+دفتر مخصصات كل محافظة بكل عملة (FR-BUD). **للإضافة فقط**: لا تعديل ولا حذف (النموذج يرفضهما)، والتصحيح حركة جديدة معاكسة بمبلغ سالب. المصروف لا يُخزَّن بل يُحسب حياً من دراسات الحالة والحالات الإنسانية المصروفة.
+
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| `governorate_id` | FK `RESTRICT` | |
+| `currency` | `string(3)` | `Currency`: `USD` أو `ILS` |
+| `amount` | `decimal(12,2)` | موجب = تخصيص، سالب = تصحيح (ولا يكون صفراً) |
+| `entry_date` | `date` | يوم العمل بتوقيت غزة |
+| `note` | `string(500)` null | **إلزامي** للحركة السالبة |
+| `created_by` | FK إلى `users` بـ `SET NULL` | |
+
+الفهارس: `idx_budget_entries_report` (`governorate_id`, `currency`, `entry_date`, `amount`) فهرس **مغطٍّ** لتجميع التقرير فلا يقرأ الجدول، و`idx_budget_entries_gov_date` (`governorate_id`, `entry_date`) لصفحة سجل المحافظة، و`idx_budget_entries_created_by` لمفتاح الـ FK.
+
+المصروف: `SUM(amount)` مجمَّعاً بـ (`governorate_id`, `currency`) على `case_studies` و`external_cases` بحالة `disbursed` حسب `disbursed_at` (يوم العمل بتوقيت غزة)، باستعلام واحد لكل مصدر ومن غير حلقات، بالفهارس القائمة `idx_case_studies_disbursed_at` و`idx_case_studies_gov_status_date` و`idx_external_cases_disbursed_at` و`idx_external_cases_gov_status_created`. الدراسة المرتجعة تخرج من المصروف تلقائياً. الاختبار: `tests/Feature/Explain/BudgetExternalExplainTest.php` و`BudgetStudyExplainTest.php`. التدقيق: `log_name = budget` بحدث `created` والموضوع `GovernorateBudgetEntry`.
+
 ---
 
 ## 4. الـ Enums
@@ -1609,6 +1626,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `data_review` | حل مراجعة |
 | `import` | بداية ونهاية تشغيلة (الأعداد فقط) |
 | `audit_log` | `wiped`: تفريغ سجل التدقيق (FR-AUD-05)، المنفّذ والوقت و`rows` (عدد المحذوف) فقط؛ يُكتب دائماً حتى لو عُطّل `activitylog.enabled` |
+| `budget` | `created`: حركة موازنة (تخصيص أو تصحيح): المحافظة والعملة والمبلغ والتاريخ والملاحظة (FR-BUD-02) |
 
 - التعديل والتغيير الحالة وسجلها **داخل نفس الـ transaction** (لا طابور).
 - حقول لا تُسجَّل أبداً: `search_name`، `password`، أسرار 2FA، `remember_token`، `person_snapshot`، `raw_data`، `updated_at`.
