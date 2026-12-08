@@ -43,7 +43,7 @@ it('puts remember.confirm on every export, print, letter, admin and data-copy ro
 it('guards the routes the issue names, so the pattern cannot drift away from them', function (string $name) {
     expect(Route::getRoutes()->getByName($name)->gatherMiddleware())->toContain('remember.confirm');
 })->with([
-    'exports.download', 'persons.export', 'case-studies.export', 'case-studies.letter', 'external-cases.letter', 'external-cases.export',
+    'exports.download', 'persons.export', 'case-studies.export', 'case-studies.letter', 'external-cases.letter', 'external-cases.export', 'correspondences.pdf', 'correspondences.store',
     'admin.data-reviews.export', 'admin.data-copy.index', 'audit.wipe',
     'disbursements.approve', 'disbursements.reject', 'disbursements.revert',
     'external-disbursements.approve', 'external-disbursements.reject', 'external-disbursements.revert',

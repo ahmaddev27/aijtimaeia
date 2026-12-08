@@ -10,6 +10,8 @@ use InvalidArgumentException;
  *
  * The nominative form suits a stand-alone count; the genitive form suits the
  * sentence «أسرته مكونة من ...» where the number follows «من».
+ *
+ * `cardinal()` writes an amount (1 to 999,999,999) for a masculine counted noun such as «شيكل» or «دولار».
  */
 final class ArabicNumberWords
 {
@@ -39,6 +41,94 @@ final class ArabicNumberWords
         2 => 'عشر', 3 => 'ثلاث', 4 => 'أربع', 5 => 'خمس',
         6 => 'ست', 7 => 'سبع', 8 => 'ثمان', 9 => 'تسع',
     ];
+
+    public const CARDINAL_MAX = 999_999_999;
+
+    private const ONES = [
+        1 => 'واحد', 2 => 'اثنان', 3 => 'ثلاثة', 4 => 'أربعة', 5 => 'خمسة', 6 => 'ستة',
+        7 => 'سبعة', 8 => 'ثمانية', 9 => 'تسعة', 10 => 'عشرة', 11 => 'أحد عشر', 12 => 'اثنا عشر',
+    ];
+
+    private const TENS_WORDS = [
+        2 => 'عشرون', 3 => 'ثلاثون', 4 => 'أربعون', 5 => 'خمسون', 6 => 'ستون', 7 => 'سبعون', 8 => 'ثمانون', 9 => 'تسعون',
+    ];
+
+    private const HUNDREDS_WORDS = [
+        1 => 'مائة', 2 => 'مائتان', 3 => 'ثلاثمائة', 4 => 'أربعمائة', 5 => 'خمسمائة',
+        6 => 'ستمائة', 7 => 'سبعمائة', 8 => 'ثمانمائة', 9 => 'تسعمائة',
+    ];
+
+    /** Singular, dual and plural of the two scales above 999. */
+    private const SCALES = [
+        1_000_000 => ['مليون', 'مليونان', 'ملايين'],
+        1_000 => ['ألف', 'ألفان', 'آلاف'],
+    ];
+
+    /** A whole amount in words, e.g. 350 gives «ثلاثمائة وخمسون» and 2000 gives «ألفان». */
+    public static function cardinal(int $number): string
+    {
+        if ($number < 0 || $number > self::CARDINAL_MAX) {
+            throw new InvalidArgumentException('The amount must be between 0 and 999,999,999.');
+        }
+
+        if ($number === 0) {
+            return 'صفر';
+        }
+
+        $parts = [];
+        foreach (self::SCALES as $size => $forms) {
+            $count = intdiv($number, $size);
+            $number %= $size;
+            if ($count > 0) {
+                $parts[] = self::scaled($count, $forms);
+            }
+        }
+        if ($number > 0) {
+            $parts[] = self::belowThousand($number);
+        }
+
+        return implode(' و', $parts);
+    }
+
+    /** @param  array{0: string, 1: string, 2: string}  $forms */
+    private static function scaled(int $count, array $forms): string
+    {
+        $tail = $count % 100;
+
+        return match (true) {
+            $count === 1 => $forms[0],
+            $count === 2 => $forms[1],
+            $tail >= 3 && $tail <= 10 => self::belowThousand($count).' '.$forms[2],
+            $tail >= 11 => self::belowThousand($count).' '.$forms[0].'اً',
+            default => self::belowThousand($count).' '.$forms[0],
+        };
+    }
+
+    private static function belowThousand(int $number): string
+    {
+        $hundreds = intdiv($number, 100);
+        $rest = $number % 100;
+        $parts = array_filter([
+            $hundreds > 0 ? self::HUNDREDS_WORDS[$hundreds] : null,
+            $rest > 0 ? self::belowHundred($rest) : null,
+        ]);
+
+        return implode(' و', $parts);
+    }
+
+    private static function belowHundred(int $number): string
+    {
+        if ($number <= 12) {
+            return self::ONES[$number];
+        }
+        if ($number <= 19) {
+            return self::TEENS[$number];
+        }
+        $units = $number % 10;
+        $tens = self::TENS_WORDS[intdiv($number, 10)];
+
+        return $units === 0 ? $tens : self::ONES[$units].' و'.$tens;
+    }
 
     /** The count with its counted noun, e.g. «خمسة أفراد». */
     public static function members(int $count, bool $genitive = false): string

@@ -1,0 +1,40 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Spatie\Permission\Models\Permission as PermissionModel;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
+return new class extends Migration
+{
+    // The seeder gives a template role its permissions only when it is created, so every role that already holds
+    // `case_studies.print` gets the two correspondence permissions here, once.
+    public function up(): void
+    {
+        $permissions = array_map(
+            fn (string $name): PermissionModel => PermissionModel::findOrCreate($name, 'web'),
+            self::names(),
+        );
+
+        Role::query()
+            ->where('guard_name', 'web')
+            ->whereHas('permissions', fn ($query) => $query->where('name', 'case_studies.print'))
+            ->get()
+            ->each(fn (Role $role) => $role->givePermissionTo($permissions));
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    public function down(): void
+    {
+        PermissionModel::query()->whereIn('name', self::names())->where('guard_name', 'web')->delete();
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    /** @return list<string> */
+    private static function names(): array
+    {
+        return ['correspondences.view', 'correspondences.create'];
+    }
+};

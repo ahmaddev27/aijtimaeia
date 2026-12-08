@@ -1,0 +1,76 @@
+import fs from 'node:fs';
+import { expect, test } from '@playwright/test';
+import type { Download } from '@playwright/test';
+import { stateFile } from '../support/accounts';
+import { seed } from '../support/data';
+
+const data = seed();
+
+function expectPdf(download: Download, path: string) {
+    expect(download.suggestedFilename()).toMatch(
+        /^correspondence-\d+-\d+\.pdf$/,
+    );
+    expect(fs.readFileSync(path).subarray(0, 4).toString('latin1')).toBe(
+        '%PDF',
+    );
+}
+
+test.describe('correspondences (researcher)', () => {
+    test.describe.configure({ mode: 'serial' });
+    test.use({ storageState: stateFile('researcher') });
+
+    test('prints an individual correspondence from the study page', async ({
+        page,
+    }) => {
+        await page.goto(`/case-studies/${data.case_studies.corr_one.id}`);
+        await page.getByRole('button', { name: 'طباعة مراسلة' }).click();
+        await page.locator('#correspondence-reason').fill('سبب تجريبي للمتصفح');
+
+        const [download] = await Promise.all([
+            page.waitForEvent('download'),
+            page.getByRole('button', { name: 'إنشاء وتنزيل' }).click(),
+        ]);
+
+        expectPdf(download, await download.path());
+        await expect(page).toHaveURL(/\/correspondences$/);
+        await expect(page.getByText('تم إنشاء المراسلة رقم')).toBeVisible();
+    });
+
+    test('creates a group correspondence from the picker and reprints it from the list', async ({
+        page,
+    }) => {
+        await page.goto('/correspondences/create');
+        await page.getByRole('combobox', { name: 'المحافظة' }).click();
+        await page.getByRole('option', { name: data.governorates.a }).click();
+        await page.getByRole('combobox', { name: 'العملة' }).click();
+        await page.getByRole('option', { name: 'دولار' }).click();
+
+        await expect(
+            page.getByText(data.persons.corr_two.name).first(),
+        ).toBeVisible();
+        await page.getByLabel('تحديد كل دراسات الصفحة').first().check();
+        await page.getByRole('button', { name: /^إنشاء المراسلة/ }).click();
+
+        const [download] = await Promise.all([
+            page.waitForEvent('download'),
+            page.getByRole('button', { name: 'إنشاء وتنزيل' }).click(),
+        ]);
+        expectPdf(download, await download.path());
+
+        const [again] = await Promise.all([
+            page.waitForEvent('download'),
+            page.getByRole('button', { name: 'إعادة طباعة' }).first().click(),
+        ]);
+        expectPdf(again, await again.path());
+    });
+});
+
+test.describe('correspondences (no permission)', () => {
+    test.use({ storageState: stateFile('viewer') });
+
+    test('shows no correspondences page', async ({ page }) => {
+        const response = await page.goto('/correspondences');
+
+        expect(response?.status()).toBe(403);
+    });
+});

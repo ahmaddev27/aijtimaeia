@@ -21,11 +21,19 @@ export type SeedData = {
         | 'disburse'
         | 'reject'
         | 'revert'
-        | 'reject_dup',
+        | 'reject_dup'
+        | 'corr_one'
+        | 'corr_two',
         SeededPerson
     >;
     case_studies: Record<
-        'disburse' | 'reject' | 'duplicate' | 'reject_dup' | 'revert',
+        | 'disburse'
+        | 'reject'
+        | 'duplicate'
+        | 'reject_dup'
+        | 'revert'
+        | 'corr_one'
+        | 'corr_two',
         SeededCase
     >;
     external_cases: Record<

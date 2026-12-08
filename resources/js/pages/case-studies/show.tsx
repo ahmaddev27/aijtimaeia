@@ -29,6 +29,7 @@ import { dashboard } from '@/routes';
 import { destroy, edit, letter, show } from '@/routes/case-studies';
 import { show as showPerson } from '@/routes/persons';
 import type { BreadcrumbItem } from '@/types';
+import { CorrespondenceButton } from './correspondence-button';
 
 type Money = {
     amount: string | null;
@@ -77,6 +78,7 @@ type Study = {
 type Props = {
     study: Study;
     can_print: boolean;
+    can_correspond: boolean;
     can_update: boolean;
     can_delete: boolean;
     status: string | null;
@@ -261,6 +263,7 @@ function PreviousLetters({ letters }: { letters: PreviousLetter[] }) {
 export default function CaseStudyShow({
     study,
     can_print,
+    can_correspond,
     can_update,
     can_delete,
     status,
@@ -306,6 +309,9 @@ export default function CaseStudyShow({
                             >
                                 تحميل الكتاب PDF
                             </DownloadButton>
+                        )}
+                        {can_correspond && (
+                            <CorrespondenceButton studyId={study.id} />
                         )}
                         {pending && can_update && (
                             <Button

@@ -111,6 +111,9 @@ final class AuthorizationHelpers
             'case study report' => ['reports.case-studies', 'reports.view', []],
             'disbursement report' => ['reports.disbursements', 'reports.view', []],
             'pending list' => ['disbursements.pending', 'disbursements.view', []],
+            'correspondences list' => ['correspondences.index', 'correspondences.view', []],
+            'correspondence create form' => ['correspondences.create', 'correspondences.create', []],
+            'correspondence pdf' => ['correspondences.pdf', 'correspondences.view', ['correspondence' => 999999]],
         ];
     }
 
@@ -143,6 +146,7 @@ final class AuthorizationHelpers
             'external-cases.store',
             'external-cases.lookup-person',
             'external-case-batches.store',
+            'correspondences.store',
             'external-cases.export',
         ];
     }

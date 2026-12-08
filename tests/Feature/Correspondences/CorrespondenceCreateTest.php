@@ -1,0 +1,185 @@
+<?php
+
+use App\Enums\CaseStudyStatus;
+use App\Enums\Currency;
+use App\Models\Correspondence;
+use App\Models\Governorate;
+use App\Services\OutgoingNumberService;
+use App\Services\SettingsService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Activitylog\Models\Activity;
+use Tests\Support\CorrespondenceHelpers as Corr;
+use Tests\Support\FakeViteManifest;
+
+uses(RefreshDatabase::class);
+
+beforeEach(fn () => FakeViteManifest::install());
+afterEach(fn () => FakeViteManifest::remove());
+
+function postCorrespondence(mixed $test, mixed $user, array $body)
+{
+    return $test->actingAs($user)->post(route('correspondences.store'), $body);
+}
+
+it('creates an individual correspondence and redirects to the list with the print flag', function () {
+    $governorate = Governorate::factory()->create();
+    $study = Corr::study($governorate);
+
+    $response = postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id], 'reason' => 'سبب تجريبي']);
+
+    $letter = Correspondence::query()->sole();
+    $response->assertRedirect(route('correspondences.index'))->assertSessionHas('print', $letter->id);
+    expect($letter->reason)->toBe('سبب تجريبي')
+        ->and($letter->total_amount)->toBe('300.00')
+        ->and($letter->currency)->toBe(Currency::Ils)
+        ->and($letter->studies_count)->toBe(1);
+});
+
+it('falls back to the default reason and strips markup from a given one', function () {
+    $study = Corr::study();
+    $other = Corr::study();
+
+    $user = Corr::user();
+    postCorrespondence($this, $user, ['kind' => 'individual', 'study_ids' => [$study->id], 'reason' => '  ']);
+    postCorrespondence($this, $user, ['kind' => 'individual', 'study_ids' => [$other->id], 'reason' => '<b>مرض</b>   شديد']);
+
+    expect(Correspondence::query()->orderBy('id')->pluck('reason')->all())->toBe(['ظروف اقتصادية صعبة', 'مرض شديد']);
+});
+
+it('rejects a reason longer than 300 characters', function () {
+    $study = Corr::study();
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id], 'reason' => str_repeat('ا', 301)])
+        ->assertSessionHasErrors('reason');
+    expect(Correspondence::query()->count())->toBe(0);
+});
+
+it('creates a group with a total per currency and keeps the amounts of each study', function () {
+    $governorate = Governorate::factory()->create();
+    $first = Corr::study($governorate, '100.50');
+    $second = Corr::study($governorate, '200.25');
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'group', 'study_ids' => [$first->id, $second->id]])->assertRedirect();
+
+    $letter = Correspondence::query()->sole();
+    expect($letter->total_amount)->toBe('300.75')
+        ->and($letter->governorate_id)->toBe($governorate->id)
+        ->and($letter->reason)->toBeNull()
+        ->and($letter->studies_count)->toBe(2);
+});
+
+it('rejects a group from two governorates', function () {
+    $first = Corr::study(Governorate::factory()->create());
+    $second = Corr::study(Governorate::factory()->create());
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'group', 'study_ids' => [$first->id, $second->id]])
+        ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.mixed_governorates')]);
+    expect(Correspondence::query()->count())->toBe(0);
+});
+
+it('rejects a group with two currencies', function () {
+    $governorate = Governorate::factory()->create();
+    $first = Corr::study($governorate, '100.00', Currency::Ils);
+    $second = Corr::study($governorate, '100.00', Currency::Usd);
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'group', 'study_ids' => [$first->id, $second->id]])
+        ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.mixed_currencies')]);
+});
+
+it('rejects a rejected study and a study with no amount', function (array $state) {
+    $governorate = Governorate::factory()->create();
+    $eligible = Corr::study($governorate);
+    $refused = Corr::study($governorate, state: $state);
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'group', 'study_ids' => [$eligible->id, $refused->id]])
+        ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.unavailable')]);
+    expect(Correspondence::query()->count())->toBe(0);
+})->with([
+    'rejected' => [['status' => CaseStudyStatus::Rejected]],
+    'no amount' => [['amount' => null, 'currency' => null]],
+]);
+
+it('rejects a wrong number of studies for the kind', function (string $kind, int $count, string $error) {
+    $ids = collect(range(1, $count))->map(fn () => Corr::study()->id)->all();
+
+    postCorrespondence($this, Corr::user(), ['kind' => $kind, 'study_ids' => $ids])
+        ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.'.$error)]);
+})->with([
+    'individual with two' => ['individual', 2, 'individual_one'],
+    'group with one' => ['group', 1, 'group_min'],
+]);
+
+it('refuses an individual letter for a study with no recorded gender', function () {
+    $study = Corr::study();
+    $snapshot = $study->person_snapshot;
+    unset($snapshot['gender']);
+    $study->forceFill(['person_snapshot' => $snapshot])->save();
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id]])
+        ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.gender_missing')]);
+});
+
+it('takes its outgoing number from the sequence the case studies use', function () {
+    $numbers = app(OutgoingNumberService::class);
+    $before = $numbers->next(now());
+    $study = Corr::study();
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id]]);
+    $after = $numbers->next(now());
+
+    $letter = Correspondence::query()->sole();
+    expect($letter->outgoing_number)->toBe($before->number + 1)
+        ->and($after->number)->toBe($letter->outgoing_number + 1);
+});
+
+it('gives two letters two different numbers', function () {
+    $user = Corr::user();
+    postCorrespondence($this, $user, ['kind' => 'individual', 'study_ids' => [Corr::study()->id]]);
+    postCorrespondence($this, $user, ['kind' => 'individual', 'study_ids' => [Corr::study()->id]]);
+
+    expect(Correspondence::query()->pluck('outgoing_number')->unique()->count())->toBe(2);
+});
+
+it('writes an audit entry for the creation', function () {
+    $study = Corr::study();
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id]]);
+
+    $letter = Correspondence::query()->sole();
+    expect(Activity::query()->where('subject_type', $letter->getMorphClass())->where('subject_id', $letter->id)->count())->toBe(1);
+});
+
+it('snapshots the recipient and signatories at creation', function () {
+    app(SettingsService::class)->update([
+        SettingsService::RECIPIENT_NAME => 'مستلم تجريبي',
+        SettingsService::RECIPIENT_TITLE => 'منصب تجريبي',
+        SettingsService::SECOND_SIGNATORY_NAME => 'موقع ثان',
+        SettingsService::SECOND_SIGNATORY_TITLE => 'صفة ثانية',
+    ], null);
+    $study = Corr::study();
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id]]);
+
+    $letter = Correspondence::query()->sole();
+    expect([$letter->recipient_name, $letter->recipient_title, $letter->second_signatory_name, $letter->second_signatory_title])
+        ->toBe(['مستلم تجريبي', 'منصب تجريبي', 'موقع ثان', 'صفة ثانية']);
+});
+
+it('answers 403 on every route without the permission', function (string $method, string $route, array $params) {
+    $user = Corr::user(['case_studies.view']);
+
+    $this->actingAs($user)->call($method, route($route, $params))->assertForbidden();
+})->with([
+    ['GET', 'correspondences.index', []],
+    ['GET', 'correspondences.create', []],
+    ['POST', 'correspondences.store', []],
+    ['GET', 'correspondences.pdf', ['correspondence' => 1]],
+]);
+
+it('lets a viewer list but not create', function () {
+    $viewer = Corr::user(['correspondences.view']);
+
+    $this->actingAs($viewer)->get(route('correspondences.index'))->assertOk();
+    $this->flushSession();
+    $this->actingAs($viewer)->get(route('correspondences.create'))->assertForbidden();
+});

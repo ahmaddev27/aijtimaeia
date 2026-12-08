@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Services\Correspondences;
+
+use App\Enums\Currency;
+use App\Models\CaseStudy;
+use App\Models\Correspondence;
+use App\Repositories\Contracts\CorrespondenceRepository;
+use App\Repositories\Contracts\CorrespondenceStudyRepository;
+use App\Services\CaseStudies\CaseStudyPresenter;
+use App\Services\Lookups\LookupMapCache;
+use App\Services\Search\SearchQueryClassifier;
+use App\Support\Money;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
+/**
+ * What the correspondence screens show: the list of letters and the studies a new group may take. Names come from
+ * the cached governorate map and the studies' frozen snapshots; the earlier letters of all the rows of a page are one query.
+ */
+class CorrespondencePageService
+{
+    public const PER_PAGE = 50;
+
+    public function __construct(
+        private readonly CorrespondenceRepository $letters,
+        private readonly CorrespondenceStudyRepository $studies,
+        private readonly CaseStudyPresenter $presenter,
+        private readonly SearchQueryClassifier $classifier,
+        private readonly LookupMapCache $lookups,
+    ) {}
+
+    /** @return array<string, mixed> */
+    public function list(int $perPage = self::PER_PAGE): array
+    {
+        $page = $this->letters->paginate($perPage);
+
+        return [
+            ...$this->paging($page),
+            'data' => collect($page->items())->map(fn (Correspondence $letter): array => $this->row($letter))->values()->all(),
+        ];
+    }
+
+    /**
+     * One page of the eligible studies of a governorate and a currency, each with the numbers of the letters it is already in.
+     *
+     * @return array<string, mixed>
+     */
+    public function candidates(int $governorateId, Currency $currency, ?string $search, int $perPage = self::PER_PAGE): array
+    {
+        $page = $this->studies->eligiblePage($governorateId, $currency, $this->classifier->classify($search), $perPage);
+        $items = collect($page->items());
+        $earlier = $this->letters->numbersOfStudies($items->map(fn (CaseStudy $study): int => (int) $study->getKey())->all());
+
+        return [
+            ...$this->paging($page),
+            'data' => $items->map(fn (CaseStudy $study): array => $this->candidate($study, $earlier[$study->id] ?? []))->values()->all(),
+        ];
+    }
+
+    /** @return array{governorates: list<array{id: int, name: string}>, currencies: list<array{value: string, label: string}>} */
+    public function options(): array
+    {
+        return [
+            'governorates' => collect($this->lookups->governorates())
+                ->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])->values()->all(),
+            'currencies' => array_map(
+                fn (Currency $currency): array => ['value' => $currency->value, 'label' => $currency->label()],
+                Currency::cases(),
+            ),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function row(Correspondence $letter): array
+    {
+        return [
+            'id' => $letter->id,
+            'number' => $letter->outgoing_number.'/'.$letter->outgoing_year,
+            'date' => $this->presenter->date($letter->letter_date),
+            'kind' => $letter->kind->value,
+            'kind_label' => $letter->kind->label(),
+            'governorate' => $letter->governorate_id === null ? null : ($this->lookups->governorates()[$letter->governorate_id] ?? null),
+            'currency_label' => $letter->currency->label(),
+            'total_text' => Money::format($letter->total_amount, $letter->currency),
+            'studies_count' => $letter->studies_count,
+        ];
+    }
+
+    /**
+     * @param  list<string>  $earlier
+     * @return array<string, mixed>
+     */
+    private function candidate(CaseStudy $study, array $earlier): array
+    {
+        $snapshot = (array) $study->person_snapshot;
+
+        return [
+            'id' => $study->id,
+            'number' => $this->presenter->number($study),
+            'date' => $this->presenter->date($study->letter_date),
+            'name' => $snapshot['full_name'] ?? null,
+            'national_id' => $snapshot['national_id'] ?? null,
+            'phone' => $snapshot['phone_primary'] ?? null,
+            'amount_text' => Money::format($study->amount, $study->currency),
+            'earlier_numbers' => $earlier,
+        ];
+    }
+
+    /**
+     * @param  LengthAwarePaginator<int, *>  $page
+     * @return array<string, mixed>
+     */
+    private function paging(LengthAwarePaginator $page): array
+    {
+        return [
+            'page' => $page->currentPage(),
+            'last_page' => $page->lastPage(),
+            'per_page' => $page->perPage(),
+            'total' => $page->total(),
+            'from' => $page->firstItem(),
+            'to' => $page->lastItem(),
+        ];
+    }
+}
