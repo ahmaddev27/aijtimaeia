@@ -14,14 +14,18 @@ import {
     ScrollText,
     Settings,
     ShieldCheck,
+    Ticket,
+    ToggleRight,
     UserRoundSearch,
     Users,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
 import { index as dataCopyIndex } from '@/routes/admin/data-copy';
 import { index as dataReviewsIndex } from '@/routes/admin/data-reviews';
+import { index as intakeTicketsIndex } from '@/routes/admin/intake-tickets';
 import { edit as letterSettingsEdit } from '@/routes/admin/letter-settings';
 import { index as lookupsIndex } from '@/routes/admin/lookups';
+import { index as memberIntakeIndex } from '@/routes/admin/member-intake';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as auditIndex } from '@/routes/audit';
 import { index as caseStudiesIndex } from '@/routes/case-studies';
@@ -103,6 +107,18 @@ export const navigationItems: PermissionNavItem[] = [
         href: reportsStructure(),
         icon: BarChart3,
         permission: 'reports.view',
+    },
+    {
+        title: 'تذاكر الطلبات',
+        href: intakeTicketsIndex(),
+        icon: Ticket,
+        permission: 'intake_tickets.manage',
+    },
+    {
+        title: 'استقبال الطلبات',
+        href: memberIntakeIndex(),
+        icon: ToggleRight,
+        permission: 'member_requests.toggle_intake',
     },
     { title: 'الإدارة', href: null, icon: Settings, permission: 'admin.view' },
     {

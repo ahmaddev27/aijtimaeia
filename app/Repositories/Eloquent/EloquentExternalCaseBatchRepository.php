@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\Permission;
 use App\Models\ExternalCaseBatch;
 use App\Models\User;
 use App\Repositories\Contracts\ExternalCaseBatchRepository;
@@ -18,7 +19,7 @@ class EloquentExternalCaseBatchRepository implements ExternalCaseBatchRepository
     {
         $query = ExternalCaseBatch::query();
 
-        if (GovernorateAccess::seesAll($user)) {
+        if (GovernorateAccess::seesAll($user, Permission::ExternalCasesAllGovernorates)) {
             return $query;
         }
 

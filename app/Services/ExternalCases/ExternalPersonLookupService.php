@@ -3,6 +3,7 @@
 namespace App\Services\ExternalCases;
 
 use App\Enums\IdStatus;
+use App\Enums\Permission;
 use App\Models\ExternalPerson;
 use App\Models\User;
 use App\Repositories\Contracts\ExternalCaseRepository;
@@ -43,7 +44,7 @@ class ExternalPersonLookupService
 
         return match (true) {
             $person === null => $this->newPerson($id->status),
-            ! GovernorateAccess::permits($user, (int) $person->governorate_id) => ['state' => 'other_governorate', 'message' => __('external_cases.lookup.other_governorate')],
+            ! GovernorateAccess::permits($user, Permission::ExternalCasesAllGovernorates, (int) $person->governorate_id) => ['state' => 'other_governorate', 'message' => __('external_cases.lookup.other_governorate')],
             default => $this->found($person, $user),
         };
     }

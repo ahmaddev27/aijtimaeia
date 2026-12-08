@@ -40,6 +40,6 @@ class ExternalCaseBatchPolicy
 
     private function allows(User $user, Permission $permission, ExternalCaseBatch $batch): bool
     {
-        return $user->can($permission->value) && GovernorateAccess::permits($user, (int) $batch->governorate_id);
+        return $user->can($permission->value) && GovernorateAccess::permits($user, Permission::ExternalCasesAllGovernorates, (int) $batch->governorate_id);
     }
 }

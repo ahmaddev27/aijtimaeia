@@ -2,6 +2,7 @@
 
 namespace App\Services\ExternalCases;
 
+use App\Enums\Permission;
 use App\Models\ExternalCase;
 use App\Models\ExternalCaseBatch;
 use App\Models\User;
@@ -55,7 +56,7 @@ class ExternalCaseBatchPageService
     public function options(User $user): array
     {
         return [
-            'governorates' => GovernorateAccess::seesAll($user)
+            'governorates' => GovernorateAccess::seesAll($user, Permission::ExternalCasesAllGovernorates)
                 ? collect($this->lookups->governorates())->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])->values()->all()
                 : [],
         ];

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Permission;
 use App\Http\Requests\ExternalCases\ExternalCaseBatchCandidatesRequest;
 use App\Http\Requests\ExternalCases\ExternalCaseBatchIndexRequest;
 use App\Http\Requests\ExternalCases\StoreExternalCaseBatchRequest;
@@ -23,7 +24,7 @@ class ExternalCaseBatchController extends Controller
             'batches' => $pages->list($request->filters(), $user, $request->perPage()),
             'filters' => $request->filters()->used(),
             'options' => $pages->options($user),
-            'can' => ['create' => $request->canCreate(), 'all_governorates' => GovernorateAccess::seesAll($user)],
+            'can' => ['create' => $request->canCreate(), 'all_governorates' => GovernorateAccess::seesAll($user, Permission::ExternalCasesAllGovernorates)],
             'status' => $request->session()->get('status'),
         ]);
     }

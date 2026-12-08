@@ -6,6 +6,7 @@ use App\Enums\Currency;
 use App\Enums\Gender;
 use App\Enums\HousingType;
 use App\Enums\MaritalStatus;
+use App\Enums\Permission;
 use App\Http\Requests\ExternalCases\LookupExternalPersonRequest;
 use App\Http\Requests\ExternalCases\StoreExternalCaseRequest;
 use App\Services\ExternalCases\ExternalCaseService;
@@ -30,7 +31,7 @@ class ExternalCaseCreationController extends Controller
                 'governorates' => collect($lookups->governorates())->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])->values()->all(),
             ],
             'options' => $this->options(),
-            'governorate' => ['all' => GovernorateAccess::seesAll($user), 'own_id' => $user->governorate_id],
+            'governorate' => ['all' => GovernorateAccess::seesAll($user, Permission::ExternalCasesAllGovernorates), 'own_id' => $user->governorate_id],
         ]);
     }
 

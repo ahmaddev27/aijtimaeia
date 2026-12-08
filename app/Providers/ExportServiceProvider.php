@@ -10,6 +10,7 @@ use App\Services\Export\Definitions\DataQualityReportExport;
 use App\Services\Export\Definitions\DataReviewsExport;
 use App\Services\Export\Definitions\DisbursementReportExport;
 use App\Services\Export\Definitions\ExternalCaseBatchExport;
+use App\Services\Export\Definitions\IntakeTicketsExport;
 use App\Services\Export\Definitions\ListReportExport;
 use App\Services\Export\Definitions\PendingCaseStudiesExport;
 use App\Services\Export\Definitions\PersonsExport;
@@ -38,6 +39,7 @@ class ExportServiceProvider extends ServiceProvider
         PendingCaseStudiesExport::class,
         DataCopyExport::class,
         ExternalCaseBatchExport::class,
+        IntakeTicketsExport::class,
     ];
 
     public function register(): void

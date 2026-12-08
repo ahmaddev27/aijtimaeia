@@ -3,6 +3,7 @@
 namespace App\Services\ExternalCases;
 
 use App\Enums\ExternalCaseStatus;
+use App\Enums\Permission;
 use App\Models\ExternalCase;
 use App\Models\User;
 use App\Repositories\Contracts\ExternalCaseListRepository;
@@ -41,7 +42,7 @@ class ExternalCaseListService
     {
         return [
             'statuses' => array_map(fn (ExternalCaseStatus $s): array => ['value' => $s->value, 'label' => $s->label()], ExternalCaseStatus::cases()),
-            'governorates' => GovernorateAccess::seesAll($user)
+            'governorates' => GovernorateAccess::seesAll($user, Permission::ExternalCasesAllGovernorates)
                 ? collect($this->lookups->governorates())->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])->values()->all()
                 : [],
         ];

@@ -4,6 +4,7 @@ namespace App\Services\ExternalCases;
 
 use App\Enums\AuditLogName;
 use App\Enums\ExternalCaseStatus;
+use App\Enums\Permission;
 use App\Models\ExternalCase;
 use App\Models\User;
 use App\Repositories\Contracts\ExternalCaseRepository;
@@ -43,7 +44,7 @@ class ExternalCaseDecisionService
         return DB::transaction(function () use ($id, $decision, $reason, $user): ExternalCase {
             $case = $this->cases->lockById($id) ?? throw (new ModelNotFoundException)->setModel(ExternalCase::class, [$id]);
 
-            GovernorateAccess::permits($user, (int) $case->governorate_id) || throw new AuthorizationException;
+            GovernorateAccess::permits($user, Permission::ExternalCasesAllGovernorates, (int) $case->governorate_id) || throw new AuthorizationException;
             $this->assertCanDecide($case, $decision);
 
             $from = $case->status;

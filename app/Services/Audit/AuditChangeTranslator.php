@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Lang;
  */
 class AuditChangeTranslator
 {
-    private const BOOLEAN_FIELDS = ['is_active', 'exempt'];
+    private const BOOLEAN_FIELDS = ['is_active', 'exempt', 'intake_open'];
 
     public function __construct(private readonly PersonChangeTranslator $person) {}
 

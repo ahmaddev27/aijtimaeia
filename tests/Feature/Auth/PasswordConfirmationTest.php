@@ -30,4 +30,41 @@ class PasswordConfirmationTest extends TestCase
 
         $response->assertRedirect(route('login'));
     }
+
+    public function test_the_sixth_wrong_password_in_a_minute_is_throttled()
+    {
+        $this->actingAs(User::factory()->create());
+
+        foreach (range(1, 5) as $attempt) {
+            $this->post(route('password.confirm.store'), ['password' => 'wrong-password'])->assertSessionHasErrors('password');
+        }
+
+        $this->post(route('password.confirm.store'), ['password' => 'wrong-password'])->assertStatus(429);
+        $this->postJson(route('password.confirm.store'), ['password' => 'wrong-password'])
+            ->assertStatus(429)->assertJsonPath('message', __('auth.confirm_throttled'));
+    }
+
+    public function test_a_correct_password_still_confirms_within_the_limit()
+    {
+        $this->actingAs(User::factory()->create());
+
+        foreach (range(1, 3) as $attempt) {
+            $this->post(route('password.confirm.store'), ['password' => 'wrong-password']);
+        }
+
+        $this->post(route('password.confirm.store'), ['password' => 'password'])->assertSessionHasNoErrors();
+        $this->assertNotNull(session('auth.password_confirmed_at'));
+    }
+
+    public function test_each_user_has_their_own_confirm_limit()
+    {
+        $this->actingAs(User::factory()->create());
+        foreach (range(1, 5) as $attempt) {
+            $this->post(route('password.confirm.store'), ['password' => 'wrong-password']);
+        }
+
+        $this->actingAs(User::factory()->create());
+
+        $this->post(route('password.confirm.store'), ['password' => 'password'])->assertSessionHasNoErrors();
+    }
 }

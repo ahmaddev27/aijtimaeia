@@ -10,6 +10,7 @@ enum PermissionGroup: string implements HasArabicLabel
     case CaseStudies = 'case_studies';
     case Disbursements = 'disbursements';
     case ExternalCases = 'external_cases';
+    case MemberRequests = 'member_requests';
     case Reports = 'reports';
     case Administration = 'administration';
 
@@ -20,6 +21,7 @@ enum PermissionGroup: string implements HasArabicLabel
             self::CaseStudies => 'دراسات الحالة',
             self::Disbursements => 'الصرف',
             self::ExternalCases => 'حالات إنسانية',
+            self::MemberRequests => 'طلبات الأعضاء',
             self::Reports => 'التقارير',
             self::Administration => 'الإدارة',
         };

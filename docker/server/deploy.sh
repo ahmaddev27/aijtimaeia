@@ -27,8 +27,8 @@ env_value() {
 
 # A blank or "null" secret means the stack would start with no password or a guessable one.
 require_secrets() {
-    local key value lowered missing=0
-    for key in APP_KEY DB_PASSWORD REDIS_PASSWORD; do
+    local key value lowered missing=0 intake_key
+    for key in APP_KEY DB_PASSWORD REDIS_PASSWORD INTAKE_TICKET_KEY; do
         value="$(env_value "$key")"
         lowered="${value,,}"
         if [[ -z "$value" || "$lowered" == "null" ]]; then
@@ -37,6 +37,12 @@ require_secrets() {
         fi
     done
     [[ "$missing" -eq 0 ]] || exit 78
+    intake_key="$(env_value INTAKE_TICKET_KEY)"
+    # A short key would make the six-digit ticket numbers guessable offline from their stored HMACs.
+    if (( ${#intake_key} < 32 )); then
+        echo "INTAKE_TICKET_KEY in $install_dir/.env must be at least 32 characters (use openssl rand -hex 32)" >&2
+        exit 78
+    fi
     # The redis config file is written with this value inside double quotes.
     if [[ "$(env_value REDIS_PASSWORD)" =~ [\"\\[:space:]] ]]; then
         echo "REDIS_PASSWORD in $install_dir/.env must not contain quotes, backslashes or spaces (use openssl rand -hex 24)" >&2

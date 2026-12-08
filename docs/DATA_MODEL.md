@@ -726,6 +726,30 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 
 **الحذف:** المفاتيح الأجنبية إلى `governorates` و`external_persons` `RESTRICT`، وكذلك إلى الكشف (`batch_id`) كي لا تبقى حالة بحالة «في كشف» بلا كشف، وإلى `users` `SET NULL`.
 
+### 3.15 استقبال الطلبات (`governorate_intake_quotas` و`intake_tickets`)
+
+**`governorates.intake_open`:** `boolean` افتراضه `false`. مفتاح رابط طلب العضوية العام لكل محافظة؛ يقلبه من يملك `member_requests.toggle_intake` لمحافظته، ويقلب أي محافظة من يملك `member_requests.all_governorates`.
+
+**`governorate_intake_quotas`:** `governorate_id` (FK `RESTRICT`)، `period` (`DATE`، أول الشهر بتوقيت العمل)، `quota` (`unsigned smallint`)، `set_by` (FK `SET NULL`)، timestamps. فريد على (`governorate_id`, `period`). لا تقل الحصة عن عدد التذاكر المولّدة لذلك الشهر.
+
+**`intake_tickets`:**
+
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| `governorate_id` | FK `RESTRICT` | |
+| `period` | `DATE` | شهر الحصة المحسوبة عليها التذكرة |
+| `code_hmac` | `char(64)` `ascii_bin`، فهرس غير فريد | HMAC-SHA256 للرقم (ستة أرقام) بمفتاح `INTAKE_TICKET_KEY`؛ السجل الدائم للرقم، وبه يبحث المدير عن تذكرة بأي حالة |
+| `active_code_hmac` | `char(64)` `ascii_bin` null، **فريد** | يساوي `code_hmac` ما دامت التذكرة فعّالة، ويصير `NULL` في معاملة الاستخدام أو الإلغاء (الفردي والجماعي)، وبأمر يومي (`intake:release-expired-codes`) عند الانتهاء، على دفعات من 1000 بمعاملة لكل دفعة. توليد الرقم يفحص التصادم عليه وحده فيعود الرقم المستعمل إلى المجموعة؛ وبه يبحث الرابط العام عن تذكرة فعّالة |
+| `code_encrypted` | `text` | الرقم مشفّراً بـ `Crypt` (مفتاح `APP_KEY`)، لعرضه للمدير فقط |
+| `expires_at` | `timestamp` | بعد `INTAKE_TICKET_DAYS` (30) يوماً من التوليد |
+| `failed_attempts` | `unsigned tinyint` افتراضه 0 | للصفحة العامة (طلب لاحق) |
+| `note` | `string(200)` null | |
+| `status` | `active` / `used` / `revoked` | «منتهية» حالة معروضة تُحسب من `expires_at` ولا تُخزَّن |
+| `used_at`, `used_person_id` | null | FK إلى `persons` بـ `SET NULL` |
+| `revoked_at`, `revoked_by`, `created_by` | null | FK إلى `users` بـ `SET NULL` |
+
+الفهارس: (`governorate_id`, `period`, `status`) و(`period`, `governorate_id`, `status`) للإحصاءات، و`code_hmac` (بحث المدير)، و`active_code_hmac` الفريد (الفحص عند التوليد والرابط العام)، و`expires_at` (الإحصاءات وتحرير الأرقام المنتهية)، و`used_person_id`. **لا يُخزَّن رقم وطني خام في أي مكان**، ولا يظهر الرقم الصريح في سجل أو كاش أو تدقيق.
+
 ---
 
 ## 4. الـ Enums

@@ -16,6 +16,9 @@ use App\Repositories\Contracts\ExternalCaseBatchRepository;
 use App\Repositories\Contracts\ExternalCaseListRepository;
 use App\Repositories\Contracts\ExternalCaseRepository;
 use App\Repositories\Contracts\ExternalPersonRepository;
+use App\Repositories\Contracts\GovernorateIntakeRepository;
+use App\Repositories\Contracts\IntakeQuotaRepository;
+use App\Repositories\Contracts\IntakeTicketRepository;
 use App\Repositories\Contracts\LookupRepository;
 use App\Repositories\Contracts\PendingCaseStudyRepository;
 use App\Repositories\Contracts\PersonDetailsRepository;
@@ -40,6 +43,9 @@ use App\Repositories\Eloquent\EloquentExternalCaseBatchRepository;
 use App\Repositories\Eloquent\EloquentExternalCaseListRepository;
 use App\Repositories\Eloquent\EloquentExternalCaseRepository;
 use App\Repositories\Eloquent\EloquentExternalPersonRepository;
+use App\Repositories\Eloquent\EloquentGovernorateIntakeRepository;
+use App\Repositories\Eloquent\EloquentIntakeQuotaRepository;
+use App\Repositories\Eloquent\EloquentIntakeTicketRepository;
 use App\Repositories\Eloquent\EloquentLookupRepository;
 use App\Repositories\Eloquent\EloquentPendingCaseStudyRepository;
 use App\Repositories\Eloquent\EloquentPersonDetailsRepository;
@@ -86,6 +92,9 @@ class RepositoryServiceProvider extends ServiceProvider
         PendingCaseStudyRepository::class => EloquentPendingCaseStudyRepository::class,
         ExternalPersonRepository::class => EloquentExternalPersonRepository::class,
         ExternalCaseRepository::class => EloquentExternalCaseRepository::class,
+        GovernorateIntakeRepository::class => EloquentGovernorateIntakeRepository::class,
+        IntakeQuotaRepository::class => EloquentIntakeQuotaRepository::class,
+        IntakeTicketRepository::class => EloquentIntakeTicketRepository::class,
         ExternalCaseBatchRepository::class => EloquentExternalCaseBatchRepository::class,
         ExternalCaseListRepository::class => EloquentExternalCaseListRepository::class,
     ];
