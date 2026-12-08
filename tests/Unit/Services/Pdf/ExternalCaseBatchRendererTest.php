@@ -77,7 +77,8 @@ it('keeps every amount with its currency and one total per currency, never one s
     expect($html)->toContain('<span dir="ltr">100</span> دولار')->toContain('<span dir="ltr">200</span> شيكل')
         ->toContain('الإجمالي : <span dir="ltr">250</span> دولار')->toContain('الإجمالي : <span dir="ltr">200</span> شيكل')
         ->and(substr_count($html, 'الإجمالي :'))->toBe(2)
-        ->and($html)->not->toContain('450');
+        // The random fake national ids can hold the digits 450, so look for the sum as a printed amount only.
+        ->and($html)->not->toContain('<span dir="ltr">450</span>');
 });
 
 it('escapes names and keeps ids in LTR isolates', function () {

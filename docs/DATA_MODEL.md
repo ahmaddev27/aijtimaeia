@@ -753,9 +753,10 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 | `note` | `string(200)` null | |
 | `status` | `active` / `used` / `revoked` | «منتهية» حالة معروضة تُحسب من `expires_at` ولا تُخزَّن |
 | `used_at`, `used_person_id`, `used_request_id` | null | تُملأ عند حفظ الطلب من الرابط العام. `used_person_id` FK إلى `persons` و`used_request_id` FK إلى `member_requests`، كلاهما `SET NULL` |
+| `verified_person_id` | null | أول شخص نجحت هويته على التذكرة (FR-INT-10): FK إلى `persons` بـ `SET NULL` وفهرس `idx_intake_tickets_verified_person`. يُكتب مرة واحدة تحت قفل الصف، وأي هوية أخرى تفشل. يبقى فارغاً حتى أول تحقق ناجح |
 | `revoked_at`, `revoked_by`, `created_by` | null | FK إلى `users` بـ `SET NULL`. إلغاء التذكرة بعد ثلاث هويات خاطئة يملأ `revoked_at` دون `revoked_by` |
 
-الفهارس: (`governorate_id`, `period`, `status`) و(`period`, `governorate_id`, `status`) للإحصاءات، و`code_hmac` (بحث المدير)، و`active_code_hmac` الفريد (الفحص عند التوليد والرابط العام)، و(`active_code_hmac`, `expires_at`) لأمر الإفراج اليومي: يقرأ الصفوف التي ما زالت تحمل رقماً فقط (القيمة `NULL` خارج المدى) ويفحص الانتهاء في الفهرس نفسه، فلا يعيد قراءة كل التذاكر المنتهية القديمة (حلّ محل فهرس `expires_at` وحده)، و`used_person_id` و`used_request_id`. **لا يُخزَّن رقم وطني خام في أي مكان**، ولا يظهر الرقم الصريح في سجل أو كاش أو تدقيق.
+الفهارس: (`governorate_id`, `period`, `status`) و(`period`, `governorate_id`, `status`) للإحصاءات، و`code_hmac` (بحث المدير)، و`active_code_hmac` الفريد (الفحص عند التوليد والرابط العام)، و(`active_code_hmac`, `expires_at`) لأمر الإفراج اليومي: يقرأ الصفوف التي ما زالت تحمل رقماً فقط (القيمة `NULL` خارج المدى) ويفحص الانتهاء في الفهرس نفسه، فلا يعيد قراءة كل التذاكر المنتهية القديمة (حلّ محل فهرس `expires_at` وحده)، و`used_person_id` و`used_request_id` و`verified_person_id`. **لا يُخزَّن رقم وطني خام في أي مكان**، ولا يظهر الرقم الصريح في سجل أو كاش أو تدقيق.
 
 ### 3.16 طلبات الأعضاء (`member_requests`)
 

@@ -20,6 +20,7 @@ const PUBLIC_INTAKE_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAA
 beforeEach(function () {
     FakeViteManifest::install();
     ['governorate' => $this->governorate, 'person' => $this->person, 'ticket' => $this->ticket] = Kit::make();
+    $this->ticket->forceFill(['verified_person_id' => $this->person->id])->save();
 });
 
 afterEach(fn () => FakeViteManifest::remove());
@@ -90,15 +91,15 @@ describe('what the pages share', function () {
     it('shares nothing internal on the form after a check', function () {
         $page = $this->withSession(Kit::verified($this->ticket, $this->person))->get(Kit::url('request'))->assertOk()->viewData('page');
 
-        expect(array_diff(array_keys($page['props']), ['errors', 'letterhead_url', 'submit_url', 'options']))->toBeEmpty()
+        expect(array_diff(array_keys($page['props']), ['errors', 'letterhead_url', 'submit_url', 'options', 'prefill']))->toBeEmpty()
             ->and($page['version'])->toBeEmpty()
-            ->and(json_encode($page['props']))->not->toContain($this->person->full_name)->not->toContain($this->person->national_id);
+            ->and(json_encode($page['props']))->not->toContain($this->person->national_id);
     });
 
-    it('opens the form empty: the page holds no field values of the registry', function () {
+    it('holds the registry values in the prefill prop only', function () {
         $props = $this->withSession(Kit::verified($this->ticket, $this->person))->get(Kit::url('request'))->viewData('page')['props'];
 
-        expect($props)->not->toHaveKeys(['person', 'values', 'defaults']);
+        expect($props)->toHaveKey('prefill')->not->toHaveKeys(['person', 'values', 'defaults']);
     });
 
     it('sends a visitor without a check from the form back to the start and from the thank-you page too', function () {
@@ -125,6 +126,12 @@ describe('headers', function () {
         'start' => ['/', []],
         'done' => ['done', ['intake.done' => true]],
     ]);
+
+    it('encrypts the history of the form, which holds the prefilled values', function () {
+        $page = $this->withSession(Kit::verified($this->ticket, $this->person))->get(Kit::url('request'))->assertOk()->viewData('page');
+
+        expect($page['encryptHistory'])->toBeTrue();
+    });
 
     it('sends the same headers on the form after a check', function () {
         $response = $this->withSession(Kit::verified($this->ticket, $this->person))->get(Kit::url('request'))->assertOk();

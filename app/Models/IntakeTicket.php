@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property IntakeTicketStatus $status
  * @property int $governorate_id
  * @property int $failed_attempts
+ * @property int|null $verified_person_id
  * @property string|null $active_code_hmac
  * @property string $code_encrypted
  * @property Carbon $expires_at
@@ -46,6 +47,7 @@ class IntakeTicket extends Model
             'revoked_at' => 'datetime',
             'status' => IntakeTicketStatus::class,
             'failed_attempts' => 'integer',
+            'verified_person_id' => 'integer',
         ];
     }
 

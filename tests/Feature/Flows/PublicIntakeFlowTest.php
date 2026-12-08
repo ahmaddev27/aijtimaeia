@@ -2,6 +2,7 @@
 
 use App\Enums\IntakeTicketStatus;
 use App\Models\MemberRequest;
+use App\Models\Person;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\PublicIntakeKit as Kit;
@@ -12,7 +13,7 @@ beforeEach(fn () => FakeViteManifest::install());
 
 afterEach(fn () => FakeViteManifest::remove());
 
-// The path of one member: start page, check, empty form, save, thank-you page. The member's browser carries the
+// The path of one member: start page, check, prefilled form, save, thank-you page. The member's browser carries the
 // session between the steps; the test hands the state over the way the cookie does.
 it('takes a member from the ticket to a saved request and a used ticket', function () {
     ['governorate' => $governorate, 'person' => $person, 'ticket' => $ticket] = Kit::make();
@@ -25,7 +26,9 @@ it('takes a member from the ticket to a saved request and a used ticket', functi
     expect($verified['intake.verified'])->not->toBeNull();
 
     $this->withSession($verified)->get(Kit::url('request'))->assertOk()
-        ->assertInertia(fn ($page) => $page->component('intake/form')->has('options.genders')->missing('person'));
+        ->assertInertia(fn ($page) => $page->component('intake/form')->has('options.genders')
+            ->where('prefill.full_name', $person->full_name)->missing('person'));
+    expect($ticket->fresh()->verified_person_id)->toBe($person->id);
 
     $this->withSession($verified)->post(Kit::url('request'), Kit::form(['full_name' => 'اسم يكتبه العضو']))
         ->assertRedirect(Kit::url('done'));
@@ -41,6 +44,18 @@ it('takes a member from the ticket to a saved request and a used ticket', functi
 
     $this->post(Kit::url('verify'), ['code' => Kit::CODE, 'national_id' => $person->national_id])
         ->assertSessionHasErrors(['verification' => Kit::FAILED]);
+});
+
+it('locks a ticket on its first id: a second member of the same governorate cannot open it', function () {
+    ['governorate' => $governorate, 'person' => $person] = Kit::make();
+    $second = Person::factory()->create(['governorate_id' => $governorate->id]);
+
+    $this->post(Kit::url('verify'), ['code' => Kit::CODE, 'national_id' => $person->national_id])->assertRedirect(Kit::url('request'));
+    $this->flushSession();
+
+    $this->post(Kit::url('verify'), ['code' => Kit::CODE, 'national_id' => $second->national_id])
+        ->assertSessionHasErrors(['verification' => Kit::FAILED]);
+    $this->get(Kit::url('request'))->assertRedirect();
 });
 
 it('keeps a member out of the form once the ticket is spent, even with the old session', function () {

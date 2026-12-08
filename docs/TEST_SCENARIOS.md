@@ -115,7 +115,13 @@
 |---|---|---|---|
 | تحقق بهوية أو رقم تذكرة خاطئ يعطي الرسالة نفسها، وهوية محافظة أخرى كذلك (#213) | سلبي | عضو (زائر) | Playwright: `intake.spec.ts` + Pest: `tests/Feature/Intake/PublicIntakeVerifyTest.php` |
 | ثلاث هويات خاطئة تُلغي التذكرة فيفشل حتى الصحيح بعدها (#213) | سلبي | عضو (زائر) | Playwright: `intake.spec.ts` + Pest: `PublicIntakeVerifyTest.php` |
-| الفورم يُفتح فارغاً، والحفظ ينتهي بصفحة الشكر والتذكرة مستعملة ولا تعاد (#213) | إيجابي | عضو (زائر) | Playwright: `intake.spec.ts` + Pest: `Flows/PublicIntakeFlowTest.php` |
+| الفورم يُفتح معبّأً ببيانات العضو من السجل، والحفظ ينتهي بصفحة الشكر والتذكرة مستعملة ولا تعاد (#213، #241) | إيجابي | عضو (زائر) | Playwright: `intake.spec.ts` + Pest: `Flows/PublicIntakeFlowTest.php` |
+| التذكرة تنقفل على أول هوية تنجح عليها: الهوية نفسها تنجح مرة ثانية، وهوية ثانية من المحافظة نفسها تفشل بالرسالة الموحّدة وتُحسب من المحاولات الثلاث (#241) | سلبي | عضو (زائر) | Playwright: `intake.spec.ts` + Pest: `PublicIntakeVerifyTest.php`، `Flows/PublicIntakeFlowTest.php` |
+| سباق هويتين على تذكرة واحدة: واحدة فقط تنربط، والخاسرة تفشل وتُحسب (الربط تحت قفل الصف) (#241) | سلبي | عضو (زائر) | Pest: `PublicIntakeVerifyTest.php` |
+| الحفظ يرفض تذكرة مربوطة بشخص آخر ولا يصرفها (#241) | سلبي | عضو (زائر) | Pest: `PublicIntakeSubmitTest.php` |
+| صفحة الفورم تحمل بيانات الشخص المتحقق منه وحده بأعمدة صريحة، `no-store`، ولا يتغير سجل الشخص (#241) | إيجابي | عضو (زائر) | Pest: `PublicIntakeSubmitTest.php` |
+| الفورم يعرض قيم التعبئة وتبقى قابلة للتعديل، وبعد خطأ تحقق تبقى القيم المكتوبة لا قيم التعبئة (#241) | إيجابي | عضو (زائر) | Vitest: `pages/intake/form.test.tsx` |
+| حقل الهوية: تلميح «رقم من 9 خانات» ورفض أي رقم غير 9 خانات في المتصفح بخطأ مضمّن قبل الإرسال (#241) | سلبي | عضو (زائر) | Playwright: `intake.spec.ts` + Vitest: `pages/intake/start.test.tsx` |
 | مسارات النظام الداخلي 404 على النطاق العام، والمسارات العامة 404 على النطاق الرئيسي (#213) | سلبي | زائر | Playwright: `intake.spec.ts` + Pest: `PublicIntakeHostTest.php` |
 | رسالة الإغلاق بعد صحة التذكرة فقط، والحدود، والترويسات و`no-store` (#213) | سلبي | عضو (زائر) | Pest: `PublicIntakeVerifyTest.php` + `PublicIntakeHostTest.php` |
 | مراجعة المحافظة والمقارنة والاعتماد (#211) | إيجابي/سلبي | موظف محافظة | قيد التنفيذ |
