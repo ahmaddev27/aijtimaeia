@@ -24,7 +24,9 @@ return new class extends Migration
             $manage = PermissionModel::findOrCreate(self::MANAGE, 'web');
             $toggle = PermissionModel::findOrCreate(self::TOGGLE, 'web');
 
-            Role::query()->whereHas('permissions', fn ($query) => $query->whereKey($manage->getKey()))
+            // The staff role is left out even if someone hand-granted it manage: the quota is the administrator's alone.
+            Role::query()->where('name', '!=', RoleName::GovernorateStaff->value)
+                ->whereHas('permissions', fn ($query) => $query->whereKey($manage->getKey()))
                 ->get()->each(fn (Role $role) => $role->givePermissionTo($quota));
 
             Role::query()->where('name', RoleName::GovernorateStaff->value)->where('guard_name', 'web')
@@ -34,8 +36,8 @@ return new class extends Migration
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
-    // The staff grants are taken back and the quota permission is removed. A role that held manage before this
-    // step keeps it; the quota permission goes with its row.
+    // The staff role loses manage and toggle_intake even if they were hand-granted before this step; other roles keep
+    // manage, and the quota permission goes with its row.
     public function down(): void
     {
         Role::query()->where('name', RoleName::GovernorateStaff->value)->where('guard_name', 'web')

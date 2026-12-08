@@ -70,7 +70,7 @@ test.describe('governorate staff intake (tickets and the switch)', () => {
         await expect(page.getByText(data.governorates.a).first()).toBeVisible();
         await expect(page.getByText(data.governorates.b)).toHaveCount(0);
         await expect(
-            page.getByRole('button', { name: 'توليد' }).first(),
+            page.getByRole('button', { name: 'توليد', exact: true }).first(),
         ).toBeVisible();
         await expect(
             page.getByRole('button', { name: 'الحصة', exact: true }),

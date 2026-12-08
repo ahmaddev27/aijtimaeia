@@ -33,6 +33,7 @@ describe('another governorate is refused', function () {
         $as = fn () => $this->actingAs($this->scoped);
 
         $this->actingAs($this->scopedQuota)->putJson(route('admin.intake-tickets.quota'), $scope + ['quota' => 5])->assertForbidden();
+        $this->flushSession();
         $as()->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 1])->assertForbidden();
         $as()->postJson(route('admin.intake-tickets.revoke-all'), $scope)->assertForbidden();
         $as()->patchJson(route('admin.intake-tickets.note', $this->foreignTicket->id), ['note' => 'x'])->assertForbidden();
@@ -71,6 +72,7 @@ describe('the own governorate is served', function () {
         $as = fn () => $this->actingAs($this->scoped);
 
         $this->actingAs($this->scopedQuota)->putJson(route('admin.intake-tickets.quota'), $scope + ['quota' => 6])->assertRedirect();
+        $this->flushSession();
         $as()->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 1])->assertCreated();
         $as()->postJson(route('admin.intake-tickets.reveal', $this->ownTicket->id))->assertOk()->assertExactJson(['code' => '13579100']);
         $as()->patchJson(route('admin.intake-tickets.note', $this->ownTicket->id), ['note' => 'x'])->assertRedirect();

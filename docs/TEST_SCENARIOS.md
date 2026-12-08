@@ -133,7 +133,7 @@
 | تحديد الحصة 403 لموظف المحافظة ولمن يحمل `manage` بلا `set_quota`، ونجاحه للمدير، واختفاء زر الحصة للموظف (#245) | سلبي/إيجابي | موظف محافظة + مدير | Pest: `Intake/GovernorateStaffIntakeTest.php` + Playwright: `governorate-staff.spec.ts` |
 | migration الحصة تمنح `set_quota` لحاملي `manage` وتمنح الموظف التذاكر والمفتاح بلا مساس بأدوار أخرى، ويعكسها `down` (#245) | إيجابي | النظام | Pest: `Intake/GovernorateStaffIntakeTest.php` |
 | فلتر الدور والمحافظة في قائمة المستخدمين، وفهرس `idx_users_governorate` (#235) | إيجابي | مدير النظام | Playwright: `governorate-staff.spec.ts` + Pest: `Explain/UserGovernorateFilterExplainTest.php` |
-| إلزام المحافظة لحامل الدور عند تعديل المستخدم وعند إسناد الدور (#235) | سلبي | مدير النظام | قيد القرار (اختبار قائمة المستخدمين) |
+| إلزام المحافظة لحامل الدور عند تعديل المستخدم وعند إسناد الدور (#235) | سلبي | مدير النظام | Pest: `Admin/GovernorateStaffUsersTest.php` |
 | عرض التقارير وتصديرها | إيجابي | مشاهد تقارير | Pest: `tests/Feature/Reports` |
 | إدارة المستخدمين والأدوار وقاعدة المجموعة الجزئية | إيجابي/سلبي | مدير النظام | Pest: `tests/Feature/Admin` |
 | سجل التدقيق | إيجابي | مدير النظام | Pest: `tests/Feature/Audit` |
