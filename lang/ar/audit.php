@@ -24,6 +24,7 @@ return [
     'export_types' => [
         'case_study_letter' => 'طباعة كتاب دراسة حالة',
         'external_case_letter' => 'طباعة كتاب حالة إنسانية',
+        'external_case_batch_pdf' => 'طباعة كشف الحالات الإنسانية',
     ],
     'refusals' => [
         'row_limit' => 'تجاوز الحد الأقصى لصفوف PDF',
@@ -115,6 +116,11 @@ return [
         'phone' => 'الهاتف',
         'address' => 'العنوان',
         'housing_condition' => 'وصف السكن',
+        'review_note' => 'سبب القرار',
+        'reviewed_at' => 'تاريخ القرار',
+        'batch_id' => 'الكشف',
+        'batch_number' => 'رقم الكشف',
+        'batch_year' => 'سنة الكشف',
     ],
     'yes' => 'نعم',
     'no' => 'لا',

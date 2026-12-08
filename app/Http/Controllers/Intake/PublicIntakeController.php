@@ -14,6 +14,7 @@ use App\Http\Requests\Intake\VerifyIntakeRequest;
 use App\Services\Intake\IntakeVerificationService;
 use App\Services\Intake\MemberRequestService;
 use App\Services\Intake\PublicLetterheadService;
+use App\Services\Intake\TicketCodeCodec;
 use App\Support\VerifiedIntakeSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,13 +24,19 @@ use Inertia\Response;
 /** The public request link: check the ticket and the identity, fill the empty form, save, say thanks. */
 class PublicIntakeController extends Controller
 {
-    public function __construct(private readonly PublicLetterheadService $letterhead) {}
+    public function __construct(
+        private readonly PublicLetterheadService $letterhead,
+        private readonly TicketCodeCodec $codec,
+    ) {}
 
     public function start(Request $request): Response
     {
         $this->state($request)->clearDone();
 
-        return $this->page('intake/start', ['verify_url' => route('intake.public.verify', [], false)]);
+        return $this->page('intake/start', [
+            'verify_url' => route('intake.public.verify', [], false),
+            'code_digits' => $this->codec->digits(),
+        ]);
     }
 
     public function verify(VerifyIntakeRequest $request, IntakeVerificationService $verification): RedirectResponse

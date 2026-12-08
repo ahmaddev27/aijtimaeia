@@ -20,8 +20,8 @@ beforeEach(function () {
     $this->foreign = Governorate::factory()->create();
     $this->scoped = IntakeTestKit::scopedManager($this->own);
     $this->month = IntakePeriod::toMonth(IntakePeriod::current());
-    $this->foreignTicket = IntakeTestKit::ticket($this->foreign, [], '246810');
-    $this->ownTicket = IntakeTestKit::ticket($this->own, [], '135791');
+    $this->foreignTicket = IntakeTestKit::ticket($this->foreign, [], '24681000');
+    $this->ownTicket = IntakeTestKit::ticket($this->own, [], '13579100');
 });
 
 afterEach(fn () => FakeViteManifest::remove());
@@ -71,7 +71,7 @@ describe('the own governorate is served', function () {
 
         $as()->putJson(route('admin.intake-tickets.quota'), $scope + ['quota' => 6])->assertRedirect();
         $as()->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 1])->assertCreated();
-        $as()->postJson(route('admin.intake-tickets.reveal', $this->ownTicket->id))->assertOk()->assertExactJson(['code' => '135791']);
+        $as()->postJson(route('admin.intake-tickets.reveal', $this->ownTicket->id))->assertOk()->assertExactJson(['code' => '13579100']);
         $as()->patchJson(route('admin.intake-tickets.note', $this->ownTicket->id), ['note' => 'x'])->assertRedirect();
         $as()->postJson(route('admin.intake-tickets.revoke', $this->ownTicket->id))->assertRedirect();
         $as()->postJson(route('admin.intake-tickets.revoke-all'), $scope)->assertRedirect();
@@ -105,7 +105,7 @@ it('lets the super admin through Gate::before', function () {
     $super->assignRole(Role::findOrCreate(RoleName::SuperAdmin->value, 'web'));
 
     $this->actingAs($super)->postJson(route('admin.intake-tickets.reveal', $this->foreignTicket->id))
-        ->assertOk()->assertExactJson(['code' => '246810']);
+        ->assertOk()->assertExactJson(['code' => '24681000']);
     $this->actingAs($super)->get(route('admin.intake-tickets.index'))
         ->assertOk()->assertInertia(fn ($page) => $page->has('overview', 2));
     expect(IntakeTicket::query()->count())->toBe(2);

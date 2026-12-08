@@ -6,6 +6,7 @@ use App\Enums\AuditLogName;
 use App\Enums\Permission;
 use App\Models\ExternalPerson;
 use App\Models\User;
+use App\Repositories\Contracts\ExternalCaseRepository;
 use App\Repositories\Contracts\ExternalPersonRepository;
 use App\Services\Audit\AuditLogger;
 use App\Support\ArabicNormalizer;
@@ -22,6 +23,7 @@ class ExternalPersonUpsertService
 {
     public function __construct(
         private readonly ExternalPersonRepository $persons,
+        private readonly ExternalCaseRepository $cases,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -68,6 +70,7 @@ class ExternalPersonUpsertService
         GovernorateAccess::permits($user, Permission::ExternalCasesAllGovernorates, (int) $person->governorate_id)
             || throw ValidationException::withMessages(['national_id' => __('external_cases.errors.person_other_governorate')]);
 
+        $this->assertGovernorateUnchanged($person, $input);
         $person->trashed() && $this->persons->restore($person);
         $person->fill([...$this->columns($input), 'updated_by' => $user->getKey()]);
         $new = array_diff_key($person->getDirty(), ['updated_by' => true, 'updated_at' => true]);
@@ -77,6 +80,14 @@ class ExternalPersonUpsertService
         $this->audit->updated(AuditLogName::ExternalCase, $person, $old, $new);
 
         return $person;
+    }
+
+    /** A person with requests keeps their governorate, so a request's scope and its letter never disagree. */
+    private function assertGovernorateUnchanged(ExternalPerson $person, NewExternalCase $input): void
+    {
+        (int) $person->governorate_id === (int) $input->person['governorate_id']
+            || ! $this->cases->existsForPerson((int) $person->getKey())
+            || throw ValidationException::withMessages(['person.governorate_id' => __('external_cases.errors.person_governorate_locked')]);
     }
 
     /** @return array<string, mixed> */

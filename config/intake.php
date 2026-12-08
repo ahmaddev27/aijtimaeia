@@ -16,8 +16,8 @@ return [
      */
     'domain' => env('INTAKE_DOMAIN'),
 
-    /** Digits of a ticket number (never below 6). The pages still show six: change both together. */
-    'code_digits' => (int) env('INTAKE_CODE_DIGITS', 6),
+    /** Digits of a ticket number (8 by default, never fewer). Every page and export takes the length from the server. */
+    'code_digits' => (int) env('INTAKE_CODE_DIGITS', 8),
 
     /** Wrong identities a ticket survives; the next one revokes it. */
     'max_failed_attempts' => (int) env('INTAKE_MAX_FAILED_ATTEMPTS', 3),

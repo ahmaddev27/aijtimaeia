@@ -56,7 +56,7 @@ describe('every failing condition gives the same answer', function () {
         $code = Kit::CODE;
 
         match ($case) {
-            'an unknown number' => $code = '999999',
+            'an unknown number' => $code = '99999900',
             'a malformed number' => $code = 'abc',
             'an unknown id' => $id = FakeNationalId::withChecksum(),
             'a malformed id' => $id = '123',
@@ -99,7 +99,7 @@ describe('wrong ids on one ticket', function () {
     });
 
     it('does not count an unknown number against any ticket', function () {
-        ($this->check)('999999', FakeNationalId::withChecksum());
+        ($this->check)('99999900', FakeNationalId::withChecksum());
 
         expect($this->ticket->fresh()->failed_attempts)->toBe(0);
     });
@@ -110,7 +110,7 @@ describe('the closed switch', function () {
         $this->governorate->forceFill(['intake_open' => false])->save();
 
         ($this->check)()->assertSessionHasErrors(['verification' => Kit::CLOSED]);
-        ($this->check)('999999')->assertSessionHasErrors(['verification' => Kit::FAILED]);
+        ($this->check)('99999900')->assertSessionHasErrors(['verification' => Kit::FAILED]);
         ($this->check)(null, FakeNationalId::withChecksum())->assertSessionHasErrors(['verification' => Kit::FAILED]);
     });
 
@@ -152,20 +152,20 @@ describe('the limits', function () {
         config(['intake.limits.verify_per_ip' => 3, 'intake.limits.verify_global' => 100]);
 
         foreach (range(1, 3) as $_) {
-            ($this->check)('999999')->assertSessionHasErrors('verification');
+            ($this->check)('99999900')->assertSessionHasErrors('verification');
         }
 
-        ($this->check)('999999')->assertStatus(429)->assertSee(__('intake_public.errors.throttled'));
+        ($this->check)('99999900')->assertStatus(429)->assertSee(__('intake_public.errors.throttled'));
     });
 
     it('answers 429 once the whole link used its checks, whoever asks', function () {
         config(['intake.limits.verify_per_ip' => 100, 'intake.limits.verify_global' => 2]);
 
         foreach (['10.0.0.1', '10.0.0.2'] as $ip) {
-            $this->withServerVariables(['REMOTE_ADDR' => $ip])->post(Kit::url('verify'), ['code' => '999999', 'national_id' => '1']);
+            $this->withServerVariables(['REMOTE_ADDR' => $ip])->post(Kit::url('verify'), ['code' => '99999900', 'national_id' => '1']);
         }
 
-        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.3'])->post(Kit::url('verify'), ['code' => '999999', 'national_id' => '1'])->assertStatus(429);
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.3'])->post(Kit::url('verify'), ['code' => '99999900', 'national_id' => '1'])->assertStatus(429);
     });
 
     it('holds neither the number nor the id in its keys', function () {
@@ -183,7 +183,7 @@ describe('the limits', function () {
             $logged[] = $event->message.json_encode($event->context);
         });
 
-        ($this->check)('999999', FakeNationalId::withChecksum());
+        ($this->check)('99999900', FakeNationalId::withChecksum());
         foreach (range(1, 3) as $_) {
             ($this->check)(null, FakeNationalId::withChecksum());
         }
@@ -207,7 +207,7 @@ describe('the brake per national id', function () {
         $id = $this->person->national_id;
 
         foreach (range(1, 5) as $_) {
-            ($this->check)('999999', $id)->assertSessionHasErrors(['verification' => Kit::FAILED]);
+            ($this->check)('99999900', $id)->assertSessionHasErrors(['verification' => Kit::FAILED]);
         }
 
         ($this->check)(Kit::CODE, $id)->assertSessionHasErrors(['verification' => Kit::FAILED]);
@@ -216,14 +216,14 @@ describe('the brake per national id', function () {
 
     it('does not slow another id down', function () {
         foreach (range(1, 6) as $_) {
-            ($this->check)('999999', FakeNationalId::withChecksum());
+            ($this->check)('99999900', FakeNationalId::withChecksum());
         }
 
         ($this->check)()->assertRedirect(Kit::url('request'));
     });
 
     it('keeps the id out of the key, which holds a keyed hash', function () {
-        ($this->check)('999999');
+        ($this->check)('99999900');
 
         $keys = collect(array_keys(Cache::getStore()->getStorage() ?? []))->implode(' ');
         expect($keys)->toContain('intake-failed-id:')->not->toContain($this->person->national_id);
@@ -237,7 +237,7 @@ describe('the brake per national id', function () {
         });
 
         foreach (range(1, 3) as $_) {
-            ($this->check)('999999', FakeNationalId::withChecksum());
+            ($this->check)('99999900', FakeNationalId::withChecksum());
         }
 
         $warnings = collect($logged)->where(0, 'warning')->where(1, 'intake.verify.failures_high');
@@ -259,10 +259,10 @@ describe('what the form of the check accepts', function () {
     ]);
 
     it('follows the configured number length', function () {
-        config(['intake.code_digits' => 8]);
+        config(['intake.code_digits' => 10]);
         $codec = app(TicketCodeCodec::class);
 
-        expect($codec->generate())->toMatch('/^\d{8}$/')->and($codec->isWellFormed('12345678'))->toBeTrue()->and($codec->isWellFormed('123456'))->toBeFalse();
+        expect($codec->generate())->toMatch('/^\d{10}$/')->and($codec->isWellFormed('1234567890'))->toBeTrue()->and($codec->isWellFormed('12345678'))->toBeFalse();
     });
 });
 

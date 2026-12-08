@@ -60,7 +60,8 @@ final class CaseStudyLetterRenderer
             : (string) $this->config->get('letter.bundled_font_path');
     }
 
-    private function letterheadImage(): ?string
+    /** The letterhead picture when the header mode is image; the batch document shares it. */
+    public function letterheadImage(): ?string
     {
         if ($this->settings->letter()->headerMode === 'image') {
             return $this->settings->headerImage();
@@ -69,7 +70,8 @@ final class CaseStudyLetterRenderer
         return null;
     }
 
-    private function makeMpdf(): Mpdf
+    /** An mPDF set up for the A4/A5 letter page (RTL, Arabic shaping, the letter font); the batch document shares it. */
+    public function makeMpdf(): Mpdf
     {
         $tempDir = $this->tempDir();
         $font = $this->fontPath();

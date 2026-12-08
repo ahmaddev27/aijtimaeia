@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\ExportLimitReached;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureAccountSetupIsComplete;
 use App\Http\Middleware\HandleAppearance;
@@ -78,6 +79,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A refused export is an expected answer (429 with its Arabic text, audited), not a fault to report.
+        $exceptions->dontReport(ExportLimitReached::class);
+
         // Laravel turns TokenMismatchException into an HTTP 419 before render callbacks run.
         // The public link has no sign-in: an expired page returns to its own start with a plain notice.
         $exceptions->render(fn (HttpExceptionInterface $e, Request $request) => match (true) {

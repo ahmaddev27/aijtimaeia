@@ -40,6 +40,7 @@ export const navigationGroups: NavigationGroup[] = [
         titles: [
             'دراسات الحالة',
             'حالات إنسانية',
+            'كشوف الحالات الإنسانية',
             'الاعتماد والصرف',
             'قيد الانتظار',
         ],

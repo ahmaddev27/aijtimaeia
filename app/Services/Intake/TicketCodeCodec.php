@@ -7,18 +7,20 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 
 /**
- * The only place a ticket number is created, hashed or encrypted. The number has `intake.code_digits` digits (6 by default); the database keeps its
+ * The only place a ticket number is created, hashed or encrypted. The number has `intake.code_digits` digits (8 by default, never fewer than 8); the database keeps its
  * HMAC (for the lookup) and its Crypt copy (so an administrator can view or export it). A number is never logged,
  * cached or audited, so nothing here returns it except to the caller that asked for it.
  */
 class TicketCodeCodec
 {
+    public const MIN_DIGITS = 8;
+
     private const MIN_KEY_LENGTH = 32;
 
-    /** The length of a number: from the configuration, never below 6, so one deploy setting can lengthen it later. */
+    /** The length of a number: from the configuration (8 by default), never shorter than the default, so a setting can only lengthen it. */
     public function digits(): int
     {
-        return max(6, (int) config('intake.code_digits'));
+        return max(self::MIN_DIGITS, (int) config('intake.code_digits'));
     }
 
     public function generate(): string

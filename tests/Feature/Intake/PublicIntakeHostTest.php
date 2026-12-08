@@ -41,6 +41,13 @@ describe('host separation', function () {
         $this->get(Kit::MAIN_HOST.'/')->assertDontSee('intake/start', false);
     });
 
+    it('sends the length of the ticket number to the start page, 8 by default', function () {
+        $this->get(Kit::url('/'))->assertInertia(fn ($page) => $page->where('code_digits', 8));
+
+        config(['intake.code_digits' => 10]);
+        $this->get(Kit::url('/'))->assertInertia(fn ($page) => $page->where('code_digits', 10));
+    });
+
     it('answers the public start page on the public host', function () {
         $this->get(Kit::url('/'))->assertOk()->assertInertia(fn ($page) => $page->component('intake/start'));
     });
@@ -72,7 +79,7 @@ describe('what the pages share', function () {
         $response = $this->withSession($session)->get(Kit::url($path))->assertOk();
         $page = $response->viewData('page');
 
-        expect(array_diff(array_keys($page['props']), ['errors', 'letterhead_url', 'verify_url', 'submit_url', 'options']))->toBeEmpty()
+        expect(array_diff(array_keys($page['props']), ['errors', 'letterhead_url', 'verify_url', 'code_digits', 'submit_url', 'options']))->toBeEmpty()
             ->and($page['version'])->toBeNull()
             ->and(json_encode($page))->not->toContain('permissions')->not->toContain('sidebar')->not->toContain('auth');
     })->with([

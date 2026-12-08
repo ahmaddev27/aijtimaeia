@@ -39,7 +39,7 @@ test.describe('the public request link (a visitor, no sign-in)', () => {
         await check(page, fakeNationalId(), state.codes.flow);
         await expect(page.getByRole('alert')).toHaveText(FAILED);
 
-        await check(page, state.member.national_id, '000000');
+        await check(page, state.member.national_id, '00000000');
         await expect(page.getByRole('alert')).toHaveText(FAILED);
     });
 

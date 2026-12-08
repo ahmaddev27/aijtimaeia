@@ -27,17 +27,17 @@ it('shows the overview page with the month and no ticket list until a governorat
     $this->actingAs($this->admin)->get(route('admin.intake-tickets.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('admin/intake-tickets/index')
-            ->where('period', $this->month)->where('tickets', null)->has('overview'));
+            ->where('period', $this->month)->where('tickets', null)->where('codeDigits', 8)->has('overview'));
 });
 
 it('lists the tickets of a governorate without ever sending a number', function () {
-    IntakeTestKit::ticket($this->governorate, [], '424242');
+    IntakeTestKit::ticket($this->governorate, [], '42424200');
 
     $response = $this->actingAs($this->admin)
         ->get(route('admin.intake-tickets.index', ['governorate_id' => $this->governorate->id]));
 
     $response->assertOk()->assertInertia(fn ($page) => $page->has('tickets.data', 1));
-    expect($response->getContent())->not->toContain('424242');
+    expect($response->getContent())->not->toContain('42424200');
 });
 
 it('sets a quota', function () {
@@ -71,14 +71,14 @@ it('generates tickets as no-store JSON and answers 422 beyond the quota', functi
 });
 
 it('reveals a number as no-store JSON and refuses a revoked ticket', function () {
-    $ticket = IntakeTestKit::ticket($this->governorate, [], '135790');
+    $ticket = IntakeTestKit::ticket($this->governorate, [], '13579000');
     $dead = IntakeTestKit::ticket($this->governorate, ['status' => IntakeTicketStatus::Revoked]);
 
     $response = $this->actingAs($this->admin)->postJson(route('admin.intake-tickets.reveal', $ticket->id));
 
-    $response->assertOk()->assertExactJson(['code' => '135790']);
+    $response->assertOk()->assertExactJson(['code' => '13579000']);
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
-        ->and(Activity::query()->get()->toJson())->not->toContain('135790');
+        ->and(Activity::query()->get()->toJson())->not->toContain('13579000');
     $this->actingAs($this->admin)->postJson(route('admin.intake-tickets.reveal', $dead->id))
         ->assertStatus(422)->assertJsonValidationErrors('ticket');
 });

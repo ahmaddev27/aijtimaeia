@@ -720,7 +720,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 
 الفهارس: `(governorate_id, status, created_at)` لقائمة المحافظة، و`(external_person_id, status)` لطلبات الشخص السابقة، و`UNIQUE (outgoing_number, outgoing_year)`، و`batch_id`، وفهرس لكل مفتاح مستخدم أجنبي آخر.
 
-**`external_case_batches`:** `batch_number` + `batch_year` (فريدان معاً)، `governorate_id`، `created_by`، timestamps (تاريخ الكشف هو `created_at`). هذا الجدول يُنشأ مع الجداول الأخرى لأن `external_cases.batch_id` يشير إليه، وميزة الكشف نفسها في إصدار لاحق.
+**`external_case_batches`:** `batch_number` + `batch_year` (فريدان معاً)، `governorate_id`، `created_by`، timestamps (تاريخ الكشف هو `created_at`). يضم كشفاً واحداً من الحالات الإنسانية المعتمدة (حتى 100 حالة) لمحافظة واحدة. الفهارس: `uq_external_case_batches_number_year` (UNIQUE)، و`idx_external_case_batches_gov_id` لقائمة المحافظة مرتّبة بالأحدث بلا filesort، و`idx_external_case_batches_year` لفلتر السنة، و`idx_external_case_batches_created_by`. حالات الكشف تُقرأ عبر `idx_external_cases_batch`، والمرشّحة للكشف عبر `(governorate_id, status, created_at)`. كل إنشاء وطباعة وتصدير يُدقَّق (نوع الموضوع `external_case_batch`).
 
 **تسلسل الأرقام:** رقم الصادر ورقم الكشف من `document_sequences` بآلية قفل الصف نفسها (القسم 3.9)، لكن باسمي تسلسل مستقلين (`external_case_outgoing` و`external_case_batch`)، فلا يتحرك تسلسل دراسة الحالة (`case_study_outgoing`) بأي منهما.
 
@@ -738,7 +738,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 |---|---|---|
 | `governorate_id` | FK `RESTRICT` | |
 | `period` | `DATE` | شهر الحصة المحسوبة عليها التذكرة |
-| `code_hmac` | `char(64)` `ascii_bin`، فهرس غير فريد | HMAC-SHA256 للرقم (ستة أرقام) بمفتاح `INTAKE_TICKET_KEY`؛ السجل الدائم للرقم، وبه يبحث المدير عن تذكرة بأي حالة |
+| `code_hmac` | `char(64)` `ascii_bin`، فهرس غير فريد | HMAC-SHA256 للرقم (ثمانية أرقام افتراضياً، `INTAKE_CODE_DIGITS`) بمفتاح `INTAKE_TICKET_KEY`؛ السجل الدائم للرقم، وبه يبحث المدير عن تذكرة بأي حالة |
 | `active_code_hmac` | `char(64)` `ascii_bin` null، **فريد** | يساوي `code_hmac` ما دامت التذكرة فعّالة، ويصير `NULL` في معاملة الاستخدام أو الإلغاء (الفردي والجماعي)، وبأمر يومي (`intake:release-expired-codes`) عند الانتهاء، على دفعات من 1000 بمعاملة لكل دفعة. توليد الرقم يفحص التصادم عليه وحده فيعود الرقم المستعمل إلى المجموعة؛ وبه يبحث الرابط العام عن تذكرة فعّالة |
 | `code_encrypted` | `text` | الرقم مشفّراً بـ `Crypt` (مفتاح `APP_KEY`)، لعرضه للمدير فقط |
 | `expires_at` | `timestamp` | بعد `INTAKE_TICKET_DAYS` (30) يوماً من التوليد |

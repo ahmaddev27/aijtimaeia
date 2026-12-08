@@ -36,7 +36,11 @@ afterEach(() => {
     serverErrors.current = {};
 });
 
-const props = { letterhead_url: null, verify_url: '/verify' };
+const props = {
+    letterhead_url: null,
+    verify_url: '/verify',
+    code_digits: 8,
+};
 const HEADING = 'لجنة الشؤون الاجتماعية';
 const field = (name: RegExp) => screen.getByLabelText(name) as HTMLInputElement;
 
@@ -73,13 +77,26 @@ describe('the check page', () => {
             target: { value: '١٢٣٤٥٦٧٨٩' },
         });
         fireEvent.change(field(/رقم التذكرة/), {
-            target: { value: '٤٥٦٧٨٩' },
+            target: { value: '٤٥٦٧٨٩٠١' },
         });
         fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
 
         expect(post).toHaveBeenCalledWith('/verify', expect.anything());
         expect(field(/رقم الهوية/).value).toBe('123456789');
-        expect(field(/رقم التذكرة/).value).toBe('456789');
+        expect(field(/رقم التذكرة/).value).toBe('45678901');
+    });
+
+    it('takes the length of the ticket from the server: the limit and the hint', () => {
+        render(<IntakeStart {...props} code_digits={8} />);
+
+        expect(field(/رقم التذكرة/).maxLength).toBe(8);
+        expect(screen.getByText('رقم من 8 خانات')).toBeTruthy();
+
+        cleanup();
+        render(<IntakeStart {...props} code_digits={10} />);
+
+        expect(field(/رقم التذكرة/).maxLength).toBe(10);
+        expect(screen.getByText('رقم من 10 خانات')).toBeTruthy();
     });
 
     it('shows the one failure message the server sends', () => {

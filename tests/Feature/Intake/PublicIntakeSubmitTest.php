@@ -113,7 +113,7 @@ describe('refusals', function () {
 describe('one request per id', function () {
     it('refuses a second request of the same person with another ticket', function () {
         ($this->submit)()->assertRedirect(Kit::url('done'));
-        $second = IntakeTestKit::ticket($this->governorate, [], '135790');
+        $second = IntakeTestKit::ticket($this->governorate, [], '13579000');
 
         $this->withSession(Kit::verified($second, $this->person))->post(Kit::url('request'), Kit::form())
             ->assertSessionHasErrors(['verification' => Kit::FAILED]);
@@ -162,4 +162,42 @@ it('rolls everything back when a step of the transaction fails', function () {
         ->and($ticket->active_code_hmac)->not->toBeNull()
         ->and($ticket->used_at)->toBeNull()
         ->and($ticket->used_request_id)->toBeNull();
+});
+
+describe('cleaning what a visitor types', function () {
+    it('strips bidi overrides and isolates and control characters, and keeps joiners and direction marks', function () {
+        ($this->submit)([
+            'full_name' => "اسم\u{202E}\u{2066} تجريبي\u{2069}\u{202A}\x07\u{200C}\u{200E}للطلب",
+            'address' => "شارع\u{202B}\u{202D}\u{2067}\u{2068}\x00 الأول\x1F\n\u{200D}\u{200F}ا",
+        ])->assertRedirect(Kit::url('done'));
+
+        $request = MemberRequest::query()->sole();
+
+        expect($request->full_name)->toBe("اسم تجريبي\u{200C}\u{200E}للطلب")
+            ->and($request->address)->toBe("شارع الأول\u{200D}\u{200F}ا");
+    });
+
+    it('keeps the line breaks of the case description only', function () {
+        ($this->submit)([
+            'case_description' => "السطر الأول\r\nالسطر الثاني\x07\n\u{202E}الثالث\x0B",
+            'housing_condition' => "سطر\nثانٍ",
+        ])->assertRedirect(Kit::url('done'));
+
+        $request = MemberRequest::query()->sole();
+
+        expect($request->case_description)->toBe("السطر الأول\nالسطر الثاني\nالثالث")
+            ->and($request->housing_condition)->toBe('سطرثانٍ');
+    });
+
+    it('accepts digits, plus, space and dash in the phone and turns Arabic-Indic digits into Western ones', function () {
+        ($this->submit)(['phone_primary' => '+٩٧٠ 59-123 4567'])->assertRedirect(Kit::url('done'));
+
+        expect(MemberRequest::query()->value('phone_primary'))->toBe('+970 59-123 4567');
+    });
+
+    it('refuses a phone with letters or other signs', function (string $phone) {
+        ($this->submit)(['phone_primary' => $phone])->assertSessionHasErrors('phone_primary');
+
+        expect(MemberRequest::query()->count())->toBe(0);
+    })->with(['letters' => '0599abc123', 'a bracket' => '(059) 123', 'a slash' => '059/123456', 'a script' => '<b>059</b>']);
 });

@@ -27,4 +27,11 @@ class ShowExternalCaseRequest extends ExternalCaseRequest
     {
         return (bool) $this->user()?->can('print', $this->externalCase());
     }
+
+    /** The governorate may decide while the request is in no batch; the service enforces the same rule on the locked row. */
+    public function canReview(): bool
+    {
+        return in_array($this->externalCase()->status, [ExternalCaseStatus::PendingGovernorate, ExternalCaseStatus::GovernorateApproved, ExternalCaseStatus::GovernorateDeclined], true)
+            && (bool) $this->user()?->can('review', $this->externalCase());
+    }
 }

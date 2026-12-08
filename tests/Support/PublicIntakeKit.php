@@ -13,7 +13,7 @@ final class PublicIntakeKit
 
     public const MAIN_HOST = 'http://localhost';
 
-    public const CODE = '482913';
+    public const CODE = '48291300';
 
     public const FAILED = 'تعذّر التحقق من البيانات';
 

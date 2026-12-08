@@ -10,13 +10,17 @@ import { actionIcons } from '@/lib/action-icons';
 type Props = {
     letterhead_url: string | null;
     verify_url: string;
+    code_digits: number;
 };
 
-const TICKET_DIGITS = 6;
 const NATIONAL_ID_DIGITS = 9;
 
-/** The check: the national id and the six-digit ticket. Every failure shows the one message the server sends. */
-export default function IntakeStart({ letterhead_url, verify_url }: Props) {
+/** The check: the national id and the ticket, whose length the server sends. Every failure shows the one message the server sends. */
+export default function IntakeStart({
+    letterhead_url,
+    verify_url,
+    code_digits,
+}: Props) {
     const form = useForm({ national_id: '', code: '' });
 
     const verification = (form.errors as { verification?: string }).verification;
@@ -59,6 +63,7 @@ export default function IntakeStart({ letterhead_url, verify_url }: Props) {
                 <FormField
                     label="رقم التذكرة"
                     htmlFor="ticket-code"
+                    hint={`رقم من ${code_digits} خانات`}
                     error={form.errors.code}
                     required
                 >
@@ -67,7 +72,7 @@ export default function IntakeStart({ letterhead_url, verify_url }: Props) {
                         name="code"
                         className="min-h-12 text-center text-lg tracking-widest"
                         dir="ltr"
-                        maxLength={TICKET_DIGITS}
+                        maxLength={code_digits}
                         value={form.data.code}
                         onValueChange={(value) => form.setData('code', value)}
                     />
