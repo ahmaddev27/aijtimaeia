@@ -29,15 +29,15 @@ it('walks the super admin from the audit screen to the wipe and leaves a trace f
     $this->actingAs($admin)->get(route('audit.index'))
         ->assertInertia(fn (Assert $page) => $page->where('wipe.total', $total));
 
+    // Asked before any step stores a confirmation in the session: the super admin is sent to confirm the password.
+    $this->actingAs($admin)->delete(route('audit.wipe'), ['confirmation' => 'تفريغ'])->assertRedirect(route('password.confirm'));
+    expect(Activity::query()->count())->toBe($total);
+
     // The manager sees the screen but neither the button's data nor the action.
     $this->actingAs($manager)->get(route('audit.index'))
         ->assertInertia(fn (Assert $page) => $page->where('wipe', null));
     $this->actingAs($manager)->withSession(['auth.password_confirmed_at' => time()])
         ->delete(route('audit.wipe'), ['confirmation' => 'تفريغ'])->assertForbidden();
-    expect(Activity::query()->count())->toBe($total);
-
-    // Without a fresh password the super admin is sent to confirm it, and nothing is deleted.
-    $this->actingAs($admin)->delete(route('audit.wipe'), ['confirmation' => 'تفريغ'])->assertRedirect(route('password.confirm'));
     expect(Activity::query()->count())->toBe($total);
 
     $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])

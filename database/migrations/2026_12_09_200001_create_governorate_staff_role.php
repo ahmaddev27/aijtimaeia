@@ -3,6 +3,7 @@
 use App\Enums\RoleName;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Contracts\Permission as PermissionContract;
 use Spatie\Permission\Models\Permission as PermissionModel;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -19,7 +20,7 @@ return new class extends Migration
 
             if ($role->wasRecentlyCreated) {
                 $role->syncPermissions(array_map(
-                    fn (string $name): PermissionModel => PermissionModel::findOrCreate($name, 'web'),
+                    fn (string $name): PermissionContract => PermissionModel::findOrCreate($name, 'web'),
                     self::names(),
                 ));
             }

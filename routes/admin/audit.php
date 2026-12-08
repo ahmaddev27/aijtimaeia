@@ -12,7 +12,8 @@ Route::middleware(['auth', 'permission:audit.view'])->prefix('admin/audit')->nam
 
 // Super admin only, by role through the `wipe-audit-log` gate, never by a permission someone could be given (so a
 // system manager holding audit.view gets 403). The password is asked afresh (confirmed within the last 5 minutes) even in a remembered session, and the
-// limit is counted after the confirmation so being sent to the confirm page does not use an attempt.
+// limit (its own middleware, since `throttle` is sorted before the checks above) is counted after the confirmation,
+// so being sent to the confirm page does not use an attempt.
 // tests/Feature/Audit/AuditWipeTest.php covers it.
-Route::middleware(['auth', 'can:wipe-audit-log', 'remember.confirm', 'password.confirm:password.confirm,300', 'throttle:audit-wipe'])
+Route::middleware(['auth', 'can:wipe-audit-log', 'remember.confirm', 'password.confirm:password.confirm,300', 'throttle.audit-wipe'])
     ->delete('admin/audit', AuditLogWipeController::class)->name('audit.wipe');
