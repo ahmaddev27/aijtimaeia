@@ -23,6 +23,7 @@ use App\Models\MemberRequest;
 use App\Models\Person;
 use App\Models\User;
 use App\Services\Intake\TicketCodeCodec;
+use App\Services\SettingsService;
 use App\Support\ArabicNormalizer;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -65,9 +66,19 @@ class E2eSeeder extends Seeder
         $this->seedCaseStudies($persons, $admin);
         $this->seedExternalCases($governorates, $admin);
         $this->seedIntake($governorates);
+        $this->seedLetterRecipient();
         $this->seedMemberRequests($governorates);
         $this->seedBudgets($governorates['a'], $admin);
         $this->writeState();
+    }
+
+    /** A correspondence is refused while the recipient is unset, so the fake one the browser specs print to is set here. */
+    private function seedLetterRecipient(): void
+    {
+        app(SettingsService::class)->update([
+            SettingsService::RECIPIENT_NAME => 'مستلم تجريبي',
+            SettingsService::RECIPIENT_TITLE => 'منصب تجريبي',
+        ], null);
     }
 
     private function guardDatabase(): void
@@ -163,6 +174,8 @@ class E2eSeeder extends Seeder
             'reject' => ['ريم باسل الافتراضي', $governorates['b']],
             'revert' => ['عمر زياد التقديري', $governorates['b']],
             'reject_dup' => ['ليث كمال الرمزي', $governorates['b']],
+            'corr_one' => ['نادر سليم الخيالي', $governorates['a']],
+            'corr_two' => ['دعاء فؤاد المفترضة', $governorates['a']],
         ];
         $persons = [];
 
@@ -198,6 +211,8 @@ class E2eSeeder extends Seeder
             'duplicate' => $this->study($persons['duplicate'], 3),
             'reject_dup' => $this->study($persons['reject_dup'], 4, 'rejected', $admin),
             'revert' => $this->study($persons['revert'], 5, 'disbursed', $admin),
+            'corr_one' => $this->study($persons['corr_one'], 6, 'disbursed', $admin),
+            'corr_two' => $this->study($persons['corr_two'], 7, 'disbursed', $admin),
         ];
         $this->state['case_studies'] = array_map(fn (CaseStudy $study): array => [
             'id' => $study->id, 'number' => $study->outgoing_number,

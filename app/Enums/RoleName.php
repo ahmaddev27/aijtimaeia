@@ -59,10 +59,12 @@ enum RoleName: string implements HasArabicLabel
                 Permission::PersonsView, Permission::PersonsCreate, Permission::PersonsUpdate,
                 Permission::CaseStudiesView, Permission::CaseStudiesCreate, Permission::CaseStudiesUpdate,
                 Permission::CaseStudiesPrint, Permission::CaseStudiesExport,
+                Permission::CorrespondencesView, Permission::CorrespondencesCreate,
             ],
             self::DisbursementApprover => [
                 Permission::PersonsView,
                 Permission::CaseStudiesView, Permission::CaseStudiesPrint, Permission::CaseStudiesExport,
+                Permission::CorrespondencesView, Permission::CorrespondencesCreate,
                 Permission::DisbursementsView, Permission::DisbursementsApprove, Permission::DisbursementsReject,
             ],
             self::ReportsViewer => [Permission::ReportsView, Permission::ReportsExport],

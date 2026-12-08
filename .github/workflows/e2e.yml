@@ -171,4 +171,5 @@ jobs:
             tests/e2e/.report/
             tests/e2e/.out/
           if-no-files-found: ignore
+          include-hidden-files: true
           retention-days: 3

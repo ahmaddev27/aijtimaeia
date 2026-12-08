@@ -25,6 +25,9 @@ enum Permission: string implements HasArabicLabel
     case CaseStudiesPrint = 'case_studies.print';
     case CaseStudiesImport = 'case_studies.import';
 
+    case CorrespondencesView = 'correspondences.view';
+    case CorrespondencesCreate = 'correspondences.create';
+
     case DisbursementsView = 'disbursements.view';
     case DisbursementsApprove = 'disbursements.approve';
     case DisbursementsReject = 'disbursements.reject';
@@ -79,6 +82,8 @@ enum Permission: string implements HasArabicLabel
             self::CaseStudiesDelete => 'حذف دراسة',
             self::CaseStudiesExport => 'تصدير الدراسات',
             self::CaseStudiesPrint => 'طباعة الكتاب',
+            self::CorrespondencesView => 'عرض المراسلات وإعادة طباعتها',
+            self::CorrespondencesCreate => 'إنشاء مراسلة فردية أو جماعية',
             self::CaseStudiesImport => 'استيراد دراسات الحالة',
             self::DisbursementsView => 'عرض الاعتماد والصرف',
             self::DisbursementsApprove => 'تأكيد الصرف',
@@ -120,7 +125,7 @@ enum Permission: string implements HasArabicLabel
     {
         return match (true) {
             str_starts_with($this->value, 'persons.') => PermissionGroup::Persons,
-            str_starts_with($this->value, 'case_studies.') => PermissionGroup::CaseStudies,
+            str_starts_with($this->value, 'case_studies.'), str_starts_with($this->value, 'correspondences.') => PermissionGroup::CaseStudies,
             str_starts_with($this->value, 'disbursements.') => PermissionGroup::Disbursements,
             str_starts_with($this->value, 'external_cases.') => PermissionGroup::ExternalCases,
             str_starts_with($this->value, 'member_requests.'), str_starts_with($this->value, 'intake_tickets.'), str_starts_with($this->value, 'governorate_letters.') => PermissionGroup::MemberRequests,

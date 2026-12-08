@@ -2,12 +2,25 @@
 
 /*
  * Defaults of the case-study letter. The settings screen (M5-06) overrides the
- * signatory, the header and the paper size; a key with no stored row falls
+ * signatory, the correspondence recipient and second signatory, the header and the paper size; a key with no stored row falls
  * back to the value here. The signatory is read from the current settings
  * when the letter is printed. Neutral text only, never real names.
  */
 return [
+    /** The addressee of the correspondence (#247); the case-study letter does not print it. */
+    'recipient_name' => 'المرسل إليه',
+
+    'recipient_title' => '',
+
     'signatory_name' => 'الموقّع',
+
+    /** The first signatory's title on the correspondence. */
+    'signatory_title' => 'أمين سر لجنة الشؤون الاجتماعية',
+
+    /** The optional second signatory of the correspondence; empty prints one signature only. */
+    'second_signatory_name' => '',
+
+    'second_signatory_title' => '',
 
     /** `blank` keeps the space for pre-printed paper; `image` prints the uploaded header image. */
     'header_mode' => 'blank',

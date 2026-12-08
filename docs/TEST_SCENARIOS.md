@@ -87,7 +87,7 @@
 
 | السيناريو | النوع | الدور | التغطية |
 |---|---|---|---|
-| لا يوجد قسم «المرسل إليه»، وحفظ الموقّع | إيجابي | مدير النظام | Playwright: `settings.spec.ts` |
+| لا يوجد قسم «المرسل إليه» في كتاب الدراسة (له قسم مستقل للمراسلة)، وحفظ الموقّع | إيجابي | مدير النظام | Playwright: `settings.spec.ts` |
 | الصفحة 403 بلا `settings.manage` | سلبي | باحث | Playwright: `settings.spec.ts` |
 | ضبط رقم الصادر التالي (رفع فقط) | إيجابي/سلبي | مدير النظام | Pest: `tests/Feature/Admin` |
 
@@ -134,6 +134,16 @@
 | رسالة الإغلاق بعد صحة التذكرة فقط، والحدود، والترويسات و`no-store` (#213) | سلبي | عضو (زائر) | Pest: `PublicIntakeVerifyTest.php` + `PublicIntakeHostTest.php` |
 | مراجعة المحافظة والمقارنة والاعتماد (#211) | إيجابي/سلبي | موظف محافظة | قيد التنفيذ |
 | التذاكر والحصة الشهرية ووقف الاستقبال (#212) | إيجابي/سلبي | مدير النظام | قيد التنفيذ |
+| المراسلة الفردية من صفحة الدراسة: السبب الافتراضي والمعدَّل، تنزيل PDF، رقم الصادر من التسلسل نفسه (#247) | إيجابي | باحث | Playwright: `correspondences.spec.ts` + Pest: `Correspondences/CorrespondenceCreateTest.php` |
+| المراسلة الجماعية: اختيار المحافظة والعملة والدراسات، الإجمالي، إعادة الطباعة من القائمة (#247) | إيجابي | باحث | Playwright: `correspondences.spec.ts` + Pest: `Flows/CorrespondenceFlowTest.php` |
+| رفض مراسلة من محافظتين أو عملتين أو لدراسة مرفوضة أو بلا مبلغ، وعدد الدراسات الخاطئ للنوع (#247) | سلبي | باحث | Pest: `Correspondences/CorrespondenceCreateTest.php` |
+| إعادة الطباعة لا تتغير بتعديل مبلغ أو مرسل إليه أو موقّع، وتوقيعة واحدة بلا موقّع ثانٍ (#247) | إيجابي | باحث | Pest: `Correspondences/CorrespondenceReprintTest.php` |
+| 403 لكل مسار مراسلة بلا صلاحيته، وملف بلا تخزين مؤقت وقيد تدقيق للطباعة (#247) | سلبي | مستخدم بلا صلاحية | Pest: `CorrespondenceCreateTest.php` و`CorrespondenceReprintTest.php` + Playwright: `correspondences.spec.ts` |
+| صيغ الجنس وكلمات المبلغ والعملة | إيجابي | لا ينطبق | Pest: `Unit/Services/CorrespondencePhraseBuilderTest.php` و`Unit/Support/ArabicNumberWordsTest.php` |
+| منع المراسلة والمرسل إليه غير محدَّد أو افتراضي، ورفض `<` و`>` ومحارف التحكم في السبب، وتكرار المعرّف، ودراسة محذوفة، و429 (#247) | سلبي | باحث | Pest: `Correspondences/CorrespondenceCreateTest.php` |
+| نص الكتاب الفردي والجماعي والتوقيعة الواحدة والاثنتان، وجمع المبالغ بلا float (#247) | إيجابي | لا ينطبق | Pest: `Unit/Services/Pdf/CorrespondenceRendererTest.php` و`Unit/Support/DecimalAmountTest.php` |
+| فهارس قوائم المراسلات والدراسات المؤهلة (#247) | إيجابي | لا ينطبق | Pest: `Explain/CorrespondenceExplainTest.php` |
+| منح صلاحيات المراسلة لأدوار طباعة الكتاب بالـ migration (#247) | إيجابي | مدير النظام | Pest: `Schema/GrantCorrespondencesMigrationTest.php` |
 
 ## 9. التقارير والإدارة
 
