@@ -1,0 +1,48 @@
+<?php
+
+use App\Enums\AuditEvent;
+use App\Enums\AuditLogName;
+use App\Enums\CaseStudyStatus;
+use App\Models\CaseStudy;
+use App\Models\Person;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Activitylog\Models\Activity;
+use Tests\Support\CaseStudyFormInput as Form;
+use Tests\Support\FakeViteManifest;
+use Tests\Support\StorageSnapshot;
+
+uses(RefreshDatabase::class);
+
+beforeEach(fn () => FakeViteManifest::install());
+afterEach(fn () => FakeViteManifest::remove());
+
+it('walks a case study from creation to disbursement and the audit trail holds every step', function () {
+    $person = Person::factory()->create(['gender' => null, 'marital_status' => null]);
+    $user = Form::user([
+        'persons.view', 'case_studies.view', 'case_studies.create', 'case_studies.print',
+        'disbursements.view', 'disbursements.approve',
+    ]);
+    $storageBefore = StorageSnapshot::files();
+
+    $this->actingAs($user)->post(route('case-studies.store'), Form::body($person->id, ['full_name' => $person->full_name]))
+        ->assertSessionHasNoErrors();
+    $study = CaseStudy::query()->firstOrFail();
+    expect($study->status)->toBe(CaseStudyStatus::Pending);
+
+    $this->get(route('case-studies.show', $study))->assertOk();
+
+    $letter = $this->get(route('case-studies.letter', $study))->assertOk();
+    expect($letter->headers->get('Content-Type'))->toContain('application/pdf')
+        ->and(substr($letter->streamedContent(), 0, 5))->toBe('%PDF-');
+
+    $this->postJson(route('disbursements.approve', $study), ['amount' => '150.50', 'currency' => 'USD'])->assertRedirect();
+    expect($study->fresh()->status)->toBe(CaseStudyStatus::Disbursed);
+
+    $caseStudyEvents = Activity::query()->where('log_name', AuditLogName::CaseStudy->value)->orderBy('id')->pluck('event')->all();
+    $exportEvents = Activity::query()->where('log_name', AuditLogName::Export->value)->pluck('event')->all();
+    // One Person Updated event: the form's person edit is audited once, and neither the letter nor the disbursement adds another.
+    expect($caseStudyEvents)->toBe([AuditEvent::Created->value, AuditEvent::StatusChanged->value])
+        ->and($exportEvents)->toBe([AuditEvent::Exported->value])
+        ->and(Activity::query()->where('log_name', AuditLogName::Person->value)->where('event', AuditEvent::Updated->value)->count())->toBe(1)
+        ->and(StorageSnapshot::files())->toBe($storageBefore);
+});

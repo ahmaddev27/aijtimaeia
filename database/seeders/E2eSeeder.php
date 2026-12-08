@@ -1,0 +1,239 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\Gender;
+use App\Enums\MaritalStatus;
+use App\Enums\Permission;
+use App\Enums\RoleName;
+use App\Models\CaseStudy;
+use App\Models\ExternalCase;
+use App\Models\ExternalPerson;
+use App\Models\Governorate;
+use App\Models\Person;
+use App\Models\User;
+use App\Support\ArabicNormalizer;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+use Spatie\Permission\Models\Role;
+
+/**
+ * Fake accounts and a small fake data set for the browser end-to-end suite (.github/workflows/e2e.yml) only.
+ * Run explicitly: php artisan db:seed --class=E2eSeeder. It is not part of DatabaseSeeder and refuses to run unless
+ * the database name ends in `_testing`. The ids and phones it creates are written to a gitignored state file
+ * (tests/e2e/.state/data.json) that the specs read, so no id or phone literal exists in the code.
+ */
+class E2eSeeder extends Seeder
+{
+    public const STATE_FILE = 'tests/e2e/.state/data.json';
+
+    /** Far above what the UI hands out, so a study created in a spec never collides with a seeded number. */
+    private const NUMBER_BASE = 9000;
+
+    private const PERSON_ROLE_NAMES = [
+        'viewer' => 'e2e_persons_viewer',
+        'clerk' => 'e2e_governorate_clerk',
+    ];
+
+    /** @var array<string, mixed> */
+    private array $state = [];
+
+    public function run(): void
+    {
+        $this->guardDatabase();
+        $password = $this->password();
+
+        $this->call(RolesAndPermissionsSeeder::class);
+        $governorates = $this->seedGovernorates();
+        $this->seedUsers($password, $governorates);
+        $persons = $this->seedPersons($governorates);
+        $admin = User::query()->where('username', 'e2e.super')->firstOrFail();
+        $this->seedCaseStudies($persons, $admin);
+        $this->seedExternalCases($governorates, $admin);
+        $this->writeState();
+    }
+
+    private function guardDatabase(): void
+    {
+        $name = (string) DB::connection()->getDatabaseName();
+
+        if (! str_ends_with($name, '_testing')) {
+            throw new RuntimeException('بذر اختبارات المتصفح يعمل على قاعدة بيانات اسمها ينتهي بـ _testing فقط.');
+        }
+    }
+
+    private function password(): string
+    {
+        $password = (string) getenv('E2E_PASSWORD');
+
+        if (strlen($password) < 16) {
+            throw new RuntimeException('عيّن E2E_PASSWORD (16 حرفاً على الأقل) قبل تشغيل البذر.');
+        }
+
+        return $password;
+    }
+
+    /** @return array{a: Governorate, b: Governorate} */
+    private function seedGovernorates(): array
+    {
+        $a = Governorate::factory()->create(['name' => 'محافظة الاختبار أ', 'name_normalized' => 'محافظه الاختبار ا']);
+        $b = Governorate::factory()->create(['name' => 'محافظة الاختبار ب', 'name_normalized' => 'محافظه الاختبار ب']);
+        $this->state['governorates'] = ['a' => $a->name, 'b' => $b->name];
+
+        return ['a' => $a, 'b' => $b];
+    }
+
+    /** @param  array{a: Governorate, b: Governorate}  $governorates */
+    private function seedUsers(string $password, array $governorates): void
+    {
+        $this->createRoles();
+        $make = fn (string $username, string $name, string $role, ?Governorate $governorate = null) => $this->createUser($username, $name, $password, $role, $governorate);
+
+        $make('e2e.super', 'مدير النظام الأعلى (تجريبي)', RoleName::SuperAdmin->value);
+        $make('e2e.manager', 'مدير نظام (تجريبي)', RoleName::SystemManager->value);
+        $make('e2e.researcher', 'باحث اجتماعي (تجريبي)', RoleName::SocialResearcher->value);
+        $make('e2e.approver', 'معتمد صرف (تجريبي)', RoleName::DisbursementApprover->value);
+        $make('e2e.reports', 'مشاهد تقارير (تجريبي)', RoleName::ReportsViewer->value);
+        $make('e2e.viewer', 'مستعلم فقط (تجريبي)', self::PERSON_ROLE_NAMES['viewer']);
+        $make('e2e.logout', 'حساب خروج (تجريبي)', self::PERSON_ROLE_NAMES['viewer']);
+        $make('e2e.gov_a', 'موظف المحافظة أ (تجريبي)', self::PERSON_ROLE_NAMES['clerk'], $governorates['a']);
+        $make('e2e.gov_b', 'موظف المحافظة ب (تجريبي)', self::PERSON_ROLE_NAMES['clerk'], $governorates['b']);
+    }
+
+    private function createRoles(): void
+    {
+        Role::findOrCreate(RoleName::SuperAdmin->value, 'web');
+        Role::findOrCreate(self::PERSON_ROLE_NAMES['viewer'], 'web')->syncPermissions([Permission::PersonsView->value]);
+        // Deliberately without external_cases.all_governorates: the scope is the user's own governorate.
+        Role::findOrCreate(self::PERSON_ROLE_NAMES['clerk'], 'web')->syncPermissions([
+            Permission::ExternalCasesView->value, Permission::ExternalCasesCreate->value,
+            Permission::ExternalCasesUpdate->value, Permission::ExternalCasesPrint->value,
+        ]);
+    }
+
+    private function createUser(string $username, string $name, string $password, string $role, ?Governorate $governorate): void
+    {
+        $user = User::query()->create([
+            'name' => $name,
+            'username' => $username,
+            'password' => $password,
+            'is_active' => true,
+            'two_factor_exempt' => true,
+            'must_change_password' => false,
+            'governorate_id' => $governorate?->id,
+        ]);
+        $user->assignRole($role);
+    }
+
+    /**
+     * @param  array{a: Governorate, b: Governorate}  $governorates
+     * @return array<string, Person>
+     */
+    private function seedPersons(array $governorates): array
+    {
+        $named = [
+            'hamza' => ['إبراهيم سامر النموذجي', $governorates['a']],
+            'second' => ['أسماء ليلى التجريبية', $governorates['a']],
+            'edit' => ['محمد عمر الاختباري', $governorates['a']],
+            'create' => ['سلمى نور المثالية', $governorates['b']],
+            'duplicate' => ['هدى رامي الوهمي', $governorates['b']],
+            'disburse' => ['خالد يوسف الفرضي', $governorates['b']],
+            'reject' => ['ريم باسل الافتراضي', $governorates['b']],
+            'revert' => ['عمر زياد التقديري', $governorates['b']],
+            'reject_dup' => ['ليث كمال الرمزي', $governorates['b']],
+        ];
+        $persons = [];
+
+        foreach ($named as $key => [$name, $governorate]) {
+            $persons[$key] = $this->createPerson($name, $governorate);
+        }
+
+        Person::factory()->count(15)->create(['gender' => Gender::Male, 'marital_status' => MaritalStatus::Married]);
+        $this->state['persons'] = array_map(fn (Person $person): array => [
+            'id' => $person->id, 'name' => $person->full_name, 'national_id' => $person->national_id, 'phone' => $person->phone_primary,
+        ], $persons);
+
+        return $persons;
+    }
+
+    private function createPerson(string $name, Governorate $governorate): Person
+    {
+        return Person::factory()->create([
+            'full_name' => $name,
+            'search_name' => ArabicNormalizer::forSearch($name),
+            'gender' => Gender::Male,
+            'marital_status' => MaritalStatus::Married,
+            'governorate_id' => $governorate->id,
+        ]);
+    }
+
+    /** @param  array<string, Person>  $persons */
+    private function seedCaseStudies(array $persons, User $admin): void
+    {
+        $studies = [
+            'disburse' => $this->study($persons['disburse'], 1),
+            'reject' => $this->study($persons['reject'], 2),
+            'duplicate' => $this->study($persons['duplicate'], 3),
+            'reject_dup' => $this->study($persons['reject_dup'], 4, 'rejected', $admin),
+            'revert' => $this->study($persons['revert'], 5, 'disbursed', $admin),
+        ];
+        $this->state['case_studies'] = array_map(fn (CaseStudy $study): array => [
+            'id' => $study->id, 'number' => $study->outgoing_number,
+        ], $studies);
+    }
+
+    private function study(Person $person, int $offset, string $status = 'pending', ?User $by = null): CaseStudy
+    {
+        $factory = CaseStudy::factory()->state([
+            'person_id' => $person->id,
+            'outgoing_number' => self::NUMBER_BASE + $offset,
+            'governorate_id' => $person->governorate_id,
+            'person_snapshot' => [
+                'full_name' => $person->full_name, 'national_id' => $person->national_id,
+                'gender' => 'male', 'marital_status' => 'married', 'phone_primary' => $person->phone_primary,
+            ],
+        ]);
+
+        return match ($status) {
+            'disbursed' => $factory->disbursed($by?->id)->create(),
+            'rejected' => $factory->rejected($by?->id)->create(),
+            default => $factory->create(),
+        };
+    }
+
+    /** @param  array{a: Governorate, b: Governorate}  $governorates */
+    private function seedExternalCases(array $governorates, User $admin): void
+    {
+        $caseA = $this->externalCase($governorates['a'], 1, $admin);
+        $caseB = $this->externalCase($governorates['b'], 2, $admin);
+        $this->state['external_cases'] = [
+            'a' => ['id' => $caseA->id, 'number' => $caseA->outgoing_number],
+            'b' => ['id' => $caseB->id, 'number' => $caseB->outgoing_number],
+        ];
+    }
+
+    private function externalCase(Governorate $governorate, int $offset, User $admin): ExternalCase
+    {
+        $person = ExternalPerson::factory()->create(['governorate_id' => $governorate->id, 'gender' => 'male', 'marital_status' => 'married']);
+
+        return ExternalCase::factory()->create([
+            'external_person_id' => $person->id,
+            'governorate_id' => $governorate->id,
+            'outgoing_number' => self::NUMBER_BASE + $offset,
+            'person_snapshot' => ['full_name' => $person->full_name, 'national_id' => $person->national_id, 'gender' => 'male', 'marital_status' => 'married'],
+            'created_by' => $admin->id,
+        ]);
+    }
+
+    private function writeState(): void
+    {
+        $path = base_path(self::STATE_FILE);
+
+        if (! is_dir(dirname($path))) {
+            mkdir(dirname($path), 0775, true);
+        }
+
+        file_put_contents($path, json_encode($this->state, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    }
+}
