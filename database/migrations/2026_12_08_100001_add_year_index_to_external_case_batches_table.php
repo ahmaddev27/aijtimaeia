@@ -6,7 +6,9 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * The batches list filters by year alone (and reads newest first by id, which every InnoDB secondary index carries),
- * and the unique key leads with the number, so a year filter would otherwise scan the table. Additive: one index.
+ * and the unique key leads with the number, so a year filter would otherwise scan the table. A governorate's list reads
+ * newest first by id too, and `(governorate_id, created_at)` cannot give that order, so `(governorate_id, id)` avoids a filesort.
+ * Additive: two indexes.
  */
 return new class extends Migration
 {
@@ -14,6 +16,7 @@ return new class extends Migration
     {
         Schema::table('external_case_batches', function (Blueprint $table) {
             $table->index('batch_year', 'idx_external_case_batches_year');
+            $table->index(['governorate_id', 'id'], 'idx_external_case_batches_gov_id');
         });
     }
 
@@ -21,6 +24,7 @@ return new class extends Migration
     {
         Schema::table('external_case_batches', function (Blueprint $table) {
             $table->dropIndex('idx_external_case_batches_year');
+            $table->dropIndex('idx_external_case_batches_gov_id');
         });
     }
 };

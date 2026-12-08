@@ -7,6 +7,7 @@ use App\Models\ExternalCaseBatch;
 use App\Models\Governorate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\ExternalCaseHelpers as Ext;
+use Tests\Support\FakeNationalId;
 use Tests\Support\FakeViteManifest;
 
 uses(RefreshDatabase::class);
@@ -27,7 +28,7 @@ function batchedCase(ExternalCaseBatch $batch, string $amount, Currency $currenc
     return ExternalCase::factory()->create([
         'governorate_id' => $batch->governorate_id, 'batch_id' => $batch->id, 'status' => ExternalCaseStatus::InBatch,
         'amount' => $amount, 'currency' => $currency,
-        'person_snapshot' => ['full_name' => 'اسم تجريبي', 'national_id' => '900000001'], // @fake-pii
+        'person_snapshot' => ['full_name' => 'اسم تجريبي', 'national_id' => FakeNationalId::withChecksum()],
     ]);
 }
 
@@ -90,14 +91,15 @@ it('answers 403 for the batch of another governorate by direct url on every batc
     }
 });
 
-it('answers 403 without the route permission and 404 for an unknown batch', function () {
+it('answers 403 without the route permission, 403 for an unknown batch to a governorate user and 404 to an all-governorates user', function () {
     $none = Ext::user([], $this->gaza);
 
     foreach (['external-case-batches.index' => [], 'external-case-batches.show' => [$this->batch], 'external-case-batches.pdf' => [$this->batch], 'external-case-batches.excel' => [$this->batch]] as $name => $params) {
         $this->actingAs($none)->get(route($name, $params))->assertForbidden();
     }
 
-    $this->actingAs($this->viewer)->get(route('external-case-batches.show', 999999))->assertNotFound();
+    $this->actingAs($this->viewer)->get(route('external-case-batches.show', 999999))->assertForbidden();
+    $this->actingAs(Ext::user(['external_cases.view', 'external_cases.all_governorates']))->get(route('external-case-batches.show', 999999))->assertNotFound();
 });
 
 it('blocks a user with no governorate from every batch by direct url', function () {

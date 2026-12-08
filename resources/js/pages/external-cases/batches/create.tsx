@@ -11,6 +11,7 @@ import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useConfirm } from '@/hooks/use-confirm';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { dashboard } from '@/routes';
@@ -36,6 +37,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function ExternalCaseBatchCreate({ candidates }: Props) {
+    const confirm = useConfirm();
     const form = useForm<{ case_ids: number[] }>({ case_ids: [] });
     const onPage = candidates.data.map((row) => row.id);
     const chosen = form.data.case_ids.filter((id) => onPage.includes(id));
@@ -47,8 +49,22 @@ export default function ExternalCaseBatchCreate({ candidates }: Props) {
             checked ? [...chosen, id] : chosen.filter((other) => other !== id),
         );
 
-    const submit = (event: FormEvent) => {
+    const submit = async (event: FormEvent) => {
         event.preventDefault();
+
+        const confirmed = await confirm({
+            title: `إنشاء كشف من ${chosen.length} حالة؟`,
+            description:
+                'تنتقل الحالات المختارة إلى «بالكشف» ويُحجز رقم الكشف ولا يمكن إعادة استخدامه ولا التراجع عن الإنشاء.',
+            confirmLabel: 'إنشاء الكشف',
+            confirmIcon: actionIcons.confirm,
+            tone: 'warning',
+        });
+
+        if (!confirmed) {
+            return;
+        }
+
         form.transform((data) => ({ ...data, case_ids: chosen }));
         form.post(store.url());
     };

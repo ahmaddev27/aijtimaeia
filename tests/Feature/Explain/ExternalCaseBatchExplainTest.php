@@ -6,10 +6,12 @@ use App\Models\User;
 use App\Repositories\Contracts\ExternalCaseBatchRepository;
 use App\Repositories\Contracts\ExternalCaseRepository;
 use App\Services\ExternalCases\ExternalCaseBatchFilters;
+use Illuminate\Contracts\Database\Query\Builder as BuilderContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\ExplainAssertions;
+use Tests\Support\FakeNationalId;
 
 uses(RefreshDatabase::class, ExplainAssertions::class);
 
@@ -21,7 +23,7 @@ beforeEach(function () {
 
     for ($i = 1; $i <= 300; $i++) {
         $persons[] = [
-            'national_id' => (string) (700000000 + $i), 'id_status' => 'valid', 'full_name' => "اسم تجريبي {$i}", // @fake-pii
+            'national_id' => FakeNationalId::withChecksum(), 'id_status' => 'valid', 'full_name' => "اسم تجريبي {$i}",
             'search_name' => "اسم تجريبي {$i}", 'governorate_id' => $governorates[$i % 5], 'created_at' => $now, 'updated_at' => $now,
         ];
     }
@@ -56,6 +58,14 @@ beforeEach(function () {
     $this->scoped = User::factory()->create(['governorate_id' => $this->governorateId]);
     $this->everything = User::factory()->create()->givePermissionTo('external_cases.all_governorates');
 });
+
+/** The list is ordered by id, which each index serving it carries, so no plan row may sort. */
+function assertNoFilesortOf(BuilderContract $query): void
+{
+    foreach (DB::select('EXPLAIN '.$query->toSql(), $query->getBindings()) as $row) {
+        expect((string) ($row->Extra ?? ''))->not->toContain('filesort');
+    }
+}
 
 /**
  * Runs the callback and EXPLAINs every SELECT it issued, so the plan is the one the repository really sends.
@@ -116,10 +126,11 @@ it('checks whether a person has requests through the person index', function () 
     $this->assertAccessPath($selects[0]['query'], 'external_cases', 'idx_external_cases_person_status', ['ref'], $selects[0]['bindings']);
 });
 
-it('serves the batches list of a governorate through the governorate index', function () {
+it('serves the batches list of a governorate newest first by id through the governorate-id index, with no filesort', function () {
     $query = app(ExternalCaseBatchRepository::class)->query(new ExternalCaseBatchFilters, $this->scoped);
 
-    $this->assertAccessPath($query, 'external_case_batches', 'idx_external_case_batches_gov_created', ['ref']);
+    $this->assertAccessPath($query, 'external_case_batches', 'idx_external_case_batches_gov_id', ['ref']);
+    assertNoFilesortOf($query);
 });
 
 it('reads the newest batches of everything in id order without a full scan', function () {
@@ -127,13 +138,16 @@ it('reads the newest batches of everything in id order without a full scan', fun
 
     $this->assertNoFullScan($query);
     $this->assertUsesIndex($query, 'PRIMARY');
+    assertNoFilesortOf($query);
 });
 
 it('serves a number and year through the unique key and a year alone through the year index', function () {
     $repository = app(ExternalCaseBatchRepository::class);
 
     $this->assertAccessPath($repository->query(new ExternalCaseBatchFilters(batchNumber: 27, batchYear: 2007), $this->everything), 'external_case_batches', 'uq_external_case_batches_number_year', ['const']);
-    $this->assertAccessPath($repository->query(new ExternalCaseBatchFilters(batchYear: 2005), $this->everything), 'external_case_batches', 'idx_external_case_batches_year', ['ref']);
+    $byYear = $repository->query(new ExternalCaseBatchFilters(batchYear: 2005), $this->everything);
+    $this->assertAccessPath($byYear, 'external_case_batches', 'idx_external_case_batches_year', ['ref']);
+    assertNoFilesortOf($byYear);
 });
 
 it('finds a batch by its primary key', function () {

@@ -95,6 +95,7 @@ export function DecisionSection({ id, status, note }: Props) {
                     <FormField
                         label="سبب عدم الاعتماد"
                         htmlFor="decision-note"
+                        hint="يُحفظ السبب في سجل التدقيق، فلا تكتب فيه بيانات شخصية كالهوية أو رقم الهاتف."
                         error={form.errors.note}
                         required
                     >
