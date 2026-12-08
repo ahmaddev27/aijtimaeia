@@ -26,10 +26,24 @@ test.describe('correspondences (researcher)', () => {
         await page.getByRole('button', { name: 'طباعة مراسلة' }).click();
         await page.locator('#correspondence-reason').fill('سبب تجريبي للمتصفح');
 
-        const [download] = await Promise.all([
-            page.waitForEvent('download'),
-            page.getByRole('button', { name: 'إنشاء وتنزيل' }).click(),
-        ]);
+        // Each step is awaited on its own, so a failure names the step (the create, the PDF request or the save).
+        const created = page.waitForResponse(
+            (r) =>
+                r.request().method() === 'POST' &&
+                new URL(r.url()).pathname === '/correspondences',
+        );
+        const pdfResponse = page.waitForResponse((r) =>
+            /\/correspondences\/\d+\/pdf$/.test(new URL(r.url()).pathname),
+        );
+        const downloaded = page.waitForEvent('download');
+
+        await page.getByRole('button', { name: 'إنشاء وتنزيل' }).click();
+
+        expect((await created).status(), 'create request').toBeLessThan(400);
+        const pdfStatus = (await pdfResponse).status();
+        expect(pdfStatus, 'PDF request').toBe(200);
+
+        const download = await downloaded;
 
         expectPdf(download, await download.path());
         await expect(page).toHaveURL(/\/correspondences$/);
