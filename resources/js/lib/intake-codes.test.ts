@@ -5,6 +5,7 @@ import {
     maxGeneratable,
     parseCount,
     searchableCode,
+    usagePercent,
 } from '@/lib/intake-codes';
 
 describe('intake codes', () => {
@@ -36,9 +37,17 @@ describe('intake codes', () => {
         expect(parseCount('x')).toBeNull();
     });
 
-    it('caps generation by the remaining quota and the server limit', () => {
+    it('caps generation by the allowance and the server limit', () => {
         expect(maxGeneratable(10, 500)).toBe(10);
         expect(maxGeneratable(900, 500)).toBe(500);
         expect(maxGeneratable(-3, 500)).toBe(0);
+        expect(maxGeneratable(null, 500)).toBe(500);
+    });
+
+    it('shows usage as a whole percent that never passes 100', () => {
+        expect(usagePercent(0, 0)).toBe(0);
+        expect(usagePercent(1, 3)).toBe(33);
+        expect(usagePercent(5, 5)).toBe(100);
+        expect(usagePercent(9, 5)).toBe(100);
     });
 });

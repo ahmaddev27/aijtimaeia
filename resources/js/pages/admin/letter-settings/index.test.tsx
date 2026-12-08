@@ -80,6 +80,10 @@ function open() {
             <LetterSettings
                 settings={{
                     signatory_name: 'x',
+                    recipient_name: 'y',
+                    recipient_title: '',
+                    second_signatory_name: '',
+                    second_signatory_title: '',
                     header_mode: 'blank',
                     paper_size: 'A4',
                     max_pdf_rows: 10,

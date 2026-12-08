@@ -39,28 +39,16 @@ class EloquentIntakeTicketRepository implements IntakeTicketRepository
 
     public function statsFor(string $period, CarbonInterface $now): array
     {
-        $rows = IntakeTicket::query()
-            ->where('period', $period)
-            ->groupBy('governorate_id')
-            ->selectRaw(
-                'governorate_id, count(*) as `generated`, '
-                .'sum(status = ?) as used, sum(status = ? and expires_at > ?) as active, '
-                .'sum(status = ? and expires_at <= ?) as expired, sum(status = ?) as revoked',
-                [
-                    IntakeTicketStatus::Used->value,
-                    IntakeTicketStatus::Active->value, $now, IntakeTicketStatus::Active->value, $now,
-                    IntakeTicketStatus::Revoked->value,
-                ],
-            )
-            ->get();
+        return $this->countsBy(IntakeTicket::query()->where('period', $period), 'governorate_id', $now);
+    }
 
-        return $rows->mapWithKeys(fn (IntakeTicket $row): array => [(int) $row->governorate_id => [
-            'generated' => (int) $row->getAttribute('generated'),
-            'used' => (int) $row->getAttribute('used'),
-            'active' => (int) $row->getAttribute('active'),
-            'expired' => (int) $row->getAttribute('expired'),
-            'revoked' => (int) $row->getAttribute('revoked'),
-        ]])->all();
+    public function statsByBatch(array $batchIds, CarbonInterface $now): array
+    {
+        if ($batchIds === []) {
+            return [];
+        }
+
+        return $this->countsBy(IntakeTicket::query()->whereIn('batch_id', $batchIds), 'batch_id', $now);
     }
 
     public function paginate(IntakeTicketFilters $filters, CarbonInterface $now, ?string $codeHash): LengthAwarePaginator
@@ -69,6 +57,10 @@ class EloquentIntakeTicketRepository implements IntakeTicketRepository
 
         if ($filters->governorateId !== null) {
             $query->where('governorate_id', $filters->governorateId);
+        }
+
+        if ($filters->batchId !== null) {
+            $query->where('batch_id', $filters->batchId);
         }
 
         if ($codeHash !== null) {
@@ -157,6 +149,38 @@ class EloquentIntakeTicketRepository implements IntakeTicketRepository
             ->orderBy('id')
             ->select(['id', 'governorate_id', 'period', 'code_encrypted', 'expires_at', 'note'])
             ->lazyById(500);
+    }
+
+    /** @param  Builder<IntakeTicket>  $query */
+    /**
+     * One grouped query: the counts of the tickets of the query, by the given column.
+     *
+     * @param  Builder<IntakeTicket>  $query
+     * @return array<int, array{generated: int, used: int, active: int, expired: int, revoked: int}>
+     */
+    private function countsBy(Builder $query, string $column, CarbonInterface $now): array
+    {
+        $rows = $query
+            ->groupBy($column)
+            ->selectRaw(
+                $column.', count(*) as `generated`, '
+                .'sum(status = ?) as used, sum(status = ? and expires_at > ?) as active, '
+                .'sum(status = ? and expires_at <= ?) as expired, sum(status = ?) as revoked',
+                [
+                    IntakeTicketStatus::Used->value,
+                    IntakeTicketStatus::Active->value, $now, IntakeTicketStatus::Active->value, $now,
+                    IntakeTicketStatus::Revoked->value,
+                ],
+            )
+            ->get();
+
+        return $rows->mapWithKeys(fn (IntakeTicket $row): array => [(int) $row->getAttribute($column) => [
+            'generated' => (int) $row->getAttribute('generated'),
+            'used' => (int) $row->getAttribute('used'),
+            'active' => (int) $row->getAttribute('active'),
+            'expired' => (int) $row->getAttribute('expired'),
+            'revoked' => (int) $row->getAttribute('revoked'),
+        ]])->all();
     }
 
     /** @param  Builder<IntakeTicket>  $query */

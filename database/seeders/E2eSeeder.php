@@ -23,6 +23,7 @@ use App\Models\MemberRequest;
 use App\Models\Person;
 use App\Models\User;
 use App\Services\Intake\TicketCodeCodec;
+use App\Services\SettingsService;
 use App\Support\ArabicNormalizer;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -65,9 +66,19 @@ class E2eSeeder extends Seeder
         $this->seedCaseStudies($persons, $admin);
         $this->seedExternalCases($governorates, $admin);
         $this->seedIntake($governorates);
+        $this->seedLetterRecipient();
         $this->seedMemberRequests($governorates);
         $this->seedBudgets($governorates['a'], $admin);
         $this->writeState();
+    }
+
+    /** A correspondence is refused while the recipient is unset, so the fake one the browser specs print to is set here. */
+    private function seedLetterRecipient(): void
+    {
+        app(SettingsService::class)->update([
+            SettingsService::RECIPIENT_NAME => 'مستلم تجريبي',
+            SettingsService::RECIPIENT_TITLE => 'منصب تجريبي',
+        ], null);
     }
 
     private function guardDatabase(): void
@@ -163,6 +174,8 @@ class E2eSeeder extends Seeder
             'reject' => ['ريم باسل الافتراضي', $governorates['b']],
             'revert' => ['عمر زياد التقديري', $governorates['b']],
             'reject_dup' => ['ليث كمال الرمزي', $governorates['b']],
+            'corr_one' => ['نادر سليم الخيالي', $governorates['a']],
+            'corr_two' => ['دعاء فؤاد المفترضة', $governorates['a']],
         ];
         $persons = [];
 
@@ -198,6 +211,8 @@ class E2eSeeder extends Seeder
             'duplicate' => $this->study($persons['duplicate'], 3),
             'reject_dup' => $this->study($persons['reject_dup'], 4, 'rejected', $admin),
             'revert' => $this->study($persons['revert'], 5, 'disbursed', $admin),
+            'corr_one' => $this->study($persons['corr_one'], 6, 'disbursed', $admin),
+            'corr_two' => $this->study($persons['corr_two'], 7, 'disbursed', $admin),
         ];
         $this->state['case_studies'] = array_map(fn (CaseStudy $study): array => [
             'id' => $study->id, 'number' => $study->outgoing_number,
@@ -330,17 +345,27 @@ class E2eSeeder extends Seeder
         ];
 
         foreach ($requests as $key => [$name, $governorate, $withPhone]) {
+            $person = $this->createPerson($name, $governorate);
             $request = MemberRequest::factory()->create([
                 'governorate_id' => $governorate->id,
-                'person_id' => $this->createPerson($name, $governorate)->id,
+                'person_id' => $person->id,
                 'ticket_id' => IntakeTicket::factory()->create(['governorate_id' => $governorate->id])->id,
                 'full_name' => $name,
                 'phone_primary' => $withPhone ? FakePhone::local() : null,
             ]);
-            $this->state['member_requests'][$key] = ['id' => $request->id, 'name' => $name];
+            $this->state['member_requests'][$key] = ['id' => $request->id, 'name' => $name, 'national_id' => $person->national_id];
         }
 
+        $this->seedFreshTicket($governorates['a']);
         $this->seedLetterData($governorates);
+    }
+
+    /** A spare ticket of A: the spec that rejects a request tries it for the same member and must be refused (#265). */
+    private function seedFreshTicket(Governorate $governorate): void
+    {
+        $code = app(TicketCodeCodec::class)->generate();
+        IntakeTicket::factory()->withCode($code)->create(['governorate_id' => $governorate->id]);
+        $this->state['fresh_ticket_code'] = $code;
     }
 
     /**

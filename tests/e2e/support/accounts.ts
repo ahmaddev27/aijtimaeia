@@ -22,9 +22,18 @@ export const STATE_DIR = path.join(
     '.state',
 );
 
-/** The saved browser session of a role (written once by global setup through the real login form). */
-export function stateFile(role: Role): string {
-    return path.join(STATE_DIR, `${role}.session.json`);
+/**
+ * The slot of the running worker. Two workers that share one session race on it: each request saves the whole session
+ * back, so a flash written by one test (the PDF a new letter downloads) can be overwritten by the other worker's request.
+ * Each parallel worker therefore gets its own session per role. Playwright sets the index in every worker process.
+ */
+function currentSlot(): number {
+    return Number(process.env.TEST_PARALLEL_INDEX ?? 0);
+}
+
+/** The saved browser session of a role for one worker slot (written by global setup through the real login form). */
+export function stateFile(role: Role, slot = currentSlot()): string {
+    return path.join(STATE_DIR, `${role}.${slot}.session.json`);
 }
 
 export function password(): string {

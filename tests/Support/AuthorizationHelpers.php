@@ -67,7 +67,6 @@ final class AuthorizationHelpers
             'incoming letter request' => ['incoming-letters.requests.show', 'governorate_letters.view', ['letter' => 999999, 'memberRequest' => 999999]],
             'incoming letter pdf' => ['incoming-letters.pdf', 'governorate_letters.print', ['letter' => 999999]],
             'intake tickets page' => ['admin.intake-tickets.index', 'intake_tickets.manage', []],
-            'intake quota' => ['admin.intake-tickets.quota', 'intake_tickets.set_quota', []],
             'intake generate' => ['admin.intake-tickets.generate', 'intake_tickets.manage', []],
             'intake revoke all' => ['admin.intake-tickets.revoke-all', 'intake_tickets.manage', []],
             'intake ticket note' => ['admin.intake-tickets.note', 'intake_tickets.manage', ['ticket' => 999999]],
@@ -98,6 +97,10 @@ final class AuthorizationHelpers
             'case study create form' => ['case-studies.create', 'case_studies.create', []],
             'case study edit' => ['case-studies.edit', 'case_studies.update', ['caseStudy' => 999999]],
             'case study update' => ['case-studies.update', 'case_studies.update', ['caseStudy' => 999999]],
+            'case study import page' => ['case-studies.import.create', 'case_studies.import', []],
+            'case study import template' => ['case-studies.import.template', 'case_studies.import', []],
+            'case study import preview' => ['case-studies.import.preview', 'case_studies.import', []],
+            'case study import store' => ['case-studies.import.store', 'case_studies.import', []],
             'case study show' => ['case-studies.show', 'case_studies.view', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
             'external cases list' => ['external-cases.index', 'external_cases.view', []],
             'external case create form' => ['external-cases.create', 'external_cases.create', []],
@@ -119,6 +122,9 @@ final class AuthorizationHelpers
             'case study report' => ['reports.case-studies', 'reports.view', []],
             'disbursement report' => ['reports.disbursements', 'reports.view', []],
             'pending list' => ['disbursements.pending', 'disbursements.view', []],
+            'correspondences list' => ['correspondences.index', 'correspondences.view', []],
+            'correspondence create form' => ['correspondences.create', 'correspondences.create', []],
+            'correspondence pdf' => ['correspondences.pdf', 'correspondences.view', ['correspondence' => 999999]],
         ];
     }
 
@@ -166,6 +172,7 @@ final class AuthorizationHelpers
             'external-cases.store',
             'external-cases.lookup-person',
             'external-case-batches.store',
+            'correspondences.store',
             'external-cases.export',
         ];
     }

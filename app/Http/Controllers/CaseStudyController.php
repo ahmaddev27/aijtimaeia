@@ -34,6 +34,7 @@ class CaseStudyController extends Controller
             'options' => $list->options(),
             'can' => [
                 'create' => (bool) $request->user()?->can('case_studies.create'),
+                'import' => (bool) $request->user()?->can(Permission::CaseStudiesImport->value),
                 'export' => (bool) $request->user()?->can('case_studies.export'),
             ],
         ]);

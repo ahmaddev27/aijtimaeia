@@ -1,9 +1,9 @@
-import { ActionIcon } from '@/components/action-icon';
 import { ListTable, Td, Th } from '@/components/list-table';
 import { LtrText } from '@/components/ltr-text';
 import { MobileList } from '@/components/mobile-list';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { actionIcons } from '@/lib/action-icons';
 import { formatDate } from '@/lib/format';
 import type { SendableRequest } from './types';
 
@@ -132,10 +132,9 @@ export function ChosenList({ chosen, onRemove }: ChosenProps) {
                             variant="ghost"
                             size="icon"
                             aria-label={`إلغاء اختيار ${row.full_name}`}
+                            icon={actionIcons.cancel}
                             onClick={() => onRemove(row.id)}
-                        >
-                            <ActionIcon name="cancel" />
-                        </Button>
+                        />
                     </li>
                 ))}
             </ul>

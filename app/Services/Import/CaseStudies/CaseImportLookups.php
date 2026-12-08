@@ -1,0 +1,134 @@
+<?php
+
+namespace App\Services\Import\CaseStudies;
+
+use App\Repositories\Contracts\CaseStudyImportRepository;
+use App\Services\Import\LookupResolver;
+use App\Services\Lookups\LookupMapCache;
+use App\Support\ArabicNormalizer;
+
+/**
+ * Governorate, sector and region by name (issue #253), from the cached lookup maps and the alias table read once.
+ * The order is the one of the legacy import: a scoped alias, a global alias, the name inside the parent, then a name
+ * that is unique across the table. No query runs per row.
+ */
+class CaseImportLookups
+{
+    /** @var array<string, array<int, array<string, int>>>|null type => scope id => normalized alias => target id */
+    private ?array $aliases = null;
+
+    /** @var array<string, array<int, array<string, int>>>|null type => parent id => normalized name => id */
+    private ?array $names = null;
+
+    public function __construct(
+        private readonly LookupMapCache $cache,
+        private readonly CaseStudyImportRepository $repository,
+    ) {}
+
+    /**
+     * @return array{governorate_id: int|null, sector_id: int|null, region_id: int|null, errors: array<string, string>} errors by column key
+     */
+    public function resolve(?string $governorate, ?string $sector, ?string $region): array
+    {
+        $errors = [];
+        $governorateId = $this->find(LookupResolver::GOVERNORATE, $governorate, null, 'governorate', $errors);
+        $sectorId = $this->find(LookupResolver::SECTOR, $sector, $governorateId, 'sector', $errors);
+        $regionId = $this->find(LookupResolver::REGION, $region, $sectorId, 'region', $errors);
+
+        $sectorId ??= $regionId === null ? null : ($this->cache->regions()[$regionId][1] ?? null);
+        $governorateId ??= $sectorId === null ? null : ($this->cache->sectors()[$sectorId][1] ?? null);
+
+        return ['governorate_id' => $governorateId, 'sector_id' => $sectorId, 'region_id' => $regionId, 'errors' => $errors];
+    }
+
+    /** A sector must belong to the governorate and a region to the sector; a missing level skips its check. */
+    public function consistent(?int $governorateId, ?int $sectorId, ?int $regionId): bool
+    {
+        $sectorGovernorate = $sectorId === null ? null : ($this->cache->sectors()[$sectorId][1] ?? 0);
+        $regionSector = $regionId === null ? null : ($this->cache->regions()[$regionId][1] ?? 0);
+
+        return ($sectorGovernorate === null || $governorateId === null || $sectorGovernorate === $governorateId)
+            && ($regionSector === null || $sectorId === null || $regionSector === $sectorId);
+    }
+
+    /** @param  array<string, string>  $errors */
+    private function find(string $type, ?string $raw, ?int $scope, string $column, array &$errors): ?int
+    {
+        $key = $raw === null ? '' : ArabicNormalizer::forSearch($raw);
+        if ($key === '') {
+            return null;
+        }
+        $id = $this->aliases()[$type][$scope ?? -1][$key] ?? $this->aliases()[$type][0][$key] ?? $this->byName($type, $scope, $key);
+        $id === null && $errors[$column] = (string) __('case_study_import.errors.unknown_value');
+
+        return $id;
+    }
+
+    /** Inside the parent when it is known, else the name must be the only one of its table. */
+    private function byName(string $type, ?int $scope, string $key): ?int
+    {
+        return $this->names()[$type][$scope ?? -1][$key] ?? null;
+    }
+
+    /** @return array<string, array<int, array<string, int>>> */
+    private function aliases(): array
+    {
+        if ($this->aliases === null) {
+            $this->aliases = [];
+            foreach ($this->repository->lookupAliases() as $alias) {
+                $this->aliases[$alias['type']][$alias['scope_id']][$alias['alias_normalized']] = $alias['target_id'];
+            }
+        }
+
+        return $this->aliases;
+    }
+
+    /**
+     * Scope -1 holds the names that exist once in the whole table; a name that two parents share is left out.
+     *
+     * @return array<string, array<int, array<string, int>>>
+     */
+    private function names(): array
+    {
+        if ($this->names !== null) {
+            return $this->names;
+        }
+        $this->names = [LookupResolver::GOVERNORATE => [-1 => $this->normalized($this->cache->governorates())]];
+        $this->names[LookupResolver::SECTOR] = $this->grouped($this->cache->sectors());
+        $this->names[LookupResolver::REGION] = $this->grouped($this->cache->regions());
+
+        return $this->names;
+    }
+
+    /**
+     * @param  array<int, string>  $names
+     * @return array<string, int>
+     */
+    private function normalized(array $names): array
+    {
+        $map = [];
+        foreach ($names as $id => $name) {
+            $map[ArabicNormalizer::forSearch($name)] = $id;
+        }
+
+        return $map;
+    }
+
+    /**
+     * @param  array<int, array{0: string, 1: int}>  $rows  id => [name, parent id]
+     * @return array<int, array<string, int>>
+     */
+    private function grouped(array $rows): array
+    {
+        $groups = [];
+        $seen = [];
+        foreach ($rows as $id => [$name, $parent]) {
+            $key = ArabicNormalizer::forSearch($name);
+            $groups[$parent][$key] = $id;
+            $seen[$key] = isset($seen[$key]) ? false : $id;
+        }
+        $groups[-1] = array_filter($seen, fn (int|false $id): bool => $id !== false);
+
+        return $groups;
+    }
+}

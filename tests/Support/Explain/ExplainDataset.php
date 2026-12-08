@@ -44,9 +44,11 @@ final class ExplainDataset
 
     private const ALIASES = 1000;
 
+    private const CASE_STUDY_IMPORTS = 1000;
+
     /** Tables emptied by purge(), children first. */
     private const TABLES = [
-        'case_studies', 'data_reviews', 'source_records', 'import_runs', 'person_roles', 'persons',
+        'case_studies', 'case_study_imports', 'data_reviews', 'source_records', 'import_runs', 'person_roles', 'persons',
         'lookup_aliases', 'regions', 'sectors', 'governorates', 'org_tasks', 'committees',
     ];
 
@@ -149,6 +151,7 @@ final class ExplainDataset
             $this->seedImportRuns();
             $this->seedSourceRecords();
             $this->seedReviews();
+            $this->seedCaseStudyImports();
             $this->seedCaseStudies();
         });
         self::analyze();
@@ -322,6 +325,24 @@ final class ExplainDataset
         $this->probe['review_key'] = sha1('review500');
     }
 
+    /** One row per imported file; only a handful belong to the probe user, so the user index is the cheap way in. */
+    private function seedCaseStudyImports(): void
+    {
+        $rows = [];
+        for ($i = 1; $i <= self::CASE_STUDY_IMPORTS; $i++) {
+            $rows[] = [
+                'user_id' => $i <= 5 ? $this->userIds[4] : null,
+                'file_sha256' => hash('sha256', 'import'.$i),
+                'rows_count' => 50,
+                'created_at' => now()->subSeconds($i),
+            ];
+        }
+        $this->insert('case_study_imports', $rows);
+
+        $this->probe['case_study_import_user_id'] = $this->userIds[4];
+        $this->probe['case_study_import_hash'] = hash('sha256', 'import7');
+    }
+
     private function seedCaseStudies(): void
     {
         $rows = [];
@@ -335,6 +356,7 @@ final class ExplainDataset
         $this->probe['case_study_user_id'] = $this->userIds[777 % 5];
         $this->probe['case_study_governorate_id'] = 777 % self::GOVERNORATES + 1;
         $this->probe['case_study_sender_committee_id'] = 3 % self::COMMITTEES + 1;
+        $this->probe['case_study_import_id'] = 19;
     }
 
     /** @return array<string, mixed> */
@@ -354,6 +376,7 @@ final class ExplainDataset
             'sender_type' => $i % 3 === 0 ? 'committee' : ($i % 50 === 1 ? 'other' : null),
             'sender_committee_id' => $i % 3 === 0 ? $i % self::COMMITTEES + 1 : null,
             'sender_name' => $i % 3 === 0 || $i % 50 === 1 ? 's' : null,
+            'import_id' => $i % 10 === 0 ? intdiv($i, 10) % 20 + 1 : null,
             'family_size' => $i % 9 + 1,
             'housing_type' => 'owned',
             'case_description' => 'd',

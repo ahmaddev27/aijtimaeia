@@ -24,6 +24,9 @@ it('processes jobs from critical, default and low in that order', function () {
         'connection' => 'database',
         '--queue' => 'critical,default,low',
         '--stop-when-empty' => true,
+        // The worker stops after a job once the process passes --memory (128 MB by default). Late in the full suite the
+        // test process itself is past that, so the limit is lifted: this test is about the queue order only.
+        '--memory' => 4096,
     ]);
 
     expect(RecordQueueJob::$ran)->toBe(['critical', 'default', 'low']);

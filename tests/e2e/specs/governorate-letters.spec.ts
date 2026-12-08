@@ -6,6 +6,8 @@ import { seed } from '../support/data';
 const data = seed();
 const NOTE = 'ملاحظة تجريبية للجنة';
 const REASON = 'سبب رفض تجريبي';
+const PUBLIC = process.env.INTAKE_URL ?? 'http://localhost:8000';
+const FAILED = 'تعذّر التحقق من البيانات';
 
 /** Filled by the governorate tests and read by the committee tests: one letter travels through the whole spec. */
 const letter = { id: 0, number: '' };
@@ -55,6 +57,20 @@ test.describe('governorate letters (governorate A account)', () => {
         await expect(dialog).toHaveCount(0);
         await expect(page.getByText('مرفوض').first()).toBeVisible();
         await expect(page.getByText(REASON).first()).toBeVisible();
+    });
+
+    test('a rejected member cannot ask again through the link with a new ticket', async ({
+        page,
+    }) => {
+        const nationalId = data.member_requests.a2.national_id ?? '';
+
+        await page.goto(`${PUBLIC}/`);
+        await page.locator('#national-id').fill(nationalId);
+        await page.locator('#ticket-code').fill(data.fresh_ticket_code);
+        await page.getByRole('button', { name: 'متابعة' }).click();
+
+        await expect(page.getByRole('alert')).toHaveText(FAILED);
+        await expect(page).not.toHaveURL(/\/request$/);
     });
 
     test('sends a letter with a note and finds it under the sent letters', async ({

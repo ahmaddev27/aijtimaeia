@@ -50,7 +50,8 @@ enum RoleName: string implements HasArabicLabel
     {
         $permissions = match ($this) {
             self::SuperAdmin => [],
-            self::SystemManager => Permission::cases(),
+            // Importing case studies is the super admin's alone until an administrator grants it to a role by hand.
+            self::SystemManager => array_values(array_filter(Permission::cases(), fn (Permission $permission): bool => $permission !== Permission::CaseStudiesImport)),
             self::DataEntry => [
                 Permission::PersonsView, Permission::PersonsCreate, Permission::PersonsUpdate, Permission::PersonsExport,
             ],
@@ -58,10 +59,12 @@ enum RoleName: string implements HasArabicLabel
                 Permission::PersonsView, Permission::PersonsCreate, Permission::PersonsUpdate,
                 Permission::CaseStudiesView, Permission::CaseStudiesCreate, Permission::CaseStudiesUpdate,
                 Permission::CaseStudiesPrint, Permission::CaseStudiesExport,
+                Permission::CorrespondencesView, Permission::CorrespondencesCreate,
             ],
             self::DisbursementApprover => [
                 Permission::PersonsView,
                 Permission::CaseStudiesView, Permission::CaseStudiesPrint, Permission::CaseStudiesExport,
+                Permission::CorrespondencesView, Permission::CorrespondencesCreate,
                 Permission::DisbursementsView, Permission::DisbursementsApprove, Permission::DisbursementsReject,
             ],
             self::ReportsViewer => [Permission::ReportsView, Permission::ReportsExport],

@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Services\Import\CaseStudies;
+
+use App\Support\ArabicNormalizer;
+
+/**
+ * The columns of the case-study import template (issue #253). The order in the file is free: a header is matched by
+ * its text after ArabicNormalizer, so a missing hamza or an extra space does not matter.
+ */
+final class CaseImportColumns
+{
+    public const SHEET = 'دراسات الحالة';
+
+    public const MAX_ROWS = 500;
+
+    /** Empty rows count too, so a sheet formatted down to the last row cannot make the reader run for long. */
+    public const MAX_PHYSICAL_ROWS = 2000;
+
+    /** @var array<string, string> column key => header of the template */
+    public const HEADERS = [
+        'national_id' => 'رقم الهوية',
+        'full_name' => 'الاسم الرباعي',
+        'gender' => 'الجنس',
+        'birth_date' => 'تاريخ الميلاد',
+        'marital_status' => 'الحالة الاجتماعية',
+        'phone_primary' => 'رقم الجوال',
+        'address' => 'العنوان',
+        'governorate' => 'المحافظة',
+        'sector' => 'القاطع',
+        'region' => 'المنطقة',
+        'task_title' => 'المهمة',
+        'family_size' => 'عدد أفراد الأسرة',
+        'housing_type' => 'نوع السكن',
+        'housing_condition' => 'حالة السكن',
+        'rent_amount' => 'قيمة الإيجار',
+        'rent_currency' => 'عملة الإيجار',
+        'case_description' => 'وصف الحالة',
+    ];
+
+    /** The columns every row needs a value in; the others depend on the person or on the housing type. */
+    public const REQUIRED = ['national_id', 'family_size', 'housing_type', 'case_description'];
+
+    /**
+     * Matches the header row to the keys.
+     *
+     * @param  list<mixed>  $cells  the header row
+     * @return array{map: array<int, string>, errors: list<string>} column index => key, and the file-level errors (no cell text is echoed)
+     */
+    public static function resolve(array $cells): array
+    {
+        $byHeader = array_flip(array_map(fn (string $header): string => ArabicNormalizer::forSearch($header), self::HEADERS));
+        $map = [];
+        $errors = [];
+
+        foreach ($cells as $index => $cell) {
+            $text = ArabicNormalizer::forSearch(is_scalar($cell) ? (string) $cell : '');
+            if ($text === '') {
+                continue;
+            }
+            $key = $byHeader[$text] ?? null;
+            $key === null && $errors[] = __('case_study_import.errors.unknown_column', ['column' => self::letter($index)]);
+            $key !== null && in_array($key, $map, true) && $errors[] = __('case_study_import.errors.duplicate_column', ['column' => self::HEADERS[$key]]);
+            $key !== null && $map[$index] = $key;
+        }
+
+        return ['map' => $map, 'errors' => [...$errors, ...self::missing($map)]];
+    }
+
+    /**
+     * @param  array<int, string>  $map
+     * @return list<string>
+     */
+    private static function missing(array $map): array
+    {
+        $missing = array_diff(self::REQUIRED, $map);
+
+        return array_values(array_map(fn (string $key): string => __('case_study_import.errors.missing_column', ['column' => self::HEADERS[$key]]), $missing));
+    }
+
+    /** The spreadsheet letter of a zero-based column index: 0 is A, 26 is AA. */
+    public static function letter(int $index): string
+    {
+        $letter = '';
+        for ($number = $index + 1; $number > 0; $number = intdiv($number - 1, 26)) {
+            $letter = chr(65 + ($number - 1) % 26).$letter;
+        }
+
+        return $letter;
+    }
+}

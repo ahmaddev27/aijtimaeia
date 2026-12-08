@@ -20,4 +20,13 @@ final class Money
 
         return $trimmed.' '.$currency->label();
     }
+
+    /** Like format(), but a fraction keeps two decimals: «100.50 شيكل», never «100.5 شيكل»; a whole amount has none. */
+    public static function exact(string $amount, Currency $currency): string
+    {
+        [$whole, $fraction] = array_pad(explode('.', trim($amount)), 2, '0');
+        $cents = (int) str_pad(substr($fraction, 0, 2), 2, '0');
+
+        return ($cents === 0 ? (string) (int) $whole : sprintf('%d.%02d', (int) $whole, $cents)).' '.$currency->label();
+    }
 }

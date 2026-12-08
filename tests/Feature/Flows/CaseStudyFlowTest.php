@@ -51,7 +51,7 @@ it('walks a case study from creation to disbursement and the audit trail holds e
         ->and(StorageSnapshot::files())->toBe($storageBefore);
 });
 
-it('walks a study sent by a committee: print the letter, edit the sender to other, then filter the list by it', function () {
+it('walks a study sent by a committee: the letter leaves the sender out, the study page shows it, then edit it to other and filter by it', function () {
     app(LookupMapCache::class)->forgetAll();
     $committee = Committee::factory()->create(['name' => 'لجنة التدفق التجريبية', 'name_normalized' => 'لجنة التدفق التجريبية']);
     $person = Person::factory()->create(['gender' => null, 'marital_status' => null]);
@@ -61,19 +61,21 @@ it('walks a study sent by a committee: print the letter, edit the sender to othe
         ->assertSessionHasNoErrors();
     $study = CaseStudy::query()->firstOrFail();
 
+    $sender = fn () => $this->get(route('case-studies.show', $study));
     $html = app(CaseStudyLetterRenderer::class)->html(app(CaseStudyLetterService::class)->data($study));
-    expect($html)->toContain('من : لجنة التدفق التجريبية');
+    expect($html)->not->toContain('لجنة التدفق التجريبية');
     $this->get(route('case-studies.letter', $study))->assertOk();
+    $sender()->assertInertia(fn ($page) => $page->where('study.sender', 'لجنة التدفق التجريبية'));
 
     $committee->update(['name' => 'اسم آخر للجنة', 'name_normalized' => 'اسم آخر للجنة']);
     app(LookupMapCache::class)->forgetAll();
-    expect(app(CaseStudyLetterRenderer::class)->html(app(CaseStudyLetterService::class)->data($study->fresh())))->toContain('من : لجنة التدفق التجريبية');
+    $sender()->assertInertia(fn ($page) => $page->where('study.sender', 'لجنة التدفق التجريبية'));
 
     $this->put(route('case-studies.update', $study), [
         'family_size' => '5', 'housing_type' => 'owned', 'case_description' => 'وصف الحالة',
         'sender_type' => 'other', 'sender_name' => 'جهة التدفق الأخرى',
     ])->assertSessionHasNoErrors();
-    expect(app(CaseStudyLetterRenderer::class)->html(app(CaseStudyLetterService::class)->data($study->fresh())))->toContain('من : جهة التدفق الأخرى');
+    $sender()->assertInertia(fn ($page) => $page->where('study.sender', 'جهة التدفق الأخرى'));
 
     $this->get(route('case-studies.index', ['sender' => 'other']))
         ->assertInertia(fn ($page) => $page->has('studies.data', 1)->where('studies.data.0.id', $study->id));

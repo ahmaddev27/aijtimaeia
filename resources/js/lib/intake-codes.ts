@@ -31,7 +31,17 @@ export function parseCount(value: string): number | null {
     return Number.isInteger(count) && count > 0 ? count : null;
 }
 
-/** The most one request may generate: what is left of the quota, capped by the server limit. */
-export function maxGeneratable(remaining: number, serverLimit: number): number {
-    return Math.max(0, Math.min(remaining, serverLimit));
+/** The most one request may generate: what a limited user still has, capped by the server limit (null: no limit of their own). */
+export function maxGeneratable(
+    allowance: number | null,
+    serverLimit: number,
+): number {
+    return Math.max(0, Math.min(allowance ?? serverLimit, serverLimit));
+}
+
+/** The share of generated tickets that were used, as a whole percent for a progress bar. */
+export function usagePercent(used: number, generated: number): number {
+    return generated > 0
+        ? Math.min(100, Math.round((used / generated) * 100))
+        : 0;
 }

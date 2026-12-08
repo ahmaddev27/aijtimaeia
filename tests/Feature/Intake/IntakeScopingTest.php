@@ -32,7 +32,7 @@ describe('another governorate is refused', function () {
         $scope = ['governorate_id' => $this->foreign->id, 'period' => $this->month];
         $as = fn () => $this->actingAs($this->scoped);
 
-        $this->actingAs($this->scopedQuota)->putJson(route('admin.intake-tickets.quota'), $scope + ['quota' => 5])->assertForbidden();
+        $this->actingAs($this->scopedQuota)->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 5])->assertForbidden();
         $this->flushSession();
         $as()->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 1])->assertForbidden();
         $as()->postJson(route('admin.intake-tickets.revoke-all'), $scope)->assertForbidden();
@@ -71,9 +71,11 @@ describe('the own governorate is served', function () {
         $scope = ['governorate_id' => $this->own->id, 'period' => $this->month];
         $as = fn () => $this->actingAs($this->scoped);
 
-        $this->actingAs($this->scopedQuota)->putJson(route('admin.intake-tickets.quota'), $scope + ['quota' => 6])->assertRedirect();
-        $this->flushSession();
+        // The capped user generates within the earlier quota first; the uncapped one may then pass it.
         $as()->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 1])->assertCreated();
+        $this->flushSession();
+        $this->actingAs($this->scopedQuota)->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 6])->assertCreated();
+        $this->flushSession();
         $as()->postJson(route('admin.intake-tickets.reveal', $this->ownTicket->id))->assertOk()->assertExactJson(['code' => '13579100']);
         $as()->patchJson(route('admin.intake-tickets.note', $this->ownTicket->id), ['note' => 'x'])->assertRedirect();
         $as()->postJson(route('admin.intake-tickets.revoke', $this->ownTicket->id))->assertRedirect();
@@ -81,10 +83,15 @@ describe('the own governorate is served', function () {
         $as()->get(route('admin.intake-tickets.index', ['governorate_id' => $this->own->id]))->assertOk();
     });
 
-    it('lists only the reachable governorates in the overview', function () {
+    it('lists only the reachable governorates in the overview and the history', function () {
+        $manager = IntakeTestKit::manager();
+        $this->actingAs($manager)->postJson(route('admin.intake-tickets.generate'), ['governorate_id' => $this->foreign->id, 'period' => $this->month, 'count' => 1])->assertCreated();
+        $this->actingAs($manager)->postJson(route('admin.intake-tickets.generate'), ['governorate_id' => $this->own->id, 'period' => $this->month, 'count' => 1])->assertCreated();
+
         $this->actingAs($this->scoped)->get(route('admin.intake-tickets.index'))
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('overview', 1)->where('overview.0.id', $this->own->id));
+            ->assertInertia(fn ($page) => $page->has('overview', 1)->where('overview.0.id', $this->own->id)
+                ->has('batches', 1)->where('batches.0.governorate_id', $this->own->id));
     });
 });
 
@@ -94,7 +101,7 @@ it('shows nothing to a manager with no governorate and no all-governorates permi
     $this->actingAs($nobody)->get(route('admin.intake-tickets.index'))
         ->assertOk()->assertInertia(fn ($page) => $page->has('overview', 0));
     $this->actingAs($nobody)->postJson(route('admin.intake-tickets.reveal', $this->ownTicket->id))->assertForbidden();
-    $this->actingAs($nobody)->putJson(route('admin.intake-tickets.quota'), ['governorate_id' => $this->own->id, 'period' => $this->month, 'quota' => 1])
+    $this->actingAs($nobody)->postJson(route('admin.intake-tickets.generate'), ['governorate_id' => $this->own->id, 'period' => $this->month, 'count' => 1])
         ->assertForbidden();
 });
 

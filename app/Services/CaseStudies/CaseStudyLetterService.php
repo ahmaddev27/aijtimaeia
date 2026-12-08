@@ -55,7 +55,6 @@ class CaseStudyLetterService
             birthDate: self::birthDate($study),
             governorate: self::snapshotValue($study, 'governorate') ?: null,
             sector: self::snapshotValue($study, 'sector') ?: null,
-            senderName: $study->sender_name,
         );
     }
 

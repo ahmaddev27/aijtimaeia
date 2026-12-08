@@ -14,6 +14,7 @@ enum AuditEvent: string implements HasArabicLabel
     case StatusChanged = 'status_changed';
     case Viewed = 'viewed';
     case Exported = 'exported';
+    case Imported = 'imported';
     case Login = 'login';
     case LoginFailed = 'login_failed';
     case Logout = 'logout';
@@ -40,6 +41,7 @@ enum AuditEvent: string implements HasArabicLabel
             self::StatusChanged => 'تغيير حالة',
             self::Viewed => 'عرض',
             self::Exported => 'تصدير',
+            self::Imported => 'استيراد',
             self::Login => 'دخول',
             self::LoginFailed => 'محاولة دخول فاشلة',
             self::Logout => 'خروج',

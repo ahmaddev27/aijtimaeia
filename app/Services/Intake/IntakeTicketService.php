@@ -6,10 +6,12 @@ use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\IntakeTicketDisplayStatus;
 use App\Enums\IntakeTicketStatus;
+use App\Enums\Permission;
 use App\Models\IntakeTicket;
 use App\Models\User;
 use App\Repositories\Contracts\GovernorateIntakeRepository;
 use App\Repositories\Contracts\IntakeQuotaRepository;
+use App\Repositories\Contracts\IntakeTicketBatchRepository;
 use App\Repositories\Contracts\IntakeTicketRepository;
 use App\Services\Audit\AuditLogger;
 use App\Support\IntakePeriod;
@@ -40,13 +42,16 @@ class IntakeTicketService
     public function __construct(
         private readonly IntakeTicketRepository $tickets,
         private readonly IntakeQuotaRepository $quotas,
+        private readonly IntakeTicketBatchRepository $batches,
         private readonly GovernorateIntakeRepository $governorates,
         private readonly TicketCodeCodec $codec,
         private readonly AuditLogger $audit,
     ) {}
 
     /**
-     * Makes `$count` tickets within the month's remaining quota, in one transaction.
+     * Makes `$count` tickets in one transaction and records them as one batch. The count generated is the quota of the
+     * month: it is raised to the total generated, never lowered. A user without `intake_tickets.set_quota` may only use
+     * what a quota set earlier still leaves.
      *
      * @return list<string> the new numbers, shown once to the administrator
      *
@@ -68,21 +73,24 @@ class IntakeTicketService
     }
 
     /**
-     * The overview of one month: every active governorate the actor reaches with its quota and the counts of its tickets.
+     * The overview of one month: every active governorate the actor reaches with the counts of its tickets. `allowance`
+     * is how many more the actor may generate for it, or null when there is no limit besides the size of one request.
      *
-     * @return list<array<string, int|string|bool>>
+     * @return list<array<string, int|string|bool|null>>
      */
     public function overview(User $actor, CarbonImmutable $period): array
     {
         $date = IntakePeriod::toDate($period);
-        $quotas = $this->quotas->forPeriod($date);
+        $unlimited = $this->canExceedQuota($actor);
+        $quotas = $unlimited ? [] : $this->quotas->forPeriod($date);
         $stats = $this->tickets->statsFor($date, CarbonImmutable::now());
         $none = ['generated' => 0, 'used' => 0, 'active' => 0, 'expired' => 0, 'revoked' => 0];
 
-        return array_map(function (array $governorate) use ($quotas, $stats, $none): array {
-            $row = ($stats[$governorate['id']] ?? $none) + ['quota' => $quotas[$governorate['id']] ?? 0];
+        return array_map(function (array $governorate) use ($quotas, $stats, $none, $unlimited): array {
+            $row = $stats[$governorate['id']] ?? $none;
+            $allowance = $unlimited ? null : max(0, ($quotas[$governorate['id']] ?? 0) - $row['generated']);
 
-            return $governorate + $row + ['remaining' => max(0, $row['quota'] - $row['generated'])];
+            return $governorate + $row + ['allowance' => $allowance];
         }, $this->reachable($actor));
     }
 
@@ -218,16 +226,28 @@ class IntakeTicketService
     private function generateOnce(User $actor, int $governorateId, CarbonImmutable $period, int $count): array
     {
         $date = IntakePeriod::toDate($period);
-        $quota = $this->quotas->lockFor($governorateId, $date);
-        $remaining = max(0, ($quota->quota ?? 0) - $this->tickets->countGenerated($governorateId, $date));
+        $existing = $this->quotas->lockFor($governorateId, $date);
+        $generated = $this->tickets->countGenerated($governorateId, $date);
 
-        $count <= $remaining || throw ValidationException::withMessages(['count' => __('intake.errors.over_quota', ['remaining' => $remaining])]);
+        if (! $this->canExceedQuota($actor)) {
+            $remaining = max(0, ($existing->quota ?? 0) - $generated);
+            $count <= $remaining || throw ValidationException::withMessages(['count' => __('intake.errors.over_allowance', ['remaining' => $remaining])]);
+        }
 
         $codes = $this->drawCodes($count);
-        $this->tickets->insertMany($this->rows($codes, $governorateId, $date, (int) $actor->getKey()));
-        $this->audit->event(AuditLogName::Intake, AuditEvent::Created, $quota, ['governorate_id' => $governorateId, 'period' => $date, 'count' => $count]);
+        $batch = $this->batches->create($governorateId, $date, $count, (int) $actor->getKey());
+        $this->tickets->insertMany($this->rows($codes, $governorateId, $date, (int) $actor->getKey(), $batch->id));
+        $quota = $this->quotas->save($governorateId, $date, max($existing->quota ?? 0, $generated + $count), (int) $actor->getKey());
+        $this->audit->event(AuditLogName::Intake, AuditEvent::Created, $quota, [
+            'governorate_id' => $governorateId, 'period' => $date, 'count' => $count, 'batch_id' => $batch->id,
+        ]);
 
         return array_values($codes);
+    }
+
+    private function canExceedQuota(User $actor): bool
+    {
+        return $actor->can(Permission::IntakeTicketsSetQuota->value);
     }
 
     /** @return array<string, string> number by its hash, none of them taken yet */
@@ -254,7 +274,7 @@ class IntakeTicketService
      * @param  array<string, string>  $codes
      * @return list<array<string, mixed>>
      */
-    private function rows(array $codes, int $governorateId, string $date, int $createdBy): array
+    private function rows(array $codes, int $governorateId, string $date, int $createdBy, int $batchId): array
     {
         $now = CarbonImmutable::now();
         $expiresAt = $now->addDays((int) config('intake.ticket_days'));
@@ -264,7 +284,7 @@ class IntakeTicketService
             $rows[] = [
                 'governorate_id' => $governorateId, 'period' => $date, 'code_hmac' => $hash, 'active_code_hmac' => $hash,
                 'code_encrypted' => $this->codec->encrypt($code), 'expires_at' => $expiresAt,
-                'status' => IntakeTicketStatus::Active->value, 'created_by' => $createdBy,
+                'status' => IntakeTicketStatus::Active->value, 'created_by' => $createdBy, 'batch_id' => $batchId,
                 'created_at' => $now, 'updated_at' => $now,
             ];
         }
