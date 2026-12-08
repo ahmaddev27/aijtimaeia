@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\RoleName;
 use App\Repositories\Contracts\RoleRepository;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,7 @@ class EloquentRoleRepository implements RoleRepository
         return Role::query()
             ->select(['id', 'name'])
             ->where('guard_name', self::GUARD)
+            ->whereNotIn('name', RoleName::portalRoleNames())
             ->withCount('users')
             ->with('permissions:id,name')
             ->orderBy('id')
@@ -29,6 +31,7 @@ class EloquentRoleRepository implements RoleRepository
         return Role::query()
             ->select(['id', 'name', 'guard_name'])
             ->where('guard_name', self::GUARD)
+            ->whereNotIn('name', RoleName::portalRoleNames())
             ->lockForUpdate()
             ->find($id);
     }

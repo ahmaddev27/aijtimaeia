@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Admin\Users;
 
-use App\Enums\RoleName;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,16 +26,7 @@ class UpdateUserRequest extends FormRequest
                 'required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/',
                 Rule::unique(User::class, 'username')->ignore($this->route('user')),
             ],
-            'governorate_id' => [$this->holdsGovernorateRole() ? 'required' : 'nullable', 'integer', Rule::exists('governorates', 'id')->where('is_active', true)],
         ];
-    }
-
-    /** A governorate user without a governorate would see nothing, so it cannot be cleared while they hold the role. */
-    private function holdsGovernorateRole(): bool
-    {
-        $user = $this->route('user');
-
-        return $user instanceof User && RoleName::anyRequiresGovernorate($user->getRoleNames()->all());
     }
 
     /**
@@ -55,7 +45,6 @@ class UpdateUserRequest extends FormRequest
         return [
             'username.unique' => trans('users.validation.username_unique'),
             'username.regex' => trans('users.validation.username_format'),
-            'governorate_id.required' => trans('users.validation.governorate_required'),
         ];
     }
 }

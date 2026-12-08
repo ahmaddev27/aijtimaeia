@@ -95,6 +95,13 @@ class AppServiceProvider extends ServiceProvider
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response()->json(['message' => __('intake.errors.throttled')], 429, $headers)));
         $this->registerIntakeLimiters();
+        RateLimiter::for('governorate-accounts', fn (Request $request): Limit => Limit::perMinute(30)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response(__('governorate_accounts.errors.throttled'), 429, $headers)));
+        // The governorate portal: lists, pages and writes of one governorate account.
+        RateLimiter::for('governorate-portal', fn (Request $request): Limit => Limit::perMinute(120)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response(__('governorate_accounts.errors.throttled'), 429, $headers)));
         RateLimiter::for('letter', fn (Request $request): Limit => Limit::perMinute(120)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('persons.errors.throttled'), 429, $headers)));

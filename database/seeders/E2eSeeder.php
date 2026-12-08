@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\AccountType;
 use App\Enums\Currency;
 use App\Enums\ExternalCaseStatus;
 use App\Enums\Gender;
@@ -14,6 +15,7 @@ use App\Models\ExternalCaseBatch;
 use App\Models\ExternalPerson;
 use App\Models\Governorate;
 use App\Models\IntakeTicket;
+use App\Models\MemberRequest;
 use App\Models\Person;
 use App\Models\User;
 use App\Services\Intake\TicketCodeCodec;
@@ -22,6 +24,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Spatie\Permission\Models\Role;
+use Tests\Support\FakePhone;
 
 /**
  * Fake accounts and a small fake data set for the browser end-to-end suite (.github/workflows/e2e.yml) only.
@@ -57,6 +60,7 @@ class E2eSeeder extends Seeder
         $this->seedCaseStudies($persons, $admin);
         $this->seedExternalCases($governorates, $admin);
         $this->seedIntake($governorates);
+        $this->seedMemberRequests($governorates);
         $this->writeState();
     }
 
@@ -94,7 +98,7 @@ class E2eSeeder extends Seeder
     private function seedUsers(string $password, array $governorates): void
     {
         $this->createRoles();
-        $make = fn (string $username, string $name, string $role, ?Governorate $governorate = null) => $this->createUser($username, $name, $password, $role, $governorate);
+        $make = fn (string $username, string $name, string $role, ?Governorate $governorate = null, AccountType $type = AccountType::Staff) => $this->createUser($username, $name, $password, $role, $governorate, $type);
 
         $make('e2e.super', 'مدير النظام الأعلى (تجريبي)', RoleName::SuperAdmin->value);
         $make('e2e.manager', 'مدير نظام (تجريبي)', RoleName::SystemManager->value);
@@ -104,13 +108,15 @@ class E2eSeeder extends Seeder
         $make('e2e.viewer', 'مستعلم فقط (تجريبي)', self::PERSON_ROLE_NAMES['viewer']);
         $make('e2e.logout', 'حساب خروج (تجريبي)', self::PERSON_ROLE_NAMES['viewer']);
         $make('e2e.gov_a', 'موظف المحافظة أ (تجريبي)', self::PERSON_ROLE_NAMES['clerk'], $governorates['a']);
-        $make('e2e.staff', 'موظف محافظة جاهز (تجريبي)', RoleName::GovernorateStaff->value, $governorates['a']);
+        // The one real governorate account (portal only): its role holds exactly the role's default permissions.
+        $make('e2e.staff', 'حساب المحافظة أ (تجريبي)', RoleName::GovernorateStaff->value, $governorates['a'], AccountType::Governorate);
         $make('e2e.gov_b', 'موظف المحافظة ب (تجريبي)', self::PERSON_ROLE_NAMES['clerk'], $governorates['b']);
     }
 
     private function createRoles(): void
     {
         Role::findOrCreate(RoleName::SuperAdmin->value, 'web');
+        Role::findOrCreate(RoleName::GovernorateStaff->value, 'web')->syncPermissions(RoleName::GovernorateStaff->defaultPermissions());
         Role::findOrCreate(self::PERSON_ROLE_NAMES['viewer'], 'web')->syncPermissions([Permission::PersonsView->value]);
         // Deliberately without external_cases.all_governorates: the scope is the user's own governorate.
         Role::findOrCreate(self::PERSON_ROLE_NAMES['clerk'], 'web')->syncPermissions([
@@ -120,7 +126,7 @@ class E2eSeeder extends Seeder
         ]);
     }
 
-    private function createUser(string $username, string $name, string $password, string $role, ?Governorate $governorate): void
+    private function createUser(string $username, string $name, string $password, string $role, ?Governorate $governorate, AccountType $type = AccountType::Staff): void
     {
         $user = User::query()->create([
             'name' => $name,
@@ -130,6 +136,7 @@ class E2eSeeder extends Seeder
             'two_factor_exempt' => true,
             'must_change_password' => false,
             'governorate_id' => $governorate?->id,
+            'account_type' => $type,
         ]);
         $user->assignRole($role);
     }
@@ -292,6 +299,33 @@ class E2eSeeder extends Seeder
             'outsider' => ['national_id' => $outsider->national_id],
             'codes' => $codes,
         ];
+    }
+
+    /**
+     * Public-link member requests for the governorate portal specs: three of governorate A (the first has a phone) and
+     * one of B, which governorate A's account must never see. Each request has its own member and ticket.
+     *
+     * @param  array{a: Governorate, b: Governorate}  $governorates
+     */
+    private function seedMemberRequests(array $governorates): void
+    {
+        $requests = [
+            'a1' => ['سامي الأول التجريبي', $governorates['a'], true],
+            'a2' => ['منى الثانية التجريبية', $governorates['a'], false],
+            'a3' => ['يوسف الثالث التجريبي', $governorates['a'], false],
+            'b' => ['دانا الرابعة الاختبارية', $governorates['b'], false],
+        ];
+
+        foreach ($requests as $key => [$name, $governorate, $withPhone]) {
+            $request = MemberRequest::factory()->create([
+                'governorate_id' => $governorate->id,
+                'person_id' => $this->createPerson($name, $governorate)->id,
+                'ticket_id' => IntakeTicket::factory()->create(['governorate_id' => $governorate->id])->id,
+                'full_name' => $name,
+                'phone_primary' => $withPhone ? FakePhone::local() : null,
+            ]);
+            $this->state['member_requests'][$key] = ['id' => $request->id, 'name' => $name];
+        }
     }
 
     private function writeState(): void

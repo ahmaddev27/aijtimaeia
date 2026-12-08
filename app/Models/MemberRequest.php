@@ -7,8 +7,10 @@ use App\Enums\Gender;
 use App\Enums\HousingType;
 use App\Enums\MaritalStatus;
 use App\Enums\MemberRequestStatus;
+use App\Observers\MemberRequestObserver;
 use Database\Factories\MemberRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'task_title', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description',
     'reviewed_by', 'reviewed_at', 'rejection_reason',
 ])]
+#[ObservedBy(MemberRequestObserver::class)]
 class MemberRequest extends Model
 {
     /** @use HasFactory<MemberRequestFactory> */

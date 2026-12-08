@@ -18,12 +18,8 @@ const GOVERNORATE_STAFF_PERMISSIONS = [
     'member_requests.review', 'member_requests.view',
 ];
 
-// What the role holds today: the permissions its own migration gave plus the tickets and the switch (issue #245).
-const GOVERNORATE_STAFF_DEFAULTS = [
-    'external_cases.batch', 'external_cases.create', 'external_cases.export', 'external_cases.print',
-    'external_cases.review', 'external_cases.update', 'external_cases.view',
-    'intake_tickets.manage', 'member_requests.review', 'member_requests.toggle_intake', 'member_requests.view',
-];
+// What the role holds today: only the member requests of its governorate (#254); the letters add one more (#255).
+const GOVERNORATE_STAFF_DEFAULTS = ['member_requests.review', 'member_requests.view'];
 
 function governorateStaffMigration(): object
 {
@@ -48,7 +44,7 @@ it('has the Arabic label and is one of the templates', function () {
         ->and(RoleName::templates())->toContain(RoleName::GovernorateStaff);
 });
 
-it('defaults to exactly the own-governorate permissions', function () {
+it('defaults to exactly the member-request permissions of the portal', function () {
     $defaults = RoleName::GovernorateStaff->defaultPermissions();
     sort($defaults);
 
@@ -59,7 +55,7 @@ it('never includes a cross-governorate, destructive, admin or registry permissio
     $held = RoleName::GovernorateStaff->defaultPermissions();
     $forbidden = collect(Permission::values())->filter(fn (string $name): bool => str_ends_with($name, '.all_governorates')
         || str_starts_with($name, 'persons.') || str_starts_with($name, 'case_studies.') || str_starts_with($name, 'disbursements.')
-        || in_array($name, ['external_cases.delete', 'intake_tickets.set_quota'], true))
+        || str_starts_with($name, 'external_cases.') || in_array($name, ['intake_tickets.manage', 'intake_tickets.set_quota', 'member_requests.toggle_intake'], true))
         ->merge(array_map(fn (Permission $permission): string => $permission->value, Permission::inGroup(PermissionGroup::Administration)));
 
     expect(array_intersect($held, $forbidden->all()))->toBe([]);
@@ -73,11 +69,11 @@ it('is created by the seeder with those permissions', function () {
 
 it('leaves an existing role, edited by the super admin, untouched on re-seed', function () {
     $this->seed(RolesAndPermissionsSeeder::class);
-    Role::findByName(RoleName::GovernorateStaff->value, 'web')->syncPermissions(['external_cases.view']);
+    Role::findByName(RoleName::GovernorateStaff->value, 'web')->syncPermissions(['member_requests.view']);
 
     $this->seed(RolesAndPermissionsSeeder::class);
 
-    expect(governorateStaffPermissions())->toBe(['external_cases.view']);
+    expect(governorateStaffPermissions())->toBe(['member_requests.view']);
 });
 
 describe('migration for an existing database', function () {
