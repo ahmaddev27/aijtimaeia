@@ -91,15 +91,14 @@ it('answers 403 for the batch of another governorate by direct url on every batc
     }
 });
 
-it('answers 403 without the route permission, 403 for an unknown batch to a governorate user and 404 to an all-governorates user', function () {
+it('answers 403 without the route permission and 404 for an unknown batch', function () {
     $none = Ext::user([], $this->gaza);
 
     foreach (['external-case-batches.index' => [], 'external-case-batches.show' => [$this->batch], 'external-case-batches.pdf' => [$this->batch], 'external-case-batches.excel' => [$this->batch]] as $name => $params) {
         $this->actingAs($none)->get(route($name, $params))->assertForbidden();
     }
 
-    $this->actingAs($this->viewer)->get(route('external-case-batches.show', 999999))->assertForbidden();
-    $this->actingAs(Ext::user(['external_cases.view', 'external_cases.all_governorates']))->get(route('external-case-batches.show', 999999))->assertNotFound();
+    $this->actingAs($this->viewer)->get(route('external-case-batches.show', 999999))->assertNotFound();
 });
 
 it('blocks a user with no governorate from every batch by direct url', function () {

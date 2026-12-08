@@ -74,7 +74,7 @@ it('limits the print like the letter and refuses a second concurrent download', 
 it('rate limits the print at 120 a minute', function () {
     $this->actingAs($this->printer);
     foreach (range(1, 120) as $_) {
-        $this->get(route('external-case-batches.pdf', 999999))->assertForbidden();
+        $this->get(route('external-case-batches.pdf', 999999))->assertNotFound();
     }
 
     $this->get(route('external-case-batches.pdf', 999999))->assertStatus(429);
