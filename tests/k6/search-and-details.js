@@ -116,6 +116,8 @@ function saveStudy(person) {
         person_id: person.id,
         person: { full_name: person.full_name, gender: person.gender, marital_status: person.marital_status },
         task_title: 'مهمة اختبار الحمل',
+        sender_type: 'other',
+        sender_name: 'جهة اختبار الحمل',
         family_size: 5,
         housing_type: 'owned',
         housing_condition: 'حالة جيدة',
