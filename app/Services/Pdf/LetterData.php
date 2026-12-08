@@ -33,5 +33,6 @@ final readonly class LetterData
         public ?string $birthDate = null,
         public ?string $governorate = null,
         public ?string $sector = null,
+        public ?string $senderName = null,
     ) {}
 }

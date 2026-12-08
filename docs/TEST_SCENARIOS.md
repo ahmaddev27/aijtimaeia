@@ -61,6 +61,10 @@
 | هوية غير موجودة تعرض رسالة الإدخال اليدوي | سلبي | باحث | Playwright: `case-studies.spec.ts` |
 | صفحة الإنشاء والقائمة 403 بلا الصلاحية | سلبي | مستعلم فقط | Playwright: `case-studies.spec.ts` + Pest: `tests/Feature/CaseStudies` |
 | سجل التدقيق يحمل كل خطوة (إنشاء، طباعة، صرف) | إيجابي | باحث + معتمد | Pest: `Flows/CaseStudyFlowTest.php` |
+| الجهة المرسلة: اختيار لجنة أو «أخرى» باسم إجباري ثم الظهور في الصفحة والقائمة (فلتر بالجهة) | إيجابي | باحث | Playwright: `case-studies.spec.ts` + Pest: `Flows/CaseStudyFlowTest.php` و`tests/Feature/CaseStudies/CaseStudySenderTest.php` |
+| لجنة غير موجودة أو معطلة، أو «أخرى» بلا اسم: خطأ تحقق بالعربي | سلبي | باحث | Playwright: `case-studies.spec.ts` + Pest: `CaseStudySenderTest.php` |
+| سطر «من» في الكتاب فوق الموضوع، ولا يتغير بإعادة تسمية اللجنة، ويُحذف للدراسة القديمة | إيجابي | باحث | Pest: `CaseStudyLetterRendererTest.php` + `CaseStudySenderTest.php` |
+| فلتر الجهة بفهرس وعمود «الجهة المرسلة» في التصدير | إيجابي | باحث | Pest: `Explain/CaseStudyListExplainTest.php` + `CaseStudies/ExportTest.php` |
 | تعديل وحذف دراسة قيد الانتظار فقط | سلبي | باحث | Pest: `tests/Feature/CaseStudies` |
 
 ## 4. الاعتماد والصرف
@@ -140,6 +144,13 @@
 | قائمة الطلبات لمحافظة الحساب فقط بفلاتر الحالة والفترة والبحث بالاسم، وصفحة الطلب، و404 لطلب محافظة أخرى (#254) | إيجابي/سلبي | حساب محافظة | Pest: `Governorate/MemberRequestPortalTest.php` + `MemberRequestPortalSearchTest.php` + Playwright: `governorate-portal.spec.ts` |
 | migration التحويل تحوّل حاملي الدور إلى حسابات محافظات وتقلّص الدور، وتُعاد بأمان، وتتوقف بلا تغيير عند حسابين لمحافظة أو حساب بلا محافظة، وقاعدة حساب واحد لكل محافظة في القاعدة (#254) | إيجابي/سلبي | النظام | Pest: `Governorate/ConvertGovernorateStaffMigrationTest.php` |
 | خطط الاستعلام: قائمة البوابة وفلاترها وبحثها وصفحة الطلب وقراءة حسابات المحافظات (#254) | أداء | النظام | Pest: `Explain/GovernorateAccountExplainTest.php` + `Explain/UserListExplainTest.php` |
+| تسجيل تخصيص وتصحيح في دفتر موازنة محافظة، ورفض الصفر والتصحيح بلا ملاحظة، وقيد التدقيق، وأن الدفتر للإضافة فقط (#248) | إيجابي/سلبي | مدير النظام | Pest: `Budgets/GovernorateBudgetTest.php` + Playwright: `budgets.spec.ts` |
+| تقرير الموازنات: مخصص ومصروف دراسات ومصروف إنساني ومتبقٍ لكل محافظة وعملة، وإجمالي لكل عملة بلا جمع عملات، تراكمي وبفترة (#248) | إيجابي | مدير النظام | Pest: `Budgets/BudgetReportTest.php` + `Unit/Budgets/BudgetCalculatorTest.php` + Playwright: `budgets.spec.ts` |
+| تنبيه بطاقة الصرف عند تجاوز المتبقي دون منع الصرف، للدراسة وللحالة الإنسانية (#248) | إيجابي | مدقق الصرف | Pest: `Budgets/BudgetCardWarningTest.php` |
+| تصدير تقرير الموازنات Excel وPDF بصلاحيتيه وتدقيقه (#248) | إيجابي/سلبي | مدير النظام | Pest: `Budgets/BudgetReportExportTest.php` |
+| منح صلاحيتي الموازنات لمدير النظام بـ migration إضافية دون المساس بغيره، و403 لمن لا يملكهما (#248) | إيجابي/سلبي | مدير النظام + مشاهد | Pest: `Budgets/BudgetGrantMigrationTest.php` + Playwright: `budgets.spec.ts` |
+| من التخصيص إلى الصرف وتنبيه البطاقة والتقرير والتصحيح والتصدير (#248) | إيجابي | مدير النظام | Pest: `Flows/GovernorateBudgetFlowTest.php` |
+| استعلامات الموازنة بالفهارس: الدفتر المغطّي، `disbursed_at` للدراسات والحالات الإنسانية (#248) | إيجابي | | Pest: `Explain/BudgetExternalExplainTest.php` و`Explain/BudgetStudyExplainTest.php` |
 | عرض التقارير وتصديرها | إيجابي | مشاهد تقارير | Pest: `tests/Feature/Reports` |
 | إدارة المستخدمين والأدوار وقاعدة المجموعة الجزئية | إيجابي/سلبي | مدير النظام | Pest: `tests/Feature/Admin` |
 | سجل التدقيق | إيجابي | مدير النظام | Pest: `tests/Feature/Audit` |

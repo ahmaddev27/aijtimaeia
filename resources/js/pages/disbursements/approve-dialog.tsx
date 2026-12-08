@@ -9,6 +9,8 @@ import { useDialogExit } from '@/hooks/use-dialog-exit';
 import { actionIcons } from '@/lib/action-icons';
 import type { ComboboxOption } from '@/lib/combobox';
 import { approve } from '@/routes/disbursements';
+import { LiveBudgetWarning } from './budget-warning';
+import type { CardBudget } from './budget-warning';
 
 type Props = {
     studyId: number;
@@ -17,6 +19,8 @@ type Props = {
     amount: string | null;
     currency: string | null;
     currencies: ComboboxOption[];
+    /** What is left of the governorate's budget, for the live warning; null when the viewer is not shown it. */
+    budget?: CardBudget | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 };
@@ -45,6 +49,7 @@ function ApproveForm({
     amount: storedAmount,
     currency: storedCurrency,
     currencies,
+    budget,
     open,
     onOpenChange,
 }: Props) {
@@ -117,6 +122,11 @@ function ApproveForm({
                     aria-invalid={!!errors.currency}
                 />
             </FormField>
+            <LiveBudgetWarning
+                budget={budget}
+                amount={amount}
+                currency={currency}
+            />
         </FormDialog>
     );
 }

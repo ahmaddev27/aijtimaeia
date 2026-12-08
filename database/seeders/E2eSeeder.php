@@ -10,10 +10,12 @@ use App\Enums\MaritalStatus;
 use App\Enums\Permission;
 use App\Enums\RoleName;
 use App\Models\CaseStudy;
+use App\Models\Committee;
 use App\Models\ExternalCase;
 use App\Models\ExternalCaseBatch;
 use App\Models\ExternalPerson;
 use App\Models\Governorate;
+use App\Models\GovernorateBudgetEntry;
 use App\Models\IntakeTicket;
 use App\Models\MemberRequest;
 use App\Models\Person;
@@ -54,6 +56,7 @@ class E2eSeeder extends Seeder
 
         $this->call(RolesAndPermissionsSeeder::class);
         $governorates = $this->seedGovernorates();
+        $this->seedCommittees();
         $this->seedUsers($password, $governorates);
         $persons = $this->seedPersons($governorates);
         $admin = User::query()->where('username', 'e2e.super')->firstOrFail();
@@ -61,6 +64,7 @@ class E2eSeeder extends Seeder
         $this->seedExternalCases($governorates, $admin);
         $this->seedIntake($governorates);
         $this->seedMemberRequests($governorates);
+        $this->seedBudgets($governorates['a'], $admin);
         $this->writeState();
     }
 
@@ -217,6 +221,13 @@ class E2eSeeder extends Seeder
         };
     }
 
+    /** The sending committees the case-study forms offer (issue #246). */
+    private function seedCommittees(): void
+    {
+        $committee = Committee::factory()->create(['name' => 'لجنة الاختبار الأولى', 'name_normalized' => 'لجنه الاختبار الاولى']);
+        $this->state['committees'] = ['a' => $committee->name];
+    }
+
     /** @param  array{a: Governorate, b: Governorate}  $governorates */
     private function seedExternalCases(array $governorates, User $admin): void
     {
@@ -326,6 +337,18 @@ class E2eSeeder extends Seeder
             ]);
             $this->state['member_requests'][$key] = ['id' => $request->id, 'name' => $name];
         }
+    }
+
+    /** A ledger allocation and a disbursed humanitarian case of governorate A, so the budget report has figures. */
+    private function seedBudgets(Governorate $governorate, User $admin): void
+    {
+        GovernorateBudgetEntry::query()->create([
+            'governorate_id' => $governorate->id, 'currency' => Currency::Usd->value, 'amount' => '1000.00',
+            'entry_date' => '2026-01-05', 'note' => null, 'created_by' => $admin->id,
+        ]);
+        $this->externalCase($governorate, 7, $admin, [
+            'status' => ExternalCaseStatus::Disbursed, 'amount' => 250, 'currency' => Currency::Usd, 'disbursed_at' => '2026-01-20 09:00:00', 'disbursed_by' => $admin->id,
+        ]);
     }
 
     private function writeState(): void

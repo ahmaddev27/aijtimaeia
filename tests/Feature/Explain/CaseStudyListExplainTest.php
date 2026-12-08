@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\CaseStudySenderType;
 use App\Enums\CaseStudyStatus;
 use App\Enums\ListDateBasis;
 use App\Repositories\Eloquent\EloquentCaseStudyListRepository;
@@ -46,6 +47,16 @@ it('Q10c: the creator filter (and the page count behind it) uses the creator ind
 
     $this->assertAccessPath($this->repository->matching($filters)->select('id'), 'case_studies', 'idx_case_studies_created_by', ['ref']);
     $this->assertNoFullScan($this->repository->query($filters, 'letter_date', 'desc'));
+});
+
+it('Q10f: the sender filters (a committee, and other) use their own indexes', function () {
+    $committee = new CaseStudyListFilters(senderCommitteeId: $this->probe['case_study_sender_committee_id']);
+    $other = new CaseStudyListFilters(senderType: CaseStudySenderType::Other);
+
+    $this->assertAccessPath($this->repository->matching($committee)->select('id'), 'case_studies', 'idx_case_studies_sender_committee', ['ref']);
+    $this->assertNoFullScan($this->repository->query($committee, 'letter_date', 'desc'));
+    $this->assertAccessPath($this->repository->matching($other)->select('id'), 'case_studies', 'idx_case_studies_sender_type', ['ref']);
+    $this->assertNoFullScan($this->repository->query($other, 'letter_date', 'desc'));
 });
 
 it('Q10d: a period alone uses the letter_date index', function () {

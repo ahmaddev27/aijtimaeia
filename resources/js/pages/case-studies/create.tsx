@@ -42,6 +42,8 @@ import { create, store, storeWithUpdate } from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
 import { CreateAlerts } from './create-alerts';
 import { CreatePersonSection } from './create-person-section';
+import type { CommitteeOption, SenderFields } from './create-sender-field';
+import { CreateSenderField } from './create-sender-field';
 import type { StudyFields } from './create-study-section';
 import { CreateStudySection } from './create-study-section';
 import { PersonSummary } from './person-summary';
@@ -54,6 +56,7 @@ type Props = {
         marital_statuses: Option[];
         housing_types: Option[];
         currencies: Option[];
+        committees: CommitteeOption[];
     };
     can_update_person: boolean;
     can_create_person: boolean;
@@ -61,10 +64,11 @@ type Props = {
 
 type Phase = 'idle' | 'loading' | 'found' | 'manual' | 'deleted' | 'error';
 
-type CaseStudyFormData = StudyFields & {
-    person_id: number | null;
-    person: PersonFields;
-};
+type CaseStudyFormData = StudyFields &
+    SenderFields & {
+        person_id: number | null;
+        person: PersonFields;
+    };
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'الرئيسية', href: dashboard() },
@@ -79,6 +83,12 @@ const EMPTY_STUDY: StudyFields = {
     rent_amount: '',
     rent_currency: '',
     case_description: '',
+};
+
+const EMPTY_SENDER: SenderFields = {
+    sender_type: '',
+    sender_committee_id: '',
+    sender_name: '',
 };
 
 function initialPhase(prefill: LookupResult | null): Phase {
@@ -101,6 +111,7 @@ export default function CreateCaseStudy({
         person_id: found?.person?.id ?? null,
         person: storedAtStart ?? EMPTY_PERSON,
         ...EMPTY_STUDY,
+        ...EMPTY_SENDER,
         task_title: found?.task_title ?? '',
     });
     const [phase, setPhase] = useState<Phase>(initialPhase(prefill));
@@ -409,6 +420,18 @@ export default function CreateCaseStudy({
                                     />
                                 </FormSection>
                             </div>
+
+                            <CreateSenderField
+                                values={form.data}
+                                errors={form.errors}
+                                committees={options.committees}
+                                onChange={(sender) =>
+                                    form.setData((data) => ({
+                                        ...data,
+                                        ...sender,
+                                    }))
+                                }
+                            />
 
                             <CreateStudySection
                                 values={form.data}

@@ -65,6 +65,7 @@ export const navigationGroups: NavigationGroup[] = [
             'تقرير جودة البيانات',
             'تقرير الدراسات',
             'تقرير الصرف',
+            'موازنات المحافظات',
         ],
     },
     {

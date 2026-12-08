@@ -48,7 +48,7 @@ class CaseStudyController extends Controller
             return $this->toStudyPage($request, $caseStudy)->with('status', __('case_studies.errors.not_pending_update'));
         }
 
-        return Inertia::render('case-studies/edit', ['study' => $data, 'options' => $editor->formOptions()]);
+        return Inertia::render('case-studies/edit', ['study' => $data, 'options' => $editor->formOptions((int) $data['values']['sender_committee_id'] ?: null)]);
     }
 
     public function update(UpdateCaseStudyRequest $request, CaseStudyEditService $editor, int $caseStudy): RedirectResponse
