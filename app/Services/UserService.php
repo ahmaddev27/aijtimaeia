@@ -274,7 +274,11 @@ class UserService
         }
     }
 
-    /** The portal role belongs to the governorate accounts screen; no general screen assigns it. */
+    /**
+     * The portal role belongs to the governorate accounts screen; no general screen assigns it.
+     *
+     * @param  list<string>  $roles
+     */
     private function guardNotPortalRole(array $roles): void
     {
         if (array_intersect($roles, RoleName::portalRoleNames()) !== []) {
