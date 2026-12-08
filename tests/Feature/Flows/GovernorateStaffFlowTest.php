@@ -6,11 +6,13 @@ use App\Models\ExternalCase;
 use App\Models\ExternalCaseBatch;
 use App\Models\Governorate;
 use App\Models\User;
+use App\Support\IntakePeriod;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\AuthorizationHelpers;
 use Tests\Support\ExternalCaseHelpers as Ext;
 use Tests\Support\FakeViteManifest;
+use Tests\Support\IntakeTestKit;
 
 uses(RefreshDatabase::class);
 
@@ -51,4 +53,35 @@ it('walks the ready role from the admin to a batch, keeping other governorates o
     $this->get(route('external-cases.show', $otherCase))->assertForbidden();
     $this->post(route('external-cases.decision', $otherCase), ['decision' => 'approved'])->assertForbidden();
     $this->get(route('admin.users.index'))->assertForbidden();
+});
+
+it('walks the staff from a quota set by the admin to a ticket and the switch of their governorate only', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+    IntakeTestKit::useKey();
+    $own = Governorate::factory()->create(['intake_open' => false]);
+    $other = Governorate::factory()->create(['intake_open' => false]);
+    $month = IntakePeriod::toMonth(IntakePeriod::current());
+    $staff = User::factory()->create(['governorate_id' => $own->id])->assignRole(RoleName::GovernorateStaff->value);
+
+    // The admin sets the quota: it is the one step the staff cannot take.
+    $this->actingAs(IntakeTestKit::manager())
+        ->putJson(route('admin.intake-tickets.quota'), ['governorate_id' => $own->id, 'period' => $month, 'quota' => 2])
+        ->assertRedirect();
+
+    $this->flushSession();
+    $this->actingAs($staff)->get(route('admin.intake-tickets.index'))->assertOk()
+        ->assertInertia(fn ($page) => $page->has('overview', 1)->where('overview.0.id', $own->id)->where('overview.0.quota', 2));
+    $codes = $this->postJson(route('admin.intake-tickets.generate'), ['governorate_id' => $own->id, 'period' => $month, 'count' => 2])
+        ->assertCreated()->json('codes');
+    expect($codes)->toHaveCount(2);
+    $this->postJson(route('admin.intake-tickets.generate'), ['governorate_id' => $own->id, 'period' => $month, 'count' => 1])->assertUnprocessable();
+
+    $this->putJson(route('admin.member-intake.update', $own->id), ['open' => true])->assertRedirect();
+    expect($own->refresh()->intake_open)->toBeTrue();
+
+    // Another governorate and the quota stay closed.
+    $this->postJson(route('admin.intake-tickets.generate'), ['governorate_id' => $other->id, 'period' => $month, 'count' => 1])->assertForbidden();
+    $this->putJson(route('admin.member-intake.update', $other->id), ['open' => true])->assertForbidden();
+    $this->putJson(route('admin.intake-tickets.quota'), ['governorate_id' => $own->id, 'period' => $month, 'quota' => 99])->assertForbidden();
+    expect($other->refresh()->intake_open)->toBeFalse();
 });

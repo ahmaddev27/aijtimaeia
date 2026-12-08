@@ -36,7 +36,7 @@ final class IntakeTestKit
     /** A manager of every governorate. */
     public static function manager(): User
     {
-        return self::userWith(['intake_tickets.manage', 'member_requests.all_governorates']);
+        return self::userWith(['intake_tickets.manage', 'intake_tickets.set_quota', 'member_requests.all_governorates']);
     }
 
     /** A manager restricted to the governorate they belong to. */

@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\DataReviewStatus;
 use App\Enums\SearchType;
 use App\Models\Person;
 use App\Repositories\Contracts\PersonSearchRepository;
@@ -157,6 +158,10 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
             $this->whereInCommittee($query, $filters->committeeId);
         }
 
+        if ($filters->hasOpenReview) {
+            $this->whereHasOpenReview($query);
+        }
+
         if ($filters->caseStudyStatus !== null) {
             // Q5e: served by idx_case_studies_status_created; soft-deleted studies do not count.
             $query->whereIn('persons.id', fn ($studies) => $studies
@@ -165,6 +170,21 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
                 ->where('status', $filters->caseStudyStatus->value)
                 ->whereNull('deleted_at'));
         }
+    }
+
+    /**
+     * People with at least one open data review: the same rows the dashboard's «بحاجة مراجعة» count adds up.
+     * Served by idx_data_reviews_status_type.
+     *
+     * @param  Builder<Person>  $query
+     */
+    private function whereHasOpenReview(Builder $query): void
+    {
+        $query->whereIn('persons.id', fn ($reviews) => $reviews
+            ->select('person_id')
+            ->from('data_reviews')
+            ->where('status', DataReviewStatus::Open->value)
+            ->whereNotNull('person_id'));
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Services\CaseStudies;
 use App\Enums\CaseStudySenderType;
 use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
+use App\Enums\ListDateBasis;
 use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
 
@@ -27,6 +28,7 @@ final readonly class CaseStudyListFilters
         public ?Currency $currency = null,
         public ?CaseStudySenderType $senderType = null,
         public ?int $senderCommitteeId = null,
+        public ListDateBasis $dateBasis = ListDateBasis::LetterDate,
     ) {}
 
     /**
@@ -45,6 +47,7 @@ final readonly class CaseStudyListFilters
             currency: filled($input['currency'] ?? null) ? Currency::from($input['currency']) : null,
             senderType: self::senderOther($input) ? CaseStudySenderType::Other : null,
             senderCommitteeId: self::senderOther($input) || ! filled($input['sender'] ?? null) ? null : (int) $input['sender'],
+            dateBasis: ListDateBasis::tryFrom((string) ($input['date_basis'] ?? '')) ?? ListDateBasis::LetterDate,
         );
     }
 
@@ -91,6 +94,8 @@ final readonly class CaseStudyListFilters
             'outgoing_year' => $this->outgoingNumber === null ? null : $this->effectiveYear(),
             'currency' => $this->currency?->value,
             'sender' => $this->senderType !== null ? $this->senderType->value : $this->senderCommitteeId,
+            // The default basis is not a filter: it is what a period means when none is chosen.
+            'date_basis' => $this->dateBasis === ListDateBasis::LetterDate ? null : $this->dateBasis->value,
         ], fn (mixed $value): bool => $value !== null);
     }
 }

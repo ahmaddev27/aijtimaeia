@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
+use App\Enums\ListDateBasis;
 use App\Models\CaseStudy;
 use App\Repositories\Contracts\CaseStudyListRepository;
 use App\Services\CaseStudies\CaseStudyListFilters;
@@ -48,13 +49,14 @@ class CaseStudyListService
     }
 
     /**
-     * @return array{statuses: list<array{value: string, label: string}>, currencies: list<array{value: string, label: string}>, governorates: list<array{id: int, name: string}>, creators: list<array{id: int, name: string}>, committees: list<array{id: int, name: string}>}
+     * @return array{statuses: list<array{value: string, label: string}>, currencies: list<array{value: string, label: string}>, date_bases: list<array{value: string, label: string}>, governorates: list<array{id: int, name: string}>, creators: list<array{id: int, name: string}>, committees: list<array{id: int, name: string}>}
      */
     public function options(): array
     {
         return [
             'statuses' => array_map(fn (CaseStudyStatus $status): array => ['value' => $status->value, 'label' => $status->label()], CaseStudyStatus::cases()),
             'currencies' => array_map(fn (Currency $currency): array => ['value' => $currency->value, 'label' => $currency->label()], Currency::cases()),
+            'date_bases' => ListDateBasis::options(ListDateBasis::cases()),
             'governorates' => collect($this->lookups->governorates())->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])->values()->all(),
             'creators' => $this->studies->creatorOptions(),
             'committees' => collect($this->lookups->committees())->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])->values()->all(),

@@ -138,11 +138,19 @@
 | الدور الجاهز «موظف محافظة»: الصلاحيات بالضبط، وغياب الممنوعات، والإنشاء بالـ migration دون المساس بدور موجود (#235) | إيجابي/سلبي | موظف محافظة | Pest: `Authorization/GovernorateStaffRoleTest.php` |
 | موظف المحافظة يرى محافظته فقط في القائمة والكشوف والتصدير، و403 على حالة أو كشف محافظة أخرى وعلى الحذف وصفحات الإدارة (#235) | إيجابي/سلبي | موظف محافظة | Pest: `ExternalCases/GovernorateStaffScopeTest.php` + Playwright: `governorate-staff.spec.ts` |
 | من إنشاء الحساب وإسناد الدور إلى القرار والكشف والطباعة (#235) | إيجابي | مدير النظام + موظف محافظة | Pest: `Flows/GovernorateStaffFlowTest.php` |
+| موظف المحافظة يولّد التذاكر ويعرض ويعدّل الملاحظة ويلغي ويصدّر ويشغّل استقبال محافظته (#245) | إيجابي | موظف محافظة | Pest: `Intake/GovernorateStaffIntakeTest.php` + `Flows/GovernorateStaffFlowTest.php` + Playwright: `governorate-staff.spec.ts` |
+| كل مسار تذاكر أو استقبال لمحافظة أخرى 403 لموظف المحافظة، وقائمة التذاكر تعرض محافظته فقط (#245) | سلبي | موظف محافظة | Pest: `Intake/GovernorateStaffIntakeTest.php` + Playwright: `governorate-staff.spec.ts` |
+| تحديد الحصة 403 لموظف المحافظة ولمن يحمل `manage` بلا `set_quota`، ونجاحه للمدير، واختفاء زر الحصة للموظف (#245) | سلبي/إيجابي | موظف محافظة + مدير | Pest: `Intake/GovernorateStaffIntakeTest.php` + Playwright: `governorate-staff.spec.ts` |
+| migration الحصة تمنح `set_quota` لحاملي `manage` وتمنح الموظف التذاكر والمفتاح بلا مساس بأدوار أخرى، ويعكسها `down` (#245) | إيجابي | النظام | Pest: `Intake/GovernorateStaffIntakeTest.php` |
 | فلتر الدور والمحافظة في قائمة المستخدمين، وفهرس `idx_users_governorate` (#235) | إيجابي | مدير النظام | Playwright: `governorate-staff.spec.ts` + Pest: `Explain/UserGovernorateFilterExplainTest.php` |
-| إلزام المحافظة لحامل الدور عند تعديل المستخدم وعند إسناد الدور (#235) | سلبي | مدير النظام | قيد القرار (اختبار قائمة المستخدمين) |
+| إلزام المحافظة لحامل الدور عند تعديل المستخدم وعند إسناد الدور (#235) | سلبي | مدير النظام | Pest: `Admin/GovernorateStaffUsersTest.php` |
 | عرض التقارير وتصديرها | إيجابي | مشاهد تقارير | Pest: `tests/Feature/Reports` |
 | إدارة المستخدمين والأدوار وقاعدة المجموعة الجزئية | إيجابي/سلبي | مدير النظام | Pest: `tests/Feature/Admin` |
 | سجل التدقيق | إيجابي | مدير النظام | Pest: `tests/Feature/Audit` |
+| بطاقات اللوحة روابط: عدد صفوف كل قائمة يساوي رقم البطاقة ولو اختلف تاريخ الكتاب عن تاريخ الصرف أو الرفض أو الإنشاء، وحدود الشهر بتوقيت العمل (#242) | إيجابي | من يملك صلاحية القائمة | Pest: `Dashboard/DashboardCardLinksTest.php` + `Flows/DashboardCardLinksFlowTest.php` |
+| فلتر «الفترة حسب» وفلتر «بحاجة مراجعة»: القيم المسموحة فقط ويُرفض غيرها (#242) | سلبي | من يملك صلاحية القائمة | Pest: `Dashboard/DashboardCardLinksTest.php` + `Explain/CaseStudyListExplainTest.php` و`ExternalCaseListExplainTest.php` و`PersonCaseStudyFilterExplainTest.php` |
+| البطاقة بلا صلاحية القائمة تبقى عادية بلا رابط، والمسار يعطي 403 (#242) | سلبي | مشاهد تقارير | Vitest: `stats-cards.test.tsx` + Playwright: `dashboard-links.spec.ts` + Pest: `Flows/DashboardCardLinksFlowTest.php` |
+| النقر على بطاقة يفتح القائمة المفلترة وتظهر فلاترها الفعالة (#242) | إيجابي | مدير النظام | Playwright: `dashboard-links.spec.ts` + Vitest: `stats-cards.test.tsx` |
 | تفريغ سجل التدقيق: تأكيد كلمة المرور ثم كتابة «تفريغ» ثم يبقى قيد واحد بعدد المحذوف | إيجابي | سوبر أدمن | Playwright: `audit-wipe.spec.ts` + Pest: `Flows/AuditWipeFlowTest.php` و`tests/Feature/Audit/AuditWipeTest.php` + Vitest: `wipe-button.test.tsx` |
 | التفريغ يعطي 403 لمدير النظام ولو يملك `audit.view`، ولا زر له، ويُمنع بلا كلمة مرور حديثة أو بكلمة تأكيد خاطئة، وحدّه 3 في الساعة | سلبي | مدير النظام + مستخدم عادي | Playwright: `audit-wipe.spec.ts` + Pest: `tests/Feature/Audit/AuditWipeTest.php` |
 | عرض كل شاشة على الموبايل (360 و768) | إيجابي | كل الأدوار | `.github/workflows/mobile.yml` + يدوي (UAT) |

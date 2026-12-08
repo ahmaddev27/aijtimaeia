@@ -4,6 +4,7 @@ namespace App\Services\Export\Definitions;
 
 use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
+use App\Enums\ListDateBasis;
 use App\Enums\Permission;
 use App\Models\User;
 use App\Repositories\Contracts\CaseStudyListRepository;
@@ -60,6 +61,7 @@ final class CaseStudiesExport extends ExcelOnlyDefinition
             'status' => ['nullable', Rule::enum(CaseStudyStatus::class)],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'date_basis' => ['nullable', Rule::enum(ListDateBasis::class)],
             'governorate_id' => ['nullable', 'integer', 'min:1'],
             'creator_id' => ['nullable', 'integer', 'min:1'],
             'outgoing_number' => ['nullable', 'integer', 'min:1', 'max:99999999'],

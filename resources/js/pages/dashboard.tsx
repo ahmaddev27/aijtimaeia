@@ -46,7 +46,10 @@ export default function Dashboard({ shortcuts, stats, recent_pending }: Props) {
             <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6">
                 {stats && <StatsCards snapshot={stats} />}
                 {stats?.stats.external && (
-                    <ExternalStatsSection stats={stats.stats.external} />
+                    <ExternalStatsSection
+                        stats={stats.stats.external}
+                        computedAt={stats.meta.computed_at}
+                    />
                 )}
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                     {stats && (
