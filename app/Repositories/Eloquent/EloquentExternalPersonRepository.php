@@ -3,6 +3,7 @@
 namespace App\Repositories\Eloquent;
 
 use App\Models\ExternalPerson;
+use App\Models\Person;
 use App\Repositories\Contracts\ExternalPersonRepository;
 
 class EloquentExternalPersonRepository implements ExternalPersonRepository
@@ -20,6 +21,26 @@ class EloquentExternalPersonRepository implements ExternalPersonRepository
     public function findByNationalId(string $nationalId): ?ExternalPerson
     {
         return ExternalPerson::withTrashed()->select(self::COLUMNS)->where('national_id', $nationalId)->first();
+    }
+
+    public function lockByNationalId(string $nationalId): ?ExternalPerson
+    {
+        return ExternalPerson::withTrashed()->select(self::COLUMNS)->where('national_id', $nationalId)->lockForUpdate()->first();
+    }
+
+    public function existsInStructure(string $nationalId): bool
+    {
+        return Person::withTrashed()->where('national_id', $nationalId)->exists();
+    }
+
+    public function restore(ExternalPerson $person): void
+    {
+        $person->restore();
+    }
+
+    public function namesByIds(array $ids): array
+    {
+        return $ids === [] ? [] : ExternalPerson::withTrashed()->whereIn('id', $ids)->pluck('full_name', 'id')->all();
     }
 
     public function create(array $attributes): ExternalPerson

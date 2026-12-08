@@ -89,6 +89,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('case-study-lookup', fn (Request $request): Limit => Limit::perMinute(60)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response()->json(['message' => __('case_study_create.lookup.throttled')], 429, $headers)));
+
+        // The entry form looks a person up by national id: 60 a minute per user keeps the id list from being walked.
+        RateLimiter::for('external-case-lookup', fn (Request $request): Limit => Limit::perMinute(60)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response()->json(['message' => __('external_cases.lookup.throttled')], 429, $headers)));
     }
 
     /**
