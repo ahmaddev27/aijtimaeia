@@ -296,7 +296,9 @@ describe('humanitarian cases group', () => {
     it('keeps the full titles available for palettes and the mobile bar', () => {
         const items = visibleNavItems(navigationItems, ['external_cases.view']);
 
+        // The dashboard needs no permission, so it is always listed first.
         expect(items.map((entry) => entry.title)).toEqual([
+            'الرئيسية',
             'حالات إنسانية',
             'كشوف الحالات الإنسانية',
         ]);
