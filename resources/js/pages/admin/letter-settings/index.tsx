@@ -1,7 +1,7 @@
 import { Form, Head, router, usePage } from '@inertiajs/react';
 import { ImageIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ComponentRef, ReactNode } from 'react';
 import {
     FormActions,
     FormField,
@@ -20,6 +20,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useConfirm } from '@/hooks/use-confirm';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import {
@@ -137,6 +138,8 @@ export default function LetterSettings({
     next_number: nextNumberInfo,
 }: Props) {
     const page = usePage();
+    const confirm = useConfirm();
+    const nextNumberForm = useRef<ComponentRef<typeof Form>>(null);
     const errors = page.props.errors as Errors;
     const [tab, setTab] = useLetterTab(errors, page.url);
     const invalid = tabsWithErrors(errors);
@@ -309,11 +312,25 @@ export default function LetterSettings({
                                 {...destroyHeaderImage.form()}
                                 options={KEEP_STATE}
                             >
-                                {({ processing }) => (
+                                {({ processing, submit }) => (
                                     <Button
+                                        type="button"
                                         icon={actionIcons.delete}
                                         variant="secondary"
                                         loading={processing}
+                                        onClick={async () => {
+                                            if (
+                                                await confirm({
+                                                    title: 'حذف صورة الترويسة',
+                                                    description:
+                                                        'ستُحذف الصورة وتعود الرسائل إلى الورقة البيضاء. يمكنك رفع صورة جديدة لاحقاً.',
+                                                    confirmLabel: 'حذف الصورة',
+                                                    tone: 'destructive',
+                                                })
+                                            ) {
+                                                submit();
+                                            }
+                                        }}
                                     >
                                         حذف الصورة والعودة إلى الورقة البيضاء
                                     </Button>
@@ -330,8 +347,25 @@ export default function LetterSettings({
                     >
                         <Form
                             {...nextNumber.form()}
+                            ref={nextNumberForm}
                             options={KEEP_STATE}
                             className="grid gap-4"
+                            onSubmitCapture={(event) => {
+                                // Capture phase: Enter and the button both stop here until the user agrees.
+                                event.preventDefault();
+                                event.stopPropagation();
+                                void confirm({
+                                    title: 'رفع رقم الصادر التالي؟',
+                                    description:
+                                        'لا يمكن إنقاص الرقم بعد رفعه، ولن يُستخدم أي رقم أقل منه مرة أخرى.',
+                                    confirmLabel: 'رفع الرقم',
+                                    tone: 'warning',
+                                }).then((ok) => {
+                                    if (ok) {
+                                        nextNumberForm.current?.submit();
+                                    }
+                                });
+                            }}
                         >
                             {({ processing, recentlySuccessful }) => (
                                 <>

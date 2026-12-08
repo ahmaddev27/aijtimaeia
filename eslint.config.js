@@ -62,6 +62,8 @@ export default [
             },
         },
         rules: {
+            // Native dialogs go through useConfirm(); scope analysis keeps the hook's own `confirm` allowed.
+            'no-alert': 'error',
             '@typescript-eslint/no-explicit-any': 'off',
             '@typescript-eslint/consistent-type-imports': [
                 'error',

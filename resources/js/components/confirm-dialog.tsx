@@ -1,3 +1,4 @@
+import { CircleHelp, OctagonAlert, TriangleAlert } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,20 @@ import {
 import { actionIcons } from '@/lib/action-icons';
 import { cn } from '@/lib/utils';
 
+export type ConfirmTone = 'default' | 'warning' | 'destructive';
+
+const toneStyles: Record<ConfirmTone, { icon: LucideIcon; badge: string }> = {
+    default: { icon: CircleHelp, badge: 'bg-primary/10 text-primary' },
+    warning: {
+        icon: TriangleAlert,
+        badge: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+    },
+    destructive: {
+        icon: OctagonAlert,
+        badge: 'bg-destructive/10 text-destructive',
+    },
+};
+
 type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -22,7 +37,10 @@ type Props = {
     /** Defaults to the trash icon for a destructive dialog and a check mark otherwise. */
     confirmIcon?: LucideIcon;
     cancelLabel?: string;
+    /** Shorthand for `tone="destructive"`. */
     destructive?: boolean;
+    /** Picks the header icon and colour; the confirm button is red for `destructive` only. */
+    tone?: ConfirmTone;
     processing?: boolean;
 };
 
@@ -36,8 +54,12 @@ export function ConfirmDialog({
     confirmIcon,
     cancelLabel = 'إلغاء',
     destructive = false,
+    tone,
     processing = false,
 }: Props) {
+    const resolvedTone = tone ?? (destructive ? 'destructive' : 'default');
+    const isDestructive = resolvedTone === 'destructive';
+    const ToneIcon = toneStyles[resolvedTone].icon;
     const cancelRef = useRef<HTMLButtonElement>(null);
 
     return (
@@ -48,19 +70,30 @@ export function ConfirmDialog({
                 lockWhileBusy={processing}
                 className={cn(
                     'max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none',
-                    destructive && '[&>button]:hidden',
+                    isDestructive && '[&>button]:hidden',
                 )}
                 onOpenAutoFocus={(event) => {
                     event.preventDefault();
                     cancelRef.current?.focus();
                 }}
             >
-                <DialogHeader>
-                    <DialogTitle>{title}</DialogTitle>
-                    <DialogDescription>
-                        {description ?? title}
-                    </DialogDescription>
-                </DialogHeader>
+                <div className="flex items-start gap-3">
+                    <span
+                        aria-hidden="true"
+                        className={cn(
+                            'flex size-10 shrink-0 items-center justify-center rounded-full',
+                            toneStyles[resolvedTone].badge,
+                        )}
+                    >
+                        <ToneIcon className="size-5" />
+                    </span>
+                    <DialogHeader className="min-w-0 flex-1">
+                        <DialogTitle>{title}</DialogTitle>
+                        <DialogDescription>
+                            {description ?? title}
+                        </DialogDescription>
+                    </DialogHeader>
+                </div>
                 <DialogFooter className="gap-2">
                     <Button
                         ref={cancelRef}
@@ -74,10 +107,10 @@ export function ConfirmDialog({
                     </Button>
                     <Button
                         type="button"
-                        variant={destructive ? 'destructive' : 'default'}
+                        variant={isDestructive ? 'destructive' : 'default'}
                         icon={
                             confirmIcon ??
-                            (destructive
+                            (isDestructive
                                 ? actionIcons.delete
                                 : actionIcons.confirm)
                         }
