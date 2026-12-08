@@ -12,7 +12,8 @@ test.describe('governorate staff role (system manager finds them)', () => {
     }) => {
         await page.goto('/admin/users?role=governorate_staff');
 
-        await expect(page.getByText(ROLES.staff)).toBeVisible();
+        // The table row and the mobile card both hold the username, so the first match is enough.
+        await expect(page.getByText(ROLES.staff).first()).toBeVisible();
         await expect(page.getByText(ROLES.gov_a)).toHaveCount(0);
         await expect(page.getByText(ROLES.researcher)).toHaveCount(0);
     });

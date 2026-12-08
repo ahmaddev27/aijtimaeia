@@ -85,6 +85,7 @@
             "@test"
         ],
         "test": [
+            "Composer\\Config::disableProcessTimeout",
             "@php artisan config:clear --ansi",
             "@lint:check",
             "@php artisan test"
