@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\GovernorateAccountController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CaseStudyLetterController;
+use App\Http\Controllers\Concerns\StreamsGovernorateLetterPdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -12,7 +13,7 @@ arch('controllers do not touch the database directly')
     ->expect('App\Http\Controllers')
     ->not->toUse([DB::class, Builder::class, QueryBuilder::class, Model::class, 'App\Models', 'App\Repositories'])
     // These take the model only as a route-model-binding type hint or a policy class name (no query is built in the controller).
-    ->ignoring([UserController::class, CaseStudyLetterController::class, GovernorateAccountController::class]);
+    ->ignoring([UserController::class, CaseStudyLetterController::class, GovernorateAccountController::class, StreamsGovernorateLetterPdf::class]);
 
 arch('models hold no business logic')
     ->expect('App\Models')
@@ -74,7 +75,7 @@ const SERVICE_HELPER_ROLES = [
     'DataCopy' => ['Service', 'Streamer', 'Exception'],
     'CaseStudies' => ['Service', 'Provider', 'Presenter', 'Filters', 'Study', 'Rules', 'Rows', 'Guard', 'Builder'],
     'DataReview' => ['Filters'],
-    'Governorate' => ['Service', 'Presenter', 'Filters'],
+    'Governorate' => ['Service', 'Presenter', 'Filters', 'Builder', 'Printer'],
     'GovernorateAccounts' => ['Service', 'Presenter'],
     'Intake' => ['Service', 'Codec', 'Filters', 'Access', 'Result', 'Data'],
     'ExternalCases' => ['Service', 'Presenter', 'Filters', 'Rules', 'Builder', 'Case', 'Summary', 'Rows', 'Query'],

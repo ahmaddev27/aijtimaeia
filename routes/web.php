@@ -16,6 +16,7 @@ require __DIR__.'/admin/roles.php';
 require __DIR__.'/admin/users.php';
 require __DIR__.'/admin/governorate-accounts.php';
 require __DIR__.'/governorate.php';
+require __DIR__.'/incoming-letters.php';
 require __DIR__.'/admin/audit.php';
 require __DIR__.'/persons.php';
 require __DIR__.'/case-studies.php';

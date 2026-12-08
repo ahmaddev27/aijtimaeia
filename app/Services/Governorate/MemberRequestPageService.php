@@ -6,7 +6,6 @@ use App\Enums\MemberRequestStatus;
 use App\Models\MemberRequest;
 use App\Models\User;
 use App\Repositories\Contracts\MemberRequestRepository;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
@@ -25,7 +24,7 @@ class MemberRequestPageService
     /** @return array{data: list<array<string, mixed>>, page: int, last_page: int, per_page: int, total: int, from: int|null, to: int|null} */
     public function page(User $account, MemberRequestFilters $filters): array
     {
-        $page = $this->requests->paginateForGovernorate($this->governorateOf($account), $filters, self::PER_PAGE);
+        $page = $this->requests->paginateForGovernorate($account->portalGovernorateId(), $filters, self::PER_PAGE);
 
         return [
             'data' => array_map($this->presenter->row(...), $page->items()),
@@ -51,15 +50,9 @@ class MemberRequestPageService
      */
     public function detail(User $account, int $id): array
     {
-        $request = $this->requests->findForGovernorate($id, $this->governorateOf($account))
+        $request = $this->requests->findForGovernorate($id, $account->portalGovernorateId())
             ?? throw (new ModelNotFoundException)->setModel(MemberRequest::class, [$id]);
 
         return $this->presenter->detail($request);
-    }
-
-    /** @throws AuthorizationException an account with no governorate reaches nothing */
-    private function governorateOf(User $account): int
-    {
-        return $account->governorate_id !== null ? (int) $account->governorate_id : throw new AuthorizationException;
     }
 }

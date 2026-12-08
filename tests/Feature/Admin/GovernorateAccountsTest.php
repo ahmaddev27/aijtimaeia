@@ -172,7 +172,7 @@ it('cannot edit or delete the portal role through the roles screen', function ()
     $this->put(route('roles.matrix.update'), ['permissions' => [$role->id => ['member_requests.view']]])->assertNotFound();
     $this->delete(route('roles.destroy', $role->id))->assertNotFound();
 
-    expect($role->permissions()->count())->toBe(2);
+    expect($role->permissions()->count())->toBe(count(RoleName::GovernorateStaff->defaultPermissions()));
 });
 
 it('ignores a governorate sent to the general user form', function () {
