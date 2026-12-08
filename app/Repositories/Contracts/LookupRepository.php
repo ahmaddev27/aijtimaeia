@@ -38,4 +38,7 @@ interface LookupRepository
     public function usedByRoles(LookupType $type, int $id): bool;
 
     public function hasChildren(LookupType $type, int $id): bool;
+
+    /** A governorate still holding a user (its governorate account or a staff member) cannot be deleted. */
+    public function usedByAccounts(LookupType $type, int $id): bool;
 }
