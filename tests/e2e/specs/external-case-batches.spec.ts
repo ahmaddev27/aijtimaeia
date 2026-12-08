@@ -120,7 +120,13 @@ test.describe('humanitarian approval (manager)', () => {
 
         await expect(card.getByText('بالكشف').first()).toBeVisible();
         await page.getByRole('button', { name: 'تم الصرف' }).click();
-        await page
+
+        const dialog = page.getByRole('dialog', { name: 'تأكيد الصرف' });
+
+        await expect(dialog.locator('#disburse-fund')).toContainText(
+            data.governorates.a,
+        );
+        await dialog
             .getByRole('button', { name: 'تأكيد الصرف', exact: true })
             .click();
 

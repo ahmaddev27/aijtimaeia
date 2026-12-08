@@ -7,17 +7,24 @@ import { OptionSelect } from '@/components/option-select';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { actionIcons } from '@/lib/action-icons';
-import { store } from '@/routes/budgets/entries';
+import { store as storeGovernorate } from '@/routes/budgets/entries';
+import { store as storeFund } from '@/routes/budgets/funds/entries';
+import type { BudgetLine } from './types';
 
 type Props = {
-    governorateId: number;
+    line: BudgetLine;
     currencies: { value: string; label: string }[];
 };
 
 const KINDS = [
-    { value: 'allocation', label: 'تخصيص مبلغ' },
-    { value: 'correction', label: 'تصحيح (خصم من المخصص)' },
+    { value: 'extra', label: 'رصيد إضافي' },
+    { value: 'correction', label: 'تصحيح (خصم من الرصيد الإضافي)' },
 ];
+
+const storeUrl = (line: BudgetLine) =>
+    line.kind === 'fund'
+        ? storeFund.url({ fund: line.id })
+        : storeGovernorate.url({ governorate: line.id });
 
 /** The sign of the amount is the kind: the user never types a minus. */
 function signed(amount: string, correction: boolean): string {
@@ -25,9 +32,9 @@ function signed(amount: string, correction: boolean): string {
 }
 
 /** A correction needs its reason, so the note is required for it. */
-export function EntryForm({ governorateId, currencies }: Props) {
+export function EntryForm({ line, currencies }: Props) {
     const { errors } = usePage().props;
-    const [kind, setKind] = useState('allocation');
+    const [kind, setKind] = useState('extra');
     const [currency, setCurrency] = useState(currencies[0]?.value ?? '');
     const [amount, setAmount] = useState('');
     const [date, setDate] = useState('');
@@ -37,7 +44,7 @@ export function EntryForm({ governorateId, currencies }: Props) {
 
     const submit = () => {
         router.post(
-            store.url({ governorate: governorateId }),
+            storeUrl(line),
             {
                 currency,
                 amount: signed(amount, correction),
@@ -58,7 +65,7 @@ export function EntryForm({ governorateId, currencies }: Props) {
 
     return (
         <form
-            aria-label="إضافة حركة"
+            aria-label="إضافة رصيد إضافي"
             className="grid gap-4 rounded-lg border p-4 md:grid-cols-2"
             onSubmit={(event) => {
                 event.preventDefault();
@@ -139,7 +146,7 @@ export function EntryForm({ governorateId, currencies }: Props) {
                     icon={actionIcons.save}
                     loading={processing}
                 >
-                    حفظ الحركة
+                    حفظ الرصيد
                 </Button>
             </div>
         </form>

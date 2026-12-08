@@ -25,7 +25,7 @@ import { index } from '@/routes/disbursements';
 import { letter as externalLetter } from '@/routes/external-cases';
 import type { BreadcrumbItem } from '@/types';
 import { ApproveDialog } from './approve-dialog';
-import { useExternalDisburse } from './external-disburse';
+import type { CardBudget } from './budget-warning';
 import { ReasonDialog } from './reason-dialog';
 import type { ReasonAction } from './reason-dialog';
 
@@ -67,10 +67,7 @@ export type StudyCard = {
     }[];
     actions: { approve: boolean; reject: boolean; revert: boolean };
     /** What is left of the governorate's budget per currency; null unless the viewer can disburse this letter. */
-    budget?: {
-        remaining: { currency: Currency; label: string; remaining: string }[];
-        warning: string | null;
-    } | null;
+    budget?: CardBudget | null;
     can_print: boolean;
 };
 
@@ -262,14 +259,7 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
     const [approving, setApproving] = useState(false);
     const [reasonFor, setReasonFor] = useState<ReasonAction | null>(null);
     const external = card.section === 'external';
-    const disburseExternal = useExternalDisburse(
-        card.id,
-        card.outgoing_number,
-        money(card.amount, card.currency),
-    );
-    const onApprove = external
-        ? disburseExternal
-        : () => setApproving(true);
+    const onApprove = () => setApproving(true);
     const { actions } = card;
     const decidable = actions.approve || actions.reject || actions.revert;
 
@@ -349,6 +339,9 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                 currency={card.currency}
                 currencies={card.currencies}
                 budget={card.budget}
+                governorate={card.governorate}
+                section={card.section}
+                summary={money(card.amount, card.currency)}
                 open={approving}
                 onOpenChange={setApproving}
             />

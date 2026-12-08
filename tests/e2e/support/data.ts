@@ -43,6 +43,13 @@ export type SeedData = {
         SeededCase
     >;
     external_batch: SeededCase;
+    /** The monthly budget data: the first fund and the pending records the monthly specs disburse. */
+    budget: {
+        fund: string;
+        study_fund: SeededCase;
+        study_warning: SeededCase;
+        external: SeededCase;
+    };
     member_requests: Record<
         'a1' | 'a2' | 'a3' | 'b' | 'approved_1' | 'approved_2',
         SeededRequest
