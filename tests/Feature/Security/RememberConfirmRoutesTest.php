@@ -45,4 +45,6 @@ it('guards the routes the issue names, so the pattern cannot drift away from the
 })->with([
     'exports.download', 'persons.export', 'case-studies.export', 'case-studies.letter', 'external-cases.letter', 'external-cases.export',
     'admin.data-reviews.export', 'admin.data-copy.index',
+    'disbursements.approve', 'disbursements.reject', 'disbursements.revert',
+    'external-disbursements.approve', 'external-disbursements.reject', 'external-disbursements.revert',
 ]);

@@ -95,14 +95,14 @@ describe('ReasonDialog', () => {
             />,
         );
         fireEvent.change(screen.getByRole('textbox'), {
-            target: { value: 'ÈíÇäÇÊ äÇŞÕÉ' },
+            target: { value: 'Ø¨ÙŠØ§Ù†Ø§Øª Ù†Ø§Ù‚ØµØ©' },
         });
 
-        fireEvent.click(submitButton('ÑİÖ ÇáÍÇáÉ'));
+        fireEvent.click(submitButton('Ø±ÙØ¶ Ø§Ù„Ø­Ø§Ù„Ø©'));
 
         expect(inertia.router.post).toHaveBeenCalledWith(
             '/external-disbursements/9/reject',
-            { reason: 'ÈíÇäÇÊ äÇŞÕÉ' },
+            { reason: 'Ø¨ÙŠØ§Ù†Ø§Øª Ù†Ø§Ù‚ØµØ©' },
             expect.objectContaining({ preserveScroll: true }),
         );
     });
@@ -117,10 +117,10 @@ describe('ReasonDialog', () => {
             />,
         );
         fireEvent.change(screen.getByRole('textbox'), {
-            target: { value: 'ÊÕÍíÍ' },
+            target: { value: 'ØªØµØ­ÙŠØ­' },
         });
 
-        fireEvent.click(submitButton('ÊÃßíÏ ÇáÊÑÇÌÚ'));
+        fireEvent.click(submitButton('ØªØ£ÙƒÙŠØ¯ Ø§Ù„ØªØ±Ø§Ø¬Ø¹'));
 
         expect(inertia.router.post.mock.calls[0][0]).toBe(
             '/external-disbursements/9/revert',

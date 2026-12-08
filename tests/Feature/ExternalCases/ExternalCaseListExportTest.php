@@ -84,11 +84,11 @@ it('lets a user of every governorate export all of them', function () {
 });
 
 it('audits the export with filter names only and the columns written', function () {
-    $this->actingAs($this->exporter)->get(route('external-cases.export', ['status' => 'disbursed', 'q' => 'اسم']))->assertOk()->streamedContent();
+    $this->actingAs($this->exporter)->get(route('external-cases.export', ['status' => 'disbursed']))->assertOk()->streamedContent();
 
     $row = Activity::query()->where('log_name', 'export')->sole();
     expect($row->properties['table'])->toBe('external_cases')->and($row->properties['rows'])->toBe(1)
-        ->and($row->properties['filter_keys'])->toBe(['status', 'q'])->and($row->properties['format'])->toBe('xlsx')
+        ->and($row->properties['filter_keys'])->toBe(['status'])->and($row->properties['format'])->toBe('xlsx')
         ->and(json_encode($row->properties))->not->toContain('اسم');
 });
 

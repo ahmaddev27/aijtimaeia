@@ -30,7 +30,7 @@ export type DashboardStats = {
     created_month: number;
     disbursed_by_month: MonthAmounts[];
     open_reviews_by_type: ReviewTypeCount[];
-    external: ExternalStats;
+    external?: ExternalStats;
 };
 
 const DAY_MS = 86_400_000;
