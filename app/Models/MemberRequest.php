@@ -7,8 +7,11 @@ use App\Enums\Gender;
 use App\Enums\HousingType;
 use App\Enums\MaritalStatus;
 use App\Enums\MemberRequestStatus;
+use App\Observers\MemberRequestObserver;
+use Carbon\Carbon;
 use Database\Factories\MemberRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +25,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $active_person_id
  * @property int $ticket_id
  * @property MemberRequestStatus $status
+ * @property Gender $gender
+ * @property Carbon|null $birth_date
+ * @property MaritalStatus $marital_status
+ * @property HousingType $housing_type
+ * @property Currency|null $rent_currency
+ * @property Carbon|null $reviewed_at
  */
 #[Fillable([
     'governorate_id', 'person_id', 'active_person_id', 'ticket_id', 'status',
@@ -29,6 +38,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'task_title', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description',
     'reviewed_by', 'reviewed_at', 'rejection_reason',
 ])]
+#[ObservedBy(MemberRequestObserver::class)]
 class MemberRequest extends Model
 {
     /** @use HasFactory<MemberRequestFactory> */

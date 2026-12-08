@@ -26,3 +26,19 @@ it('resolves the role filter through the role assignment indexes', function () {
 
     $this->assertNoFullScan($query);
 });
+
+// The accounts of the governorates are read by the key of the generated column: a few rows among many staff.
+it('reads the governorate accounts through the unique key of the generated column', function () {
+    User::factory()->governorateAccount()->count(3)->create();
+    $query = User::query()->select(['id', 'name', 'governorate_id'])->whereNotNull('governorate_account_key');
+
+    $this->assertNoFullScan($query);
+    $this->assertUsesIndex($query, 'uq_users_governorate_account');
+});
+
+it('serves the staff page, which leaves the governorate accounts out, from the primary key', function () {
+    $query = User::query()->whereNull('deleted_at')->where('account_type', 'staff')->orderByDesc('id')->limit(20);
+
+    $this->assertNoFullScan($query);
+    $this->assertUsesIndex($query, 'PRIMARY');
+});

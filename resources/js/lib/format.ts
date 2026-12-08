@@ -1,6 +1,6 @@
 export type Currency = 'USD' | 'ILS';
 
-const CURRENCY_LABELS: Record<Currency, string> = {
+export const CURRENCY_LABELS: Record<Currency, string> = {
     USD: 'دولار',
     ILS: 'شيكل',
 };

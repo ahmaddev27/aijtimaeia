@@ -21,7 +21,7 @@
 | `e2e.approver` | معتمد صرف | بلا صلاحية التراجع |
 | `e2e.reports` | مشاهد تقارير | بلا صلاحية الهيكل |
 | `e2e.viewer` | مستعلم فقط | `persons.view` وحدها |
-| `e2e.staff` | موظف محافظة (الدور الجاهز) | محافظة أ، بلا `all_governorates` ولا الحذف ولا الإدارة |
+| `e2e.staff` | حساب محافظة (الدور الجاهز، #254) | محافظة أ، بوابة المحافظة وحدها، وله 3 طلبات أعضاء (ومحافظة ب طلب واحد) |
 | `e2e.gov_a` / `e2e.gov_b` | موظف محافظة | مقيّد بمحافظته، بلا `external_cases.all_governorates`، مع الكشف والتصدير والطباعة |
 
 ## 1. الدخول والجلسة
@@ -146,14 +146,14 @@
 | السيناريو | النوع | الدور | التغطية |
 |---|---|---|---|
 | الدور الجاهز «موظف محافظة»: الصلاحيات بالضبط، وغياب الممنوعات، والإنشاء بالـ migration دون المساس بدور موجود (#235) | إيجابي/سلبي | موظف محافظة | Pest: `Authorization/GovernorateStaffRoleTest.php` |
-| موظف المحافظة يرى محافظته فقط في القائمة والكشوف والتصدير، و403 على حالة أو كشف محافظة أخرى وعلى الحذف وصفحات الإدارة (#235) | إيجابي/سلبي | موظف محافظة | Pest: `ExternalCases/GovernorateStaffScopeTest.php` + Playwright: `governorate-staff.spec.ts` |
-| من إنشاء الحساب وإسناد الدور إلى القرار والكشف والطباعة (#235) | إيجابي | مدير النظام + موظف محافظة | Pest: `Flows/GovernorateStaffFlowTest.php` |
-| موظف المحافظة يولّد التذاكر ويعرض ويعدّل الملاحظة ويلغي ويصدّر ويشغّل استقبال محافظته (#245) | إيجابي | موظف محافظة | Pest: `Intake/GovernorateStaffIntakeTest.php` + `Flows/GovernorateStaffFlowTest.php` + Playwright: `governorate-staff.spec.ts` |
-| كل مسار تذاكر أو استقبال لمحافظة أخرى 403 لموظف المحافظة، وقائمة التذاكر تعرض محافظته فقط (#245) | سلبي | موظف محافظة | Pest: `Intake/GovernorateStaffIntakeTest.php` + Playwright: `governorate-staff.spec.ts` |
-| تحديد الحصة 403 لموظف المحافظة ولمن يحمل `manage` بلا `set_quota`، ونجاحه للمدير، واختفاء زر الحصة للموظف (#245) | سلبي/إيجابي | موظف محافظة + مدير | Pest: `Intake/GovernorateStaffIntakeTest.php` + Playwright: `governorate-staff.spec.ts` |
-| migration الحصة تمنح `set_quota` لحاملي `manage` وتمنح الموظف التذاكر والمفتاح بلا مساس بأدوار أخرى، ويعكسها `down` (#245) | إيجابي | النظام | Pest: `Intake/GovernorateStaffIntakeTest.php` |
-| فلتر الدور والمحافظة في قائمة المستخدمين، وفهرس `idx_users_governorate` (#235) | إيجابي | مدير النظام | Playwright: `governorate-staff.spec.ts` + Pest: `Explain/UserGovernorateFilterExplainTest.php` |
-| إلزام المحافظة لحامل الدور عند تعديل المستخدم وعند إسناد الدور (#235) | سلبي | مدير النظام | Pest: `Admin/GovernorateStaffUsersTest.php` |
+| من فتح حساب المحافظة وكلمة المرور لمرة واحدة وتغييرها إلى قائمة طلبات المحافظة وصفحة الطلب، وإعادة كل مسار آخر إلى البوابة (#254) | إيجابي | مدير النظام + حساب محافظة | Pest: `Flows/GovernorateStaffFlowTest.php` + Playwright: `governorate-portal.spec.ts` |
+| migration الحصة تمنح `set_quota` لحاملي `manage` بلا مساس بأدوار أخرى، ويعكسها `down` (#245) | إيجابي | النظام | Pest: `Intake/IntakeGrantMigrationTest.php` |
+| فتح حساب المحافظة وإعادة كلمة المرور والمصادقة الثنائية والتفعيل والتعطيل مع التدقيق، ورفض حساب ثانٍ ومحافظة مغلقة وقاعدة المجموعة الجزئية (#254) | إيجابي/سلبي | مدير النظام | Pest: `Admin/GovernorateAccountsTest.php` + Playwright: `governorate-portal.spec.ts` |
+| مسارات حسابات المحافظات 403 بلا `users.manage`، ومسارات البوابة 403 للموظف ولحساب بلا صلاحية (#254) | سلبي | مستخدم عادي، موظف، حساب محافظة | Pest: `Admin/GovernorateAccountRoutePermissionsTest.php` + `Governorate/AccountBoundaryTest.php` |
+| حساب المحافظة يُعاد إلى بوابته من كل مسار للوحة الرئيسية (مشي على قائمة المسارات)، وطلب JSON يرجع 403 (#254) | سلبي | حساب محافظة | Pest: `Governorate/AccountBoundaryTest.php` |
+| قائمة الطلبات لمحافظة الحساب فقط بفلاتر الحالة والفترة والبحث بالاسم، وصفحة الطلب، و404 لطلب محافظة أخرى (#254) | إيجابي/سلبي | حساب محافظة | Pest: `Governorate/MemberRequestPortalTest.php` + `MemberRequestPortalSearchTest.php` + Playwright: `governorate-portal.spec.ts` |
+| migration التحويل تحوّل حاملي الدور إلى حسابات محافظات وتقلّص الدور، وتُعاد بأمان، وتتوقف بلا تغيير عند حسابين لمحافظة أو حساب بلا محافظة، وقاعدة حساب واحد لكل محافظة في القاعدة (#254) | إيجابي/سلبي | النظام | Pest: `Governorate/ConvertGovernorateStaffMigrationTest.php` |
+| خطط الاستعلام: قائمة البوابة وفلاترها وبحثها وصفحة الطلب وقراءة حسابات المحافظات (#254) | أداء | النظام | Pest: `Explain/GovernorateAccountExplainTest.php` + `Explain/UserListExplainTest.php` |
 | تسجيل تخصيص وتصحيح في دفتر موازنة محافظة، ورفض الصفر والتصحيح بلا ملاحظة، وقيد التدقيق، وأن الدفتر للإضافة فقط (#248) | إيجابي/سلبي | مدير النظام | Pest: `Budgets/GovernorateBudgetTest.php` + Playwright: `budgets.spec.ts` |
 | تقرير الموازنات: مخصص ومصروف دراسات ومصروف إنساني ومتبقٍ لكل محافظة وعملة، وإجمالي لكل عملة بلا جمع عملات، تراكمي وبفترة (#248) | إيجابي | مدير النظام | Pest: `Budgets/BudgetReportTest.php` + `Unit/Budgets/BudgetCalculatorTest.php` + Playwright: `budgets.spec.ts` |
 | تنبيه بطاقة الصرف عند تجاوز المتبقي دون منع الصرف، للدراسة وللحالة الإنسانية (#248) | إيجابي | مدقق الصرف | Pest: `Budgets/BudgetCardWarningTest.php` |

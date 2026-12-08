@@ -150,6 +150,11 @@ class LookupService
     private function ensureDeletable(LookupType $type, Model $row): void
     {
         $id = (int) $row->getKey();
+
+        $this->lookups->usedByAccounts($type, $id) && throw ValidationException::withMessages([
+            'lookup' => __('lookups.errors.has_accounts'),
+        ]);
+
         $blocked = $this->lookups->usedByPersons($type, $id)
             || $this->lookups->usedByRoles($type, $id)
             || $this->lookups->hasChildren($type, $id);

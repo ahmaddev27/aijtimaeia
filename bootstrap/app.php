@@ -1,8 +1,10 @@
 <?php
 
 use App\Exceptions\ExportLimitReached;
+use App\Http\Middleware\ConfineGovernorateAccounts;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureAccountSetupIsComplete;
+use App\Http\Middleware\EnsureGovernorateAccount;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandlePublicInertiaRequests;
@@ -14,6 +16,7 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ThrottleAuditWipe;
 use App\Http\Middleware\ThrottleConfirmPassword;
 use App\Http\Middleware\ThrottleIntake;
+use Illuminate\Contracts\Session\Middleware\AuthenticatesSessions;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
@@ -40,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'permission' => PermissionMiddleware::class,
+            'governorate.portal' => EnsureGovernorateAccount::class,
             'throttle.audit-wipe' => ThrottleAuditWipe::class,
         ]);
 
@@ -62,11 +66,15 @@ return Application::configure(basePath: dirname(__DIR__))
             HandlePublicInertiaRequests::class,
         ]);
 
+        // The portal boundary sorts right after the session check, ahead of route model binding.
+        $middleware->appendToPriorityList(AuthenticatesSessions::class, ConfineGovernorateAccounts::class);
+
         // On the host of the public link no application route answers.
         $middleware->web(prepend: [KeepInternalRoutesOffIntakeHost::class]);
 
         $middleware->web(append: [
             AuthenticateSession::class,
+            ConfineGovernorateAccounts::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

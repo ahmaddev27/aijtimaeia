@@ -9,6 +9,7 @@ type SeededPerson = {
     phone: string;
 };
 type SeededCase = { id: number; number: number };
+type SeededRequest = { id: number; name: string };
 
 export type SeedData = {
     governorates: { a: string; b: string };
@@ -42,6 +43,7 @@ export type SeedData = {
         SeededCase
     >;
     external_batch: SeededCase;
+    member_requests: Record<'a1' | 'a2' | 'a3' | 'b', SeededRequest>;
 };
 
 function load(): SeedData {

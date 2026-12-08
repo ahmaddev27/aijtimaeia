@@ -67,36 +67,25 @@ enum RoleName: string implements HasArabicLabel
                 Permission::DisbursementsView, Permission::DisbursementsApprove, Permission::DisbursementsReject,
             ],
             self::ReportsViewer => [Permission::ReportsView, Permission::ReportsExport],
-            // Own governorate only: no *.all_governorates, delete, quota, admin, persons, studies or disbursements.
-            self::GovernorateStaff => [
-                Permission::ExternalCasesView, Permission::ExternalCasesCreate, Permission::ExternalCasesUpdate,
-                Permission::ExternalCasesReview, Permission::ExternalCasesBatch, Permission::ExternalCasesPrint,
-                Permission::ExternalCasesExport,
-                Permission::MemberRequestsView, Permission::MemberRequestsReview,
-                Permission::MemberRequestsToggleIntake, Permission::IntakeTicketsManage,
-            ],
+            // The portal account of a governorate: it follows the member requests of its governorate and nothing else.
+            self::GovernorateStaff => [Permission::MemberRequestsView, Permission::MemberRequestsReview],
         };
 
         return array_map(fn (Permission $permission): string => $permission->value, $permissions);
     }
 
-    /** Scoping follows the user's governorate, so a holder without one would see nothing. */
-    public function requiresGovernorate(): bool
+    /** A role of the governorate portal: its accounts are managed on their own screen, never on the users or roles screens. */
+    public function isPortalRole(): bool
     {
         return $this === self::GovernorateStaff;
     }
 
-    /**
-     * @param  list<string>  $roleNames
-     */
-    public static function anyRequiresGovernorate(array $roleNames): bool
+    /** @return list<string> */
+    public static function portalRoleNames(): array
     {
-        foreach ($roleNames as $name) {
-            if (self::tryFrom($name)?->requiresGovernorate() === true) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_values(array_map(
+            fn (self $role): string => $role->value,
+            array_filter(self::cases(), fn (self $role): bool => $role->isPortalRole()),
+        ));
     }
 }

@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\AccountType;
+use App\Models\Governorate;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -40,6 +42,15 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
         ];
+    }
+
+    /** The one account of a governorate. Its role comes from the test kit, because the role needs its permission rows. */
+    public function governorateAccount(Governorate|int|null $governorate = null): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'account_type' => AccountType::Governorate,
+            'governorate_id' => $governorate ?? Governorate::factory(),
+        ]);
     }
 
     public function inactive(): static

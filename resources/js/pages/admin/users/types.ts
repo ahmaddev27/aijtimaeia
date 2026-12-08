@@ -9,11 +9,8 @@ export type ManagedUser = {
     two_factor_enabled: boolean;
     must_change_password: boolean;
     last_login_at: string | null;
-    governorate_id: number | null;
     roles: RoleOption[];
 };
-
-export type GovernorateOption = { id: number; name: string };
 
 export type PermissionGroup = {
     label: string;
@@ -30,5 +27,4 @@ export type UserFilters = {
     search?: string;
     role?: string;
     status?: string;
-    governorate_id?: string;
 };
