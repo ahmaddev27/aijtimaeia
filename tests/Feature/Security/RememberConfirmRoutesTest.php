@@ -20,7 +20,7 @@ $isSensitive = function (LaravelRoute $route): bool {
 
     $namedSensitive = preg_match('/export|print|letter|pdf|xlsx|download|batch/i', ($route->getName() ?? '').' '.$route->uri()) === 1;
     $guarded = array_filter($middleware, fn (string $item): bool => preg_match(
-        '/^throttle:(export|letter|data-copy)$|^permission:((users|roles|settings|lookups)\.manage|data\.export_full|[a-z_]+\.(export|print))$|^can:wipe-audit-log$/',
+        '/^throttle:(export|letter|data-copy)$|^permission:((users|roles|settings|lookups)\.manage|data\.export_full|[a-z_]+\.(export|print|import))$|^can:wipe-audit-log$/',
         $item,
     ) === 1);
 
@@ -43,6 +43,7 @@ it('puts remember.confirm on every export, print, letter, admin and data-copy ro
 it('guards the routes the issue names, so the pattern cannot drift away from them', function (string $name) {
     expect(Route::getRoutes()->getByName($name)->gatherMiddleware())->toContain('remember.confirm');
 })->with([
+    'case-studies.import.create', 'case-studies.import.template', 'case-studies.import.preview', 'case-studies.import.store',
     'exports.download', 'persons.export', 'case-studies.export', 'case-studies.letter', 'external-cases.letter', 'external-cases.export',
     'admin.data-reviews.export', 'admin.data-copy.index', 'audit.wipe',
     'disbursements.approve', 'disbursements.reject', 'disbursements.revert',
