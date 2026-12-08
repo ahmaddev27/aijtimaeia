@@ -38,7 +38,7 @@ class BudgetCardService
     }
 
     /**
-     * @param  array<string, int>  $remaining minor units per currency
+     * @param  array<string, int>  $remaining  minor units per currency
      */
     private function warning(?string $amount, ?Currency $currency, array $remaining): ?string
     {
