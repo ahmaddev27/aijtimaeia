@@ -3,6 +3,7 @@ import { LockKeyhole } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/hooks/use-confirm';
 import {
     Card,
     CardContent,
@@ -24,6 +25,7 @@ export default function TwoFactorRecoveryCodes({
     fetchRecoveryCodes,
     errors,
 }: Props) {
+    const confirm = useConfirm();
     const [codesAreVisible, setCodesAreVisible] = useState<boolean>(false);
     const codesSectionRef = useRef<HTMLDivElement | null>(null);
     const canRegenerateCodes = recoveryCodesList.length > 0 && codesAreVisible;
@@ -85,13 +87,27 @@ export default function TwoFactorRecoveryCodes({
                             options={{ preserveScroll: true }}
                             onSuccess={fetchRecoveryCodes}
                         >
-                            {({ processing }) => (
+                            {({ processing, submit }) => (
                                 <Button
                                     variant="secondary"
-                                    type="submit"
+                                    type="button"
                                     icon={actionIcons.apply}
                                     loading={processing}
                                     aria-describedby="regenerate-warning"
+                                    onClick={async () => {
+                                        if (
+                                            await confirm({
+                                                title: 'إعادة توليد رموز الاسترداد',
+                                                description:
+                                                    'ستتوقف الرموز الحالية عن العمل فوراً، وتحصل على رموز جديدة تحتفظ بها.',
+                                                confirmLabel: 'إعادة التوليد',
+                                                confirmIcon: actionIcons.apply,
+                                                tone: 'warning',
+                                            })
+                                        ) {
+                                            submit();
+                                        }
+                                    }}
                                 >
                                     إعادة توليد الرموز
                                 </Button>
@@ -120,7 +136,8 @@ export default function TwoFactorRecoveryCodes({
                                             <div
                                                 key={index}
                                                 role="listitem"
-                                                className="select-text" dir="ltr"
+                                                className="select-text"
+                                                dir="ltr"
                                             >
                                                 {code}
                                             </div>

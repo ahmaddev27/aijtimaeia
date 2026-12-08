@@ -12,6 +12,7 @@ import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { PageTabs, tabId, tabPanelId } from '@/components/page-tabs';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/hooks/use-confirm';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -137,6 +138,7 @@ export default function LetterSettings({
     next_number: nextNumberInfo,
 }: Props) {
     const page = usePage();
+    const confirm = useConfirm();
     const errors = page.props.errors as Errors;
     const [tab, setTab] = useLetterTab(errors, page.url);
     const invalid = tabsWithErrors(errors);
@@ -309,11 +311,25 @@ export default function LetterSettings({
                                 {...destroyHeaderImage.form()}
                                 options={KEEP_STATE}
                             >
-                                {({ processing }) => (
+                                {({ processing, submit }) => (
                                     <Button
+                                        type="button"
                                         icon={actionIcons.delete}
                                         variant="secondary"
                                         loading={processing}
+                                        onClick={async () => {
+                                            if (
+                                                await confirm({
+                                                    title: 'حذف صورة الترويسة',
+                                                    description:
+                                                        'ستُحذف الصورة وتعود الرسائل إلى الورقة البيضاء. يمكنك رفع صورة جديدة لاحقاً.',
+                                                    confirmLabel: 'حذف الصورة',
+                                                    tone: 'destructive',
+                                                })
+                                            ) {
+                                                submit();
+                                            }
+                                        }}
                                     >
                                         حذف الصورة والعودة إلى الورقة البيضاء
                                     </Button>

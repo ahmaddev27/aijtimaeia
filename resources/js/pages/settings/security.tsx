@@ -1,5 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
+import { useConfirm } from '@/hooks/use-confirm';
 import { FormSection } from '@/components/form-field';
 import TwoFactorRecoveryCodes from '@/components/two-factor-recovery-codes';
 import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
@@ -40,6 +41,7 @@ export default function Security({
         fetchRecoveryCodes,
         errors,
     } = useTwoFactorAuth();
+    const confirm = useConfirm();
     const [showSetupModal, setShowSetupModal] = useState<boolean>(false);
 
     return (
@@ -61,12 +63,28 @@ export default function Security({
 
                                 <div className="flex justify-end">
                                     <Form {...disable.form()}>
-                                        {({ processing }) => (
+                                        {({ processing, submit }) => (
                                             <Button
                                                 variant="soft-destructive"
-                                                type="submit"
+                                                type="button"
                                                 icon={actionIcons.reset2fa}
                                                 loading={processing}
+                                                onClick={async () => {
+                                                    if (
+                                                        await confirm({
+                                                            title: 'تعطيل التحقق بخطوتين',
+                                                            description:
+                                                                'سيصبح حسابك محمياً بكلمة المرور وحدها. يمكنك تفعيل التحقق من جديد في أي وقت.',
+                                                            confirmLabel:
+                                                                'تعطيل',
+                                                            confirmIcon:
+                                                                actionIcons.reset2fa,
+                                                            tone: 'destructive',
+                                                        })
+                                                    ) {
+                                                        submit();
+                                                    }
+                                                }}
                                             >
                                                 تعطيل التحقق بخطوتين
                                             </Button>
