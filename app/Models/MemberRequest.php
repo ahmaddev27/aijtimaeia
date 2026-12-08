@@ -8,6 +8,7 @@ use App\Enums\HousingType;
 use App\Enums\MaritalStatus;
 use App\Enums\MemberRequestStatus;
 use App\Observers\MemberRequestObserver;
+use Carbon\Carbon;
 use Database\Factories\MemberRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -25,6 +26,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $ticket_id
  * @property MemberRequestStatus $status
  * @property int|null $letter_id the letter that carries it to the committee; a request is in at most one
+ * @property Gender $gender
+ * @property Carbon|null $birth_date
+ * @property MaritalStatus $marital_status
+ * @property HousingType $housing_type
+ * @property Currency|null $rent_currency
+ * @property Carbon|null $reviewed_at
  */
 #[Fillable([
     'governorate_id', 'person_id', 'active_person_id', 'ticket_id', 'status',

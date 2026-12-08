@@ -16,7 +16,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use LogicException;
 
 /**
  * Sends the letter of a governorate to the committee (#255). One transaction: the chosen requests are re-read under a
@@ -44,9 +43,7 @@ class GovernorateLetterService
     /** The cached map first; a stale map falls back to the account's own governorate row, so a letter never freezes an empty name. */
     private function governorateName(User $account, int $governorateId): string
     {
-        return $this->lookups->governorates()[$governorateId]
-            ?? $account->loadMissing('governorate')->governorate?->name
-            ?? throw new LogicException('The governorate of the account has no name.');
+        return $this->lookups->governorates()[$governorateId] ?? $account->loadMissing('governorate')->governorate->name;
     }
 
     /**
