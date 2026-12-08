@@ -18,7 +18,7 @@ class EloquentExternalCaseRepository implements ExternalCaseRepository
         'id', 'external_person_id', 'governorate_id', 'outgoing_number', 'outgoing_year', 'letter_date',
         'person_snapshot', 'signatory_name', 'family_size', 'housing_type', 'housing_condition', 'rent_amount',
         'rent_currency', 'case_description', 'amount', 'currency', 'status', 'reviewed_at', 'reviewed_by',
-        'review_note', 'batch_id', 'disbursed_at', 'disbursed_by', 'rejected_at', 'rejected_by', 'rejection_reason',
+        'review_note', 'batch_id', 'disbursed_at', 'disbursed_by', 'budget_fund_id', 'rejected_at', 'rejected_by', 'rejection_reason',
         'created_by', 'updated_by', 'created_at', 'updated_at', 'deleted_at',
     ];
 

@@ -3,15 +3,20 @@
 namespace App\Services\Budgets;
 
 use App\Enums\Currency;
+use App\Repositories\Contracts\BudgetFundRepository;
 use App\Support\MinorUnits;
 
 /**
- * What the approval card says about the budget of the letter's governorate: what is left in each currency and, when the
- * letter's own amount is more than what is left in its currency, a warning. It never blocks the disbursement.
+ * What the approval card says about the budget: what is left of the current month on the letter's own governorate and
+ * on every active fund, in each currency, and, when the letter's amount is more than what is left of its own line in its
+ * currency, a warning. The screen picks the line the approver chooses. It never blocks the disbursement.
  */
 class BudgetCardService
 {
-    public function __construct(private readonly BudgetReportService $report) {}
+    public function __construct(
+        private readonly BudgetReportService $report,
+        private readonly BudgetFundRepository $funds,
+    ) {}
 
     /** Left-to-right isolate (U+2066 and U+2069), so a minus sign and the digits keep their order inside Arabic text. */
     public static function isolated(string $text): string
@@ -19,27 +24,51 @@ class BudgetCardService
         return mb_chr(0x2066).$text.mb_chr(0x2069);
     }
 
-    /** @return array{remaining: list<array{currency: string, label: string, remaining: string}>, warning: string|null}|null null when the letter has no governorate */
+    /**
+     * @return array{remaining: list<array{currency: string, label: string, remaining: string}>, funds: list<array{id: int, name: string, remaining: list<array{currency: string, label: string, remaining: string}>}>, warning: string|null}|null null when the letter has no governorate
+     */
     public function forCard(?int $governorateId, ?string $amount, ?Currency $currency): ?array
     {
         if ($governorateId === null) {
             return null;
         }
 
-        $remaining = $this->remainingByCurrency($governorateId);
+        $left = $this->leftByLine($governorateId);
+        $own = $left['g'.$governorateId] ?? $this->zeros();
 
         return [
-            'remaining' => array_map(
-                fn (Currency $each): array => ['currency' => $each->value, 'label' => $each->label(), 'remaining' => MinorUnits::toDecimal($remaining[$each->value])],
-                Currency::cases(),
-            ),
-            'warning' => $this->warning($amount, $currency, $remaining),
+            'remaining' => $this->listed($own),
+            'funds' => $this->fundOptions($left),
+            'warning' => $this->warning($amount, $currency, $own),
         ];
     }
 
     /**
-     * @param  array<string, int>  $remaining  minor units per currency
+     * @param  array<string, array<string, int>>  $left
+     * @return list<array{id: int, name: string, remaining: list<array{currency: string, label: string, remaining: string}>}>
      */
+    private function fundOptions(array $left): array
+    {
+        return $this->funds->active()->map(fn ($fund): array => [
+            'id' => $fund->id,
+            'name' => $fund->name,
+            'remaining' => $this->listed($left['f'.$fund->id] ?? $this->zeros()),
+        ])->values()->all();
+    }
+
+    /**
+     * @param  array<string, int>  $remaining  minor units per currency
+     * @return list<array{currency: string, label: string, remaining: string}>
+     */
+    private function listed(array $remaining): array
+    {
+        return array_map(
+            fn (Currency $each): array => ['currency' => $each->value, 'label' => $each->label(), 'remaining' => MinorUnits::toDecimal($remaining[$each->value])],
+            Currency::cases(),
+        );
+    }
+
+    /** @param  array<string, int>  $remaining */
     private function warning(?string $amount, ?Currency $currency, array $remaining): ?string
     {
         if ($amount === null || $amount === '' || $currency === null) {
@@ -56,15 +85,24 @@ class BudgetCardService
             : null;
     }
 
-    /** @return array<string, int> every currency, zero when the governorate has no line in it */
-    private function remainingByCurrency(int $governorateId): array
+    /** @return array<string, array<string, int>> the remaining of the current month per line key and currency */
+    private function leftByLine(int $governorateId): array
     {
-        $remaining = array_fill_keys(array_column(Currency::cases(), 'value'), 0);
-
-        foreach ($this->report->lines(new BudgetFilters(governorateId: $governorateId)) as $line) {
-            $remaining[$line->currency->value] = $line->remaining();
+        $month = BudgetMonth::current();
+        $left = [];
+        foreach (Currency::cases() as $currency) {
+            foreach ($this->report->lines(new BudgetPeriod($month, $currency)) as $line) {
+                $left[(string) $line->ref?->key()][$currency->value] = $line->remaining();
+            }
         }
 
-        return $remaining;
+        // A line with no figures at all in a currency has nothing left in it.
+        return array_map(fn (array $own): array => $own + $this->zeros(), $left) + ['g'.$governorateId => $this->zeros()];
+    }
+
+    /** @return array<string, int> */
+    private function zeros(): array
+    {
+        return array_fill_keys(array_column(Currency::cases(), 'value'), 0);
     }
 }

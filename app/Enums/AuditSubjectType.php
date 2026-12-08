@@ -3,6 +3,7 @@
 namespace App\Enums;
 
 use App\Enums\Contracts\HasArabicLabel;
+use App\Models\BudgetFund;
 use App\Models\CaseStudyImport;
 use App\Models\Committee;
 use App\Models\Correspondence;
@@ -50,6 +51,7 @@ enum AuditSubjectType: string implements HasArabicLabel
     case IntakeQuota = 'intake_quota';
     case MemberRequest = 'member_request';
     case BudgetEntry = 'budget_entry';
+    case BudgetFund = 'budget_fund';
 
     public function label(): string
     {
@@ -76,6 +78,7 @@ enum AuditSubjectType: string implements HasArabicLabel
             self::IntakeQuota => 'حصة شهرية',
             self::MemberRequest => 'طلب عضو',
             self::BudgetEntry => 'حركة موازنة',
+            self::BudgetFund => 'صندوق موازنة',
         };
     }
 
@@ -105,6 +108,7 @@ enum AuditSubjectType: string implements HasArabicLabel
             self::IntakeQuota => GovernorateIntakeQuota::class,
             self::MemberRequest => MemberRequest::class,
             self::BudgetEntry => GovernorateBudgetEntry::class,
+            self::BudgetFund => BudgetFund::class,
         };
     }
 

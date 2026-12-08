@@ -17,13 +17,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property HousingType $housing_type
  * @property Currency|null $currency
  * @property string|null $amount
+ * @property int|null $budget_fund_id
  * @property Currency|null $rent_currency
  * @property CaseStudyStatus $status
  * @property CaseStudySenderType|null $sender_type
  * @property int|null $sender_committee_id
  * @property string|null $sender_name
  */
-#[Fillable(['person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'governorate_id', 'task_title', 'sender_type', 'sender_committee_id', 'sender_name', 'import_id', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description', 'amount', 'currency', 'status', 'disbursed_at', 'disbursed_by', 'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'updated_by'])]
+#[Fillable(['person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'governorate_id', 'task_title', 'sender_type', 'sender_committee_id', 'sender_name', 'import_id', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description', 'amount', 'currency', 'status', 'disbursed_at', 'disbursed_by', 'budget_fund_id', 'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'updated_by'])]
 class CaseStudy extends Model
 {
     /** @use HasFactory<CaseStudyFactory> */

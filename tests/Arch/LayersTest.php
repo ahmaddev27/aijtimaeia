@@ -72,7 +72,7 @@ arch('services have a Service suffix')
 const SERVICE_HELPER_ROLES = [
     'Audit' => ['Service', 'Presenter', 'Logger', 'Filters', 'Translator'],
     'Backup' => ['Service', 'Result', 'Exception', 'Command'],
-    'Budgets' => ['Service', 'Calculator', 'Filters', 'Line'],
+    'Budgets' => ['Service', 'Calculator', 'Line', 'Month', 'Period', 'Ref', 'Style'],
     'DataCopy' => ['Service', 'Streamer', 'Exception'],
     'CaseStudies' => ['Service', 'Provider', 'Presenter', 'Filters', 'Study', 'Rules', 'Rows', 'Guard', 'Builder'],
     'Correspondences' => ['Service', 'Correspondence'],

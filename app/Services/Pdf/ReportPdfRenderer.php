@@ -2,6 +2,7 @@
 
 namespace App\Services\Pdf;
 
+use App\Services\Export\TableStyle;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use Mpdf\Config\ConfigVariables;
@@ -32,10 +33,12 @@ final class ReportPdfRenderer
      * @param  iterable<list<scalar|null>>  $rows
      * @param  list<list<scalar|null>>  $totalRows
      */
-    public function html(string $title, array $columns, iterable $rows, array $totalRows = []): string
+    public function html(string $title, array $columns, iterable $rows, array $totalRows = [], ?TableStyle $style = null, ?string $dateLine = null): string
     {
         return $this->views->make('pdf.report', [
             'title' => $title,
+            'style' => $style,
+            'dateLine' => $dateLine,
             'columns' => $columns,
             'rows' => $rows,
             'totalRows' => $totalRows,
@@ -51,11 +54,11 @@ final class ReportPdfRenderer
      * @param  iterable<list<scalar|null>>  $rows
      * @param  list<list<scalar|null>>  $totalRows
      */
-    public function render(string $title, array $columns, iterable $rows, array $totalRows = []): string
+    public function render(string $title, array $columns, iterable $rows, array $totalRows = [], ?TableStyle $style = null, ?string $dateLine = null): string
     {
         $mpdf = $this->makeMpdf($this->isLandscape(count($columns)));
         $mpdf->SetHTMLFooter($this->footer());
-        $mpdf->WriteHTML($this->html($title, $columns, $rows, $totalRows));
+        $mpdf->WriteHTML($this->html($title, $columns, $rows, $totalRows, $style, $dateLine));
 
         return $mpdf->Output('', 'S');
     }

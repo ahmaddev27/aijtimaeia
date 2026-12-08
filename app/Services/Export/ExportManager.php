@@ -114,12 +114,16 @@ class ExportManager
 
     private function writeXlsx(ExportDefinition $definition, ExportCriteria $criteria, string $output): int
     {
+        $totals = $definition instanceof TotalsInWorkbook ? $definition->totalRows($criteria) : [];
+
         return $this->writer->write(
             $output,
             $definition->columns($criteria),
             $definition->columnKeys($criteria),
-            $definition instanceof TotalsInWorkbook ? [...$definition->rows($criteria), ...$definition->totalRows($criteria)] : $definition->rows($criteria),
+            $totals === [] ? $definition->rows($criteria) : [...$definition->rows($criteria), ...$totals],
             $definition->textColumns($criteria),
+            $definition instanceof HasTableStyle ? $definition->tableStyle($criteria) : null,
+            count($totals),
         );
     }
 
@@ -127,8 +131,17 @@ class ExportManager
     {
         $rows = [...$definition->rows($criteria)];
         $totals = $definition instanceof ProvidesTotals ? $definition->totalRows($criteria) : [];
+        $title = $definition instanceof ProvidesReportHeading ? $definition->pdfTitle($criteria) : $definition->title();
+        $dateLine = $definition instanceof ProvidesReportHeading ? $definition->pdfDateLine() : null;
 
-        file_put_contents($output, $this->pdf->render($definition->title(), $definition->columns($criteria), $rows, $totals));
+        file_put_contents($output, $this->pdf->render(
+            $title,
+            $definition->columns($criteria),
+            $rows,
+            $totals,
+            $definition instanceof HasTableStyle ? $definition->tableStyle($criteria) : null,
+            $dateLine,
+        ));
 
         return count($rows);
     }
