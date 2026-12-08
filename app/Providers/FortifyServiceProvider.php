@@ -56,5 +56,12 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('two-factor', function (Request $request) {
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });
+
+        // Five password checks a minute per user: the confirm step is the only guard on exports for a remembered session.
+        RateLimiter::for('confirm-password', fn (Request $request): Limit => Limit::perMinute(5)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => $request->expectsJson()
+                ? response()->json(['message' => __('auth.confirm_throttled')], 429, $headers)
+                : response(__('auth.confirm_throttled'), 429, $headers)));
     }
 }

@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Models\User;
 use App\Services\SuperAdminService;
+use Illuminate\Support\Str;
 
 /**
  * Backstop: whichever code path deactivates or deletes a user, the last
@@ -17,6 +18,21 @@ class UserObserver
     {
         if ($user->isDirty('is_active') && ! $user->is_active) {
             $this->superAdmins->ensureNotLast($user);
+        }
+
+        $this->cycleRememberTokenWhenAccessIsReset($user);
+    }
+
+    // Whichever path changes the password, wipes the 2FA secret or disables the account, every remembered device is
+    // dropped: the old «تذكرني» cookies no longer match the token.
+    private function cycleRememberTokenWhenAccessIsReset(User $user): void
+    {
+        $reset = $user->isDirty('password')
+            || ($user->isDirty('is_active') && ! $user->is_active)
+            || ($user->isDirty('two_factor_secret') && $user->two_factor_secret === null);
+
+        if ($reset && ! $user->isDirty('remember_token')) {
+            $user->remember_token = Str::random(60);
         }
     }
 

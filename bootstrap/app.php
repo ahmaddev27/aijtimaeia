@@ -4,9 +4,11 @@ use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureAccountSetupIsComplete;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
-use App\Http\Middleware\IgnoreRememberMe;
+use App\Http\Middleware\MarkRememberedSession;
 use App\Http\Middleware\NoStoreForAuthenticated;
+use App\Http\Middleware\RequirePasswordAfterRemember;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\ThrottleConfirmPassword;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,17 +26,21 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
-        $middleware->alias(['permission' => PermissionMiddleware::class]);
+        $middleware->alias([
+            'permission' => PermissionMiddleware::class,
+            'remember.confirm' => RequirePasswordAfterRemember::class,
+        ]);
 
         // AuthenticateSession ends every other session of a user whose password hash changed (an admin reset);
         // the session that changed it stores the new hash after the response, so it keeps working.
         $middleware->web(append: [
-            IgnoreRememberMe::class,
             AuthenticateSession::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             EnsureAccountIsActive::class,
+            MarkRememberedSession::class,
+            ThrottleConfirmPassword::class,
             EnsureAccountSetupIsComplete::class,
             SecurityHeaders::class,
             NoStoreForAuthenticated::class,
