@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\CaseStudies\CaseStudyLetterService;
 use App\Services\CaseStudies\CaseStudySenderService;
 use App\Services\Lookups\LookupMapCache;
+use App\Services\Pdf\CaseStudyLetterRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
@@ -40,7 +41,7 @@ function senderBody(Person $person, array $sender): array
     return Form::body($person->id, ['full_name' => $person->full_name], ['sender_type' => null, 'sender_name' => null, ...$sender]);
 }
 
-it('stores the committee and copies its name as the printed sender', function () {
+it('stores the committee and copies its name as the sender', function () {
     $committee = senderCommittee();
     $person = senderPerson();
 
@@ -91,14 +92,14 @@ it('refuses a missing, unknown or inactive committee, and other without a name, 
     'name too long' => [['sender_type' => 'other', 'sender_name' => str_repeat('ب', 151)], 'sender_name', 'يجب ألا يتجاوز عدد أحرف حقل اسم الجهة 150.'],
 ]);
 
-it('keeps a committee rename from changing the printed sender', function () {
+it('keeps a committee rename from changing the stored sender', function () {
     $committee = senderCommittee();
     $study = CaseStudy::factory()->create(['sender_type' => 'committee', 'sender_committee_id' => $committee->id, 'sender_name' => $committee->name]);
 
     $committee->update(['name' => 'اسم جديد للجنة', 'name_normalized' => 'اسم جديد للجنة']);
     app(LookupMapCache::class)->forgetAll();
 
-    expect(app(CaseStudyLetterService::class)->data($study->fresh())->senderName)->toBe('لجنة المرسل التجريبية');
+    expect($study->fresh()->sender_name)->toBe('لجنة المرسل التجريبية');
 
     $this->actingAs(senderWriter())->put(route('case-studies.update', $study), [
         ...Form::body(null, [], ['sender_type' => 'committee', 'sender_committee_id' => $committee->id, 'sender_name' => null]),
@@ -135,6 +136,15 @@ it('offers active committees to the create and edit forms', function () {
         ->assertInertia(fn (Assert $page) => $page->has('options.committees', 1)->where('options.committees.0.name', 'لجنة فعالة تجريبية'));
     $this->get(route('case-studies.edit', $study))
         ->assertInertia(fn (Assert $page) => $page->has('options.committees', 1)->where('study.values.sender_type', ''));
+});
+
+it('leaves the sender out of the printed letter (owner decision, 2026-12-08)', function () {
+    $study = CaseStudy::factory()->create(['sender_type' => 'other', 'sender_name' => 'جهة الكتاب التجريبية']);
+    $html = app(CaseStudyLetterRenderer::class)->html(app(CaseStudyLetterService::class)->data($study));
+
+    expect($html)->not->toContain('جهة الكتاب التجريبية')
+        ->and($html)->not->toContain('<div class="subject">من :')
+        ->and($html)->toContain('الموضوع : دراسة حالة');
 });
 
 it('shows the sender on the study page and lists nothing for old studies', function () {

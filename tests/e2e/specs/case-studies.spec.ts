@@ -107,6 +107,30 @@ test.describe('case studies (researcher)', () => {
 
         await expect(page.getByText('لا يوجد شخص بهذه الهوية')).toBeVisible();
     });
+
+    test('a hover on a sidebar link does not ask; a click asks, and leaving opens the page', async ({
+        page,
+    }) => {
+        await lookUp(page, data.persons.create.national_id);
+        await page.locator('#family-size').fill('7');
+
+        const home = page
+            .locator('[data-sidebar="sidebar"]')
+            .getByRole('link', { name: 'الرئيسية', exact: true })
+            .first();
+        const prefetched = page.waitForRequest(
+            (request) => request.headers()['purpose'] === 'prefetch',
+        );
+        await home.hover();
+        await prefetched;
+        await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+        await home.click();
+        await expect(page.getByRole('alertdialog')).toBeVisible();
+        await page.getByRole('button', { name: 'مغادرة دون حفظ' }).click();
+
+        await expect(page).toHaveURL(/\/dashboard$/);
+    });
 });
 
 test.describe('case studies without permission', () => {

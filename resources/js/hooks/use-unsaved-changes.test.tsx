@@ -46,7 +46,7 @@ function mount(dirty: boolean) {
 }
 
 /** What Inertia hands the `before` listener: the pending visit and a way to cancel it. */
-function startVisit(path = '/persons') {
+function startVisit(path = '/persons', prefetch = false) {
     const event = {
         detail: {
             visit: {
@@ -55,6 +55,7 @@ function startVisit(path = '/persons') {
                 data: { q: 'x' },
                 replace: false,
                 preserveScroll: true,
+                prefetch,
                 completed: false,
             },
         },
@@ -122,6 +123,23 @@ describe('useUnsavedChanges', () => {
 
         expect(event.preventDefault).not.toHaveBeenCalled();
         expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    it('lets a hover prefetch through without asking, then asks on the click', async () => {
+        mount(true);
+        const prefetch = startVisit('/persons', true);
+
+        expect(prefetch.preventDefault).not.toHaveBeenCalled();
+        expect(screen.queryByRole('alertdialog')).toBeNull();
+
+        startVisit('/persons');
+        fireEvent.click(screen.getByRole('button', { name: 'مغادرة دون حفظ' }));
+        await act(async () => {});
+
+        expect(inertia.visit).toHaveBeenCalledTimes(1);
+        expect(inertia.visit.mock.calls[0][1]).toMatchObject({
+            prefetch: false,
+        });
     });
 
     it('does not resend the visit when the form is clean again before the answer', async () => {
