@@ -119,12 +119,6 @@ describe('FilterBar', () => {
         expect(render()).toContain('bg-card');
         expect(render({ compact: true })).not.toContain('bg-card');
     });
-
-    it('puts the chips in a row above the filters', () => {
-        const html = render({ chips: createElement('b', null, 'اختصار') });
-
-        expect(html.indexOf('اختصار')).toBeLessThan(html.indexOf('bg-card'));
-    });
 });
 
 describe('isFilterSet', () => {

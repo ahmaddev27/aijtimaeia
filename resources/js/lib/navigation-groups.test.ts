@@ -274,9 +274,9 @@ describe('humanitarian cases group', () => {
             .find((group) => group.id === id)
             ?.items.map((entry) => entry.groupTitle ?? entry.title);
 
-    it('lists the requests then the batches with short labels', () => {
+    it('lists the cases then the batches with short labels', () => {
         expect(titlesOf('humanitarian-cases', ['external_cases.view'])).toEqual(
-            ['الطلبات', 'الكشوف'],
+            ['الحالات', 'الكشوف'],
         );
     });
 

@@ -219,7 +219,7 @@ erDiagram
 | `person_roles.committee_id / org_task_id` | `SET NULL` | يبقى المسمى النصي محفوظاً. |
 | `case_studies.person_id` | `RESTRICT` | ممنوع حذف نهائي لشخص عنده دراسات. |
 | `case_studies.governorate_id`، `*_by` | `SET NULL` | |
-| `case_studies.sender_committee_id` | `SET NULL` | يبقى `sender_name` المطبوع محفوظاً. |
+| `case_studies.sender_committee_id` | `SET NULL` | يبقى `sender_name` محفوظاً. |
 | `persons.created_by / updated_by`، `users.created_by` | `SET NULL` | |
 | `source_records.import_run_id` | `CASCADE` | حذف تشغيلة يحذف صفوفها. |
 | `source_records.person_id` | `SET NULL` | |
@@ -555,7 +555,7 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | task_title | VARCHAR(255) | نعم | NULL | «المهمة» المطبوعة (معبّأة من الأدوار وقابلة للتعديل) |
 | sender_type | VARCHAR(20) | نعم | NULL | `CaseStudySenderType`: `committee` (لجنة) أو `other` (أخرى). الدراسات القديمة NULL |
 | sender_committee_id | SMALLINT UNSIGNED | نعم | NULL | FK → committees (مع `sender_type = committee`) |
-| sender_name | VARCHAR(150) | نعم | NULL | «الجهة المرسلة» المطبوعة: نسخة لحظة الحفظ من اسم اللجنة أو الاسم المكتوب، فلا تتأثر بإعادة تسمية اللجنة |
+| sender_name | VARCHAR(150) | نعم | NULL | «الجهة المرسلة» في صفحة الدراسة والقائمة والتصدير (لا تُطبع في الكتاب): نسخة لحظة الحفظ من اسم اللجنة أو الاسم المكتوب، فلا تتأثر بإعادة تسمية اللجنة |
 | family_size | SMALLINT UNSIGNED | لا | | عدد أفراد الأسرة (1..99) |
 | housing_type | VARCHAR(20) | لا | | `HousingType` |
 | housing_condition | VARCHAR(255) | نعم | NULL | وصف حالة السكن |

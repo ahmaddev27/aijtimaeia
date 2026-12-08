@@ -1,7 +1,5 @@
 import { useMemo } from 'react';
 import { FilterSelect } from '@/components/filter-bar';
-import { Button } from '@/components/ui/button';
-import { actionIcons } from '@/lib/action-icons';
 import type { FilterValue, Lookups, SearchState } from '@/lib/persons';
 import { numberFilter, stringFilter } from '@/lib/persons';
 import { fromSelectId, toOptions } from '@/lib/select-value';
@@ -52,29 +50,6 @@ function ListSelect({
             disabledHint={disabledHint}
             onChange={(next) => onChange(fromSelectId(next ?? ''))}
         />
-    );
-}
-
-function Toggle({
-    label,
-    active,
-    onChange,
-}: {
-    label: string;
-    active: boolean;
-    onChange: (value: boolean) => void;
-}) {
-    return (
-        <Button
-            type="button"
-            variant={active ? 'secondary' : 'outline'}
-            className="min-h-11"
-            icon={active ? actionIcons.confirm : actionIcons.add}
-            aria-pressed={active}
-            onClick={() => onChange(!active)}
-        >
-            {label}
-        </Button>
     );
 }
 
@@ -158,32 +133,6 @@ export function PersonExtraFilters({
                 value={numberFilter(filters, 'org_task_id')}
                 items={lookups.orgTasks}
                 onChange={(v) => onChange('org_task_id', v)}
-            />
-        </>
-    );
-}
-
-/** The shortcut lists, as chips in a row above the filters. */
-export function PersonShortcuts({
-    filters,
-    onChange,
-}: Pick<Props, 'filters' | 'onChange'>) {
-    return (
-        <>
-            <Toggle
-                label="هيئة القيادة"
-                active={filters.is_leadership === true}
-                onChange={(v) => onChange('is_leadership', v)}
-            />
-            <Toggle
-                label="كشف النثرية"
-                active={filters.in_allowance_list === true}
-                onChange={(v) => onChange('in_allowance_list', v)}
-            />
-            <Toggle
-                label="بحاجة مراجعة"
-                active={filters.has_open_review === true}
-                onChange={(v) => onChange('has_open_review', v)}
             />
         </>
     );

@@ -59,6 +59,8 @@
 | الدراسة تظهر «قيد الانتظار» في القائمة | إيجابي | باحث | Playwright: `case-studies.spec.ts` |
 | تنبيه التكرار لشخص عنده دراسة قيد الانتظار | إيجابي | باحث | Playwright: `case-studies.spec.ts` |
 | هوية غير موجودة تعرض رسالة الإدخال اليدوي | سلبي | باحث | Playwright: `case-studies.spec.ts` |
+| فورم معبّأ: المرور على رابط في القائمة الجانبية لا يسأل، والضغط يسأل، و«مغادرة دون حفظ» تفتح الصفحة | إيجابي | باحث | Playwright: `case-studies.spec.ts` + Vitest: `use-unsaved-changes.test.tsx` |
+| الجهة المرسلة لا تُطبع في الكتاب وتبقى في صفحة الدراسة | إيجابي | باحث | Pest: `CaseStudies/CaseStudySenderTest.php` |
 | صفحة الإنشاء والقائمة 403 بلا الصلاحية | سلبي | مستعلم فقط | Playwright: `case-studies.spec.ts` + Pest: `tests/Feature/CaseStudies` |
 | سجل التدقيق يحمل كل خطوة (إنشاء، طباعة، صرف) | إيجابي | باحث + معتمد | Pest: `Flows/CaseStudyFlowTest.php` |
 | الجهة المرسلة: اختيار لجنة أو «أخرى» باسم إجباري ثم الظهور في الصفحة والقائمة (فلتر بالجهة) | إيجابي | باحث | Playwright: `case-studies.spec.ts` + Pest: `Flows/CaseStudyFlowTest.php` و`tests/Feature/CaseStudies/CaseStudySenderTest.php` |
