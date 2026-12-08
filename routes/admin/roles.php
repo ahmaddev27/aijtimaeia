@@ -3,7 +3,7 @@
 use App\Http\Controllers\Admin\RoleController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'permission:roles.manage', 'remember.confirm'])->prefix('admin/roles')->name('roles.')->group(function () {
+Route::middleware(['auth', 'permission:roles.manage'])->prefix('admin/roles')->name('roles.')->group(function () {
     Route::get('/', [RoleController::class, 'index'])->name('index');
     Route::post('/', [RoleController::class, 'store'])->name('store');
     Route::put('matrix', [RoleController::class, 'updateMatrix'])->name('matrix.update');

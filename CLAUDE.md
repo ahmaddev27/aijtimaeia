@@ -110,7 +110,7 @@ Controllers → Services → Repositories → Models.
     - after 5 failed attempts per username+IP;
     - after 20 failed attempts per IP within 15 minutes.
   - «تذكرني» on the login page (issue #218): unchecked by default, for every user including the super admin, cookie lasts `AUTH_REMEMBER_MINUTES` (default 10080 = one week) through `auth.guards.web.remember`; the 30 minute idle limit is unchanged.
-  - A session restored from the cookie (`MarkRememberedSession`) must confirm the password once before any sensitive action, through the `remember.confirm` alias (`RequirePasswordAfterRemember`): every export, print and letter route, user/role/settings/lookups management and the data copy. A new route of that kind must carry it; `RememberConfirmRoutesTest` fails otherwise.
+  - A session restored from the cookie does not re-confirm the password: no extra prompt on any action (owner decision, 2026-12-08). The only password prompts are Laravel's `password.confirm` on the data copy downloads, the security page and the audit wipe. A confirmation that interrupts a POST or DELETE returns the user to the page they came from (`ResumeAfterPasswordConfirmation`); the audit wipe reopens its dialog there.
   - `UserObserver` cycles `remember_token` on a password change, a 2FA reset and a deactivation; `EnsureAccountIsActive` ends the session of a deactivated account on every request. The audit log marks a cookie login with `method: remember`.
   - `AuthenticateSession` ends a user's other sessions when their password changes. The session that made the change survives.
   - Sessions expire after 30 idle minutes.

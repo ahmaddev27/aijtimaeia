@@ -15,11 +15,11 @@ afterEach(cleanup);
 
 const flush = () => act(async () => {});
 
-function setup(wipe: { total: number } | null) {
+function setup(wipe: { total: number } | null, resume = false) {
     const onWipe = vi.fn();
     render(
         <ConfirmProvider>
-            <WipeAuditButton wipe={wipe} onWipe={onWipe} />
+            <WipeAuditButton wipe={wipe} onWipe={onWipe} resume={resume} />
         </ConfirmProvider>,
     );
 
@@ -85,6 +85,14 @@ describe('WipeAuditButton', () => {
         fireEvent.click(screen.getByRole('button', { name: 'إلغاء' }));
         await flush();
 
+        expect(onWipe).not.toHaveBeenCalled();
+    });
+
+    it('opens the dialog by itself after the password was confirmed, and still waits for the click', async () => {
+        const onWipe = setup({ total: 3 }, true);
+        await flush();
+
+        expect(screen.getByRole('alertdialog')).toBeTruthy();
         expect(onWipe).not.toHaveBeenCalled();
     });
 });

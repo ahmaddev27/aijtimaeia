@@ -12,7 +12,7 @@ Route::middleware(['auth', 'permission:budgets.view'])->prefix('budgets')->name(
         ->whereNumber('governorate')->name('governorates.show');
 });
 
-Route::middleware(['auth', 'permission:budgets.manage', 'remember.confirm', 'throttle:budget-write'])
+Route::middleware(['auth', 'permission:budgets.manage', 'throttle:budget-write'])
     ->prefix('budgets')->name('budgets.')->group(function () {
         Route::post('governorates/{governorate}/entries', [GovernorateBudgetController::class, 'store'])
             ->whereNumber('governorate')->name('entries.store');

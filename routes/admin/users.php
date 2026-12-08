@@ -3,7 +3,7 @@
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'permission:users.manage', 'remember.confirm'])
+Route::middleware(['auth', 'permission:users.manage'])
     ->prefix('admin/users')
     ->name('admin.users.')
     ->group(function () {

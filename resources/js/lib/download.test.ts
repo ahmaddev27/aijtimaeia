@@ -64,6 +64,21 @@ describe('fetchDownload', () => {
         });
     });
 
+    it('hands the confirm address to the page when the password must be confirmed', async () => {
+        respond(
+            { status: 423 },
+            JSON.stringify({ confirm_url: 'http://app.test/user/confirm-password' }),
+        );
+
+        const result = await fetchDownload('/export');
+
+        expect(result).toEqual({
+            ok: false,
+            message: downloadErrorMessage(423),
+            confirmUrl: 'http://app.test/user/confirm-password',
+        });
+    });
+
     it('does not save a login page that a redirect answered with', async () => {
         respond({ status: 200 }, '<html>', true);
 

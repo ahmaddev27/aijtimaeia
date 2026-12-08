@@ -58,6 +58,8 @@ test.describe('correspondences (researcher)', () => {
         await page.goto('/correspondences/create');
         await page.getByRole('combobox', { name: 'المحافظة' }).click();
         await page.getByRole('option', { name: data.governorates.a }).click();
+        // The currency pick builds its query from the page props, so the governorate visit has to land first.
+        await page.waitForURL(/governorate_id=\d+/);
         await page.getByRole('combobox', { name: 'العملة' }).click();
         await page.getByRole('option', { name: 'دولار' }).click();
 
