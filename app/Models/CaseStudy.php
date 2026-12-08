@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CaseStudySenderType;
 use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
 use App\Enums\HousingType;
@@ -18,8 +19,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $amount
  * @property Currency|null $rent_currency
  * @property CaseStudyStatus $status
+ * @property CaseStudySenderType|null $sender_type
+ * @property int|null $sender_committee_id
+ * @property string|null $sender_name
  */
-#[Fillable(['person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'governorate_id', 'task_title', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description', 'amount', 'currency', 'status', 'disbursed_at', 'disbursed_by', 'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'updated_by'])]
+#[Fillable(['person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'governorate_id', 'task_title', 'sender_type', 'sender_committee_id', 'sender_name', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description', 'amount', 'currency', 'status', 'disbursed_at', 'disbursed_by', 'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'updated_by'])]
 class CaseStudy extends Model
 {
     /** @use HasFactory<CaseStudyFactory> */
@@ -35,6 +39,7 @@ class CaseStudy extends Model
             'rent_currency' => Currency::class,
             'currency' => Currency::class,
             'status' => CaseStudyStatus::class,
+            'sender_type' => CaseStudySenderType::class,
             'rent_amount' => 'decimal:2',
             'amount' => 'decimal:2',
             'disbursed_at' => 'datetime',

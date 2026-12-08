@@ -14,7 +14,7 @@ class EloquentCaseStudyRepository implements CaseStudyRepository
 
     private const SHOW_COLUMNS = [
         'id', 'person_id', 'outgoing_number', 'outgoing_year', 'letter_date',
-        'person_snapshot', 'task_title', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency',
+        'person_snapshot', 'task_title', 'sender_type', 'sender_committee_id', 'sender_name', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency',
         'case_description', 'amount', 'currency', 'status', 'disbursed_at', 'disbursed_by', 'rejected_at', 'rejected_by',
         'rejection_reason', 'created_by', 'created_at', 'updated_at',
     ];

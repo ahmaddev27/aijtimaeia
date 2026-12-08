@@ -3,6 +3,7 @@
 namespace App\Services\Audit;
 
 use App\Enums\AuditSubjectType;
+use App\Enums\CaseStudySenderType;
 use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
 use App\Enums\DataReviewResolution;
@@ -94,6 +95,7 @@ class AuditChangeTranslator
             'status' => $this->status($raw, $subject),
             'resolution' => DataReviewResolution::tryFrom($raw)?->label(),
             'housing_type' => HousingType::tryFrom($raw)?->label(),
+            'sender_type' => CaseStudySenderType::tryFrom($raw)?->label(),
             'rent_currency' => Currency::tryFrom($raw)?->label(),
             'letter.header_mode' => Lang::has("audit.header_modes.$raw") ? (string) trans("audit.header_modes.$raw") : null,
             default => null,

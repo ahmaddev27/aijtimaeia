@@ -11,6 +11,7 @@ use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
+use App\Services\CaseStudies\CaseStudySenderService;
 use App\Services\CaseStudies\FilledFieldGuard;
 use App\Services\CaseStudies\NewCaseStudy;
 use App\Services\CaseStudies\PersonSnapshotBuilder;
@@ -38,6 +39,7 @@ class CaseStudyService
         private readonly OutgoingNumberService $numbers,
         private readonly PersonSnapshotBuilder $snapshots,
         private readonly FilledFieldGuard $guard,
+        private readonly CaseStudySenderService $sender,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -75,6 +77,7 @@ class CaseStudyService
 
             $study = $this->studies->insert([
                 ...$input->study,
+                ...$this->sender->resolve($input->study),
                 'person_id' => $person->getKey(),
                 'outgoing_number' => $number->number,
                 'outgoing_year' => $number->year,
@@ -163,7 +166,7 @@ class CaseStudyService
     {
         return Arr::only($study->getAttributes(), [
             'person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'family_size', 'housing_type',
-            'rent_amount', 'rent_currency', 'status',
+            'rent_amount', 'rent_currency', 'status', 'sender_type', 'sender_name',
         ]);
     }
 }

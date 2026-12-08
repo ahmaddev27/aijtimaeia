@@ -47,6 +47,7 @@ arch('services have a Service suffix')
     ->ignoring([
         'App\Services\Audit',
         'App\Services\Backup',
+        'App\Services\Budgets',
         'App\Services\CaseStudies',
         'App\Services\DataCopy',
         'App\Services\DataReview',
@@ -68,6 +69,7 @@ arch('services have a Service suffix')
 const SERVICE_HELPER_ROLES = [
     'Audit' => ['Service', 'Presenter', 'Logger', 'Filters', 'Translator'],
     'Backup' => ['Service', 'Result', 'Exception', 'Command'],
+    'Budgets' => ['Service', 'Calculator', 'Filters', 'Line'],
     'DataCopy' => ['Service', 'Streamer', 'Exception'],
     'CaseStudies' => ['Service', 'Provider', 'Presenter', 'Filters', 'Study', 'Rules', 'Rows', 'Guard', 'Builder'],
     'DataReview' => ['Filters'],

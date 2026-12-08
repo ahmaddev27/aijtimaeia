@@ -13,6 +13,12 @@
     </style>
 </head>
 <body dir="rtl">
+@php
+    // A number (with its minus sign) keeps its order inside the right-to-left table.
+    $format = fn ($cell): string => preg_match('/^-?[\d.,]+$/', (string) $cell) === 1
+        ? '<span dir="ltr">'.e((string) $cell).'</span>'
+        : nl2br(e((string) $cell));
+@endphp
 <div class="report-title">{{ $title }}</div>
 
 <table class="report" border="1" cellpadding="3">
@@ -27,14 +33,14 @@
         @foreach ($rows as $row)
             <tr>
                 @foreach ($row as $cell)
-                    <td>{!! nl2br(e((string) $cell)) !!}</td>
+                    <td>{!! $format($cell) !!}</td>
                 @endforeach
             </tr>
         @endforeach
         @foreach ($totalRows as $row)
             <tr class="total">
                 @foreach ($row as $cell)
-                    <td>{!! nl2br(e((string) $cell)) !!}</td>
+                    <td>{!! $format($cell) !!}</td>
                 @endforeach
             </tr>
         @endforeach

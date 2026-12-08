@@ -57,6 +57,7 @@ type Study = {
     person_id: number;
     person: Record<string, string | null>;
     task_title: string | null;
+    sender: string | null;
     family_size: number;
     housing_type: string;
     housing_condition: string | null;
@@ -126,6 +127,7 @@ function LetterSection({ study }: { study: Study }) {
             <DetailGrid>
                 <DetailField label="رقم الصادر" value={study.number} numeric />
                 <DetailField label="التاريخ" value={study.date} numeric />
+                <DetailField label="الجهة المرسلة" value={study.sender} />
                 <DetailField label="الموقّع" value={study.signatory} />
                 <DetailField label="أنشأها" value={study.created_by} />
                 <DetailField

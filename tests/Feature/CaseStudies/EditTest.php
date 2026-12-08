@@ -30,6 +30,8 @@ function editBody(array $overrides = []): array
 {
     return $overrides + [
         'task_title' => 'مهمة جديدة',
+        'sender_type' => 'other',
+        'sender_name' => 'جهة تجريبية',
         'family_size' => '7',
         'housing_type' => 'owned',
         'housing_condition' => 'جيدة',

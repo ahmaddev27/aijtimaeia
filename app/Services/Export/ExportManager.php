@@ -118,7 +118,7 @@ class ExportManager
             $output,
             $definition->columns($criteria),
             $definition->columnKeys($criteria),
-            $definition->rows($criteria),
+            $definition instanceof TotalsInWorkbook ? [...$definition->rows($criteria), ...$definition->totalRows($criteria)] : $definition->rows($criteria),
             $definition->textColumns($criteria),
         );
     }
