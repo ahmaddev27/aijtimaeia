@@ -1,0 +1,198 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { stateFile } from '../support/accounts';
+import { seed } from '../support/data';
+
+const data = seed();
+const NOTE = 'ملاحظة تجريبية للجنة';
+const REASON = 'سبب رفض تجريبي';
+
+/** Filled by the governorate tests and read by the committee tests: one letter travels through the whole spec. */
+const letter = { id: 0, number: '' };
+
+const requestUrl = (key: keyof typeof data.member_requests) =>
+    `/governorate/member-requests/${data.member_requests[key].id}`;
+
+async function expectPdf(page: Page, url: string) {
+    const response = await page.request.get(url);
+
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('application/pdf');
+}
+
+test.describe.configure({ mode: 'serial' });
+
+test.describe('governorate letters (governorate A account)', () => {
+    test.use({ storageState: stateFile('staff') });
+
+    test('approves a pending request after confirming', async ({ page }) => {
+        await page.goto(requestUrl('a3'));
+        await page.getByRole('button', { name: 'قبول', exact: true }).click();
+
+        const dialog = page.getByRole('alertdialog');
+
+        await expect(dialog).toBeVisible();
+        await dialog.getByRole('button', { name: 'قبول', exact: true }).click();
+
+        await expect(page.getByText('معتمد').first()).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'قبول', exact: true }),
+        ).toHaveCount(0);
+    });
+
+    test('rejecting needs a reason', async ({ page }) => {
+        await page.goto(requestUrl('a2'));
+        await page.getByRole('button', { name: 'رفض', exact: true }).click();
+
+        const dialog = page.getByRole('dialog');
+
+        await dialog.getByRole('button', { name: 'رفض الطلب' }).click();
+        await expect(dialog.getByRole('alert').first()).toBeVisible();
+
+        await dialog.getByLabel(/سبب الرفض/).fill(REASON);
+        await dialog.getByRole('button', { name: 'رفض الطلب' }).click();
+
+        await expect(dialog).toHaveCount(0);
+        await expect(page.getByText('مرفوض').first()).toBeVisible();
+        await expect(page.getByText(REASON).first()).toBeVisible();
+    });
+
+    test('sends a letter with a note and finds it under the sent letters', async ({
+        page,
+    }) => {
+        await page.goto('/governorate/letters/create');
+
+        for (const key of ['approved_1', 'approved_2'] as const) {
+            await page
+                .getByLabel(`تحديد ${data.member_requests[key].name}`)
+                .first()
+                .check();
+        }
+
+        await page.getByLabel(/ملاحظة للجنة/).fill(NOTE);
+        await page.getByRole('button', { name: /^إرسال للجنة \(2\)/ }).click();
+
+        const dialog = page.getByRole('alertdialog');
+
+        await expect(dialog).toContainText(
+            'سيُرسل الكتاب ولا يمكن تعديله بعد الإرسال',
+        );
+        await dialog
+            .getByRole('button', { name: 'إرسال للجنة', exact: true })
+            .click();
+
+        await expect(page).not.toHaveURL(/\/create$/);
+        await page.goto('/governorate/letters');
+
+        const link = page.locator('table a[href*="/governorate/letters/"]').first();
+
+        await expect(link).toBeVisible();
+        letter.id = Number(
+            (await link.getAttribute('href'))?.match(/(\d+)$/)?.[1],
+        );
+        letter.number = ((await link.textContent()) ?? '').trim();
+        expect(letter.id).toBeGreaterThan(0);
+    });
+
+    test('shows the letter with its names and prints the PDF', async ({
+        page,
+    }) => {
+        await page.goto(`/governorate/letters/${letter.id}`);
+
+        await expect(
+            page.getByText(data.member_requests.approved_1.name).first(),
+        ).toBeVisible();
+        await expect(page.getByText(NOTE).first()).toBeVisible();
+        await expectPdf(page, `/governorate/letters/${letter.id}/pdf`);
+    });
+
+    test('a sent request cannot be chosen again', async ({ page }) => {
+        await page.goto('/governorate/letters/create');
+
+        await expect(
+            page.getByLabel(`تحديد ${data.member_requests.a3.name}`).first(),
+        ).toBeVisible();
+        await expect(
+            page.getByLabel(`تحديد ${data.member_requests.approved_1.name}`),
+        ).toHaveCount(0);
+    });
+
+    test("another governorate's letter answers 404", async ({ page }) => {
+        const response = await page.goto(
+            `/governorate/letters/${data.other_letter.id}`,
+        );
+
+        expect(response?.status()).toBe(404);
+    });
+});
+
+test.describe('incoming letters (system manager)', () => {
+    test.use({ storageState: stateFile('manager') });
+
+    test('the menu shows the incoming letters with a counter', async ({
+        page,
+    }) => {
+        await page.goto('/dashboard');
+
+        await expect(
+            page.getByRole('link', { name: /الكتب الواردة من المحافظات/ }).first(),
+        ).toBeVisible();
+        await expect(
+            page.locator('[data-sidebar="menu-badge"]').first(),
+        ).toBeVisible();
+    });
+
+    test('lists the new letter, opens it and follows a name to its request', async ({
+        page,
+    }) => {
+        await page.goto('/incoming-letters');
+
+        const row = page.getByRole('row').filter({ hasText: letter.number });
+
+        await expect(row).toContainText('جديد');
+        await row.getByRole('link', { name: letter.number }).click();
+
+        await expect(page).toHaveURL(`/incoming-letters/${letter.id}`);
+        await expect(page.getByText(NOTE).first()).toBeVisible();
+
+        await page
+            .getByRole('link', { name: data.member_requests.approved_1.name })
+            .first()
+            .click();
+
+        await expect(page).toHaveURL(
+            new RegExp(`/incoming-letters/${letter.id}/requests/\\d+$`),
+        );
+        await expect(
+            page.getByText(data.member_requests.approved_1.name).first(),
+        ).toBeVisible();
+    });
+
+    test('filters the list by status', async ({ page }) => {
+        await page.goto('/incoming-letters');
+
+        const filter = page.getByLabel('الحالة').first();
+
+        await filter.scrollIntoViewIfNeeded();
+        await filter.click();
+        await page.getByRole('option', { name: 'قيد المعالجة' }).click();
+
+        await expect(page.getByText(letter.number).first()).toBeVisible();
+
+        await filter.scrollIntoViewIfNeeded();
+        await filter.click();
+        await page.getByRole('option', { name: 'جديد' }).click();
+
+        await expect(page.getByText(data.other_letter.number).first()).toBeVisible();
+        await expect(page.getByText(letter.number)).toHaveCount(0);
+    });
+
+    test('prints the letter PDF', async ({ page }) => {
+        await page.goto(`/incoming-letters/${letter.id}`);
+
+        await expect(
+            page.getByRole('button', { name: 'طباعة PDF' }),
+        ).toBeVisible();
+        await expectPdf(page, `/incoming-letters/${letter.id}/pdf`);
+    });
+});

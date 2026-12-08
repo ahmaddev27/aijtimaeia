@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Services\Governorate;
+
+use App\Exceptions\ExportLimitReached;
+use App\Models\GovernorateLetter;
+use App\Models\User;
+use App\Services\Audit\AuditLogger;
+use App\Services\Export\ExportConcurrencyGuard;
+use App\Services\Pdf\GovernorateLetterDocument;
+use App\Services\Pdf\GovernorateLetterRenderer;
+use Carbon\CarbonImmutable;
+
+/**
+ * Prints a saved letter (#255). The PDF is built in memory from the letter's own snapshot and never stored. It holds the
+ * same per-user lock and system slot as an export, and every print that was built is written to the audit trail with ids only.
+ */
+class GovernorateLetterPrinter
+{
+    private const AUDIT_TABLE = 'governorate_letter_pdf';
+
+    public function __construct(
+        private readonly GovernorateLetterRenderer $renderer,
+        private readonly ExportConcurrencyGuard $guard,
+        private readonly AuditLogger $audit,
+    ) {}
+
+    /** @throws ExportLimitReached another export or print holds the slot */
+    public function pdf(User $user, GovernorateLetter $letter): string
+    {
+        $details = ['type' => self::AUDIT_TABLE, 'format' => 'pdf'];
+
+        try {
+            $pdf = $this->guard->run((int) $user->getAuthIdentifier(), fn (): string => $this->renderer->render($this->document($letter)));
+        } catch (ExportLimitReached $refused) {
+            $this->audit->exportRefused(self::AUDIT_TABLE, [], $refused->reason, $details);
+
+            throw $refused;
+        }
+
+        $this->audit->exported(self::AUDIT_TABLE, [], 1, [...$details, 'governorate_letter_id' => $letter->getKey()]);
+
+        return $pdf;
+    }
+
+    /** `15-2026`: the number and year only, never a name. */
+    public static function fileStem(GovernorateLetter $letter): string
+    {
+        return $letter->letter_number.'-'.$letter->letter_year;
+    }
+
+    private function document(GovernorateLetter $letter): GovernorateLetterDocument
+    {
+        return new GovernorateLetterDocument(
+            letterNumber: $letter->displayNumber(),
+            letterDate: CarbonImmutable::parse($letter->letter_date),
+            governorate: $letter->governorate_name,
+            accountName: $letter->account_name,
+            note: $letter->note,
+            rows: array_map(fn (array $row, int $index): array => [
+                'serial' => $index + 1,
+                'name' => $row['name'],
+                'nationalId' => $row['national_id'],
+                'phone' => $row['phone'],
+                'region' => $row['region'],
+                'summary' => $row['summary'],
+            ], $letter->snapshot, array_keys($letter->snapshot)),
+        );
+    }
+}

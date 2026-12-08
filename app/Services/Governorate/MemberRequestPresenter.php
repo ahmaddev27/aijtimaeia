@@ -2,6 +2,7 @@
 
 namespace App\Services\Governorate;
 
+use App\Enums\MemberRequestStatus;
 use App\Models\MemberRequest;
 use App\Services\Lookups\LookupMapCache;
 
@@ -20,6 +21,7 @@ final class MemberRequestPresenter
             'family_size' => $request->family_size,
             'status' => $request->status->value,
             'status_label' => $request->status->label(),
+            'sent' => $request->letter_id !== null,
             'created_at' => $request->created_at?->toIso8601String(),
         ];
     }
@@ -44,6 +46,8 @@ final class MemberRequestPresenter
             'rent_currency' => $request->rent_currency?->value,
             'case_description' => $request->case_description,
             'rejection_reason' => $request->rejection_reason,
+            'letter_id' => $request->letter_id,
+            'can_decide' => $request->letter_id === null && $request->status === MemberRequestStatus::Pending,
             'reviewed_at' => $request->reviewed_at?->toIso8601String(),
         ];
     }

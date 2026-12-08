@@ -4,9 +4,9 @@ use App\Enums\Permission;
 use App\Enums\PermissionGroup;
 use App\Enums\RoleName;
 
-it('holds the 43 permissions of the SRS catalog with unique keys', function () {
-    expect(Permission::cases())->toHaveCount(43)
-        ->and(array_unique(Permission::values()))->toHaveCount(43);
+it('holds the 46 permissions of the SRS catalog with unique keys', function () {
+    expect(Permission::cases())->toHaveCount(46)
+        ->and(array_unique(Permission::values()))->toHaveCount(46);
 });
 
 it('gives every permission an Arabic label and a group', function () {
@@ -23,7 +23,7 @@ it('groups the catalog as the SRS does', function (PermissionGroup $group, int $
     [PermissionGroup::CaseStudies, 7],
     [PermissionGroup::Disbursements, 4],
     [PermissionGroup::ExternalCases, 9],
-    [PermissionGroup::MemberRequests, 6],
+    [PermissionGroup::MemberRequests, 9],
     [PermissionGroup::Reports, 2],
     [PermissionGroup::Administration, 9],
 ]);
@@ -92,11 +92,12 @@ it('gives the external-cases permissions to the system manager only', function (
 it('holds the member-requests permissions in their own group and gives them to the system manager and the governorate staff only', function () {
     expect(array_map(fn (Permission $p): string => $p->value, Permission::inGroup(PermissionGroup::MemberRequests)))->toBe([
         'member_requests.view', 'member_requests.all_governorates', 'member_requests.review',
-        'member_requests.toggle_intake', 'intake_tickets.manage', 'intake_tickets.set_quota',
+        'member_requests.toggle_intake', 'member_requests.send_letter', 'governorate_letters.view', 'governorate_letters.print',
+        'intake_tickets.manage', 'intake_tickets.set_quota',
     ])->and(PermissionGroup::MemberRequests->label())->toBe('طلبات الأعضاء');
 
     foreach (RoleName::templates() as $role) {
-        $held = array_filter($role->defaultPermissions(), fn (string $key): bool => str_starts_with($key, 'member_requests.') || str_starts_with($key, 'intake_tickets.'));
+        $held = array_filter($role->defaultPermissions(), fn (string $key): bool => str_starts_with($key, 'member_requests.') || str_starts_with($key, 'intake_tickets.') || str_starts_with($key, 'governorate_letters.'));
 
         expect($held === [])->toBe(! in_array($role, [RoleName::SystemManager, RoleName::GovernorateStaff], true));
     }

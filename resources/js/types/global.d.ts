@@ -9,6 +9,8 @@ declare module '@inertiajs/core' {
             auth: Auth;
             flash: Flash;
             sidebarOpen: boolean;
+            /** Unopened letters from the governorates; null when the user cannot see them. */
+            incomingLetters: number | null;
             [key: string]: unknown;
         };
     }

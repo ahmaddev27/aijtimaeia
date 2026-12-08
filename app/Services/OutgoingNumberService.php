@@ -29,7 +29,16 @@ class OutgoingNumberService
 
     private const SEQUENCES = [self::SEQUENCE, self::EXTERNAL_CASE_SEQUENCE, self::EXTERNAL_BATCH_SEQUENCE];
 
+    /** Each governorate counts its own letters to the committee: `governorate_letter_{id}` (#255). */
+    private const GOVERNORATE_LETTER_PATTERN = '/^governorate_letter_[1-9][0-9]{0,4}$/';
+
     public function __construct(private readonly DocumentSequenceRepository $sequences) {}
+
+    /** The series of one governorate's letters to the committee. */
+    public static function governorateLetterSequence(int $governorateId): string
+    {
+        return 'governorate_letter_'.$governorateId;
+    }
 
     /**
      * The year is the year of the letter date in the business time zone, not the UTC year.
@@ -48,7 +57,7 @@ class OutgoingNumberService
      */
     public function nextBlock(CarbonInterface $letterMoment, int $count, string $sequence = self::SEQUENCE): array
     {
-        if (! in_array($sequence, self::SEQUENCES, true)) {
+        if (! in_array($sequence, self::SEQUENCES, true) && preg_match(self::GOVERNORATE_LETTER_PATTERN, $sequence) !== 1) {
             throw new InvalidArgumentException('اسم تسلسل غير معروف.');
         }
 

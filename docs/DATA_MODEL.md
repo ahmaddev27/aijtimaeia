@@ -812,6 +812,26 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 المصروف: `SUM(amount)` مجمَّعاً بـ (`governorate_id`, `currency`) على `case_studies` و`external_cases` بحالة `disbursed` حسب `disbursed_at` (يوم العمل بتوقيت غزة)، باستعلام واحد لكل مصدر ومن غير حلقات، بالفهارس القائمة `idx_case_studies_disbursed_at` و`idx_case_studies_gov_status_date` و`idx_external_cases_disbursed_at` و`idx_external_cases_gov_status_created`. الدراسة المرتجعة تخرج من المصروف تلقائياً. الاختبار: `tests/Feature/Explain/BudgetExternalExplainTest.php` و`BudgetStudyExplainTest.php`. التدقيق: `log_name = budget` بحدث `created` والموضوع `GovernorateBudgetEntry`.
 
+### 3.18 كتب المحافظات (`governorate_letters`)
+
+الكتاب الذي ترسله المحافظة إلى اللجنة بأسماء طلباتها المقبولة (#255). لا يُعدَّل ولا يُحذف بعد حفظه.
+
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| `governorate_id` | FK `RESTRICT` | |
+| `letter_number`, `letter_year` | `unsigned` | رقم الكتاب من تسلسل المحافظة (`document_sequences` باسم `governorate_letter_{id}`) والسنة؛ فريد مع المحافظة |
+| `letter_date` | `date` | |
+| `governorate_name`, `account_name` | `string(100)` | نسخة من الاسمين وقت الإرسال |
+| `note` | `text` null | ملاحظة المحافظة |
+| `requests_count` | `unsigned smallint` | |
+| `snapshot` | `json` | صفوف `{request_id, name, national_id, phone, region, summary}` كما كانت وقت الإرسال، وهي ما يُطبع |
+| `created_by`, `opened_by` | FK `SET NULL` | المرسِل ومن فتح الكتاب أولاً |
+| `opened_at` | `timestamp` null | أول فتح؛ منه تُحسب «جديد» |
+
+الفهارس: `uq_governorate_letters_number` (`governorate_id`, `letter_year`, `letter_number`)، و`idx_governorate_letters_gov_created` لقائمة المحافظة، و`idx_governorate_letters_created` لقائمة اللجنة، و`idx_governorate_letters_opened` لعدّاد الجديد.
+
+على `member_requests` عمودان: `letter_id` (FK `RESTRICT`، فارغ حتى يُرسل الطلب بكتاب، وطلب واحد في كتاب واحد على الأكثر) و`processed_at` (تملؤه معالجة اللجنة في #211)، بفهرس (`letter_id`, `processed_at`) لحساب حالة الكتاب.
+
 ---
 
 ## 4. الـ Enums
