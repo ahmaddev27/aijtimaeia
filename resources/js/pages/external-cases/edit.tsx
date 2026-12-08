@@ -30,7 +30,7 @@ export default function EditExternalCase({ case: row, options }: Props) {
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الرئيسية', href: dashboard() },
-        { title: 'حالات خارج الهيكل', href: index() },
+        { title: 'حالات إنسانية', href: index() },
         { title: `حالة ${row.number}`, href: show(row.id) },
     ];
 

@@ -651,7 +651,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 | must_change_password | TINYINT(1) | لا | 0 | 1 عند إنشاء المستخدم أو إعادة تعيين كلمة مروره من الأدمن، ويُصفَّر عند تغييرها بنفسه. السوبر أدمن المُنشأ بـ artisan لا يُجبَر |
 | ui_preferences | JSON | نعم | NULL | تفضيلات الواجهة (مفاتيح الأعمدة المعروضة من قائمة مسموحة). لا تُدقَّق ولا ترفع `data_version` |
 | last_login_at | DATETIME | نعم | NULL | |
-| governorate_id | SMALLINT UNSIGNED | نعم | NULL | FK → governorates (`SET NULL`). المحافظة التي يعمل لها المستخدم، وتحدّد ما يراه في قسم حالات خارج الهيكل |
+| governorate_id | SMALLINT UNSIGNED | نعم | NULL | FK → governorates (`SET NULL`). المحافظة التي يعمل لها المستخدم، وتحدّد ما يراه في قسم الحالات الإنسانية |
 | created_by | BIGINT UNSIGNED | نعم | NULL | FK → users |
 | deleted_at | TIMESTAMP | نعم | NULL | soft delete |
 
@@ -689,7 +689,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 
 **المهام المجدولة (حاوية `scheduler`):** النسخ الاحتياطي المشفّر، و`queue:prune-failed` لتقليم `failed_jobs`. لا مهمة لتنظيف الجلسات لأنها في Redis وتنتهي بالـ TTL.
 
-### 3.14 حالات خارج الهيكل (`external_persons` و`external_cases` و`external_case_batches`)
+### 3.14 الحالات الإنسانية، لأشخاص من خارج الهيكل (`external_persons` و`external_cases` و`external_case_batches`)
 
 الغرض: دراسات حالة اجتماعية لأشخاص ليسوا في الهيكل التنظيمي. **جداول منفصلة كلياً** عن `persons` و`case_studies`: لا مفتاح أجنبي ولا علاقة ولا استعلام يربطها بهما. الرابط الوحيد هو فحص الهوية في أول خطوة من فورم الإضافة، وهو يقف برسالة بدون أي بيانات عن الشخص إذا كانت الهوية في الهيكل. ومن لا يملك `external_cases.all_governorates` لا يصل إلا إلى محافظته (`users.governorate_id`)، ومن لا محافظة له لا يرى شيئاً.
 

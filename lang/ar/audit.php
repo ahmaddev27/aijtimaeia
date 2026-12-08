@@ -23,7 +23,7 @@ return [
     // Audited as an export but not a table definition: the printed letter.
     'export_types' => [
         'case_study_letter' => 'طباعة كتاب دراسة حالة',
-        'external_case_letter' => 'طباعة كتاب حالة خارج الهيكل',
+        'external_case_letter' => 'طباعة كتاب حالة إنسانية',
     ],
     'refusals' => [
         'row_limit' => 'تجاوز الحد الأقصى لصفوف PDF',
@@ -58,7 +58,7 @@ return [
         'reason' => 'السبب',
         'previous' => 'الحالة السابقة',
         'case_study_id' => 'رقم دراسة الحالة',
-        'external_case_id' => 'رقم حالة خارج الهيكل',
+        'external_case_id' => 'رقم الحالة الإنسانية',
     ],
     'actions' => [
         'set' => 'تعيين',

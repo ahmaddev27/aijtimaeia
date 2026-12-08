@@ -24,7 +24,7 @@ export function UserGovernorateField({
             label="المحافظة"
             htmlFor={id}
             error={error}
-            hint="اختيارية. تحدّد المحافظة التي يرى المستخدم حالاتها في قسم حالات خارج الهيكل."
+            hint="اختيارية. تحدّد المحافظة التي يرى المستخدم حالاتها في قسم الحالات الإنسانية."
         >
             <OptionSelect
                 id={id}
