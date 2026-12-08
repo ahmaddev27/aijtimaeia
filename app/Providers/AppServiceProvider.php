@@ -6,6 +6,7 @@ use App\Enums\RoleName;
 use App\Http\Routing\IntakeRoutes;
 use App\Listeners\AuditAuthSubscriber;
 use App\Models\User;
+use App\Support\ClientSource;
 use App\Support\SlowQueryLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
