@@ -13,7 +13,7 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
 {
     /** The columns of a row and of a letter: everything the table holds. */
     private const COLUMNS = [
-        'id', 'kind', 'outgoing_number', 'outgoing_year', 'letter_date', 'governorate_id', 'currency', 'total_amount',
+        'id', 'kind', 'outgoing_number', 'outgoing_year', 'letter_date', 'governorate_id', 'governorate_name', 'currency', 'total_amount',
         'studies_count', 'reason', 'recipient_name', 'recipient_title', 'signatory_name', 'signatory_title',
         'second_signatory_name', 'second_signatory_title', 'created_by', 'created_at',
     ];
@@ -53,15 +53,18 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
 
     public function lines(int $correspondenceId): array
     {
-        return DB::table('correspondence_case_studies as pivot')
-            ->join('case_studies as study', 'study.id', '=', 'pivot.case_study_id')
-            ->where('pivot.correspondence_id', $correspondenceId)
-            ->orderBy('pivot.id')
-            ->get(['pivot.amount', 'pivot.currency', 'study.person_snapshot'])
+        return DB::table('correspondence_case_studies')
+            ->where('correspondence_id', $correspondenceId)
+            ->orderBy('id')
+            ->get(['amount', 'currency', 'full_name', 'national_id', 'phone', 'gender', 'task'])
             ->map(fn (object $row): array => [
                 'amount' => (string) $row->amount,
                 'currency' => (string) $row->currency,
-                'person_snapshot' => (array) json_decode((string) $row->person_snapshot, true),
+                'full_name' => (string) $row->full_name,
+                'national_id' => (string) $row->national_id,
+                'phone' => (string) $row->phone,
+                'gender' => $row->gender === null ? null : (string) $row->gender,
+                'task' => (string) $row->task,
             ])
             ->all();
     }

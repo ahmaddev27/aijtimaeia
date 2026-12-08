@@ -6,6 +6,7 @@ use App\Enums\Currency;
 use App\Models\CaseStudy;
 use App\Models\Governorate;
 use App\Models\User;
+use App\Services\SettingsService;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -21,6 +22,15 @@ final class CorrespondenceHelpers
         $role = Role::findOrCreate('corr_'.md5(implode(',', $permissions)), 'web')->syncPermissions($permissions);
 
         return User::factory()->create()->assignRole($role);
+    }
+
+    /** A letter is refused while the recipient is unset, so every test that creates one sets it first. */
+    public static function recipient(string $name = 'مستلم تجريبي', string $title = 'منصب تجريبي'): void
+    {
+        app(SettingsService::class)->update([
+            SettingsService::RECIPIENT_NAME => $name,
+            SettingsService::RECIPIENT_TITLE => $title,
+        ], null);
     }
 
     /** A study with an amount, as a correspondence needs. */

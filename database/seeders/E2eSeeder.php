@@ -17,6 +17,7 @@ use App\Models\IntakeTicket;
 use App\Models\Person;
 use App\Models\User;
 use App\Services\Intake\TicketCodeCodec;
+use App\Services\SettingsService;
 use App\Support\ArabicNormalizer;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -57,7 +58,17 @@ class E2eSeeder extends Seeder
         $this->seedCaseStudies($persons, $admin);
         $this->seedExternalCases($governorates, $admin);
         $this->seedIntake($governorates);
+        $this->seedLetterRecipient();
         $this->writeState();
+    }
+
+    /** A correspondence is refused while the recipient is unset, so the fake one the browser specs print to is set here. */
+    private function seedLetterRecipient(): void
+    {
+        app(SettingsService::class)->update([
+            SettingsService::RECIPIENT_NAME => 'مستلم تجريبي',
+            SettingsService::RECIPIENT_TITLE => 'منصب تجريبي',
+        ], null);
     }
 
     private function guardDatabase(): void

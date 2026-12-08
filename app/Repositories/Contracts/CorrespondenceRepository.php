@@ -14,7 +14,7 @@ interface CorrespondenceRepository
     /**
      * Writes the pivot rows in one statement.
      *
-     * @param  list<array{case_study_id: int, amount: string, currency: string}>  $studies
+     * @param  list<array{case_study_id: int, amount: string, currency: string, full_name: string, national_id: string, phone: string|null, gender: string|null, task: string|null}>  $studies
      */
     public function addStudies(int $correspondenceId, array $studies): void;
 
@@ -28,10 +28,10 @@ interface CorrespondenceRepository
     public function paginate(int $perPage): LengthAwarePaginator;
 
     /**
-     * The studies of one correspondence in the order they were added: the amount and currency snapshot of the
-     * pivot row with the person snapshot of the study (soft-deleted studies included, so a reprint never breaks).
+     * The studies of one correspondence in the order they were added, read from the pivot snapshots only: nothing
+     * of the study or the person is read again, so a reprint never changes.
      *
-     * @return list<array{amount: string, currency: string, person_snapshot: array<string, mixed>}>
+     * @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string}>
      */
     public function lines(int $correspondenceId): array;
 

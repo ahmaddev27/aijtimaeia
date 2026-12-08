@@ -71,12 +71,12 @@
                 <td>{{ $line->name }}</td>
                 <td>{!! $ltr->ltr($line->nationalId) !!}</td>
                 <td>{!! $ltr->ltr($line->phone) !!}</td>
-                <td>{!! $ltr->money(\App\Support\Money::format($line->amount, $line->currency)) !!}</td>
+                <td>{!! $ltr->money(\App\Support\Money::exact($line->amount, $line->currency)) !!}</td>
             </tr>
         @endforeach
             <tr class="total">
                 <td colspan="4">الإجمالي</td>
-                <td>{!! $ltr->money(\App\Support\Money::format($data->totalAmount, $data->currency)) !!}</td>
+                <td>{!! $ltr->money(\App\Support\Money::exact($data->totalAmount, $data->currency)) !!}</td>
             </tr>
         </tbody>
     </table>

@@ -159,14 +159,14 @@ export default function CorrespondenceCreate({
                 >
                     <FilterSelect
                         label="المحافظة"
-                        value={filters.governorate_id}
+                        value={filters.governorate_id ?? undefined}
                         options={toOptions(options.governorates)}
                         allLabel="اختر المحافظة"
                         onChange={pickScope('governorate_id')}
                     />
                     <FilterSelect
                         label="العملة"
-                        value={filters.currency}
+                        value={filters.currency ?? undefined}
                         options={options.currencies}
                         allLabel="اختر العملة"
                         onChange={pickScope('currency')}

@@ -29,6 +29,7 @@ return [
     // Audited as an export but not a table definition: the printed letter.
     'export_types' => [
         'case_study_letter' => 'طباعة كتاب دراسة حالة',
+        'correspondence' => 'طباعة مراسلة',
         'external_case_letter' => 'طباعة كتاب حالة إنسانية',
         'external_case_batch_pdf' => 'طباعة كشف الحالات الإنسانية',
     ],
@@ -105,6 +106,10 @@ return [
         'letter_paper_size' => 'حجم ورق الكتاب',
         'export_max_pdf_rows' => 'الحد الأقصى لصفوف PDF',
         'outgoing_number' => 'رقم الصادر',
+        'correspondence_id' => 'رقم المراسلة',
+        'kind' => 'نوع المراسلة',
+        'studies_count' => 'عدد الدراسات',
+        'case_study_ids' => 'أرقام الدراسات',
         'outgoing_year' => 'سنة الصادر',
         'letter_date' => 'تاريخ الكتاب',
         'family_size' => 'عدد أفراد الأسرة',

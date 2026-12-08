@@ -21,12 +21,11 @@ class StoreCorrespondenceRequest extends FormRequest
         return $this->user()?->can(Permission::CorrespondencesCreate->value) ?? false;
     }
 
-    /** The reason is plain text on one line: tags are dropped and any run of whitespace becomes one space. */
+    /** The reason is on one line: any run of whitespace, line breaks included, becomes one space. */
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('reason'))) {
-            $plain = strip_tags($this->input('reason'));
-            $this->merge(['reason' => trim((string) preg_replace('/\s+/u', ' ', $plain))]);
+            $this->merge(['reason' => trim((string) preg_replace('/\s+/u', ' ', $this->input('reason')))]);
         }
     }
 
@@ -37,7 +36,8 @@ class StoreCorrespondenceRequest extends FormRequest
             'kind' => ['required', Rule::enum(CorrespondenceKind::class)],
             'study_ids' => ['required', 'array', 'min:1', 'max:'.CorrespondenceService::MAX_STUDIES],
             'study_ids.*' => ['integer', 'min:1'],
-            'reason' => ['nullable', 'string', 'max:'.CorrespondenceService::REASON_MAX],
+            // Plain text: no angle brackets and no control characters (the letter escapes it anyway).
+            'reason' => ['nullable', 'string', 'max:'.CorrespondenceService::REASON_MAX, 'regex:/^[^<>\p{C}]*$/u'],
             'governorate_id' => ['nullable', 'integer', 'min:1'],
             'currency' => ['nullable', Rule::enum(Currency::class)],
         ];
@@ -49,6 +49,7 @@ class StoreCorrespondenceRequest extends FormRequest
         return [
             'study_ids.required' => __('correspondences.errors.none_selected'),
             'study_ids.min' => __('correspondences.errors.none_selected'),
+            'reason.regex' => __('correspondences.errors.reason_invalid'),
             'study_ids.max' => __('correspondences.errors.too_many', ['max' => CorrespondenceService::MAX_STUDIES]),
         ];
     }

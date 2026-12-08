@@ -37,9 +37,24 @@ it('writes the addressee line', function () {
 it('writes the amount in words with the currency word', function (string $amount, Currency $currency, ?string $words) {
     expect(correspondencePhrases()->amountInWords($amount, $currency))->toBe($words);
 })->with([
-    ['300.00', Currency::Ils, 'ثلاثمائة شيكل'],
-    ['2000', Currency::Usd, 'ألفان دولار'],
-    ['1250.00', Currency::Usd, 'ألف ومائتان وخمسون دولار'],
+    ['1', Currency::Ils, 'شيكل واحد'],
+    ['1', Currency::Usd, 'دولار واحد'],
+    ['2', Currency::Ils, 'شيكلان'],
+    ['2', Currency::Usd, 'دولاران'],
+    ['3', Currency::Ils, 'ثلاثة شواكل'],
+    ['3', Currency::Usd, 'ثلاثة دولارات'],
+    ['10', Currency::Ils, 'عشرة شواكل'],
+    ['11', Currency::Ils, 'أحد عشر شيكلاً'],
+    ['11', Currency::Usd, 'أحد عشر دولاراً'],
+    ['25', Currency::Ils, 'خمسة وعشرون شيكلاً'],
+    ['100', Currency::Ils, 'مائة شيكل'],
+    ['200', Currency::Ils, 'مائتا شيكل'],
+    ['250', Currency::Ils, 'مائتان وخمسون شيكلاً'],
+    ['1000', Currency::Usd, 'ألف دولار'],
+    ['2000', Currency::Usd, 'ألفا دولار'],
+    ['1250.00', Currency::Usd, 'ألف ومائتان وخمسون دولاراً'],
+    ['200000', Currency::Ils, 'مائتا ألف شيكل'],
+    ['1500.50', Currency::Ils, 'ألف وخمسمائة شيكل وخمسون من مئة'],
     ['300.50', Currency::Ils, 'ثلاثمائة شيكل وخمسون من مئة'],
     ['1000000000', Currency::Ils, null],
 ]);

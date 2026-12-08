@@ -79,9 +79,9 @@ class CorrespondencePageService
             'date' => $this->presenter->date($letter->letter_date),
             'kind' => $letter->kind->value,
             'kind_label' => $letter->kind->label(),
-            'governorate' => $letter->governorate_id === null ? null : ($this->lookups->governorates()[$letter->governorate_id] ?? null),
+            'governorate' => $letter->governorate_name,
             'currency_label' => $letter->currency->label(),
-            'total_text' => Money::format($letter->total_amount, $letter->currency),
+            'total_text' => Money::exact($letter->total_amount, $letter->currency),
             'studies_count' => $letter->studies_count,
         ];
     }
@@ -101,7 +101,7 @@ class CorrespondencePageService
             'name' => $snapshot['full_name'] ?? null,
             'national_id' => $snapshot['national_id'] ?? null,
             'phone' => $snapshot['phone_primary'] ?? null,
-            'amount_text' => Money::format($study->amount, $study->currency),
+            'amount_text' => $study->amount === null || $study->currency === null ? Money::PLACEHOLDER : Money::exact((string) $study->amount, $study->currency),
             'earlier_numbers' => $earlier,
         ];
     }

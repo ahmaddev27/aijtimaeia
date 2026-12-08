@@ -13,7 +13,10 @@ use Tests\Support\FakeViteManifest;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => FakeViteManifest::install());
+beforeEach(function () {
+    FakeViteManifest::install();
+    Corr::recipient();
+});
 afterEach(fn () => FakeViteManifest::remove());
 
 function postCorrespondence(mixed $test, mixed $user, array $body)
@@ -35,15 +38,81 @@ it('creates an individual correspondence and redirects to the list with the prin
         ->and($letter->studies_count)->toBe(1);
 });
 
-it('falls back to the default reason and strips markup from a given one', function () {
+it('falls back to the default reason and collapses the whitespace of a given one', function () {
     $study = Corr::study();
     $other = Corr::study();
 
     $user = Corr::user();
     postCorrespondence($this, $user, ['kind' => 'individual', 'study_ids' => [$study->id], 'reason' => '  ']);
-    postCorrespondence($this, $user, ['kind' => 'individual', 'study_ids' => [$other->id], 'reason' => '<b>مرض</b>   شديد']);
+    postCorrespondence($this, $user, ['kind' => 'individual', 'study_ids' => [$other->id], 'reason' => "مرض \n  شديد"]);
 
     expect(Correspondence::query()->orderBy('id')->pluck('reason')->all())->toBe(['ظروف اقتصادية صعبة', 'مرض شديد']);
+});
+
+it('rejects a reason with angle brackets or control characters', function (string $reason) {
+    $study = Corr::study();
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id], 'reason' => $reason])
+        ->assertSessionHasErrors(['reason' => __('correspondences.errors.reason_invalid')]);
+    expect(Correspondence::query()->count())->toBe(0);
+})->with(['tags' => ['<b>مرض</b>'], 'bracket' => ['مرض > شديد'], 'control' => ["مرض\x07شديد"]]);
+
+it('refuses to create a letter while the recipient is unset or still the default', function (string $name) {
+    Corr::recipient($name);
+    $study = Corr::study();
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id]])
+        ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.recipient_unset')]);
+    expect(Correspondence::query()->count())->toBe(0);
+})->with(['empty' => [''], 'default' => [config('letter.recipient_name')]]);
+
+it('counts a study once when its id is sent twice', function () {
+    $study = Corr::study();
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id, $study->id]])->assertRedirect();
+
+    expect(Correspondence::query()->sole()->studies_count)->toBe(1);
+});
+
+it('refuses a soft-deleted study', function () {
+    $governorate = Governorate::factory()->create();
+    $kept = Corr::study($governorate);
+    $deleted = Corr::study($governorate);
+    $deleted->delete();
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'group', 'study_ids' => [$kept->id, $deleted->id]])
+        ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.unavailable')]);
+});
+
+it('rejects a group where one of three studies is from another governorate', function () {
+    $governorate = Governorate::factory()->create();
+    $first = Corr::study($governorate);
+    $second = Corr::study($governorate);
+    $stranger = Corr::study(Governorate::factory()->create());
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'group', 'study_ids' => [$first->id, $second->id, $stranger->id]])
+        ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.mixed_governorates')]);
+    expect(Correspondence::query()->count())->toBe(0);
+});
+
+it('adds fractions exactly', function () {
+    $governorate = Governorate::factory()->create();
+    $first = Corr::study($governorate, '0.10');
+    $second = Corr::study($governorate, '0.20');
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'group', 'study_ids' => [$first->id, $second->id]]);
+
+    expect(Correspondence::query()->sole()->total_amount)->toBe('0.30');
+});
+
+it('answers 429 to the 121st print request of a user within a minute', function () {
+    $this->actingAs(Corr::user());
+
+    foreach (range(1, 120) as $_) {
+        $this->get(route('correspondences.pdf', 999999))->assertNotFound();
+    }
+
+    $this->get(route('correspondences.pdf', 999999))->assertStatus(429);
 });
 
 it('rejects a reason longer than 300 characters', function () {

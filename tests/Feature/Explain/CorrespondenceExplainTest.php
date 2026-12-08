@@ -4,19 +4,65 @@ use App\Enums\Currency;
 use App\Repositories\Eloquent\EloquentCorrespondenceRepository;
 use App\Repositories\Eloquent\EloquentCorrespondenceStudyRepository;
 use App\Services\Search\SearchQueryClassifier;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\Explain\ExplainDataset;
 use Tests\Support\ExplainAssertions;
 
 uses(ExplainAssertions::class);
 
-// The queries of the correspondences (#247), built by the repositories the screens use, on the shared volume.
+const CORRESPONDENCE_EXPLAIN_LETTERS = 3000;
+
+// The queries of the correspondences (#247), built by the repositories the screens use. The tables are filled with a
+// few thousand fake letters first: on an empty table the optimizer would never show a real access path.
 beforeEach(function () {
     $this->probe = ExplainDataset::seeded()->probe;
     $this->letters = app(EloquentCorrespondenceRepository::class);
     $this->studies = app(EloquentCorrespondenceStudyRepository::class);
+    seedCorrespondenceExplainRows();
+});
+
+// The facade is gone by the time afterAll runs, so the rows go after each test; purge() needs none.
+afterEach(function () {
+    DB::table('correspondence_case_studies')->delete();
+    DB::table('correspondences')->delete();
 });
 
 afterAll(fn () => ExplainDataset::purge());
+
+function seedCorrespondenceExplainRows(): void
+{
+    $governorates = DB::table('governorates')->pluck('id')->all();
+    $studyIds = DB::table('case_studies')->orderBy('id')->limit(1000)->pluck('id')->all();
+    $letters = [];
+
+    foreach (range(1, CORRESPONDENCE_EXPLAIN_LETTERS) as $n) {
+        $letters[] = [
+            'kind' => 'group', 'outgoing_number' => $n, 'outgoing_year' => 2030, 'letter_date' => '2030-01-01',
+            'governorate_id' => $governorates[$n % count($governorates)], 'currency' => $n % 2 === 0 ? 'USD' : 'ILS',
+            'total_amount' => 100, 'studies_count' => 2, 'recipient_name' => 'x', 'signatory_name' => 'x',
+            'created_at' => now(), 'updated_at' => now(),
+        ];
+    }
+    foreach (array_chunk($letters, 500) as $chunk) {
+        DB::table('correspondences')->insert($chunk);
+    }
+
+    $pivot = [];
+    foreach (DB::table('correspondences')->orderBy('id')->pluck('id')->all() as $index => $id) {
+        foreach ([0, 1] as $offset) {
+            $pivot[] = [
+                'correspondence_id' => $id, 'case_study_id' => $studyIds[($index + $offset) % count($studyIds)],
+                'amount' => 50, 'currency' => $index % 2 === 0 ? 'USD' : 'ILS', 'full_name' => 'x', 'national_id' => 'x',
+            ];
+        }
+    }
+    foreach (array_chunk($pivot, 500) as $chunk) {
+        DB::table('correspondence_case_studies')->insert($chunk);
+    }
+
+    DB::statement('ANALYZE TABLE correspondences');
+    DB::statement('ANALYZE TABLE correspondence_case_studies');
+}
 
 it('reads the eligible studies of a governorate and a currency without a full scan', function (?string $search) {
     $person = app(SearchQueryClassifier::class)->classify($search);
@@ -33,5 +79,14 @@ it('lists the letters newest first from the primary key', function () {
 });
 
 it('finds the earlier letters of a page of studies through the study index', function () {
-    $this->assertNoFullScan($this->letters->numbersQuery([1, 2, 3]));
+    $ids = DB::table('case_studies')->orderBy('id')->limit(100)->pluck('id')->all();
+
+    $this->assertAccessPath($this->letters->numbersQuery($ids), 'pivot', 'idx_correspondence_case_studies_study', ['range', 'ref']);
+});
+
+it('reads the lines of one letter through the pair index', function () {
+    $id = (int) DB::table('correspondences')->min('id');
+    $query = DB::table('correspondence_case_studies')->where('correspondence_id', $id)->orderBy('id');
+
+    $this->assertAccessPath($query, 'correspondence_case_studies', 'uq_correspondence_case_studies_pair', ['ref']);
 });

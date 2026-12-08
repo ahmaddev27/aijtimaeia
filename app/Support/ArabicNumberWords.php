@@ -98,6 +98,8 @@ final class ArabicNumberWords
         return match (true) {
             $count === 1 => $forms[0],
             $count === 2 => $forms[1],
+            // 200 thousand: the dual loses its «ن» before the counted noun.
+            $count === 200 => 'مائتا '.$forms[0],
             $tail >= 3 && $tail <= 10 => self::belowThousand($count).' '.$forms[2],
             $tail >= 11 => self::belowThousand($count).' '.$forms[0].'اً',
             default => self::belowThousand($count).' '.$forms[0],

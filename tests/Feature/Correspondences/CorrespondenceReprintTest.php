@@ -12,7 +12,10 @@ use Tests\Support\FakeViteManifest;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => FakeViteManifest::install());
+beforeEach(function () {
+    FakeViteManifest::install();
+    Corr::recipient();
+});
 afterEach(fn () => FakeViteManifest::remove());
 
 function groupLetter(): Correspondence
@@ -51,6 +54,21 @@ it('reprints the same data after an amount, a recipient or a signatory changes',
     ], null);
 
     expect($documents->data(Correspondence::query()->findOrFail($letter->id)))->toEqual($before);
+});
+
+it('reprints the same lines after the study and its person are edited', function () {
+    $letter = groupLetter();
+    $documents = app(CorrespondenceDocumentService::class);
+    $before = $documents->data($letter);
+
+    DB::table('case_studies')->update(['person_snapshot' => json_encode(['full_name' => 'اسم بعد التعديل', 'national_id' => 'x', 'gender' => 'female'])]);
+    DB::table('persons')->update(['full_name' => 'اسم آخر للشخص']);
+    DB::table('governorates')->update(['name' => DB::raw("CONCAT(name, ' جديد')")]);
+
+    $after = $documents->data(Correspondence::query()->findOrFail($letter->id));
+
+    expect($after)->toEqual($before)
+        ->and($after->lines[0]->name)->toBe('اسم تجريبي للدراسة');
 });
 
 it('prints one signature when there is no second signatory and two when there is', function () {

@@ -21,6 +21,8 @@ return new class extends Migration
             $table->unsignedSmallInteger('outgoing_year');
             $table->date('letter_date');
             $table->unsignedSmallInteger('governorate_id')->nullable();
+            // The name as it was when the letter was made, so a renamed governorate does not change a reprint.
+            $table->string('governorate_name', 100)->nullable();
             $table->string('currency', 3);
             $table->decimal('total_amount', 14, 2);
             $table->unsignedSmallInteger('studies_count');

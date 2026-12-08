@@ -6,7 +6,6 @@ use App\Enums\Currency;
 use App\Enums\Gender;
 use App\Models\Correspondence;
 use App\Repositories\Contracts\CorrespondenceRepository;
-use App\Services\Lookups\LookupMapCache;
 use App\Services\Pdf\CorrespondenceData;
 use App\Services\Pdf\CorrespondenceLine;
 use App\Services\Pdf\CorrespondenceRenderer;
@@ -17,14 +16,13 @@ use Illuminate\Support\Carbon;
 /**
  * Turns a stored correspondence into its PDF. Everything comes from the letter's own snapshot columns, its pivot
  * rows and the person data frozen on each study, never from the current settings or amounts, so a reprint is the
- * same letter (#247). The only live value is the governorate name, read from the cached lookup map.
+ * same letter (#247). Nothing is read again from the study, the person or the settings.
  */
 class CorrespondenceDocumentService
 {
     public function __construct(
         private readonly CorrespondenceRepository $letters,
         private readonly CorrespondenceRenderer $renderer,
-        private readonly LookupMapCache $lookups,
     ) {}
 
     /** @throws ModelNotFoundException answers 404 */
@@ -44,7 +42,7 @@ class CorrespondenceDocumentService
             signatories: $this->signatories($letter),
             currency: $letter->currency,
             totalAmount: $letter->total_amount,
-            governorateName: $letter->governorate_id === null ? null : ($this->lookups->governorates()[$letter->governorate_id] ?? null),
+            governorateName: $letter->governorate_name,
             reason: $letter->reason,
             lines: $this->lines($letter),
         );
@@ -86,11 +84,11 @@ class CorrespondenceDocumentService
     private function lines(Correspondence $letter): array
     {
         return array_map(fn (array $row): CorrespondenceLine => new CorrespondenceLine(
-            name: (string) ($row['person_snapshot']['full_name'] ?? ''),
-            nationalId: (string) ($row['person_snapshot']['national_id'] ?? ''),
-            phone: (string) ($row['person_snapshot']['phone_primary'] ?? ''),
-            gender: Gender::tryFrom((string) ($row['person_snapshot']['gender'] ?? '')),
-            task: (string) ($row['person_snapshot']['task_title'] ?? ''),
+            name: $row['full_name'],
+            nationalId: $row['national_id'],
+            phone: $row['phone'],
+            gender: Gender::tryFrom((string) $row['gender']),
+            task: $row['task'],
             amount: $row['amount'],
             currency: Currency::from($row['currency']),
         ), $this->letters->lines((int) $letter->getKey()));

@@ -12,10 +12,12 @@ use App\Models\User;
 use App\Repositories\Contracts\CorrespondenceRepository;
 use App\Repositories\Contracts\CorrespondenceStudyRepository;
 use App\Services\Audit\AuditLogger;
+use App\Services\Lookups\LookupMapCache;
 use App\Services\OutgoingNumberService;
 use App\Services\Pdf\CorrespondencePhraseBuilder;
 use App\Services\SettingsService;
 use App\Support\BusinessTime;
+use App\Support\DecimalAmount;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +43,7 @@ class CorrespondenceService
         private readonly CorrespondenceStudyRepository $studies,
         private readonly OutgoingNumberService $numbers,
         private readonly SettingsService $settings,
+        private readonly LookupMapCache $lookups,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -49,6 +52,7 @@ class CorrespondenceService
     {
         $ids = $input->uniqueIds();
         $this->assertCount($input->kind, $ids);
+        $this->assertRecipientSet();
 
         return DB::transaction(function () use ($input, $ids, $user): Correspondence {
             $studies = $this->studies->lockEligible($ids);
@@ -68,6 +72,7 @@ class CorrespondenceService
                 'outgoing_year' => $number->year,
                 'letter_date' => BusinessTime::fromUtc($moment)->toDateString(),
                 'governorate_id' => $governorateId,
+                'governorate_name' => $governorateId === null ? null : ($this->lookups->governorates()[$governorateId] ?? null),
                 'currency' => $currency->value,
                 'total_amount' => $total,
                 'studies_count' => $studies->count(),
@@ -77,12 +82,12 @@ class CorrespondenceService
             ]);
 
             $this->letters->addStudies((int) $letter->getKey(), $this->pivotRows($studies));
-            $this->audit->created(AuditLogName::CaseStudy, $letter, [
+            $this->audit->created(AuditLogName::Correspondence, $letter, [
                 'kind' => $input->kind->value,
                 'outgoing_number' => $letter->outgoing_number,
                 'outgoing_year' => $letter->outgoing_year,
                 'studies_count' => $letter->studies_count,
-                'case_study_ids' => implode(',', $studies->modelKeys()),
+                'case_study_ids' => implode(',', $studies->pluck('id')->all()),
             ]);
 
             return $letter;
@@ -147,9 +152,17 @@ class CorrespondenceService
     /** @param Collection<int, CaseStudy> $studies */
     private function total(Collection $studies): string
     {
-        $cents = $studies->sum(fn (CaseStudy $study): int => (int) round(((float) $study->amount) * 100));
+        return DecimalAmount::sum($studies->map(fn (CaseStudy $study): string => (string) $study->amount)->values()->all());
+    }
 
-        return sprintf('%d.%02d', intdiv($cents, 100), $cents % 100);
+    /** The letter is addressed to someone: an empty or still-default recipient would print a placeholder. */
+    private function assertRecipientSet(): void
+    {
+        $name = trim($this->settings->letter()->recipientName);
+
+        if ($name === '' || $name === (string) config('letter.recipient_name')) {
+            throw $this->refused('recipient_unset');
+        }
     }
 
     private function reasonFor(NewCorrespondence $input): ?string
@@ -184,7 +197,7 @@ class CorrespondenceService
 
     /**
      * @param  Collection<int, CaseStudy>  $studies
-     * @return list<array{case_study_id: int, amount: string, currency: string}>
+     * @return list<array{case_study_id: int, amount: string, currency: string, full_name: string, national_id: string, phone: string|null, gender: string|null, task: string|null}>
      */
     private function pivotRows(Collection $studies): array
     {
@@ -192,7 +205,17 @@ class CorrespondenceService
             'case_study_id' => (int) $study->getKey(),
             'amount' => (string) $study->amount,
             'currency' => (string) $study->currency?->value,
+            'full_name' => (string) ($study->person_snapshot['full_name'] ?? ''),
+            'national_id' => (string) ($study->person_snapshot['national_id'] ?? ''),
+            'phone' => $this->nullable($study->person_snapshot['phone_primary'] ?? null),
+            'gender' => $this->nullable($study->person_snapshot['gender'] ?? null),
+            'task' => $this->nullable($study->person_snapshot['task_title'] ?? null),
         ])->values()->all();
+    }
+
+    private function nullable(mixed $value): ?string
+    {
+        return $value === null || $value === '' ? null : (string) $value;
     }
 
     private function refused(string $key): ValidationException
