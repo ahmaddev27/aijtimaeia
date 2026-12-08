@@ -379,6 +379,8 @@ FK: `fk_lookup_aliases_created_by` → `users(id)` SET NULL.
 | address | VARCHAR(255) | نعم | NULL | |
 | phone_primary | CHAR(10) ascii_bin | نعم | NULL | `05XXXXXXXX` |
 | phone_secondary | CHAR(10) ascii_bin | نعم | NULL | |
+| account_type | VARCHAR(12) | لا | `staff` | `AccountType`: `staff` مستخدم اللوحة الرئيسية، `governorate` حساب محافظة يدخل بوابة المحافظة وحدها (#254) |
+| governorate_account_key | SMALLINT UNSIGNED | نعم | مولَّد STORED | `IF(account_type = 'governorate', governorate_id, NULL)` بفهرس فريد: يمنع حسابين لمحافظة واحدة ولا يقيّد المستخدمين الآخرين. لهذا صار FK المحافظة `RESTRICT` (MySQL يمنع `SET NULL` على عمود تعتمد عليه عمود مولَّد) |
 | governorate_id | SMALLINT UNSIGNED | نعم | NULL | FK |
 | sector_id | SMALLINT UNSIGNED | نعم | NULL | FK |
 | region_id | INT UNSIGNED | نعم | NULL | FK |
@@ -684,6 +686,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | uq_users_email | email | UNIQUE | يُبقى (قيم NULL متعددة مسموحة) |
 | idx_users_created_by | created_by | INDEX | FK |
 | idx_users_governorate | governorate_id | INDEX | FK |
+| uq_users_governorate_account | governorate_account_key | UNIQUE | حساب واحد لكل محافظة، وقراءة حسابات المحافظات |
 
 لا عمود `email_verified_at` (يُحذف من الـ migration)، ولا جدول `password_reset_tokens`.
 
@@ -787,9 +790,10 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | `status` | `string(10)` افتراضه `pending` | `MemberRequestStatus`: `pending` قيد المراجعة، `approved` معتمد، `rejected` مرفوض |
 | `full_name`, `gender`, `birth_date`, `marital_status`, `address`, `phone_primary` | | ما كتبه العضو عن نفسه (`gender` و`marital_status` من `Gender` و`MaritalStatus`) |
 | `task_title`, `family_size`, `housing_type`, `housing_condition`, `rent_amount`, `rent_currency`, `case_description` | | حقول دراسة الحالة (`housing_type` من `HousingType`، `rent_currency` من `Currency`) |
+| `search_name` | `string(190)` | الاسم بعد `ArabicNormalizer::forSearch` (يحدّثه `MemberRequestObserver`) للبحث بالاسم في بوابة المحافظة، بفهرس FULLTEXT `ft_member_requests_search_name` |
 | `reviewed_by`, `reviewed_at`, `rejection_reason` | null | تُملأ في مراجعة المحافظة (PR المراجعة)؛ `reviewed_by` FK إلى `users` بـ `SET NULL` |
 
-الفهارس: `active_person_id` الفريد (فحص «طلب سابق» عند التحقق: قراءة ثابتة)، و`ticket_id` الفريد، و(`governorate_id`, `status`, `created_at`) لقائمة مراجعة محافظة واحدة، و(`status`, `created_at`) للقائمة عبر المحافظات، و`person_id`، و`reviewed_by`.
+الفهارس: (`governorate_id`, `created_at`) باسم `idx_member_requests_gov_created` لقائمة البوابة بفلتر الفترة، و`active_person_id` الفريد (فحص «طلب سابق» عند التحقق: قراءة ثابتة)، و`ticket_id` الفريد، و(`governorate_id`, `status`, `created_at`) لقائمة مراجعة محافظة واحدة، و(`status`, `created_at`) للقائمة عبر المحافظات، و`person_id`، و`reviewed_by`.
 
 ### 3.17 موازنات المحافظات (`governorate_budget_entries`)
 

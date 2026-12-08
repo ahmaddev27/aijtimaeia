@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Contracts;
 
+use App\Enums\AccountType;
 use App\Enums\RoleName;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -37,10 +38,17 @@ interface UserRepository
      * One page of users, newest first, without secret columns. Roles are eager loaded.
      * `exclude_role` leaves out every user who holds that role.
      *
-     * @param  array{search?: ?string, role?: ?string, status?: ?string, governorate_id?: int|string|null, exclude_role?: ?string}  $filters
+     * @param  array{search?: ?string, role?: ?string, status?: ?string, account_type?: ?AccountType, exclude_role?: ?string}  $filters
      * @return LengthAwarePaginator<int, User>
      */
     public function paginate(array $filters, int $perPage): LengthAwarePaginator;
+
+    /**
+     * Every governorate account keyed by its governorate id, without secret columns (one query).
+     *
+     * @return Collection<int, User>
+     */
+    public function governorateAccounts(): Collection;
 
     /**
      * @param  array<string, mixed>  $attributes

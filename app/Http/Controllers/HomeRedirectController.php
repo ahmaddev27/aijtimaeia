@@ -10,6 +10,12 @@ class HomeRedirectController extends Controller
 {
     public function __invoke(Request $request): RedirectResponse
     {
-        return redirect()->route($request->user() === null ? 'login' : 'dashboard');
+        $user = $request->user();
+
+        return redirect()->route(match (true) {
+            $user === null => 'login',
+            $user->isGovernorateAccount() => 'governorate.member-requests.index',
+            default => 'dashboard',
+        });
     }
 }

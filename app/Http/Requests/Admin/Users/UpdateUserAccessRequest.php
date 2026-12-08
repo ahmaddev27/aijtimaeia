@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\Users;
 
+use App\Enums\RoleName;
 use App\Services\UserService;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -26,7 +27,7 @@ class UpdateUserAccessRequest extends FormRequest
     {
         return [
             'roles' => ['present', 'array'],
-            'roles.*' => ['string', 'distinct', Rule::exists('roles', 'name')],
+            'roles.*' => ['string', 'distinct', Rule::exists('roles', 'name')->whereNotIn('name', RoleName::portalRoleNames())],
         ];
     }
 
@@ -40,10 +41,6 @@ class UpdateUserAccessRequest extends FormRequest
         return [function (Validator $validator) use ($users): void {
             if ($validator->errors()->isNotEmpty()) {
                 return;
-            }
-
-            if ($users->lacksRequiredGovernorate($this->route('user'), $this->validated('roles'))) {
-                $validator->errors()->add('roles', trans('users.validation.governorate_required'));
             }
 
             if ($users->ungrantableRoles($this->user(), $this->validated('roles')) !== []) {

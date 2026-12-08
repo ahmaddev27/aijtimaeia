@@ -95,13 +95,14 @@ it('soft deletes persons and cases', function () {
         ->and(ExternalPerson::count())->toBe(0);
 });
 
-it('sets the governorate of a deleted user to null instead of deleting the user', function () {
+// MySQL refuses ON DELETE SET NULL on the base column of the stored generated column that enforces one account per
+// governorate (#254), so the key is RESTRICT: a governorate that still has a user cannot be deleted.
+it('refuses to delete a governorate that still has a user', function () {
     $governorate = Governorate::factory()->create();
     $user = User::factory()->create(['governorate_id' => $governorate->id]);
 
-    DB::table('governorates')->where('id', $governorate->id)->delete();
-
-    expect($user->fresh()->governorate_id)->toBeNull();
+    expect(fn () => DB::table('governorates')->where('id', $governorate->id)->delete())->toThrow(QueryException::class)
+        ->and($user->fresh()->governorate_id)->toBe($governorate->id);
 });
 
 it('refuses to delete a batch that still holds cases', function () {

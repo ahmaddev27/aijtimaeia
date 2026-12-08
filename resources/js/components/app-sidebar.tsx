@@ -11,11 +11,16 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { useVisibleNavGroups } from '@/hooks/use-visible-nav';
+import {
+    useIsGovernorateAccount,
+    useVisibleNavGroups,
+} from '@/hooks/use-visible-nav';
+import { portalHome } from '@/lib/portal-navigation';
 import { dashboard } from '@/routes';
 
 export function AppSidebar() {
     const groups = useVisibleNavGroups();
+    const portal = useIsGovernorateAccount();
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -23,7 +28,7 @@ export function AppSidebar() {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
+                            <Link href={portal ? portalHome() : dashboard()} prefetch>
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>

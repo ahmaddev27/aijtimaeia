@@ -81,11 +81,11 @@ it('holds the nine external-cases permissions in their own group', function () {
     ])->and(PermissionGroup::ExternalCases->label())->toBe('حالات إنسانية');
 });
 
-it('gives the external-cases permissions to the system manager and the governorate staff only', function () {
+it('gives the external-cases permissions to the system manager only', function () {
     foreach (RoleName::templates() as $role) {
         $held = array_filter($role->defaultPermissions(), fn (string $key): bool => str_starts_with($key, 'external_cases.'));
 
-        expect($held === [])->toBe(! in_array($role, [RoleName::SystemManager, RoleName::GovernorateStaff], true));
+        expect($held === [])->toBe($role !== RoleName::SystemManager);
     }
 });
 

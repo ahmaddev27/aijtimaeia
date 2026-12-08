@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\GovernorateAccountController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CaseStudyLetterController;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,8 +11,8 @@ use Illuminate\Support\Facades\DB;
 arch('controllers do not touch the database directly')
     ->expect('App\Http\Controllers')
     ->not->toUse([DB::class, Builder::class, QueryBuilder::class, Model::class, 'App\Models', 'App\Repositories'])
-    // These two take the model only as a route-model-binding type hint (no query is built in the controller).
-    ->ignoring([UserController::class, CaseStudyLetterController::class]);
+    // These take the model only as a route-model-binding type hint or a policy class name (no query is built in the controller).
+    ->ignoring([UserController::class, CaseStudyLetterController::class, GovernorateAccountController::class]);
 
 arch('models hold no business logic')
     ->expect('App\Models')
@@ -53,6 +54,8 @@ arch('services have a Service suffix')
         'App\Services\DataReview',
         'App\Services\Export',
         'App\Services\ExternalCases',
+        'App\Services\Governorate',
+        'App\Services\GovernorateAccounts',
         'App\Services\Import',
         'App\Services\Intake',
         'App\Services\Lookups',
@@ -71,6 +74,8 @@ const SERVICE_HELPER_ROLES = [
     'DataCopy' => ['Service', 'Streamer', 'Exception'],
     'CaseStudies' => ['Service', 'Provider', 'Presenter', 'Filters', 'Study', 'Rules', 'Rows', 'Guard', 'Builder'],
     'DataReview' => ['Filters'],
+    'Governorate' => ['Service', 'Presenter', 'Filters'],
+    'GovernorateAccounts' => ['Service', 'Presenter'],
     'Intake' => ['Service', 'Codec', 'Filters', 'Access', 'Result', 'Data'],
     'ExternalCases' => ['Service', 'Presenter', 'Filters', 'Rules', 'Builder', 'Case', 'Summary', 'Rows', 'Query'],
     'Lookups' => ['Service', 'Notifier', 'Cache', 'Applier'],

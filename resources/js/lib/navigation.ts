@@ -23,6 +23,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as dataCopyIndex } from '@/routes/admin/data-copy';
 import { index as dataReviewsIndex } from '@/routes/admin/data-reviews';
+import { index as governorateAccountsIndex } from '@/routes/admin/governorate-accounts';
 import { index as intakeTicketsIndex } from '@/routes/admin/intake-tickets';
 import { edit as letterSettingsEdit } from '@/routes/admin/letter-settings';
 import { index as lookupsIndex } from '@/routes/admin/lookups';
@@ -137,6 +138,12 @@ export const navigationItems: PermissionNavItem[] = [
         title: 'المستخدمون',
         href: usersIndex(),
         icon: Users,
+        permission: 'users.manage',
+    },
+    {
+        title: 'حسابات المحافظات',
+        href: governorateAccountsIndex(),
+        icon: Landmark,
         permission: 'users.manage',
     },
     {

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AccountType;
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\Permission;
@@ -10,7 +11,6 @@ use App\Exceptions\LastSuperAdminException;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepository;
 use App\Services\Audit\AuditLogger;
-use App\Services\Lookups\LookupMapCache;
 use App\Support\RoleLabel;
 use App\Support\TemporaryPassword;
 use Closure;
@@ -29,40 +29,47 @@ class UserService
         private readonly SuperAdminService $superAdmins,
         private readonly AuditLogger $audit,
         private readonly PermissionService $permissions,
-        private readonly LookupMapCache $lookups,
     ) {}
 
     /**
-     * @param  array{search?: ?string, role?: ?string, status?: ?string, governorate_id?: int|string|null}  $filters
+     * Only staff of the main panel: the governorate accounts have their own screen (GovernorateAccountService).
+     *
+     * @param  array{search?: ?string, role?: ?string, status?: ?string}  $filters
      * @return LengthAwarePaginator<int, User>
      */
     public function list(array $filters): LengthAwarePaginator
     {
         // Product-owner decision (2026-11-25): super admins are not listed; UserPolicy already guards their pages.
-        return $this->users->paginate([...$filters, 'exclude_role' => RoleName::SuperAdmin->value], self::PER_PAGE);
+        return $this->users->paginate(
+            [...$filters, 'exclude_role' => RoleName::SuperAdmin->value, 'account_type' => AccountType::Staff],
+            self::PER_PAGE,
+        );
     }
 
     /**
-     * The account starts with a one-time password the user must change at the first login.
+     * The account starts with a one-time password the user must change at the first login. With a governorate it is
+     * that governorate's portal account (staff otherwise) and holds the portal role.
      *
-     * @param  array{name: string, username: string, governorate_id?: int|string|null}  $data
+     * @param  array{name: string, username: string}  $data
      * @return array{user: User, password: string}
      */
-    public function create(array $data): array
+    public function create(array $data, ?int $governorateId = null): array
     {
         $password = TemporaryPassword::generate();
 
-        $user = DB::transaction(function () use ($data, $password): User {
+        $user = DB::transaction(function () use ($data, $password, $governorateId): User {
             $user = $this->users->create([
                 'name' => $data['name'],
                 'username' => $data['username'],
-                'governorate_id' => $this->governorateId($data),
+                'account_type' => $governorateId === null ? AccountType::Staff : AccountType::Governorate,
+                'governorate_id' => $governorateId,
                 'password' => $password,
                 'is_active' => true,
                 'two_factor_exempt' => false,
                 'must_change_password' => true,
             ]);
-            $this->audit->event(AuditLogName::User, AuditEvent::Created, $user);
+            $governorateId === null || $this->users->assignRole($user, RoleName::GovernorateStaff);
+            $this->audit->event(AuditLogName::User, AuditEvent::Created, $user, $governorateId === null ? [] : ['governorate_id' => $governorateId]);
 
             return $user;
         });
@@ -70,19 +77,11 @@ class UserService
         return ['user' => $user, 'password' => $password];
     }
 
-    /**
-     * The governorate changes only when the request carries it, so a client that does not know the field keeps it.
-     *
-     * @param  array{name: string, username: string, governorate_id?: int|string|null}  $data
-     */
+    /** @param  array{name: string, username: string}  $data */
     public function update(User $user, array $data): User
     {
         return DB::transaction(function () use ($user, $data): User {
             $attributes = ['name' => $data['name'], 'username' => $data['username']];
-            if (array_key_exists('governorate_id', $data)) {
-                $attributes['governorate_id'] = $this->governorateId($data);
-                $this->guardGovernorateKept($this->users->lockById($user->id), $attributes['governorate_id']);
-            }
 
             $changed = array_keys(array_filter(
                 $attributes,
@@ -98,19 +97,6 @@ class UserService
 
             return $updated;
         });
-    }
-
-    /**
-     * Governorates for the user form, as id and name.
-     *
-     * @return list<array{id: int, name: string}>
-     */
-    public function governorateOptions(): array
-    {
-        return collect($this->lookups->governorates())
-            ->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])
-            ->values()
-            ->all();
     }
 
     public function activate(User $user): void
@@ -174,11 +160,11 @@ class UserService
     {
         $this->guardSelfEscalation($user, $actor);
         $this->guardSuperAdminRole($user, $actor, $roles);
+        $this->guardNotPortalRole($roles);
         $this->guardGrantable($actor, $roles);
 
         $this->refusingLastSuperAdmin(function () use ($user, $roles): void {
             DB::transaction(function () use ($user, $roles): void {
-                $this->guardGovernorate($this->users->lockById($user->id), $roles);
                 $this->ensureSuperAdminRemainsIfDropped($user, $roles);
                 $this->users->syncRoles($user, $roles);
                 $this->audit->event(AuditLogName::User, AuditEvent::RolesChanged, $user, ['roles' => $roles]);
@@ -289,30 +275,14 @@ class UserService
     }
 
     /**
-     * Whether `$roles` would leave `$user` holding a governorate-scoped role with no governorate of their own.
+     * The portal role belongs to the governorate accounts screen; no general screen assigns it.
      *
      * @param  list<string>  $roles
      */
-    public function lacksRequiredGovernorate(User $user, array $roles): bool
+    private function guardNotPortalRole(array $roles): void
     {
-        return $user->governorate_id === null && RoleName::anyRequiresGovernorate($roles);
-    }
-
-    /** The twin of the request rule: a holder of a governorate-scoped role cannot lose their governorate. */
-    private function guardGovernorateKept(User $locked, ?int $governorateId): void
-    {
-        if ($governorateId === null && RoleName::anyRequiresGovernorate($locked->getRoleNames()->all())) {
-            throw ValidationException::withMessages(['governorate_id' => trans('users.validation.governorate_required')]);
-        }
-    }
-
-    /**
-     * @param  list<string>  $roles
-     */
-    private function guardGovernorate(User $user, array $roles): void
-    {
-        if ($this->lacksRequiredGovernorate($user, $roles)) {
-            throw ValidationException::withMessages(['roles' => trans('users.validation.governorate_required')]);
+        if (array_intersect($roles, RoleName::portalRoleNames()) !== []) {
+            throw ValidationException::withMessages(['roles' => trans('users.validation.role_unknown')]);
         }
     }
 
@@ -352,13 +322,5 @@ class UserService
         } catch (LastSuperAdminException $e) {
             throw ValidationException::withMessages(['user' => $e->getMessage()]);
         }
-    }
-
-    /** @param  array{governorate_id?: int|string|null}  $data */
-    private function governorateId(array $data): ?int
-    {
-        $id = $data['governorate_id'] ?? null;
-
-        return $id === null ? null : (int) $id;
     }
 }
