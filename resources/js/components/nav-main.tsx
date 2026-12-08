@@ -44,7 +44,7 @@ function GroupItems({ group, activeTitle }: ItemsProps) {
                                 aria-current={active ? 'page' : undefined}
                             >
                                 <item.icon />
-                                <span>{item.title}</span>
+                                <span>{item.groupTitle ?? item.title}</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
