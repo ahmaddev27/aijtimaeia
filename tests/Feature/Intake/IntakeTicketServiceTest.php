@@ -89,7 +89,8 @@ describe('generate', function () {
             ->and(IntakeTicket::query()->where('status', 'active')->count())->toBe(40);
     });
 
-    it('expires tickets after the configured days', function () {        config(['intake.ticket_days' => 10]);
+    it('expires tickets after the configured days', function () {
+        config(['intake.ticket_days' => 10]);
 
         $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 1);
 
