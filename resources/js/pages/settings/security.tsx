@@ -1,10 +1,10 @@
 import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
-import { useConfirm } from '@/hooks/use-confirm';
 import { FormSection } from '@/components/form-field';
 import TwoFactorRecoveryCodes from '@/components/two-factor-recovery-codes';
 import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/hooks/use-confirm';
 import { useTwoFactorAuth } from '@/hooks/use-two-factor-auth';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';

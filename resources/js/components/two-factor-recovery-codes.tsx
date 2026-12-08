@@ -3,7 +3,6 @@ import { LockKeyhole } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import { Button } from '@/components/ui/button';
-import { useConfirm } from '@/hooks/use-confirm';
 import {
     Card,
     CardContent,
@@ -11,6 +10,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { useConfirm } from '@/hooks/use-confirm';
 import { actionIcons } from '@/lib/action-icons';
 import { regenerateRecoveryCodes } from '@/routes/two-factor';
 
