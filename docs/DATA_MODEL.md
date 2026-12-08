@@ -219,6 +219,7 @@ erDiagram
 | `person_roles.committee_id / org_task_id` | `SET NULL` | يبقى المسمى النصي محفوظاً. |
 | `case_studies.person_id` | `RESTRICT` | ممنوع حذف نهائي لشخص عنده دراسات. |
 | `case_studies.governorate_id`، `*_by` | `SET NULL` | |
+| `case_studies.sender_committee_id` | `SET NULL` | يبقى `sender_name` المطبوع محفوظاً. |
 | `persons.created_by / updated_by`، `users.created_by` | `SET NULL` | |
 | `source_records.import_run_id` | `CASCADE` | حذف تشغيلة يحذف صفوفها. |
 | `source_records.person_id` | `SET NULL` | |
@@ -550,6 +551,9 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | person_snapshot | JSON | لا | | بيانات الشخص كما انطبعت (القسم 9.5) |
 | governorate_id | SMALLINT UNSIGNED | نعم | NULL | FK: للتقارير (محافظة الشخص وقت الإنشاء) |
 | task_title | VARCHAR(255) | نعم | NULL | «المهمة» المطبوعة (معبّأة من الأدوار وقابلة للتعديل) |
+| sender_type | VARCHAR(20) | نعم | NULL | `CaseStudySenderType`: `committee` (لجنة) أو `other` (أخرى). الدراسات القديمة NULL |
+| sender_committee_id | SMALLINT UNSIGNED | نعم | NULL | FK → committees (مع `sender_type = committee`) |
+| sender_name | VARCHAR(150) | نعم | NULL | «الجهة المرسلة» المطبوعة: نسخة لحظة الحفظ من اسم اللجنة أو الاسم المكتوب، فلا تتأثر بإعادة تسمية اللجنة |
 | family_size | SMALLINT UNSIGNED | لا | | عدد أفراد الأسرة (1..99) |
 | housing_type | VARCHAR(20) | لا | | `HousingType` |
 | housing_condition | VARCHAR(255) | نعم | NULL | وصف حالة السكن |
@@ -572,6 +576,8 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | الاسم | الأعمدة | النوع | يخدم |
 |---|---|---|---|
 | uq_case_studies_outgoing | (outgoing_number, outgoing_year) | UNIQUE | البحث برقم الصادر بواجهة الاعتماد (يعمل أيضاً بالرقم وحده كبادئة) |
+| idx_case_studies_sender_committee | sender_committee_id | INDEX | فلتر «الجهة المرسلة» بلجنة محددة. يغطي FK |
+| idx_case_studies_sender_type | sender_type | INDEX | فلتر «الجهة المرسلة» بـ«أخرى» |
 | idx_case_studies_person_status | (person_id, status) | INDEX | تنبيه التكرار وجدول الكتب السابقة. يغطي FK `person_id` |
 | idx_case_studies_status_created | (status, created_at) | INDEX | قائمة «قيد الانتظار» مرتبة بالأقدم أولاً (FR-APR-06) |
 | idx_case_studies_gov_status_date | (governorate_id, status, letter_date) | INDEX | التقارير حسب المحافظة والحالة والفترة. يغطي FK `governorate_id` |

@@ -55,6 +55,8 @@ class CaseStudyPresenter
             'person_id' => $study->person_id,
             'person' => $this->person($study->person_snapshot ?? []),
             'task_title' => $study->task_title,
+            'sender' => $study->sender_name,
+            'sender_type_label' => $study->sender_type?->label(),
             'family_size' => $study->family_size,
             'housing_type' => $study->housing_type->label(),
             'housing_condition' => $study->housing_condition,

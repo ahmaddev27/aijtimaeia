@@ -4,7 +4,11 @@ use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\CaseStudyStatus;
 use App\Models\CaseStudy;
+use App\Models\Committee;
 use App\Models\Person;
+use App\Services\CaseStudies\CaseStudyLetterService;
+use App\Services\Lookups\LookupMapCache;
+use App\Services\Pdf\CaseStudyLetterRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\CaseStudyFormInput as Form;
@@ -45,4 +49,34 @@ it('walks a case study from creation to disbursement and the audit trail holds e
         ->and($exportEvents)->toBe([AuditEvent::Exported->value])
         ->and(Activity::query()->where('log_name', AuditLogName::Person->value)->where('event', AuditEvent::Updated->value)->count())->toBe(1)
         ->and(StorageSnapshot::files())->toBe($storageBefore);
+});
+
+it('walks a study sent by a committee: print the letter, edit the sender to other, then filter the list by it', function () {
+    app(LookupMapCache::class)->forgetAll();
+    $committee = Committee::factory()->create(['name' => 'لجنة التدفق التجريبية', 'name_normalized' => 'لجنة التدفق التجريبية']);
+    $person = Person::factory()->create(['gender' => null, 'marital_status' => null]);
+    $user = Form::user(['persons.view', 'case_studies.view', 'case_studies.create', 'case_studies.update', 'case_studies.print']);
+
+    $this->actingAs($user)->post(route('case-studies.store'), Form::body($person->id, ['full_name' => $person->full_name], ['sender_type' => 'committee', 'sender_committee_id' => $committee->id, 'sender_name' => null]))
+        ->assertSessionHasNoErrors();
+    $study = CaseStudy::query()->firstOrFail();
+
+    $html = app(CaseStudyLetterRenderer::class)->html(app(CaseStudyLetterService::class)->data($study));
+    expect($html)->toContain('من : لجنة التدفق التجريبية');
+    $this->get(route('case-studies.letter', $study))->assertOk();
+
+    $committee->update(['name' => 'اسم آخر للجنة', 'name_normalized' => 'اسم آخر للجنة']);
+    app(LookupMapCache::class)->forgetAll();
+    expect(app(CaseStudyLetterRenderer::class)->html(app(CaseStudyLetterService::class)->data($study->fresh())))->toContain('من : لجنة التدفق التجريبية');
+
+    $this->put(route('case-studies.update', $study), [
+        'family_size' => '5', 'housing_type' => 'owned', 'case_description' => 'وصف الحالة',
+        'sender_type' => 'other', 'sender_name' => 'جهة التدفق الأخرى',
+    ])->assertSessionHasNoErrors();
+    expect(app(CaseStudyLetterRenderer::class)->html(app(CaseStudyLetterService::class)->data($study->fresh())))->toContain('من : جهة التدفق الأخرى');
+
+    $this->get(route('case-studies.index', ['sender' => 'other']))
+        ->assertInertia(fn ($page) => $page->has('studies.data', 1)->where('studies.data.0.id', $study->id));
+    $this->get(route('case-studies.index', ['sender' => (string) $committee->id]))
+        ->assertInertia(fn ($page) => $page->has('studies.data', 0));
 });

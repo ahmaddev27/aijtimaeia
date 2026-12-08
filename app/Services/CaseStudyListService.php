@@ -48,7 +48,7 @@ class CaseStudyListService
     }
 
     /**
-     * @return array{statuses: list<array{value: string, label: string}>, currencies: list<array{value: string, label: string}>, governorates: list<array{id: int, name: string}>, creators: list<array{id: int, name: string}>}
+     * @return array{statuses: list<array{value: string, label: string}>, currencies: list<array{value: string, label: string}>, governorates: list<array{id: int, name: string}>, creators: list<array{id: int, name: string}>, committees: list<array{id: int, name: string}>}
      */
     public function options(): array
     {
@@ -57,6 +57,7 @@ class CaseStudyListService
             'currencies' => array_map(fn (Currency $currency): array => ['value' => $currency->value, 'label' => $currency->label()], Currency::cases()),
             'governorates' => collect($this->lookups->governorates())->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])->values()->all(),
             'creators' => $this->studies->creatorOptions(),
+            'committees' => collect($this->lookups->committees())->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])->values()->all(),
         ];
     }
 

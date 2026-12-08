@@ -2,10 +2,12 @@
 
 namespace App\Services\CaseStudies;
 
+use App\Enums\CaseStudySenderType;
 use App\Enums\Currency;
 use App\Enums\Gender;
 use App\Enums\HousingType;
 use App\Enums\MaritalStatus;
+use App\Models\Committee;
 use App\Support\BusinessTime;
 use App\Support\NumericText;
 use Illuminate\Validation\Rule;
@@ -37,6 +39,34 @@ final class CaseStudyFieldRules
             'rent_amount' => ["required_if:housing_type,{$rented}", "prohibited_unless:housing_type,{$rented}", 'nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:'.self::MAX_AMOUNT],
             'rent_currency' => ["required_if:housing_type,{$rented}", "prohibited_unless:housing_type,{$rented}", 'nullable', Rule::enum(Currency::class)],
             'case_description' => ['required', 'string', 'max:5000'],
+        ];
+    }
+
+    /**
+     * The sending party (issue #246), asked by the staff create and edit forms only. It is kept out of studyRules()
+     * on purpose: the public intake form and the external cases share that list and do not collect a sender.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function senderRules(): array
+    {
+        $committee = CaseStudySenderType::Committee->value;
+        $other = CaseStudySenderType::Other->value;
+
+        return [
+            'sender_type' => ['required', Rule::enum(CaseStudySenderType::class)],
+            'sender_committee_id' => ["required_if:sender_type,{$committee}", 'nullable', 'integer', Rule::exists(Committee::class, 'id')->where('is_active', true)],
+            'sender_name' => ["required_if:sender_type,{$other}", 'nullable', 'string', 'max:150', 'not_regex:/[<>]/u'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function senderMessages(): array
+    {
+        return [
+            'sender_committee_id.exists' => (string) __('case_study_create.errors.sender_committee_missing'),
+            'sender_committee_id.required_if' => (string) __('case_study_create.errors.sender_committee_required'),
+            'sender_name.required_if' => (string) __('case_study_create.errors.sender_name_required'),
         ];
     }
 

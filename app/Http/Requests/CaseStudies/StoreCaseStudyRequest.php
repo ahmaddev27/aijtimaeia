@@ -4,6 +4,7 @@ namespace App\Http\Requests\CaseStudies;
 
 use App\Enums\Permission;
 use App\Services\CaseStudies\CaseStudyFieldRules;
+use App\Services\CaseStudies\CaseStudySender;
 use App\Services\CaseStudies\NewCaseStudy;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
@@ -32,10 +33,17 @@ class StoreCaseStudyRequest extends FormRequest
             'person_id' => [$this->requiresExistingPerson() ? 'required' : 'nullable', 'integer', 'min:1', 'exists:persons,id'],
             ...CaseStudyFieldRules::personRules(),
             ...CaseStudyFieldRules::studyRules(),
+            ...CaseStudyFieldRules::senderRules(),
         ];
         $rules['person.full_name'] = ['required_without:person_id', 'nullable', 'string', 'max:190'];
 
         return $rules;
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return CaseStudyFieldRules::senderMessages();
     }
 
     /** @return array<string, string> */
@@ -51,7 +59,7 @@ class StoreCaseStudyRequest extends FormRequest
         return new NewCaseStudy(
             isset($data['person_id']) ? (int) $data['person_id'] : null,
             Arr::only($data['person'], [...CaseStudyFieldRules::PERSON_FIELDS, 'national_id']),
-            Arr::only($data, array_keys(CaseStudyFieldRules::studyRules())),
+            Arr::only($data, [...array_keys(CaseStudyFieldRules::studyRules()), ...CaseStudySender::COLUMNS]),
         );
     }
 

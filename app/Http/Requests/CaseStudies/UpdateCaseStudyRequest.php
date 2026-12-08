@@ -20,7 +20,13 @@ class UpdateCaseStudyRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return CaseStudyFieldRules::studyRules();
+        return [...CaseStudyFieldRules::studyRules(), ...CaseStudyFieldRules::senderRules()];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return CaseStudyFieldRules::senderMessages();
     }
 
     /** @return array<string, string> */

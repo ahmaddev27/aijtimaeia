@@ -11,6 +11,7 @@ use App\Repositories\Contracts\CaseStudyEditRepository;
 use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\CaseStudies\CaseStudyFieldRules;
+use App\Services\CaseStudies\CaseStudySender;
 use App\Services\CaseStudies\PersonSnapshotBuilder;
 use App\Support\DataVersion;
 use App\Support\OutgoingNumber;
@@ -32,6 +33,7 @@ class CaseStudyEditService
         private readonly PersonRepository $persons,
         private readonly AuditLogger $audit,
         private readonly PersonSnapshotBuilder $snapshots,
+        private readonly CaseStudySender $sender,
     ) {}
 
     /**
@@ -56,16 +58,19 @@ class CaseStudyEditService
                 'rent_amount' => $study->rent_amount ?? '',
                 'rent_currency' => data_get($study, 'rent_currency.value', ''),
                 'case_description' => $study->case_description,
+                'sender_type' => data_get($study, 'sender_type.value', ''),
+                'sender_committee_id' => (string) $study->sender_committee_id,
+                'sender_name' => $study->sender_name ?? '',
             ],
         ];
     }
 
-    /** @return array{housing_types: list<array{value: string, label: string}>, currencies: list<array{value: string, label: string}>} */
+    /** @return array{housing_types: list<array{value: string, label: string}>, currencies: list<array{value: string, label: string}>, committees: list<array{id: int, name: string}>} */
     public function formOptions(): array
     {
         $pairs = fn (array $cases): array => array_map(fn ($case): array => ['value' => $case->value, 'label' => $case->label()], $cases);
 
-        return ['housing_types' => $pairs(HousingType::cases()), 'currencies' => $pairs(Currency::cases())];
+        return ['housing_types' => $pairs(HousingType::cases()), 'currencies' => $pairs(Currency::cases()), 'committees' => $this->sender->committeeOptions()];
     }
 
     /**
@@ -82,14 +87,14 @@ class CaseStudyEditService
     {
         return DB::transaction(function () use ($id, $fields): CaseStudy {
             $study = $this->lockPending($id, 'not_pending_update');
-            $attributes = [...array_fill_keys(array_keys(CaseStudyFieldRules::studyRules()), null), ...$fields];
+            $attributes = [...array_fill_keys(array_keys(CaseStudyFieldRules::studyRules()), null), ...$fields, ...$this->sender->resolve($fields, $study)];
             $attributes['person_snapshot'] = $this->snapshots->build(
                 $this->persons->lockById($study->person_id),
                 $attributes['task_title'] ?? null,
             );
 
             $study->fill($attributes);
-            $new = array_diff_key($study->getDirty(), ['person_snapshot' => true]);
+            $new = array_diff_key($study->getDirty(), ['person_snapshot' => true, 'sender_committee_id' => true]);
             $old = array_intersect_key($study->getOriginal(), $new);
 
             $this->studies->update($study, [...$attributes, 'updated_by' => auth()->id()]);
