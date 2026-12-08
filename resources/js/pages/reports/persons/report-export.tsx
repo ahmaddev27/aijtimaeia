@@ -1,7 +1,9 @@
+import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { ExportGroup } from '@/components/export-group';
 import { Button } from '@/components/ui/button';
 import { actionIcons } from '@/lib/action-icons';
+import { wasSentToConfirm } from '@/lib/download';
 import { download } from '@/routes/exports';
 import type { ReportFilters } from './shared';
 
@@ -59,6 +61,12 @@ export function ReportExport({ type, params }: Props) {
                 credentials: 'same-origin',
                 headers: { Accept: `${ACCEPT[format]}, text/plain` },
             });
+
+            if (wasSentToConfirm(response)) {
+                router.visit(response.url);
+
+                return;
+            }
 
             if (!response.ok) {
                 setError(await failureMessage(response));

@@ -4,6 +4,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Enums\LookupType;
 use App\Models\LookupAlias;
+use App\Models\User;
 use App\Repositories\Contracts\LookupRepository;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -90,7 +91,7 @@ class EloquentLookupRepository implements LookupRepository
 
     public function usedByAccounts(LookupType $type, int $id): bool
     {
-        return $type === LookupType::Governorate && DB::table('users')->where('governorate_id', $id)->exists();
+        return $type === LookupType::Governorate && User::query()->where('governorate_id', $id)->exists();
     }
 
     /** Aliases that point at the value, or are scoped to it, have no meaning once it is gone. */

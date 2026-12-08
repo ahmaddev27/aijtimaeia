@@ -91,7 +91,7 @@ it('lets a governorate account use its portal and its account settings', functio
 
     $this->get(route('governorate.member-requests.index'))->assertOk();
     $this->get(route('profile.edit'))->assertOk();
-    $this->get(route('security.edit'))->assertOk();
+    $this->withSession(['auth.password_confirmed_at' => time()])->get(route('security.edit'))->assertOk();
     $this->get(route('governorate.home'))->assertRedirect('/governorate/member-requests');
 });
 

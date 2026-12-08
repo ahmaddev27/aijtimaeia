@@ -5,10 +5,14 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\GovernorateTestKit as Kit;
+use Tests\Support\IntakeTestKit;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => FakeViteManifest::install());
+beforeEach(function () {
+    FakeViteManifest::install();
+    IntakeTestKit::useKey();
+});
 afterEach(fn () => FakeViteManifest::remove());
 
 it('answers 403 on every governorate-accounts route without users.manage', function (string $method, string $name) {

@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,11 @@ export function DownloadButton({ href, newTab = false, children, ...props }: Pro
                 saveBlob(result.blob, result.filename);
             } else {
                 toast.error(result.message);
+
+                // A restored «تذكرني» session confirms the password once; the server brings the user back to this page.
+                if (result.confirmUrl) {
+                    router.visit(result.confirmUrl);
+                }
             }
         } catch {
             toast.error('تعذّر الاتصال، حاول مرة أخرى.');

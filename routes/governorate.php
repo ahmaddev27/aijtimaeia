@@ -27,9 +27,8 @@ Route::middleware(['auth', 'governorate.portal', 'throttle:governorate-portal'])
                 ->whereNumber('memberRequest')->name('member-requests.reject');
         });
 
-        // The letters to the committee (#255) hold names and id numbers, so every page of them re-confirms the password
-        // after a remember-me sign-in.
-        Route::middleware(['permission:member_requests.send_letter', 'remember.confirm', 'throttle:governorate-letters'])->group(function () {
+        // The letters to the committee (#255) hold names and id numbers, so they sit behind their own permission and limit.
+        Route::middleware(['permission:member_requests.send_letter', 'throttle:governorate-letters'])->group(function () {
             Route::get('letters', [LetterController::class, 'index'])->name('letters.index');
             Route::get('letters/create', [LetterController::class, 'create'])->name('letters.create');
             Route::post('letters', [LetterController::class, 'store'])->name('letters.store');

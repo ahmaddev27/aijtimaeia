@@ -40,6 +40,7 @@ it('walks a governorate account from its creation by the admin to its portal, ke
 
     // The account signs in on a new session and must change the one-time password before anything else.
     $this->flushSession();
+    $this->app['auth']->forgetGuards();
     $this->post(route('login.store'), ['username' => 'flow.gov', 'password' => $password]);
     $this->assertAuthenticatedAs($account);
     $this->get(route('governorate.member-requests.index'))->assertRedirect(route('profile.edit'));

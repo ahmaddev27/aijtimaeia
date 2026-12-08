@@ -154,6 +154,7 @@ final class AuthorizationHelpers
             'governorate.letters.store',
             'governorate.letters.show',
             'governorate.letters.pdf',
+            'governorate.home',
             'admin.data-reviews.resolve',
             'exports.download',
             'admin.data-copy.excel',
