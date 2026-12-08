@@ -147,3 +147,14 @@ it('answers 403 without budgets.manage, on the page and on the save', function (
 
     expect(GovernorateBudgetEntry::query()->count())->toBe(0);
 });
+
+it('refuses a save while another manager holds the same month and currency, with no 500', function () {
+    $lock = Cache::lock('budget-month:2026-03-01:ILS', 30);
+    expect($lock->get())->toBeTrue();
+
+    $this->actingAs($this->manager)->put(route('budgets.monthly.update'), monthlyBody([$this->gazaKey => '10.00']))
+        ->assertSessionHasErrors(['amounts' => __('budgets.errors.month_busy')]);
+
+    $lock->release();
+    expect(GovernorateBudgetEntry::query()->count())->toBe(0);
+});

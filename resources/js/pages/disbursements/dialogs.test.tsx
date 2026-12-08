@@ -339,7 +339,7 @@ describe('ApproveDialog', () => {
             );
         });
 
-        it('hides the select for a record without a governorate', () => {
+        it('hides the select with no governorate and no funds to offer', () => {
             render(
                 <ApproveDialog
                     studyId={7}
@@ -355,6 +355,31 @@ describe('ApproveDialog', () => {
             );
 
             expect(screen.queryByLabelText('البند')).toBeNull();
+        });
+
+        it('offers the funds and a note when there is no governorate', () => {
+            render(
+                <ApproveDialog
+                    studyId={7}
+                    outgoingNumber="12/2026"
+                    amount={null}
+                    currency="USD"
+                    currencies={currencies}
+                    budget={{
+                        remaining: [],
+                        warning: null,
+                        funds: [{ id: 3, name: 'صندوق تجريبي', remaining: [] }],
+                    }}
+                    governorate={null}
+                    open
+                    onOpenChange={vi.fn()}
+                />,
+            );
+
+            expect(screen.getByLabelText('البند')).toBeTruthy();
+            expect(screen.getByRole('note').textContent).toContain(
+                'لا توجد محافظة',
+            );
         });
     });
 

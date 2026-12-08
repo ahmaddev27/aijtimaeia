@@ -66,7 +66,9 @@ function BudgetLineField({
     onChange: (value: string) => void;
     error?: string;
 }) {
-    if (!governorate) {
+    const funds = budget?.funds ?? [];
+
+    if (!governorate && funds.length === 0) {
         return null;
     }
 
@@ -76,10 +78,16 @@ function BudgetLineField({
                 id="disburse-fund"
                 label="البند"
                 value={value}
-                options={toOptions(budget?.funds ?? [])}
+                options={toOptions(funds)}
                 onValueChange={onChange}
-                emptyLabel={governorate}
+                emptyLabel={governorate ?? 'بدون بند'}
             />
+            {!governorate && value === '' && (
+                <p role="note" className="mt-1 text-sm text-muted-foreground">
+                    لا توجد محافظة لهذا السجل، فلن يُحسب المبلغ على أي بند إلا
+                    إذا اخترت صندوقاً.
+                </p>
+            )}
         </FormField>
     );
 }

@@ -25,21 +25,18 @@ class BudgetCardService
     }
 
     /**
-     * @return array{remaining: list<array{currency: string, label: string, remaining: string}>, funds: list<array{id: int, name: string, remaining: list<array{currency: string, label: string, remaining: string}>}>, warning: string|null}|null null when the letter has no governorate
+     * @return array{remaining: list<array{currency: string, label: string, remaining: string}>, funds: list<array{id: int, name: string, remaining: list<array{currency: string, label: string, remaining: string}>}>, warning: string|null} `remaining` is empty when the letter has no governorate
      */
     public function forCard(?int $governorateId, ?string $amount, ?Currency $currency): ?array
     {
-        if ($governorateId === null) {
-            return null;
-        }
-
         $left = $this->leftByLine($governorateId);
-        $own = $left['g'.$governorateId] ?? $this->zeros();
+        // A letter with no governorate has no own line: nothing to compare with, the active funds are still offered.
+        $own = $governorateId === null ? null : ($left['g'.$governorateId] ?? $this->zeros());
 
         return [
-            'remaining' => $this->listed($own),
+            'remaining' => $own === null ? [] : $this->listed($own),
             'funds' => $this->fundOptions($left),
-            'warning' => $this->warning($amount, $currency, $own),
+            'warning' => $own === null ? null : $this->warning($amount, $currency, $own),
         ];
     }
 
@@ -86,7 +83,7 @@ class BudgetCardService
     }
 
     /** @return array<string, array<string, int>> the remaining of the current month per line key and currency */
-    private function leftByLine(int $governorateId): array
+    private function leftByLine(?int $governorateId): array
     {
         $month = BudgetMonth::current();
         $left = [];
@@ -97,7 +94,7 @@ class BudgetCardService
         }
 
         // A line with no figures at all in a currency has nothing left in it.
-        return array_map(fn (array $own): array => $own + $this->zeros(), $left) + ['g'.$governorateId => $this->zeros()];
+        return array_map(fn (array $own): array => $own + $this->zeros(), $left) + ($governorateId === null ? [] : ['g'.$governorateId => $this->zeros()]);
     }
 
     /** @return array<string, int> */

@@ -133,3 +133,12 @@ it('leaves a switched-off fund out of the card', function () {
     $this->actingAs($this->approver)->get(route('disbursements.show', $study))
         ->assertInertia(fn (Assert $page) => $page->has('card.budget.funds', 1)->where('card.budget.funds.0.name', Kit::CENTRAL));
 });
+
+it('still offers the active funds for a letter with no governorate, and never warns', function () {
+    $card = app(BudgetCardService::class)->forCard(null, '999.00', Currency::Ils);
+
+    expect($card['remaining'])->toBe([])
+        ->and($card['warning'])->toBeNull()
+        ->and($card['funds'])->toHaveCount(2)
+        ->and($card['funds'][0]['name'])->toBe(Kit::CENTRAL);
+});

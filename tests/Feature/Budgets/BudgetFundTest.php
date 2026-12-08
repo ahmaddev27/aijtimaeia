@@ -2,6 +2,8 @@
 
 use App\Enums\AuditLogName;
 use App\Models\BudgetFund;
+use App\Repositories\Contracts\BudgetFundRepository;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
@@ -88,4 +90,14 @@ it('answers 403 without budgets.manage on every fund route', function () {
     $this->patch(route('budgets.funds.update', $fund), ['is_active' => false])->assertForbidden();
 
     expect(BudgetFund::query()->count())->toBe(2)->and($fund->fresh()->is_active)->toBeTrue();
+});
+
+it('answers a name that raced past the unique rule with a validation error, not a 500', function () {
+    $this->mock(BudgetFundRepository::class, function ($mock) {
+        $mock->shouldReceive('nextSortOrder')->andReturn(9);
+        $mock->shouldReceive('create')->andThrow(new UniqueConstraintViolationException('mysql', 'insert', [], new Exception));
+    });
+
+    $this->actingAs($this->manager)->post(route('budgets.funds.store'), ['name' => 'صندوق متسابق'])
+        ->assertSessionHasErrors(['name' => __('budgets.errors.name_taken')]);
 });

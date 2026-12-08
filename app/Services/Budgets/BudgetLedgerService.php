@@ -15,6 +15,7 @@ use App\Repositories\Contracts\GovernorateBudgetRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\Lookups\LookupMapCache;
 use App\Support\MinorUnits;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Cache;
@@ -111,7 +112,12 @@ class BudgetLedgerService
     {
         $lock = Cache::lock('budget-month:'.$period->month->startDate().':'.$period->currency->value, 15);
 
-        return $lock->block(5, fn (): int => DB::transaction(fn (): int => $this->writeMonth($actor, $period, $amounts, $note)));
+        try {
+            return $lock->block(5, fn (): int => DB::transaction(fn (): int => $this->writeMonth($actor, $period, $amounts, $note)));
+        } catch (LockTimeoutException) {
+            // Another manager is saving the same month and currency right now; saving twice would double the differences.
+            throw ValidationException::withMessages(['amounts' => __('budgets.errors.month_busy')]);
+        }
     }
 
     /** @param  array<string, string>  $amounts */

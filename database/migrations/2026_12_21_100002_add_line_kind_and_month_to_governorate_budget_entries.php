@@ -35,6 +35,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        // A line of a fund has no governorate: drop it, so no row is left with neither.
+        DB::table('governorate_budget_entries')->whereNotNull('budget_fund_id')->delete();
+
         Schema::table('governorate_budget_entries', function (Blueprint $table) {
             $table->dropForeign('fk_budget_entries_fund');
             $table->dropIndex('idx_budget_entries_month');

@@ -9,8 +9,10 @@ use App\Models\User;
 use App\Repositories\Contracts\BudgetFundRepository;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /** The funds of the budget: listed, added and switched on or off. Nothing is deleted, a fund may hold ledger lines. */
 class BudgetFundService
@@ -39,12 +41,17 @@ class BudgetFundService
 
     public function create(User $actor, string $name): BudgetFund
     {
-        return DB::transaction(function () use ($name): BudgetFund {
-            $fund = $this->funds->create(['name' => $name, 'sort_order' => $this->funds->nextSortOrder(), 'is_active' => true]);
-            $this->audit->created(AuditLogName::Budget, $fund, ['name' => $name, 'sort_order' => $fund->sort_order, 'is_active' => true]);
+        try {
+            return DB::transaction(function () use ($name): BudgetFund {
+                $fund = $this->funds->create(['name' => $name, 'sort_order' => $this->funds->nextSortOrder(), 'is_active' => true]);
+                $this->audit->created(AuditLogName::Budget, $fund, ['name' => $name, 'sort_order' => $fund->sort_order, 'is_active' => true]);
 
-            return $fund;
-        });
+                return $fund;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // The request's unique rule missed a twin saved a moment earlier: answer like the rule does.
+            throw ValidationException::withMessages(['name' => __('budgets.errors.name_taken')]);
+        }
     }
 
     public function setActive(User $actor, int $id, bool $active): BudgetFund
