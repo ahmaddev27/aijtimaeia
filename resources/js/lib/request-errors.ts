@@ -12,9 +12,17 @@ export function responseErrorMessage(status: number): string {
 export const UNSAVED_CHANGES_MESSAGE =
     'لديك تعديلات غير محفوظة. هل تريد مغادرة الصفحة وفقدانها؟';
 
-type VisitLike = { method: string; url: { pathname: string } };
+type VisitLike = {
+    method: string;
+    url: { pathname: string };
+    prefetch?: boolean;
+};
 
-/** Only a move to another page with unsaved edits needs a warning, not a save or a filter on this page. */
+/**
+ * Only a move to another page with unsaved edits needs a warning, not a save or a filter on this page.
+ * A hover prefetch is no move: Inertia fires the same `before` event for it, and answering it with the
+ * prompt would ask before any click and then resend the prefetch, which never leaves the page.
+ */
 export function shouldWarnBeforeLeaving(
     dirty: boolean,
     visit: VisitLike,
@@ -22,6 +30,7 @@ export function shouldWarnBeforeLeaving(
 ): boolean {
     return (
         dirty &&
+        !visit.prefetch &&
         visit.method.toLowerCase() === 'get' &&
         visit.url.pathname !== currentPath
     );

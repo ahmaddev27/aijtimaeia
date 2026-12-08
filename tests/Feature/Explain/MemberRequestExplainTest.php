@@ -52,6 +52,13 @@ it('checks whether an identity already made a request as a constant read of the 
     $this->assertAccessPath($sql, 'member_requests', 'uq_member_requests_active_person', ['const'], [$this->probe->person_id]);
 });
 
+it('checks whether an identity has any request through the person index', function () {
+    $sql = 'select 1 from member_requests where person_id = ? limit 1';
+
+    $this->assertNoFullScan($sql, [$this->probe->person_id]);
+    $this->assertUsesIndex($sql, 'idx_member_requests_person', [$this->probe->person_id]);
+});
+
 it('finds the request of a ticket through the unique ticket index', function () {
     $sql = 'select id from member_requests where ticket_id = ?';
 

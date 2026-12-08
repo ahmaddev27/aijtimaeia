@@ -15,7 +15,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * The governorate's decision on a request of its own governorate (#255): accept, or reject with a reason. The row is
  * read under a lock, so two clicks cannot decide twice, and a request that already travels in a letter is final.
- * A rejection frees the member's identity (`active_person_id`) so they may ask again; an acceptance keeps it.
+ * Neither decision touches `active_person_id`: a member asks through the link once, forever (#265), so a rejected
+ * request keeps blocking the identity like any other.
  */
 class MemberRequestReviewService
 {
@@ -53,7 +54,6 @@ class MemberRequestReviewService
                 'reviewed_by' => $account->getKey(),
                 'reviewed_at' => now(),
                 'rejection_reason' => $reason,
-                ...($to === MemberRequestStatus::Rejected ? ['active_person_id' => null] : []),
             ]);
             $this->audit->statusTransition(AuditLogName::Intake, $request, $from->value, $to->value, $reason, []);
 

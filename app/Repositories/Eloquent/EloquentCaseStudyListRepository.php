@@ -91,6 +91,7 @@ class EloquentCaseStudyListRepository implements CaseStudyListRepository
             ->when($filters->senderType, fn (Builder $q) => $q->where('sender_type', $filters->senderType->value))
             ->when($filters->senderCommitteeId, fn (Builder $q) => $q->where('sender_committee_id', $filters->senderCommitteeId))
             ->when($filters->currency, fn (Builder $q) => $q->where('currency', $filters->currency->value))
+            ->when($filters->importId, fn (Builder $q) => $q->where('import_id', $filters->importId))
             ->when($filters->hasOutgoingNumber(), fn (Builder $q) => $q
                 ->where('outgoing_number', $filters->outgoingNumber)
                 ->where('outgoing_year', $filters->effectiveYear()));

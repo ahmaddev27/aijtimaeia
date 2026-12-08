@@ -189,8 +189,6 @@ type Props = {
     /** Secondary filters, folded behind «فلاتر إضافية (n)». */
     extra?: ReactNode;
     extraActiveCount?: number;
-    /** Shortcut chips in a row above the filters. */
-    chips?: ReactNode;
     /** No card: one row, for a page with a search box and a few selects. */
     compact?: boolean;
     activeCount: number;
@@ -261,7 +259,6 @@ export function FilterBar({
     search,
     extra,
     extraActiveCount = 0,
-    chips,
     compact = false,
     activeCount,
     onClear,
@@ -314,7 +311,6 @@ export function FilterBar({
             onSubmit={submit}
             className="space-y-3"
         >
-            {chips && <div className="flex flex-wrap gap-2">{chips}</div>}
             <div
                 className={cn(
                     'space-y-3',

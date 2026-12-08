@@ -26,7 +26,7 @@ export function RejectDialog({ requestId, open, onOpenChange }: Props) {
             open={open}
             onOpenChange={(next) => (next ? onOpenChange(true) : close())}
             title="رفض الطلب"
-            description="اكتب سبب الرفض. لا يمكن تغيير القرار بعد إرسال الطلب للجنة."
+            description="اكتب سبب الرفض. الرفض نهائي: لا يستطيع العضو التقديم عبر الرابط مرة أخرى."
             submitLabel="رفض الطلب"
             submitIcon={actionIcons.reject}
             processing={form.processing}

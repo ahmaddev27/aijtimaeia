@@ -59,10 +59,16 @@
 | الدراسة تظهر «قيد الانتظار» في القائمة | إيجابي | باحث | Playwright: `case-studies.spec.ts` |
 | تنبيه التكرار لشخص عنده دراسة قيد الانتظار | إيجابي | باحث | Playwright: `case-studies.spec.ts` |
 | هوية غير موجودة تعرض رسالة الإدخال اليدوي | سلبي | باحث | Playwright: `case-studies.spec.ts` |
+| فورم معبّأ: المرور على رابط في القائمة الجانبية لا يسأل، والضغط يسأل، و«مغادرة دون حفظ» تفتح الصفحة | إيجابي | باحث | Playwright: `case-studies.spec.ts` + Vitest: `use-unsaved-changes.test.tsx` |
+| الجهة المرسلة لا تُطبع في الكتاب وتبقى في صفحة الدراسة | إيجابي | باحث | Pest: `CaseStudies/CaseStudySenderTest.php` |
 | صفحة الإنشاء والقائمة 403 بلا الصلاحية | سلبي | مستعلم فقط | Playwright: `case-studies.spec.ts` + Pest: `tests/Feature/CaseStudies` |
 | سجل التدقيق يحمل كل خطوة (إنشاء، طباعة، صرف) | إيجابي | باحث + معتمد | Pest: `Flows/CaseStudyFlowTest.php` |
 | الجهة المرسلة: اختيار لجنة أو «أخرى» باسم إجباري ثم الظهور في الصفحة والقائمة (فلتر بالجهة) | إيجابي | باحث | Playwright: `case-studies.spec.ts` + Pest: `Flows/CaseStudyFlowTest.php` و`tests/Feature/CaseStudies/CaseStudySenderTest.php` |
 | لجنة غير موجودة أو معطلة، أو «أخرى» بلا اسم: خطأ تحقق بالعربي | سلبي | باحث | Playwright: `case-studies.spec.ts` + Pest: `CaseStudySenderTest.php` |
+| استيراد دراسات من Excel: تحميل النموذج، فحص الملف، ثم الاستيراد بنتيجة (العدد ونطاق الصادر ورابط الدفعة) (#253) | إيجابي | سوبر أدمن | Playwright: `case-study-import.spec.ts` + Pest: `Flows/CaseStudyImportFlowTest.php` و`tests/Feature/CaseStudyImport/CaseStudyImportTest.php` و`CaseStudyImportTemplateTest.php` |
+| الاستيراد: أخطاء الصفوف بالعربي، تكرار الهوية، بصمة مختلفة، ملف مستورد سابقاً، حد 500 صف، بلا كتابة جزئية | سلبي | سوبر أدمن | Pest: `CaseStudyImportTest.php` و`CaseImportReaderTest.php` + Vitest: `case-study-import.test.ts` |
+| الاستيراد: 403 بلا `case_studies.import` (مدير النظام والباحث) وبلا تأكيد كلمة المرور وحد المعدل | سلبي | مدير النظام + باحث | Pest: `Security/RoutePermissionsTest.php` و`RememberConfirmRoutesTest.php` و`MissingRateLimitsTest.php` + `Unit/Enums/PermissionCatalogTest.php` |
+| الاستيراد: تحويل الهوية والهاتف والتاريخ والتسميات، وفلتر القائمة بالدفعة بفهرس (Q10g-Q10k) | إيجابي | النظام | Pest: `Unit/Import/CaseImportConverterTest.php` و`CaseImportColumnsTest.php` + `Explain/CaseStudyImportExplainTest.php` |
 | سطر «من» في الكتاب فوق الموضوع، ولا يتغير بإعادة تسمية اللجنة، ويُحذف للدراسة القديمة | إيجابي | باحث | Pest: `CaseStudyLetterRendererTest.php` + `CaseStudySenderTest.php` |
 | فلتر الجهة بفهرس وعمود «الجهة المرسلة» في التصدير | إيجابي | باحث | Pest: `Explain/CaseStudyListExplainTest.php` + `CaseStudies/ExportTest.php` |
 | تعديل وحذف دراسة قيد الانتظار فقط | سلبي | باحث | Pest: `tests/Feature/CaseStudies` |
@@ -83,7 +89,7 @@
 
 | السيناريو | النوع | الدور | التغطية |
 |---|---|---|---|
-| لا يوجد قسم «المرسل إليه»، وحفظ الموقّع | إيجابي | مدير النظام | Playwright: `settings.spec.ts` |
+| لا يوجد قسم «المرسل إليه» في كتاب الدراسة (له قسم مستقل للمراسلة)، وحفظ الموقّع | إيجابي | مدير النظام | Playwright: `settings.spec.ts` |
 | الصفحة 403 بلا `settings.manage` | سلبي | باحث | Playwright: `settings.spec.ts` |
 | ضبط رقم الصادر التالي (رفع فقط) | إيجابي/سلبي | مدير النظام | Pest: `tests/Feature/Admin` |
 
@@ -123,6 +129,7 @@
 | التذكرة تنقفل على أول هوية تنجح عليها: الهوية نفسها تنجح مرة ثانية، وهوية ثانية من المحافظة نفسها تفشل بالرسالة الموحّدة وتُحسب من المحاولات الثلاث (#241) | سلبي | عضو (زائر) | Playwright: `intake.spec.ts` + Pest: `PublicIntakeVerifyTest.php`، `Flows/PublicIntakeFlowTest.php` |
 | سباق هويتين على تذكرة واحدة: واحدة فقط تنربط، والخاسرة تفشل وتُحسب (الربط تحت قفل الصف) (#241) | سلبي | عضو (زائر) | Pest: `PublicIntakeVerifyTest.php` |
 | الحفظ يرفض تذكرة مربوطة بشخص آخر ولا يصرفها (#241) | سلبي | عضو (زائر) | Pest: `PublicIntakeSubmitTest.php` |
+| التقديم عبر الرابط مرة واحدة لكل هوية للأبد: طلب سابق مرفوض أو مرسل بكتاب أو مرفوض قديم بلا `active_person_id` يمنع تقديماً جديداً بتذكرة أخرى بالرسالة العامة نفسها، والتذكرة لا تقبل هوية ثانية، والرفض لا يفرّغ `active_person_id` (#265) | سلبي | عضو (زائر)، حساب محافظة | Pest: `PublicIntakeSubmitTest.php` + `Flows/PublicIntakeFlowTest.php` + `Explain/MemberRequestExplainTest.php` + Playwright: `governorate-letters.spec.ts` |
 | صفحة الفورم تحمل بيانات الشخص المتحقق منه وحده بأعمدة صريحة، `no-store`، ولا يتغير سجل الشخص (#241) | إيجابي | عضو (زائر) | Pest: `PublicIntakeSubmitTest.php` |
 | الفورم يعرض قيم التعبئة وتبقى قابلة للتعديل، وبعد خطأ تحقق تبقى القيم المكتوبة لا قيم التعبئة (#241) | إيجابي | عضو (زائر) | Vitest: `pages/intake/form.test.tsx` |
 | حقل الهوية: تلميح «رقم من 9 خانات» ورفض أي رقم غير 9 خانات في المتصفح بخطأ مضمّن قبل الإرسال (#241) | سلبي | عضو (زائر) | Playwright: `intake.spec.ts` + Vitest: `pages/intake/start.test.tsx` |
@@ -130,6 +137,16 @@
 | رسالة الإغلاق بعد صحة التذكرة فقط، والحدود، والترويسات و`no-store` (#213) | سلبي | عضو (زائر) | Pest: `PublicIntakeVerifyTest.php` + `PublicIntakeHostTest.php` |
 | مراجعة المحافظة والمقارنة والاعتماد (#211) | إيجابي/سلبي | موظف محافظة | قيد التنفيذ |
 | التذاكر والحصة الشهرية ووقف الاستقبال (#212) | إيجابي/سلبي | مدير النظام | قيد التنفيذ |
+| المراسلة الفردية من صفحة الدراسة: السبب الافتراضي والمعدَّل، تنزيل PDF، رقم الصادر من التسلسل نفسه (#247) | إيجابي | باحث | Playwright: `correspondences.spec.ts` + Pest: `Correspondences/CorrespondenceCreateTest.php` |
+| المراسلة الجماعية: اختيار المحافظة والعملة والدراسات، الإجمالي، إعادة الطباعة من القائمة (#247) | إيجابي | باحث | Playwright: `correspondences.spec.ts` + Pest: `Flows/CorrespondenceFlowTest.php` |
+| رفض مراسلة من محافظتين أو عملتين أو لدراسة مرفوضة أو بلا مبلغ، وعدد الدراسات الخاطئ للنوع (#247) | سلبي | باحث | Pest: `Correspondences/CorrespondenceCreateTest.php` |
+| إعادة الطباعة لا تتغير بتعديل مبلغ أو مرسل إليه أو موقّع، وتوقيعة واحدة بلا موقّع ثانٍ (#247) | إيجابي | باحث | Pest: `Correspondences/CorrespondenceReprintTest.php` |
+| 403 لكل مسار مراسلة بلا صلاحيته، وملف بلا تخزين مؤقت وقيد تدقيق للطباعة (#247) | سلبي | مستخدم بلا صلاحية | Pest: `CorrespondenceCreateTest.php` و`CorrespondenceReprintTest.php` + Playwright: `correspondences.spec.ts` |
+| صيغ الجنس وكلمات المبلغ والعملة | إيجابي | لا ينطبق | Pest: `Unit/Services/CorrespondencePhraseBuilderTest.php` و`Unit/Support/ArabicNumberWordsTest.php` |
+| منع المراسلة والمرسل إليه غير محدَّد أو افتراضي، ورفض `<` و`>` ومحارف التحكم في السبب، وتكرار المعرّف، ودراسة محذوفة، و429 (#247) | سلبي | باحث | Pest: `Correspondences/CorrespondenceCreateTest.php` |
+| نص الكتاب الفردي والجماعي والتوقيعة الواحدة والاثنتان، وجمع المبالغ بلا float (#247) | إيجابي | لا ينطبق | Pest: `Unit/Services/Pdf/CorrespondenceRendererTest.php` و`Unit/Support/DecimalAmountTest.php` |
+| فهارس قوائم المراسلات والدراسات المؤهلة (#247) | إيجابي | لا ينطبق | Pest: `Explain/CorrespondenceExplainTest.php` |
+| منح صلاحيات المراسلة لأدوار طباعة الكتاب بالـ migration (#247) | إيجابي | مدير النظام | Pest: `Schema/GrantCorrespondencesMigrationTest.php` |
 
 ## 9. التقارير والإدارة
 
@@ -144,6 +161,11 @@
 | قائمة الطلبات لمحافظة الحساب فقط بفلاتر الحالة والفترة والبحث بالاسم، وصفحة الطلب، و404 لطلب محافظة أخرى (#254) | إيجابي/سلبي | حساب محافظة | Pest: `Governorate/MemberRequestPortalTest.php` + `MemberRequestPortalSearchTest.php` + Playwright: `governorate-portal.spec.ts` |
 | migration التحويل تحوّل حاملي الدور إلى حسابات محافظات وتقلّص الدور، وتُعاد بأمان، وتتوقف بلا تغيير عند حسابين لمحافظة أو حساب بلا محافظة، وقاعدة حساب واحد لكل محافظة في القاعدة (#254) | إيجابي/سلبي | النظام | Pest: `Governorate/ConvertGovernorateStaffMigrationTest.php` |
 | خطط الاستعلام: قائمة البوابة وفلاترها وبحثها وصفحة الطلب وقراءة حسابات المحافظات (#254) | أداء | النظام | Pest: `Explain/GovernorateAccountExplainTest.php` + `Explain/UserListExplainTest.php` |
+| التوليد هو الحصة: التوليد يرفع الحصة الداخلية إلى المجموع ولا يخفضها، وكل توليد دفعة تشير إليها تذاكرها، ولا مسار حصة منفصل (#259) | إيجابي | مدير | Pest: `Intake/IntakeTicketServiceTest.php` + `Intake/IntakeHttpTest.php` |
+| سجل التوليد مرتباً بالتاريخ الأحدث أولاً بعدد كل دفعة ومستعملها ومتبقيها ومن ولّدها، ويقتصر على محافظات المستخدم، وعرض تذاكر دفعة واحدة (#259) | إيجابي | مدير + مستخدم لوحة رئيسية مقيّد بمحافظة | Pest: `Intake/IntakeHttpTest.php` + `Intake/IntakeScopingTest.php` + Playwright: `intake.spec.ts` |
+| من لا يملك `set_quota` يولّد فقط ضمن ما بقي من سقف سابق (422 بعده)، ومن يملكها يولّد بلا سقف، وظهور «المسموح لك» في الملخص (#259) | سلبي/إيجابي | مستخدم لوحة رئيسية مقيّد بمحافظة + مدير | Pest: `Intake/IntakeTicketServiceTest.php` + `Intake/IntakeHttpTest.php` |
+| ملخص كل محافظة: المولّد والمستعمل مع شريط تقدم والفعّالة والمنتهية والملغاة، وبطاقات على الجوال، وزر «توليد تذاكر» بلا زر «الحصة» (#259) | إيجابي | مدير + مستخدم لوحة رئيسية مقيّد بمحافظة | Playwright: `intake.spec.ts` + Vitest: `lib/intake-codes.test.ts` |
+| فهارس سجل التوليد وعدّ تذاكر الدفعات وقائمة تذاكر دفعة بلا مسح كامل (#259) | إيجابي | النظام | Pest: `Explain/IntakeBatchExplainTest.php` |
 | قبول الطلب أو رفضه بسبب إجباري، مرة واحدة، ولطلب لم يُرسل فقط، مع التدقيق، و404 لمحافظة أخرى (#255) | إيجابي/سلبي | حساب محافظة | Pest: `Governorate/MemberRequestReviewTest.php` + Playwright: `governorate-letters.spec.ts` |
 | إرسال الكتاب: رقم المحافظة والسنة، ربط الطلبات، نسخة الأسماء لا تتغير، طلب مرفوض أو مرسل أو من محافظة أخرى لا يدخل، وإرسالان لطلب واحد ينجح أحدهما (#255) | إيجابي/سلبي | حساب محافظة | Pest: `Governorate/GovernorateLetterTest.php` + `Flows/GovernorateLetterFlowTest.php` |
 | قائمة الكتب المرسلة وصفحة الكتاب وطباعة PDF بـ `no-store` والتدقيق، و404 لكتاب محافظة أخرى و403 بلا الصلاحية (#255) | إيجابي/سلبي | حساب محافظة | Pest: `Governorate/GovernorateLetterTest.php` + Playwright: `governorate-letters.spec.ts` |

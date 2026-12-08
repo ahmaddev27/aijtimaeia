@@ -14,9 +14,9 @@ use Illuminate\Database\Eloquent\Collection;
 
 class EloquentMemberRequestRepository implements MemberRequestRepository
 {
-    public function existsActiveForPerson(int $personId): bool
+    public function existsForPerson(int $personId): bool
     {
-        return MemberRequest::query()->where('active_person_id', $personId)->exists();
+        return MemberRequest::query()->where('person_id', $personId)->exists();
     }
 
     public function create(array $attributes): MemberRequest

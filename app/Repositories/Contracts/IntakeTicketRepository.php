@@ -24,6 +24,12 @@ interface IntakeTicketRepository
     /** @return array<int, array{generated: int, used: int, active: int, expired: int, revoked: int}> by governorate id */
     public function statsFor(string $period, CarbonInterface $now): array;
 
+    /**
+     * @param  list<int>  $batchIds
+     * @return array<int, array{generated: int, used: int, active: int, expired: int, revoked: int}> by batch id
+     */
+    public function statsByBatch(array $batchIds, CarbonInterface $now): array;
+
     /** @return LengthAwarePaginator<int, IntakeTicket> */
     public function paginate(IntakeTicketFilters $filters, CarbonInterface $now, ?string $codeHash): LengthAwarePaginator;
 

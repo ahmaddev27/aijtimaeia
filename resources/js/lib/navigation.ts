@@ -12,6 +12,7 @@ import {
     Landmark,
     LayoutGrid,
     ListChecks,
+    Mail,
     Search,
     ScrollText,
     Settings,
@@ -33,6 +34,7 @@ import { index as usersIndex } from '@/routes/admin/users';
 import { index as auditIndex } from '@/routes/audit';
 import { index as budgetsIndex } from '@/routes/budgets';
 import { index as caseStudiesIndex } from '@/routes/case-studies';
+import { index as correspondencesIndex } from '@/routes/correspondences';
 import {
     index as disbursementsIndex,
     pending as pendingList,
@@ -91,9 +93,15 @@ export const navigationItems: PermissionNavItem[] = [
         permission: 'case_studies.view',
     },
     {
+        title: 'المراسلات',
+        href: correspondencesIndex(),
+        icon: Mail,
+        permission: 'correspondences.view',
+    },
+    {
         title: 'حالات إنسانية',
         shortTitle: 'حالات إنسانية',
-        groupTitle: 'الطلبات',
+        groupTitle: 'الحالات',
         href: externalCasesIndex(),
         icon: UserRoundSearch,
         permission: 'external_cases.view',

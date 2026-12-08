@@ -3,6 +3,10 @@
 return [
     'attributes' => [
         'signatory_name' => 'اسم الموقّع',
+        'recipient_name' => 'اسم المرسل إليه في المراسلة',
+        'recipient_title' => 'مسمى المرسل إليه في المراسلة',
+        'second_signatory_name' => 'اسم الموقّع الثاني',
+        'second_signatory_title' => 'مسمى الموقّع الثاني',
         'header_mode' => 'نوع الترويسة',
         'paper_size' => 'حجم الورق',
         'max_pdf_rows' => 'الحد الأقصى لصفوف ملف PDF',

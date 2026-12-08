@@ -45,6 +45,10 @@ function letterPayload(array $override = []): array
 {
     return array_merge([
         'signatory_name' => 'موقّع تجريبي',
+        'recipient_name' => 'مرسل إليه تجريبي',
+        'recipient_title' => 'مسمى تجريبي',
+        'second_signatory_name' => '',
+        'second_signatory_title' => '',
         'header_mode' => 'blank',
         'paper_size' => 'A5',
         'max_pdf_rows' => 500,
@@ -165,17 +169,21 @@ it('refuses invalid values with 422', function (array $override, string $field) 
     'header mode' => [['header_mode' => 'logo'], 'header_mode'],
     'image mode without an image' => [['header_mode' => 'image'], 'header_mode'],
     'empty signatory' => [['signatory_name' => ''], 'signatory_name'],
+    'empty recipient' => [['recipient_name' => ''], 'recipient_name'],
+    'long second signatory' => [['second_signatory_name' => str_repeat('م', 151)], 'second_signatory_name'],
 ]);
 
-it('saves without any recipient field, and an orphan recipient row is ignored', function () {
-    DB::table('settings')->insert(['key' => 'letter.recipient_name', 'value' => '"قيمة قديمة"', 'created_at' => now(), 'updated_at' => now()]);
-
+it('saves the correspondence recipient and the optional second signatory', function () {
     $this->actingAs(settingsManager())
-        ->put(route('admin.letter-settings.update'), letterPayload())
+        ->put(route('admin.letter-settings.update'), letterPayload(['second_signatory_name' => 'موقّع ثان', 'second_signatory_title' => 'مسمى ثان']))
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 
-    expect(app(SettingsService::class)->letter()->signatoryName)->toBe('موقّع تجريبي');
+    $letter = app(SettingsService::class)->letter();
+    expect($letter->recipientName)->toBe('مرسل إليه تجريبي')
+        ->and($letter->recipientTitle)->toBe('مسمى تجريبي')
+        ->and($letter->secondSignatoryName)->toBe('موقّع ثان')
+        ->and($letter->secondSignatoryTitle)->toBe('مسمى ثان');
 });
 
 it('accepts the limits of export.max_pdf_rows', function (int $rows) {

@@ -35,8 +35,29 @@ class FilledFieldGuard
      */
     public function blanksToFill(Person $person, array $submitted): array
     {
+        $compared = $this->compare($person, $submitted);
+
+        if ($compared['differing'] !== []) {
+            throw ValidationException::withMessages(array_fill_keys(
+                array_map(fn (string $field): string => "person.{$field}", $compared['differing']),
+                (string) __('case_study_create.errors.field_locked'),
+            ));
+        }
+
+        return $compared['blanks'];
+    }
+
+    /**
+     * The same comparison without the refusal, for the Excel import: a value that differs from the registry is only
+     * reported and the registry value stays (issue #253).
+     *
+     * @param  array<string, mixed>  $submitted
+     * @return array{blanks: array<string, mixed>, differing: list<string>} the fields to write, and the filled ones that disagree
+     */
+    public function compare(Person $person, array $submitted): array
+    {
         $blanks = [];
-        $locked = [];
+        $differing = [];
 
         foreach ($this->submitted($submitted) as $field => $value) {
             $stored = $this->stored($person, $field);
@@ -44,15 +65,11 @@ class FilledFieldGuard
             if ($this->isEmpty($stored)) {
                 $blanks[$field] = $value;
             } elseif (! $this->same($field, $stored, $value)) {
-                $locked["person.{$field}"] = (string) __('case_study_create.errors.field_locked');
+                $differing[] = $field;
             }
         }
 
-        if ($locked !== []) {
-            throw ValidationException::withMessages($locked);
-        }
-
-        return $blanks;
+        return ['blanks' => $blanks, 'differing' => $differing];
     }
 
     private function stored(Person $person, string $field): mixed

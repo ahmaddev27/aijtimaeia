@@ -29,6 +29,7 @@ return [
     // Audited as an export but not a table definition: the printed letter.
     'export_types' => [
         'case_study_letter' => 'طباعة كتاب دراسة حالة',
+        'correspondence' => 'طباعة مراسلة',
         'external_case_letter' => 'طباعة كتاب حالة إنسانية',
         'external_case_batch_pdf' => 'طباعة كشف الحالات الإنسانية',
     ],
@@ -70,6 +71,9 @@ return [
         'period' => 'الشهر',
         'count' => 'العدد',
         'external_case_id' => 'رقم الحالة الإنسانية',
+        'new_people' => 'أفراد أُضيفوا للهيكل',
+        'file_sha256' => 'بصمة الملف',
+        'sender_name' => 'الجهة المرسلة',
     ],
     'actions' => [
         'set' => 'تعيين',
@@ -96,14 +100,20 @@ return [
         'roles' => 'الأدوار',
         'exempt' => 'معفى',
         'next_outgoing_number' => 'رقم الصادر التالي',
-        // The recipient setting was removed (2026-12-07); old audit entries still carry these keys.
-        'letter_recipient_name' => 'اسم المرسل إليه',
-        'letter_recipient_title' => 'صفة المرسل إليه',
+        // The recipient came back for the correspondence only (#247); it is not printed on the case-study letter.
+        'letter_recipient_name' => 'اسم المرسل إليه في المراسلة',
+        'letter_recipient_title' => 'مسمى المرسل إليه في المراسلة',
+        'letter_second_signatory_name' => 'اسم الموقّع الثاني',
+        'letter_second_signatory_title' => 'مسمى الموقّع الثاني',
         'letter_signatory_name' => 'اسم الموقّع',
         'letter_header_mode' => 'نمط ترويسة الكتاب',
         'letter_paper_size' => 'حجم ورق الكتاب',
         'export_max_pdf_rows' => 'الحد الأقصى لصفوف PDF',
         'outgoing_number' => 'رقم الصادر',
+        'correspondence_id' => 'رقم المراسلة',
+        'kind' => 'نوع المراسلة',
+        'studies_count' => 'عدد الدراسات',
+        'case_study_ids' => 'أرقام الدراسات',
         'outgoing_year' => 'سنة الصادر',
         'letter_date' => 'تاريخ الكتاب',
         'family_size' => 'عدد أفراد الأسرة',

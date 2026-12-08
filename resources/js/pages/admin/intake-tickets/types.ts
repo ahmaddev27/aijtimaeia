@@ -2,13 +2,24 @@ export type OverviewRow = {
     id: number;
     name: string;
     intake_open: boolean;
-    quota: number;
     generated: number;
-    remaining: number;
     active: number;
     used: number;
     expired: number;
     revoked: number;
+    /** How many more this user may generate; null when only the size of one request limits them. */
+    allowance: number | null;
+};
+
+export type BatchRow = {
+    id: number;
+    governorate_id: number;
+    governorate: string;
+    count: number;
+    used: number;
+    remaining: number;
+    created_by: string | null;
+    created_at: string;
 };
 
 export type TicketStatusValue = 'active' | 'expired' | 'used' | 'revoked';
@@ -30,6 +41,7 @@ export type TicketFilters = {
     governorate_id: number | null;
     status: string | null;
     code: string | null;
+    batch_id: number | null;
 };
 
 export type TicketPage = {
