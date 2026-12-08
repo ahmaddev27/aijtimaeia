@@ -1,6 +1,6 @@
 import { CircleHelp, OctagonAlert, TriangleAlert } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -10,6 +10,8 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { actionIcons } from '@/lib/action-icons';
 import { cn } from '@/lib/utils';
 
@@ -42,6 +44,8 @@ type Props = {
     /** Picks the header icon and colour; the confirm button is red for `destructive` only. */
     tone?: ConfirmTone;
     processing?: boolean;
+    /** A word the user must type exactly before the confirm button works (for irreversible actions). */
+    requireText?: string;
 };
 
 export function ConfirmDialog({
@@ -56,11 +60,22 @@ export function ConfirmDialog({
     destructive = false,
     tone,
     processing = false,
+    requireText,
 }: Props) {
     const resolvedTone = tone ?? (destructive ? 'destructive' : 'default');
     const isDestructive = resolvedTone === 'destructive';
     const ToneIcon = toneStyles[resolvedTone].icon;
     const cancelRef = useRef<HTMLButtonElement>(null);
+    const fieldId = useId();
+    const [typed, setTyped] = useState('');
+    const typedOk = requireText === undefined || typed.trim() === requireText;
+
+    // A word typed for one question must never carry over to the next one.
+    useEffect(() => {
+        if (!open) {
+            setTyped('');
+        }
+    }, [open]);
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -94,6 +109,19 @@ export function ConfirmDialog({
                         </DialogDescription>
                     </DialogHeader>
                 </div>
+                {requireText !== undefined && (
+                    <div className="space-y-2">
+                        <Label htmlFor={fieldId}>
+                            للتأكيد اكتب كلمة «{requireText}»
+                        </Label>
+                        <Input
+                            id={fieldId}
+                            value={typed}
+                            autoComplete="off"
+                            onChange={(event) => setTyped(event.target.value)}
+                        />
+                    </div>
+                )}
                 <DialogFooter className="gap-2">
                     <Button
                         ref={cancelRef}
@@ -115,6 +143,7 @@ export function ConfirmDialog({
                                 : actionIcons.confirm)
                         }
                         loading={processing}
+                        disabled={!typedOk}
                         onClick={onConfirm}
                     >
                         {confirmLabel}

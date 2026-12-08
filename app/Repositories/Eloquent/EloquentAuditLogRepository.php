@@ -38,6 +38,21 @@ class EloquentAuditLogRepository implements AuditLogRepository
             ->all();
     }
 
+    public function count(): int
+    {
+        return Activity::query()->count();
+    }
+
+    public function lastId(): int
+    {
+        return (int) Activity::query()->max('id');
+    }
+
+    public function deleteChunk(int $upToId, int $limit): int
+    {
+        return Activity::query()->where('id', '<=', $upToId)->orderBy('id')->limit($limit)->delete();
+    }
+
     /**
      * @return Builder<Activity>
      */

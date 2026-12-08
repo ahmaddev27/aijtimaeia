@@ -28,7 +28,7 @@ class AuditLogService
     /**
      * @return array<string, mixed>
      */
-    public function screen(AuditFilters $filters): array
+    public function screen(AuditFilters $filters, bool $withWipe = false): array
     {
         $page = $this->entries->paginate($filters, self::PER_PAGE);
 
@@ -36,6 +36,8 @@ class AuditLogService
             'entries' => $page->through($this->presenter->forScreen(...)),
             'filters' => $this->filtersForForm($filters),
             'options' => $this->options(),
+            // Only the super admin gets the number: it is the count the wipe confirmation shows.
+            'wipe' => $withWipe ? ['total' => $this->entries->count()] : null,
         ];
     }
 

@@ -28,6 +28,7 @@ enum AuditEvent: string implements HasArabicLabel
     case Resolved = 'resolved';
     case Started = 'started';
     case Finished = 'finished';
+    case Wiped = 'wiped';
 
     public function label(): string
     {
@@ -53,6 +54,7 @@ enum AuditEvent: string implements HasArabicLabel
             self::Resolved => 'حل',
             self::Started => 'بداية',
             self::Finished => 'نهاية',
+            self::Wiped => 'تفريغ سجل التدقيق',
         };
     }
 }

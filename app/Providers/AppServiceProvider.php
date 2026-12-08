@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Enums\RoleName;
 use App\Listeners\AuditAuthSubscriber;
+use App\Models\User;
 use App\Support\SlowQueryLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -30,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureMonitoring();
+        $this->configureGates();
         Event::subscribe(AuditAuthSubscriber::class);
         $this->configureRateLimiting();
     }
@@ -75,6 +78,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('data-copy', fn (Request $request): Limit => Limit::perHour((int) config('export.data_copy.per_hour'))
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('data_copy.errors.throttled'), 429, $headers)));
+        // The wipe is irreversible and owner-approved for the super admin only: three a user an hour at most.
+        RateLimiter::for('audit-wipe', fn (Request $request): Limit => Limit::perHour(3)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response(__('audit.wipe.throttled'), 429, $headers)));
         // Reading a ticket number is audited every time; a limit keeps a stolen session from walking the whole list.
         RateLimiter::for('intake-reveal', fn (Request $request): Limit => Limit::perMinute(30)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
@@ -101,6 +108,15 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('external-case-lookup', fn (Request $request): Limit => Limit::perMinute(60)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response()->json(['message' => __('external_cases.lookup.throttled')], 429, $headers)));
+    }
+
+    /**
+     * Abilities no permission can grant. The role is checked explicitly, so the ability does not depend on
+     * `Gate::before` letting the super admin through.
+     */
+    protected function configureGates(): void
+    {
+        Gate::define('wipe-audit-log', fn (User $user): bool => $user->hasRole(RoleName::SuperAdmin->value));
     }
 
     /**

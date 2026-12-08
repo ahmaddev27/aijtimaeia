@@ -7,7 +7,10 @@ use Illuminate\Pagination\Paginator;
 use Illuminate\Support\LazyCollection;
 use Spatie\Activitylog\Models\Activity;
 
-/** Read-only access to the audit trail: nothing here updates or deletes an entry. */
+/**
+ * Access to the audit trail. It is append-only except for the one owner-approved wipe (FR-AUD-05), which
+ * deletes in id-bounded chunks and never updates an entry.
+ */
 interface AuditLogRepository
 {
     /**
@@ -28,4 +31,12 @@ interface AuditLogRepository
      * @return list<array{id: int, name: string}>
      */
     public function causerOptions(): array;
+
+    public function count(): int;
+
+    /** The highest entry id, 0 when the trail is empty: the wipe stops there, so entries written meanwhile survive. */
+    public function lastId(): int;
+
+    /** Deletes at most $limit entries whose id is at most $upToId and returns how many went. */
+    public function deleteChunk(int $upToId, int $limit): int;
 }
