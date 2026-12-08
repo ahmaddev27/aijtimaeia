@@ -56,6 +56,11 @@ export default function GovernorateLettersCreate({ requests, filters }: Props) {
 
     const query = (patch: Query = {}) => compact({ q: search, ...patch });
 
+    const clear = () => {
+        setSearch('');
+        go({});
+    };
+
     const toggle = (row: SendableRequest, checked: boolean) =>
         setChosen((current) => {
             const others = current.filter((other) => other.id !== row.id);
@@ -110,7 +115,11 @@ export default function GovernorateLettersCreate({ requests, filters }: Props) {
                     description={`اختر الطلبات المقبولة التي لم تُرسل بعد (حتى ${MAX_LETTER_REQUESTS} طلب في الكتاب الواحد).`}
                 />
 
-                <FilterBar compact activeCount={searching ? 1 : 0}>
+                <FilterBar
+                    compact
+                    activeCount={searching ? 1 : 0}
+                    onClear={clear}
+                >
                     <FilterText
                         label="بحث بالاسم"
                         value={search}
