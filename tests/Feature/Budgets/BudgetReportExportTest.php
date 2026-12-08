@@ -61,7 +61,8 @@ it('exports the cumulative figures when no period is given, and audits the expor
     Kit::entry($this->gaza->id, Currency::Usd, '300.00', '2025-01-01');
     $user = Kit::user('budgets.view', 'reports.export');
 
-    $this->actingAs($user)->get(route('exports.download', ['type' => 'budget_report']))->assertOk();
+    // The export is audited once the stream has been sent, so the body is read first.
+    $this->actingAs($user)->get(route('exports.download', ['type' => 'budget_report']))->assertOk()->streamedContent();
 
     $row = Activity::query()->where('log_name', 'export')->sole();
     expect($row->causer_id)->toBe($user->id)
