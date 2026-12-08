@@ -157,7 +157,9 @@ describe('DateRangePicker calendar and typing', () => {
         open();
 
         expect(
-            screen.getAllByRole('columnheader')[0].getAttribute('aria-label'),
+            screen
+                .getAllByRole('columnheader', { hidden: true })[0]
+                .getAttribute('aria-label'),
         ).toBe('السبت');
     });
 });

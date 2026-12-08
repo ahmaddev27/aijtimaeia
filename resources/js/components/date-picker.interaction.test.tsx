@@ -122,7 +122,7 @@ describe('DatePicker calendar', () => {
 
         openCalendar();
         const names = screen
-            .getAllByRole('columnheader')
+            .getAllByRole('columnheader', { hidden: true })
             .map((cell) => cell.getAttribute('aria-label'));
 
         expect(names[0]).toBe('السبت');

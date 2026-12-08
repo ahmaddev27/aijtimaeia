@@ -49,4 +49,17 @@ test.describe('date pickers (manager)', () => {
             page.locator('button', { hasText: '←' }).first(),
         ).toBeVisible();
     });
+
+    test('applies a preset period on a phone screen', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('/case-studies');
+        await page
+            .locator('button', { hasText: 'اختر الفترة' })
+            .first()
+            .click();
+        await page.getByRole('button', { name: 'هذه السنة' }).click();
+        await page.getByRole('button', { name: 'تطبيق' }).click();
+
+        await expect(page).toHaveURL(/date_from=\d{4}-01-01/);
+    });
 });

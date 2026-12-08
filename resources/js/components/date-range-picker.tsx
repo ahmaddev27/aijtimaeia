@@ -74,7 +74,7 @@ function Presets({
         <div
             role="group"
             aria-label="فترات جاهزة"
-            className="flex flex-wrap gap-2"
+            className="flex flex-wrap gap-2 md:w-36 md:flex-col md:flex-nowrap"
         >
             {rangePresets().map((preset) => {
                 const active =
@@ -118,74 +118,84 @@ function RangePanel({ initial, onApply }: PanelProps) {
     };
 
     return (
-        <div className="grid gap-3">
+        <div className="grid gap-3 md:grid-cols-[auto_1fr] md:gap-4">
             <Presets draft={draft} onPick={show} />
-            <Calendar
-                mode="range"
-                captionLayout="dropdown"
-                numberOfMonths={desktop ? 2 : 1}
-                month={month}
-                onMonthChange={setMonth}
-                selected={toRange(draft)}
-                startMonth={calendarStart()}
-                endMonth={new Date(today.getFullYear() + 10, 11, 31)}
-                disabled={{ before: new Date(1900, 0, 2) }}
-                onSelect={(range) =>
-                    setDraft({
-                        from: range?.from ? dateToIso(range.from) : '',
-                        to: range?.to ? dateToIso(range.to) : '',
-                    })
-                }
-            />
-            <div className="grid grid-cols-2 gap-3 border-t pt-3">
-                <div className="grid gap-1.5">
-                    <Label htmlFor={fromId} className="text-muted-foreground">
-                        من
-                    </Label>
-                    <DatePicker
-                        id={fromId}
-                        withCalendar={false}
-                        value={draft.from}
-                        onValueChange={(from) => setDraft({ ...draft, from })}
-                    />
+            <div className="grid content-start gap-3">
+                <Calendar
+                    mode="range"
+                    captionLayout="dropdown"
+                    numberOfMonths={desktop ? 2 : 1}
+                    month={month}
+                    onMonthChange={setMonth}
+                    selected={toRange(draft)}
+                    startMonth={calendarStart()}
+                    endMonth={new Date(today.getFullYear() + 10, 11, 31)}
+                    disabled={{ before: new Date(1900, 0, 2) }}
+                    onSelect={(range) =>
+                        setDraft({
+                            from: range?.from ? dateToIso(range.from) : '',
+                            to: range?.to ? dateToIso(range.to) : '',
+                        })
+                    }
+                />
+                <div className="sticky bottom-0 -mb-3 grid gap-3 border-t bg-popover pt-3 pb-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
+                    <div className="grid gap-1.5">
+                        <Label
+                            htmlFor={fromId}
+                            className="text-muted-foreground"
+                        >
+                            من
+                        </Label>
+                        <DatePicker
+                            id={fromId}
+                            withCalendar={false}
+                            value={draft.from}
+                            onValueChange={(from) =>
+                                setDraft({ ...draft, from })
+                            }
+                        />
+                    </div>
+                    <div className="grid gap-1.5">
+                        <Label
+                            htmlFor={toId}
+                            className="text-muted-foreground"
+                        >
+                            إلى
+                        </Label>
+                        <DatePicker
+                            id={toId}
+                            withCalendar={false}
+                            value={draft.to}
+                            onValueChange={(to) => setDraft({ ...draft, to })}
+                        />
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Button
+                            type="button"
+                            icon={Check}
+                            disabled={inverted}
+                            onClick={() => onApply(draft)}
+                        >
+                            تطبيق
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            icon={X}
+                            onClick={() => onApply({ from: '', to: '' })}
+                        >
+                            مسح
+                        </Button>
+                    </div>
+                    {inverted && (
+                        <p
+                            role="alert"
+                            className="text-sm text-destructive md:col-span-3"
+                        >
+                            تاريخ البداية بعد تاريخ النهاية.
+                        </p>
+                    )}
                 </div>
-                <div className="grid gap-1.5">
-                    <Label htmlFor={toId} className="text-muted-foreground">
-                        إلى
-                    </Label>
-                    <DatePicker
-                        id={toId}
-                        withCalendar={false}
-                        value={draft.to}
-                        onValueChange={(to) => setDraft({ ...draft, to })}
-                    />
-                </div>
-                {inverted && (
-                    <p
-                        role="alert"
-                        className="col-span-2 text-sm text-destructive"
-                    >
-                        تاريخ البداية بعد تاريخ النهاية.
-                    </p>
-                )}
-            </div>
-            <div className="flex items-center justify-between gap-2">
-                <Button
-                    type="button"
-                    icon={Check}
-                    disabled={inverted}
-                    onClick={() => onApply(draft)}
-                >
-                    تطبيق
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    icon={X}
-                    onClick={() => onApply({ from: '', to: '' })}
-                >
-                    مسح
-                </Button>
             </div>
         </div>
     );
@@ -226,7 +236,11 @@ export function DateRangePicker({ id, from, to, onChange, className }: Props) {
                     <span>{rangeLabel(applied.from, applied.to)}</span>
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-auto">
+            <PopoverContent
+                align="start"
+                collisionPadding={12}
+                className="max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto"
+            >
                 <RangePanel initial={applied} onApply={apply} />
             </PopoverContent>
         </Popover>
