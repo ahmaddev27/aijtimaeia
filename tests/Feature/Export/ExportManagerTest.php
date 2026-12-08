@@ -222,3 +222,49 @@ it('keeps numbers and ordinary text untouched', function () {
 
     expect($rows[1])->toBe([-5, 'نص - وسط', 'a=b']);
 });
+
+it('audits an export that breaks halfway with the rows that were written', function () {
+    $broken = new class extends ExcelStreamWriter
+    {
+        public function write(string $output, array $columns, array $columnKeys, iterable $rows, array $textColumns = []): int
+        {
+            foreach ($rows as $index => $row) {
+                if ($index === 2) {
+                    throw new RuntimeException('client gone');
+                }
+            }
+
+            return 0;
+        }
+    };
+    $manager = app()->make(ExportManager::class, ['writer' => $broken]);
+
+    expect(fn () => $manager->write(new FakeExportDefinition(rowCount: 5), ExportFormat::Xlsx, $this->criteria, 'php://memory'))
+        ->toThrow(RuntimeException::class);
+
+    $entry = Activity::query()->where('log_name', 'export')->sole();
+    expect($entry->properties['rows'])->toBe(3);
+});
+
+it('writes no audit entry for an export that broke before any row went out', function () {
+    $definition = new FakeExportDefinition(onRows: fn () => throw new RuntimeException('source failed'));
+
+    expect(fn () => $this->manager->write($definition, ExportFormat::Xlsx, $this->criteria, 'php://memory'))
+        ->toThrow(RuntimeException::class);
+
+    expect(Activity::query()->where('log_name', 'export')->count())->toBe(0);
+});
+
+it('keeps the script running after a client abort while it streams, and audits the finished stream', function () {
+    ignore_user_abort(false);
+
+    $prepared = $this->manager->prepare(new FakeExportDefinition(rowCount: 2), ExportFormat::Xlsx, $this->criteria, $this->actor);
+    ob_start();
+    ($prepared->stream)();
+    ob_end_clean();
+
+    expect(ignore_user_abort())->toBe(1)
+        ->and(Activity::query()->where('log_name', 'export')->sole()->properties['rows'])->toBe(2);
+
+    ignore_user_abort(false);
+});
