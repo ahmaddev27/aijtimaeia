@@ -41,7 +41,8 @@ vi.mock('@inertiajs/react', async () => {
                     form.submit();
                 },
             },
-            children({
+            // forwardRef's PropsWithoutRef widens an index-signature props type to unknown.
+            (children as (state: object) => ReactNode)({
                 processing: false,
                 recentlySuccessful: false,
                 submit: form.submit,
