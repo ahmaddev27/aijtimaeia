@@ -4,8 +4,10 @@ namespace App\Repositories\Eloquent;
 
 use App\Enums\CaseStudyStatus;
 use App\Enums\DataReviewStatus;
+use App\Enums\ExternalCaseStatus;
 use App\Models\CaseStudy;
 use App\Models\DataReview;
+use App\Models\ExternalCase;
 use App\Models\Governorate;
 use App\Models\Person;
 use App\Repositories\Contracts\DashboardStatsRepository;
@@ -175,6 +177,42 @@ class EloquentDashboardStatsRepository implements DashboardStatsRepository
         }
 
         return $rows;
+    }
+
+    // idx_external_cases_status_letter_date (covering)
+    public function externalCaseStatusCounts(): array
+    {
+        return ExternalCase::query()
+            ->groupBy('status')
+            ->toBase()
+            ->selectRaw('status, COUNT(*) as total')
+            ->pluck('total', 'status')
+            ->map(fn ($total): int => (int) $total)
+            ->all();
+    }
+
+    // idx_external_cases_disbursed_at
+    public function externalDisbursedTotalsByCurrency(CarbonInterface $fromUtc, CarbonInterface $toUtc): array
+    {
+        return ExternalCase::query()
+            ->where('status', ExternalCaseStatus::Disbursed)
+            ->where('disbursed_at', '>=', $fromUtc)
+            ->where('disbursed_at', '<', $toUtc)
+            ->groupBy('currency')
+            ->selectRaw('currency, SUM(amount) as total')
+            ->pluck('total', 'currency')
+            ->map(fn ($total): string => (string) $total)
+            ->all();
+    }
+
+    // idx_external_cases_rejected_at
+    public function externalRejectedCount(CarbonInterface $fromUtc, CarbonInterface $toUtc): int
+    {
+        return ExternalCase::query()
+            ->where('status', ExternalCaseStatus::Rejected)
+            ->where('rejected_at', '>=', $fromUtc)
+            ->where('rejected_at', '<', $toUtc)
+            ->count();
     }
 
     /**

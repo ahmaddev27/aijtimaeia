@@ -6,6 +6,7 @@ use App\Http\Controllers\ExternalCaseBatchPdfController;
 use App\Http\Controllers\ExternalCaseController;
 use App\Http\Controllers\ExternalCaseCreationController;
 use App\Http\Controllers\ExternalCaseDecisionController;
+use App\Http\Controllers\ExternalCaseExportController;
 use App\Http\Controllers\ExternalCaseLetterController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +27,11 @@ Route::middleware(['auth', 'permission:external_cases.create'])->group(function 
     // The national id travels in the body, never in the URL, and has its own limiter.
     Route::post('external-cases/lookup-person', [ExternalCaseCreationController::class, 'lookupPerson'])
         ->middleware('throttle:external-case-lookup')->name('external-cases.lookup-person');
+});
+
+// Registered before any {externalCase} route so "export" is never read as an id.
+Route::middleware(['auth', 'permission:external_cases.export', 'remember.confirm', 'throttle:export'])->group(function () {
+    Route::get('external-cases/export', ExternalCaseExportController::class)->name('external-cases.export');
 });
 
 Route::middleware(['auth', 'permission:external_cases.view'])->group(function () {

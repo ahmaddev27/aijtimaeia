@@ -64,4 +64,22 @@ interface DashboardStatsRepository
      * @return list<array{id: int, outgoing_number: string, name: string, letter_date: string}>
      */
     public function recentPending(int $limit): array;
+
+    /**
+     * Humanitarian cases (the external section) in each stage. A section of its own: its numbers are never added to
+     * the structure's.
+     *
+     * @return array<string, int> status value => cases
+     */
+    public function externalCaseStatusCounts(): array;
+
+    /**
+     * Sum of `amount` of the humanitarian cases disbursed in [from, to), keyed by currency code. Only currencies that
+     * have a row are returned.
+     *
+     * @return array<string, string>
+     */
+    public function externalDisbursedTotalsByCurrency(CarbonInterface $fromUtc, CarbonInterface $toUtc): array;
+
+    public function externalRejectedCount(CarbonInterface $fromUtc, CarbonInterface $toUtc): int;
 }
