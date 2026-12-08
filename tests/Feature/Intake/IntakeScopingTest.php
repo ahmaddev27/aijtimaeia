@@ -71,9 +71,11 @@ describe('the own governorate is served', function () {
         $scope = ['governorate_id' => $this->own->id, 'period' => $this->month];
         $as = fn () => $this->actingAs($this->scoped);
 
+        // The capped user generates within the earlier quota first; the uncapped one may then pass it.
+        $as()->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 1])->assertCreated();
+        $this->flushSession();
         $this->actingAs($this->scopedQuota)->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 6])->assertCreated();
         $this->flushSession();
-        $as()->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 1])->assertCreated();
         $as()->postJson(route('admin.intake-tickets.reveal', $this->ownTicket->id))->assertOk()->assertExactJson(['code' => '13579100']);
         $as()->patchJson(route('admin.intake-tickets.note', $this->ownTicket->id), ['note' => 'x'])->assertRedirect();
         $as()->postJson(route('admin.intake-tickets.revoke', $this->ownTicket->id))->assertRedirect();
