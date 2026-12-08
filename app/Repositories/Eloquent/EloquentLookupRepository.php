@@ -26,6 +26,8 @@ class EloquentLookupRepository implements LookupRepository
         'external_persons',
         'external_cases',
         'external_case_batches',
+        'correspondences',
+        'intake_ticket_batches',
     ];
 
     public function paginate(LookupType $type, ?string $search, int $perPage): LengthAwarePaginator

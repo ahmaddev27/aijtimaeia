@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\CaseStudy;
+use App\Models\Correspondence;
 use App\Models\ExternalCase;
 use App\Models\ExternalCaseBatch;
 use App\Models\ExternalPerson;
@@ -9,6 +10,7 @@ use App\Models\GovernorateBudgetEntry;
 use App\Models\GovernorateIntakeQuota;
 use App\Models\GovernorateLetter;
 use App\Models\IntakeTicket;
+use App\Models\IntakeTicketBatch;
 use App\Models\MemberRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -48,6 +50,14 @@ function makeGovernorateReference(string $kind, int $id): void
         'external person' => ExternalPerson::factory()->create(['governorate_id' => $id]),
         'external case' => ExternalCase::factory()->create(['governorate_id' => $id]),
         'external batch' => ExternalCaseBatch::factory()->create(['governorate_id' => $id]),
+        'correspondence' => Correspondence::query()->create([
+            'kind' => 'group', 'outgoing_number' => 1, 'outgoing_year' => 2026, 'letter_date' => '2026-01-05',
+            'governorate_id' => $id, 'currency' => 'USD', 'total_amount' => 10, 'studies_count' => 1,
+            'recipient_name' => 'جهة تجريبية', 'signatory_name' => 'موقع تجريبي',
+        ]),
+        'intake ticket batch' => IntakeTicketBatch::query()->create([
+            'governorate_id' => $id, 'period' => '2026-01-01', 'ticket_count' => 3,
+        ]),
     };
 }
 
@@ -61,7 +71,7 @@ it('refuses to delete a governorate that any record points at, with the in-use m
         ->assertJsonValidationErrors(['lookup' => __('lookups.errors.in_use', ['type' => 'محافظة'])]);
 
     expect(Governorate::query()->whereKey($governorate->id)->exists())->toBeTrue();
-})->with(['case study', 'budget entry', 'intake quota', 'intake ticket', 'member request', 'governorate letter', 'external person', 'external case', 'external batch']);
+})->with(['case study', 'budget entry', 'intake quota', 'intake ticket', 'member request', 'governorate letter', 'external person', 'external case', 'external batch', 'correspondence', 'intake ticket batch']);
 
 it('deletes a governorate that nothing points at', function () {
     $governorate = Governorate::factory()->create();
