@@ -28,7 +28,11 @@ export type SeedData = {
         'disburse' | 'reject' | 'duplicate' | 'reject_dup' | 'revert',
         SeededCase
     >;
-    external_cases: Record<'a' | 'b', SeededCase>;
+    external_cases: Record<
+        'a' | 'b' | 'candidate_1' | 'candidate_2' | 'disburse' | 'reject',
+        SeededCase
+    >;
+    external_batch: SeededCase;
 };
 
 function load(): SeedData {

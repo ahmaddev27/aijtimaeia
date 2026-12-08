@@ -15,3 +15,17 @@ export async function findByNumber(page: Page, number: number) {
 
     return card;
 }
+
+/** Finds a humanitarian case on the approval screen: choose the section first, then search its outgoing number. */
+export async function findExternalByNumber(page: Page, number: number) {
+    await page.goto('/disbursements');
+    await page.getByRole('button', { name: 'حالات إنسانية' }).click();
+    await page.getByPlaceholder('رقم صادر الحالة الإنسانية').fill(String(number));
+    await page.getByRole('button', { name: 'بحث', exact: true }).click();
+
+    const card = page.getByLabel(new RegExp(`^حالة ${number}`));
+
+    await expect(card).toBeVisible();
+
+    return card;
+}

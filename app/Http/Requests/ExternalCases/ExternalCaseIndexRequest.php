@@ -60,6 +60,11 @@ class ExternalCaseIndexRequest extends FormRequest
         return (bool) $this->user()?->can('create', ExternalCase::class);
     }
 
+    public function canExport(): bool
+    {
+        return (bool) $this->user()?->can('export', ExternalCase::class);
+    }
+
     public function filters(): ExternalCaseListFilters
     {
         return ExternalCaseListFilters::fromInput($this->validated());

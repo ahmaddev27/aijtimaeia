@@ -13,6 +13,10 @@ import {
 import { useDialogExit } from '@/hooks/use-dialog-exit';
 import { actionIcons } from '@/lib/action-icons';
 import { reject, revert } from '@/routes/disbursements';
+import {
+    reject as rejectExternal,
+    revert as revertExternal,
+} from '@/routes/external-disbursements';
 
 const MAX_REASON = 500;
 
@@ -37,14 +41,34 @@ const TEXT: Record<
     },
 };
 
+/** The humanitarian cases say «حالة» where the structure says «دراسة»; their revert goes back to the batch. */
+const EXTERNAL_TEXT: typeof TEXT = {
+    reject: {
+        title: 'رفض الحالة',
+        description: 'اكتب سبب الرفض، وسيظهر على بطاقة الحالة.',
+        label: 'سبب الرفض',
+        submit: 'رفض الحالة',
+    },
+    revert: {
+        title: 'التراجع عن الحالة',
+        description:
+            'ستعود الحالة إلى «بالكشف» وتُمسح بيانات الصرف أو الرفض منها. تبقى القيم القديمة في سجل التدقيق.',
+        label: 'سبب التراجع',
+        submit: 'تأكيد التراجع',
+    },
+};
+
 type Props = {
     studyId: number;
+    /** The section of the card; a humanitarian case posts to its own routes. */
+    section?: 'structure' | 'external';
     action: ReasonAction | null;
     onClose: () => void;
 };
 
 function ReasonForm({
     studyId,
+    section,
     action,
     onClose,
     processing,
@@ -57,10 +81,14 @@ function ReasonForm({
     const [reason, setReason] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
     const reasonId = useId();
-    const text = TEXT[action];
+    const external = section === 'external';
+    const text = (external ? EXTERNAL_TEXT : TEXT)[action];
 
     const submit = () => {
-        const target = action === 'reject' ? reject : revert;
+        const target = {
+            reject: external ? rejectExternal : reject,
+            revert: external ? revertExternal : revert,
+        }[action];
 
         router.post(
             target.url(studyId),
@@ -121,9 +149,10 @@ function ReasonForm({
 }
 
 /** One dialog for the two actions that need a reason of at most 500 characters. */
-export function ReasonDialog({ studyId, action, onClose }: Props) {
+export function ReasonDialog({ studyId, section, action, onClose }: Props) {
     const exit = useDialogExit(action);
     const shown = exit.value;
+    const texts = section === 'external' ? EXTERNAL_TEXT : TEXT;
     const [processing, setProcessing] = useState(false);
 
     return (
@@ -134,16 +163,17 @@ export function ReasonDialog({ studyId, action, onClose }: Props) {
             <DialogContent lockWhileBusy={processing}>
                 <DialogHeader>
                     <DialogTitle>
-                        {shown ? TEXT[shown].title : ''}
+                        {shown ? texts[shown].title : ''}
                     </DialogTitle>
                     <DialogDescription>
-                        {shown ? TEXT[shown].description : ''}
+                        {shown ? texts[shown].description : ''}
                     </DialogDescription>
                 </DialogHeader>
                 {shown && (
                     <ReasonForm
                         key={exit.session}
                         studyId={studyId}
+                        section={section}
                         action={shown}
                         onClose={onClose}
                         processing={processing}

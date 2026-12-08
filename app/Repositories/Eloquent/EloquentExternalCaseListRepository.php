@@ -13,6 +13,7 @@ use App\Support\ArabicNormalizer;
 use App\Support\NationalId;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\LazyCollection;
 
 class EloquentExternalCaseListRepository implements ExternalCaseListRepository
 {
@@ -30,10 +31,19 @@ class EloquentExternalCaseListRepository implements ExternalCaseListRepository
 
     public function query(ExternalCaseListFilters $filters, User $user): Builder
     {
-        return $this->filtered($this->cases->visibleTo($user), $filters)
-            ->select(self::COLUMNS)
+        return $this->exportQuery($filters, $user)
             ->orderByDesc('letter_date')
             ->orderByDesc('id');
+    }
+
+    public function exportQuery(ExternalCaseListFilters $filters, User $user): Builder
+    {
+        return $this->filtered($this->cases->visibleTo($user), $filters)->select(self::COLUMNS);
+    }
+
+    public function stream(ExternalCaseListFilters $filters, User $user, int $chunk = 1000): LazyCollection
+    {
+        return $this->exportQuery($filters, $user)->lazyByIdDesc($chunk);
     }
 
     /**

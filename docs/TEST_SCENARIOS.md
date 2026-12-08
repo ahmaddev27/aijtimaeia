@@ -21,7 +21,7 @@
 | `e2e.approver` | معتمد صرف | بلا صلاحية التراجع |
 | `e2e.reports` | مشاهد تقارير | بلا صلاحية الهيكل |
 | `e2e.viewer` | مستعلم فقط | `persons.view` وحدها |
-| `e2e.gov_a` / `e2e.gov_b` | موظف محافظة | مقيّد بمحافظته، بلا `external_cases.all_governorates` |
+| `e2e.gov_a` / `e2e.gov_b` | موظف محافظة | مقيّد بمحافظته، بلا `external_cases.all_governorates`، مع الكشف والتصدير والطباعة |
 
 ## 1. الدخول والجلسة
 
@@ -98,8 +98,15 @@
 | هوية من أعضاء الهيكل تُمنع برسالة «من أعضاء الهيكل» | سلبي | موظف محافظة أ | Playwright: `external-cases.spec.ts` + Pest: `tests/Feature/ExternalCases` |
 | حالة محافظة أخرى وكتابها وتعديلها 403 بالرابط المباشر | سلبي | موظف محافظة ب | Playwright: `external-cases.spec.ts` + Pest: `Flows/ExternalCaseFlowTest.php` |
 | القائمة والإضافة 403 بلا الصلاحية | سلبي | مستعلم فقط | Playwright: `external-cases.spec.ts` |
-| اعتماد المحافظة وإنشاء الكشف وكتابه للجنة (#206) | إيجابي/سلبي | موظف محافظة + اللجنة | قيد التنفيذ |
-| الصرف من شاشة الاعتماد والتصدير (#207) | إيجابي/سلبي | معتمد صرف | قيد التنفيذ |
+| إنشاء كشف بعد نافذة التأكيد، والإلغاء لا ينشئ شيئاً، ويظهر في القائمة (#206) | إيجابي | موظف محافظة أ | تم: Playwright: `external-case-batches.spec.ts` + Pest: `Flows/ExternalCaseBatchFlowTest.php` |
+| صفحة الكشف وتنزيل PDF وExcel (حالة الرد ونوع المحتوى) (#206) | إيجابي | موظف محافظة أ | تم: Playwright: `external-case-batches.spec.ts` + Pest: `ExternalCaseBatchPdfTest` و`ExternalCaseBatchExcelTest` |
+| كشف محافظة أخرى وتنزيلاته، وقائمة الكشوف بلا صلاحية: 403 (#206) | سلبي | موظف محافظة ب، مستعلم فقط | تم: Playwright: `external-case-batches.spec.ts` + Pest: `ExternalCaseBatchPagesTest` |
+| اختيار «حالات إنسانية» والبحث برقم صادرها والصرف بتأكيد داخل التطبيق (#207) | إيجابي | مدير النظام | تم: Playwright: `external-case-batches.spec.ts` + Pest: `Flows/ExternalCaseDisbursementFlowTest.php` |
+| رفض حالة بسبب إجباري، وحالة بلا كشف بلا أزرار (#207) | إيجابي/سلبي | مدير النظام | تم: Playwright: `external-case-batches.spec.ts` + Pest: `ExternalDisbursementTest.php` |
+| بطاقة حالة محافظة أخرى 403 بالرابط المباشر (#207) | سلبي | موظف محافظة ب | تم: Playwright: `external-case-batches.spec.ts` + Pest: `ExternalDisbursementTest.php` |
+| التراجع للأدمن فقط بسبب، وانتقال غير مسموح أو بلا كشف أو بلا مبلغ يُرفض (#207) | سلبي | معتمد صرف، أدمن | تم: Pest: `ExternalDisbursementTest.php` |
+| تصدير قائمة الحالات الإنسانية بفلاترها، وتصدير متزامن 429، وبلا صلاحية 403 (#207) | إيجابي/سلبي | موظف محافظة | تم: Pest: `ExternalCaseListExportTest.php` |
+| أرقام «حالات إنسانية» في لوحة التحكم منفصلة وبكل عملة على حدة (#207) | إيجابي | من يرى كل المحافظات | تم: Pest: `DashboardExternalStatsTest.php` |
 
 ## 8. رابط الطلبات العام للأعضاء
 

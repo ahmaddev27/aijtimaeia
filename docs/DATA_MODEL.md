@@ -718,7 +718,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 | قرار اللجنة | `disbursed_at/by`، `rejected_at/by`، `rejection_reason` |
 | النظام | `created_by`، `updated_by`، timestamps، soft deletes |
 
-الفهارس: `(governorate_id, status, created_at)` لقائمة المحافظة، و`(external_person_id, status)` لطلبات الشخص السابقة، و`UNIQUE (outgoing_number, outgoing_year)`، و`batch_id`، وفهرس لكل مفتاح مستخدم أجنبي آخر.
+الفهارس: `(governorate_id, status, created_at)` لقائمة المحافظة، و`(external_person_id, status)` لطلبات الشخص السابقة، و`UNIQUE (outgoing_number, outgoing_year)`، و`batch_id`، و`idx_external_cases_letter_date` و`idx_external_cases_status_letter_date`، و`idx_external_cases_disbursed_at` و`idx_external_cases_rejected_at` لمجاميع لوحة التحكم الشهرية (#207)، وفهرس لكل مفتاح مستخدم أجنبي آخر. بحث شاشة الاعتماد برقم الصادر يمر عبر الفريد، وقفل الصف والبطاقة عبر المفتاح الأساسي، والتصدير بالتدفق `lazyByIdDesc` عبر المفتاح الأساسي.
 
 **`external_case_batches`:** `batch_number` + `batch_year` (فريدان معاً)، `governorate_id`، `created_by`، timestamps (تاريخ الكشف هو `created_at`). يضم كشفاً واحداً من الحالات الإنسانية المعتمدة (حتى 100 حالة) لمحافظة واحدة. الفهارس: `uq_external_case_batches_number_year` (UNIQUE)، و`idx_external_case_batches_gov_id` لقائمة المحافظة مرتّبة بالأحدث بلا filesort، و`idx_external_case_batches_year` لفلتر السنة، و`idx_external_case_batches_created_by`. حالات الكشف تُقرأ عبر `idx_external_cases_batch`، والمرشّحة للكشف عبر `(governorate_id, status, created_at)`. كل إنشاء وطباعة وتصدير يُدقَّق (نوع الموضوع `external_case_batch`).
 
@@ -1539,7 +1539,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `settings:all` | مصفوفة الإعدادات **بدون** `letter.header_image` | دائم | تعديل الإعدادات |
 | `settings:letter_header_image` | data URI لصورة الترويسة (يُقرأ عند توليد PDF فقط) | دائم | تعديل صورة الترويسة |
 | `spatie.permission.cache` | (الحزمة) | دائم | تعديل الأدوار/الصلاحيات |
-| `stats:dashboard` | أعداد: الأشخاص (ومن يحتاج مراجعة ولكل محافظة)، قيد الانتظار وأقدمها، الدراسات حسب الحالة، المصروف والمرفوض هذا الشهر، الدراسات المنشأة والمبالغ المصروفة لكل عملة في آخر 12 شهراً، المراجعات المفتوحة حسب النوع | دائم (يُستبدل بالـ Job) | `RefreshDashboardStatsJob` بعد أي تغيير |
+| `stats:dashboard` | أعداد: الأشخاص (ومن يحتاج مراجعة ولكل محافظة)، قيد الانتظار وأقدمها، الدراسات حسب الحالة، المصروف والمرفوض هذا الشهر، الدراسات المنشأة والمبالغ المصروفة لكل عملة في آخر 12 شهراً، المراجعات المفتوحة حسب النوع، ومفتاح `external` للحالات الإنسانية: أعداد كل مرحلة، المصروف هذا الشهر لكل عملة، والمرفوض هذا الشهر (لا تُجمع العملتان، ويُعرض لمن يملك `external_cases.all_governorates` فقط) | دائم (يُستبدل بالـ Job) | `RefreshDashboardStatsJob` بعد أي تغيير |
 | `stats:dashboard:meta` | `{computed_at, data_version}` | دائم | مع المفتاح السابق |
 | `stats:report:{name}:{v}:{hash}` | نتيجة تقرير مجمّعة (أعداد ومجاميع لكل عملة) | 900 ثانية | بتغيّر `v` |
 | `lock:persons-import` | قفل | حتى الانتهاء | |

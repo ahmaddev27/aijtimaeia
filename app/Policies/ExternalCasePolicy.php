@@ -61,6 +61,29 @@ class ExternalCasePolicy
         return $user->can(Permission::ExternalCasesExport->value) && GovernorateAccess::hasAny($user, Permission::ExternalCasesAllGovernorates);
     }
 
+    /** The approval screen's card: the screen's own permission plus the governorate, so a direct URL is a 403. */
+    public function viewDisbursement(User $user, ExternalCase $case): bool
+    {
+        return $this->allows($user, Permission::DisbursementsView, $case);
+    }
+
+    /** Whether the case is in a batch and in the right status is the service's rule (a 422), not this policy's. */
+    public function disburse(User $user, ExternalCase $case): bool
+    {
+        return $this->allows($user, Permission::DisbursementsApprove, $case);
+    }
+
+    public function reject(User $user, ExternalCase $case): bool
+    {
+        return $this->allows($user, Permission::DisbursementsReject, $case);
+    }
+
+    /** The same permission the structure's revert uses, which only the admin holds. */
+    public function revert(User $user, ExternalCase $case): bool
+    {
+        return $this->allows($user, Permission::DisbursementsRevert, $case);
+    }
+
     private function allows(User $user, Permission $permission, ExternalCase $case): bool
     {
         return $user->can($permission->value) && GovernorateAccess::permits($user, Permission::ExternalCasesAllGovernorates, (int) $case->governorate_id);

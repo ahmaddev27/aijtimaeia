@@ -41,6 +41,20 @@ class EloquentExternalCaseRepository implements ExternalCaseRepository
         return ExternalCase::query()->select(self::COLUMNS)->find($id);
     }
 
+    public function findForDisbursement(int $id): ?ExternalCase
+    {
+        return $this->withCardRelations(ExternalCase::query())->select(self::COLUMNS)->find($id);
+    }
+
+    public function findVisibleByOutgoingNumber(User $user, int $number, int $year): ?ExternalCase
+    {
+        return $this->withCardRelations($this->visibleTo($user))
+            ->select(self::COLUMNS)
+            ->where('outgoing_number', $number)
+            ->where('outgoing_year', $year)
+            ->first();
+    }
+
     public function lockById(int $id): ?ExternalCase
     {
         return ExternalCase::query()->select(self::COLUMNS)->lockForUpdate()->find($id);
@@ -147,5 +161,14 @@ class EloquentExternalCaseRepository implements ExternalCaseRepository
         $case->fill($attributes)->save();
 
         return $case;
+    }
+
+    /**
+     * @param  Builder<ExternalCase>  $query
+     * @return Builder<ExternalCase>
+     */
+    private function withCardRelations(Builder $query): Builder
+    {
+        return $query->with(['batch:id,batch_number,batch_year', 'creator:id,name', 'disburser:id,name', 'rejecter:id,name']);
     }
 }
