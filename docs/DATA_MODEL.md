@@ -585,11 +585,28 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | idx_case_studies_rejected_at | rejected_at | INDEX | «المرفوض هذا الشهر» في اللوحة (SRS FR-RPT-01). **إضافة** لفهارس الخطة |
 | idx_case_studies_letter_date | letter_date | INDEX | قائمة الدراسات وتقرير الدراسات بالفترة وحدها (بلا محافظة ولا حالة)، والترتيب الافتراضي بالأحدث. **إضافة** لفهارس الخطة: الفهرس الثلاثي لا يخدمها لأن `letter_date` ثالث أعمدته |
 | idx_case_studies_created_by | (created_by, created_at) | INDEX | فلتر «المُنشئ» بقائمة الدراسات. يغطي FK |
+| idx_case_studies_import | import_id | INDEX | فلتر «دفعة الاستيراد» بالقائمة (Q10g). يغطي FK `import_id` |
 | idx_case_studies_updated_by | updated_by | INDEX | FK |
 | idx_case_studies_disbursed_by | disbursed_by | INDEX | FK |
 | idx_case_studies_rejected_by | rejected_by | INDEX | FK |
 
-FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
+FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ البقية SET NULL.
+
+`import_id` (BIGINT UNSIGNED، فارغ): دفعة الاستيراد التي أنشأت الدراسة، وفارغ للدراسات اليدوية (#253).
+
+### 3.8a `case_study_imports` (دفعات استيراد دراسات الحالة، #253)
+
+الغرض: سجل خفيف لكل ملف Excel مستورد: يمنع استيراد الملف نفسه مرتين ويربط دراساته. لا يُحفظ الملف ولا أي قيمة منه.
+
+| العمود | النوع | فارغ | الوصف |
+|---|---|---|---|
+| id | BIGINT UNSIGNED AI (PK) | لا | |
+| user_id | BIGINT UNSIGNED | نعم | FK → users، `SET NULL` |
+| file_sha256 | CHAR(64) | لا | بصمة الملف |
+| rows_count | INT UNSIGNED | لا | عدد الدراسات |
+| created_at | TIMESTAMP | نعم | وقت الاستيراد |
+
+الفهارس: `uq_case_study_imports_file_sha256` UNIQUE (بحث «استُورد من قبل»، Q10j)، `idx_case_study_imports_user` (user_id، Q10k، ويغطي FK `fk_case_study_imports_user`).
 
 قيود التطبيق (CaseStudyService، وليست قيود DB):
 - `rent_amount` و`rent_currency` معاً أو لا شيء، وإلزاميان فقط عند `rented`.
