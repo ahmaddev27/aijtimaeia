@@ -18,7 +18,8 @@ class BudgetReportController extends Controller
         return Inertia::render('budgets/index', [
             'report' => $reports->report($filters),
             'governorates' => $reports->governorates(),
-            'filters' => $filters->toArray(),
+            // An object, so an empty period serializes as {} and not [].
+            'filters' => (object) $filters->toArray(),
             'canExport' => $request->user()?->can(Permission::ReportsExport->value) ?? false,
         ]);
     }

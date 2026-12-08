@@ -31,15 +31,13 @@ class BudgetReportService
         ];
     }
 
-    /** @return list<list<scalar|null>> the lines of the Excel and PDF tables: one per governorate and currency, then one total per currency */
-    public function tableRows(BudgetFilters $filters): array
+    /** @return array{rows: list<list<scalar|null>>, totals: list<list<scalar|null>>} the lines of the Excel and PDF tables: one per governorate and currency, and one total per currency */
+    public function tables(BudgetFilters $filters): array
     {
         $report = $this->report($filters);
+        $cells = fn (array $row): array => [$row['name'], $row['currency_label'], $row['allocated'], $row['studies'], $row['external'], $row['spent'], $row['remaining']];
 
-        return array_map(
-            fn (array $row): array => [$row['name'], $row['currency_label'], $row['allocated'], $row['studies'], $row['external'], $row['spent'], $row['remaining']],
-            [...$report['rows'], ...$report['totals']],
-        );
+        return ['rows' => array_map($cells, $report['rows']), 'totals' => array_map($cells, $report['totals'])];
     }
 
     /** @return list<array{id: int, name: string}> every governorate by name, so one with no line yet can still be opened */
@@ -85,8 +83,8 @@ class BudgetReportService
      */
     private function sortedByName(array $rows): array
     {
-        // usort is stable, so the calculator's currency order holds inside a governorate.
-        usort($rows, fn (array $a, array $b): int => $a['name'] <=> $b['name']);
+        // usort is stable, so the calculator's currency order holds inside a governorate. Unassigned spending goes last.
+        usort($rows, fn (array $a, array $b): int => [$a['governorate_id'] === 0, $a['name']] <=> [$b['governorate_id'] === 0, $b['name']]);
 
         return $rows;
     }

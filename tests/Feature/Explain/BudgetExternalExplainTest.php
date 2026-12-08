@@ -7,6 +7,7 @@ use App\Services\Budgets\BudgetFilters;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\ExplainAssertions;
+use Tests\Support\FakeNationalId;
 
 uses(RefreshDatabase::class, ExplainAssertions::class);
 
@@ -16,10 +17,15 @@ beforeEach(function () {
     $governorates = Governorate::factory()->count(5)->create()->pluck('id')->all();
     $now = now()->toDateTimeString();
     $persons = [];
+    $ids = [];
 
     for ($i = 1; $i <= 300; $i++) {
+        do {
+            $id = FakeNationalId::withChecksum();
+        } while (isset($ids[$id]));
+        $ids[$id] = true;
         $persons[] = [
-            'national_id' => (string) (800000000 + $i), 'id_status' => 'valid', 'full_name' => "اسم تجريبي {$i}", // @fake-pii
+            'national_id' => $id, 'id_status' => 'valid', 'full_name' => "اسم تجريبي {$i}", // @fake-pii
             'search_name' => "اسم تجريبي {$i}", 'governorate_id' => $governorates[$i % 5], 'created_at' => $now, 'updated_at' => $now,
         ];
     }

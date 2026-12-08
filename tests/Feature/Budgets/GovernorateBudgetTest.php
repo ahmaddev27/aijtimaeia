@@ -30,7 +30,7 @@ function entryBody(array $override = []): array
 }
 
 it('adds an allocation with its currency, date and author, and audits it', function () {
-    $this->actingAs($this->manager)->post(route('budgets.entries.store', $this->gaza), entryBody(['note' => 'مخصص الربع الأول']))
+    $this->actingAs($this->manager)->from(route('budgets.governorates.show', $this->gaza))->post(route('budgets.entries.store', $this->gaza), entryBody(['note' => 'مخصص الربع الأول']))
         ->assertRedirect(route('budgets.governorates.show', $this->gaza))
         ->assertSessionHas('status', __('budgets.status.saved'));
 
@@ -133,5 +133,6 @@ it('lets a viewer read the ledger but not add to it', function () {
 
 it('answers 403 on the ledger page without budgets.view and on the write without budgets.manage', function () {
     $this->actingAs(Kit::user('budgets.manage'))->get(route('budgets.governorates.show', $this->gaza))->assertForbidden();
+    $this->flushSession();
     $this->actingAs(Kit::user('reports.view'))->post(route('budgets.entries.store', $this->gaza), entryBody())->assertForbidden();
 });

@@ -8,13 +8,20 @@ use App\Services\Budgets\BudgetFilters;
 use App\Services\Budgets\BudgetReportService;
 use App\Services\Export\ExportCriteria;
 use App\Services\Export\ExportDefinition;
+use App\Services\Export\TotalsInWorkbook;
 
 /** The budget report: one row per governorate and currency, then one total row per currency, as the page shows it. */
-final class BudgetReportExport implements ExportDefinition
+final class BudgetReportExport implements ExportDefinition, TotalsInWorkbook
 {
     public const KEY = 'budget_report';
 
     private const COLUMN_KEYS = ['governorate', 'currency', 'allocated', 'studies', 'external', 'spent', 'remaining'];
+
+    /** The tables of the criteria last asked for: the manager asks for the rows, the count and the totals of one export. */
+    private ?BudgetFilters $computedFor = null;
+
+    /** @var array{rows: list<list<scalar|null>>, totals: list<list<scalar|null>>} */
+    private array $tables = ['rows' => [], 'totals' => []];
 
     public function __construct(private readonly BudgetReportService $report) {}
 
@@ -85,12 +92,30 @@ final class BudgetReportExport implements ExportDefinition
 
     public function rows(ExportCriteria $criteria): iterable
     {
-        return $this->report->tableRows($this->filters($criteria));
+        return $this->tablesOf($criteria)['rows'];
+    }
+
+    public function totalRows(ExportCriteria $criteria): array
+    {
+        return $this->tablesOf($criteria)['totals'];
     }
 
     public function count(ExportCriteria $criteria): int
     {
-        return count($this->report->tableRows($this->filters($criteria)));
+        return count($this->tablesOf($criteria)['rows']);
+    }
+
+    /** @return array{rows: list<list<scalar|null>>, totals: list<list<scalar|null>>} */
+    private function tablesOf(ExportCriteria $criteria): array
+    {
+        $filters = $this->filters($criteria);
+
+        if ($this->computedFor !== $filters) {
+            $this->tables = $this->report->tables($filters);
+            $this->computedFor = $filters;
+        }
+
+        return $this->tables;
     }
 
     private function filters(ExportCriteria $criteria): BudgetFilters

@@ -9,6 +9,7 @@ import {
     DetailSection,
 } from '@/components/detail-section';
 import { DownloadButton } from '@/components/download-button';
+import { LtrText } from '@/components/ltr-text';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
@@ -140,9 +141,12 @@ function BudgetNote({ budget }: { budget: StudyCard['budget'] }) {
             )}
             <p role="note" className="text-muted-foreground">
                 المتبقي من موازنة المحافظة:{' '}
-                {budget.remaining
-                    .map((row) => `${row.remaining} ${row.label}`)
-                    .join(' — ')}
+                {budget.remaining.map((row, index) => (
+                    <span key={row.currency}>
+                        {index > 0 && ' — '}
+                        <LtrText>{row.remaining}</LtrText> {row.label}
+                    </span>
+                ))}
             </p>
         </div>
     );
@@ -344,6 +348,7 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                 amount={card.amount}
                 currency={card.currency}
                 currencies={card.currencies}
+                budget={card.budget}
                 open={approving}
                 onOpenChange={setApproving}
             />

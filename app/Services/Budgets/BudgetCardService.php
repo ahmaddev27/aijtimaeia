@@ -31,6 +31,12 @@ class BudgetCardService
         ];
     }
 
+    /** Left-to-right isolate (U+2066 and U+2069), so a minus sign and the digits keep their order inside Arabic text. */
+    public static function isolated(string $text): string
+    {
+        return "\u{2066}{$text}\u{2069}";
+    }
+
     /**
      * @param  array<string, int>  $remaining minor units per currency
      */
@@ -44,8 +50,8 @@ class BudgetCardService
 
         return MinorUnits::fromDecimal($amount) > $left
             ? (string) __('budgets.card_warning', [
-                'amount' => MinorUnits::toDecimal(MinorUnits::fromDecimal($amount)).' '.$currency->label(),
-                'remaining' => MinorUnits::toDecimal($left).' '.$currency->label(),
+                'amount' => self::isolated(MinorUnits::toDecimal(MinorUnits::fromDecimal($amount)).' '.$currency->label()),
+                'remaining' => self::isolated(MinorUnits::toDecimal($left).' '.$currency->label()),
             ])
             : null;
     }

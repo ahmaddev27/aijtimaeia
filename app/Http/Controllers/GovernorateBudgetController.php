@@ -33,6 +33,6 @@ class GovernorateBudgetController extends Controller
         $this->budgets->name($governorate);
         $this->budgets->record($request->user(), $governorate, $request->currency(), $request->amount(), $request->entryDate(), $request->note());
 
-        return to_route('budgets.governorates.show', $governorate)->with('status', __('budgets.status.saved'));
+        return back()->with('status', __('budgets.status.saved'));
     }
 }

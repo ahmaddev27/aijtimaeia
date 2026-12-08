@@ -3,6 +3,7 @@
 use App\Enums\Currency;
 use App\Models\CaseStudy;
 use App\Models\Governorate;
+use App\Services\Budgets\BudgetCardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -33,7 +34,7 @@ it('warns on the study card when the amount is more than what is left in its cur
 
     $this->actingAs($this->approver)->get(route('disbursements.show', $study))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('card.budget.warning', __('budgets.card_warning', ['amount' => '250.00 دولار', 'remaining' => '200.00 دولار']))
+            ->where('card.budget.warning', __('budgets.card_warning', ['amount' => BudgetCardService::isolated('250.00 دولار'), 'remaining' => BudgetCardService::isolated('200.00 دولار')]))
             ->where('card.budget.remaining.0', ['currency' => 'USD', 'label' => 'دولار', 'remaining' => '200.00'])
             ->where('card.budget.remaining.1', ['currency' => 'ILS', 'label' => 'شيكل', 'remaining' => '0.00'])
             ->where('card.actions.approve', true));
@@ -81,6 +82,7 @@ it('says nothing about the budget to someone who cannot disburse, or once the st
 
     $this->actingAs(Kit::user('disbursements.view'))->get(route('disbursements.show', $pending))
         ->assertInertia(fn (Assert $page) => $page->where('card.budget', null));
+    $this->flushSession();
     $this->actingAs($this->approver)->get(route('disbursements.show', $disbursed))
         ->assertInertia(fn (Assert $page) => $page->where('card.budget', null));
 });
@@ -91,7 +93,7 @@ it('warns on the humanitarian card too', function () {
 
     $this->actingAs($this->approver)->get(route('external-disbursements.show', $case))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('card.budget.warning', __('budgets.card_warning', ['amount' => '160.00 شيكل', 'remaining' => '100.00 شيكل']))
+            ->where('card.budget.warning', __('budgets.card_warning', ['amount' => BudgetCardService::isolated('160.00 شيكل'), 'remaining' => BudgetCardService::isolated('100.00 شيكل')]))
             ->where('card.actions.approve', true));
 });
 

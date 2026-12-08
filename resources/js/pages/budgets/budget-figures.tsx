@@ -44,7 +44,7 @@ function cellClass(row: BudgetRow, key: AmountKey): string {
 }
 
 function NameCell({ row, linked }: { row: BudgetRow; linked: boolean }) {
-    if (!linked || row.governorate_id === null) {
+    if (!linked || !row.governorate_id) {
         return <>{row.name}</>;
     }
 

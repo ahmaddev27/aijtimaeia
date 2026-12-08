@@ -1,12 +1,14 @@
 <?php
 
 use App\Enums\Currency;
+use App\Models\CaseStudy;
 use App\Models\Governorate;
 use App\Services\Budgets\BudgetFilters;
 use App\Services\Budgets\BudgetReportService;
 use App\Services\DisbursementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\AuthorizationHelpers;
 use Tests\Support\BudgetTestKit as Kit;
@@ -151,4 +153,45 @@ it('refuses a period that ends before it starts', function () {
 
 it('answers 403 on the report page without budgets.view', function () {
     $this->actingAs(Kit::user('reports.view'))->get(route('budgets.index'))->assertForbidden();
+});
+
+it('keeps spending of a letter with no governorate on an unassigned line, last, and in the total', function () {
+    Kit::entry($this->gaza->id, Currency::Usd, '100.00');
+    CaseStudy::factory()->disbursed()->create(['governorate_id' => null, 'currency' => Currency::Usd, 'amount' => '30.00', 'disbursed_at' => '2026-01-20 09:00:00']);
+
+    $report = app(BudgetReportService::class)->report(new BudgetFilters);
+
+    expect(array_column($report['rows'], 'name'))->toBe([$this->gaza->name, __('budgets.unknown_governorate')])
+        ->and($report['rows'][1]['governorate_id'])->toBe(0)
+        ->and($report['rows'][1]['spent'])->toBe('30.00')
+        ->and($report['rows'][1]['remaining'])->toBe('-30.00')
+        ->and($report['totals'][0]['allocated'])->toBe('100.00')
+        ->and($report['totals'][0]['spent'])->toBe('30.00')
+        ->and($report['totals'][0]['remaining'])->toBe('70.00');
+});
+
+it('leaves the unassigned spending out of the figures of one governorate', function () {
+    CaseStudy::factory()->disbursed()->create(['governorate_id' => null, 'currency' => Currency::Usd, 'amount' => '30.00']);
+
+    $lines = app(BudgetReportService::class)->lines(new BudgetFilters(governorateId: $this->gaza->id));
+
+    expect($lines)->toBe([]);
+});
+
+it('does not count a soft-deleted disbursed letter', function () {
+    $study = Kit::study($this->gaza->id, Currency::Usd, '40.00');
+    $case = Kit::external($this->gaza->id, Currency::Usd, '60.00');
+    expect(budgetRows()[$this->gaza->id.'|USD']['spent'])->toBe('100.00');
+
+    $study->delete();
+    $case->delete();
+
+    expect(budgetRows())->toBe([]);
+});
+
+it('serves an empty period as an object, not a list', function () {
+    $response = $this->actingAs(Kit::user('budgets.view'))
+        ->get(route('budgets.index'), ['X-Inertia' => 'true', 'X-Inertia-Version' => Inertia::getVersion()]);
+
+    expect($response->getContent())->toContain('"filters":{}');
 });
