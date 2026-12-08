@@ -23,7 +23,12 @@ import type { BreadcrumbItem } from '@/types';
 import { CaseStudyCard } from './card';
 import type { StudyCard } from './card';
 
+type Section = 'structure' | 'external';
+
 type Props = {
+    /** What the box searches: the structure's studies or the humanitarian cases. */
+    section: Section;
+    sections: { value: Section; label: string }[];
     number: string;
     kind: string;
     searched: boolean;
@@ -64,7 +69,37 @@ function Overview({ data }: { data: NonNullable<Props['overview']> }) {
     );
 }
 
+/** The choice that comes before the search: one button per section, the current one pressed. */
+function SectionChoice({
+    section,
+    sections,
+    onChoose,
+}: {
+    section: Section;
+    sections: Props['sections'];
+    onChoose: (next: Section) => void;
+}) {
+    return (
+        <div role="group" aria-label="القسم" className="flex flex-wrap gap-2">
+            {sections.map((item) => (
+                <Button
+                    key={item.value}
+                    type="button"
+                    className="min-h-11 flex-1 sm:flex-none"
+                    variant={item.value === section ? 'default' : 'outline'}
+                    aria-pressed={item.value === section}
+                    onClick={() => onChoose(item.value)}
+                >
+                    {item.label}
+                </Button>
+            ))}
+        </div>
+    );
+}
+
 export default function DisbursementSearch({
+    section,
+    sections,
     number,
     kind,
     searched,
@@ -75,14 +110,35 @@ export default function DisbursementSearch({
     const [value, setValue] = useSyncedState(number);
     const { busy, handlers } = useBusy();
 
+    const external = section === 'external';
+
     const go = (page?: number) =>
         router.get(
             index.url({
-                query: { number: value.trim(), ...(page ? { page } : {}) },
+                query: {
+                    ...(external ? { section } : {}),
+                    number: value.trim(),
+                    ...(page ? { page } : {}),
+                },
             }),
             {},
             { preserveState: true, ...handlers },
         );
+
+    /** Switching the section starts a fresh search: the old number means something else there. */
+    const choose = (next: Section) => {
+        if (next === section) {
+            return;
+        }
+
+        router.get(
+            index.url({
+                query: next === 'external' ? { section: next } : {},
+            }),
+            {},
+            handlers,
+        );
+    };
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -95,7 +151,16 @@ export default function DisbursementSearch({
             <PageContainer>
                 <PageHeader
                     title="الاعتماد والصرف"
-                    description="اكتب رقم الصادر («15» للسنة الحالية أو «15/2026»)، أو رقم الهوية (9 أرقام)، أو الاسم بأي ترتيب."
+                    description={
+                        external
+                            ? 'اكتب رقم صادر الحالة الإنسانية («15» للسنة الحالية أو «15/2026»).'
+                            : 'اكتب رقم الصادر («15» للسنة الحالية أو «15/2026»)، أو رقم الهوية (9 أرقام)، أو الاسم بأي ترتيب.'
+                    }
+                />
+                <SectionChoice
+                    section={section}
+                    sections={sections}
+                    onChoose={choose}
                 />
                 <form onSubmit={submit} className="flex gap-2">
                     <Input
@@ -110,7 +175,11 @@ export default function DisbursementSearch({
                         autoComplete="off"
                         inputMode="search"
                         aria-label="بحث"
-                        placeholder="رقم الصادر أو الهوية أو الاسم"
+                        placeholder={
+                            external
+                                ? 'رقم صادر الحالة الإنسانية'
+                                : 'رقم الصادر أو الهوية أو الاسم'
+                        }
                         className="min-h-11"
                         autoFocus
                     />
@@ -155,7 +224,13 @@ export default function DisbursementSearch({
                 {searched &&
                     !card &&
                     (!results || results.data.length === 0) && (
-                        <EmptyState title={emptyTitle(kind)} />
+                        <EmptyState
+                            title={
+                                external
+                                    ? 'لا توجد حالة إنسانية بهذا الرقم'
+                                    : emptyTitle(kind)
+                            }
+                        />
                     )}
             </PageContainer>
         </AppLayout>

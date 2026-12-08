@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { ActionIcon } from '@/components/action-icon';
 import { Amount } from '@/components/amount';
+import { DownloadButton } from '@/components/download-button';
 import { EmptyState } from '@/components/empty-state';
 import {
     DateRangeFilter,
@@ -24,7 +25,12 @@ import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
 import { toOptions } from '@/lib/select-value';
-import { create, index, show } from '@/routes/external-cases';
+import {
+    create,
+    exportMethod as exportRoute,
+    index,
+    show,
+} from '@/routes/external-cases';
 import type { BreadcrumbItem } from '@/types';
 import type { NamedItem, Option, StatusValue } from './types';
 
@@ -55,7 +61,7 @@ type Props = {
     cases: Paged;
     filters: Record<string, string | number>;
     options: { statuses: Option[]; governorates: NamedItem[] };
-    can: { create: boolean; all_governorates: boolean };
+    can: { create: boolean; export: boolean; all_governorates: boolean };
 };
 
 type Query = Record<string, string | number | null | undefined>;
@@ -139,6 +145,8 @@ export default function ExternalCasesIndex({
     );
     const [search, setSearch] = useSyncedState(String(filters.q ?? ''));
     const active = countActiveFilters(filters);
+    // The export follows the filters the table shows, not what is half-typed in the boxes.
+    const exportUrl = exportRoute.url({ query: compact(filters) });
 
     /** Today's filters and page size, with the changes of one filter. */
     const query = (patch: Query = {}) =>
@@ -173,13 +181,26 @@ export default function ExternalCasesIndex({
                     title="حالات إنسانية"
                     description="الحالات الإنسانية لأفراد من خارج الهيكل مع حالتها. كل مبلغ يظهر بعملته ولا تُجمع العملتان."
                     actions={
-                        can.create && (
-                            <Button asChild className="min-h-11">
-                                <Link href={create()}>
-                                    <ActionIcon name="add" />
-                                    إضافة حالة
-                                </Link>
-                            </Button>
+                        (can.create || can.export) && (
+                            <>
+                                {can.create && (
+                                    <Button asChild className="min-h-11">
+                                        <Link href={create()}>
+                                            <ActionIcon name="add" />
+                                            إضافة حالة
+                                        </Link>
+                                    </Button>
+                                )}
+                                {can.export && (
+                                    <DownloadButton
+                                        variant="outline"
+                                        icon={actionIcons.exportExcel}
+                                        href={exportUrl}
+                                    >
+                                        تصدير Excel
+                                    </DownloadButton>
+                                )}
+                            </>
                         )
                     }
                 />

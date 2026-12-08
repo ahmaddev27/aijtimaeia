@@ -21,6 +21,11 @@ vi.mock('@/routes/disbursements', () => ({
     revert: { url: (id: number) => `/disbursements/${id}/revert` },
 }));
 
+vi.mock('@/routes/external-disbursements', () => ({
+    reject: { url: (id: number) => `/external-disbursements/${id}/reject` },
+    revert: { url: (id: number) => `/external-disbursements/${id}/revert` },
+}));
+
 beforeEach(resetInertia);
 afterEach(cleanup);
 
@@ -77,6 +82,48 @@ describe('ReasonDialog', () => {
 
         expect(inertia.router.post.mock.calls[0][0]).toBe(
             '/disbursements/7/revert',
+        );
+    });
+
+    it('posts a humanitarian case to its own reject route, with its own wording', () => {
+        render(
+            <ReasonDialog
+                studyId={9}
+                section="external"
+                action="reject"
+                onClose={vi.fn()}
+            />,
+        );
+        fireEvent.change(screen.getByRole('textbox'), {
+            target: { value: 'ÈíÇäÇÊ äÇŞÕÉ' },
+        });
+
+        fireEvent.click(submitButton('ÑİÖ ÇáÍÇáÉ'));
+
+        expect(inertia.router.post).toHaveBeenCalledWith(
+            '/external-disbursements/9/reject',
+            { reason: 'ÈíÇäÇÊ äÇŞÕÉ' },
+            expect.objectContaining({ preserveScroll: true }),
+        );
+    });
+
+    it('posts a humanitarian revert to its own revert route', () => {
+        render(
+            <ReasonDialog
+                studyId={9}
+                section="external"
+                action="revert"
+                onClose={vi.fn()}
+            />,
+        );
+        fireEvent.change(screen.getByRole('textbox'), {
+            target: { value: 'ÊÕÍíÍ' },
+        });
+
+        fireEvent.click(submitButton('ÊÃßíÏ ÇáÊÑÇÌÚ'));
+
+        expect(inertia.router.post.mock.calls[0][0]).toBe(
+            '/external-disbursements/9/revert',
         );
     });
 

@@ -21,12 +21,18 @@ import type { Currency } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { letter } from '@/routes/case-studies';
 import { index } from '@/routes/disbursements';
+import { letter as externalLetter } from '@/routes/external-cases';
 import type { BreadcrumbItem } from '@/types';
 import { ApproveDialog } from './approve-dialog';
+import { useExternalDisburse } from './external-disburse';
 import { ReasonDialog } from './reason-dialog';
 import type { ReasonAction } from './reason-dialog';
 
+export type CardSection = 'structure' | 'external';
+
 export type StudyCard = {
+    /** Absent on a study; «external» on a humanitarian case, disbursed by a confirmation only. */
+    section?: CardSection;
     id: number;
     outgoing_number: string;
     person: { name: string; national_id: string };
@@ -37,7 +43,11 @@ export type StudyCard = {
     task_title: string | null;
     family_size: number;
     governorate: string | null;
-    status: { value: 'pending' | 'disbursed' | 'rejected'; label: string };
+    status: { value: string; label: string };
+    /** The batch (كشف) of a humanitarian case, as «number/year». */
+    batch?: string | null;
+    /** Why a humanitarian case has no buttons yet. */
+    hint?: string | null;
     creator: string | null;
     created_at: string | null;
     letter_date: string;
@@ -61,6 +71,11 @@ export type StudyCard = {
 /** The amount with its currency, or «—» while the study has none (it is entered at disbursement). */
 function money(amount: string | null, currency: Currency | null): string {
     return amount && currency ? formatAmount(Number(amount), currency) : '—';
+}
+
+/** What the card calls its subject: a study of the structure or a humanitarian case. */
+function noun(card: StudyCard): string {
+    return card.section === 'external' ? 'حالة' : 'دراسة';
 }
 
 function Outcome({ card }: { card: StudyCard }) {
@@ -211,12 +226,21 @@ function Summary({ card, children }: { card: StudyCard; children: ReactNode }) {
 export function CaseStudyCard({ card }: { card: StudyCard }) {
     const [approving, setApproving] = useState(false);
     const [reasonFor, setReasonFor] = useState<ReasonAction | null>(null);
+    const external = card.section === 'external';
+    const disburseExternal = useExternalDisburse(
+        card.id,
+        card.outgoing_number,
+        money(card.amount, card.currency),
+    );
+    const onApprove = external
+        ? disburseExternal
+        : () => setApproving(true);
     const { actions } = card;
     const decidable = actions.approve || actions.reject || actions.revert;
 
     return (
         <section
-            aria-label={`دراسة ${card.outgoing_number}`}
+            aria-label={`${noun(card)} ${card.outgoing_number}`}
             className={cn(
                 'grid items-start gap-4 xl:grid-cols-2',
                 decidable && 'max-md:pb-20',
@@ -226,12 +250,12 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                 {decidable && (
                     <DecisionBar
                         actions={actions}
-                        onApprove={() => setApproving(true)}
+                        onApprove={onApprove}
                         onDecide={setReasonFor}
                     />
                 )}
             </Summary>
-            <DetailSection title="بيانات الدراسة" icon={FileText}>
+            <DetailSection title={`بيانات ${noun(card)}`} icon={FileText}>
                 <DetailGrid>
                     <DetailField
                         label="رقم الهوية"
@@ -243,6 +267,9 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                         value={money(card.amount, card.currency)}
                     />
                     <DetailField label="المحافظة" value={card.governorate} />
+                    {external && (
+                        <DetailField label="الكشف" value={card.batch ?? '—'} />
+                    )}
                     <DetailField label="المنشئ" value={card.creator} />
                     <DetailField
                         label="تاريخ الإنشاء"
@@ -251,6 +278,14 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                     <DetailField label="الوصف" value={card.description} wide />
                     <Outcome card={card} />
                 </DetailGrid>
+                {card.hint && (
+                    <p
+                        role="note"
+                        className="mt-3 text-sm text-muted-foreground"
+                    >
+                        {card.hint}
+                    </p>
+                )}
             </DetailSection>
 
             <DetailSection title="الكتب السابقة" icon={History}>
@@ -263,7 +298,7 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                         className="min-h-11"
                         variant="secondary"
                         icon={actionIcons.downloadPdf}
-                        href={letter.url(card.id)}
+                        href={(external ? externalLetter : letter).url(card.id)}
                         newTab
                     >
                         تحميل الكتاب PDF
@@ -282,6 +317,7 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
             />
             <ReasonDialog
                 studyId={card.id}
+                section={card.section}
                 action={reasonFor}
                 onClose={() => setReasonFor(null)}
             />
@@ -300,12 +336,13 @@ export default function DisbursementCard({
         { title: 'الاعتماد والصرف', href: index() },
         { title: card.outgoing_number, href: '#' },
     ];
+    const title = noun(card);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`دراسة ${card.outgoing_number}`} />
+            <Head title={`${title} ${card.outgoing_number}`} />
             <PageContainer>
-                <PageHeader title="بطاقة الدراسة" />
+                <PageHeader title={`بطاقة ${title}`} />
                 {notice && (
                     <p role="status" className="rounded-md border p-3 text-sm">
                         {notice}

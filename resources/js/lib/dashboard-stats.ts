@@ -7,6 +7,12 @@ export type StatusCounts = {
     disbursed: number;
     rejected: number;
 };
+/** The humanitarian cases, apart from the structure's numbers: every stage, and the month's totals per currency. */
+export type ExternalStats = {
+    by_status: Record<string, number>;
+    disbursed_month: Record<Currency, string>;
+    rejected_month: number;
+};
 export type GovernorateCount = { id: number; name: string; total: number };
 export type ReviewTypeCount = { type: string; label: string; total: number };
 
@@ -24,6 +30,7 @@ export type DashboardStats = {
     created_month: number;
     disbursed_by_month: MonthAmounts[];
     open_reviews_by_type: ReviewTypeCount[];
+    external: ExternalStats;
 };
 
 const DAY_MS = 86_400_000;
