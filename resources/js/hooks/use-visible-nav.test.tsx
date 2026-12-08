@@ -25,9 +25,31 @@ describe('portal navigation', () => {
         const { result } = renderHook(() => useVisibleNav());
 
         expect(result.current.map((item) => item.title)).toEqual([
-            'طلبات الرابط',
+            'طلبات المساعدة',
             'إعدادات الحساب',
         ]);
+    });
+
+    it('shows the sent letters entry only with the send-letter permission', () => {
+        signIn('governorate', ['member_requests.send_letter']);
+
+        const { result } = renderHook(() => useVisibleNav());
+
+        expect(result.current.map((item) => item.title)).toEqual([
+            'طلبات المساعدة',
+            'الكتب المرسلة',
+            'إعدادات الحساب',
+        ]);
+    });
+
+    it('shows the incoming letters entry only with the letters permission', () => {
+        signIn('staff', ['governorate_letters.view']);
+
+        const { result } = renderHook(() => useVisibleNav());
+        const titles = result.current.map((item) => item.title);
+
+        expect(titles).toContain('الكتب الواردة من المحافظات');
+        expect(titles).not.toContain('الكتب المرسلة');
     });
 
     it('puts the portal entries in one group without a heading', () => {
@@ -46,7 +68,7 @@ describe('portal navigation', () => {
         const titles = result.current.map((item) => item.title);
 
         expect(titles).toContain('حسابات المحافظات');
-        expect(titles).not.toContain('طلبات الرابط');
+        expect(titles).not.toContain('طلبات المساعدة');
     });
 
     it('hides the governorate accounts screen without users.manage', () => {

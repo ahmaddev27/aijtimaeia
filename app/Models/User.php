@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AccountType;
 use Database\Factories\UserFactory;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Collection;
@@ -54,6 +55,16 @@ class User extends Authenticatable
     public function isGovernorateAccount(): bool
     {
         return $this->account_type === AccountType::Governorate;
+    }
+
+    /**
+     * The governorate every portal read and write is bound to.
+     *
+     * @throws AuthorizationException an account with no governorate reaches nothing
+     */
+    public function portalGovernorateId(): int
+    {
+        return $this->governorate_id !== null ? (int) $this->governorate_id : throw new AuthorizationException;
     }
 
     /** @return BelongsTo<Governorate, $this> */

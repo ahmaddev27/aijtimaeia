@@ -24,6 +24,7 @@ import { formatDate } from '@/lib/format';
 import { index, show } from '@/routes/governorate/member-requests';
 import type { BreadcrumbItem } from '@/types';
 import { RequestStatusBadge } from './request-status-badge';
+import { SentBadge } from './sent-badge';
 import type { MemberRequestRow, Paged, RequestFilters } from './types';
 
 type Props = {
@@ -34,7 +35,7 @@ type Props = {
 
 type Query = Record<string, string | number | null | undefined>;
 
-const TITLE = 'طلبات الرابط';
+const TITLE = 'طلبات المساعدة';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: TITLE, href: index() }];
 
@@ -57,10 +58,13 @@ function RequestCard({ row }: { row: MemberRequestRow }) {
                 >
                     {row.full_name}
                 </Link>
-                <RequestStatusBadge
-                    status={row.status}
-                    label={row.status_label}
-                />
+                <span className="flex flex-wrap items-center gap-1">
+                    <RequestStatusBadge
+                        status={row.status}
+                        label={row.status_label}
+                    />
+                    {row.sent && <SentBadge />}
+                </span>
             </div>
             <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
                 <span>
@@ -91,10 +95,13 @@ function RequestRow({ row }: { row: MemberRequestRow }) {
                 <LtrText>{String(row.family_size)}</LtrText>
             </Td>
             <Td>
-                <RequestStatusBadge
-                    status={row.status}
-                    label={row.status_label}
-                />
+                <span className="flex flex-wrap items-center gap-1">
+                    <RequestStatusBadge
+                        status={row.status}
+                        label={row.status_label}
+                    />
+                    {row.sent && <SentBadge />}
+                </span>
             </Td>
             <Td>
                 <LtrText>{formatDate(row.created_at)}</LtrText>
@@ -138,7 +145,7 @@ export default function MemberRequestsIndex({
             <PageContainer>
                 <PageHeader
                     title={TITLE}
-                    description="الطلبات الواردة من رابط محافظتك مع حالة كل طلب."
+                    description="طلبات المساعدة الواردة من رابط محافظتك مع حالة كل طلب."
                 />
 
                 <FilterBar compact activeCount={active} onClear={clear}>

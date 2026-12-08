@@ -5,6 +5,7 @@ namespace App\Repositories\Contracts;
 use App\Models\MemberRequest;
 use App\Services\Governorate\MemberRequestFilters;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 interface MemberRequestRepository
@@ -28,4 +29,45 @@ interface MemberRequestRepository
 
     /** The request when it belongs to the governorate, with its person's id number and region; null otherwise. */
     public function findForGovernorate(int $id, int $governorateId): ?MemberRequest;
+
+    /** The request when it belongs to the governorate, under a row lock (inside a transaction); null otherwise. */
+    public function lockForGovernorate(int $id, int $governorateId): ?MemberRequest;
+
+    /**
+     * Approved requests of the governorate that are in no letter, newest first, only what the selection list shows.
+     *
+     * @return Collection<int, MemberRequest>
+     */
+    public function approvedUnsent(int $governorateId, int $limit): Collection;
+
+    /**
+     * Of the ids, the requests of the governorate that are approved and in no letter, under a row lock, with the
+     * person's id number and region. Fewer rows than ids means one of them is no longer available.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, MemberRequest>
+     */
+    public function lockApprovedUnsent(array $ids, int $governorateId): Collection;
+
+    /**
+     * Ties the requests to the letter in one statement and returns how many it moved.
+     *
+     * @param  list<int>  $ids
+     */
+    public function assignToLetter(array $ids, int $letterId): int;
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function update(MemberRequest $request, array $attributes): MemberRequest;
+
+    /**
+     * Which requests of a letter the committee finished: only their ids and `processed_at`.
+     *
+     * @return Collection<int, MemberRequest>
+     */
+    public function progressOfLetter(int $letterId): Collection;
+
+    /** The request when it travels in the letter, with its person's id number and region; null otherwise. */
+    public function findInLetter(int $id, int $letterId): ?MemberRequest;
 }

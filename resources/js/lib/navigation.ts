@@ -8,6 +8,7 @@ import {
     FileText,
     HandCoins,
     Hourglass,
+    Mailbox,
     Landmark,
     LayoutGrid,
     ListChecks,
@@ -40,6 +41,7 @@ import {
 } from '@/routes/disbursements';
 import { index as externalCaseBatchesIndex } from '@/routes/external-case-batches';
 import { index as externalCasesIndex } from '@/routes/external-cases';
+import { index as incomingLettersIndex } from '@/routes/incoming-letters';
 import { index as personsIndex } from '@/routes/persons';
 import {
     lists as reportsLists,
@@ -62,6 +64,8 @@ export type PermissionNavItem = Omit<NavItem, 'href' | 'icon'> & {
     shortTitle?: string;
     /** The label inside its own sidebar group, where the group name already says the rest. */
     groupTitle?: string;
+    /** The shared prop that holds a counter shown next to the title while it is above zero. */
+    badge?: 'incomingLetters';
 };
 
 /**
@@ -134,6 +138,14 @@ export const navigationItems: PermissionNavItem[] = [
         href: memberIntakeIndex(),
         icon: ToggleRight,
         permission: 'member_requests.toggle_intake',
+    },
+    {
+        title: 'الكتب الواردة من المحافظات',
+        shortTitle: 'الكتب',
+        href: incomingLettersIndex(),
+        icon: Mailbox,
+        permission: 'governorate_letters.view',
+        badge: 'incomingLetters',
     },
     { title: 'الإدارة', href: null, icon: Settings, permission: 'admin.view' },
     {
@@ -238,6 +250,7 @@ export type VisibleNavItem = NavItem & {
     icon: LucideIcon;
     shortTitle?: string;
     groupTitle?: string;
+    badge?: 'incomingLetters';
 };
 
 /** Keeps the items the user may see and whose route exists. */

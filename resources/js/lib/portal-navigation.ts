@@ -1,5 +1,6 @@
-import { Inbox, UserCog } from 'lucide-react';
+import { Inbox, Send, UserCog } from 'lucide-react';
 import type { PermissionNavItem } from '@/lib/navigation';
+import { index as lettersIndex } from '@/routes/governorate/letters';
 import { index as memberRequestsIndex } from '@/routes/governorate/member-requests';
 import { edit as profileEdit } from '@/routes/profile';
 import type { AccountType } from '@/types';
@@ -7,10 +8,16 @@ import type { AccountType } from '@/types';
 /** A governorate account lives in its own portal, so its menu is this short list and never the main one. */
 export const portalNavigationItems: PermissionNavItem[] = [
     {
-        title: 'طلبات الرابط',
+        title: 'طلبات المساعدة',
         href: memberRequestsIndex(),
         icon: Inbox,
         permission: null,
+    },
+    {
+        title: 'الكتب المرسلة',
+        href: lettersIndex(),
+        icon: Send,
+        permission: 'member_requests.send_letter',
     },
     {
         title: 'إعدادات الحساب',

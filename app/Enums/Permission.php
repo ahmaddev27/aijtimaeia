@@ -46,6 +46,9 @@ enum Permission: string implements HasArabicLabel
     case MemberRequestsAllGovernorates = 'member_requests.all_governorates';
     case MemberRequestsReview = 'member_requests.review';
     case MemberRequestsToggleIntake = 'member_requests.toggle_intake';
+    case MemberRequestsSendLetter = 'member_requests.send_letter';
+    case GovernorateLettersView = 'governorate_letters.view';
+    case GovernorateLettersPrint = 'governorate_letters.print';
     case IntakeTicketsManage = 'intake_tickets.manage';
     case IntakeTicketsSetQuota = 'intake_tickets.set_quota';
 
@@ -97,6 +100,9 @@ enum Permission: string implements HasArabicLabel
             self::MemberRequestsAllGovernorates => 'كل المحافظات في طلبات الأعضاء',
             self::MemberRequestsReview => 'مراجعة طلبات الأعضاء واعتمادها',
             self::MemberRequestsToggleIntake => 'إيقاف استقبال الطلبات وتشغيله',
+            self::MemberRequestsSendLetter => 'إرسال كتاب للجنة بالطلبات المقبولة',
+            self::GovernorateLettersView => 'عرض الكتب الواردة من المحافظات',
+            self::GovernorateLettersPrint => 'طباعة الكتب الواردة من المحافظات',
             self::IntakeTicketsManage => 'إدارة تذاكر الطلبات',
             self::IntakeTicketsSetQuota => 'تحديد حصة التذاكر',
             self::ReportsView => 'عرض التقارير',
@@ -120,7 +126,7 @@ enum Permission: string implements HasArabicLabel
             str_starts_with($this->value, 'case_studies.'), str_starts_with($this->value, 'correspondences.') => PermissionGroup::CaseStudies,
             str_starts_with($this->value, 'disbursements.') => PermissionGroup::Disbursements,
             str_starts_with($this->value, 'external_cases.') => PermissionGroup::ExternalCases,
-            str_starts_with($this->value, 'member_requests.'), str_starts_with($this->value, 'intake_tickets.') => PermissionGroup::MemberRequests,
+            str_starts_with($this->value, 'member_requests.'), str_starts_with($this->value, 'intake_tickets.'), str_starts_with($this->value, 'governorate_letters.') => PermissionGroup::MemberRequests,
             str_starts_with($this->value, 'reports.') => PermissionGroup::Reports,
             default => PermissionGroup::Administration,
         };
