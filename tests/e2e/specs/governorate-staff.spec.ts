@@ -61,7 +61,7 @@ test.describe('governorate staff role (governorate A user)', () => {
 test.describe('governorate staff intake (tickets and the switch)', () => {
     test.use({ storageState: stateFile('staff') });
 
-    test('the tickets page shows only its own governorate, with generate but no quota editor', async ({
+    test('the tickets page shows only its own governorate, with generate but no separate quota step', async ({
         page,
     }) => {
         const response = await page.goto('/admin/intake-tickets');
@@ -70,7 +70,7 @@ test.describe('governorate staff intake (tickets and the switch)', () => {
         await expect(page.getByText(data.governorates.a).first()).toBeVisible();
         await expect(page.getByText(data.governorates.b)).toHaveCount(0);
         await expect(
-            page.getByRole('button', { name: 'توليد', exact: true }).first(),
+            page.getByRole('button', { name: 'توليد تذاكر' }).first(),
         ).toBeVisible();
         await expect(
             page.getByRole('button', { name: 'الحصة', exact: true }),
@@ -88,14 +88,51 @@ test.describe('governorate staff intake (tickets and the switch)', () => {
     });
 });
 
-test.describe('the quota editor stays with the administrator', () => {
+test.describe('one generation step, a history by date and the usage of each governorate', () => {
     test.use({ storageState: stateFile('manager') });
 
-    test('the system manager still sees the quota button', async ({ page }) => {
+    test('has no quota button, generates a batch and lists it in the history', async ({
+        page,
+    }) => {
         await page.goto('/admin/intake-tickets');
 
         await expect(
-            page.getByRole('button', { name: 'الحصة', exact: true }).first(),
+            page.getByRole('button', { name: 'الحصة', exact: true }),
+        ).toHaveCount(0);
+        await expect(page.getByText(/المستعملة/).first()).toBeVisible();
+
+        await page
+            .getByRole('button', { name: 'توليد تذاكر' })
+            .first()
+            .click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByLabel('عدد التذاكر').fill('2');
+        await dialog
+            .getByRole('button', { name: 'توليد', exact: true })
+            .click();
+        await expect(
+            dialog.getByRole('button', { name: 'نسخ الكل' }),
         ).toBeVisible();
+        await dialog.getByRole('button', { name: 'تم', exact: true }).click();
+
+        await expect(
+            page.getByRole('heading', { name: 'سجل التوليد، الأحدث أولاً' }),
+        ).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'عرض التذاكر' }).first(),
+        ).toBeVisible();
+    });
+
+    test('opens the tickets of one batch from the history', async ({
+        page,
+    }) => {
+        await page.goto('/admin/intake-tickets');
+
+        await page
+            .getByRole('button', { name: 'عرض التذاكر' })
+            .first()
+            .click();
+
+        await expect(page.getByText('تذاكر دفعة واحدة فقط')).toBeVisible();
     });
 });

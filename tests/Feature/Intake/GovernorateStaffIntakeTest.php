@@ -83,25 +83,32 @@ describe('the ready governorate staff role on another governorate', function () 
     });
 });
 
-describe('the monthly quota', function () {
-    it('is refused to the staff even for their own governorate', function () {
-        $this->actingAs($this->staff)
-            ->putJson(route('admin.intake-tickets.quota'), ['governorate_id' => $this->own->id, 'period' => $this->month, 'quota' => 50])
-            ->assertForbidden();
+describe('generating beyond an earlier quota', function () {
+    it('is refused to the staff, who may only use what is left', function () {
+        IntakeTestKit::quota($this->own, 2);
+        $body = ['governorate_id' => $this->own->id, 'period' => $this->month, 'count' => 3];
+
+        $this->actingAs($this->staff)->postJson(route('admin.intake-tickets.generate'), $body)
+            ->assertStatus(422)->assertJsonValidationErrors('count');
+        $this->actingAs($this->staff)->get(route('admin.intake-tickets.index'))
+            ->assertInertia(fn ($page) => $page->where('overview.0.allowance', 2));
     });
 
     it('is refused to anyone who holds manage without the quota permission', function () {
         $manager = IntakeTestKit::userWith(['intake_tickets.manage', 'member_requests.all_governorates']);
 
         $this->actingAs($manager)
-            ->putJson(route('admin.intake-tickets.quota'), ['governorate_id' => $this->own->id, 'period' => $this->month, 'quota' => 50])
-            ->assertForbidden();
+            ->postJson(route('admin.intake-tickets.generate'), ['governorate_id' => $this->own->id, 'period' => $this->month, 'count' => 1])
+            ->assertStatus(422);
     });
 
-    it('is saved for an administrator', function () {
+    it('is allowed to an administrator, with no quota set first', function () {
         $this->actingAs(IntakeTestKit::manager())
-            ->putJson(route('admin.intake-tickets.quota'), ['governorate_id' => $this->foreign->id, 'period' => $this->month, 'quota' => 50])
-            ->assertRedirect();
+            ->postJson(route('admin.intake-tickets.generate'), ['governorate_id' => $this->foreign->id, 'period' => $this->month, 'count' => 50])
+            ->assertCreated();
+
+        $this->actingAs(IntakeTestKit::manager())->get(route('admin.intake-tickets.index'))
+            ->assertInertia(fn ($page) => $page->where('overview.0.allowance', null));
     });
 });
 

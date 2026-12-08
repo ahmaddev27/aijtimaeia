@@ -19,6 +19,7 @@ use App\Repositories\Contracts\ExternalPersonRepository;
 use App\Repositories\Contracts\GovernorateBudgetRepository;
 use App\Repositories\Contracts\GovernorateIntakeRepository;
 use App\Repositories\Contracts\IntakeQuotaRepository;
+use App\Repositories\Contracts\IntakeTicketBatchRepository;
 use App\Repositories\Contracts\IntakeTicketRepository;
 use App\Repositories\Contracts\LookupRepository;
 use App\Repositories\Contracts\MemberRequestRepository;
@@ -48,6 +49,7 @@ use App\Repositories\Eloquent\EloquentExternalPersonRepository;
 use App\Repositories\Eloquent\EloquentGovernorateBudgetRepository;
 use App\Repositories\Eloquent\EloquentGovernorateIntakeRepository;
 use App\Repositories\Eloquent\EloquentIntakeQuotaRepository;
+use App\Repositories\Eloquent\EloquentIntakeTicketBatchRepository;
 use App\Repositories\Eloquent\EloquentIntakeTicketRepository;
 use App\Repositories\Eloquent\EloquentLookupRepository;
 use App\Repositories\Eloquent\EloquentMemberRequestRepository;
@@ -99,6 +101,7 @@ class RepositoryServiceProvider extends ServiceProvider
         GovernorateBudgetRepository::class => EloquentGovernorateBudgetRepository::class,
         GovernorateIntakeRepository::class => EloquentGovernorateIntakeRepository::class,
         IntakeQuotaRepository::class => EloquentIntakeQuotaRepository::class,
+        IntakeTicketBatchRepository::class => EloquentIntakeTicketBatchRepository::class,
         IntakeTicketRepository::class => EloquentIntakeTicketRepository::class,
         ExternalCaseBatchRepository::class => EloquentExternalCaseBatchRepository::class,
         ExternalCaseListRepository::class => EloquentExternalCaseListRepository::class,

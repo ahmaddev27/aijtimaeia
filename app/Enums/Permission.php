@@ -93,7 +93,7 @@ enum Permission: string implements HasArabicLabel
             self::MemberRequestsReview => 'مراجعة طلبات الأعضاء واعتمادها',
             self::MemberRequestsToggleIntake => 'إيقاف استقبال الطلبات وتشغيله',
             self::IntakeTicketsManage => 'إدارة تذاكر الطلبات',
-            self::IntakeTicketsSetQuota => 'تحديد حصة التذاكر',
+            self::IntakeTicketsSetQuota => 'توليد التذاكر دون سقف',
             self::ReportsView => 'عرض التقارير',
             self::ReportsExport => 'تصدير التقارير',
             self::DataReviewManage => 'إدارة مراجعة البيانات',

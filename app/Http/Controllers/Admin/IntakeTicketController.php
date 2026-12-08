@@ -7,10 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Intake\GenerateIntakeTicketsRequest;
 use App\Http\Requests\Admin\Intake\IndexIntakeTicketsRequest;
 use App\Http\Requests\Admin\Intake\RevokeAllIntakeTicketsRequest;
-use App\Http\Requests\Admin\Intake\SetIntakeQuotaRequest;
 use App\Http\Requests\Admin\Intake\UpdateIntakeTicketNoteRequest;
 use App\Http\Resources\Admin\IntakeTicketResource;
-use App\Services\Intake\IntakeQuotaService;
+use App\Services\Intake\IntakeBatchService;
 use App\Services\Intake\IntakeTicketService;
 use App\Services\Intake\TicketCodeCodec;
 use App\Support\IntakePeriod;
@@ -27,7 +26,7 @@ class IntakeTicketController extends Controller
 
     public function __construct(
         private readonly IntakeTicketService $tickets,
-        private readonly IntakeQuotaService $quotas,
+        private readonly IntakeBatchService $batches,
         private readonly TicketCodeCodec $codec,
     ) {}
 
@@ -39,10 +38,12 @@ class IntakeTicketController extends Controller
             'period' => IntakePeriod::toMonth($filters->period),
             'months' => $this->months(),
             'overview' => $this->tickets->overview($request->user(), $filters->period),
+            'batches' => $this->batches->history($request->user(), $filters->period, $filters->governorateId),
             'filters' => [
                 'governorate_id' => $filters->governorateId,
                 'status' => $filters->status?->value,
                 'code' => $filters->code,
+                'batch_id' => $filters->batchId,
             ],
             'statuses' => array_map(
                 fn (IntakeTicketDisplayStatus $status): array => ['value' => $status->value, 'label' => $status->label()],
@@ -52,13 +53,6 @@ class IntakeTicketController extends Controller
             'maxPerRequest' => GenerateIntakeTicketsRequest::MAX_PER_REQUEST,
             'codeDigits' => $this->codec->digits(),
         ]);
-    }
-
-    public function setQuota(SetIntakeQuotaRequest $request): RedirectResponse
-    {
-        $this->quotas->set($request->user(), $request->governorateId(), $request->period(), $request->quota());
-
-        return back()->with('status', __('intake.status.quota_saved'));
     }
 
     /** JSON, not an Inertia redirect: the new numbers are shown once and must not travel through the session. */

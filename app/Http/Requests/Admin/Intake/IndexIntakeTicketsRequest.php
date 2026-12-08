@@ -20,6 +20,7 @@ class IndexIntakeTicketsRequest extends FormRequest
             'governorate_id' => ['nullable', 'integer', 'exists:governorates,id'],
             'status' => ['nullable', Rule::enum(IntakeTicketDisplayStatus::class)],
             'code' => ['nullable', 'digits:'.app(TicketCodeCodec::class)->digits()],
+            'batch_id' => ['nullable', 'integer', 'min:1'],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
     }
@@ -39,6 +40,7 @@ class IndexIntakeTicketsRequest extends FormRequest
             filled($this->validated('governorate_id')) ? (int) $this->validated('governorate_id') : null,
             IntakeTicketDisplayStatus::tryFrom((string) $this->validated('status')),
             filled($this->validated('code')) ? (string) $this->validated('code') : null,
+            filled($this->validated('batch_id')) ? (int) $this->validated('batch_id') : null,
         );
     }
 }
