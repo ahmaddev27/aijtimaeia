@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\ExternalCaseStatus;
+use App\Enums\ListDateBasis;
 use App\Models\Governorate;
 use App\Models\User;
 use App\Repositories\Contracts\ExternalCaseListRepository;
@@ -83,3 +84,13 @@ it('looks a national id up through the unique key and the request through its pe
     $this->assertNoFullScan($query);
     $this->assertUsesIndex($query, 'uq_external_persons_national_id');
 });
+
+it('serves a period on the disbursement or rejection instant through that column's index', function (ListDateBasis $basis, string $index) {
+    $filters = new ExternalCaseListFilters(dateFrom: '2026-03-01', dateTo: '2026-03-31', dateBasis: $basis);
+
+    $this->assertUsesIndex($this->repository->query($filters, $this->everything), $index);
+    $this->assertNoFullScan($this->repository->query($filters, $this->scoped));
+})->with([
+    'disbursed' => [ListDateBasis::DisbursedAt, 'idx_external_cases_disbursed_at'],
+    'rejected' => [ListDateBasis::RejectedAt, 'idx_external_cases_rejected_at'],
+]);

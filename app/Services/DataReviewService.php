@@ -16,6 +16,7 @@ use App\Services\Export\Definitions\DataReviewsExport;
 use App\Services\Export\ExportActor;
 use App\Services\Export\ExportFormat;
 use App\Services\Export\ExportManager;
+use App\Support\DataVersion;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -68,6 +69,8 @@ class DataReviewService
             $this->assertResolvable($review, $resolution);
 
             $resolution->appliesValue() && $this->applyValue($review, $resolution, $value);
+            // A closed review leaves the «بحاجة مراجعة» people: the cached list and the dashboard count follow it.
+            DataVersion::bumpAfterCommit();
 
             return $this->close($review, $resolution, $note, $userId);
         });

@@ -39,6 +39,18 @@ final class BusinessTime
         return self::now()->year;
     }
 
+    /** 00:00 of the given `Y-m-d` day in the business zone, as a UTC instant. */
+    public static function startOfDayUtc(string $date): CarbonImmutable
+    {
+        return CarbonImmutable::parse($date, self::zone())->startOfDay()->utc();
+    }
+
+    /** 00:00 of the day after the given `Y-m-d` day in the business zone (a DST day is not 24 hours), as a UTC instant. */
+    public static function startOfNextDayUtc(string $date): CarbonImmutable
+    {
+        return CarbonImmutable::parse($date, self::zone())->startOfDay()->addDay()->utc();
+    }
+
     public static function fromUtc(CarbonInterface $moment): CarbonImmutable
     {
         return CarbonImmutable::instance($moment)->setTimezone(self::zone());
