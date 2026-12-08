@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $active_person_id
  * @property int $ticket_id
  * @property MemberRequestStatus $status
+ * @property int|null $letter_id the letter that carries it to the committee; a request is in at most one
  * @property Gender $gender
  * @property Carbon|null $birth_date
  * @property MaritalStatus $marital_status
@@ -36,7 +37,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'governorate_id', 'person_id', 'active_person_id', 'ticket_id', 'status',
     'full_name', 'gender', 'birth_date', 'marital_status', 'address', 'phone_primary',
     'task_title', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description',
-    'reviewed_by', 'reviewed_at', 'rejection_reason',
+    'reviewed_by', 'reviewed_at', 'rejection_reason', 'letter_id', 'processed_at',
 ])]
 #[ObservedBy(MemberRequestObserver::class)]
 class MemberRequest extends Model
@@ -59,6 +60,7 @@ class MemberRequest extends Model
             'birth_date' => 'date',
             'family_size' => 'integer',
             'reviewed_at' => 'datetime',
+            'processed_at' => 'datetime',
         ];
     }
 
@@ -66,6 +68,12 @@ class MemberRequest extends Model
     public function person(): BelongsTo
     {
         return $this->belongsTo(Person::class);
+    }
+
+    /** @return BelongsTo<GovernorateLetter, $this> */
+    public function letter(): BelongsTo
+    {
+        return $this->belongsTo(GovernorateLetter::class, 'letter_id');
     }
 
     /** @return BelongsTo<Governorate, $this> */

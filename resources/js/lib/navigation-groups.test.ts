@@ -101,6 +101,10 @@ describe('navigation titles added by later features', () => {
         expect(groupOf('استقبال الطلبات')).toBe('member-requests');
     });
 
+    it('keeps the incoming letters next to the member requests pages', () => {
+        expect(groupOf('الكتب الواردة من المحافظات')).toBe('member-requests');
+    });
+
     it('puts the case-study and disbursement reports under reports', () => {
         expect(groupOf('تقرير الدراسات')).toBe('reports');
         expect(groupOf('تقرير الصرف')).toBe('reports');

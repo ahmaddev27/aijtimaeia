@@ -83,3 +83,17 @@ it('shows a request of the governorate by its primary key', function () {
 
     $this->assertAccessPath($sql, 'member_requests', 'PRIMARY', ['const'], [$this->probe->governorate_id, $this->probe->id]);
 });
+
+it('finds the still open requests of a letter through the letter and processed index', function () {
+    $sql = 'select count(*) from member_requests where letter_id = ? and processed_at is null';
+
+    $this->assertAccessPath($sql, 'member_requests', 'idx_member_requests_letter_processed', ['ref'], [1]);
+});
+
+it('reads the approved requests of a governorate that are in no letter through the governorate and status index', function () {
+    $sql = "select id from member_requests where governorate_id = ? and status = 'approved' and letter_id is null order by created_at desc, id desc limit 300";
+    $bindings = [$this->probe->governorate_id];
+
+    $this->assertNoFullScan($sql, $bindings);
+    $this->assertUsesIndex($sql, 'idx_member_requests_gov_status_created', $bindings);
+});

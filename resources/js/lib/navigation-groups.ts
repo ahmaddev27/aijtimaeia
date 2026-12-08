@@ -51,7 +51,11 @@ export const navigationGroups: NavigationGroup[] = [
     {
         id: 'member-requests',
         label: 'طلبات الأعضاء',
-        titles: ['تذاكر الطلبات', 'استقبال الطلبات'],
+        titles: [
+            'تذاكر الطلبات',
+            'استقبال الطلبات',
+            'الكتب الواردة من المحافظات',
+        ],
     },
     {
         id: 'reports',

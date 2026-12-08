@@ -83,6 +83,8 @@ CMD ["php-fpm"]
 # ---- test: prod + dev dependencies + tests (CI only, never deployed) -----------------------
 FROM prod AS test
 USER root
+# The whole suite runs in one PHP process; the prod limit of 256M is for a web worker, not for it.
+RUN echo 'memory_limit = 1G' > "$PHP_INI_DIR/conf.d/99-test.ini"
 COPY --from=composer:2@sha256:0049ce90b432795bf413a738b073963ada1a689e1a8708104684baafe94586ec /usr/bin/composer /usr/local/bin/composer
 ENV COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_HOME=/tmp/composer
 RUN apk add --no-cache git && composer install --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress

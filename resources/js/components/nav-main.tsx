@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { ChevronDown } from 'lucide-react';
 import {
     Collapsible,
@@ -9,6 +9,7 @@ import {
     SidebarGroup,
     SidebarGroupLabel,
     SidebarMenu,
+    SidebarMenuBadge,
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarSeparator,
@@ -26,10 +27,14 @@ type ItemsProps = {
 };
 
 function GroupItems({ group, activeTitle }: ItemsProps) {
+    const { incomingLetters } = usePage().props;
+    const counters = { incomingLetters };
+
     return (
         <SidebarMenu>
             {group.items.map((item) => {
                 const active = item.title === activeTitle;
+                const count = item.badge ? counters[item.badge] : null;
 
                 return (
                     <SidebarMenuItem key={item.title}>
@@ -47,6 +52,11 @@ function GroupItems({ group, activeTitle }: ItemsProps) {
                                 <span>{item.groupTitle ?? item.title}</span>
                             </Link>
                         </SidebarMenuButton>
+                        {typeof count === 'number' && count > 0 && (
+                            <SidebarMenuBadge aria-label={`${count} غير مفتوح`}>
+                                {String(count)}
+                            </SidebarMenuBadge>
+                        )}
                     </SidebarMenuItem>
                 );
             })}

@@ -105,6 +105,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('governorate-portal', fn (Request $request): Limit => Limit::perMinute(120)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('governorate_accounts.errors.throttled'), 429, $headers)));
+        // Sending a letter to the committee and printing one: a few a minute are plenty for a person at a desk.
+        RateLimiter::for('governorate-letters', fn (Request $request): Limit => Limit::perMinute(20)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response(__('governorate_accounts.errors.throttled'), 429, $headers)));
+        // The committee's list and pages of the letters received.
+        RateLimiter::for('incoming-letters', fn (Request $request): Limit => Limit::perMinute(60)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response(__('governorate_accounts.errors.throttled'), 429, $headers)));
         RateLimiter::for('letter', fn (Request $request): Limit => Limit::perMinute(120)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('persons.errors.throttled'), 429, $headers)));

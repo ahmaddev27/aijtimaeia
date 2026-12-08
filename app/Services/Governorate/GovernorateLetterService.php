@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Services\Governorate;
+
+use App\Enums\AuditLogName;
+use App\Models\GovernorateLetter;
+use App\Models\MemberRequest;
+use App\Models\User;
+use App\Repositories\Contracts\GovernorateLetterRepository;
+use App\Repositories\Contracts\MemberRequestRepository;
+use App\Services\Audit\AuditLogger;
+use App\Services\Lookups\LookupMapCache;
+use App\Services\OutgoingNumberService;
+use App\Support\BusinessTime;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Sends the letter of a governorate to the committee (#255). One transaction: the chosen requests are re-read under a
+ * row lock and must all be approved, of this governorate and in no letter (two sends of one request cannot both win:
+ * the second finds it taken and is refused with nothing saved), the number comes last from the governorate's own
+ * yearly series so its lock stays short, the names are frozen into the letter, and the requests are tied to it.
+ * The audit rows are written before the commit.
+ */
+class GovernorateLetterService
+{
+    /** A letter is one printed page set; this also bounds the audit rows one transaction writes. */
+    public const MAX_REQUESTS = 100;
+
+    public const MAX_NOTE = 1000;
+
+    public function __construct(
+        private readonly MemberRequestRepository $requests,
+        private readonly GovernorateLetterRepository $letters,
+        private readonly OutgoingNumberService $numbers,
+        private readonly LetterSnapshotBuilder $snapshots,
+        private readonly LookupMapCache $lookups,
+        private readonly AuditLogger $audit,
+    ) {}
+
+    /** The cached map first; a stale map falls back to the account's own governorate row, so a letter never freezes an empty name. */
+    private function governorateName(User $account, int $governorateId): string
+    {
+        return $this->lookups->governorates()[$governorateId] ?? $account->loadMissing('governorate')->governorate->name;
+    }
+
+    /**
+     * @param  list<int>  $requestIds
+     *
+     * @throws ValidationException none chosen, too many, or one is no longer available
+     */
+    public function send(User $account, array $requestIds, ?string $note): GovernorateLetter
+    {
+        $ids = array_values(array_unique(array_map('intval', $requestIds)));
+        $governorateId = $account->portalGovernorateId();
+        $this->assertSize($ids);
+
+        return DB::transaction(function () use ($account, $ids, $governorateId, $note): GovernorateLetter {
+            $locked = $this->requests->lockApprovedUnsent($ids, $governorateId);
+            count($locked) === count($ids) || throw ValidationException::withMessages(['request_ids' => __('governorate_letters.send.unavailable')]);
+
+            $moment = CarbonImmutable::now();
+            $number = $this->numbers->next($moment, OutgoingNumberService::governorateLetterSequence($governorateId));
+            $letter = $this->letters->create([
+                'governorate_id' => $governorateId,
+                'letter_number' => $number->number,
+                'letter_year' => $number->year,
+                'letter_date' => BusinessTime::fromUtc($moment)->toDateString(),
+                'governorate_name' => $this->governorateName($account, $governorateId),
+                'account_name' => $account->name,
+                'note' => filled($note) ? trim((string) $note) : null,
+                'requests_count' => count($ids),
+                'snapshot' => $this->snapshots->rows($locked),
+                'created_by' => $account->getKey(),
+            ]);
+
+            $this->requests->assignToLetter($ids, (int) $letter->getKey()) === count($ids)
+                || throw ValidationException::withMessages(['request_ids' => __('governorate_letters.send.unavailable')]);
+            $this->record($letter, $locked);
+
+            return $letter;
+        });
+    }
+
+    /** @param list<int> $ids */
+    private function assertSize(array $ids): void
+    {
+        if ($ids === []) {
+            throw ValidationException::withMessages(['request_ids' => __('governorate_letters.send.none_selected')]);
+        }
+
+        count($ids) <= self::MAX_REQUESTS
+            || throw ValidationException::withMessages(['request_ids' => __('governorate_letters.send.too_many', ['max' => self::MAX_REQUESTS])]);
+    }
+
+    /** @param Collection<int, MemberRequest> $locked */
+    private function record(GovernorateLetter $letter, Collection $locked): void
+    {
+        $this->audit->created(AuditLogName::Intake, $letter, [
+            'governorate_id' => $letter->governorate_id,
+            'letter_number' => $letter->letter_number,
+            'letter_year' => $letter->letter_year,
+            'requests_count' => $letter->requests_count,
+        ]);
+
+        foreach ($locked as $request) {
+            $this->audit->related(AuditLogName::Intake, $request, ['letter_id' => null], ['letter_id' => $letter->getKey()]);
+        }
+    }
+}
