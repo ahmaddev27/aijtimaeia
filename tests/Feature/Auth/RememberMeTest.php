@@ -124,21 +124,19 @@ it('audits a password login without a method label', function () {
     expect($entry->properties->has('method'))->toBeFalse();
 });
 
-it('sends a remembered session to confirm the password before an export, then lets it through', function () {
+it('lets a restored session export and manage users with no confirm redirect', function () {
     $user = loginRemembered('amal.test', 'persons.export');
+    $user->givePermissionTo('users.manage');
     $filter = ['governorate_id' => Person::factory()->create(['governorate_id' => Governorate::factory()->create()->id])->governorate_id];
     withRememberCookieOf($user);
     $this->get(route('dashboard'))->assertOk();
 
-    $this->get(route('exports.download', ['type' => 'persons', ...$filter]))->assertRedirect(route('password.confirm'));
-
-    $this->post(route('password.confirm.store'), ['password' => 'password'])->assertSessionHasNoErrors();
-
     $response = $this->get(route('exports.download', ['type' => 'persons', ...$filter]));
     $response->assertOk();
     $response->streamedContent();
-    expect($response->headers->get('Content-Type'))->toContain('spreadsheetml')
-        ->and(session()->has('auth.remembered_unconfirmed'))->toBeFalse();
+    expect($response->headers->get('Content-Type'))->toContain('spreadsheetml');
+
+    $this->get(route('admin.users.index'))->assertOk();
 });
 
 it('answers 403, not the confirm page, to a remembered user without the permission', function () {
@@ -155,12 +153,6 @@ it('sends a restored session to the 2FA setup page when 2FA became required and 
     withRememberCookieOf($user);
 
     $this->get(route('dashboard'))->assertRedirect(route('security.edit'));
-});
-
-it('answers 423 to a JSON call from a remembered session', function () {
-    $this->actingAs(User::factory()->create())->withSession(['auth.remembered_unconfirmed' => true]);
-
-    $this->getJson(route('exports.download', 'persons'))->assertStatus(423);
 });
 
 it('needs no extra confirmation after a normal password login', function () {
