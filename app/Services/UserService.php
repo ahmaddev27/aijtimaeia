@@ -81,6 +81,7 @@ class UserService
             $attributes = ['name' => $data['name'], 'username' => $data['username']];
             if (array_key_exists('governorate_id', $data)) {
                 $attributes['governorate_id'] = $this->governorateId($data);
+                $this->guardGovernorateKept($this->users->lockById($user->id), $attributes['governorate_id']);
             }
 
             $changed = array_keys(array_filter(
@@ -174,10 +175,10 @@ class UserService
         $this->guardSelfEscalation($user, $actor);
         $this->guardSuperAdminRole($user, $actor, $roles);
         $this->guardGrantable($actor, $roles);
-        $this->guardGovernorate($user, $roles);
 
         $this->refusingLastSuperAdmin(function () use ($user, $roles): void {
             DB::transaction(function () use ($user, $roles): void {
+                $this->guardGovernorate($this->users->lockById($user->id), $roles);
                 $this->ensureSuperAdminRemainsIfDropped($user, $roles);
                 $this->users->syncRoles($user, $roles);
                 $this->audit->event(AuditLogName::User, AuditEvent::RolesChanged, $user, ['roles' => $roles]);
@@ -295,6 +296,14 @@ class UserService
     public function lacksRequiredGovernorate(User $user, array $roles): bool
     {
         return $user->governorate_id === null && RoleName::anyRequiresGovernorate($roles);
+    }
+
+    /** The twin of the request rule: a holder of a governorate-scoped role cannot lose their governorate. */
+    private function guardGovernorateKept(User $locked, ?int $governorateId): void
+    {
+        if ($governorateId === null && RoleName::anyRequiresGovernorate($locked->getRoleNames()->all())) {
+            throw ValidationException::withMessages(['governorate_id' => trans('users.validation.governorate_required')]);
+        }
     }
 
     /**

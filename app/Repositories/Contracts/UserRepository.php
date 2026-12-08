@@ -11,6 +11,9 @@ interface UserRepository
 {
     public function findByUsername(string $username): ?User;
 
+    /** Re-reads the user with a row lock; call it inside a transaction. */
+    public function lockById(int $id): User;
+
     public function usernameExists(string $username): bool;
 
     /**

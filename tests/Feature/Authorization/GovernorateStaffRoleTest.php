@@ -8,6 +8,7 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission as PermissionModel;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 uses(RefreshDatabase::class);
 
@@ -20,6 +21,13 @@ const GOVERNORATE_STAFF_PERMISSIONS = [
 function governorateStaffMigration(): object
 {
     return require database_path('migrations/2026_12_09_200001_create_governorate_staff_role.php');
+}
+
+/** RefreshDatabase already ran the migration, so the role is removed first to make up() do real work. */
+function withoutGovernorateStaffRole(): void
+{
+    Role::query()->where('name', RoleName::GovernorateStaff->value)->delete();
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
 }
 
 function governorateStaffPermissions(): array
@@ -67,6 +75,9 @@ it('leaves an existing role, edited by the super admin, untouched on re-seed', f
 
 describe('migration for an existing database', function () {
     it('creates the missing role with the permissions, and creates the permissions it needs', function () {
+        withoutGovernorateStaffRole();
+        PermissionModel::query()->whereIn('name', GOVERNORATE_STAFF_PERMISSIONS)->delete();
+
         governorateStaffMigration()->up();
 
         expect(governorateStaffPermissions())->toBe(GOVERNORATE_STAFF_PERMISSIONS)
@@ -74,6 +85,7 @@ describe('migration for an existing database', function () {
     });
 
     it('never overwrites a role that exists, however often it runs', function () {
+        withoutGovernorateStaffRole();
         PermissionModel::findOrCreate('reports.view', 'web');
         Role::findOrCreate(RoleName::GovernorateStaff->value, 'web')->syncPermissions(['reports.view']);
 
@@ -85,6 +97,7 @@ describe('migration for an existing database', function () {
 
     it('does not touch another role', function () {
         $manager = Role::findOrCreate(RoleName::SystemManager->value, 'web');
+        withoutGovernorateStaffRole();
 
         governorateStaffMigration()->up();
 
@@ -92,7 +105,9 @@ describe('migration for an existing database', function () {
     });
 
     it('reverses by removing the role only while nobody holds it', function () {
+        withoutGovernorateStaffRole();
         governorateStaffMigration()->up();
+        expect(governorateStaffPermissions())->toBe(GOVERNORATE_STAFF_PERMISSIONS);
         $user = User::factory()->create()->assignRole(RoleName::GovernorateStaff->value);
 
         governorateStaffMigration()->down();

@@ -28,6 +28,8 @@ it('walks the ready role from the admin to a batch, keeping other governorates o
         ->post(route('admin.users.store'), ['name' => 'موظف تجريبي', 'username' => 'flow.staff', 'governorate_id' => $own->id])
         ->assertSessionHasNoErrors();
     $staff = User::query()->where('username', 'flow.staff')->firstOrFail();
+    // A new account must change its one-time password first; the walk starts after that step.
+    $staff->forceFill(['must_change_password' => false])->save();
     $this->put(route('admin.users.access.update', $staff), ['roles' => [RoleName::GovernorateStaff->value]])->assertSessionHasNoErrors();
     $this->get(route('admin.users.index', ['role' => RoleName::GovernorateStaff->value, 'governorate_id' => $own->id]))->assertOk();
 

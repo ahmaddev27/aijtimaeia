@@ -2,6 +2,7 @@
 
 use App\Enums\RoleName;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission as PermissionModel;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -12,14 +13,17 @@ return new class extends Migration
     // A role that exists is left exactly as it is: the super admin may have edited its permissions.
     public function up(): void
     {
-        $role = Role::query()->firstOrCreate(['name' => RoleName::GovernorateStaff->value, 'guard_name' => 'web']);
+        // One transaction: a failure leaves no half-made role, so a later run still creates it; a role that exists is never touched.
+        DB::transaction(function (): void {
+            $role = Role::query()->firstOrCreate(['name' => RoleName::GovernorateStaff->value, 'guard_name' => 'web']);
 
-        if ($role->wasRecentlyCreated) {
-            $role->syncPermissions(array_map(
-                fn (string $name): PermissionModel => PermissionModel::findOrCreate($name, 'web'),
-                self::names(),
-            ));
-        }
+            if ($role->wasRecentlyCreated) {
+                $role->syncPermissions(array_map(
+                    fn (string $name): PermissionModel => PermissionModel::findOrCreate($name, 'web'),
+                    self::names(),
+                ));
+            }
+        });
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
