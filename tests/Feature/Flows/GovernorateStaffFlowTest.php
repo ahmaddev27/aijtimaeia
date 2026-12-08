@@ -33,7 +33,10 @@ it('walks the ready role from the admin to a batch, keeping other governorates o
     $this->put(route('admin.users.access.update', $staff), ['roles' => [RoleName::GovernorateStaff->value]])->assertSessionHasNoErrors();
     $this->get(route('admin.users.index', ['role' => RoleName::GovernorateStaff->value, 'governorate_id' => $own->id]))->assertOk();
 
-    // The governorate user enters, decides, batches and prints a case of their own governorate.
+    // The governorate user enters, decides, batches and prints a case of their own governorate. Their sign-in starts a
+    // new session: the admin's session still holds the admin's password hash, which AuthenticateSession would read as a
+    // changed password and sign the new user out.
+    $this->flushSession();
     $this->actingAs($staff)->post(route('external-cases.store'), Ext::payload($own))->assertSessionHasNoErrors();
     $case = ExternalCase::query()->where('governorate_id', $own->id)->firstOrFail();
     $this->post(route('external-cases.decision', $case), ['decision' => 'approved'])->assertRedirect();

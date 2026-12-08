@@ -120,7 +120,7 @@ it('refuses a missing or wrong confirmation word', function (string $word) {
     wipe(AuthorizationHelpers::superAdmin(), freshConfirmation(), $word)->assertSessionHasErrors('confirmation');
 
     expect(Activity::query()->count())->toBe(3);
-})->with(['', 'حذف', 'تفريغ ']);
+})->with(['', 'حذف', 'تفريغ.', 'افراغ']);
 
 it('limits the wipe to three a user an hour', function () {
     $admin = AuthorizationHelpers::superAdmin();
