@@ -82,7 +82,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('intake-write', fn (Request $request): Limit => Limit::perMinute(30)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response()->json(['message' => __('intake.errors.throttled')], 429, $headers)));
-        RateLimiter::for('letter', fn (Request $request): Limit => Limit::perMinute(120)
+        $this->registerIntakeLimiters();
+        RateLimiter::for('letter',fn (Request $request): Limit => Limit::perMinute(120)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('persons.errors.throttled'), 429, $headers)));
         RateLimiter::for('disbursement-search', fn (Request $request): Limit => Limit::perMinute(60)
@@ -101,6 +102,21 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('external-case-lookup', fn (Request $request): Limit => Limit::perMinute(60)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response()->json(['message' => __('external_cases.lookup.throttled')], 429, $headers)));
+    }
+
+    /**
+     * The limits of the public request link. The keys hold the client address or a constant, never a typed number or
+     * national id. The answers are plain Arabic text with status 429.
+     */
+    private function registerIntakeLimiters(): void
+    {
+        $answer = fn (Request $request, array $headers) => response(__('intake_public.errors.throttled'), 429, $headers);
+        $limits = fn (string $key): int => (int) config("intake.limits.{$key}");
+
+        RateLimiter::for('intake-ip', fn (Request $request): Limit => Limit::perMinute($limits('requests_per_ip'))->by((string) $request->ip())->response($answer));
+        RateLimiter::for('intake-global', fn (Request $request): Limit => Limit::perMinute($limits('requests_global'))->by('all')->response($answer));
+        RateLimiter::for('intake-verify-ip', fn (Request $request): Limit => Limit::perMinute($limits('verify_per_ip'))->by((string) $request->ip())->response($answer));
+        RateLimiter::for('intake-verify-global', fn (Request $request): Limit => Limit::perMinute($limits('verify_global'))->by('all')->response($answer));
     }
 
     /**

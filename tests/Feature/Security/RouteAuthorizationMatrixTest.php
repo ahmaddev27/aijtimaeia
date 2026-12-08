@@ -18,6 +18,8 @@ const MATRIX_PUBLIC_ROUTES = [
     '#^logout$#' => 'sign out: harmless without a session',
     '#^two-factor-challenge$#' => 'second step of sign in, needs the login session',
     '#^up$#' => 'health check, returns no data',
+    // The public request link: bound to its own host, no sign-in. Its tests: tests/Feature/Intake/PublicIntake*Test.php.
+    '#^(letterhead|verify|request|done)$#' => 'public request link of the structure members: ticket check, empty form, thank-you page, letterhead image',
     '#^storage/#' => 'framework file serving for the local disk, no private files are stored there',
     // Authorized by their own gate (viewHorizon / viewPulse, super admin only): tests/Feature/Monitoring/DashboardAccessTest.php.
     '#^horizon(/.*)?$#' => 'gate viewHorizon',

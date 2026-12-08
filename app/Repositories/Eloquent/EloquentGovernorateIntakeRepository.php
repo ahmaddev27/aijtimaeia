@@ -26,6 +26,11 @@ class EloquentGovernorateIntakeRepository implements GovernorateIntakeRepository
         return Governorate::query()->whereKey($id)->lockForUpdate()->first();
     }
 
+    public function isOpen(int $id): bool
+    {
+        return Governorate::query()->whereKey($id)->where('intake_open', true)->exists();
+    }
+
     public function save(Governorate $governorate): void
     {
         $governorate->save();

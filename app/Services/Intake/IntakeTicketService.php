@@ -16,6 +16,7 @@ use App\Support\IntakePeriod;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -187,10 +188,18 @@ class IntakeTicketService
         });
     }
 
-    /** @throws AuthorizationException a ticket of a governorate the actor does not reach, judged on the locked row */
+    /**
+     * @throws AuthorizationException a ticket of a governorate the actor does not reach, judged on the locked row,
+     *                                and a ticket that does not exist: both answer 403, so ids cannot be probed
+     */
     private function lockedFor(User $actor, int $ticketId): IntakeTicket
     {
-        $ticket = $this->tickets->lockById($ticketId);
+        try {
+            $ticket = $this->tickets->lockById($ticketId);
+        } catch (ModelNotFoundException) {
+            throw new AuthorizationException;
+        }
+
         IntakeAccess::authorize($actor, $ticket->governorate_id);
 
         return $ticket;
