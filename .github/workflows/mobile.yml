@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The Playwright image and the npm package must be the same version. The image is pinned by digest too:
+  # The Playwright image and the npm package must be the same version (e2e.yml and @playwright/test in package.json move with it). The image is pinned by digest too:
   # when you change the version, set the digest of the new v<version>-noble tag in both docker run steps below.
   PLAYWRIGHT_VERSION: '1.55.0'
   LIGHTHOUSE_VERSION: '12.6.1'

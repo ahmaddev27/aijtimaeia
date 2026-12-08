@@ -1,0 +1,17 @@
+import { expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+/** Finds a study on the approval screen by its outgoing number (the current year is implied). */
+export async function findByNumber(page: Page, number: number) {
+    await page.goto('/disbursements');
+    await page
+        .getByPlaceholder('رقم الصادر أو الهوية أو الاسم')
+        .fill(String(number));
+    await page.getByRole('button', { name: 'بحث', exact: true }).click();
+
+    const card = page.getByLabel(new RegExp(`^دراسة ${number}`));
+
+    await expect(card).toBeVisible();
+
+    return card;
+}

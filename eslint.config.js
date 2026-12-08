@@ -121,7 +121,7 @@ export default [
         ],
     },
     {
-        files: ['scripts/**/*.mjs', 'vitest.config.ts'],
+        files: ['scripts/**/*.mjs', 'vitest.config.ts', 'tests/e2e/**/*.ts'],
         languageOptions: { globals: { ...globals.node } },
     },
     prettier, // Turn off all rules that might conflict with Prettier
