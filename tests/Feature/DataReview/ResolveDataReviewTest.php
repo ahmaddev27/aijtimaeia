@@ -72,7 +72,7 @@ it('moves a resolved item from the open list to the resolved filter', function (
         ->assertInertia(fn ($page) => $page->has('reviews.data', 1));
 });
 
-it('keeps the person untouched on keep_existing and leaves the data version alone', function () {
+it('keeps the person untouched on keep_existing and bumps the data version once', function () {
     $person = Person::factory()->create();
     $name = $person->full_name;
     $review = reviewFor($person, 'full_name', 'اسم آخر');
@@ -82,7 +82,8 @@ it('keeps the person untouched on keep_existing and leaves the data version alon
 
     expect($person->fresh()->full_name)->toBe($name)
         ->and($review->fresh()->status)->toBe(DataReviewStatus::Resolved)
-        ->and(DataVersion::current())->toBe($version);
+        // The review leaves the open-review list, so cached searches and the dashboard count must refresh.
+        ->and(DataVersion::current())->toBe($version + 1);
 });
 
 it('marks a dismissed item as dismissed', function () {

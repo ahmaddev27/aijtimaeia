@@ -68,9 +68,11 @@ class DataReviewService
             $review = $this->reviews->lockById($id);
             $this->assertResolvable($review, $resolution);
 
-            $resolution->appliesValue() && $this->applyValue($review, $resolution, $value);
-            // A closed review leaves the «بحاجة مراجعة» people: the cached list and the dashboard count follow it.
-            DataVersion::bumpAfterCommit();
+            // Applying a value updates the person, which already bumps the data version; without one the closed
+            // review still leaves the «بحاجة مراجعة» people, so the cached list and dashboard count need one bump.
+            $resolution->appliesValue()
+                ? $this->applyValue($review, $resolution, $value)
+                : DataVersion::bumpAfterCommit();
 
             return $this->close($review, $resolution, $note, $userId);
         });
