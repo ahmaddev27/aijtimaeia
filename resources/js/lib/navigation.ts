@@ -9,6 +9,7 @@ import {
     HandCoins,
     Hourglass,
     LayoutGrid,
+    ListChecks,
     Search,
     ScrollText,
     Settings,
@@ -28,6 +29,7 @@ import {
     index as disbursementsIndex,
     pending as pendingList,
 } from '@/routes/disbursements';
+import { index as externalCaseBatchesIndex } from '@/routes/external-case-batches';
 import { index as externalCasesIndex } from '@/routes/external-cases';
 import { index as personsIndex } from '@/routes/persons';
 import {
@@ -80,6 +82,13 @@ export const navigationItems: PermissionNavItem[] = [
         shortTitle: 'خارج الهيكل',
         href: externalCasesIndex(),
         icon: UserRoundSearch,
+        permission: 'external_cases.view',
+    },
+    {
+        title: 'كشوف الحالات الإنسانية',
+        shortTitle: 'الكشوف',
+        href: externalCaseBatchesIndex(),
+        icon: ListChecks,
         permission: 'external_cases.view',
     },
     {
