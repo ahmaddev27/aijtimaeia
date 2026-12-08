@@ -139,6 +139,10 @@
 | عرض التقارير وتصديرها | إيجابي | مشاهد تقارير | Pest: `tests/Feature/Reports` |
 | إدارة المستخدمين والأدوار وقاعدة المجموعة الجزئية | إيجابي/سلبي | مدير النظام | Pest: `tests/Feature/Admin` |
 | سجل التدقيق | إيجابي | مدير النظام | Pest: `tests/Feature/Audit` |
+| بطاقات اللوحة روابط: عدد صفوف كل قائمة يساوي رقم البطاقة ولو اختلف تاريخ الكتاب عن تاريخ الصرف أو الرفض أو الإنشاء، وحدود الشهر بتوقيت العمل (#242) | إيجابي | من يملك صلاحية القائمة | Pest: `Dashboard/DashboardCardLinksTest.php` + `Flows/DashboardCardLinksFlowTest.php` |
+| فلتر «الفترة حسب» وفلتر «بحاجة مراجعة»: القيم المسموحة فقط ويُرفض غيرها (#242) | سلبي | من يملك صلاحية القائمة | Pest: `Dashboard/DashboardCardLinksTest.php` + `Explain/CaseStudyListExplainTest.php` و`ExternalCaseListExplainTest.php` و`PersonCaseStudyFilterExplainTest.php` |
+| البطاقة بلا صلاحية القائمة تبقى عادية بلا رابط، والمسار يعطي 403 (#242) | سلبي | مشاهد تقارير | Vitest: `stats-cards.test.tsx` + Playwright: `dashboard-links.spec.ts` + Pest: `Flows/DashboardCardLinksFlowTest.php` |
+| النقر على بطاقة يفتح القائمة المفلترة وتظهر فلاترها الفعالة (#242) | إيجابي | مدير النظام | Playwright: `dashboard-links.spec.ts` + Vitest: `stats-cards.test.tsx` |
 | تفريغ سجل التدقيق: تأكيد كلمة المرور ثم كتابة «تفريغ» ثم يبقى قيد واحد بعدد المحذوف | إيجابي | سوبر أدمن | Playwright: `audit-wipe.spec.ts` + Pest: `Flows/AuditWipeFlowTest.php` و`tests/Feature/Audit/AuditWipeTest.php` + Vitest: `wipe-button.test.tsx` |
 | التفريغ يعطي 403 لمدير النظام ولو يملك `audit.view`، ولا زر له، ويُمنع بلا كلمة مرور حديثة أو بكلمة تأكيد خاطئة، وحدّه 3 في الساعة | سلبي | مدير النظام + مستخدم عادي | Playwright: `audit-wipe.spec.ts` + Pest: `tests/Feature/Audit/AuditWipeTest.php` |
 | عرض كل شاشة على الموبايل (360 و768) | إيجابي | كل الأدوار | `.github/workflows/mobile.yml` + يدوي (UAT) |

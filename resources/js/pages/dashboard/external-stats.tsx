@@ -1,8 +1,9 @@
 import { BanknoteIcon, HeartHandshakeIcon, XCircleIcon } from 'lucide-react';
+import { externalLinks } from '@/lib/dashboard-links';
 import type { ExternalStats } from '@/lib/dashboard-stats';
 import { formatAmount } from '@/lib/format';
 import type { Currency } from '@/lib/format';
-import { Figure, StatCard } from './stats-cards';
+import { Figure, StatCard, useCan } from './stats-cards';
 
 /** The stages a humanitarian case waits in, in the order it goes through them. */
 const STAGES = [
@@ -15,7 +16,17 @@ function total(stats: ExternalStats, currency: Currency): string {
 }
 
 /** The humanitarian cases in a section of their own: never added to the structure's studies, each currency apart. */
-export function ExternalStatsSection({ stats }: { stats: ExternalStats }) {
+export function ExternalStatsSection({
+    stats,
+    computedAt,
+}: {
+    stats: ExternalStats;
+    computedAt: string;
+}) {
+    const can = useCan();
+    const links = externalLinks(computedAt);
+    const open = can('external_cases.view');
+
     return (
         <section
             aria-label="الحالات الإنسانية"
@@ -28,6 +39,8 @@ export function ExternalStatsSection({ stats }: { stats: ExternalStats }) {
                         key={stage.key}
                         title={stage.title}
                         icon={HeartHandshakeIcon}
+                        href={open ? links.stage(stage.key) : undefined}
+                        linkLabel={`عرض ${stage.title}`}
                     >
                         <Figure value={stats.by_status[stage.key] ?? 0} />
                     </StatCard>
@@ -36,6 +49,8 @@ export function ExternalStatsSection({ stats }: { stats: ExternalStats }) {
                     title="المصروف هذا الشهر"
                     icon={BanknoteIcon}
                     className="col-span-2 sm:col-span-1"
+                    href={open ? links.disbursedMonth : undefined}
+                    linkLabel="عرض المصروف هذا الشهر للحالات الإنسانية"
                 >
                     <ul className="flex flex-col gap-1">
                         {(['USD', 'ILS'] as const).map((currency) => (
@@ -50,7 +65,12 @@ export function ExternalStatsSection({ stats }: { stats: ExternalStats }) {
                         ))}
                     </ul>
                 </StatCard>
-                <StatCard title="المرفوض هذا الشهر" icon={XCircleIcon}>
+                <StatCard
+                    title="المرفوض هذا الشهر"
+                    icon={XCircleIcon}
+                    href={open ? links.rejectedMonth : undefined}
+                    linkLabel="عرض المرفوض هذا الشهر للحالات الإنسانية"
+                >
                     <Figure value={stats.rejected_month} />
                 </StatCard>
             </div>
