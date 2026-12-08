@@ -149,8 +149,8 @@ describe('a missing ticket key', function () {
     });
 
     it('sends an Inertia caller back with the message as an error', function () {
-        config(['intake.ticket_key' => '']);
         IntakeTestKit::ticket($this->governorate);
+        config(['intake.ticket_key' => '']);
 
         $this->actingAs($this->admin)->from(route('admin.intake-tickets.index'))
             ->get(route('admin.intake-tickets.index', ['governorate_id' => $this->governorate->id, 'code' => '123456']))

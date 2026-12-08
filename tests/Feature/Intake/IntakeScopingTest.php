@@ -56,12 +56,12 @@ describe('the own governorate is served', function () {
         $scope = ['governorate_id' => $this->own->id, 'period' => $this->month];
         $as = fn () => $this->actingAs($this->scoped);
 
-        $as()->putJson(route('admin.intake-tickets.quota'), $scope + ['quota' => 6])->assertSuccessful();
+        $as()->putJson(route('admin.intake-tickets.quota'), $scope + ['quota' => 6])->assertRedirect();
         $as()->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 1])->assertCreated();
         $as()->postJson(route('admin.intake-tickets.reveal', $this->ownTicket->id))->assertOk()->assertExactJson(['code' => '135791']);
-        $as()->patchJson(route('admin.intake-tickets.note', $this->ownTicket->id), ['note' => 'x'])->assertSuccessful();
-        $as()->postJson(route('admin.intake-tickets.revoke', $this->ownTicket->id))->assertSuccessful();
-        $as()->postJson(route('admin.intake-tickets.revoke-all'), $scope)->assertSuccessful();
+        $as()->patchJson(route('admin.intake-tickets.note', $this->ownTicket->id), ['note' => 'x'])->assertRedirect();
+        $as()->postJson(route('admin.intake-tickets.revoke', $this->ownTicket->id))->assertRedirect();
+        $as()->postJson(route('admin.intake-tickets.revoke-all'), $scope)->assertRedirect();
         $as()->get(route('admin.intake-tickets.index', ['governorate_id' => $this->own->id]))->assertOk();
     });
 
