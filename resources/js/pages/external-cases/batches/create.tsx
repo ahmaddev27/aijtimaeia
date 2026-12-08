@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { AppAlert } from '@/components/app-alert';
 import { EmptyState } from '@/components/empty-state';
 import { ListPager } from '@/components/list-pager';
@@ -175,7 +176,10 @@ export default function ExternalCaseBatchCreate({ candidates }: Props) {
                                 variant="outline"
                                 className="min-h-11"
                             >
-                                <Link href={index()}>إلغاء</Link>
+                                <Link href={index()}>
+                                    <ActionIcon name="cancel" />
+                                    إلغاء
+                                </Link>
                             </Button>
                         </div>
                     </form>

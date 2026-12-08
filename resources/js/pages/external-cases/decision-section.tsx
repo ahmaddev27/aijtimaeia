@@ -17,9 +17,24 @@ type Props = {
     note: string | null;
 };
 
-const CHOICES: { value: Choice; label: string; current: string }[] = [
-    { value: 'approved', label: 'اعتماد', current: 'governorate_approved' },
-    { value: 'declined', label: 'عدم اعتماد', current: 'governorate_declined' },
+const CHOICES: {
+    value: Choice;
+    label: string;
+    current: string;
+    icon: typeof actionIcons.confirm;
+}[] = [
+    {
+        value: 'approved',
+        label: 'اعتماد',
+        current: 'governorate_approved',
+        icon: actionIcons.confirm,
+    },
+    {
+        value: 'declined',
+        label: 'عدم اعتماد',
+        current: 'governorate_declined',
+        icon: actionIcons.reject,
+    },
 ];
 
 /** The governorate's decision: approve, or decline with a mandatory reason. Shown only while the request is in no batch. */
@@ -52,6 +67,7 @@ export function DecisionSection({ id, status, note }: Props) {
                             <Button
                                 key={choice.value}
                                 type="button"
+                                icon={choice.icon}
                                 aria-pressed={
                                     form.data.decision === choice.value
                                 }
