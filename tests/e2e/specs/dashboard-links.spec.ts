@@ -23,7 +23,9 @@ test.describe('dashboard cards open their lists (manager)', () => {
         await expect(page).toHaveURL(/date_basis=created_at/);
         await expect(page).toHaveURL(/date_from=\d{4}-\d{2}-01/);
         await expect(page.getByText('الفترة حسب').first()).toBeVisible();
-        await expect(page.getByText('الفلاتر المفعّلة').first()).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'مسح', exact: true }).first(),
+        ).toBeVisible();
     });
 
     test('the rejected card opens the rejected studies on the rejection date', async ({

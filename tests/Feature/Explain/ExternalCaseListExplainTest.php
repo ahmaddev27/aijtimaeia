@@ -92,7 +92,7 @@ it('serves a period on the disbursement or rejection instant through the index o
     $period = ['dateFrom' => now()->subDays(10)->toDateString(), 'dateTo' => now()->subDays(5)->toDateString(), 'dateBasis' => $basis];
     $filters = new ExternalCaseListFilters(...$period);
     // The dashboard link adds the status next to the basis.
-    $withStatus = new ExternalCaseListFilters(status: $basis === ListDateBasis::DisbursedAt ? ExternalCaseStatus::Disbursed : ExternalCaseStatus::Rejected, ...$period);
+    $withStatus = new ExternalCaseListFilters(...[...$period, 'status' => $basis === ListDateBasis::DisbursedAt ? ExternalCaseStatus::Disbursed : ExternalCaseStatus::Rejected]);
 
     $this->assertUsesIndex($this->repository->query($filters, $this->everything), $index);
     $this->assertNoFullScan($this->repository->query($filters, $this->scoped));
