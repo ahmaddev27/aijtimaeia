@@ -18,7 +18,7 @@ export default function MemberRequestShow({ memberRequest: row }: Props) {
     const canReview =
         row.can_decide && auth.permissions.includes('member_requests.review');
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'طلبات الرابط', href: index() },
+        { title: 'طلبات المساعدة', href: index() },
         { title: row.full_name, href: show(row.id) },
     ];
 

@@ -8,7 +8,7 @@ import type { AccountType } from '@/types';
 /** A governorate account lives in its own portal, so its menu is this short list and never the main one. */
 export const portalNavigationItems: PermissionNavItem[] = [
     {
-        title: 'طلبات الرابط',
+        title: 'طلبات المساعدة',
         href: memberRequestsIndex(),
         icon: Inbox,
         permission: null,

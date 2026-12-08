@@ -73,7 +73,7 @@ export default function GovernorateLettersCreate({ requests }: Props) {
                     <EmptyState
                         kind="none"
                         title="لا توجد طلبات مقبولة بانتظار الإرسال"
-                        description="اقبل الطلبات من صفحة طلبات الرابط أولاً، ثم عد لإنشاء الكتاب."
+                        description="اقبل الطلبات من صفحة طلبات المساعدة أولاً، ثم عد لإنشاء الكتاب."
                     />
                 ) : (
                     <form onSubmit={submit} className="flex flex-col gap-4">

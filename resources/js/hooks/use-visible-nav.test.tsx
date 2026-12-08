@@ -25,7 +25,7 @@ describe('portal navigation', () => {
         const { result } = renderHook(() => useVisibleNav());
 
         expect(result.current.map((item) => item.title)).toEqual([
-            'طلبات الرابط',
+            'طلبات المساعدة',
             'إعدادات الحساب',
         ]);
     });
@@ -36,7 +36,7 @@ describe('portal navigation', () => {
         const { result } = renderHook(() => useVisibleNav());
 
         expect(result.current.map((item) => item.title)).toEqual([
-            'طلبات الرابط',
+            'طلبات المساعدة',
             'الكتب المرسلة',
             'إعدادات الحساب',
         ]);
@@ -68,7 +68,7 @@ describe('portal navigation', () => {
         const titles = result.current.map((item) => item.title);
 
         expect(titles).toContain('حسابات المحافظات');
-        expect(titles).not.toContain('طلبات الرابط');
+        expect(titles).not.toContain('طلبات المساعدة');
     });
 
     it('hides the governorate accounts screen without users.manage', () => {

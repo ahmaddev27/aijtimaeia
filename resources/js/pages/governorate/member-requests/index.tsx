@@ -35,7 +35,7 @@ type Props = {
 
 type Query = Record<string, string | number | null | undefined>;
 
-const TITLE = 'طلبات الرابط';
+const TITLE = 'طلبات المساعدة';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: TITLE, href: index() }];
 
@@ -145,7 +145,7 @@ export default function MemberRequestsIndex({
             <PageContainer>
                 <PageHeader
                     title={TITLE}
-                    description="الطلبات الواردة من رابط محافظتك مع حالة كل طلب."
+                    description="طلبات المساعدة الواردة من رابط محافظتك مع حالة كل طلب."
                 />
 
                 <FilterBar compact activeCount={active} onClear={clear}>
