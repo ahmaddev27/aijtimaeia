@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -31,6 +32,10 @@ return new class extends Migration
             $table->index('import_id', 'idx_case_studies_import');
             $table->foreign('import_id', 'fk_case_studies_import')->references('id')->on('case_study_imports')->restrictOnDelete();
         });
+
+        // The new foreign key rebuilds the table, which drops its index statistics. Refresh them now so the save and the
+        // letter queries of the single-study screens keep the plans they had before this migration.
+        DB::getDriverName() === 'mysql' && DB::select('ANALYZE TABLE case_studies');
     }
 
     public function down(): void
