@@ -1,7 +1,7 @@
 # Caddy 2 front end: TLS, HTTP/1.1, HTTP/2, compression, static caching, PHP-FPM proxy.
 # Environment (set by compose):
 #   SITE_ADDRESS         public host name, or ":80" for plain HTTP (CI). Default ":80".
-#   INTAKE_SITE_ADDRESS  host name of the public request link (INTAKE_DOMAIN in .env). Empty or unset: the link is off
+#   INTAKE_SITE_ADDRESS  host name of the public request link (INTAKE_DOMAIN in .env). Compose passes the reserved name below when INTAKE_DOMAIN is empty (an empty value would make a key-less block): the link is off
 #                        and this site only answers the reserved name below, which no client uses.
 #   PHP_UPSTREAM         FPM address, default "app:9000".
 #   APP_PUBLIC_DIR       document root, which must be the same path in the app container

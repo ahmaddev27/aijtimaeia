@@ -3,6 +3,7 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\MemberRequest;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 interface MemberRequestRepository
 {
@@ -12,7 +13,7 @@ interface MemberRequestRepository
     /**
      * @param  array<string, mixed>  $attributes
      *
-     * @throws \Illuminate\Database\UniqueConstraintViolationException the person or the ticket already has a request
+     * @throws UniqueConstraintViolationException the person or the ticket already has a request
      */
     public function create(array $attributes): MemberRequest;
 }

@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FakeNationalId;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\PublicIntakeKit as Kit;
@@ -190,6 +191,6 @@ it('keeps the number and the id out of the audit trail of a revocation', functio
         ($this->check)(null, FakeNationalId::withChecksum());
     }
 
-    $entries = Spatie\Activitylog\Models\Activity::query()->get()->toJson();
+    $entries = Activity::query()->get()->toJson();
     expect($entries)->not->toContain(Kit::CODE)->not->toContain($this->person->national_id)->and(IntakeTicket::query()->count())->toBe(1);
 });

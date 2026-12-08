@@ -81,7 +81,7 @@ services:
       # an empty SITE_ADDRESS would silently fall back to plain :80.
       SITE_ADDRESS: ${APP_DOMAIN:?APP_DOMAIN is not set}
       # The public request link: its own host, or empty to leave it off (docs/DEPLOYMENT.md).
-      INTAKE_SITE_ADDRESS: ${INTAKE_DOMAIN:-}
+      INTAKE_SITE_ADDRESS: ${INTAKE_DOMAIN:-http://intake.invalid}
       PHP_UPSTREAM: app:9000
       APP_PUBLIC_DIR: /var/www/html/public
     volumes:

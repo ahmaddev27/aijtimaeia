@@ -83,7 +83,7 @@ class AppServiceProvider extends ServiceProvider
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response()->json(['message' => __('intake.errors.throttled')], 429, $headers)));
         $this->registerIntakeLimiters();
-        RateLimiter::for('letter',fn (Request $request): Limit => Limit::perMinute(120)
+        RateLimiter::for('letter', fn (Request $request): Limit => Limit::perMinute(120)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('persons.errors.throttled'), 429, $headers)));
         RateLimiter::for('disbursement-search', fn (Request $request): Limit => Limit::perMinute(60)

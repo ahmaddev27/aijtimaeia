@@ -19,6 +19,8 @@ const NATIONAL_ID_DIGITS = 9;
 export default function IntakeStart({ letterhead_url, verify_url }: Props) {
     const form = useForm({ national_id: '', code: '' });
 
+    const verification = (form.errors as { verification?: string }).verification;
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
         form.post(verify_url, { preserveScroll: true });
@@ -31,11 +33,9 @@ export default function IntakeStart({ letterhead_url, verify_url }: Props) {
                 <p className="text-center text-sm text-muted-foreground">
                     أدخل رقم الهوية ورقم التذكرة للمتابعة.
                 </p>
-                {form.errors.verification && (
+                {verification && (
                     <Alert variant="destructive" role="alert">
-                        <AlertDescription>
-                            {form.errors.verification}
-                        </AlertDescription>
+                        <AlertDescription>{verification}</AlertDescription>
                     </Alert>
                 )}
                 <FormField

@@ -4,7 +4,9 @@ use App\Enums\IntakeTicketStatus;
 use App\Models\Governorate;
 use App\Models\IntakeTicket;
 use App\Models\MemberRequest;
+use App\Repositories\Contracts\MemberRequestRepository;
 use App\Services\Audit\AuditLogger;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FakeViteManifest;
@@ -125,14 +127,14 @@ describe('one request per id', function () {
         ]);
 
         expect(fn () => MemberRequest::factory()->create(['person_id' => $this->person->id, 'governorate_id' => $this->governorate->id]))
-            ->toThrow(Illuminate\Database\UniqueConstraintViolationException::class);
+            ->toThrow(UniqueConstraintViolationException::class);
     });
 
     it('answers the uniform message when the unique key stops the second insert', function () {
-        $race = Mockery::mock(App\Repositories\Contracts\MemberRequestRepository::class);
+        $race = Mockery::mock(MemberRequestRepository::class);
         $race->shouldReceive('existsActiveForPerson')->andReturn(false);
-        $race->shouldReceive('create')->andThrow(new Illuminate\Database\UniqueConstraintViolationException('mysql', 'insert', [], new Exception));
-        $this->app->instance(App\Repositories\Contracts\MemberRequestRepository::class, $race);
+        $race->shouldReceive('create')->andThrow(new UniqueConstraintViolationException('mysql', 'insert', [], new Exception));
+        $this->app->instance(MemberRequestRepository::class, $race);
 
         ($this->submit)()->assertSessionHasErrors(['verification' => Kit::FAILED]);
         expect($this->ticket->fresh()->status)->toBe(IntakeTicketStatus::Active);
