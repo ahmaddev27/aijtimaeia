@@ -4,6 +4,7 @@ use App\Enums\AccountType;
 use App\Enums\RoleName;
 use App\Models\Governorate;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
@@ -88,6 +89,6 @@ it('refuses a second account for one governorate at the database level', functio
     $governorate = Governorate::factory()->create();
     User::factory()->governorateAccount($governorate)->create();
 
-    expect(fn () => User::factory()->governorateAccount($governorate)->create())->toThrow(Illuminate\Database\UniqueConstraintViolationException::class);
+    expect(fn () => User::factory()->governorateAccount($governorate)->create())->toThrow(UniqueConstraintViolationException::class);
     expect(DB::table('users')->whereNotNull('governorate_account_key')->count())->toBe(1);
 });

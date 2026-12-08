@@ -3,8 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/test/dom';
-import MemberRequestsIndex from './index';
 import type { MemberRequestRow, Paged } from './types';
+import MemberRequestsIndex from './index';
 
 vi.mock('@inertiajs/react', async () =>
     (await import('@/test/inertia')).inertiaMock(),
