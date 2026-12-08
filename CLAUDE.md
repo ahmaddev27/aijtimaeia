@@ -109,7 +109,9 @@ Controllers → Services → Repositories → Models.
   - Lockout (`App\Support\LoginThrottle`), for 15 minutes:
     - after 5 failed attempts per username+IP;
     - after 20 failed attempts per IP within 15 minutes.
-  - No "remember me": `IgnoreRememberMe` forces `remember=false` on login and on the 2FA challenge.
+  - «تذكرني» on the login page (issue #218): unchecked by default, for every user including the super admin, cookie lasts `AUTH_REMEMBER_MINUTES` (default 10080 = one week) through `auth.guards.web.remember`; the 30 minute idle limit is unchanged.
+  - A session restored from the cookie (`MarkRememberedSession`) must confirm the password once before any sensitive action, through the `remember.confirm` alias (`RequirePasswordAfterRemember`): every export, print and letter route, user/role/settings/lookups management and the data copy. A new route of that kind must carry it; `RememberConfirmRoutesTest` fails otherwise.
+  - `UserObserver` cycles `remember_token` on a password change, a 2FA reset and a deactivation; `EnsureAccountIsActive` ends the session of a deactivated account on every request. The audit log marks a cookie login with `method: remember`.
   - `AuthenticateSession` ends a user's other sessions when their password changes. The session that made the change survives.
   - Sessions expire after 30 idle minutes.
 - **Access grants follow the subset rule:** a non-super-admin who manages users or roles must hold every permission involved:

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 
 // Every route needs its permission here and the governorate scope in ExternalCasePolicy (checked by the request),
 // so a direct URL to another governorate's request is a 403. Ids are numeric so "create" is never read as one.
-Route::middleware(['auth', 'permission:external_cases.print', 'throttle:letter'])->group(function () {
+Route::middleware(['auth', 'permission:external_cases.print', 'remember.confirm', 'throttle:letter'])->group(function () {
     Route::get('external-cases/{externalCase}/letter', ExternalCaseLetterController::class)->whereNumber('externalCase')->name('external-cases.letter');
 });
 
