@@ -3,16 +3,23 @@
 use App\Http\Middleware\ConfineGovernorateAccounts;
 use App\Models\MemberRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\Support\AuthorizationHelpers;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\GovernorateTestKit as Kit;
+use Tests\Support\IntakeTestKit;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => FakeViteManifest::install());
+beforeEach(function () {
+    FakeViteManifest::install();
+    IntakeTestKit::useKey();
+});
 afterEach(fn () => FakeViteManifest::remove());
 
 /** Every route of the application that runs the web middleware group, with its URL filled in. */
@@ -29,6 +36,17 @@ function webRoutes(): array
         ->values()->all();
 }
 
+function routeAcceptsUrl(string $method, string $url): bool
+{
+    try {
+        Route::getRoutes()->match(Request::create($url, $method));
+
+        return true;
+    } catch (NotFoundHttpException|MethodNotAllowedHttpException) {
+        return false;
+    }
+}
+
 it('sends a governorate account back to its portal from every route outside the allowed list', function () {
     $this->actingAs(Kit::account());
     $portal = route('governorate.member-requests.index');
@@ -38,6 +56,11 @@ it('sends a governorate account back to its portal from every route outside the 
 
     foreach ($routes as $route) {
         if ($route['allowed']) {
+            continue;
+        }
+
+        // A URL the route's own constraint rejects (an unknown lookup type, an export token) never reaches a controller.
+        if (! routeAcceptsUrl($route['method'], $route['url'])) {
             continue;
         }
 

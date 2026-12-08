@@ -7,10 +7,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\GovernorateTestKit as Kit;
+use Tests\Support\IntakeTestKit;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => FakeViteManifest::install());
+beforeEach(function () {
+    FakeViteManifest::install();
+    IntakeTestKit::useKey();
+});
 afterEach(fn () => FakeViteManifest::remove());
 
 it('lists only the requests of the account governorate, newest first', function () {

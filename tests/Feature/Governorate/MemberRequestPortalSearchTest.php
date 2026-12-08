@@ -8,6 +8,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\CommittedData;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\GovernorateTestKit as Kit;
+use Tests\Support\IntakeTestKit;
 
 // InnoDB FULLTEXT only sees committed rows, so this cannot run inside a rolled-back transaction.
 uses(DatabaseTruncation::class);
@@ -15,6 +16,7 @@ uses(DatabaseTruncation::class);
 beforeEach(function () {
     CommittedData::track();
     FakeViteManifest::install();
+    IntakeTestKit::useKey();
     app(LookupMapCache::class)->forgetAll();
 });
 
