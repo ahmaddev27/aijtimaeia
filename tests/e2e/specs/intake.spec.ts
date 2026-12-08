@@ -6,9 +6,10 @@ import { STATE_DIR } from '../support/accounts';
 import { fakeNationalId } from '../support/fake-id';
 
 type IntakeState = {
-    member: { national_id: string };
+    member: { national_id: string; full_name: string };
+    second: { national_id: string };
     outsider: { national_id: string };
-    codes: { flow: string; wrong_ids: string };
+    codes: { flow: string; wrong_ids: string; bound: string };
 };
 
 /** What E2eSeeder wrote for the public link; read at run time so no id or number is written in the code. */
@@ -85,14 +86,52 @@ test.describe('the public request link (a visitor, no sign-in)', () => {
         await expect(page.getByRole('alert')).toHaveText(FAILED);
     });
 
-    test('the right id and number open an empty form; saving ends on the thank-you page and spends the ticket', async ({
+    test('an id that is not 9 digits is refused in the browser, with the hint shown', async ({
+        page,
+    }) => {
+        const state = intake();
+
+        await page.goto(`${PUBLIC}/`);
+        await expect(page.getByText('رقم من 9 خانات')).toBeVisible();
+        await page.locator('#national-id').fill('12345');
+        await page.locator('#ticket-code').fill(state.codes.flow);
+        await page.getByRole('button', { name: 'متابعة' }).click();
+
+        await expect(
+            page.getByText('رقم الهوية يجب أن يكون 9 أرقام'),
+        ).toBeVisible();
+        await expect(page).not.toHaveURL(/\/request$/);
+    });
+
+    test('a ticket is bound to its first id: the bound id opens the form again, another id of the same governorate fails', async ({
+        page,
+    }) => {
+        const state = intake();
+
+        await check(page, state.member.national_id, state.codes.bound);
+        await expect(page).toHaveURL(/\/request$/);
+
+        await check(page, state.second.national_id, state.codes.bound);
+        await expect(page.getByRole('alert')).toHaveText(FAILED);
+
+        await check(page, state.member.national_id, state.codes.bound);
+        await expect(page).toHaveURL(/\/request$/);
+        await expect(page.locator('#member-full-name')).toHaveValue(
+            state.member.full_name,
+        );
+    });
+
+    test('the right id and number open the form prefilled, the member edits it, saving ends on the thank-you page and spends the ticket', async ({
         page,
     }) => {
         const state = intake();
 
         await check(page, state.member.national_id, state.codes.flow);
         await expect(page).toHaveURL(/\/request$/);
-        await expect(page.locator('#member-full-name')).toHaveValue('');
+        await expect(page.locator('#member-full-name')).toHaveValue(
+            state.member.full_name,
+        );
+        await expect(page.locator('#member-gender')).toContainText('ذكر');
         await expect(page.locator('#family-size')).toHaveValue('');
 
         await page.locator('#member-full-name').fill('اسم يكتبه العضو بنفسه');

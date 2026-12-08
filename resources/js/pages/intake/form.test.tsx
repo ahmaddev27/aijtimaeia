@@ -7,6 +7,9 @@ import IntakeForm from './form';
 
 const post = vi.hoisted(() => vi.fn());
 const latest = vi.hoisted(() => ({ data: {} as Record<string, string> }));
+const serverErrors = vi.hoisted(() => ({
+    current: {} as Record<string, string>,
+}));
 
 vi.mock('@inertiajs/react', async () => {
     const base = (await import('@/test/inertia')).inertiaMock();
@@ -21,7 +24,7 @@ vi.mock('@inertiajs/react', async () => {
                 data,
                 setData: (key: keyof T, value: string) =>
                     setData((current) => ({ ...current, [key]: value })),
-                errors: {},
+                errors: serverErrors.current,
                 processing: false,
                 post,
             };
@@ -32,11 +35,31 @@ vi.mock('@inertiajs/react', async () => {
 afterEach(() => {
     cleanup();
     post.mockReset();
+    serverErrors.current = {};
 });
 
+const BLANK = {
+    full_name: '',
+    gender: '',
+    birth_date: '',
+    marital_status: '',
+    address: '',
+    phone_primary: '',
+    task_title: '',
+};
+const REGISTRY = {
+    full_name: 'اسم من السجل',
+    gender: 'male',
+    birth_date: '1990-02-03',
+    marital_status: 'single',
+    address: 'عنوان من السجل',
+    phone_primary: /* @fake-pii */ '0590000000',
+    task_title: 'مهمة من السجل',
+};
 const props = {
     letterhead_url: null,
     submit_url: '/request',
+    prefill: BLANK,
     options: {
         genders: [{ value: 'male', label: 'ذكر' }],
         marital_statuses: [{ value: 'single', label: 'أعزب' }],
@@ -50,7 +73,7 @@ const props = {
 const field = (name: RegExp) => screen.getByLabelText(name) as HTMLInputElement;
 
 describe('the public form', () => {
-    it('opens with every field empty', () => {
+    it('opens empty when the registry holds nothing', () => {
         render(<IntakeForm {...props} />);
 
         const values = Object.values(latest.data);
@@ -58,6 +81,39 @@ describe('the public form', () => {
         expect(values.length).toBeGreaterThan(0);
         expect(values.every((value) => value === '')).toBe(true);
         expect(field(/الاسم/).value).toBe('');
+    });
+
+    it('opens with the registry values in the member and task fields', () => {
+        render(<IntakeForm {...props} prefill={REGISTRY} />);
+
+        expect(latest.data).toMatchObject(REGISTRY);
+        expect(field(/الاسم/).value).toBe('اسم من السجل');
+        expect(field(/العنوان/).value).toBe('عنوان من السجل');
+        expect(field(/رقم الجوال/).value).toBe(REGISTRY.phone_primary);
+        expect(field(/المهمة/).value).toBe('مهمة من السجل');
+        expect(latest.data.family_size).toBe('');
+    });
+
+    it('lets the member edit a prefilled value', () => {
+        render(<IntakeForm {...props} prefill={REGISTRY} />);
+
+        fireEvent.change(field(/الاسم/), { target: { value: 'اسم معدّل' } });
+
+        expect(latest.data.full_name).toBe('اسم معدّل');
+    });
+
+    it('keeps the typed values, not the prefill, after a validation error', () => {
+        const { rerender } = render(
+            <IntakeForm {...props} prefill={REGISTRY} />,
+        );
+
+        fireEvent.change(field(/الاسم/), { target: { value: 'اسم معدّل' } });
+        serverErrors.current = { family_size: 'عدد أفراد الأسرة مطلوب' };
+        rerender(<IntakeForm {...props} prefill={REGISTRY} />);
+
+        expect(screen.getByText('عدد أفراد الأسرة مطلوب')).toBeTruthy();
+        expect(field(/الاسم/).value).toBe('اسم معدّل');
+        expect(latest.data.full_name).toBe('اسم معدّل');
     });
 
     it('asks for the member details and the case-study fields', () => {

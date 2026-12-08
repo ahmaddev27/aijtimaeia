@@ -10,6 +10,7 @@ use App\Support\NumericText;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Spatie\Activitylog\Models\Activity;
@@ -104,6 +105,115 @@ describe('wrong ids on one ticket', function () {
         ($this->check)('99999900', FakeNationalId::withChecksum());
 
         expect($this->ticket->fresh()->failed_attempts)->toBe(0);
+    });
+});
+
+describe('the binding of the ticket to the first verified id', function () {
+    beforeEach(function () {
+        $this->second = Person::factory()->create(['governorate_id' => $this->governorate->id]);
+    });
+
+    it('binds the ticket to the first id that verifies', function () {
+        ($this->check)()->assertRedirect(Kit::url('request'));
+
+        expect($this->ticket->fresh()->verified_person_id)->toBe($this->person->id);
+    });
+
+    it('fails a second id of the same governorate with the uniform message and counts it', function () {
+        ($this->check)()->assertRedirect(Kit::url('request'));
+        session()->flush();
+
+        ($this->check)(null, $this->second->national_id)->assertSessionHasErrors(['verification' => Kit::FAILED]);
+
+        $ticket = $this->ticket->fresh();
+        expect(session('intake.verified'))->toBeNull()->and($ticket->failed_attempts)->toBe(1)
+            ->and($ticket->verified_person_id)->toBe($this->person->id);
+    });
+
+    it('revokes the ticket on the third failure, bound or not', function () {
+        ($this->check)();
+
+        foreach (range(1, 3) as $_) {
+            ($this->check)(null, $this->second->national_id)->assertSessionHasErrors('verification');
+        }
+
+        expect($this->ticket->fresh())->status->toBe(IntakeTicketStatus::Revoked)->active_code_hmac->toBeNull();
+        ($this->check)()->assertSessionHasErrors(['verification' => Kit::FAILED]);
+    });
+
+    it('lets the bound id verify again, without counting a failure', function () {
+        ($this->check)()->assertRedirect(Kit::url('request'));
+        ($this->check)()->assertRedirect(Kit::url('request'))->assertSessionHasNoErrors();
+
+        expect($this->ticket->fresh())->failed_attempts->toBe(0)->verified_person_id->toBe($this->person->id);
+    });
+
+    it('does not tell a bound ticket from a wrong id: the answer and the counting are the same', function () {
+        ($this->check)();
+
+        ($this->check)(null, FakeNationalId::withChecksum())->assertSessionHasErrors(['verification' => Kit::FAILED]);
+        ($this->check)(null, $this->second->national_id)->assertSessionHasErrors(['verification' => Kit::FAILED]);
+
+        expect($this->ticket->fresh()->failed_attempts)->toBe(2);
+    });
+
+    it('answers the uniform failure, not the closed message, to a second id on a bound ticket', function () {
+        ($this->check)();
+        $this->governorate->forceFill(['intake_open' => false])->save();
+
+        ($this->check)(null, $this->second->national_id)->assertSessionHasErrors(['verification' => Kit::FAILED]);
+    });
+
+    it('binds on the ticket row read again under a lock, inside the transaction', function () {
+        DB::enableQueryLog();
+
+        ($this->check)()->assertRedirect(Kit::url('request'));
+
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        $lock = $queries->search(fn (string $q) => str_contains($q, 'intake_tickets') && str_contains($q, 'for update'));
+        $bind = $queries->search(fn (string $q) => str_contains($q, 'update `intake_tickets`') && str_contains($q, 'verified_person_id'));
+        expect($lock)->not->toBeFalse()->and($bind)->toBeGreaterThan($lock);
+    });
+
+    it('lets only one of two ids racing on one ticket bind it: the loser fails and counts', function () {
+        // The other id binds the ticket right after this request read it, before this request takes the lock.
+        $raced = false;
+        DB::listen(function ($query) use (&$raced) {
+            if ($raced || ! str_contains($query->sql, 'from `persons`')) {
+                return;
+            }
+            $raced = true;
+            DB::table('intake_tickets')->where('id', $this->ticket->id)->update(['verified_person_id' => $this->second->id]);
+        });
+
+        ($this->check)()->assertSessionHasErrors(['verification' => Kit::FAILED]);
+
+        $ticket = $this->ticket->fresh();
+        expect(session('intake.verified'))->toBeNull()->and($raced)->toBeTrue()
+            ->and($ticket->verified_person_id)->toBe($this->second->id)->and($ticket->failed_attempts)->toBe(1);
+    });
+
+    it('does the same locked read on a success, a miss and a counted failure', function () {
+        $locks = function (callable $call): int {
+            DB::flushQueryListeners();
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $call();
+
+            return collect(DB::getQueryLog())->filter(fn (array $q) => str_contains($q['query'], 'for update'))->count();
+        };
+
+        $success = $locks(fn () => ($this->check)());
+        $miss = $locks(fn () => ($this->check)('99999900', FakeNationalId::withChecksum()));
+        $failure = $locks(fn () => ($this->check)(null, FakeNationalId::withChecksum()));
+
+        expect($success)->toBe(1)->and($miss)->toBe($success)->and($failure)->toBe($success);
+    });
+
+    it('keeps the ticket unbound after a failed check', function () {
+        ($this->check)(null, FakeNationalId::withChecksum());
+
+        expect($this->ticket->fresh()->verified_person_id)->toBeNull();
     });
 });
 
