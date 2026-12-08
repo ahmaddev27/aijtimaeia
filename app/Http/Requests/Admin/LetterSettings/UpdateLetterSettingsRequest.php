@@ -16,8 +16,6 @@ class UpdateLetterSettingsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'recipient_name' => ['required', 'string', 'max:150'],
-            'recipient_title' => ['nullable', 'string', 'max:150'],
             'signatory_name' => ['required', 'string', 'max:150'],
             'header_mode' => ['required', Rule::in(['blank', 'image']), $this->imageRequiredForImageMode()],
             'paper_size' => ['required', Rule::in(['A4', 'A5'])],
@@ -41,8 +39,6 @@ class UpdateLetterSettingsRequest extends FormRequest
     public function settingValues(): array
     {
         return [
-            SettingsService::RECIPIENT_NAME => (string) $this->validated('recipient_name'),
-            SettingsService::RECIPIENT_TITLE => (string) $this->validated('recipient_title', ''),
             SettingsService::SIGNATORY_NAME => (string) $this->validated('signatory_name'),
             SettingsService::HEADER_MODE => (string) $this->validated('header_mode'),
             SettingsService::PAPER_SIZE => (string) $this->validated('paper_size'),

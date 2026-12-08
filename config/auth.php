@@ -41,6 +41,8 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            // «تذكرني»: one week by default; AuthManager hands it to the session guard.
+            'remember' => (int) env('AUTH_REMEMBER_MINUTES', 10080),
         ],
     ],
 

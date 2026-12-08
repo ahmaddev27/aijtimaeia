@@ -17,8 +17,6 @@ function letterData(array $previous = [], Gender $gender = Gender::Male): Letter
     return new LetterData(
         outgoingNumber: '15/2026',
         issuedAt: CarbonImmutable::parse('2026-03-04 08:00:00', 'UTC'),
-        recipientName: 'فلان المستلم',
-        recipientTitle: 'مسؤول الشؤون الاجتماعية',
         signatoryName: 'فلان الموقع',
         personName: 'فلان الفلاني',
         nationalId: '900000000',
@@ -47,26 +45,81 @@ function renderer(): CaseStudyLetterRenderer
     return app(CaseStudyLetterRenderer::class);
 }
 
+/**
+ * The x position of every text run in the PDF, grouped by baseline, top line first.
+ *
+ * @return list<list<float>>
+ */
+function pdfTextLines(string $pdf): array
+{
+    preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $streams);
+    $lines = [];
+    foreach ($streams[1] as $stream) {
+        $content = @gzuncompress($stream);
+        if ($content === false) {
+            continue;
+        }
+        preg_match_all('/BT ([\d.]+) ([\d.]+) Td/', $content, $runs, PREG_SET_ORDER);
+        foreach ($runs as [, $x, $y]) {
+            $lines[sprintf('%.1f', $y)][] = (float) $x;
+        }
+    }
+
+    return array_values($lines);
+}
+
 it('writes the fixed order and sentences of the letter', function () {
     $html = renderer()->html(letterData());
 
-    expect($html)->toContain('الأخ المناضل / فلان المستلم')
-        ->toContain('حفظه الله')
-        ->toContain('مسؤول الشؤون الاجتماعية')
-        ->toContain('تحية الوطن وبعد')
-        ->toContain('الموضوع: دراسة حالة')
-        ->toContain('رقم الصادر: <span dir="ltr">15/2026</span>')
-        ->toContain('التاريخ: <span dir="ltr">04-03-2026</span>')
-        ->toContain('اليوم: الأربعاء')
+    expect($html)->toContain('الموضوع : دراسة حالة لــ فلان الفلاني')
+        ->toMatch('/>التاريخ<\/td>\s*<td class="colon" nowrap>:<\/td>\s*<td class="value" nowrap><span dir="ltr">04-03-2026<\/span>/u')
+        ->toMatch('/>رقم الصادر<\/td>\s*<td class="colon" nowrap>:<\/td>\s*<td class="value" nowrap><span dir="ltr">15\/2026<\/span>/u')
         ->toContain('وأسرته مكونة من سبعة أفراد')
         ->toContain('ويدفع إيجاراً شهرياً قدره <span dir="ltr">300</span> دولار')
         ->toContain('وحالة المسكن متهالك')
-        ->toContain('المهمة: تقديم المساعدة الممكنة')
+        ->toContain('المهمة : تقديم المساعدة الممكنة')
         ->toContain('وتفضلوا بقبول فائق الاحترام')
         ->toContain('أمين سر اللجنة الاجتماعية');
-    expect(mb_strpos($html, 'الموضوع'))->toBeLessThan(mb_strpos($html, 'بالإشارة'))
-        ->and(mb_strpos($html, 'بالإشارة'))->toBeLessThan(mb_strpos($html, 'المهمة'))
+    expect(mb_strpos($html, 'التاريخ'))->toBeLessThan(mb_strpos($html, 'رقم الصادر'))
+        ->and(mb_strpos($html, 'رقم الصادر'))->toBeLessThan(mb_strpos($html, 'الموضوع'))
+        ->and(mb_strpos($html, 'الموضوع'))->toBeLessThan(mb_strpos($html, 'المهمة'))
         ->and(mb_strpos($html, 'المهمة'))->toBeLessThan(mb_strpos($html, 'وتفضلوا'));
+});
+
+it('prints the date and the outgoing number flush on the left margin, one line each', function (string $outgoing, int $fontSize) {
+    config(['letter.font_size_pt' => $fontSize]);
+    $data = new LetterData(...[...get_object_vars(letterData()), 'outgoingNumber' => $outgoing]);
+
+    [$dateLine, $outgoingLine] = array_slice(pdfTextLines(renderer()->render($data)), 0, 2);
+
+    // The left margin is 20 mm. A wrapped or squeezed cell leaves fewer runs on the line, or crowds them at the margin.
+    $leftMargin = 20 * 72 / 25.4;
+    foreach ([$dateLine, $outgoingLine] as $runs) {
+        expect(count($runs))->toBeGreaterThanOrEqual(3)
+            ->and(min($runs))->toEqualWithDelta($leftMargin, 0.5)
+            ->and(max($runs) - min($runs))->toBeGreaterThan(2 * $fontSize)
+            ->and(max($runs))->toBeLessThan(595.28 / 2);
+    }
+})->with([
+    'short number' => ['1/2026', 14],
+    'long number' => ['123456/2026', 14],
+    'large font' => ['15/2026', 20],
+    'small font' => ['99999/2026', 12],
+]);
+
+it('does not print the greeting, the intro or the day name in the header', function () {
+    $html = renderer()->html(letterData());
+
+    expect($html)->not->toContain('حفظه الله')->not->toContain('تحية الوطن وبعد')->not->toContain('بالإشارة إلى كتابكم')
+        ->not->toContain('الأخ المناضل')
+        ->not->toContain('اليوم:')->not->toContain('المذكور صاحب الحالة التالية');
+});
+
+it('escapes the person name in the subject line', function () {
+    $data = letterData();
+    $data = new LetterData(...[...get_object_vars($data), 'personName' => '<b>x</b>']);
+
+    expect(renderer()->html($data))->toContain('الموضوع : دراسة حالة لــ &lt;b&gt;x&lt;/b&gt;');
 });
 
 it('uses bullets and no numbering for the points', function () {
@@ -75,24 +128,6 @@ it('uses bullets and no numbering for the points', function () {
     expect($html)->toContain('<ul class="points">')
         ->and(substr_count($html, '<li>'))->toBe(4)
         ->and($html)->not->toMatch('/(^|>|\s)[1-4]\.\s/u');
-});
-
-it('writes the intro paragraph for a man and a woman', function () {
-    $man = renderer()->html(letterData());
-    $woman = renderer()->html(letterData(gender: Gender::Female));
-
-    expect($man)->toContain('بالإشارة إلى كتابكم المرسل طرفنا')->toContain('بخصوص الأخ / فلان الفلاني')
-        ->and($woman)->toContain('بخصوص الأخت / فلان الفلاني');
-});
-
-it('prints the recipient as one row with three parts', function () {
-    $html = renderer()->html(letterData());
-
-    preg_match('/<table class="recipient">(.*?)<\/table>/su', $html, $table);
-
-    expect(substr_count($table[1], '<tr>'))->toBe(1)
-        ->and(substr_count($table[1], '<td'))->toBe(3)
-        ->and($table[1])->toContain('الأخ المناضل / فلان المستلم')->toContain('مسؤول الشؤون الاجتماعية')->toContain('حفظه الله');
 });
 
 it('keeps dates, ids and amounts in LTR isolates', function () {
@@ -130,8 +165,11 @@ it('prints the empty bordered box for a first letter and the table for a second'
 
     $second = renderer()->html(letterData([previousRow()]));
 
-    expect($second)->not->toContain('لم يسجل طرفنا')
-        ->toContain('حالة الكتاب')->toContain('رقم الهوية')->toContain('background-color: #4CAF50')->toContain('150')->toContain('شيكل')->toContain('10-01-2026')->toContain('مصروفة');
+    expect($first)->not->toContain('المساعدات الاجتماعية السابقة المسجلة طرفنا');
+    expect($second)->toContain('<th colspan="6" class="previous-title">المساعدات الاجتماعية السابقة المسجلة طرفنا</th>')
+        ->and(mb_strpos($second, 'المساعدات الاجتماعية السابقة'))->toBeLessThan(mb_strpos($second, 'حالة الكتاب'))
+        ->and($second)->not->toContain('لم يسجل طرفنا')
+        ->toContain('حالة الكتاب')->toContain('رقم الهوية')->toContain('background-color: #92D050')->not->toContain('#4CAF50')->toContain('150')->toContain('شيكل')->toContain('10-01-2026')->toContain('مصروفة');
 });
 
 it('has no rent sentence for a non-tenant', function () {

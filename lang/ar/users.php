@@ -33,5 +33,6 @@ return [
         'roles' => 'الأدوار',
         'permissions' => 'الصلاحيات',
         'exempt' => 'الإعفاء',
+        'governorate_id' => 'المحافظة',
     ],
 ];

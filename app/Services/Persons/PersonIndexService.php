@@ -65,6 +65,16 @@ class PersonIndexService
     }
 
     /**
+     * The committees a new role can be given, as id/name pairs ordered by name.
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    public function committeeOptions(): array
+    {
+        return $this->named($this->lookups->activeCommittees());
+    }
+
+    /**
      * @param  array<int, string>  $names
      * @return list<array{id: int, name: string}>
      */

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Exports;
 
+use App\Services\Export\DedicatedRouteExport;
 use App\Services\Export\ExportDefinition;
 use App\Services\Export\ExportFormat;
 use App\Services\Export\ExportRegistry;
@@ -47,6 +48,9 @@ class DownloadExportRequest extends FormRequest
 
     private function definition(): ExportDefinition
     {
-        return app(ExportRegistry::class)->find($this->type()) ?? throw new NotFoundHttpException;
+        $definition = app(ExportRegistry::class)->find($this->type());
+
+        // A table with its own route has guards this route lacks (password confirmation), so it is not served here.
+        return $definition === null || $definition instanceof DedicatedRouteExport ? throw new NotFoundHttpException : $definition;
     }
 }

@@ -5,13 +5,23 @@ import { Input } from '@/components/ui/input';
 import { useInertiaDialogForm } from '@/hooks/use-inertia-dialog-form';
 import { actionIcons } from '@/lib/action-icons';
 import { store } from '@/routes/admin/users';
+import type { GovernorateOption } from './types';
+import { UserGovernorateField } from './user-governorate-field';
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void };
+type Props = {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    governorates: GovernorateOption[];
+};
 
-export function UserCreateDialog({ open, onOpenChange }: Props) {
+export function UserCreateDialog({
+    open,
+    onOpenChange,
+    governorates,
+}: Props) {
     const uid = useId();
     const { form, submit, close, resetForm } = useInertiaDialogForm(
-        { name: '', username: '' },
+        { name: '', username: '', governorate_id: '' },
         () => onOpenChange(false),
     );
 
@@ -63,6 +73,13 @@ export function UserCreateDialog({ open, onOpenChange }: Props) {
                     }
                 />
             </FormField>
+            <UserGovernorateField
+                id={`${uid}-new-user-governorate`}
+                value={form.data.governorate_id}
+                options={governorates}
+                error={form.errors.governorate_id}
+                onChange={(value) => form.setData('governorate_id', value)}
+            />
         </FormDialog>
     );
 }

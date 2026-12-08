@@ -45,6 +45,7 @@ describe('navigationGroups', () => {
             'الرئيسية',
             'الهيكل',
             'دراسات الحالة والصرف',
+            'طلبات الأعضاء',
             'التقارير',
             'الإدارة',
         ]);
@@ -81,12 +82,18 @@ describe('navigation titles added by later features', () => {
 
     it('keeps case studies, approval and the pending list in one group', () => {
         expect(groupOf('دراسات الحالة')).toBe('case-studies');
+        expect(groupOf('حالات إنسانية')).toBe('case-studies');
         expect(groupOf('الاعتماد والصرف')).toBe('case-studies');
         expect(groupOf('قيد الانتظار')).toBe('case-studies');
     });
 
     it('puts the data review next to the persons search', () => {
         expect(groupOf('مراجعة البيانات')).toBe('persons');
+    });
+
+    it('keeps the ticket and intake pages in the member-requests group', () => {
+        expect(groupOf('تذاكر الطلبات')).toBe('member-requests');
+        expect(groupOf('استقبال الطلبات')).toBe('member-requests');
     });
 
     it('puts the case-study and disbursement reports under reports', () => {

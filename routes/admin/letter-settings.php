@@ -3,7 +3,7 @@
 use App\Http\Controllers\Admin\LetterSettingsController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'permission:settings.manage'])
+Route::middleware(['auth', 'permission:settings.manage', 'remember.confirm'])
     ->prefix('admin/letter-settings')
     ->name('admin.letter-settings.')
     ->group(function () {

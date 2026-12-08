@@ -87,12 +87,27 @@ class ExportManager
      */
     public function write(ExportDefinition $definition, ExportFormat $format, ExportCriteria $criteria, string $output): int
     {
+        if ($definition instanceof WorkbookDefinition) {
+            return $this->writeWorkbook($definition, $criteria, $output);
+        }
+
         $rows = $format === ExportFormat::Pdf
             ? $this->writePdf($definition, $criteria, $output)
             : $this->writeXlsx($definition, $criteria, $output);
 
         // Logged after the stream so the entry is not part of its own file and `rows` matches it.
         $this->audit->exported($definition->key(), $definition->auditFilters($criteria), $rows, $this->details($definition, $format, $criteria));
+
+        return $rows;
+    }
+
+    /** A workbook is audited with its counts and no filters or columns; `rows` is the total of every sheet. */
+    private function writeWorkbook(WorkbookDefinition $definition, ExportCriteria $criteria, string $output): int
+    {
+        $counts = $this->writer->writeSheets($output, $definition->sheets($criteria));
+        $rows = array_sum($counts);
+
+        $this->audit->exported($definition->key(), [], $rows, $definition->auditDetails($counts));
 
         return $rows;
     }

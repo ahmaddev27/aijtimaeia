@@ -26,7 +26,16 @@ class UpdateUserRequest extends FormRequest
                 'required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/',
                 Rule::unique(User::class, 'username')->ignore($this->route('user')),
             ],
+            'governorate_id' => ['nullable', 'integer', Rule::exists('governorates', 'id')->where('is_active', true)],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return trans('users.attributes');
     }
 
     /**

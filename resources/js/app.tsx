@@ -3,6 +3,7 @@ import { DirectionProvider } from '@radix-ui/react-direction';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ConfirmProvider } from '@/components/confirm-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import '../css/app.css';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -32,10 +33,7 @@ createInertiaApp({
     resolve: (name) =>
         resolvePageComponent(
             `./pages/${name}.tsx`,
-            import.meta.glob([
-                './pages/**/*.tsx',
-                '!./pages/**/*.test.tsx',
-            ]),
+            import.meta.glob(['./pages/**/*.tsx', '!./pages/**/*.test.tsx']),
         ),
     setup({ el, App, props }) {
         const root = createRoot(el);
@@ -44,7 +42,9 @@ createInertiaApp({
             <StrictMode>
                 <DirectionProvider dir="rtl">
                     <TooltipProvider delayDuration={0}>
-                        <App {...props} />
+                        <ConfirmProvider>
+                            <App {...props} />
+                        </ConfirmProvider>
                     </TooltipProvider>
                 </DirectionProvider>
             </StrictMode>,

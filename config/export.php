@@ -28,7 +28,7 @@ return [
         'column_kinds' => [
             'full_name' => 'text', 'person_name' => 'text', 'name' => 'text', 'person' => 'text',
             'org_task' => 'text', 'task' => 'text', 'item' => 'text', 'details' => 'text', 'subject' => 'text',
-            'causer' => 'text', 'creator' => 'text', 'existing_value' => 'text', 'incoming_value' => 'text',
+            'causer' => 'text', 'title' => 'text', 'address' => 'text', 'creator' => 'text', 'note' => 'text', 'existing_value' => 'text', 'incoming_value' => 'text',
             'governorate' => 'medium', 'sector' => 'medium', 'region' => 'medium', 'committee' => 'medium',
             'list' => 'medium', 'section' => 'medium', 'log' => 'medium', 'event' => 'medium', 'type' => 'medium',
             'field' => 'medium', 'resolution' => 'medium', 'existing_source' => 'medium', 'incoming_source' => 'medium',
@@ -42,5 +42,14 @@ return [
 
         /** More columns than this and the page turns landscape. */
         'landscape_from_columns' => 6,
+    ],
+
+    /** The SQL copy (mysqldump | gzip), streamed to the browser. */
+    'data_copy' => [
+        /** Seconds the dump may run; the connection of a slow download stays within it. */
+        'timeout' => (int) env('DATA_COPY_TIMEOUT', 900),
+
+        /** Downloads per user per hour, Excel and SQL together. */
+        'per_hour' => (int) env('DATA_COPY_PER_HOUR', 4),
     ],
 ];

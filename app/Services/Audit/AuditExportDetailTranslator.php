@@ -2,6 +2,7 @@
 
 namespace App\Services\Audit;
 
+use App\Enums\DataCopyFormat;
 use App\Services\Export\ExportDefinition;
 use App\Services\Export\ExportFormat;
 use App\Services\Export\ExportRegistry;
@@ -27,7 +28,7 @@ class AuditExportDetailTranslator
 
         return match ($key) {
             'type', 'table' => is_string($value) ? $this->title($value) : null,
-            'format' => is_string($value) ? ExportFormat::tryFrom($value)?->label() : null,
+            'format' => is_string($value) ? (ExportFormat::tryFrom($value) ?? DataCopyFormat::tryFrom($value))?->label() : null,
             'columns' => is_array($value) ? $this->columns($value, $properties) : null,
             'filter_keys' => is_array($value) ? $this->filterKeys($value, $properties) : null,
             'text_lengths' => is_array($value) ? $this->textLengths($value, $properties) : null,

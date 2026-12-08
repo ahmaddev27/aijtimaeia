@@ -54,5 +54,5 @@ it('rejects bad values with an Arabic message under the field', function (array 
     'unknown marital status' => [['marital_status' => 'x'], 'marital_status', 'marital_status_invalid'],
     'long address' => [['address' => str_repeat('ا', 256)], 'address', 'address_too_long'],
     'bad org task' => [['org_task_id' => 'abc'], 'org_task_id', 'lookup_invalid'],
-    'unsupported field' => [['is_leadership' => true], 'is_leadership', 'unsupported_field'],
+    'unsupported field' => [['source' => 'manual'], 'source', 'unsupported_field'],
 ]);

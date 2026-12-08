@@ -29,6 +29,22 @@ enum Permission: string implements HasArabicLabel
     case DisbursementsReject = 'disbursements.reject';
     case DisbursementsRevert = 'disbursements.revert';
 
+    case ExternalCasesView = 'external_cases.view';
+    case ExternalCasesAllGovernorates = 'external_cases.all_governorates';
+    case ExternalCasesCreate = 'external_cases.create';
+    case ExternalCasesUpdate = 'external_cases.update';
+    case ExternalCasesDelete = 'external_cases.delete';
+    case ExternalCasesReview = 'external_cases.review';
+    case ExternalCasesBatch = 'external_cases.batch';
+    case ExternalCasesPrint = 'external_cases.print';
+    case ExternalCasesExport = 'external_cases.export';
+
+    case MemberRequestsView = 'member_requests.view';
+    case MemberRequestsAllGovernorates = 'member_requests.all_governorates';
+    case MemberRequestsReview = 'member_requests.review';
+    case MemberRequestsToggleIntake = 'member_requests.toggle_intake';
+    case IntakeTicketsManage = 'intake_tickets.manage';
+
     case ReportsView = 'reports.view';
     case ReportsExport = 'reports.export';
 
@@ -38,6 +54,7 @@ enum Permission: string implements HasArabicLabel
     case RolesManage = 'roles.manage';
     case SettingsManage = 'settings.manage';
     case AuditView = 'audit.view';
+    case DataExportFull = 'data.export_full';
 
     public function label(): string
     {
@@ -58,6 +75,20 @@ enum Permission: string implements HasArabicLabel
             self::DisbursementsApprove => 'تأكيد الصرف',
             self::DisbursementsReject => 'رفض الدراسة',
             self::DisbursementsRevert => 'التراجع عن الصرف أو الرفض',
+            self::ExternalCasesView => 'عرض الحالات الإنسانية',
+            self::ExternalCasesAllGovernorates => 'كل المحافظات في الحالات الإنسانية',
+            self::ExternalCasesCreate => 'إضافة حالة إنسانية',
+            self::ExternalCasesUpdate => 'تعديل حالة إنسانية',
+            self::ExternalCasesDelete => 'حذف حالة إنسانية',
+            self::ExternalCasesReview => 'اعتماد المحافظة للحالة',
+            self::ExternalCasesBatch => 'إنشاء كشف الحالات الإنسانية',
+            self::ExternalCasesPrint => 'طباعة كتاب حالة إنسانية',
+            self::ExternalCasesExport => 'تصدير الحالات الإنسانية',
+            self::MemberRequestsView => 'عرض طلبات الأعضاء',
+            self::MemberRequestsAllGovernorates => 'كل المحافظات في طلبات الأعضاء',
+            self::MemberRequestsReview => 'مراجعة طلبات الأعضاء واعتمادها',
+            self::MemberRequestsToggleIntake => 'إيقاف استقبال الطلبات وتشغيله',
+            self::IntakeTicketsManage => 'إدارة تذاكر الطلبات والحصص الشهرية',
             self::ReportsView => 'عرض التقارير',
             self::ReportsExport => 'تصدير التقارير',
             self::DataReviewManage => 'إدارة مراجعة البيانات',
@@ -66,6 +97,7 @@ enum Permission: string implements HasArabicLabel
             self::RolesManage => 'إدارة الأدوار',
             self::SettingsManage => 'إدارة الإعدادات',
             self::AuditView => 'عرض سجل التدقيق',
+            self::DataExportFull => 'تنزيل نسخة كاملة من البيانات',
         };
     }
 
@@ -75,6 +107,8 @@ enum Permission: string implements HasArabicLabel
             str_starts_with($this->value, 'persons.') => PermissionGroup::Persons,
             str_starts_with($this->value, 'case_studies.') => PermissionGroup::CaseStudies,
             str_starts_with($this->value, 'disbursements.') => PermissionGroup::Disbursements,
+            str_starts_with($this->value, 'external_cases.') => PermissionGroup::ExternalCases,
+            str_starts_with($this->value, 'member_requests.'), str_starts_with($this->value, 'intake_tickets.') => PermissionGroup::MemberRequests,
             str_starts_with($this->value, 'reports.') => PermissionGroup::Reports,
             default => PermissionGroup::Administration,
         };

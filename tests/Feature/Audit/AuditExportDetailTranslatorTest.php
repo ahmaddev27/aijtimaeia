@@ -22,10 +22,13 @@ use App\Services\Export\Definitions\CaseStudiesExport;
 use App\Services\Export\Definitions\CaseStudyReportExport;
 use App\Services\Export\Definitions\DataReviewsExport;
 use App\Services\Export\Definitions\DisbursementReportExport;
+use App\Services\Export\Definitions\IntakeTicketsExport;
 use App\Services\Export\Definitions\PendingCaseStudiesExport;
 use App\Services\Export\Definitions\PersonsExport;
 use App\Services\Export\ExportCriteria;
 use App\Services\Export\ExportRegistry;
+use App\Services\Export\WorkbookDefinition;
+use App\Services\Intake\IntakeTicketExportFilters;
 use App\Services\Reports\CaseStudyReportFilters;
 use App\Services\Reports\PersonReportFilters;
 use App\Services\Search\PersonSearchCriteria;
@@ -52,6 +55,7 @@ it('shows the printed letter by its Arabic name', function () {
 it('shows the format by its label', function () {
     expect(exportTranslator()->detail('format', 'xlsx', []))->toBe('Excel')
         ->and(exportTranslator()->detail('format', 'pdf', []))->toBe('PDF')
+        ->and(exportTranslator()->detail('format', 'sql', []))->toBe('ملف SQL')
         ->and(exportTranslator()->detail('format', 'odt', []))->toBeNull();
 });
 
@@ -137,6 +141,7 @@ function fullCriteria(string $class): ExportCriteria
         CaseStudiesExport::class => new CaseStudyListFilters($first(CaseStudyStatus::class), $day, $day, 1, 1, 1, 2026, $first(Currency::class)),
         DataReviewsExport::class => new DataReviewFilters(DataReviewStatus::Open, $first(DataReviewType::class), 'phone', 10, 1),
         PendingCaseStudiesExport::class => new PendingQueueFilters(1, 1, '2026-01-01', '2026-01-02'),
+        IntakeTicketsExport::class => new IntakeTicketExportFilters(1, $day),
         PersonsExport::class => new PersonSearchCriteria(
             new SearchQuery($first(SearchType::class), 'x'),
             new PersonSearchFilters(1, 1, 1, 1, 1, true, true, $first(IdStatus::class), true, $first(Gender::class), $first(PersonSource::class), $first(CaseStudyStatus::class)),
@@ -150,6 +155,10 @@ function fullCriteria(string $class): ExportCriteria
 
 it('has a filter name for every filter key a registered export can put in its audit entry', function (string $class) {
     $definition = app($class);
+
+    if ($definition instanceof WorkbookDefinition) {
+        return expect($definition->auditFilters(new ExportCriteria))->toBe([]); // a workbook has no filters
+    }
     $emitted = array_keys($definition->auditFilters(fullCriteria($class)));
 
     expect($emitted)->not->toBeEmpty()

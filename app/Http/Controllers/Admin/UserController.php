@@ -40,6 +40,7 @@ class UserController extends Controller
             'users' => UserResource::collection($this->users->list($request->filters())),
             'filters' => (object) $request->filters(),
             'roles' => $this->users->filterRoleOptions($request->user()),
+            'governorates' => $this->users->governorateOptions(),
             'open_create' => $openCreate,
         ]);
     }
@@ -61,6 +62,7 @@ class UserController extends Controller
         return Inertia::render('admin/users/show', [
             'user' => (new UserResource($user->loadMissing('roles:id,name')))->resolve(),
             'roleOptions' => $this->users->roleOptions($actor),
+            'governorates' => $this->users->governorateOptions(),
             'assignedRoles' => $user->roles->pluck('name')->values(),
             'permissionGroups' => $this->permissionGroups(),
             'rolePermissions' => $this->users->rolePermissions($actor),

@@ -8,14 +8,23 @@ use App\Repositories\Contracts\CaseStudyListRepository;
 use App\Repositories\Contracts\CaseStudyReportRepository;
 use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Contracts\DashboardStatsRepository;
+use App\Repositories\Contracts\DataCopyRepository;
 use App\Repositories\Contracts\DataReviewRepository;
 use App\Repositories\Contracts\DisbursementRepository;
 use App\Repositories\Contracts\DocumentSequenceRepository;
+use App\Repositories\Contracts\ExternalCaseBatchRepository;
+use App\Repositories\Contracts\ExternalCaseListRepository;
+use App\Repositories\Contracts\ExternalCaseRepository;
+use App\Repositories\Contracts\ExternalPersonRepository;
+use App\Repositories\Contracts\GovernorateIntakeRepository;
+use App\Repositories\Contracts\IntakeQuotaRepository;
+use App\Repositories\Contracts\IntakeTicketRepository;
 use App\Repositories\Contracts\LookupRepository;
 use App\Repositories\Contracts\PendingCaseStudyRepository;
 use App\Repositories\Contracts\PersonDetailsRepository;
 use App\Repositories\Contracts\PersonReportRepository;
 use App\Repositories\Contracts\PersonRepository;
+use App\Repositories\Contracts\PersonRoleRepository;
 use App\Repositories\Contracts\PersonSearchRepository;
 use App\Repositories\Contracts\RoleRepository;
 use App\Repositories\Contracts\SettingsRepository;
@@ -26,14 +35,23 @@ use App\Repositories\Eloquent\EloquentCaseStudyListRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyReportRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyRepository;
 use App\Repositories\Eloquent\EloquentDashboardStatsRepository;
+use App\Repositories\Eloquent\EloquentDataCopyRepository;
 use App\Repositories\Eloquent\EloquentDataReviewRepository;
 use App\Repositories\Eloquent\EloquentDisbursementRepository;
 use App\Repositories\Eloquent\EloquentDocumentSequenceRepository;
+use App\Repositories\Eloquent\EloquentExternalCaseBatchRepository;
+use App\Repositories\Eloquent\EloquentExternalCaseListRepository;
+use App\Repositories\Eloquent\EloquentExternalCaseRepository;
+use App\Repositories\Eloquent\EloquentExternalPersonRepository;
+use App\Repositories\Eloquent\EloquentGovernorateIntakeRepository;
+use App\Repositories\Eloquent\EloquentIntakeQuotaRepository;
+use App\Repositories\Eloquent\EloquentIntakeTicketRepository;
 use App\Repositories\Eloquent\EloquentLookupRepository;
 use App\Repositories\Eloquent\EloquentPendingCaseStudyRepository;
 use App\Repositories\Eloquent\EloquentPersonDetailsRepository;
 use App\Repositories\Eloquent\EloquentPersonReportRepository;
 use App\Repositories\Eloquent\EloquentPersonRepository;
+use App\Repositories\Eloquent\EloquentPersonRoleRepository;
 use App\Repositories\Eloquent\EloquentPersonSearchRepository;
 use App\Repositories\Eloquent\EloquentRoleRepository;
 use App\Repositories\Eloquent\EloquentSettingsRepository;
@@ -53,11 +71,13 @@ class RepositoryServiceProvider extends ServiceProvider
      */
     public const BINDINGS = [
         UserRepository::class => EloquentUserRepository::class,
+        DataCopyRepository::class => EloquentDataCopyRepository::class,
         RoleRepository::class => EloquentRoleRepository::class,
         AuditLogRepository::class => EloquentAuditLogRepository::class,
         PersonSearchRepository::class => EloquentPersonSearchRepository::class,
         DataReviewRepository::class => EloquentDataReviewRepository::class,
         PersonRepository::class => EloquentPersonRepository::class,
+        PersonRoleRepository::class => EloquentPersonRoleRepository::class,
         LookupRepository::class => EloquentLookupRepository::class,
         DocumentSequenceRepository::class => EloquentDocumentSequenceRepository::class,
         PersonDetailsRepository::class => EloquentPersonDetailsRepository::class,
@@ -70,6 +90,13 @@ class RepositoryServiceProvider extends ServiceProvider
         DisbursementRepository::class => EloquentDisbursementRepository::class,
         CaseStudyReportRepository::class => EloquentCaseStudyReportRepository::class,
         PendingCaseStudyRepository::class => EloquentPendingCaseStudyRepository::class,
+        ExternalPersonRepository::class => EloquentExternalPersonRepository::class,
+        ExternalCaseRepository::class => EloquentExternalCaseRepository::class,
+        GovernorateIntakeRepository::class => EloquentGovernorateIntakeRepository::class,
+        IntakeQuotaRepository::class => EloquentIntakeQuotaRepository::class,
+        IntakeTicketRepository::class => EloquentIntakeTicketRepository::class,
+        ExternalCaseBatchRepository::class => EloquentExternalCaseBatchRepository::class,
+        ExternalCaseListRepository::class => EloquentExternalCaseListRepository::class,
     ];
 
     public function register(): void
