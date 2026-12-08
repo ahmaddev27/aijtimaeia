@@ -143,6 +143,7 @@ final class AuthorizationHelpers
             'admin.governorate-accounts.deactivate',
             'governorate.member-requests.index',
             'governorate.member-requests.show',
+            'governorate.home',
             'admin.data-reviews.resolve',
             'exports.download',
             'admin.data-copy.excel',
