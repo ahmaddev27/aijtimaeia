@@ -233,6 +233,54 @@ describe('ApproveDialog', () => {
         });
     });
 
+    describe('budget warning', () => {
+        const budget = {
+            remaining: [
+                { currency: 'USD', label: 'دولار', remaining: '200.00' },
+                { currency: 'ILS', label: 'شيكل', remaining: '0.00' },
+            ],
+            warning: null,
+        };
+        const openWithBudget = () =>
+            render(
+                <ApproveDialog
+                    studyId={7}
+                    outgoingNumber="12/2026"
+                    amount={null}
+                    currency="USD"
+                    currencies={currencies}
+                    budget={budget}
+                    open
+                    onOpenChange={vi.fn()}
+                />,
+            );
+
+        it('warns while the typed amount is more than what is left in its currency, and still allows the disbursement', () => {
+            openWithBudget();
+
+            fireEvent.change(amountField(), { target: { value: '250' } });
+
+            expect(screen.getByRole('alert').textContent).toContain(
+                'أكبر من المتبقي',
+            );
+            submit();
+            expect(inertia.router.post).toHaveBeenCalledWith(
+                '/disbursements/7/approve',
+                { amount: '250', currency: 'USD' },
+                expect.objectContaining({ preserveScroll: true }),
+            );
+        });
+
+        it('stays quiet when the amount fits, equals what is left, or is not a number yet', () => {
+            openWithBudget();
+
+            for (const value of ['150', '200', '200.00', '']) {
+                fireEvent.change(amountField(), { target: { value } });
+                expect(screen.queryByRole('alert')).toBeNull();
+            }
+        });
+    });
+
     it('shows the server error under the field and stays open', async () => {
         const onOpenChange = open();
         fireEvent.change(amountField(), { target: { value: '5' } });

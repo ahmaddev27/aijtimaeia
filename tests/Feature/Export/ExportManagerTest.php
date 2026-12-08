@@ -53,7 +53,7 @@ function managerCells(string $xlsx): array
 }
 
 it('lists the registered tables', function () {
-    expect(app(ExportRegistry::class)->keys())->toBe(['activity_log', 'case_studies', 'data_reviews', 'persons', 'persons_structure', 'persons_tasks', 'persons_lists', 'persons_quality', 'report_case_studies', 'report_disbursements', 'pending_case_studies', 'data_copy', 'case_study_import_template', 'external_case_batch', 'external_cases', 'intake_tickets']);
+    expect(app(ExportRegistry::class)->keys())->toBe(['activity_log', 'case_studies', 'data_reviews', 'persons', 'persons_structure', 'persons_tasks', 'persons_lists', 'persons_quality', 'report_case_studies', 'report_disbursements', 'pending_case_studies', 'data_copy', 'case_study_import_template', 'external_case_batch', 'external_cases', 'intake_tickets', 'budget_report']);
 });
 
 it('releases the lock and the slot after the stream throws', function () {

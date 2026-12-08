@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Services\Export\Definitions\AuditLogExport;
+use App\Services\Export\Definitions\BudgetReportExport;
 use App\Services\Export\Definitions\CaseStudiesExport;
 use App\Services\Export\Definitions\CaseStudyImportTemplateExport;
 use App\Services\Export\Definitions\CaseStudyReportExport;
@@ -44,6 +45,7 @@ class ExportServiceProvider extends ServiceProvider
         ExternalCaseBatchExport::class,
         ExternalCasesExport::class,
         IntakeTicketsExport::class,
+        BudgetReportExport::class,
     ];
 
     public function register(): void

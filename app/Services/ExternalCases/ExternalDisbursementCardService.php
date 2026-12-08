@@ -6,6 +6,7 @@ use App\Enums\ExternalCaseStatus;
 use App\Models\ExternalCase;
 use App\Models\User;
 use App\Repositories\Contracts\ExternalCaseRepository;
+use App\Services\Budgets\BudgetCardService;
 use App\Services\Lookups\LookupMapCache;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Config\Repository as Config;
@@ -23,6 +24,7 @@ class ExternalDisbursementCardService
         private readonly ExternalCaseRepository $cases,
         private readonly ExternalCasePresenter $presenter,
         private readonly LookupMapCache $lookups,
+        private readonly BudgetCardService $budgets,
         private readonly Config $config,
     ) {}
 
@@ -65,6 +67,7 @@ class ExternalDisbursementCardService
             'rejected' => $this->outcome($case->rejected_at, $case->rejecter?->name, $case->rejection_reason),
             'previous_letters' => $this->previousLetters($case, $viewer),
             'actions' => $actions,
+            'budget' => $actions['approve'] ? $this->budgets->forCard($case->governorate_id, $case->amount, $case->currency) : null,
             'hint' => $this->hint($case),
             'can_print' => $viewer->can('print', $case),
         ];
