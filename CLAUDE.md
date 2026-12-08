@@ -109,12 +109,14 @@ Controllers → Services → Repositories → Models.
   - A temporary password set by an admin (account creation or reset) works for `auth.temporary_password_hours` (`AUTH_TEMPORARY_PASSWORD_HOURS`, default 72) from `users.temporary_password_set_at`. After that a correct password is refused with an Arabic message to ask the admin for a reset, and the audit log keeps a `login_failed` entry (`method: temporary_password_expired`, internal id only). Changing the password clears it; a reset starts a new window (#269).
   - Lockout (`App\Support\LoginThrottle`), for 15 minutes:
     - after 5 failed attempts per username+IP;
-    - after 20 failed attempts per IP within 15 minutes.
+    - after 20 failed attempts per IP within 15 minutes;
+    - after 30 failed attempts per username across all addresses within an hour (the counter is keyed by a keyed hash of the normalized username, never the typed text).
+  - The 2FA challenge (`App\Support\TwoFactorThrottle`, `LockTwoFactorChallenge`, `ThrottleTwoFactorFailures`): a wrong authenticator or recovery code counts as a failure per user; 5 failures lock the challenge for 15 minutes (a Lockout audit entry with the internal id only), and 10 failures within an hour keep it locked until that hour ends. A locked challenge refuses even a correct code.
   - «تذكرني» on the login page (issue #218): unchecked by default, for every user including the super admin, cookie lasts `AUTH_REMEMBER_MINUTES` (default 10080 = one week) through `auth.guards.web.remember`; the 30 minute idle limit is unchanged.
   - A session restored from the cookie does not re-confirm the password: no extra prompt on any action (owner decision, 2026-12-08). The only password prompts are Laravel's `password.confirm` on the data copy downloads, the security page and the audit wipe. A confirmation that interrupts a POST or DELETE returns the user to the page they came from (`ResumeAfterPasswordConfirmation`); the audit wipe reopens its dialog there.
   - `UserObserver` cycles `remember_token` on a password change, a 2FA reset and a deactivation; `EnsureAccountIsActive` ends the session of a deactivated account on every request. The audit log marks a cookie login with `method: remember`.
   - `AuthenticateSession` ends a user's other sessions when their password changes. The session that made the change survives.
-  - Sessions expire after 30 idle minutes.
+  - Sessions expire after 30 idle minutes. The stored session payload is encrypted (`SESSION_ENCRYPT`, default true), which is what makes the one-time generated password flash acceptable; turning it on signs everyone out once. `dontFlash` in `bootstrap/app.php` keeps national IDs, names and phones out of the flashed old input.
 - **Public request link failure brakes (#269):** the failed-verification count per national id (5 an hour, `INTAKE_FAILED_PER_ID_HOUR`) counts only when the ticket exists, so junk numbers cannot lock a member out; every failure also counts per source (`App\Support\ClientSource`: the address, or the /64 for IPv6) at 20 an hour (`INTAKE_FAILED_PER_SOURCE_HOUR`) whatever the id. New ticket numbers have 10 digits (`INTAKE_CODE_DIGITS`); numbers of 8 digits stay valid.
 - **Access grants follow the subset rule:** a non-super-admin who manages users or roles must hold every permission involved:
   - to manage a user: the target's roles and direct permissions;
@@ -131,6 +133,7 @@ Controllers → Services → Repositories → Models.
 - **Audit log:** create, update, delete, status change, export (including every letter print) and login.
   - Person-details views are queued on low priority.
   - They are written only through `App\Services\Persons\PersonViewService`, once per user and person per 5 minutes.
+  - An export is audited with the rows actually written, also when the client disconnects mid-stream (`ignore_user_abort` plus `finally`); a person view releases its dedupe key when the queue dispatch fails.
   - A failed login records the target account id when the username matches an account, never the typed text.
 - **DB errors:** every connection sets `mask_bindings_in_exception_messages`, so a failed query never puts a searched name or ID in a log.
 - **Never:**
