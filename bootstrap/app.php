@@ -13,6 +13,7 @@ use App\Http\Middleware\NoStorePublicResponses;
 use App\Http\Middleware\RequirePasswordAfterRemember;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ThrottleConfirmPassword;
+use App\Http\Middleware\ThrottleAuditWipe;
 use App\Http\Middleware\ThrottleIntake;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -41,6 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'permission' => PermissionMiddleware::class,
             'remember.confirm' => RequirePasswordAfterRemember::class,
+            'throttle.audit-wipe' => ThrottleAuditWipe::class,
         ]);
 
         // AuthenticateSession ends every other session of a user whose password hash changed (an admin reset);
