@@ -76,8 +76,8 @@ export const navigationItems: PermissionNavItem[] = [
         permission: 'case_studies.view',
     },
     {
-        title: 'حالات خارج الهيكل',
-        shortTitle: 'خارج الهيكل',
+        title: 'حالات إنسانية',
+        shortTitle: 'حالات إنسانية',
         href: externalCasesIndex(),
         icon: UserRoundSearch,
         permission: 'external_cases.view',
