@@ -11,6 +11,7 @@ use App\Repositories\Contracts\ExternalPersonRepository;
 use App\Services\Audit\AuditLogger;
 use App\Support\ArabicNormalizer;
 use App\Support\GovernorateAccess;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -35,7 +36,24 @@ class ExternalPersonUpsertService
 
         $person = $this->persons->lockByNationalId($input->nationalId);
 
-        return $person === null ? $this->create($input, $user) : $this->update($person, $input, $user);
+        return $person === null ? $this->createOrJoinRace($input, $user) : $this->update($person, $input, $user);
+    }
+
+    /**
+     * The lookup above found nobody, but a simultaneous request may insert the same id first; the unique index then
+     * rejects this insert. The row is read again under its lock once and updated, as if it had existed all along.
+     */
+    private function createOrJoinRace(NewExternalCase $input, User $user): ExternalPerson
+    {
+        try {
+            return $this->create($input, $user);
+        } catch (UniqueConstraintViolationException $e) {
+            str_contains($e->getMessage(), 'uq_external_persons_national_id') || throw $e;
+
+            $winner = $this->persons->lockByNationalId($input->nationalId) ?? throw $e;
+
+            return $this->update($winner, $input, $user);
+        }
     }
 
     private function assertNotInStructure(string $nationalId): void

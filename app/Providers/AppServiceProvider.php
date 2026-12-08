@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Enums\RoleName;
 use App\Http\Routing\IntakeRoutes;
 use App\Listeners\AuditAuthSubscriber;
+use App\Listeners\ThrottleTwoFactorFailures;
 use App\Models\User;
 use App\Support\SlowQueryLogger;
 use Carbon\CarbonImmutable;
@@ -36,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureMonitoring();
         $this->configureGates();
         Event::subscribe(AuditAuthSubscriber::class);
+        Event::subscribe(ThrottleTwoFactorFailures::class);
         $this->configureRateLimiting();
         // Registered here, before the route files are loaded (they load once all providers booted): the application's "/"
         // has no host and would otherwise answer on the public host. Nothing is registered while INTAKE_DOMAIN is empty.

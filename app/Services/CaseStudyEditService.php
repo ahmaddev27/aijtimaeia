@@ -75,7 +75,7 @@ class CaseStudyEditService
 
     /**
      * Edits a pending study (FR-CS-09, FR-LTR-09). The old and new values of the changed fields go to the audit; the
-     * snapshot is rebuilt from the locked person as they are now, with the new task title. Only a pending study
+     * snapshot and the governorate are rebuilt from the locked person as they are now, with the new task title. Only a pending study
      * reaches this point, so the snapshot of a disbursed or rejected one never changes.
      *
      * @param  array<string, mixed>  $fields  the validated study fields (CaseStudyFieldRules::studyRules)
@@ -88,10 +88,9 @@ class CaseStudyEditService
         return DB::transaction(function () use ($id, $fields): CaseStudy {
             $study = $this->lockPending($id, 'not_pending_update');
             $attributes = [...array_fill_keys(array_keys(CaseStudyFieldRules::studyRules()), null), ...$fields, ...$this->sender->resolve($fields, $study)];
-            $attributes['person_snapshot'] = $this->snapshots->build(
-                $this->persons->lockById($study->person_id),
-                $attributes['task_title'] ?? null,
-            );
+            $person = $this->persons->lockById($study->person_id);
+            $attributes['person_snapshot'] = $this->snapshots->build($person, $attributes['task_title'] ?? null);
+            $attributes['governorate_id'] = $person->governorate_id;
 
             $study->fill($attributes);
             $new = array_diff_key($study->getDirty(), ['person_snapshot' => true, 'sender_committee_id' => true]);

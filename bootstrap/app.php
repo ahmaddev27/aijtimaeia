@@ -9,6 +9,7 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandlePublicInertiaRequests;
 use App\Http\Middleware\KeepInternalRoutesOffIntakeHost;
+use App\Http\Middleware\LockTwoFactorChallenge;
 use App\Http\Middleware\NoStoreForAuthenticated;
 use App\Http\Middleware\NoStorePublicResponses;
 use App\Http\Middleware\ResumeAfterPasswordConfirmation;
@@ -81,6 +82,7 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureAccountIsActive::class,
             ResumeAfterPasswordConfirmation::class,
             ThrottleConfirmPassword::class,
+            LockTwoFactorChallenge::class,
             EnsureAccountSetupIsComplete::class,
             SecurityHeaders::class,
             NoStoreForAuthenticated::class,
@@ -89,6 +91,13 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         // A refused export is an expected answer (429 with its Arabic text, audited), not a fault to report.
         $exceptions->dontReport(ExportLimitReached::class);
+
+        // A failed validation flashes the old input into the session; person identifiers never go there (dotted
+        // names cover the nested `person` payload of the case, external-case and member-request forms).
+        $exceptions->dontFlash([
+            'national_id', 'full_name', 'name', 'phone', 'phone_primary', 'phone_secondary',
+            'person.national_id', 'person.full_name', 'person.name', 'person.phone', 'person.phone_primary', 'person.phone_secondary',
+        ]);
 
         // Laravel turns TokenMismatchException into an HTTP 419 before render callbacks run.
         // The public link has no sign-in: an expired page returns to its own start with a plain notice.

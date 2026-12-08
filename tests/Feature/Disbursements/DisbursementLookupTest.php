@@ -3,6 +3,7 @@
 use App\Models\CaseStudy;
 use App\Models\Person;
 use App\Models\User;
+use App\Repositories\Contracts\CaseStudyRepository;
 use App\Support\BusinessTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -102,6 +103,24 @@ it('lists the previous letters and the person from the frozen snapshot', functio
         ->assertInertia(fn (Assert $page) => $page
             ->where('card.person.name', 'اسم محفوظ')
             ->has('card.previous_letters', 1));
+});
+
+it('lists the newer studies of the person on the card of an older one, while the letter keeps the older ones only', function () {
+    $person = Person::factory()->create();
+    $older = CaseStudy::factory()->create(['person_id' => $person->id]);
+    $newer = CaseStudy::factory()->disbursed()->create(['person_id' => $person->id]);
+    CaseStudy::factory()->create();
+
+    $this->actingAs(lookupUser('disbursements.view'))->get(route('disbursements.show', $older))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('card.previous_letters', 1)
+            ->where('card.previous_letters.0.status_value', 'disbursed'));
+
+    $repository = app(CaseStudyRepository::class);
+
+    expect($repository->previousForPerson($person->id, $older->id, 50))->toHaveCount(0)
+        ->and($repository->othersForPerson($person->id, $older->id, 50)->pluck('id')->all())->toBe([$newer->id])
+        ->and($repository->othersForPerson($person->id, $newer->id, 50)->pluck('id')->all())->toBe([$older->id]);
 });
 
 it('offers only the actions the permission and the state allow', function () {

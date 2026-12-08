@@ -2,6 +2,7 @@
 
 use App\Enums\AuditLogName;
 use App\Models\CaseStudy;
+use App\Models\Governorate;
 use App\Models\Person;
 use App\Models\User;
 use App\Services\CaseStudies\CaseStudyLetterService;
@@ -110,6 +111,26 @@ it('rebuilds the snapshot from the live person when a pending study is edited, a
     expect($fresh->person_snapshot['full_name'])->toBe('اسم آخر بعد الكتابة')
         ->and($fresh->person_snapshot['task_title'])->toBe('مهمة جديدة')
         ->and($html)->toContain('اسم آخر بعد الكتابة')->not->toContain('الاسم وقت الكتابة');
+});
+
+it('moves a pending study to the governorate its person has now, together with the snapshot', function () {
+    $study = CaseStudy::factory()->create();
+    $newGovernorate = Governorate::factory()->create();
+    $study->person->update(['governorate_id' => $newGovernorate->id]);
+
+    $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody())->assertRedirect();
+
+    expect($study->fresh()->governorate_id)->toBe($newGovernorate->id);
+});
+
+it('keeps the governorate of a disbursed study whose person moved', function () {
+    $study = CaseStudy::factory()->disbursed()->create();
+    $before = $study->governorate_id;
+    $study->person->update(['governorate_id' => Governorate::factory()->create()->id]);
+
+    $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody())->assertSessionHasErrors('status');
+
+    expect($study->fresh()->governorate_id)->toBe($before);
 });
 
 it('keeps the snapshot when the edit is refused because the study is no longer pending', function (string $state) {
