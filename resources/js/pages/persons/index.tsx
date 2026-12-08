@@ -12,7 +12,6 @@ import {
     countExtraFilters,
     PersonExtraFilters,
     PersonMainFilters,
-    PersonShortcuts,
 } from '@/components/persons/filter-panel';
 import { PersonsMobileActions } from '@/components/persons/mobile-actions';
 import { PaginationBar } from '@/components/persons/pagination-bar';
@@ -152,12 +151,6 @@ export default function PersonsIndex(props: Props) {
                     activeCount={countActiveFilters(props.filters)}
                     extraActiveCount={countExtraFilters(props.filters)}
                     onClear={() => change({ filters: {} })}
-                    chips={
-                        <PersonShortcuts
-                            filters={props.filters}
-                            onChange={onFilter}
-                        />
-                    }
                     extra={
                         <PersonExtraFilters
                             lookups={lookups}

@@ -28,7 +28,7 @@ export function GenerateDialog({
     serverLimit,
     onClose,
 }: Props) {
-    const max = maxGeneratable(row.remaining, serverLimit);
+    const max = maxGeneratable(row.allowance, serverLimit);
     const [value, setValue] = useState(
         max > 0 ? String(Math.min(max, 10)) : '',
     );
@@ -49,7 +49,7 @@ export function GenerateDialog({
             );
 
             setCodes(result.codes);
-            router.reload({ only: ['overview', 'tickets'] });
+            router.reload({ only: ['overview', 'batches', 'tickets'] });
         } catch (failure) {
             setError(requestMessage(failure));
         } finally {
@@ -75,7 +75,9 @@ export function GenerateDialog({
             description={
                 codes
                     ? 'هذه الأرقام الجديدة. يمكن عرض أي رقم فعّال لاحقاً من القائمة.'
-                    : `المتبقي من الحصة: ${row.remaining}.`
+                    : row.allowance === null
+                      ? 'تُسجَّل التذاكر الجديدة كدفعة في سجل التوليد.'
+                      : `المسموح لك بتوليده: ${row.allowance}.`
             }
             processing={processing}
             submitLabel={codes ? 'تم' : 'توليد'}

@@ -30,7 +30,7 @@ it('accepts a pending request of the own governorate and audits it', function ()
         ->and(Activity::query()->where('subject_type', MemberRequest::class)->where('subject_id', $request->id)->count())->toBe(1);
 });
 
-it('rejects with a reason, frees the identity and audits it', function () {
+it('rejects with a reason, keeps the identity taken and audits it', function () {
     $account = Kit::account();
     $request = MemberRequest::factory()->create(['governorate_id' => $account->governorate_id]);
 
@@ -39,7 +39,7 @@ it('rejects with a reason, frees the identity and audits it', function () {
     $fresh = $request->fresh();
     expect($fresh->status)->toBe(MemberRequestStatus::Rejected)
         ->and($fresh->rejection_reason)->toBe('بيانات ناقصة')
-        ->and($fresh->active_person_id)->toBeNull()
+        ->and($fresh->active_person_id)->toBe($fresh->person_id)
         ->and(Activity::query()->where('subject_type', MemberRequest::class)->where('subject_id', $request->id)->count())->toBe(1);
 });
 

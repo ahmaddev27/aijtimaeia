@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { STATE_DIR } from '../support/accounts';
+import { STATE_DIR, stateFile } from '../support/accounts';
 import { fakeNationalId } from '../support/fake-id';
 
 type IntakeState = {
@@ -149,5 +149,54 @@ test.describe('the public request link (a visitor, no sign-in)', () => {
 
         await check(page, state.member.national_id, state.codes.flow);
         await expect(page.getByRole('alert')).toHaveText(FAILED);
+    });
+});
+
+test.describe('one generation step, a history by date and the usage of each governorate', () => {
+    test.use({ storageState: stateFile('manager') });
+
+    test('has no quota button, generates a batch and lists it in the history', async ({
+        page,
+    }) => {
+        await page.goto('/admin/intake-tickets');
+
+        await expect(
+            page.getByRole('button', { name: 'الحصة', exact: true }),
+        ).toHaveCount(0);
+        await expect(page.getByText(/المستعملة/).first()).toBeVisible();
+
+        await page
+            .getByRole('button', { name: 'توليد تذاكر' })
+            .first()
+            .click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByLabel('عدد التذاكر').fill('2');
+        await dialog
+            .getByRole('button', { name: 'توليد', exact: true })
+            .click();
+        await expect(
+            dialog.getByRole('button', { name: 'نسخ الكل' }),
+        ).toBeVisible();
+        await dialog.getByRole('button', { name: 'تم', exact: true }).click();
+
+        await expect(
+            page.getByRole('heading', { name: 'سجل التوليد، الأحدث أولاً' }),
+        ).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'عرض التذاكر' }).first(),
+        ).toBeVisible();
+    });
+
+    test('opens the tickets of one batch from the history', async ({
+        page,
+    }) => {
+        await page.goto('/admin/intake-tickets');
+
+        await page
+            .getByRole('button', { name: 'عرض التذاكر' })
+            .first()
+            .click();
+
+        await expect(page.getByText('تذاكر دفعة واحدة فقط')).toBeVisible();
     });
 });

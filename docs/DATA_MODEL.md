@@ -219,7 +219,7 @@ erDiagram
 | `person_roles.committee_id / org_task_id` | `SET NULL` | يبقى المسمى النصي محفوظاً. |
 | `case_studies.person_id` | `RESTRICT` | ممنوع حذف نهائي لشخص عنده دراسات. |
 | `case_studies.governorate_id`، `*_by` | `SET NULL` | |
-| `case_studies.sender_committee_id` | `SET NULL` | يبقى `sender_name` المطبوع محفوظاً. |
+| `case_studies.sender_committee_id` | `SET NULL` | يبقى `sender_name` محفوظاً. |
 | `persons.created_by / updated_by`، `users.created_by` | `SET NULL` | |
 | `source_records.import_run_id` | `CASCADE` | حذف تشغيلة يحذف صفوفها. |
 | `source_records.person_id` | `SET NULL` | |
@@ -555,7 +555,7 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | task_title | VARCHAR(255) | نعم | NULL | «المهمة» المطبوعة (معبّأة من الأدوار وقابلة للتعديل) |
 | sender_type | VARCHAR(20) | نعم | NULL | `CaseStudySenderType`: `committee` (لجنة) أو `other` (أخرى). الدراسات القديمة NULL |
 | sender_committee_id | SMALLINT UNSIGNED | نعم | NULL | FK → committees (مع `sender_type = committee`) |
-| sender_name | VARCHAR(150) | نعم | NULL | «الجهة المرسلة» المطبوعة: نسخة لحظة الحفظ من اسم اللجنة أو الاسم المكتوب، فلا تتأثر بإعادة تسمية اللجنة |
+| sender_name | VARCHAR(150) | نعم | NULL | «الجهة المرسلة» في صفحة الدراسة والقائمة والتصدير (لا تُطبع في الكتاب): نسخة لحظة الحفظ من اسم اللجنة أو الاسم المكتوب، فلا تتأثر بإعادة تسمية اللجنة |
 | family_size | SMALLINT UNSIGNED | لا | | عدد أفراد الأسرة (1..99) |
 | housing_type | VARCHAR(20) | لا | | `HousingType` |
 | housing_condition | VARCHAR(255) | نعم | NULL | وصف حالة السكن |
@@ -656,12 +656,19 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 الفهارس: `uq_settings_key` UNIQUE `(key)`، `idx_settings_updated_by` `(updated_by)` (FK، SET NULL).
 
-المفاتيح المعتمدة: `letter.signatory_name`، `letter.header_mode` (`blank` | `image`)، `letter.header_image` (data URI، حد أقصى 1MB، محفوظ في القاعدة وليس على القرص)، `letter.paper_size` (`A4` | `A5`، الافتراضي `A4`)، `export.max_pdf_rows` (عدد صحيح، الافتراضي 1000، المدى 100-5000).
+المفاتيح المعتمدة: `letter.signatory_name`، `letter.recipient_name`، `letter.recipient_title`، `letter.second_signatory_name`، `letter.second_signatory_title` (الأربعة الأخيرة للمراسلة فقط، #247)، `letter.header_mode` (`blank` | `image`)، `letter.header_image` (data URI، حد أقصى 1MB، محفوظ في القاعدة وليس على القرص)، `letter.paper_size` (`A4` | `A5`، الافتراضي `A4`)، `export.max_pdf_rows` (عدد صحيح، الافتراضي 1000، المدى 100-5000).
 
 قواعد الصورة والكاش:
 - التحقق من `letter.header_image` بفحص حقيقي لبايتات الصورة بعد فك الـ data URI (PNG أو JPG فقط، لا SVG)، وبحجم مفكوك ≤ 1MB، لا بالاعتماد على الامتداد أو نوع MIME المُرسَل.
 - مفتاح الكاش `settings:all` **يستثني** `letter.header_image` حتى لا تُحمَّل صورة بالميغابايت مع كل طلب. للصورة مفتاح كاش منفصل يُقرأ عند توليد PDF فقط ويُمسح عند التعديل.
-- ترويسة الكتاب (`header_mode`/`header_image`) و`paper_size` تُطبَّق وقت الطباعة (من الإعدادات الحالية)، وكذلك الموقِّع: كلها تُقرأ دائماً من الإعدادات الحالية ولا تُنسخ إلى الدراسة. قرار صاحب المنتج بتاريخ 2026-11-26 (افتراض 26 في SRS). حُذفت الأعمدة `recipient_name` و`recipient_title` و`signatory_name` من `case_studies`. وحُذف المرسل إليه من الإعدادات نهائياً (قرار صاحب المنتج بتاريخ 2026-12-07، #202)؛ قد تبقى صفوف قديمة بمفتاحي `letter.recipient_*` في `settings` ولا يقرؤها النظام.
+- ترويسة الكتاب (`header_mode`/`header_image`) و`paper_size` تُطبَّق وقت الطباعة (من الإعدادات الحالية)، وكذلك الموقِّع: كلها تُقرأ دائماً من الإعدادات الحالية ولا تُنسخ إلى الدراسة. قرار صاحب المنتج بتاريخ 2026-11-26 (افتراض 26 في SRS). حُذفت الأعمدة `recipient_name` و`recipient_title` و`signatory_name` من `case_studies`. وحُذف المرسل إليه من كتاب الدراسة (قرار صاحب المنتج بتاريخ 2026-12-07، #202) ثم أُعيد في المراسلة فقط (#247) بالمفتاحين `letter.recipient_*` نفسيهما.
+
+### 3.10.1 `correspondences` و`correspondence_case_studies` (المراسلات، #247)
+`correspondences`: `kind` (`individual` | `group`)، `outgoing_number` و`outgoing_year` (فريد معاً، من تسلسل `document_sequences` نفسه)، `letter_date`، `governorate_id` (قد يكون NULL في الفردية)، `currency`، `total_amount` DECIMAL(14,2)، `studies_count`، `reason` (للفردية فقط)، لقطة الأطراف `recipient_name` و`recipient_title` و`signatory_name` و`signatory_title` و`second_signatory_name` و`second_signatory_title`، `created_by`، والطوابع. فهارس: `uq_correspondences_outgoing`، المحافظة، المنشئ.
+
+`correspondence_case_studies`: `correspondence_id` (cascade) و`case_study_id` (restrict) و`amount` و`currency` لقطة وقت الإنشاء. فريد على الزوج `uq_correspondence_case_studies_pair`، وفهرس `idx_correspondence_case_studies_study` لإيجاد المراسلات السابقة لدراسة.
+
+إعادة الطباعة تقرأ هذين الجدولين ولقطة الشخص في الدراسة فقط. مفاتيح الإعدادات المضافة: `letter.recipient_name` و`letter.recipient_title` (أُعيد استعمالهما، ولا يُطبعان في كتاب الدراسة) و`letter.second_signatory_name` و`letter.second_signatory_title`.
 
 ### 3.11 `users` (إضافات على جدول Laravel)
 
@@ -785,7 +792,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 |---|---|---|
 | `governorate_id` | FK `RESTRICT` | محافظة التذكرة والشخص |
 | `person_id` | FK `RESTRICT` إلى `persons` | |
-| `active_person_id` | `unsigned bigint` null، **فريد** | يساوي `person_id` ما دام الطلب يُحسب في قاعدة «طلب واحد لكل هوية»، فيمنع الفهرس الفريد حفظ طلبين لهوية واحدة حتى لو وصلا معاً. يمسحه استثناء السوبر أدمن «السماح بطلب جديد» (PR المراجعة) فيُسمح بطلب جديد دون حذف القديم |
+| `active_person_id` | `unsigned bigint` null، **فريد** | يساوي `person_id` لكل طلب جديد ولا يُمسح أبداً (قرار 2026-12-08، #265): الرفض لا يفرّغه، فيبقى القيد الفريد حارساً لطلبين متزامنين لهوية واحدة. فحص «طلب سابق» لا يعتمد عليه بل على `person_id`، فيشمل أي طلب قديم فرغ فيه |
 | `ticket_id` | FK `RESTRICT` إلى `intake_tickets`، **فريد** | تذكرة واحدة لطلب واحد |
 | `status` | `string(10)` افتراضه `pending` | `MemberRequestStatus`: `pending` قيد المراجعة، `approved` معتمد، `rejected` مرفوض |
 | `full_name`, `gender`, `birth_date`, `marital_status`, `address`, `phone_primary` | | ما كتبه العضو عن نفسه (`gender` و`marital_status` من `Gender` و`MaritalStatus`) |
@@ -793,7 +800,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | `search_name` | `string(190)` | الاسم بعد `ArabicNormalizer::forSearch` (يحدّثه `MemberRequestObserver`) للبحث بالاسم في بوابة المحافظة، بفهرس FULLTEXT `ft_member_requests_search_name` |
 | `reviewed_by`, `reviewed_at`, `rejection_reason` | null | تُملأ في مراجعة المحافظة (PR المراجعة)؛ `reviewed_by` FK إلى `users` بـ `SET NULL` |
 
-الفهارس: (`governorate_id`, `created_at`) باسم `idx_member_requests_gov_created` لقائمة البوابة بفلتر الفترة، و`active_person_id` الفريد (فحص «طلب سابق» عند التحقق: قراءة ثابتة)، و`ticket_id` الفريد، و(`governorate_id`, `status`, `created_at`) لقائمة مراجعة محافظة واحدة، و(`status`, `created_at`) للقائمة عبر المحافظات، و`person_id`، و`reviewed_by`.
+الفهارس: (`governorate_id`, `created_at`) باسم `idx_member_requests_gov_created` لقائمة البوابة بفلتر الفترة، و`active_person_id` الفريد (حارس السباق عند الحفظ)، و`ticket_id` الفريد، و(`governorate_id`, `status`, `created_at`) لقائمة مراجعة محافظة واحدة، و(`status`, `created_at`) للقائمة عبر المحافظات، و`person_id` باسم `idx_member_requests_person` (فحص «أي طلب سابق للهوية» عند التحقق والحفظ، بأي حالة)، و`reviewed_by`.
 
 ### 3.17 موازنات المحافظات (`governorate_budget_entries`)
 

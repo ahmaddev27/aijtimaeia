@@ -4,7 +4,7 @@ use App\Http\Controllers\Admin\IntakeTicketController;
 use App\Http\Controllers\Admin\MemberIntakeController;
 use Illuminate\Support\Facades\Route;
 
-// Tickets and monthly quotas. The download is the generic `exports/intake_tickets`, which has its own limiter.
+// Tickets and their generations (batches). The download is the generic `exports/intake_tickets`, which has its own limiter.
 // `intake-reveal` and `intake-write` are per-user limiters (AppServiceProvider); reveal and generate answer JSON
 // because the numbers must not pass through the session.
 Route::middleware(['auth', 'permission:intake_tickets.manage'])
@@ -33,8 +33,3 @@ Route::middleware(['auth', 'permission:member_requests.toggle_intake'])
         Route::put('governorates/{governorate}', [MemberIntakeController::class, 'update'])
             ->whereNumber('governorate')->middleware('throttle:intake-write')->name('update');
     });
-
-// The monthly quota stays with the administrator: a governorate user may hand out tickets but never raise the quota.
-Route::middleware(['auth', 'permission:intake_tickets.set_quota', 'throttle:intake-write'])
-    ->put('admin/intake-tickets/quota', [IntakeTicketController::class, 'setQuota'])
-    ->name('admin.intake-tickets.quota');

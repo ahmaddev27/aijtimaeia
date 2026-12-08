@@ -5,6 +5,7 @@ namespace App\Enums;
 use App\Enums\Contracts\HasArabicLabel;
 use App\Models\CaseStudyImport;
 use App\Models\Committee;
+use App\Models\Correspondence;
 use App\Models\DataReview;
 use App\Models\DocumentSequence;
 use App\Models\ExternalCase;
@@ -29,6 +30,7 @@ enum AuditSubjectType: string implements HasArabicLabel
 {
     case Person = 'person';
     case CaseStudy = 'case_study';
+    case Correspondence = 'correspondence';
     case CaseStudyImport = 'case_study_import';
     case ExternalCase = 'external_case';
     case ExternalCaseBatch = 'external_case_batch';
@@ -54,6 +56,7 @@ enum AuditSubjectType: string implements HasArabicLabel
         return match ($this) {
             self::Person => 'شخص',
             self::CaseStudy => 'دراسة حالة',
+            self::Correspondence => 'مراسلة',
             self::CaseStudyImport => 'استيراد دراسات حالة',
             self::ExternalCase => 'حالة إنسانية',
             self::ExternalCaseBatch => 'كشف الحالات الإنسانية',
@@ -82,6 +85,7 @@ enum AuditSubjectType: string implements HasArabicLabel
         return match ($this) {
             self::Person => Person::class,
             self::CaseStudy => 'App\Models\CaseStudy',
+            self::Correspondence => Correspondence::class,
             self::CaseStudyImport => CaseStudyImport::class,
             self::ExternalCase => ExternalCase::class,
             self::ExternalCaseBatch => ExternalCaseBatch::class,

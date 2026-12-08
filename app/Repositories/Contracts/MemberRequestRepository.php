@@ -10,8 +10,8 @@ use Illuminate\Database\UniqueConstraintViolationException;
 
 interface MemberRequestRepository
 {
-    /** Whether the person already has a request that counts toward the one request per member rule. */
-    public function existsActiveForPerson(int $personId): bool;
+    /** Whether the person has any request, in any status: the link takes one request per member, forever. */
+    public function existsForPerson(int $personId): bool;
 
     /**
      * @param  array<string, mixed>  $attributes

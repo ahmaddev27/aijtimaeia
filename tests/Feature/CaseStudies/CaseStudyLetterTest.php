@@ -98,6 +98,18 @@ it('lists only live earlier studies, at most 50, oldest first', function () {
     expect($rows)->toHaveCount(50)->and($rows->first()->id)->toBe($old[2]->id)->and($rows->last()->id)->toBe($old->last()->id);
 });
 
+it('never prints the correspondence recipient on the case-study letter', function () {
+    app(SettingsService::class)->update([
+        SettingsService::RECIPIENT_NAME => 'مستلم المراسلة التجريبي',
+        SettingsService::RECIPIENT_TITLE => 'منصب المراسلة التجريبي',
+    ], null);
+    $study = CaseStudy::factory()->for(Person::factory()->create())->create(['person_snapshot' => snapshot(), 'housing_type' => HousingType::Owned]);
+
+    $html = app(CaseStudyLetterRenderer::class)->html(app(CaseStudyLetterService::class)->data($study));
+
+    expect($html)->not->toContain('مستلم المراسلة التجريبي')->not->toContain('منصب المراسلة التجريبي');
+});
+
 it('uses the frozen snapshot, not the live person', function () {
     $person = Person::factory()->create(['full_name' => 'اسم جديد']);
     $study = CaseStudy::factory()->for($person)->create(['person_snapshot' => snapshot(), 'housing_type' => HousingType::Owned]);

@@ -8,6 +8,8 @@ use App\Repositories\Contracts\CaseStudyImportRepository;
 use App\Repositories\Contracts\CaseStudyListRepository;
 use App\Repositories\Contracts\CaseStudyReportRepository;
 use App\Repositories\Contracts\CaseStudyRepository;
+use App\Repositories\Contracts\CorrespondenceRepository;
+use App\Repositories\Contracts\CorrespondenceStudyRepository;
 use App\Repositories\Contracts\DashboardStatsRepository;
 use App\Repositories\Contracts\DataCopyRepository;
 use App\Repositories\Contracts\DataReviewRepository;
@@ -21,6 +23,7 @@ use App\Repositories\Contracts\GovernorateBudgetRepository;
 use App\Repositories\Contracts\GovernorateIntakeRepository;
 use App\Repositories\Contracts\GovernorateLetterRepository;
 use App\Repositories\Contracts\IntakeQuotaRepository;
+use App\Repositories\Contracts\IntakeTicketBatchRepository;
 use App\Repositories\Contracts\IntakeTicketRepository;
 use App\Repositories\Contracts\LookupRepository;
 use App\Repositories\Contracts\MemberRequestRepository;
@@ -39,6 +42,8 @@ use App\Repositories\Eloquent\EloquentCaseStudyImportRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyListRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyReportRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyRepository;
+use App\Repositories\Eloquent\EloquentCorrespondenceRepository;
+use App\Repositories\Eloquent\EloquentCorrespondenceStudyRepository;
 use App\Repositories\Eloquent\EloquentDashboardStatsRepository;
 use App\Repositories\Eloquent\EloquentDataCopyRepository;
 use App\Repositories\Eloquent\EloquentDataReviewRepository;
@@ -52,6 +57,7 @@ use App\Repositories\Eloquent\EloquentGovernorateBudgetRepository;
 use App\Repositories\Eloquent\EloquentGovernorateIntakeRepository;
 use App\Repositories\Eloquent\EloquentGovernorateLetterRepository;
 use App\Repositories\Eloquent\EloquentIntakeQuotaRepository;
+use App\Repositories\Eloquent\EloquentIntakeTicketBatchRepository;
 use App\Repositories\Eloquent\EloquentIntakeTicketRepository;
 use App\Repositories\Eloquent\EloquentLookupRepository;
 use App\Repositories\Eloquent\EloquentMemberRequestRepository;
@@ -104,11 +110,14 @@ class RepositoryServiceProvider extends ServiceProvider
         GovernorateBudgetRepository::class => EloquentGovernorateBudgetRepository::class,
         GovernorateIntakeRepository::class => EloquentGovernorateIntakeRepository::class,
         IntakeQuotaRepository::class => EloquentIntakeQuotaRepository::class,
+        IntakeTicketBatchRepository::class => EloquentIntakeTicketBatchRepository::class,
         IntakeTicketRepository::class => EloquentIntakeTicketRepository::class,
         ExternalCaseBatchRepository::class => EloquentExternalCaseBatchRepository::class,
         ExternalCaseListRepository::class => EloquentExternalCaseListRepository::class,
         GovernorateLetterRepository::class => EloquentGovernorateLetterRepository::class,
         MemberRequestRepository::class => EloquentMemberRequestRepository::class,
+        CorrespondenceRepository::class => EloquentCorrespondenceRepository::class,
+        CorrespondenceStudyRepository::class => EloquentCorrespondenceStudyRepository::class,
     ];
 
     public function register(): void

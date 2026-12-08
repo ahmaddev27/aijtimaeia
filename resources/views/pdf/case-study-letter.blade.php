@@ -43,9 +43,6 @@
     </tr>
 </table>
 
-@if (filled($data->senderName))
-<div class="subject">من : {{ $data->senderName }}</div>
-@endif
 <div class="subject">الموضوع : دراسة حالة لــ {{ $data->personName }}</div>
 
 <ul class="points">
