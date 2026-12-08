@@ -51,6 +51,9 @@ test.describe('external cases (governorate A user)', () => {
 
         expect(response.status()).toBe(200);
         expect(response.headers()['content-type']).toContain('application/pdf');
+        expect(
+            (await response.body()).subarray(0, 5).toString('latin1'),
+        ).toBe('%PDF-');
     });
 
     test('an id of a structure member is stopped', async ({ page }) => {

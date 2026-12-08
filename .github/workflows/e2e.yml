@@ -6,6 +6,19 @@ on:
   push:
     branches: [main]
   pull_request:
+    paths:
+      - 'app/**'
+      - 'bootstrap/**'
+      - 'config/**'
+      - 'resources/**'
+      - 'routes/**'
+      - 'database/**'
+      - 'lang/**'
+      - 'tests/e2e/**'
+      - '.github/workflows/e2e.yml'
+      - 'composer.lock'
+      - 'package-lock.json'
+      - 'vite.config.*'
 
 permissions:
   contents: read
@@ -55,9 +68,10 @@ jobs:
       DB_PASSWORD: root
       DB_CHARSET: utf8mb4
       DB_COLLATION: utf8mb4_0900_ai_ci
-      SESSION_DRIVER: file
+      # The job serves the app with `php artisan serve`: it is not a production-parity run.
+      SESSION_DRIVER: redis
       SESSION_SECURE_COOKIE: 'false'
-      CACHE_STORE: file
+      CACHE_STORE: redis
       QUEUE_CONNECTION: sync
       REDIS_CLIENT: phpredis
       REDIS_HOST: 127.0.0.1

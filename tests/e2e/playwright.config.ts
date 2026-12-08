@@ -14,7 +14,8 @@ export default defineConfig({
     expect: { timeout: 10_000 },
     workers: 2,
     fullyParallel: false,
-    retries: process.env.CI ? 1 : 0,
+    // No retries: the mutating specs change seeded rows that are never reset, so a retry would fail misleadingly.
+    retries: 0,
     forbidOnly: Boolean(process.env.CI),
     reporter: [
         ['list'],
@@ -26,7 +27,7 @@ export default defineConfig({
         timezoneId: 'Asia/Gaza',
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
-        video: 'retain-on-failure',
+        video: 'off',
         acceptDownloads: true,
     },
     projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

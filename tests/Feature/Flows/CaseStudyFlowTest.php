@@ -40,6 +40,7 @@ it('walks a case study from creation to disbursement and the audit trail holds e
 
     $caseStudyEvents = Activity::query()->where('log_name', AuditLogName::CaseStudy->value)->orderBy('id')->pluck('event')->all();
     $exportEvents = Activity::query()->where('log_name', AuditLogName::Export->value)->pluck('event')->all();
+    // One Person Updated event: the form's person edit is audited once, and neither the letter nor the disbursement adds another.
     expect($caseStudyEvents)->toBe([AuditEvent::Created->value, AuditEvent::StatusChanged->value])
         ->and($exportEvents)->toBe([AuditEvent::Exported->value])
         ->and(Activity::query()->where('log_name', AuditLogName::Person->value)->where('event', AuditEvent::Updated->value)->count())->toBe(1)

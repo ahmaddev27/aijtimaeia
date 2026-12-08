@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
@@ -30,6 +31,9 @@ test.describe('persons export (system manager)', () => {
         expect(response.status()).toBe(200);
         expect(response.headers()['content-type']).toContain(XLSX);
         expect(download.suggestedFilename()).toMatch(/\.xlsx$/);
+        expect(
+            fs.readFileSync(await download.path()).subarray(0, 4),
+        ).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
     });
 });
 
