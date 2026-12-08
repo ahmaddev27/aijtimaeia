@@ -70,6 +70,6 @@ class GovernorateLetterPageService
     public function find(User $account, int $id): GovernorateLetter
     {
         return $this->letters->findForGovernorate($id, $account->portalGovernorateId())
-            ?? throw (new ModelNotFoundException)->setModel('governorate_letter', [$id]);
+            ?? throw (new ModelNotFoundException)->setModel(GovernorateLetter::class, [$id]);
     }
 }

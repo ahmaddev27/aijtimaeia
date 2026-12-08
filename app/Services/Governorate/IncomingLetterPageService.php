@@ -65,7 +65,7 @@ class IncomingLetterPageService
      */
     public function open(User $user, int $id): array
     {
-        $letter = $this->letters->findWithProgress($id) ?? throw (new ModelNotFoundException)->setModel('governorate_letter', [$id]);
+        $letter = $this->letters->findWithProgress($id) ?? throw (new ModelNotFoundException)->setModel(GovernorateLetter::class, [$id]);
 
         if ($letter->opened_at === null && $this->letters->markOpened($id, (int) $user->getKey())) {
             $this->audit->event(AuditLogName::Intake, AuditEvent::Viewed, $letter, ['opened' => true]);
@@ -93,7 +93,7 @@ class IncomingLetterPageService
     public function request(int $letterId, int $requestId): array
     {
         $request = $this->requests->findInLetter($requestId, $letterId)
-            ?? throw (new ModelNotFoundException)->setModel('member_request', [$requestId]);
+            ?? throw (new ModelNotFoundException)->setModel(MemberRequest::class, [$requestId]);
 
         return $this->requestPresenter->detail($request);
     }
@@ -105,7 +105,7 @@ class IncomingLetterPageService
      */
     public function find(int $id): GovernorateLetter
     {
-        return $this->letters->find($id) ?? throw (new ModelNotFoundException)->setModel('governorate_letter', [$id]);
+        return $this->letters->find($id) ?? throw (new ModelNotFoundException)->setModel(GovernorateLetter::class, [$id]);
     }
 
     public function unopenedCount(): int

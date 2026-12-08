@@ -44,7 +44,7 @@ class MemberRequestReviewService
 
         return DB::transaction(function () use ($account, $id, $governorateId, $to, $reason): MemberRequest {
             $request = $this->requests->lockForGovernorate($id, $governorateId)
-                ?? throw (new ModelNotFoundException)->setModel('member_request', [$id]);
+                ?? throw (new ModelNotFoundException)->setModel(MemberRequest::class, [$id]);
             $this->assertOpen($request);
             $from = $request->status;
 

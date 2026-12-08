@@ -113,6 +113,7 @@ it('streams the pdf with no-store and audits the print', function () {
 
     $response = $this->actingAs($account)->get(route('governorate.letters.pdf', $letter->id))->assertOk();
 
+    // The print is audited once the stream was sent, so the content is read first.
     expect(substr($response->streamedContent(), 0, 5))->toBe('%PDF-')
         ->and($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and($response->headers->get('Content-Type'))->toBe('application/pdf');
