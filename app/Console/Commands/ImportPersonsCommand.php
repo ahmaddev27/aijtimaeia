@@ -23,7 +23,7 @@ class ImportPersonsCommand extends Command
             return self::INVALID;
         }
 
-        ini_set('memory_limit', (string) $this->option('memory'));
+        $this->raiseMemoryLimit((string) $this->option('memory'));
 
         try {
             $report = $service->run(new ImportOptions(
@@ -40,5 +40,15 @@ class ImportPersonsCommand extends Command
             : array_map($this->line(...), $report->lines());
 
         return self::SUCCESS;
+    }
+
+    /** Only ever raises the limit: lowering it would take memory from a process (a test run) that already needs more. */
+    private function raiseMemoryLimit(string $wanted): void
+    {
+        $current = ini_parse_quantity((string) ini_get('memory_limit'));
+
+        if ($current !== -1 && $current < ini_parse_quantity($wanted)) {
+            ini_set('memory_limit', $wanted);
+        }
     }
 }
