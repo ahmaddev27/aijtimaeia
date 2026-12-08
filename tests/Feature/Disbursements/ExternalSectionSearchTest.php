@@ -35,7 +35,8 @@ it('offers both sections and opens on the structure', function () {
 
 it('finds a humanitarian case by its own outgoing number and shows its card', function () {
     $this->actingAs($this->viewer)->get(route('disbursements.index', ['section' => 'external', 'number' => '4321/2026']))
-        ->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
             ->where('section', 'external')
             ->where('searched', true)
             ->where('card.id', $this->case->id)

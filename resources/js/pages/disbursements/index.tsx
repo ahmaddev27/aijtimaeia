@@ -88,6 +88,7 @@ function SectionChoice({
                     className="min-h-11 flex-1 sm:flex-none"
                     variant={item.value === section ? 'default' : 'outline'}
                     aria-pressed={item.value === section}
+                    icon={actionIcons.view}
                     onClick={() => onChoose(item.value)}
                 >
                     {item.label}
