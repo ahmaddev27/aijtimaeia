@@ -195,3 +195,12 @@
 | التفريغ يعطي 403 لمدير النظام ولو يملك `audit.view`، ولا زر له، ويُمنع بلا كلمة مرور حديثة أو بكلمة تأكيد خاطئة، وحدّه 3 في الساعة | سلبي | مدير النظام + مستخدم عادي | Playwright: `audit-wipe.spec.ts` + Pest: `tests/Feature/Audit/AuditWipeTest.php` |
 | عرض كل شاشة على الموبايل (360 و768) | إيجابي | كل الأدوار | `.github/workflows/mobile.yml` + يدوي (UAT) |
 | صحة الكتاب المطبوع شكلاً ولغةً | إيجابي | باحث | يدوي (UAT) |
+| حذف شخص له طلب محافظة بأي حالة يُرفض برسالة عربية، وبناء لقطة الكتاب لا ينهار إن غاب الشخص (#267) | سلبي | مدير النظام | Pest: `Persons/PersonWriteTest.php` + `Governorate/LetterSnapshotBuilderTest.php` |
+| تعديل دراسة قيد الانتظار يحدّث محافظتها من الشخص مع اللقطة، ودراسة مصروفة لا تتغير (#267) | إيجابي | مدخل الدراسات | Pest: `CaseStudies/EditTest.php` |
+| حذف محافظة يشير إليها أي سجل (دراسة، موازنة، حصة، تذكرة، طلب، كتاب، حالة إنسانية، دفعة) يُرفض برسالة «مستخدمة»، ومحافظة بلا مراجع تُحذف (#267) | سلبي | مدير الجداول المرجعية | Pest: `Admin/GovernorateGuardsTest.php` + `Explain/GovernorateGuardIndexesTest.php` |
+| تعطيل محافظة لها حساب فعّال يُرفض برسالة عربية، ويُسمح بعد تعطيل الحساب (#267) | سلبي | مدير الجداول المرجعية | Pest: `Admin/GovernorateGuardsTest.php` |
+| بطاقة الصرف تعرض كل دراسات الشخص الأخرى ولو كانت أحدث، وكتاب الـ PDF يبقى بالأقدم فقط (#267) | إيجابي | موظف الصرف | Pest: `Disbursements/DisbursementLookupTest.php` + `Explain/CaseStudyPreviousLettersExplainTest.php` |
+| أرقام «هذا الشهر» في اللوحة تُعاد حسابها عند أول قراءة في شهر جديد دون كتابة ودون مجدول (#267) | إيجابي | من يملك التقارير | Pest: `Dashboard/StatsRefreshHookTest.php` |
+| إنشاء حالة إنسانية متزامنة لهوية جديدة لا يعطي 500 بل يحدّث الشخص الذي سبق (#267) | سلبي | موظف المحافظة | Pest: `ExternalCases/ExternalPersonRaceTest.php` |
+| تعديل حالة إنسانية بلا تغيير لا يكتب قيد تدقيق (#267) | سلبي | موظف المحافظة | Pest: `ExternalCases/ExternalCaseShowEditTest.php` |
+| روابط الكتب الواردة بلا `prefetch` فلا يعلّمها مرور الماوس مقروءة (#267) | سلبي | مدير النظام | Vitest: `incoming-letters/no-prefetch.test.ts` |

@@ -28,7 +28,7 @@ final class LetterSnapshotBuilder
         return $requests->map(fn (MemberRequest $request): array => [
             'request_id' => (int) $request->getKey(),
             'name' => $request->full_name,
-            'national_id' => (string) $request->person->national_id,
+            'national_id' => (string) $request->person?->national_id,
             'phone' => (string) ($request->phone_primary ?? ''),
             'region' => $this->regionName($regions, $request->person?->region_id),
             'summary' => $this->summary($request),

@@ -75,6 +75,17 @@ it('edits a pending request, rebuilds the snapshot and audits the change', funct
     expect($row->subject_id)->toBe($this->own->id);
 });
 
+it('writes no audit entry for an edit that changes nothing', function () {
+    $clerk = Ext::clerk($this->gaza);
+    $this->actingAs($clerk)->put(route('external-cases.update', $this->own), externalCaseEditBody())->assertRedirect();
+    $count = Activity::query()->where('log_name', 'external_case')->where('event', 'updated')->count();
+
+    $this->actingAs($clerk)->put(route('external-cases.update', $this->own), externalCaseEditBody())->assertRedirect();
+
+    expect($count)->toBe(1)
+        ->and(Activity::query()->where('log_name', 'external_case')->where('event', 'updated')->count())->toBe(1);
+});
+
 it('denies the edit once the request is not pending', function () {
     $case = ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->gaza->id]);
     $this->actingAs(Ext::clerk($this->gaza));

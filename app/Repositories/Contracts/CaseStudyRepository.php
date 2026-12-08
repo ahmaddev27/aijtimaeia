@@ -18,6 +18,14 @@ interface CaseStudyRepository
     public function previousForPerson(int $personId, int $beforeId, int $limit): Collection;
 
     /**
+     * Every other live study of the person (any id, any status), the last $limit of them, oldest first. The
+     * disbursement card uses it: a newer study that was already paid is as relevant as an older one.
+     *
+     * @return Collection<int, CaseStudy>
+     */
+    public function othersForPerson(int $personId, int $exceptId, int $limit): Collection;
+
+    /**
      * The person's live studies with this status, newest first.
      *
      * @return Collection<int, CaseStudy>
