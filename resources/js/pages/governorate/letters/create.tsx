@@ -1,48 +1,85 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { AppAlert } from '@/components/app-alert';
 import { EmptyState } from '@/components/empty-state';
+import { FilterBar, FilterText } from '@/components/filter-bar';
 import { FormField } from '@/components/form-field';
-import { ListTable, Td, Th } from '@/components/list-table';
-import { LtrText } from '@/components/ltr-text';
-import { MobileList } from '@/components/mobile-list';
+import { ListPager } from '@/components/list-pager';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
+import { TableSkeleton } from '@/components/skeletons';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { useConfirm } from '@/hooks/use-confirm';
+import { useLastPageRedirect } from '@/hooks/use-last-page-redirect';
+import { useListVisit } from '@/hooks/use-list-visit';
+import { useSyncedState } from '@/hooks/use-synced-state';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
-import { formatDate } from '@/lib/format';
 import { create, index, store } from '@/routes/governorate/letters';
 import type { BreadcrumbItem } from '@/types';
+import { ChosenList, SelectionList } from './selection-list';
 import { MAX_LETTER_REQUESTS, NOTE_MAX } from './types';
-import type { SendableRequest } from './types';
+import type { Paged, SendableRequest } from './types';
 
-type Props = { requests: SendableRequest[] };
+type Props = {
+    requests: Paged<SendableRequest>;
+    filters: { q?: string };
+};
+
+type Query = Record<string, string | number>;
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'الكتب المرسلة', href: index() },
     { title: 'كتاب جديد', href: create() },
 ];
 
-export default function GovernorateLettersCreate({ requests }: Props) {
+/** The query without the empty values, so the URL carries only what is in use. */
+const compact = (query: Query): Query =>
+    Object.fromEntries(Object.entries(query).filter(([, v]) => v !== ''));
+
+export default function GovernorateLettersCreate({ requests, filters }: Props) {
     const confirm = useConfirm();
+    const { busy, typed, go } = useListVisit(create.url());
+    const [search, setSearch] = useSyncedState(filters.q ?? '');
     const form = useForm<{ request_ids: number[]; note: string }>({
         request_ids: [],
         note: '',
     });
-    const chosen = form.data.request_ids;
-    const allChosen = requests.length > 0 && chosen.length === requests.length;
+    // Whole rows, not ids: a choice made on another page or search stays visible and countable.
+    const [chosen, setChosen] = useState<SendableRequest[]>([]);
+    const chosenIds = new Set(chosen.map((row) => row.id));
     const overLimit = chosen.length > MAX_LETTER_REQUESTS;
+    const searching = (filters.q ?? '') !== '';
 
-    const toggle = (id: number, checked: boolean) =>
-        form.setData(
-            'request_ids',
-            checked ? [...chosen, id] : chosen.filter((other) => other !== id),
-        );
+    const query = (patch: Query = {}) => compact({ q: search, ...patch });
+
+    const toggle = (row: SendableRequest, checked: boolean) =>
+        setChosen((current) => {
+            const others = current.filter((other) => other.id !== row.id);
+
+            return checked ? [...others, row] : others;
+        });
+
+    const togglePage = (checked: boolean) =>
+        setChosen((current) => {
+            const pageIds = new Set(requests.data.map((row) => row.id));
+            const others = current.filter((row) => !pageIds.has(row.id));
+
+            return checked ? [...others, ...requests.data] : others;
+        });
+
+    const remove = (id: number) =>
+        setChosen((current) => current.filter((row) => row.id !== id));
+
+    useLastPageRedirect(
+        requests.page,
+        requests.last_page,
+        requests.total,
+        (page) => go(query({ page })),
+    );
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
@@ -56,6 +93,10 @@ export default function GovernorateLettersCreate({ requests }: Props) {
         });
 
         if (confirmed) {
+            form.transform((data) => ({
+                ...data,
+                request_ids: chosen.map((row) => row.id),
+            }));
             form.post(store.url());
         }
     };
@@ -69,109 +110,52 @@ export default function GovernorateLettersCreate({ requests }: Props) {
                     description={`اختر الطلبات المقبولة التي لم تُرسل بعد (حتى ${MAX_LETTER_REQUESTS} طلب في الكتاب الواحد).`}
                 />
 
-                {requests.length === 0 ? (
+                <FilterBar compact activeCount={searching ? 1 : 0}>
+                    <FilterText
+                        label="بحث بالاسم"
+                        value={search}
+                        onChange={(value) => {
+                            setSearch(value);
+                            typed(compact({ q: value }));
+                        }}
+                    />
+                </FilterBar>
+
+                {requests.total === 0 && !busy ? (
                     <EmptyState
-                        kind="none"
-                        title="لا توجد طلبات مقبولة بانتظار الإرسال"
+                        kind={searching ? 'filtered' : 'none'}
+                        title={
+                            searching
+                                ? 'لا توجد طلبات مطابقة'
+                                : 'لا توجد طلبات مقبولة بانتظار الإرسال'
+                        }
                         description="اقبل الطلبات من صفحة طلبات المساعدة أولاً، ثم عد لإنشاء الكتاب."
                     />
                 ) : (
-                    <form onSubmit={submit} className="flex flex-col gap-4">
-                        <ListTable>
-                            <thead>
-                                <tr>
-                                    <Th className="w-12">
-                                        <Checkbox
-                                            aria-label="تحديد كل الطلبات"
-                                            checked={allChosen}
-                                            onCheckedChange={(value) =>
-                                                form.setData(
-                                                    'request_ids',
-                                                    value === true
-                                                        ? requests.map(
-                                                              (row) => row.id,
-                                                          )
-                                                        : [],
-                                                )
-                                            }
-                                        />
-                                    </Th>
-                                    <Th className="min-w-56">الاسم</Th>
-                                    <Th>الهاتف</Th>
-                                    <Th>عدد أفراد الأسرة</Th>
-                                    <Th>تاريخ الطلب</Th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {requests.map((row) => (
-                                    <tr key={row.id} className="border-t">
-                                        <Td>
-                                            <Checkbox
-                                                aria-label={`تحديد ${row.full_name}`}
-                                                checked={chosen.includes(
-                                                    row.id,
-                                                )}
-                                                onCheckedChange={(value) =>
-                                                    toggle(
-                                                        row.id,
-                                                        value === true,
-                                                    )
-                                                }
-                                            />
-                                        </Td>
-                                        <Td>{row.full_name}</Td>
-                                        <Td>
-                                            {row.phone ? (
-                                                <LtrText>{row.phone}</LtrText>
-                                            ) : (
-                                                '—'
-                                            )}
-                                        </Td>
-                                        <Td>
-                                            <LtrText>
-                                                {String(row.family_size)}
-                                            </LtrText>
-                                        </Td>
-                                        <Td>
-                                            <LtrText>
-                                                {formatDate(row.created_at)}
-                                            </LtrText>
-                                        </Td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </ListTable>
-                        <MobileList
-                            items={requests}
-                            renderItem={(row) => (
-                                <li
-                                    key={row.id}
-                                    className="flex items-start gap-3 rounded-xl border p-4"
-                                >
-                                    <Checkbox
-                                        className="mt-1 size-6"
-                                        aria-label={`تحديد ${row.full_name}`}
-                                        checked={chosen.includes(row.id)}
-                                        onCheckedChange={(value) =>
-                                            toggle(row.id, value === true)
-                                        }
-                                    />
-                                    <div className="flex flex-col gap-1">
-                                        <span className="font-bold">
-                                            {row.full_name}
-                                        </span>
-                                        <span className="text-sm text-muted-foreground">
-                                            عدد أفراد الأسرة:{' '}
-                                            <LtrText>
-                                                {String(row.family_size)}
-                                            </LtrText>
-                                        </span>
-                                    </div>
-                                </li>
-                            )}
-                            className="flex flex-col gap-3"
+                    <>
+                        {busy ? (
+                            <TableSkeleton rows={10} columns={5} />
+                        ) : (
+                            <SelectionList
+                                rows={requests.data}
+                                chosenIds={chosenIds}
+                                onToggle={toggle}
+                                onTogglePage={togglePage}
+                            />
+                        )}
+                        <ListPager
+                            noun="الطلبات"
+                            total={requests.total}
+                            page={requests.page}
+                            lastPage={requests.last_page}
+                            onPage={(page) => go(query({ page }))}
                         />
+                        <ChosenList chosen={chosen} onRemove={remove} />
+                    </>
+                )}
 
+                {(requests.total > 0 || chosen.length > 0) && (
+                    <form onSubmit={submit} className="flex flex-col gap-4">
                         {(overLimit || form.errors.request_ids) && (
                             <AppAlert tone="error">
                                 {form.errors.request_ids ??

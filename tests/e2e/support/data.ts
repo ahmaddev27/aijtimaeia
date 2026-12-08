@@ -36,7 +36,7 @@ export type SeedData = {
     >;
     external_batch: SeededCase;
     member_requests: Record<
-        'a1' | 'a2' | 'a3' | 'b' | 'approved_1' | 'approved_2',
+        'a1' | 'a2' | 'a3' | 'b' | 'approved_1' | 'approved_2' | 'paged_last',
         SeededRequest
     >;
     /** A letter of governorate B: governorate A's account must get 404 for it. */

@@ -12,6 +12,9 @@ describe('intake codes', () => {
         expect(isCompleteCode('00421700', 8)).toBe(true);
         expect(isCompleteCode('0042170', 8)).toBe(false);
         expect(isCompleteCode('004217000', 8)).toBe(false);
+        expect(isCompleteCode('00421700', 10)).toBe(true);
+        expect(isCompleteCode('0042170', 10)).toBe(false);
+        expect(isCompleteCode('00421700123', 10)).toBe(false);
         expect(isCompleteCode('0042170a', 8)).toBe(false);
         expect(isCompleteCode('0042170012', 10)).toBe(true);
     });

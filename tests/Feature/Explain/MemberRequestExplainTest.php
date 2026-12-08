@@ -66,6 +66,26 @@ it('lists the requests of one governorate and status newest first by index', fun
     $this->assertUsesIndex($sql, 'idx_member_requests_gov_status_created', $bindings);
 });
 
+it('lists the approved requests of a governorate that are in no letter newest first, a page of the letter selection, by index', function () {
+    $sql = 'select id from member_requests where governorate_id = ? and status = ? and letter_id is null order by created_at desc, id desc limit 25 offset 25';
+    $bindings = [$this->probe->governorate_id, 'approved'];
+
+    $this->assertNoFullScan($sql, $bindings);
+    $this->assertUsesIndex($sql, 'idx_member_requests_gov_status_created', $bindings);
+});
+
+it('counts the selectable requests of a governorate without a full scan', function () {
+    $sql = 'select count(*) as aggregate from member_requests where governorate_id = ? and status = ? and letter_id is null';
+
+    $this->assertNoFullScan($sql, [$this->probe->governorate_id, 'approved']);
+});
+
+it('narrows the selectable requests by a name word without a full scan', function () {
+    $sql = 'select id from member_requests where governorate_id = ? and status = ? and letter_id is null and match(search_name) against (? in boolean mode) order by created_at desc, id desc limit 25';
+
+    $this->assertNoFullScan($sql, [$this->probe->governorate_id, 'approved', '+محمود*']);
+});
+
 it('lists the requests of a status across governorates newest first by index', function () {
     $sql = 'select id from member_requests where status = ? order by created_at desc limit 25';
 

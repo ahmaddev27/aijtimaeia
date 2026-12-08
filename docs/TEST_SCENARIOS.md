@@ -34,6 +34,7 @@
 | تسجيل الخروج ينهي الجلسة | إيجابي | أي مستخدم | Playwright: `auth.spec.ts` |
 | زائر غير مسجل يُحوَّل إلى صفحة الدخول | سلبي | زائر | Playwright: `auth.spec.ts` |
 | قفل الحساب بعد 5 محاولات فاشلة | سلبي | أي مستخدم | Pest: `tests/Feature/Auth` |
+| كلمة المرور المؤقتة تعمل 72 ساعة ثم يُرفض الدخول برسالة عربية تطلب إعادة التعيين من المدير مع قيد تدقيق بمعرّف داخلي، وكلمة خاطئة تأخذ الرسالة العامة، وإعادة التعيين تبدأ مدة جديدة وتغيير المستخدم لها يُنهيها (#269) | سلبي | مستخدم بكلمة مؤقتة | Pest: `Auth/LoginTest.php` + `Flows/GovernorateStaffFlowTest.php` |
 | التحقق بخطوتين | إيجابي/سلبي | أي مستخدم | Pest: `tests/Feature/Auth` + يدوي (UAT) |
 
 ## 2. الهيكل (الأشخاص)
@@ -126,6 +127,9 @@
 | صفحة الفورم تحمل بيانات الشخص المتحقق منه وحده بأعمدة صريحة، `no-store`، ولا يتغير سجل الشخص (#241) | إيجابي | عضو (زائر) | Pest: `PublicIntakeSubmitTest.php` |
 | الفورم يعرض قيم التعبئة وتبقى قابلة للتعديل، وبعد خطأ تحقق تبقى القيم المكتوبة لا قيم التعبئة (#241) | إيجابي | عضو (زائر) | Vitest: `pages/intake/form.test.tsx` |
 | حقل الهوية: تلميح «رقم من 9 خانات» ورفض أي رقم غير 9 خانات في المتصفح بخطأ مضمّن قبل الإرسال (#241) | سلبي | عضو (زائر) | Playwright: `intake.spec.ts` + Vitest: `pages/intake/start.test.tsx` |
+| فشل بأرقام تذكرة غير موجودة لا يُحسب على الهوية فلا يقفل العضو، والتذكرة الصحيحة تنجح بعدها من عنوان آخر (#269) | سلبي | عضو (زائر) | Pest: `PublicIntakeVerifyTest.php` + `Flows/PublicIntakeFlowTest.php` |
+| فرملة المصدر: بعد 20 فشلاً في الساعة (أي هوية) يفشل كل تحقق من المصدر، ولا يتأثر مصدر آخر، وعناوين /64 لـ IPv6 تُحسب معاً (#269) | سلبي | عضو (زائر) | Pest: `PublicIntakeVerifyTest.php` |
+| أرقام التذاكر الجديدة 10 خانات، والتذكرة الصادرة بـ 8 خانات ما زالت تنجح، والواجهة تقبل 8 إلى 10 (#269) | إيجابي | عضو (زائر) | Pest: `TicketCodeCodecTest.php`، `PublicIntakeVerifyTest.php` + Vitest: `intake-codes.test.ts`، `start.test.tsx` |
 | مسارات النظام الداخلي 404 على النطاق العام، والمسارات العامة 404 على النطاق الرئيسي (#213) | سلبي | زائر | Playwright: `intake.spec.ts` + Pest: `PublicIntakeHostTest.php` |
 | رسالة الإغلاق بعد صحة التذكرة فقط، والحدود، والترويسات و`no-store` (#213) | سلبي | عضو (زائر) | Pest: `PublicIntakeVerifyTest.php` + `PublicIntakeHostTest.php` |
 | مراجعة المحافظة والمقارنة والاعتماد (#211) | إيجابي/سلبي | موظف محافظة | قيد التنفيذ |
@@ -147,7 +151,9 @@
 | قبول الطلب أو رفضه بسبب إجباري، مرة واحدة، ولطلب لم يُرسل فقط، مع التدقيق، و404 لمحافظة أخرى (#255) | إيجابي/سلبي | حساب محافظة | Pest: `Governorate/MemberRequestReviewTest.php` + Playwright: `governorate-letters.spec.ts` |
 | إرسال الكتاب: رقم المحافظة والسنة، ربط الطلبات، نسخة الأسماء لا تتغير، طلب مرفوض أو مرسل أو من محافظة أخرى لا يدخل، وإرسالان لطلب واحد ينجح أحدهما (#255) | إيجابي/سلبي | حساب محافظة | Pest: `Governorate/GovernorateLetterTest.php` + `Flows/GovernorateLetterFlowTest.php` |
 | قائمة الكتب المرسلة وصفحة الكتاب وطباعة PDF بـ `no-store` والتدقيق، و404 لكتاب محافظة أخرى و403 بلا الصلاحية (#255) | إيجابي/سلبي | حساب محافظة | Pest: `Governorate/GovernorateLetterTest.php` + Playwright: `governorate-letters.spec.ts` |
+| شاشة اختيار طلبات الكتاب: 25 في الصفحة، بحث بالاسم بقواعد البحث بالاسم، لا تظهر المرسلة ولا غير المقبولة ولا طلبات محافظة أخرى، واختيار من الصفحة الثانية يبقى عند الرجوع ويُرسل (#269) | إيجابي | حساب محافظة | Playwright: `governorate-letters.spec.ts` + Pest: `Governorate/LetterSelectionTest.php` |
 | الكتب الواردة: الفلاتر والحالة المحسوبة وفتح أول مرة مرة واحدة والعدّاد وصفحة الطلب والطباعة، و403 بلا الصلاحيات (#255) | إيجابي/سلبي | مدير النظام | Pest: `Governorate/IncomingLettersTest.php` + Playwright: `governorate-letters.spec.ts` |
+| خطة استعلام صفحة الاختيار وعدّها وبحثها بالاسم لا تمسح الجدول (#269) | إيجابي | النظام | Pest: `Explain/MemberRequestExplainTest.php` |
 | خطط الاستعلام لقوائم الكتب وعدّاد الجديد وطلبات المحافظة المقبولة غير المرسلة (#255) | أداء | النظام | Pest: `Explain/GovernorateLetterExplainTest.php` + `Explain/GovernorateAccountExplainTest.php` |
 | تسجيل تخصيص وتصحيح في دفتر موازنة محافظة، ورفض الصفر والتصحيح بلا ملاحظة، وقيد التدقيق، وأن الدفتر للإضافة فقط (#248) | إيجابي/سلبي | مدير النظام | Pest: `Budgets/GovernorateBudgetTest.php` + Playwright: `budgets.spec.ts` |
 | تقرير الموازنات: مخصص ومصروف دراسات ومصروف إنساني ومتبقٍ لكل محافظة وعملة، وإجمالي لكل عملة بلا جمع عملات، تراكمي وبفترة (#248) | إيجابي | مدير النظام | Pest: `Budgets/BudgetReportTest.php` + `Unit/Budgets/BudgetCalculatorTest.php` + Playwright: `budgets.spec.ts` |

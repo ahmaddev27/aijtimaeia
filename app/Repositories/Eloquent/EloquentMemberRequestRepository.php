@@ -52,17 +52,18 @@ class EloquentMemberRequestRepository implements MemberRequestRepository
         return MemberRequest::query()->where('governorate_id', $governorateId)->whereKey($id)->lockForUpdate()->first();
     }
 
-    public function approvedUnsent(int $governorateId, int $limit): Collection
+    public function approvedUnsent(int $governorateId, ?string $search, int $perPage): LengthAwarePaginator
     {
         return MemberRequest::query()
             ->select(['id', 'governorate_id', 'full_name', 'phone_primary', 'family_size', 'created_at'])
             ->where('governorate_id', $governorateId)
             ->where('status', MemberRequestStatus::Approved->value)
             ->whereNull('letter_id')
+            ->when($search !== null, fn (Builder $query) => NameSearchTerms::narrow($query, (string) $search))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit($limit)
-            ->get();
+            ->paginate($perPage)
+            ->withQueryString();
     }
 
     public function lockApprovedUnsent(array $ids, int $governorateId): Collection

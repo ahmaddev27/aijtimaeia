@@ -106,6 +106,7 @@ Controllers → Services → Repositories → Models.
 - **Login and sessions:**
   - Username login; TOTP 2FA is optional in the MVP (`TWO_FACTOR_REQUIRED`, default false); when true it is mandatory unless the super admin exempts a user.
   - No public registration, no password reset by email.
+  - A temporary password set by an admin (account creation or reset) works for `auth.temporary_password_hours` (`AUTH_TEMPORARY_PASSWORD_HOURS`, default 72) from `users.temporary_password_set_at`. After that a correct password is refused with an Arabic message to ask the admin for a reset, and the audit log keeps a `login_failed` entry (`method: temporary_password_expired`, internal id only). Changing the password clears it; a reset starts a new window (#269).
   - Lockout (`App\Support\LoginThrottle`), for 15 minutes:
     - after 5 failed attempts per username+IP;
     - after 20 failed attempts per IP within 15 minutes.
@@ -114,6 +115,7 @@ Controllers → Services → Repositories → Models.
   - `UserObserver` cycles `remember_token` on a password change, a 2FA reset and a deactivation; `EnsureAccountIsActive` ends the session of a deactivated account on every request. The audit log marks a cookie login with `method: remember`.
   - `AuthenticateSession` ends a user's other sessions when their password changes. The session that made the change survives.
   - Sessions expire after 30 idle minutes.
+- **Public request link failure brakes (#269):** the failed-verification count per national id (5 an hour, `INTAKE_FAILED_PER_ID_HOUR`) counts only when the ticket exists, so junk numbers cannot lock a member out; every failure also counts per source (`App\Support\ClientSource`: the address, or the /64 for IPv6) at 20 an hour (`INTAKE_FAILED_PER_SOURCE_HOUR`) whatever the id. New ticket numbers have 10 digits (`INTAKE_CODE_DIGITS`); numbers of 8 digits stay valid.
 - **Access grants follow the subset rule:** a non-super-admin who manages users or roles must hold every permission involved:
   - to manage a user: the target's roles and direct permissions;
   - to assign a role: that role's permissions;

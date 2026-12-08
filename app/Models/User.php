@@ -22,10 +22,11 @@ use Spatie\Permission\Traits\HasRoles;
 /**
  * @property AccountType $account_type
  * @property Carbon|null $last_login_at
+ * @property Carbon|null $temporary_password_set_at
  * @property Collection<int, Role> $roles
  * @property Collection<int, Permission> $permissions
  */
-#[Fillable(['name', 'username', 'email', 'password', 'is_active', 'two_factor_exempt', 'must_change_password', 'governorate_id', 'account_type'])]
+#[Fillable(['name', 'username', 'email', 'password', 'is_active', 'two_factor_exempt', 'must_change_password', 'temporary_password_set_at', 'governorate_id', 'account_type'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'governorate_account_key'])]
 class User extends Authenticatable
 {
@@ -44,6 +45,7 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'two_factor_exempt' => 'boolean',
             'must_change_password' => 'boolean',
+            'temporary_password_set_at' => 'datetime',
             'account_type' => AccountType::class,
             'ui_preferences' => 'array',
             'last_login_at' => 'datetime',

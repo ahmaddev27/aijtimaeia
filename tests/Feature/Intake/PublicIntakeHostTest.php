@@ -42,11 +42,11 @@ describe('host separation', function () {
         $this->get(Kit::MAIN_HOST.'/')->assertDontSee('intake/start', false);
     });
 
-    it('sends the length of the ticket number to the start page, 8 by default', function () {
-        $this->get(Kit::url('/'))->assertInertia(fn ($page) => $page->where('code_digits', 8));
-
-        config(['intake.code_digits' => 10]);
+    it('sends the length of the ticket number to the start page, 10 by default', function () {
         $this->get(Kit::url('/'))->assertInertia(fn ($page) => $page->where('code_digits', 10));
+
+        config(['intake.code_digits' => 12]);
+        $this->get(Kit::url('/'))->assertInertia(fn ($page) => $page->where('code_digits', 12));
     });
 
     it('answers the public start page on the public host', function () {

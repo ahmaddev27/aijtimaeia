@@ -5,11 +5,11 @@ use Tests\Support\IntakeTestKit;
 
 beforeEach(fn () => IntakeTestKit::useKey());
 
-it('draws numbers of exactly eight digits by default, zero padded', function () {
+it('draws numbers of exactly ten digits by default, zero padded', function () {
     $codec = new TicketCodeCodec;
 
     foreach (range(1, 300) as $ignored) {
-        expect($codec->generate())->toMatch('/^\d{8}$/');
+        expect($codec->generate())->toMatch('/^\d{10}$/');
     }
 });
 
@@ -20,14 +20,15 @@ it('draws different numbers', function () {
     expect(count(array_unique($codes)))->toBeGreaterThan(150);
 });
 
-it('recognises only eight digits as well formed', function () {
+it('recognises eight digits up to the configured length as well formed, so old tickets still verify', function () {
     $codec = new TicketCodeCodec;
 
     expect($codec->isWellFormed('00012300'))->toBeTrue()
+        ->and($codec->isWellFormed('0001230012'))->toBeTrue()
         ->and($codec->isWellFormed('12345'))->toBeFalse()
         ->and($codec->isWellFormed('123456'))->toBeFalse()
         ->and($codec->isWellFormed('1234567'))->toBeFalse()
-        ->and($codec->isWellFormed('123456789'))->toBeFalse()
+        ->and($codec->isWellFormed('12345678901'))->toBeFalse()
         ->and($codec->isWellFormed('12a456'))->toBeFalse()
         ->and($codec->isWellFormed("123456\n"))->toBeFalse();
 });
@@ -69,5 +70,5 @@ it('does not need the key to draw or check the format', function () {
     config(['intake.ticket_key' => null]);
     $codec = new TicketCodeCodec;
 
-    expect($codec->generate())->toMatch('/^\d{8}$/')->and($codec->isWellFormed('12345600'))->toBeTrue();
+    expect($codec->generate())->toMatch('/^\d{10}$/')->and($codec->isWellFormed('12345600'))->toBeTrue();
 });

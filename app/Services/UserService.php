@@ -67,6 +67,7 @@ class UserService
                 'is_active' => true,
                 'two_factor_exempt' => false,
                 'must_change_password' => true,
+                'temporary_password_set_at' => now(),
             ]);
             $governorateId === null || $this->users->assignRole($user, RoleName::GovernorateStaff);
             $this->audit->event(AuditLogName::User, AuditEvent::Created, $user, $governorateId === null ? [] : ['governorate_id' => $governorateId]);

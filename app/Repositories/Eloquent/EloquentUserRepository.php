@@ -102,6 +102,7 @@ class EloquentUserRepository implements UserRepository
         $user->forceFill([
             'password' => $password,
             'must_change_password' => true,
+            'temporary_password_set_at' => now(),
             'remember_token' => Str::random(60),
         ])->save();
     }

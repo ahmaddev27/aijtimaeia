@@ -34,11 +34,12 @@ interface MemberRequestRepository
     public function lockForGovernorate(int $id, int $governorateId): ?MemberRequest;
 
     /**
-     * Approved requests of the governorate that are in no letter, newest first, only what the selection list shows.
+     * One page of the approved requests of the governorate that are in no letter, newest first, only what the selection
+     * list shows. A search narrows by name with the shared name-search rules.
      *
-     * @return Collection<int, MemberRequest>
+     * @return LengthAwarePaginator<int, MemberRequest>
      */
-    public function approvedUnsent(int $governorateId, int $limit): Collection;
+    public function approvedUnsent(int $governorateId, ?string $search, int $perPage): LengthAwarePaginator;
 
     /**
      * Of the ids, the requests of the governorate that are approved and in no letter, under a row lock, with the

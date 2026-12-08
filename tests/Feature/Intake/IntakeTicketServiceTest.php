@@ -67,14 +67,14 @@ describe('quota', function () {
 });
 
 describe('generate', function () {
-    it('makes exactly the requested count of eight-digit unique numbers', function () {
+    it('makes exactly the requested count of ten-digit unique numbers', function () {
         IntakeTestKit::quota($this->governorate, 50);
 
         $codes = $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 40);
 
         expect($codes)->toHaveCount(40)->and(array_unique($codes))->toHaveCount(40);
         foreach ($codes as $code) {
-            expect($code)->toMatch('/^\d{8}$/');
+            expect($code)->toMatch('/^\d{10}$/');
         }
         expect(IntakeTicket::query()->count())->toBe(40)
             ->and(IntakeTicket::query()->where('status', 'active')->count())->toBe(40);

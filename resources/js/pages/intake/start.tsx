@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import IntakeLayout from '@/layouts/intake-layout';
 import { actionIcons } from '@/lib/action-icons';
+import { MIN_CODE_DIGITS } from '@/lib/intake-codes';
 
 type Props = {
     letterhead_url: string | null;
@@ -77,7 +78,11 @@ export default function IntakeStart({
                 <FormField
                     label="رقم التذكرة"
                     htmlFor="ticket-code"
-                    hint={`رقم من ${code_digits} خانات`}
+                    hint={
+                        code_digits > MIN_CODE_DIGITS
+                            ? `رقم من ${MIN_CODE_DIGITS} إلى ${code_digits} خانات`
+                            : `رقم من ${code_digits} خانات`
+                    }
                     error={form.errors.code}
                     required
                 >
