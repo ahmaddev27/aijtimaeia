@@ -10,7 +10,7 @@ use App\Enums\Permission;
 use App\Http\Requests\CaseStudies\LookupCasePersonRequest;
 use App\Http\Requests\CaseStudies\StoreCaseStudyRequest;
 use App\Services\CaseStudies\CasePersonLookupService;
-use App\Services\CaseStudies\CaseStudySender;
+use App\Services\CaseStudies\CaseStudySenderService;
 use App\Services\CaseStudyService;
 use App\Support\OutgoingNumber;
 use Illuminate\Http\JsonResponse;
@@ -22,7 +22,7 @@ use Inertia\Response;
 class CaseStudyCreationController extends Controller
 {
     /** `?person=<id>` opens the form with that person filled in (the button on the person's page). */
-    public function create(Request $request, CasePersonLookupService $lookup, CaseStudySender $sender): Response
+    public function create(Request $request, CasePersonLookupService $lookup, CaseStudySenderService $sender): Response
     {
         $personId = $request->integer('person');
         $prefill = $personId > 0 ? ($lookup->byPersonId($personId) ?? abort(404)) : null;

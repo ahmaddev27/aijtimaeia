@@ -4,7 +4,7 @@ namespace App\Http\Requests\CaseStudies;
 
 use App\Enums\Permission;
 use App\Services\CaseStudies\CaseStudyFieldRules;
-use App\Services\CaseStudies\CaseStudySender;
+use App\Services\CaseStudies\CaseStudySenderService;
 use App\Services\CaseStudies\NewCaseStudy;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
@@ -59,7 +59,7 @@ class StoreCaseStudyRequest extends FormRequest
         return new NewCaseStudy(
             isset($data['person_id']) ? (int) $data['person_id'] : null,
             Arr::only($data['person'], [...CaseStudyFieldRules::PERSON_FIELDS, 'national_id']),
-            Arr::only($data, [...array_keys(CaseStudyFieldRules::studyRules()), ...CaseStudySender::COLUMNS]),
+            Arr::only($data, [...array_keys(CaseStudyFieldRules::studyRules()), ...CaseStudySenderService::COLUMNS]),
         );
     }
 

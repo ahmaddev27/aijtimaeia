@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
  * turns that into the three stored columns. `sender_name` is the printed name, copied when the study is saved, so
  * renaming a committee later never changes a letter that was already printed. Names come from the cached lookup map.
  */
-class CaseStudySender
+class CaseStudySenderService
 {
     public const COLUMNS = ['sender_type', 'sender_committee_id', 'sender_name'];
 

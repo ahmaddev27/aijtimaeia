@@ -11,7 +11,7 @@ use App\Repositories\Contracts\CaseStudyEditRepository;
 use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\CaseStudies\CaseStudyFieldRules;
-use App\Services\CaseStudies\CaseStudySender;
+use App\Services\CaseStudies\CaseStudySenderService;
 use App\Services\CaseStudies\PersonSnapshotBuilder;
 use App\Support\DataVersion;
 use App\Support\OutgoingNumber;
@@ -33,7 +33,7 @@ class CaseStudyEditService
         private readonly PersonRepository $persons,
         private readonly AuditLogger $audit,
         private readonly PersonSnapshotBuilder $snapshots,
-        private readonly CaseStudySender $sender,
+        private readonly CaseStudySenderService $sender,
     ) {}
 
     /**

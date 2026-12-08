@@ -7,7 +7,7 @@ use App\Models\Committee;
 use App\Models\Person;
 use App\Models\User;
 use App\Services\CaseStudies\CaseStudyLetterService;
-use App\Services\CaseStudies\CaseStudySender;
+use App\Services\CaseStudies\CaseStudySenderService;
 use App\Services\Lookups\LookupMapCache;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -28,18 +28,24 @@ function senderWriter(): User
     return Form::user(['case_studies.view', 'case_studies.create', 'case_studies.update', 'case_studies.print', 'case_studies.export']);
 }
 
-/** @return array<string, mixed> */
-function senderBody(int $personId, array $sender): array
+/** A person with no gender or marital status, so the plain create button may fill them (FilledFieldGuard). */
+function senderPerson(): Person
 {
-    return Form::body($personId, [], ['sender_type' => null, 'sender_name' => null, ...$sender]);
+    return Person::factory()->create(['gender' => null, 'marital_status' => null]);
+}
+
+/** @return array<string, mixed> */
+function senderBody(Person $person, array $sender): array
+{
+    return Form::body($person->id, ['full_name' => $person->full_name], ['sender_type' => null, 'sender_name' => null, ...$sender]);
 }
 
 it('stores the committee and copies its name as the printed sender', function () {
     $committee = senderCommittee();
-    $person = Person::factory()->create();
+    $person = senderPerson();
 
     $this->actingAs(senderWriter())
-        ->post(route('case-studies.store'), senderBody($person->id, ['sender_type' => 'committee', 'sender_committee_id' => $committee->id]))
+        ->post(route('case-studies.store'), senderBody($person, ['sender_type' => 'committee', 'sender_committee_id' => $committee->id]))
         ->assertSessionHasNoErrors();
 
     $study = CaseStudy::query()->firstOrFail();
@@ -52,10 +58,10 @@ it('stores the committee and copies its name as the printed sender', function ()
 });
 
 it('stores a typed sender for other, trimmed, with no committee', function () {
-    $person = Person::factory()->create();
+    $person = senderPerson();
 
     $this->actingAs(senderWriter())
-        ->post(route('case-studies.store'), senderBody($person->id, ['sender_type' => 'other', 'sender_name' => '  جهة خارجية تجريبية  ']))
+        ->post(route('case-studies.store'), senderBody($person, ['sender_type' => 'other', 'sender_name' => '  جهة خارجية تجريبية  ']))
         ->assertSessionHasNoErrors();
 
     $study = CaseStudy::query()->firstOrFail();
@@ -66,10 +72,10 @@ it('stores a typed sender for other, trimmed, with no committee', function () {
 
 it('refuses a missing, unknown or inactive committee, and other without a name, with Arabic messages', function (array $sender, string $field, string $message) {
     $inactive = senderCommittee('لجنة معطلة تجريبية', false);
-    $person = Person::factory()->create();
+    $person = senderPerson();
     $sender = array_map(fn ($value) => $value === 'INACTIVE' ? $inactive->id : $value, $sender);
 
-    $response = $this->actingAs(senderWriter())->postJson(route('case-studies.store'), senderBody($person->id, $sender))
+    $response = $this->actingAs(senderWriter())->postJson(route('case-studies.store'), senderBody($person, $sender))
         ->assertUnprocessable()
         ->assertJsonValidationErrors($field);
 
@@ -163,7 +169,7 @@ it('keeps the 403 of the create and edit routes for a user without the permissio
 });
 
 it('resolves no sender when the form sends none', function () {
-    expect(app(CaseStudySender::class)->resolve([]))->toBe(['sender_type' => null, 'sender_committee_id' => null, 'sender_name' => null]);
+    expect(app(CaseStudySenderService::class)->resolve([]))->toBe(['sender_type' => null, 'sender_committee_id' => null, 'sender_name' => null]);
 });
 
 it('lets a pending study keep a committee that was deactivated, but offers no inactive committee to a new study', function () {

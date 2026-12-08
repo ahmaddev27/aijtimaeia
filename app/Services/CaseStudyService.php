@@ -11,7 +11,7 @@ use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
-use App\Services\CaseStudies\CaseStudySender;
+use App\Services\CaseStudies\CaseStudySenderService;
 use App\Services\CaseStudies\FilledFieldGuard;
 use App\Services\CaseStudies\NewCaseStudy;
 use App\Services\CaseStudies\PersonSnapshotBuilder;
@@ -39,7 +39,7 @@ class CaseStudyService
         private readonly OutgoingNumberService $numbers,
         private readonly PersonSnapshotBuilder $snapshots,
         private readonly FilledFieldGuard $guard,
-        private readonly CaseStudySender $sender,
+        private readonly CaseStudySenderService $sender,
         private readonly AuditLogger $audit,
     ) {}
 
