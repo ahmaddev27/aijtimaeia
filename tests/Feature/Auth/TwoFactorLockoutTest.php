@@ -4,6 +4,7 @@ use App\Enums\AuditEvent;
 use App\Models\User;
 use App\Support\TwoFactorThrottle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
@@ -11,6 +12,8 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->user = User::factory()->requiresTwoFactor()->withTwoFactor()->create([
         'username' => 'amal.test',
+        // The factory's placeholder secret is too short for a real TOTP check, which these tests reach.
+        'two_factor_secret' => encrypt(app(TwoFactorAuthenticationProvider::class)->generateSecretKey()),
         'two_factor_recovery_codes' => encrypt(json_encode(['aaaaaaaaaa-bbbbbbbbbb'])),
     ]);
 });
