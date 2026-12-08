@@ -50,7 +50,7 @@ export function ExternalStatsSection({
                     icon={BanknoteIcon}
                     className="col-span-2 sm:col-span-1"
                     href={open ? links.disbursedMonth : undefined}
-                    linkLabel="عرض الحالات الإنسانية المصروفة هذا الشهر"
+                    linkLabel="عرض المصروف هذا الشهر للحالات الإنسانية"
                 >
                     <ul className="flex flex-col gap-1">
                         {(['USD', 'ILS'] as const).map((currency) => (
@@ -69,7 +69,7 @@ export function ExternalStatsSection({
                     title="المرفوض هذا الشهر"
                     icon={XCircleIcon}
                     href={open ? links.rejectedMonth : undefined}
-                    linkLabel="عرض الحالات الإنسانية المرفوضة هذا الشهر"
+                    linkLabel="عرض المرفوض هذا الشهر للحالات الإنسانية"
                 >
                     <Figure value={stats.rejected_month} />
                 </StatCard>

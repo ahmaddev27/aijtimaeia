@@ -50,14 +50,14 @@ describe('StatsCards links', () => {
         render(<StatsCards snapshot={snapshot} />);
 
         expect(target('عرض قائمة الهيكل').pathname).toBe('/persons');
-        expect(target('عرض الأشخاص بحاجة مراجعة').search).toBe(
+        expect(target('عرض 4 بحاجة مراجعة').search).toBe(
             '?has_open_review=1',
         );
         expect(target('عرض الدراسات قيد الانتظار').pathname).toBe(
             '/disbursements/pending',
         );
 
-        const disbursed = target('عرض الدراسات المصروفة هذا الشهر');
+        const disbursed = target('عرض المصروف هذا الشهر');
         expect(disbursed.pathname).toBe('/case-studies');
         expect(Object.fromEntries(disbursed.searchParams)).toEqual({
             status: 'disbursed',
@@ -67,7 +67,7 @@ describe('StatsCards links', () => {
         });
         expect(
             Object.fromEntries(
-                target('عرض الدراسات المرفوضة هذا الشهر').searchParams,
+                target('عرض المرفوض هذا الشهر').searchParams,
             ),
         ).toEqual({
             status: 'rejected',
@@ -141,7 +141,7 @@ describe('StatsCards links', () => {
         );
 
         expect(
-            screen.queryByRole('link', { name: 'عرض الأشخاص بحاجة مراجعة' }),
+            screen.queryByRole('link', { name: 'عرض 0 بحاجة مراجعة' }),
         ).toBeNull();
     });
 });
@@ -166,7 +166,7 @@ describe('ExternalStatsSection links', () => {
         ).toEqual({ status: 'pending_governorate' });
         expect(
             Object.fromEntries(
-                target('عرض الحالات الإنسانية المصروفة هذا الشهر').searchParams,
+                target('عرض المصروف هذا الشهر للحالات الإنسانية').searchParams,
             ),
         ).toEqual({
             status: 'disbursed',
@@ -175,7 +175,7 @@ describe('ExternalStatsSection links', () => {
             date_to: '2026-03-31',
         });
         expect(
-            target('عرض الحالات الإنسانية المرفوضة هذا الشهر').pathname,
+            target('عرض المرفوض هذا الشهر للحالات الإنسانية').pathname,
         ).toBe('/external-cases');
     });
 

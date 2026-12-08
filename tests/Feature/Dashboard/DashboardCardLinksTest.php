@@ -1,14 +1,22 @@
 <?php
 
 use App\Enums\Currency;
+use App\Enums\DataReviewResolution;
 use App\Enums\DataReviewStatus;
 use App\Enums\ExternalCaseStatus;
 use App\Models\CaseStudy;
 use App\Models\DataReview;
 use App\Models\ExternalCase;
+use App\Models\Governorate;
 use App\Models\Person;
 use App\Models\User;
+use App\Services\DataReviewService;
 use App\Services\Reports\DashboardStatsCalculator;
+use App\Services\Search\PersonSearchCriteria;
+use App\Services\Search\PersonSearchFilters;
+use App\Services\Search\SearchQueryClassifier;
+use App\Services\Search\SearchResultCache;
+use App\Support\DataVersion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Spatie\Permission\Models\Permission;
@@ -67,7 +75,7 @@ it('opens the studies disbursed this month, with the same count and the same tot
 
     expect($card)->toBe(['USD' => '100.00', 'ILS' => '50.00'])
         ->and($studies['total'])->toBe(2)
-        ->and($totals->all())->toBe($card);
+        ->and($totals->all())->toEqual($card); // key order differs: the list groups in row order
 });
 
 it('shows a different set when the same period is read on the letter date, so the filter is what makes the numbers agree', function () {
@@ -162,4 +170,55 @@ it('refuses a creation basis on the humanitarian list, which has no such card', 
     $this->actingAs(cardViewer('external_cases.view'))
         ->get(route('external-cases.index', ['date_basis' => 'created_at']))
         ->assertSessionHasErrors('date_basis');
+});
+
+it('leaves a deleted person with an open review out of the card and out of the list alike', function () {
+    DataReview::factory()->create(['person_id' => Person::factory()->create()->id]);
+    $gone = Person::factory()->create();
+    DataReview::factory()->create(['person_id' => $gone->id]);
+    $gone->delete();
+
+    $card = app(DashboardStatsCalculator::class)->compute()['persons_needing_review'];
+    $total = openedPage('persons.index', ['has_open_review' => '1'], 'persons.view')['results']['total'];
+
+    expect($card)->toBe(1)->and($total)->toBe($card);
+});
+
+it('bumps the data version when a review is closed, so the cached list and the card follow', function () {
+    $review = DataReview::factory()->create();
+    $before = DataVersion::current();
+
+    app(DataReviewService::class)->resolve($review->id, DataReviewResolution::Dismissed, null, null, cardViewer()->id);
+
+    expect(DataVersion::current())->toBeGreaterThan($before);
+});
+
+it('keys the search cache apart with and without the open-review filter', function () {
+    $criteria = fn (bool $review) => new PersonSearchCriteria(
+        app(SearchQueryClassifier::class)->classify(''),
+        new PersonSearchFilters(governorateId: 1, hasOpenReview: $review),
+    );
+
+    expect(SearchResultCache::key(1, $criteria(true)))->not->toBe(SearchResultCache::key(1, $criteria(false)));
+});
+
+it('keeps the governorate scope of the humanitarian list when a date basis is chosen', function () {
+    $mine = Governorate::factory()->create();
+    ExternalCase::factory()->disbursed()->create(['governorate_id' => $mine->id, 'disbursed_at' => '2026-03-05 09:00:00']);
+    ExternalCase::factory()->disbursed()->create(['disbursed_at' => '2026-03-06 09:00:00']);
+    $user = cardViewer('external_cases.view');
+    $user->forceFill(['governorate_id' => $mine->id])->save();
+
+    $total = $this->actingAs($user)
+        ->get(route('external-cases.index', ['status' => 'disbursed', 'date_basis' => 'disbursed_at', ...MONTH]))
+        ->assertOk()->viewData('page')['props']['cases']['total'];
+
+    expect($total)->toBe(1);
+});
+
+it('refuses a malformed date on the humanitarian export instead of failing', function () {
+    $user = cardViewer('external_cases.view', 'external_cases.export', 'external_cases.all_governorates');
+
+    $this->actingAs($user)->get(route('external-cases.export', ['date_from' => '31/03/2026', 'date_basis' => 'disbursed_at']))
+        ->assertSessionHasErrors('date_from');
 });

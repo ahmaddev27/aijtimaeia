@@ -2,6 +2,7 @@
 
 namespace App\Services\Export\Definitions;
 
+use App\Enums\ListDateBasis;
 use App\Enums\Permission;
 use App\Models\User;
 use App\Repositories\Contracts\ExternalCaseListRepository;
@@ -12,6 +13,7 @@ use App\Services\ExternalCases\ExternalCaseExportQuery;
 use App\Services\ExternalCases\ExternalCaseListFilters;
 use App\Services\ExternalCases\ExternalCaseListRows;
 use Generator;
+use Illuminate\Validation\Rule;
 
 /**
  * The humanitarian cases a list filter matches, as Excel (#207). It takes the same filters as the screen and the same
@@ -55,7 +57,11 @@ final class ExternalCasesExport extends ExcelOnlyDefinition implements Dedicated
 
     public function rules(): array
     {
-        return [];
+        return [
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'date_basis' => ['nullable', Rule::in(array_column(ListDateBasis::forExternalCases(), 'value'))],
+        ];
     }
 
     public function criteria(array $input, User $user): ExportCriteria

@@ -108,6 +108,15 @@ function RowCard({ row }: { row: Row }) {
     );
 }
 
+/** Paging and sorting never narrow a list; the date basis narrows nothing until a period is set. */
+const IGNORED_WITHOUT_PERIOD = [
+    'page',
+    'per_page',
+    'sort',
+    'dir',
+    'date_basis',
+];
+
 type Query = Record<string, string | number | null | undefined>;
 
 /** The query without the empty values, so the URL carries only what is in use. */
@@ -132,7 +141,12 @@ export default function CaseStudiesIndex({
         String(filters.outgoing_number ?? ''),
     );
     const [year, setYear] = useSyncedState(String(filters.outgoing_year ?? ''));
-    const active = countActiveFilters(filters);
+    // The basis only says which date the period reads, so it counts once a period is set.
+    const hasPeriod = Boolean(filters.date_from || filters.date_to);
+    const active = countActiveFilters(
+        filters,
+        hasPeriod ? undefined : IGNORED_WITHOUT_PERIOD,
+    );
     // The export follows the filters the table shows, not what is half-typed in the boxes.
     const exportUrl = exportRoute.url({ query: compact(filters) });
 
@@ -236,13 +250,21 @@ export default function CaseStudiesIndex({
                         value={filters.date_basis}
                         options={options.date_bases}
                         allLabel="تاريخ الكتاب"
+                        disabled={!hasPeriod}
+                        disabledHint="اختر فترة أولاً"
                         onChange={set('date_basis')}
                     />
                     <DateRangeFilter
                         from={String(filters.date_from ?? '')}
                         to={String(filters.date_to ?? '')}
                         onChange={({ from, to }) =>
-                            go(query({ date_from: from, date_to: to }))
+                            go(
+                                query({
+                                    date_from: from,
+                                    date_to: to,
+                                    ...(from || to ? {} : { date_basis: null }),
+                                }),
+                            )
                         }
                     />
                     <FilterText

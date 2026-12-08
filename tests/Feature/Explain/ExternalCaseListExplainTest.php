@@ -29,11 +29,14 @@ beforeEach(function () {
     $personIds = DB::table('external_persons')->orderBy('id')->pluck('id')->all();
 
     $statuses = array_map(fn (ExternalCaseStatus $s): string => $s->value, ExternalCaseStatus::cases());
+    // The decision instants are spread over the last 60 days, so a period relative to now() matches real rows.
+    $decided = fn (int $i, string $status): ?string => $statuses[$i % count($statuses)] === $status ? now()->subDays($i % 60)->toDateTimeString() : null;
     foreach (array_chunk(range(1, 6000), 1000) as $chunk) {
         DB::table('external_cases')->insert(array_map(fn (int $i): array => [
             'external_person_id' => $personIds[$i % 300], 'governorate_id' => $governorates[$i % 5], 'outgoing_number' => $i, 'outgoing_year' => 2026,
             'letter_date' => now()->subDays($i % 400)->toDateString(), 'person_snapshot' => '{}', 'family_size' => 5, 'housing_type' => 'owned',
             'case_description' => 'x', 'status' => $statuses[$i % count($statuses)], 'created_at' => $now, 'updated_at' => $now,
+            'disbursed_at' => $decided($i, 'disbursed'), 'rejected_at' => $decided($i, 'rejected'),
         ], $chunk));
     }
     DB::statement('ANALYZE TABLE external_cases, external_persons');
@@ -85,11 +88,16 @@ it('looks a national id up through the unique key and the request through its pe
     $this->assertUsesIndex($query, 'uq_external_persons_national_id');
 });
 
-it('serves a period on the disbursement or rejection instant through that column's index', function (ListDateBasis $basis, string $index) {
-    $filters = new ExternalCaseListFilters(dateFrom: '2026-03-01', dateTo: '2026-03-31', dateBasis: $basis);
+it('serves a period on the disbursement or rejection instant through the index of its own column', function (ListDateBasis $basis, string $index) {
+    $period = ['dateFrom' => now()->subDays(10)->toDateString(), 'dateTo' => now()->subDays(5)->toDateString(), 'dateBasis' => $basis];
+    $filters = new ExternalCaseListFilters(...$period);
+    // The dashboard link adds the status next to the basis.
+    $withStatus = new ExternalCaseListFilters(status: $basis === ListDateBasis::DisbursedAt ? ExternalCaseStatus::Disbursed : ExternalCaseStatus::Rejected, ...$period);
 
     $this->assertUsesIndex($this->repository->query($filters, $this->everything), $index);
     $this->assertNoFullScan($this->repository->query($filters, $this->scoped));
+    $this->assertNoFullScan($this->repository->query($withStatus, $this->everything));
+    $this->assertNoFullScan($this->repository->query($withStatus, $this->scoped));
 })->with([
     'disbursed' => [ListDateBasis::DisbursedAt, 'idx_external_cases_disbursed_at'],
     'rejected' => [ListDateBasis::RejectedAt, 'idx_external_cases_rejected_at'],

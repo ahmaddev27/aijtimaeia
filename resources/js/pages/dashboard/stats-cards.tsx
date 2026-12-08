@@ -193,7 +193,7 @@ function PersonsCard({
                             ? links.personsNeedingReview
                             : undefined
                     }
-                    label="عرض الأشخاص بحاجة مراجعة"
+                    label={`عرض ${formatNumber(review)} بحاجة مراجعة`}
                 >
                     <Badge
                         variant={review > 0 ? 'danger' : 'neutral'}
@@ -261,7 +261,7 @@ function DisbursedCard({
             icon={BanknoteIcon}
             className="col-span-2 sm:col-span-1"
             href={can('case_studies.view') ? links.disbursedMonth : undefined}
-            linkLabel="عرض الدراسات المصروفة هذا الشهر"
+            linkLabel="عرض المصروف هذا الشهر"
         >
             <ul className="flex flex-col gap-1">
                 {(['USD', 'ILS'] as const).map((currency) => (
@@ -299,7 +299,7 @@ export function StatsCards({ snapshot }: { snapshot: StatsSnapshot }) {
                         title="المرفوض هذا الشهر"
                         icon={XCircleIcon}
                         href={studies ? links.rejectedMonth : undefined}
-                        linkLabel="عرض الدراسات المرفوضة هذا الشهر"
+                        linkLabel="عرض المرفوض هذا الشهر"
                     >
                         <Figure value={stats.rejected_month} />
                     </StatCard>

@@ -31,7 +31,7 @@ test.describe('dashboard cards open their lists (manager)', () => {
     }) => {
         await page.goto('/dashboard');
         await page
-            .getByRole('link', { name: 'عرض الدراسات المرفوضة هذا الشهر' })
+            .getByRole('link', { name: 'عرض المرفوض هذا الشهر', exact: true })
             .click();
 
         await expect(page).toHaveURL(/status=rejected/);
@@ -56,7 +56,7 @@ test.describe('a card without its list permission stays a plain card (reports vi
 
         await expect(page.getByText('المرفوض هذا الشهر')).toBeVisible();
         await expect(
-            page.getByRole('link', { name: 'عرض الدراسات المرفوضة هذا الشهر' }),
+            page.getByRole('link', { name: 'عرض المرفوض هذا الشهر', exact: true }),
         ).toHaveCount(0);
     });
 });

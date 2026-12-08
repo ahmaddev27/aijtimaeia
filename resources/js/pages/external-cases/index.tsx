@@ -68,6 +68,15 @@ type Props = {
     can: { create: boolean; export: boolean; all_governorates: boolean };
 };
 
+/** Paging never narrows a list; the date basis narrows nothing until a period is set. */
+const IGNORED_WITHOUT_PERIOD = [
+    'page',
+    'per_page',
+    'sort',
+    'dir',
+    'date_basis',
+];
+
 type Query = Record<string, string | number | null | undefined>;
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -148,7 +157,12 @@ export default function ExternalCasesIndex({
         String(filters.outgoing_number ?? ''),
     );
     const [search, setSearch] = useSyncedState(String(filters.q ?? ''));
-    const active = countActiveFilters(filters);
+    // The basis only says which date the period reads, so it counts once a period is set.
+    const hasPeriod = Boolean(filters.date_from || filters.date_to);
+    const active = countActiveFilters(
+        filters,
+        hasPeriod ? undefined : IGNORED_WITHOUT_PERIOD,
+    );
     // The export follows the filters the table shows, not what is half-typed in the boxes.
     const exportUrl = exportRoute.url({ query: compact(filters) });
 
@@ -237,6 +251,8 @@ export default function ExternalCasesIndex({
                         value={filters.date_basis}
                         options={options.date_bases}
                         allLabel="تاريخ الكتاب"
+                        disabled={!hasPeriod}
+                        disabledHint="اختر فترة أولاً"
                         onChange={set('date_basis')}
                     />
                     <DateRangeFilter
@@ -247,6 +263,7 @@ export default function ExternalCasesIndex({
                                 query({
                                     date_from: from,
                                     date_to: to,
+                                    ...(from || to ? {} : { date_basis: null }),
                                     page: null,
                                 }),
                             )
