@@ -36,6 +36,8 @@ class SettingsService
 
     public const CACHE_HEADER_IMAGE = 'settings:letter_header_image';
 
+    public const CACHE_HEADER_PRESENT = 'settings:letter_header_present';
+
     public const CACHE_VERSION = 'settings:version';
 
     private const STALE_TTL_SECONDS = 86_400;
@@ -79,6 +81,12 @@ class SettingsService
     public function letter(): LetterSettings
     {
         return LetterSettings::fromValues($this->all());
+    }
+
+    /** Whether a header image is set, without reading the image: a flag cached under the settings version, so any write drops it. */
+    public function hasHeaderImage(): bool
+    {
+        return Cache::remember($this->versionedKey(self::CACHE_HEADER_PRESENT), self::STALE_TTL_SECONDS, fn (): bool => ($this->settings->value(self::HEADER_IMAGE) ?? '') !== '');
     }
 
     /** The header image as a data URI, null when none was uploaded. */

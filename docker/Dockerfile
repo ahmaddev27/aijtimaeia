@@ -50,6 +50,7 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY docker/php/php.ini "$PHP_INI_DIR/conf.d/90-app.ini"
 COPY docker/php/opcache.ini "$PHP_INI_DIR/conf.d/91-opcache.ini"
 COPY docker/php/fpm-pool.conf /usr/local/etc/php-fpm.d/zz-app.conf
+COPY docker/php/zz-intake.conf /usr/local/etc/php-fpm.d/zz-intake.conf
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod 0755 /usr/local/bin/entrypoint.sh
 
@@ -72,9 +73,9 @@ RUN mkdir -p storage/logs storage/framework/cache storage/framework/sessions sto
     && APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" php artisan package:discover --ansi \
     && chown -R www-data:www-data storage bootstrap/cache
 
-ENV FPM_MAX_CHILDREN=10
+ENV FPM_MAX_CHILDREN=10 \n    FPM_INTAKE_CHILDREN=3
 USER www-data
-EXPOSE 9000
+EXPOSE 9000 9001
 ENTRYPOINT ["entrypoint.sh"]
 CMD ["php-fpm"]
 

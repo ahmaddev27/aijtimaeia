@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
+use App\Http\Routing\IntakeRoutes;
 use App\Listeners\AuditAuthSubscriber;
 use App\Support\SlowQueryLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -32,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
         $this->configureMonitoring();
         Event::subscribe(AuditAuthSubscriber::class);
         $this->configureRateLimiting();
+        // Registered here, before the route files are loaded (they load once all providers booted): the application's "/"
+        // has no host and would otherwise answer on the public host. Nothing is registered while INTAKE_DOMAIN is empty.
+        IntakeRoutes::register($this->app->make(Router::class), (string) config('intake.domain'));
     }
 
     /**
@@ -107,16 +112,31 @@ class AppServiceProvider extends ServiceProvider
     /**
      * The limits of the public request link. The keys hold the client address or a constant, never a typed number or
      * national id. The answers are plain Arabic text with status 429.
+     *
+     * `$request->ip()` is the real client address on purpose and no `trustProxies` is set: Caddy's `php_fastcgi` passes
+     * the address of the connection as REMOTE_ADDR, and trusting forwarded headers would let a client pick its own key.
+     * If a CDN or another proxy is ever placed in front, set Caddy's `trusted_proxies` first, so Caddy sees the real
+     * address, and only then revisit this. The per-address limit comes before the global one in the middleware group:
+     * a single address then hits its own limit and cannot use up the budget of everyone else.
      */
     private function registerIntakeLimiters(): void
     {
         $answer = fn (Request $request, array $headers) => response(__('intake_public.errors.throttled'), 429, $headers);
         $limits = fn (string $key): int => (int) config("intake.limits.{$key}");
 
-        RateLimiter::for('intake-ip', fn (Request $request): Limit => Limit::perMinute($limits('requests_per_ip'))->by((string) $request->ip())->response($answer));
+        RateLimiter::for('intake-ip', fn (Request $request): Limit => Limit::perMinute($limits('requests_per_ip'))->by($this->clientKey($request))->response($answer));
         RateLimiter::for('intake-global', fn (Request $request): Limit => Limit::perMinute($limits('requests_global'))->by('all')->response($answer));
-        RateLimiter::for('intake-verify-ip', fn (Request $request): Limit => Limit::perMinute($limits('verify_per_ip'))->by((string) $request->ip())->response($answer));
+        RateLimiter::for('intake-verify-ip', fn (Request $request): Limit => Limit::perMinute($limits('verify_per_ip'))->by($this->clientKey($request))->response($answer));
         RateLimiter::for('intake-verify-global', fn (Request $request): Limit => Limit::perMinute($limits('verify_global'))->by('all')->response($answer));
+    }
+
+    /** An IPv6 client owns a whole /64, so it is counted by that prefix: one address per request would dodge the limit. */
+    public function clientKey(Request $request): string
+    {
+        $ip = (string) $request->ip();
+        $packed = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) ? inet_pton($ip) : false;
+
+        return $packed === false ? $ip : bin2hex(substr($packed, 0, 8)).'::/64';
     }
 
     /**

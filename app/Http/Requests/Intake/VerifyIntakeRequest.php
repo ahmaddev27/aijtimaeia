@@ -6,11 +6,16 @@ use App\Services\CaseStudies\CaseStudyFieldRules;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * The two fields of the check. Only their presence is validated here: a number or an id of the wrong shape must get
- * the same answer as a wrong one, so the shape is judged by the verification itself.
+ * The two fields of the check. Nothing is validated here: a field that is missing, too long or of the wrong shape must
+ * get the same answer as a wrong one, so the shape is judged by the verification itself. The values are only cut to
+ * a fixed length, so what reaches the hash and the queries is bounded.
  */
 class VerifyIntakeRequest extends FormRequest
 {
+    private const MAX_NATIONAL_ID = 40;
+
+    private const MAX_CODE = 20;
+
     public function authorize(): bool
     {
         return true;
@@ -19,36 +24,23 @@ class VerifyIntakeRequest extends FormRequest
     /** @return array<string, array<int, string>> */
     public function rules(): array
     {
-        return [
-            'national_id' => ['required', 'string', 'max:40'],
-            'code' => ['required', 'string', 'max:20'],
-        ];
-    }
-
-    /** @return array<string, string> */
-    public function attributes(): array
-    {
-        return (array) __('intake_public.attributes');
+        return [];
     }
 
     public function nationalId(): string
     {
-        return (string) $this->validated('national_id');
+        return mb_substr($this->text('national_id'), 0, self::MAX_NATIONAL_ID);
     }
 
     public function code(): string
     {
-        return (string) $this->validated('code');
+        return mb_substr($this->text('code'), 0, self::MAX_CODE);
     }
 
-    /** Arabic-Indic digits and stray spaces are accepted in both fields. */
-    protected function prepareForValidation(): void
+    private function text(string $field): string
     {
-        $merge = [];
-        foreach (['national_id', 'code'] as $field) {
-            is_string($this->input($field)) && $merge[$field] = preg_replace('/\s+/u', '', CaseStudyFieldRules::plainNumber($this->input($field)));
-        }
+        $value = $this->input($field);
 
-        $this->merge($merge);
+        return is_string($value) ? (string) preg_replace('/\s+/u', '', CaseStudyFieldRules::plainNumber($value)) : '';
     }
 }

@@ -5,9 +5,11 @@ use App\Models\Governorate;
 use App\Models\IntakeTicket;
 use App\Models\MemberRequest;
 use App\Models\Person;
+use App\Services\Intake\TicketCodeCodec;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Spatie\Activitylog\Models\Activity;
@@ -74,16 +76,6 @@ describe('every failing condition gives the same answer', function () {
     ]);
 });
 
-it('keeps the time of a failure above the floor whatever failed', function () {
-    config(['intake.verify_min_ms' => 120]);
-
-    foreach ([['999999', null], [Kit::CODE, FakeNationalId::withChecksum()], [Kit::CODE, null]] as [$code, $id]) {
-        $started = hrtime(true);
-        ($this->check)($code, $id);
-        expect((hrtime(true) - $started) / 1_000_000)->toBeGreaterThanOrEqual(115);
-    }
-});
-
 describe('wrong ids on one ticket', function () {
     it('revokes the ticket on the third and frees its number', function () {
         foreach (range(1, 2) as $_) {
@@ -114,12 +106,27 @@ describe('wrong ids on one ticket', function () {
 });
 
 describe('the closed switch', function () {
-    it('shows the closed message only after the ticket itself is valid', function () {
+    it('shows the closed message only after the whole check passed', function () {
         $this->governorate->forceFill(['intake_open' => false])->save();
 
         ($this->check)()->assertSessionHasErrors(['verification' => Kit::CLOSED]);
         ($this->check)('999999')->assertSessionHasErrors(['verification' => Kit::FAILED]);
-        ($this->check)(null, FakeNationalId::withChecksum())->assertSessionHasErrors(['verification' => Kit::CLOSED]);
+        ($this->check)(null, FakeNationalId::withChecksum())->assertSessionHasErrors(['verification' => Kit::FAILED]);
+    });
+
+    it('does not tell a closed governorate from an open one to a caller who does not know a matching id', function (string $case) {
+        $this->governorate->forceFill(['intake_open' => false])->save();
+        $other = Person::factory()->create(['governorate_id' => Governorate::factory()->create(['intake_open' => true])->id]);
+        $id = $case === 'an id of another governorate' ? $other->national_id : FakeNationalId::withChecksum();
+
+        ($this->check)(null, $id)->assertSessionHasErrors(['verification' => Kit::FAILED]);
+    })->with(['an unknown id', 'an id of another governorate']);
+
+    it('does not tell closed from open to an id that already made a request', function () {
+        $this->governorate->forceFill(['intake_open' => false])->save();
+        MemberRequest::factory()->create(['person_id' => $this->person->id, 'governorate_id' => $this->governorate->id]);
+
+        ($this->check)()->assertSessionHasErrors(['verification' => Kit::FAILED]);
     });
 
     it('does not tell a closed governorate from a wrong id with an expired ticket', function () {
@@ -129,14 +136,14 @@ describe('the closed switch', function () {
         ($this->check)()->assertSessionHasErrors(['verification' => Kit::FAILED]);
     });
 
-    it('does not count attempts on a closed governorate', function () {
+    it('counts a wrong id on a closed governorate like any other', function () {
         $this->governorate->forceFill(['intake_open' => false])->save();
 
-        foreach (range(1, 4) as $_) {
+        foreach (range(1, 3) as $_) {
             ($this->check)(null, FakeNationalId::withChecksum());
         }
 
-        expect($this->ticket->fresh()->status)->toBe(IntakeTicketStatus::Active);
+        expect($this->ticket->fresh()->status)->toBe(IntakeTicketStatus::Revoked);
     });
 });
 
@@ -193,4 +200,88 @@ it('keeps the number and the id out of the audit trail of a revocation', functio
 
     $entries = Activity::query()->get()->toJson();
     expect($entries)->not->toContain(Kit::CODE)->not->toContain($this->person->national_id)->and(IntakeTicket::query()->count())->toBe(1);
+});
+
+describe('the brake per national id', function () {
+    it('fails the right pair too once the id failed five times in the hour, whatever ticket it came with', function () {
+        $id = $this->person->national_id;
+
+        foreach (range(1, 5) as $_) {
+            ($this->check)('999999', $id)->assertSessionHasErrors(['verification' => Kit::FAILED]);
+        }
+
+        ($this->check)(Kit::CODE, $id)->assertSessionHasErrors(['verification' => Kit::FAILED]);
+        expect(session('intake.verified'))->toBeNull();
+    });
+
+    it('does not slow another id down', function () {
+        foreach (range(1, 6) as $_) {
+            ($this->check)('999999', FakeNationalId::withChecksum());
+        }
+
+        ($this->check)()->assertRedirect(Kit::url('request'));
+    });
+
+    it('keeps the id out of the key, which holds a keyed hash', function () {
+        ($this->check)('999999');
+
+        $keys = collect(array_keys(Cache::getStore()->getStorage() ?? []))->implode(' ');
+        expect($keys)->toContain('intake-failed-id:')->not->toContain($this->person->national_id);
+    });
+
+    it('warns about a flood of failures with a count only', function () {
+        config(['intake.limits.failed_alert_per_hour' => 3]);
+        $logged = [];
+        Event::listen(MessageLogged::class, function (MessageLogged $event) use (&$logged): void {
+            $logged[] = [$event->level, $event->message, $event->context];
+        });
+
+        foreach (range(1, 3) as $_) {
+            ($this->check)('999999', FakeNationalId::withChecksum());
+        }
+
+        $warnings = collect($logged)->where(0, 'warning')->where(1, 'intake.verify.failures_high');
+        expect($warnings)->toHaveCount(1)->and($warnings->first()[2])->toBe(['failures_this_hour' => 3]);
+    });
+});
+
+describe('what the form of the check accepts', function () {
+    it('answers the uniform failure, with no field error, to a field that is empty, missing, too long or an array', function (array $body) {
+        $this->post(Kit::url('verify'), $body)
+            ->assertRedirect()
+            ->assertSessionHasErrors(['verification' => Kit::FAILED])
+            ->assertSessionDoesntHaveErrors(['code', 'national_id']);
+    })->with([
+        'empty' => [['code' => '', 'national_id' => '']],
+        'missing' => [[]],
+        'too long' => [['code' => str_repeat('9', 500), 'national_id' => str_repeat('1', 500)]],
+        'arrays' => [['code' => ['1'], 'national_id' => ['1']]],
+    ]);
+
+    it('follows the configured number length', function () {
+        config(['intake.code_digits' => 8]);
+        $codec = app(TicketCodeCodec::class);
+
+        expect($codec->generate())->toMatch('/^\d{8}$/')->and($codec->isWellFormed('12345678'))->toBeTrue()->and($codec->isWellFormed('123456'))->toBeFalse();
+    });
+});
+
+it('keys the limits of an IPv6 client on its /64', function () {
+    $key = fn (string $ip): string => (string) RateLimiter::limiter('intake-verify-ip')(Request::create(Kit::url('verify'), 'POST', [], [], [], ['REMOTE_ADDR' => $ip]))->key;
+
+    expect($key('2001:db8:1:2:aaaa:bbbb:cccc:dddd'))->toBe($key('2001:db8:1:2:1:2:3:4'))
+        ->and($key('2001:db8:1:3::1'))->not->toBe($key('2001:db8:1:2::1'))
+        ->and($key('10.0.0.1'))->toBe('10.0.0.1');
+});
+
+it('counts the limits before the session starts: a limited request opens no session', function () {
+    config(['intake.limits.requests_per_ip' => 1, 'intake.limits.verify_per_ip' => 100]);
+
+    $this->get(Kit::url('/'));
+    $response = $this->get(Kit::url('/'));
+
+    $response->assertStatus(429)->assertHeader('X-Frame-Options', 'DENY')->assertHeader('Cache-Control');
+    expect($response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($response->headers->get('Content-Security-Policy'))->toContain("default-src 'self'")
+        ->and($response->headers->getCookies())->toBeEmpty();
 });

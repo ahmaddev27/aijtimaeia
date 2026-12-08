@@ -4,7 +4,10 @@ namespace App\Services\Intake;
 
 use App\Services\SettingsService;
 
-/** The letterhead image of the letter settings, as the public pages show it (FR-INT-12): read only, never copied. */
+/**
+ * The letterhead image of the letter settings, as the public pages show it (FR-INT-12): read only, never copied.
+ * Whether one is set is a small cached flag, so a page never loads the image itself; only the image route does.
+ */
 class PublicLetterheadService
 {
     private const DATA_URI = '#^data:(image/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$#D';
@@ -13,7 +16,7 @@ class PublicLetterheadService
 
     public function exists(): bool
     {
-        return $this->parts() !== null;
+        return $this->settings->hasHeaderImage();
     }
 
     /** @return array{mime: string, bytes: string}|null null when no image is set or the stored value is not an image */

@@ -17,9 +17,17 @@ class KeepInternalRoutesOffIntakeHost
         $domain = (string) config('intake.domain');
 
         if ($domain !== '' && strcasecmp($request->getHost(), $domain) === 0) {
-            abort(404);
+            return $this->notFound($request);
         }
 
         return $next($request);
+    }
+
+    /** Answered here, not thrown: the page then still carries the security and no-store headers of the public link. */
+    private function notFound(Request $request): Response
+    {
+        $notFound = fn (): Response => response()->view('errors::404', [], 404);
+
+        return app(SecurityHeaders::class)->handle($request, fn () => app(NoStorePublicResponses::class)->handle($request, $notFound));
     }
 }

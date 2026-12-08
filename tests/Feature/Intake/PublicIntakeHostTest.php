@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Routing\IntakeRoutes;
+use App\Services\Settings\HeaderImageValidator;
 use App\Services\SettingsService;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Router;
 use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\PublicIntakeKit as Kit;
@@ -136,21 +138,63 @@ describe('the letterhead', function () {
         $this->get(Kit::url('/'))->assertInertia(fn ($page) => $page->where('letterhead_url', null));
     });
 
-    it('is served from the settings when set, as an image that is never cached', function () {
+    it('is served from the settings when set, as an image cached for an hour with an ETag', function () {
         app(SettingsService::class)->setHeaderImage(PUBLIC_INTAKE_PNG, null);
 
         $response = $this->get(Kit::url('letterhead'))->assertOk();
 
         expect($response->headers->get('Content-Type'))->toContain('image/png')
-            ->and($response->headers->get('Cache-Control'))->toContain('no-store')
+            ->and($response->headers->get('Cache-Control'))->toContain('public')->toContain('max-age=3600')->not->toContain('no-store')
+            ->and($response->headers->get('ETag'))->not->toBeNull()
             ->and($response->getContent())->toBe(base64_decode(substr(PUBLIC_INTAKE_PNG, strlen('data:image/png;base64,'))));
         $this->get(Kit::url('/'))->assertInertia(fn ($page) => $page->where('letterhead_url', '/letterhead'));
+    });
+
+    it('answers 304 to a browser that holds the current image', function () {
+        app(SettingsService::class)->setHeaderImage(PUBLIC_INTAKE_PNG, null);
+        $etag = $this->get(Kit::url('letterhead'))->headers->get('ETag');
+
+        $this->withHeader('If-None-Match', $etag)->get(Kit::url('letterhead'))->assertStatus(304);
+    });
+
+    it('reads a small flag, not the image, to decide whether a page shows it, and drops the flag when the settings change', function () {
+        $settings = app(SettingsService::class);
+        expect($settings->hasHeaderImage())->toBeFalse();
+
+        $settings->setHeaderImage(PUBLIC_INTAKE_PNG, null);
+        expect($settings->hasHeaderImage())->toBeTrue();
+
+        DB::enableQueryLog();
+        $settings->hasHeaderImage();
+        expect(DB::getQueryLog())->toBeEmpty();
+
+        $settings->clearHeaderImage(null);
+        expect($settings->hasHeaderImage())->toBeFalse();
+    });
+
+    it('is limited to one megabyte at upload', function () {
+        expect(app(HeaderImageValidator::class)->problem(str_repeat('a', HeaderImageValidator::MAX_BYTES + 1)))->not->toBeNull();
     });
 
     it('serves nothing when the stored value is not an image', function () {
         app(SettingsService::class)->setHeaderImage('data:text/html;base64,PGI+eDwvYj4=', null);
 
         $this->get(Kit::url('letterhead'))->assertNotFound();
+    });
+});
+
+describe('the answers that are not pages', function () {
+    it('carries the security and no-store headers on the 404 of an internal path too, with no link into the system', function () {
+        $response = $this->get(Kit::url('login'))->assertNotFound();
+
+        expect($response->headers->get('Cache-Control'))->toContain('no-store')
+            ->and($response->headers->get('Content-Security-Policy'))->toContain("default-src 'self'")
+            ->and($response->headers->get('X-Frame-Options'))->toBe('DENY')
+            ->and($response->getContent())->not->toContain('href=')->not->toContain('/login')->not->toContain('/dashboard');
+    });
+
+    it('keeps the 404 of the main host as it was, with its way back', function () {
+        $this->get(Kit::MAIN_HOST.'/no-such-page')->assertNotFound()->assertSee('href=', false);
     });
 });
 

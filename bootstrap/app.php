@@ -12,6 +12,7 @@ use App\Http\Middleware\NoStorePublicResponses;
 use App\Http\Middleware\RequirePasswordAfterRemember;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ThrottleConfirmPassword;
+use App\Http\Middleware\ThrottleIntake;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
@@ -29,9 +30,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        // The public request link goes first: it is bound to its own host, and the application's "/" (no host) would
-        // otherwise answer there. Each file is wrapped in the `web` group; the intake routes opt out of it.
-        web: [__DIR__.'/../routes/intake.php', __DIR__.'/../routes/web.php'],
+        web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -47,9 +46,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // the session that changed it stores the new hash after the response, so it keeps working.
         // The public request link: the usual cookie, session and CSRF layers, then its own Inertia layer (no shared
         // internal data), the security headers and no-store. It has no sign-in and no account middleware.
+        // The headers come first so that every answer carries them, a 429 and a 419 too; the limits come right after,
+        // before the session starts and before any database work. The per-address limit precedes the global one.
         $middleware->group('intake', [
-            'throttle:intake-ip',
-            'throttle:intake-global',
+            SecurityHeaders::class,
+            NoStorePublicResponses::class,
+            ThrottleIntake::class,
             EncryptCookies::class,
             AddQueuedCookiesToResponse::class,
             StartSession::class,
@@ -57,8 +59,6 @@ return Application::configure(basePath: dirname(__DIR__))
             PreventRequestForgery::class,
             SubstituteBindings::class,
             HandlePublicInertiaRequests::class,
-            SecurityHeaders::class,
-            NoStorePublicResponses::class,
         ]);
 
         // On the host of the public link no application route answers.

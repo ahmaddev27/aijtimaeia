@@ -24,7 +24,8 @@ beforeEach(function () {
             ]);
             DB::table('member_requests')->insert([
                 'governorate_id' => $person->governorate_id, 'person_id' => $person->id, 'active_person_id' => $person->id,
-                'ticket_id' => $ticket, 'status' => $statuses[$i % 3], 'full_name' => 'اسم تجريبي', 'created_at' => $now, 'updated_at' => $now,
+                'ticket_id' => $ticket, 'status' => $statuses[$i % 3], 'full_name' => 'اسم تجريبي',
+                'gender' => 'male', 'marital_status' => 'single', 'family_size' => 1, 'housing_type' => 'owned', 'case_description' => 'x', 'created_at' => $now, 'updated_at' => $now,
             ]);
         }
     }

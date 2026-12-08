@@ -16,16 +16,20 @@ return [
      */
     'domain' => env('INTAKE_DOMAIN'),
 
+    /** Digits of a ticket number (never below 6). The pages still show six: change both together. */
+    'code_digits' => (int) env('INTAKE_CODE_DIGITS', 6),
+
     /** Wrong identities a ticket survives; the next one revokes it. */
     'max_failed_attempts' => (int) env('INTAKE_MAX_FAILED_ATTEMPTS', 3),
 
     /** Minutes a verified member may take to fill and send the form. */
     'verified_minutes' => (int) env('INTAKE_VERIFIED_MINUTES', 30),
 
-    /** Every verification takes at least this long, so a hit and a miss answer in similar time. */
-    'verify_min_ms' => (int) env('INTAKE_VERIFY_MIN_MS', 300),
-
     'limits' => [
+        /** Failed verifications per national id per hour, whatever the address; over it every check of that id fails. */
+        'failed_per_id_hour' => (int) env('INTAKE_FAILED_PER_ID_HOUR', 5),
+        /** Failed verifications of the whole link in an hour that make a warning in the log (counts only). */
+        'failed_alert_per_hour' => (int) env('INTAKE_FAILED_ALERT_PER_HOUR', 50),
         /** Verification attempts per client address per minute. */
         'verify_per_ip' => (int) env('INTAKE_VERIFY_PER_IP', 10),
         /** Every request of the public link, per client address per minute. */

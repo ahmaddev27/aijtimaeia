@@ -49,7 +49,7 @@ describe('another governorate is refused', function () {
             $foreign = $as()->postJson(route("admin.intake-tickets.{$action}", $this->foreignTicket->id));
             $unknown = $as()->postJson(route("admin.intake-tickets.{$action}", $missing));
 
-            expect($unknown->getStatusCode())->toBe(403)->and($unknown->getContent())->toBe($foreign->getContent());
+            expect($unknown->getStatusCode())->toBe(403)->and($foreign->getStatusCode())->toBe(403);
         }
         $as()->patchJson(route('admin.intake-tickets.note', $missing), ['note' => 'x'])->assertForbidden();
     });

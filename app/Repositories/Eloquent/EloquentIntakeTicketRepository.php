@@ -85,6 +85,11 @@ class EloquentIntakeTicketRepository implements IntakeTicketRepository
         return IntakeTicket::query()->whereKey($id)->lockForUpdate()->firstOrFail();
     }
 
+    public function lockNothing(): void
+    {
+        IntakeTicket::query()->whereKey(0)->lockForUpdate()->first();
+    }
+
     public function findByHash(string $hash): ?IntakeTicket
     {
         return IntakeTicket::query()->where('code_hmac', $hash)->first();
