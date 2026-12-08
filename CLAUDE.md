@@ -171,6 +171,7 @@ Controllers → Services → Repositories → Models.
 - **Tests with a logged-in user:** use `User::factory()` (2FA-exempt by default); add `->requiresTwoFactor()` for setup flows (and `config(['auth.two_factor_required' => true])` when testing the mandatory mode).
 - **Data safety:** `php scripts/check-sensitive-data.php --all`.
 - **New behaviour comes with tests:** unit tests for helpers and services, feature tests for routes, including a 403 test for every route without its permission.
+- **Feature PRs add flow tests:** every feature PR adds its Pest flow test (one test that walks the whole story through HTTP routes, in `tests/Feature/Flows`) and its Playwright specs under `tests/e2e`, and adds its rows to `docs/TEST_SCENARIOS.md`. They run only on fake seeded data (`E2eSeeder`, which refuses any database not ending in `_testing`); `.github/workflows/e2e.yml` runs them.
 
 ## 9. Git workflow
 - **Branches:** one per issue, `<type>/<issue-number>-<slug>`, e.g. `feat/23-person-search`.
