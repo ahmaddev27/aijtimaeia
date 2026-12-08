@@ -37,6 +37,7 @@ const row: MemberRequestRow = {
     family_size: 4,
     status: 'pending',
     status_label: 'قيد المراجعة',
+    sent: false,
     created_at: '2026-03-15T09:00:00Z',
 };
 

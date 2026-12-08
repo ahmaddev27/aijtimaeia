@@ -772,6 +772,26 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 
 الفهارس: (`governorate_id`, `created_at`) باسم `idx_member_requests_gov_created` لقائمة البوابة بفلتر الفترة، و`active_person_id` الفريد (فحص «طلب سابق» عند التحقق: قراءة ثابتة)، و`ticket_id` الفريد، و(`governorate_id`, `status`, `created_at`) لقائمة مراجعة محافظة واحدة، و(`status`, `created_at`) للقائمة عبر المحافظات، و`person_id`، و`reviewed_by`.
 
+### 3.17 كتب المحافظات (`governorate_letters`)
+
+الكتاب الذي ترسله المحافظة إلى اللجنة بأسماء طلباتها المقبولة (#255). لا يُعدَّل ولا يُحذف بعد حفظه.
+
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| `governorate_id` | FK `RESTRICT` | |
+| `letter_number`, `letter_year` | `unsigned` | رقم الكتاب من تسلسل المحافظة (`document_sequences` باسم `governorate_letter_{id}`) والسنة؛ فريد مع المحافظة |
+| `letter_date` | `date` | |
+| `governorate_name`, `account_name` | `string(100)` | نسخة من الاسمين وقت الإرسال |
+| `note` | `text` null | ملاحظة المحافظة |
+| `requests_count` | `unsigned smallint` | |
+| `snapshot` | `json` | صفوف `{request_id, name, national_id, phone, region, summary}` كما كانت وقت الإرسال، وهي ما يُطبع |
+| `created_by`, `opened_by` | FK `SET NULL` | المرسِل ومن فتح الكتاب أولاً |
+| `opened_at` | `timestamp` null | أول فتح؛ منه تُحسب «جديد» |
+
+الفهارس: `uq_governorate_letters_number` (`governorate_id`, `letter_year`, `letter_number`)، و`idx_governorate_letters_gov_created` لقائمة المحافظة، و`idx_governorate_letters_created` لقائمة اللجنة، و`idx_governorate_letters_opened` لعدّاد الجديد.
+
+على `member_requests` عمودان: `letter_id` (FK `RESTRICT`، فارغ حتى يُرسل الطلب بكتاب، وطلب واحد في كتاب واحد على الأكثر) و`processed_at` (تملؤه معالجة اللجنة في #211)، بفهرس (`letter_id`, `processed_at`) لحساب حالة الكتاب.
+
 ---
 
 ## 4. الـ Enums

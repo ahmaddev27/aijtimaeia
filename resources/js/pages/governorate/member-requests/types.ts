@@ -7,6 +7,8 @@ export type MemberRequestRow = {
     family_size: number;
     status: RequestStatus;
     status_label: string;
+    /** Already carried to the committee in a letter: the decision is final. */
+    sent: boolean;
     created_at: string;
 };
 
@@ -42,4 +44,7 @@ export type MemberRequestDetail = MemberRequestRow & {
     case_description: string | null;
     rejection_reason: string | null;
     reviewed_at: string | null;
+    /** Pending and not sent: the governorate may still approve or reject. */
+    can_decide: boolean;
+    letter_id: number | null;
 };

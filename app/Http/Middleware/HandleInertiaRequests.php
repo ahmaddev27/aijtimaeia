@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
+use App\Repositories\Contracts\GovernorateLetterRepository;
 use App\Services\PermissionService;
 use Closure;
 use Illuminate\Http\Request;
@@ -20,7 +22,10 @@ class HandleInertiaRequests extends Middleware
      */
     protected $rootView = 'app';
 
-    public function __construct(private readonly PermissionService $permissions) {}
+    public function __construct(
+        private readonly PermissionService $permissions,
+        private readonly GovernorateLetterRepository $letters,
+    ) {}
 
     /**
      * Pages of a signed-in user keep their props in the browser history encrypted, so the
@@ -64,8 +69,15 @@ class HandleInertiaRequests extends Middleware
                 'status' => fn () => $this->statusMessage($request->session()->get('status')),
                 'error' => fn () => $request->session()->get('error'),
             ],
+            // The sidebar counter of the letters nobody opened yet; only for those who may read them.
+            'incomingLetters' => fn () => $this->unopenedLetters($request->user()),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    private function unopenedLetters(?User $user): ?int
+    {
+        return $user?->can('governorate_letters.view') === true ? $this->letters->unopenedCount() : null;
     }
 
     /** A Fortify status slug becomes its Arabic text; any other message is already text. */

@@ -7,6 +7,7 @@ use App\Enums\Currency;
 use App\Enums\ExternalCaseStatus;
 use App\Enums\Gender;
 use App\Enums\MaritalStatus;
+use App\Enums\MemberRequestStatus;
 use App\Enums\Permission;
 use App\Enums\RoleName;
 use App\Models\CaseStudy;
@@ -14,6 +15,7 @@ use App\Models\ExternalCase;
 use App\Models\ExternalCaseBatch;
 use App\Models\ExternalPerson;
 use App\Models\Governorate;
+use App\Models\GovernorateLetter;
 use App\Models\IntakeTicket;
 use App\Models\MemberRequest;
 use App\Models\Person;
@@ -326,6 +328,34 @@ class E2eSeeder extends Seeder
             ]);
             $this->state['member_requests'][$key] = ['id' => $request->id, 'name' => $name];
         }
+
+        $this->seedLetterData($governorates);
+    }
+
+    /**
+     * Governorate letters (#255): two approved requests of A that no letter carries yet (the letter spec sends them), and
+     * a letter of B that the account of A must never reach.
+     *
+     * @param  array{a: Governorate, b: Governorate}  $governorates
+     */
+    private function seedLetterData(array $governorates): void
+    {
+        $approved = ['approved_1' => 'ليلى المقبولة الأولى التجريبية', 'approved_2' => 'عمر المقبول الثاني التجريبي'];
+
+        foreach ($approved as $key => $name) {
+            $request = MemberRequest::factory()->create([
+                'governorate_id' => $governorates['a']->id,
+                'person_id' => $this->createPerson($name, $governorates['a'])->id,
+                'ticket_id' => IntakeTicket::factory()->create(['governorate_id' => $governorates['a']->id])->id,
+                'full_name' => $name,
+                'status' => MemberRequestStatus::Approved,
+                'reviewed_at' => now(),
+            ]);
+            $this->state['member_requests'][$key] = ['id' => $request->id, 'name' => $name];
+        }
+
+        $other = GovernorateLetter::factory()->create(['governorate_id' => $governorates['b']->id, 'governorate_name' => $governorates['b']->name]);
+        $this->state['other_letter'] = ['id' => $other->id, 'number' => $other->displayNumber()];
     }
 
     private function writeState(): void

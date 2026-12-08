@@ -1,0 +1,49 @@
+<?php
+
+use App\Enums\MemberRequestStatus;
+use App\Models\GovernorateLetter;
+use App\Models\MemberRequest;
+use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\AuthorizationHelpers;
+use Tests\Support\FakeViteManifest;
+use Tests\Support\GovernorateTestKit as Kit;
+
+uses(RefreshDatabase::class);
+
+beforeEach(fn () => FakeViteManifest::install());
+afterEach(fn () => FakeViteManifest::remove());
+
+it('walks a request from the governorate decision to the letter the committee prints', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+    $account = User::factory()->governorateAccount()->create()->assignRole('governorate_staff');
+    $accept = MemberRequest::factory()->create(['governorate_id' => $account->governorate_id, 'full_name' => 'اسم مقبول']);
+    $reject = MemberRequest::factory()->create(['governorate_id' => $account->governorate_id]);
+
+    // The governorate decides: accepts one and rejects the other with a reason.
+    $this->actingAs($account);
+    $this->post(route('governorate.member-requests.approve', $accept))->assertSessionHasNoErrors();
+    $this->post(route('governorate.member-requests.reject', $reject), ['reason' => 'بيانات ناقصة'])->assertSessionHasNoErrors();
+
+    // Only the accepted request can travel in the letter.
+    $this->post(route('governorate.letters.store'), ['request_ids' => [$reject->id]])->assertSessionHasErrors('request_ids');
+    $this->post(route('governorate.letters.store'), ['request_ids' => [$accept->id], 'note' => 'للمعالجة'])->assertSessionHasNoErrors();
+    $letter = GovernorateLetter::query()->sole();
+    expect($accept->fresh()->letter_id)->toBe($letter->id);
+    $this->post(route('governorate.letters.store'), ['request_ids' => [$accept->id]])->assertSessionHasErrors('request_ids');
+    $this->get(route('governorate.letters.pdf', $letter->id))->assertOk();
+
+    // The committee sees it new, opens it, and prints the same names.
+    $this->flushSession();
+    $this->actingAs(AuthorizationHelpers::superAdmin());
+    $this->get(route('incoming-letters.index', ['status' => 'new']))->assertInertia(fn ($page) => $page->where('letters.total', 1)->where('incomingLetters', 1));
+    $this->get(route('incoming-letters.show', $letter->id))->assertInertia(fn ($page) => $page->where('letter.names.0.name', 'اسم مقبول')->where('letter.status', 'processing'));
+    $this->get(route('incoming-letters.requests.show', [$letter->id, $accept->id]))->assertOk();
+    expect(substr($this->get(route('incoming-letters.pdf', $letter->id))->streamedContent(), 0, 5))->toBe('%PDF-');
+
+    // The committee finishes the request (#211 will do it): the letter is finished.
+    $accept->forceFill(['processed_at' => now()])->save();
+    $this->get(route('incoming-letters.show', $letter->id))->assertInertia(fn ($page) => $page->where('letter.status', 'finished'));
+    expect($accept->fresh()->status)->toBe(MemberRequestStatus::Approved);
+});
