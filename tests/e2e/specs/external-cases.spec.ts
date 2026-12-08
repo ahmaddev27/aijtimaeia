@@ -29,6 +29,9 @@ async function fillNewCase(page: Page) {
     await page.locator('#housing-type').click();
     await page.getByRole('option', { name: 'ملك' }).click();
     await page.locator('#case-description').fill('وصف حالة تجريبي للمتصفح');
+    await page.locator('#case-amount').fill('150');
+    await page.locator('#case-currency').click();
+    await page.getByRole('option', { name: 'دولار' }).click();
 }
 
 test.describe('external cases (governorate A user)', () => {

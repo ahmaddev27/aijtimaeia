@@ -30,7 +30,7 @@ test.describe('approval (disbursement approver)', () => {
     });
 
     test('the confirmation refuses an empty amount', async ({ page }) => {
-        const card = await findByNumber(page, data.case_studies.reject.number);
+        await findByNumber(page, data.case_studies.reject.number);
 
         await page.getByRole('button', { name: 'تم الصرف' }).click();
         await page
@@ -41,7 +41,7 @@ test.describe('approval (disbursement approver)', () => {
     });
 
     test('rejecting requires a reason', async ({ page }) => {
-        const card = await findByNumber(page, data.case_studies.reject.number);
+        await findByNumber(page, data.case_studies.reject.number);
 
         await page.getByRole('button', { name: 'رفض', exact: true }).click();
         const submit = page.getByRole('button', { name: 'رفض الدراسة' });
@@ -71,7 +71,7 @@ test.describe('revert is admin only', () => {
     test('an admin reverts a disbursed study with a reason', async ({
         page,
     }) => {
-        const card = await findByNumber(page, data.case_studies.revert.number);
+        await findByNumber(page, data.case_studies.revert.number);
 
         await page.getByRole('button', { name: 'تراجع' }).click();
         const submit = page.getByRole('button', { name: 'تأكيد التراجع' });
