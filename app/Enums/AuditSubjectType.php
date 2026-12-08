@@ -7,6 +7,7 @@ use App\Models\Committee;
 use App\Models\DataReview;
 use App\Models\DocumentSequence;
 use App\Models\ExternalCase;
+use App\Models\ExternalCaseBatch;
 use App\Models\ExternalPerson;
 use App\Models\Governorate;
 use App\Models\ImportRun;
@@ -24,6 +25,7 @@ enum AuditSubjectType: string implements HasArabicLabel
     case Person = 'person';
     case CaseStudy = 'case_study';
     case ExternalCase = 'external_case';
+    case ExternalCaseBatch = 'external_case_batch';
     case ExternalPerson = 'external_person';
     case User = 'user';
     case ImportRun = 'import_run';
@@ -43,6 +45,7 @@ enum AuditSubjectType: string implements HasArabicLabel
             self::Person => 'شخص',
             self::CaseStudy => 'دراسة حالة',
             self::ExternalCase => 'حالة خارج الهيكل',
+            self::ExternalCaseBatch => 'كشف الحالات الإنسانية',
             self::ExternalPerson => 'شخص خارج الهيكل',
             self::User => 'مستخدم',
             self::ImportRun => 'تشغيلة استيراد',
@@ -65,6 +68,7 @@ enum AuditSubjectType: string implements HasArabicLabel
             self::Person => Person::class,
             self::CaseStudy => 'App\Models\CaseStudy',
             self::ExternalCase => ExternalCase::class,
+            self::ExternalCaseBatch => ExternalCaseBatch::class,
             self::ExternalPerson => ExternalPerson::class,
             self::User => User::class,
             self::ImportRun => ImportRun::class,

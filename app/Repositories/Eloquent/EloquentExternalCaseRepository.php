@@ -2,10 +2,12 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\ExternalCaseStatus;
 use App\Models\ExternalCase;
 use App\Models\User;
 use App\Repositories\Contracts\ExternalCaseRepository;
 use App\Support\GovernorateAccess;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -55,6 +57,76 @@ class EloquentExternalCaseRepository implements ExternalCaseRepository
             ->orderByDesc('id')
             ->limit($limit)
             ->get();
+    }
+
+    public function approvedUnbatched(int $governorateId, int $perPage): LengthAwarePaginator
+    {
+        return ExternalCase::query()
+            ->select(['id', 'external_person_id', 'governorate_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'family_size', 'amount', 'currency', 'created_at'])
+            ->where('governorate_id', $governorateId)
+            ->where('status', ExternalCaseStatus::GovernorateApproved->value)
+            ->whereNull('batch_id')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    public function lockApprovedUnbatched(array $ids, int $governorateId): Collection
+    {
+        return ExternalCase::query()
+            ->select(['id', 'external_person_id', 'governorate_id', 'status', 'batch_id'])
+            ->whereIn('id', $ids)
+            ->where('governorate_id', $governorateId)
+            ->where('status', ExternalCaseStatus::GovernorateApproved->value)
+            ->whereNull('batch_id')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+    }
+
+    public function assignToBatch(array $ids, int $batchId, int $userId): int
+    {
+        return ExternalCase::query()->whereIn('id', $ids)->update([
+            'status' => ExternalCaseStatus::InBatch->value,
+            'batch_id' => $batchId,
+            'updated_by' => $userId,
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function ofBatch(int $batchId): Collection
+    {
+        return ExternalCase::query()
+            ->select(['id', 'external_person_id', 'governorate_id', 'outgoing_number', 'outgoing_year', 'person_snapshot', 'family_size', 'amount', 'currency', 'status', 'batch_id'])
+            ->where('batch_id', $batchId)
+            ->orderBy('id')
+            ->get();
+    }
+
+    public function totalsForBatches(array $batchIds): array
+    {
+        if ($batchIds === []) {
+            return [];
+        }
+
+        return ExternalCase::query()
+            ->selectRaw('batch_id, currency, COUNT(*) AS cases, SUM(amount) AS total')
+            ->whereIn('batch_id', $batchIds)
+            ->groupBy('batch_id', 'currency')
+            ->get()
+            ->map(fn (ExternalCase $row): array => [
+                'batch_id' => (int) $row->getAttribute('batch_id'),
+                'currency' => $row->getRawOriginal('currency'),
+                'cases' => (int) $row->getAttribute('cases'),
+                'total' => $row->getAttribute('total') === null ? null : (string) $row->getAttribute('total'),
+            ])
+            ->all();
+    }
+
+    public function existsForPerson(int $personId): bool
+    {
+        return ExternalCase::query()->where('external_person_id', $personId)->exists();
     }
 
     public function delete(ExternalCase $case): void

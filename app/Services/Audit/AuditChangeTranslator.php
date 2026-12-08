@@ -7,6 +7,7 @@ use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
 use App\Enums\DataReviewResolution;
 use App\Enums\DataReviewStatus;
+use App\Enums\ExternalCaseStatus;
 use App\Enums\HousingType;
 use App\Enums\ImportRunStatus;
 use App\Enums\LookupType;
@@ -104,6 +105,7 @@ class AuditChangeTranslator
         return match ($subject) {
             AuditSubjectType::DataReview => DataReviewStatus::tryFrom($value)?->label(),
             AuditSubjectType::ImportRun => ImportRunStatus::tryFrom($value)?->label(),
+            AuditSubjectType::ExternalCase => ExternalCaseStatus::tryFrom($value)?->label(),
             default => CaseStudyStatus::tryFrom($value)?->label(),
         };
     }
