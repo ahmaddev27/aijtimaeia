@@ -24,10 +24,12 @@ it('answers 403 without audit.view and 200 with it', function () {
     test()->actingAs($this->viewer)->get(route('audit.index'))->assertOk();
 });
 
-it('has no route that edits or deletes an audit entry', function () {
-    $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_contains($r->uri(), 'audit'));
+it('has no route that edits or deletes an audit entry, apart from the super admin wipe', function () {
+    $routes = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($r) => str_contains($r->uri(), 'audit') && $r->getName() !== 'audit.wipe');
 
-    expect($routes->flatMap(fn ($r) => $r->methods())->unique()->values()->all())->toBe(['GET', 'HEAD']);
+    expect($routes->flatMap(fn ($r) => $r->methods())->unique()->values()->all())->toBe(['GET', 'HEAD'])
+        ->and(Route::getRoutes()->getByName('audit.wipe')->methods())->toBe(['DELETE']);
 });
 
 it('lists only the entries that match the filters and the period', function () {

@@ -18,8 +18,13 @@ import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
-import { exportMethod as exportRoute, index } from '@/routes/audit';
+import {
+    exportMethod as exportRoute,
+    index,
+    wipe as wipeRoute,
+} from '@/routes/audit';
 import type { BreadcrumbItem } from '@/types';
+import { WIPE_WORD, WipeAuditButton } from './wipe-button';
 
 type Change = { field: string; old: string; new: string };
 
@@ -58,6 +63,7 @@ type Props = {
         subject_types: Option[];
         users: Option[];
     };
+    wipe: { total: number } | null;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'سجل التدقيق', href: index() }];
@@ -99,7 +105,12 @@ const cleanDraft = (draft: Record<string, string>): Record<string, string> =>
 /** The dates always carry the server's default period, so they do not count as a narrowing filter. */
 const DATE_KEYS = ['from', 'to'];
 
-export default function AuditIndex({ entries, filters, options }: Props) {
+export default function AuditIndex({
+    entries,
+    filters,
+    options,
+    wipe,
+}: Props) {
     const [draft, setDraft] = useState(() => toDraft(filters));
     const { busy, handlers } = useBusy();
     const exportUrl = exportRoute.url({ query: cleanDraft(draft) });
@@ -121,15 +132,29 @@ export default function AuditIndex({ entries, filters, options }: Props) {
             <PageContainer>
                 <PageHeader
                     title="سجل التدقيق"
-                    description="عرض فقط: لا يمكن تعديل أي قيد أو حذفه."
+                    description={
+                        wipe
+                            ? 'لا يمكن تعديل أي قيد. التفريغ الكامل متاح للسوبر أدمن فقط.'
+                            : 'عرض فقط: لا يمكن تعديل أي قيد أو حذفه.'
+                    }
                     actions={
-                        <DownloadButton
-                            variant="outline"
-                            icon={actionIcons.exportExcel}
-                            href={exportUrl}
-                        >
-                            تصدير Excel
-                        </DownloadButton>
+                        <>
+                            <DownloadButton
+                                variant="outline"
+                                icon={actionIcons.exportExcel}
+                                href={exportUrl}
+                            >
+                                تصدير Excel
+                            </DownloadButton>
+                            <WipeAuditButton
+                                wipe={wipe}
+                                onWipe={() =>
+                                    router.delete(wipeRoute.url(), {
+                                        data: { confirmation: WIPE_WORD },
+                                    })
+                                }
+                            />
+                        </>
                     }
                 />
 

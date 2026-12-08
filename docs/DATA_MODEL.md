@@ -1600,6 +1600,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `lookup` | تعديل قيم مرجعية |
 | `data_review` | حل مراجعة |
 | `import` | بداية ونهاية تشغيلة (الأعداد فقط) |
+| `audit_log` | `wiped`: تفريغ سجل التدقيق (FR-AUD-05)، المنفّذ والوقت و`rows` (عدد المحذوف) فقط؛ يُكتب دائماً حتى لو عُطّل `activitylog.enabled` |
 
 - التعديل والتغيير الحالة وسجلها **داخل نفس الـ transaction** (لا طابور).
 - حقول لا تُسجَّل أبداً: `search_name`، `password`، أسرار 2FA، `remember_token`، `person_snapshot`، `raw_data`، `updated_at`.

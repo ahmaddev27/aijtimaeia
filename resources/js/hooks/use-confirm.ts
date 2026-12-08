@@ -9,6 +9,8 @@ export type ConfirmOptions = {
     cancelLabel?: string;
     confirmIcon?: LucideIcon;
     tone?: ConfirmTone;
+    /** The word the user must type before confirming. */
+    requireText?: string;
 };
 
 export type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>;

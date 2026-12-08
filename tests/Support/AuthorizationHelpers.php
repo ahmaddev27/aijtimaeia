@@ -37,6 +37,7 @@ final class AuthorizationHelpers
             'roles rename' => ['roles.update', 'roles.manage', ['role' => 999999]],
             'audit screen' => ['audit.index', 'audit.view', []],
             'audit export' => ['audit.export', 'audit.view', []],
+            'audit wipe' => ['audit.wipe', null, []],
             'roles delete' => ['roles.destroy', 'roles.manage', ['role' => 999999]],
             'person search' => ['persons.index', 'persons.view', []],
             'person columns update' => ['persons.columns.update', 'persons.view', []],

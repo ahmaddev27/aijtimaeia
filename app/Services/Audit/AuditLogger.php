@@ -149,6 +149,23 @@ class AuditLogger
     }
 
     /**
+     * Records the wipe of the audit trail. It is written even when `activitylog.enabled` is off: this entry is
+     * the proof of the wipe, so it can never be skipped.
+     */
+    public function auditLogWiped(int $rows): void
+    {
+        $causer = auth()->user();
+
+        $this->persist([
+            'log_name' => AuditLogName::AuditLog->value,
+            'event' => AuditEvent::Wiped->value,
+            'causer_type' => $causer?->getMorphClass(),
+            'causer_id' => $causer?->getAuthIdentifier(),
+            'properties' => ['rows' => $rows],
+        ]);
+    }
+
+    /**
      * An authentication event. Only an internal user id and the address are stored, never the password or the typed username.
      */
     public function auth(AuditEvent $event, ?int $userId, ?string $ip, ?string $method = null): void
@@ -210,6 +227,14 @@ class AuditLogger
             return;
         }
 
+        $this->persist($row);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private function persist(array $row): void
+    {
         $row['description'] = $row['log_name'].'.'.$row['event'];
 
         Activity::query()->create($row);
