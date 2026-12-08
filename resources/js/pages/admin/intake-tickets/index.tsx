@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useId, useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -71,6 +71,8 @@ const compact = (query: Record<string, string | number | null>): Query =>
 export default function IntakeTicketsIndex(props: Props) {
     const { period, months, overview, filters, statuses, tickets, codeDigits } =
         props;
+    const { auth } = usePage().props;
+    const canSetQuota = auth.permissions.includes('intake_tickets.set_quota');
     const [quotaFor, setQuotaFor] = useState<OverviewRow | null>(null);
     const [generateFor, setGenerateFor] = useState<OverviewRow | null>(null);
     const [confirmRevokeAll, setConfirmRevokeAll] = useState(false);
@@ -124,15 +126,17 @@ export default function IntakeTicketsIndex(props: Props) {
             id: 'actions',
             cell: ({ row }) => (
                 <span className="inline-flex flex-wrap gap-2">
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        icon={actionIcons.settings}
-                        onClick={() => setQuotaFor(row.original)}
-                    >
-                        الحصة
-                    </Button>
+                    {canSetQuota && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            icon={actionIcons.settings}
+                            onClick={() => setQuotaFor(row.original)}
+                        >
+                            الحصة
+                        </Button>
+                    )}
                     <Button
                         type="button"
                         size="sm"

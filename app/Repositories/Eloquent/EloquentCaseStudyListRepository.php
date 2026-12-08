@@ -7,6 +7,7 @@ use App\Models\Person;
 use App\Models\User;
 use App\Repositories\Contracts\CaseStudyListRepository;
 use App\Services\CaseStudies\CaseStudyListFilters;
+use App\Support\DateBasisFilter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\LazyCollection;
@@ -17,7 +18,7 @@ class EloquentCaseStudyListRepository implements CaseStudyListRepository
     /** The columns of a list row: everything but the frozen snapshot and the free text. */
     private const COLUMNS = [
         'id', 'person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'governorate_id',
-        'amount', 'currency', 'status', 'created_by', 'created_at',
+        'amount', 'currency', 'status', 'created_by', 'created_at', 'sender_name',
     ];
 
     public function paginate(CaseStudyListFilters $filters, string $sort, string $direction, int $perPage): LengthAwarePaginator
@@ -83,15 +84,17 @@ class EloquentCaseStudyListRepository implements CaseStudyListRepository
      */
     public function matching(CaseStudyListFilters $filters): Builder
     {
-        return CaseStudy::query()
+        $query = CaseStudy::query()
             ->when($filters->status, fn (Builder $q) => $q->where('status', $filters->status->value))
-            ->when($filters->dateFrom, fn (Builder $q) => $q->where('letter_date', '>=', $filters->dateFrom->toDateString()))
-            ->when($filters->dateTo, fn (Builder $q) => $q->where('letter_date', '<=', $filters->dateTo->toDateString()))
             ->when($filters->governorateId, fn (Builder $q) => $q->where('governorate_id', $filters->governorateId))
             ->when($filters->creatorId, fn (Builder $q) => $q->where('created_by', $filters->creatorId))
+            ->when($filters->senderType, fn (Builder $q) => $q->where('sender_type', $filters->senderType->value))
+            ->when($filters->senderCommitteeId, fn (Builder $q) => $q->where('sender_committee_id', $filters->senderCommitteeId))
             ->when($filters->currency, fn (Builder $q) => $q->where('currency', $filters->currency->value))
             ->when($filters->hasOutgoingNumber(), fn (Builder $q) => $q
                 ->where('outgoing_number', $filters->outgoingNumber)
                 ->where('outgoing_year', $filters->effectiveYear()));
+
+        return DateBasisFilter::apply($query, $filters->dateBasis, $filters->dateFrom?->toDateString(), $filters->dateTo?->toDateString());
     }
 }

@@ -12,6 +12,7 @@ return [
         'governorate_id' => 'المحافظة',
         'date_from' => 'من تاريخ',
         'date_to' => 'إلى تاريخ',
+        'date_basis' => 'الفترة حسب',
         'outgoing_number' => 'رقم الصادر',
         'national_id' => 'رقم الهوية',
         'person' => 'بيانات الشخص',

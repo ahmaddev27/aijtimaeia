@@ -67,12 +67,13 @@ enum RoleName: string implements HasArabicLabel
                 Permission::DisbursementsView, Permission::DisbursementsApprove, Permission::DisbursementsReject,
             ],
             self::ReportsViewer => [Permission::ReportsView, Permission::ReportsExport],
-            // Own governorate only: no *.all_governorates, delete, intake switch, tickets, admin, persons, studies or disbursements.
+            // Own governorate only: no *.all_governorates, delete, quota, admin, persons, studies or disbursements.
             self::GovernorateStaff => [
                 Permission::ExternalCasesView, Permission::ExternalCasesCreate, Permission::ExternalCasesUpdate,
                 Permission::ExternalCasesReview, Permission::ExternalCasesBatch, Permission::ExternalCasesPrint,
                 Permission::ExternalCasesExport,
                 Permission::MemberRequestsView, Permission::MemberRequestsReview,
+                Permission::MemberRequestsToggleIntake, Permission::IntakeTicketsManage,
             ],
         };
 

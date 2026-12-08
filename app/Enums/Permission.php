@@ -47,6 +47,7 @@ enum Permission: string implements HasArabicLabel
     case MemberRequestsReview = 'member_requests.review';
     case MemberRequestsToggleIntake = 'member_requests.toggle_intake';
     case IntakeTicketsManage = 'intake_tickets.manage';
+    case IntakeTicketsSetQuota = 'intake_tickets.set_quota';
 
     case ReportsView = 'reports.view';
     case ReportsExport = 'reports.export';
@@ -58,6 +59,9 @@ enum Permission: string implements HasArabicLabel
     case SettingsManage = 'settings.manage';
     case AuditView = 'audit.view';
     case DataExportFull = 'data.export_full';
+
+    case BudgetsView = 'budgets.view';
+    case BudgetsManage = 'budgets.manage';
 
     public function label(): string
     {
@@ -93,7 +97,8 @@ enum Permission: string implements HasArabicLabel
             self::MemberRequestsAllGovernorates => 'كل المحافظات في طلبات الأعضاء',
             self::MemberRequestsReview => 'مراجعة طلبات الأعضاء واعتمادها',
             self::MemberRequestsToggleIntake => 'إيقاف استقبال الطلبات وتشغيله',
-            self::IntakeTicketsManage => 'إدارة تذاكر الطلبات والحصص الشهرية',
+            self::IntakeTicketsManage => 'إدارة تذاكر الطلبات',
+            self::IntakeTicketsSetQuota => 'تحديد حصة التذاكر',
             self::ReportsView => 'عرض التقارير',
             self::ReportsExport => 'تصدير التقارير',
             self::DataReviewManage => 'إدارة مراجعة البيانات',
@@ -103,6 +108,8 @@ enum Permission: string implements HasArabicLabel
             self::SettingsManage => 'إدارة الإعدادات',
             self::AuditView => 'عرض سجل التدقيق',
             self::DataExportFull => 'تنزيل نسخة كاملة من البيانات',
+            self::BudgetsView => 'عرض موازنات المحافظات',
+            self::BudgetsManage => 'إدارة موازنات المحافظات',
         };
     }
 

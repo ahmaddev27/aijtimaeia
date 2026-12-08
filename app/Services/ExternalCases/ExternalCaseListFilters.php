@@ -3,6 +3,7 @@
 namespace App\Services\ExternalCases;
 
 use App\Enums\ExternalCaseStatus;
+use App\Enums\ListDateBasis;
 use App\Support\BusinessTime;
 
 /**
@@ -19,6 +20,7 @@ final readonly class ExternalCaseListFilters
         public ?int $outgoingNumber = null,
         public ?int $outgoingYear = null,
         public ?string $search = null,
+        public ListDateBasis $dateBasis = ListDateBasis::LetterDate,
     ) {}
 
     /** @param array<string, mixed> $input validated request input */
@@ -32,7 +34,16 @@ final readonly class ExternalCaseListFilters
             outgoingNumber: filled($input['outgoing_number'] ?? null) ? (int) $input['outgoing_number'] : null,
             outgoingYear: filled($input['outgoing_year'] ?? null) ? (int) $input['outgoing_year'] : null,
             search: filled($input['q'] ?? null) ? trim((string) $input['q']) : null,
+            dateBasis: self::basisFrom($input['date_basis'] ?? null),
         );
+    }
+
+    /** Only the bases an external case has a dashboard card for; anything else falls back to the letter date. */
+    private static function basisFrom(mixed $value): ListDateBasis
+    {
+        $basis = ListDateBasis::tryFrom((string) $value);
+
+        return $basis !== null && in_array($basis, ListDateBasis::forExternalCases(), true) ? $basis : ListDateBasis::LetterDate;
     }
 
     public function effectiveYear(): int
@@ -59,6 +70,7 @@ final readonly class ExternalCaseListFilters
             'date_to' => $this->dateTo,
             'outgoing_number' => $this->outgoingNumber,
             'q' => $this->search,
+            'date_basis' => $this->dateBasis === ListDateBasis::LetterDate ? null : $this->dateBasis->value,
         ], fn (mixed $value): bool => $value !== null);
     }
 }

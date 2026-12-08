@@ -14,7 +14,6 @@ Route::middleware(['auth', 'permission:intake_tickets.manage'])
         Route::get('/', [IntakeTicketController::class, 'index'])->name('index');
 
         Route::middleware('throttle:intake-write')->group(function () {
-            Route::put('quota', [IntakeTicketController::class, 'setQuota'])->name('quota');
             Route::post('generate', [IntakeTicketController::class, 'generate'])->name('generate');
             Route::post('revoke-all', [IntakeTicketController::class, 'revokeAll'])->name('revoke-all');
             Route::patch('{ticket}', [IntakeTicketController::class, 'updateNote'])->whereNumber('ticket')->name('note');
@@ -34,3 +33,8 @@ Route::middleware(['auth', 'permission:member_requests.toggle_intake'])
         Route::put('governorates/{governorate}', [MemberIntakeController::class, 'update'])
             ->whereNumber('governorate')->middleware('throttle:intake-write')->name('update');
     });
+
+// The monthly quota stays with the administrator: a governorate user may hand out tickets but never raise the quota.
+Route::middleware(['auth', 'permission:intake_tickets.set_quota', 'throttle:intake-write'])
+    ->put('admin/intake-tickets/quota', [IntakeTicketController::class, 'setQuota'])
+    ->name('admin.intake-tickets.quota');

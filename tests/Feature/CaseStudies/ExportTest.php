@@ -101,3 +101,19 @@ it('refuses a user without case_studies.export', function () {
 
     $this->actingAs($user)->get(route('case-studies.export'))->assertForbidden();
 });
+
+it('exports the sender column last, empty for a study without a sender', function () {
+    CaseStudy::factory()->create(['sender_type' => 'other', 'sender_name' => 'جهة التصدير التجريبية']);
+    CaseStudy::factory()->create();
+
+    $path = tempnam(sys_get_temp_dir(), 'cs');
+    $definition = app(CaseStudiesExport::class);
+    app(ExportManager::class)->write($definition, ExportFormat::Xlsx, $definition->forFilters(new CaseStudyListFilters), $path);
+    $rows = caseStudySheetRows($path);
+    unlink($path);
+
+    $filled = collect(array_slice($rows, 1))->pluck(9)->filter()->values()->all();
+
+    expect($rows[0][9])->toBe('الجهة المرسلة')
+        ->and($filled)->toBe(['جهة التصدير التجريبية']);
+});

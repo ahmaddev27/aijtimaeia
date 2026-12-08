@@ -163,7 +163,7 @@ export function PersonExtraFilters({
     );
 }
 
-/** The two shortcut lists, as chips in a row above the filters. */
+/** The shortcut lists, as chips in a row above the filters. */
 export function PersonShortcuts({
     filters,
     onChange,
@@ -179,6 +179,11 @@ export function PersonShortcuts({
                 label="كشف النثرية"
                 active={filters.in_allowance_list === true}
                 onChange={(v) => onChange('in_allowance_list', v)}
+            />
+            <Toggle
+                label="بحاجة مراجعة"
+                active={filters.has_open_review === true}
+                onChange={(v) => onChange('has_open_review', v)}
             />
         </>
     );

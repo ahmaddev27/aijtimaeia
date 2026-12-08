@@ -12,6 +12,7 @@ type SeededCase = { id: number; number: number };
 
 export type SeedData = {
     governorates: { a: string; b: string };
+    committees: { a: string };
     persons: Record<
         | 'hamza'
         | 'second'

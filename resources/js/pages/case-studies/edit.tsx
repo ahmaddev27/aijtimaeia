@@ -11,6 +11,8 @@ import type { Option } from '@/lib/case-study';
 import { dashboard } from '@/routes';
 import { show, update } from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
+import type { CommitteeOption, SenderFields } from './create-sender-field';
+import { CreateSenderField } from './create-sender-field';
 import type { StudyFields } from './create-study-section';
 import { CreateStudySection } from './create-study-section';
 
@@ -19,13 +21,17 @@ type Props = {
         id: number;
         number: string;
         person_name: string | null;
-        values: StudyFields;
+        values: StudyFields & SenderFields;
     };
-    options: { housing_types: Option[]; currencies: Option[] };
+    options: {
+        housing_types: Option[];
+        currencies: Option[];
+        committees: CommitteeOption[];
+    };
 };
 
 export default function EditCaseStudy({ study, options }: Props) {
-    const form = useForm<StudyFields>(study.values);
+    const form = useForm<StudyFields & SenderFields>(study.values);
 
     useUnsavedChanges(form.isDirty && !form.processing);
 
@@ -62,6 +68,14 @@ export default function EditCaseStudy({ study, options }: Props) {
                         });
                     }}
                 >
+                    <CreateSenderField
+                        values={form.data}
+                        errors={form.errors}
+                        committees={options.committees}
+                        onChange={(sender) =>
+                            form.setData((data) => ({ ...data, ...sender }))
+                        }
+                    />
                     <CreateStudySection
                         values={form.data}
                         errors={form.errors}

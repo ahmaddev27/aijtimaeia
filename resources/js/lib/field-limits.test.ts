@@ -49,6 +49,7 @@ describe('FIELD_LIMITS', () => {
         expect(FIELD_LIMITS.caseDescription).toBe(
             maxOf(fields, 'case_description'),
         );
+        expect(FIELD_LIMITS.senderName).toBe(maxOf(fields, 'sender_name'));
     });
 
     it('holds the outgoing number to the digits of its maximum', () => {

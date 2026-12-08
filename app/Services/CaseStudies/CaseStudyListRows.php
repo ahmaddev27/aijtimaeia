@@ -62,6 +62,7 @@ class CaseStudyListRows
             'currency' => $study->currency?->value,
             'currency_label' => $study->currency?->label(),
             'status' => ['value' => $study->status->value, 'label' => $study->status->label()],
+            'sender' => $study->sender_name,
             'creator' => $names['creator'],
             'created_at' => $study->created_at === null ? null : BusinessTime::fromUtc($study->created_at)->format('Y-m-d H:i'),
         ];

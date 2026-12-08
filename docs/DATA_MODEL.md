@@ -219,6 +219,7 @@ erDiagram
 | `person_roles.committee_id / org_task_id` | `SET NULL` | يبقى المسمى النصي محفوظاً. |
 | `case_studies.person_id` | `RESTRICT` | ممنوع حذف نهائي لشخص عنده دراسات. |
 | `case_studies.governorate_id`، `*_by` | `SET NULL` | |
+| `case_studies.sender_committee_id` | `SET NULL` | يبقى `sender_name` المطبوع محفوظاً. |
 | `persons.created_by / updated_by`، `users.created_by` | `SET NULL` | |
 | `source_records.import_run_id` | `CASCADE` | حذف تشغيلة يحذف صفوفها. |
 | `source_records.person_id` | `SET NULL` | |
@@ -550,6 +551,9 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | person_snapshot | JSON | لا | | بيانات الشخص كما انطبعت (القسم 9.5) |
 | governorate_id | SMALLINT UNSIGNED | نعم | NULL | FK: للتقارير (محافظة الشخص وقت الإنشاء) |
 | task_title | VARCHAR(255) | نعم | NULL | «المهمة» المطبوعة (معبّأة من الأدوار وقابلة للتعديل) |
+| sender_type | VARCHAR(20) | نعم | NULL | `CaseStudySenderType`: `committee` (لجنة) أو `other` (أخرى). الدراسات القديمة NULL |
+| sender_committee_id | SMALLINT UNSIGNED | نعم | NULL | FK → committees (مع `sender_type = committee`) |
+| sender_name | VARCHAR(150) | نعم | NULL | «الجهة المرسلة» المطبوعة: نسخة لحظة الحفظ من اسم اللجنة أو الاسم المكتوب، فلا تتأثر بإعادة تسمية اللجنة |
 | family_size | SMALLINT UNSIGNED | لا | | عدد أفراد الأسرة (1..99) |
 | housing_type | VARCHAR(20) | لا | | `HousingType` |
 | housing_condition | VARCHAR(255) | نعم | NULL | وصف حالة السكن |
@@ -572,6 +576,8 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | الاسم | الأعمدة | النوع | يخدم |
 |---|---|---|---|
 | uq_case_studies_outgoing | (outgoing_number, outgoing_year) | UNIQUE | البحث برقم الصادر بواجهة الاعتماد (يعمل أيضاً بالرقم وحده كبادئة) |
+| idx_case_studies_sender_committee | sender_committee_id | INDEX | فلتر «الجهة المرسلة» بلجنة محددة. يغطي FK |
+| idx_case_studies_sender_type | sender_type | INDEX | فلتر «الجهة المرسلة» بـ«أخرى» |
 | idx_case_studies_person_status | (person_id, status) | INDEX | تنبيه التكرار وجدول الكتب السابقة. يغطي FK `person_id` |
 | idx_case_studies_status_created | (status, created_at) | INDEX | قائمة «قيد الانتظار» مرتبة بالأقدم أولاً (FR-APR-06) |
 | idx_case_studies_gov_status_date | (governorate_id, status, letter_date) | INDEX | التقارير حسب المحافظة والحالة والفترة. يغطي FK `governorate_id` |
@@ -774,6 +780,23 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 | `reviewed_by`, `reviewed_at`, `rejection_reason` | null | تُملأ في مراجعة المحافظة (PR المراجعة)؛ `reviewed_by` FK إلى `users` بـ `SET NULL` |
 
 الفهارس: `active_person_id` الفريد (فحص «طلب سابق» عند التحقق: قراءة ثابتة)، و`ticket_id` الفريد، و(`governorate_id`, `status`, `created_at`) لقائمة مراجعة محافظة واحدة، و(`status`, `created_at`) للقائمة عبر المحافظات، و`person_id`، و`reviewed_by`.
+
+### 3.17 موازنات المحافظات (`governorate_budget_entries`)
+
+دفتر مخصصات كل محافظة بكل عملة (FR-BUD). **للإضافة فقط**: لا تعديل ولا حذف (النموذج يرفضهما)، والتصحيح حركة جديدة معاكسة بمبلغ سالب. المصروف لا يُخزَّن بل يُحسب حياً من دراسات الحالة والحالات الإنسانية المصروفة.
+
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| `governorate_id` | FK `RESTRICT` | |
+| `currency` | `string(3)` | `Currency`: `USD` أو `ILS` |
+| `amount` | `decimal(12,2)` | موجب = تخصيص، سالب = تصحيح (ولا يكون صفراً) |
+| `entry_date` | `date` | يوم العمل بتوقيت غزة |
+| `note` | `string(500)` null | **إلزامي** للحركة السالبة |
+| `created_by` | FK إلى `users` بـ `SET NULL` | |
+
+الفهارس: `idx_budget_entries_report` (`governorate_id`, `currency`, `entry_date`, `amount`) فهرس **مغطٍّ** لتجميع التقرير فلا يقرأ الجدول، و`idx_budget_entries_gov_date` (`governorate_id`, `entry_date`) لصفحة سجل المحافظة، و`idx_budget_entries_created_by` لمفتاح الـ FK.
+
+المصروف: `SUM(amount)` مجمَّعاً بـ (`governorate_id`, `currency`) على `case_studies` و`external_cases` بحالة `disbursed` حسب `disbursed_at` (يوم العمل بتوقيت غزة)، باستعلام واحد لكل مصدر ومن غير حلقات، بالفهارس القائمة `idx_case_studies_disbursed_at` و`idx_case_studies_gov_status_date` و`idx_external_cases_disbursed_at` و`idx_external_cases_gov_status_created`. الدراسة المرتجعة تخرج من المصروف تلقائياً. الاختبار: `tests/Feature/Explain/BudgetExternalExplainTest.php` و`BudgetStudyExplainTest.php`. التدقيق: `log_name = budget` بحدث `created` والموضوع `GovernorateBudgetEntry`.
 
 ---
 
@@ -1479,6 +1502,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | Q10b | القائمة مع المحافظة | `WHERE governorate_id = ? AND status = ? [AND letter_date BETWEEN ? AND ?] ORDER BY letter_date DESC` | `idx_case_studies_gov_status_date` | `type=range`/`ref`، بلا `filesort` |
 | Q10c | القائمة حسب المُنشئ | `WHERE created_by = ? ORDER BY created_at DESC` | `idx_case_studies_created_by` | `type=ref` |
 | Q10d | القائمة بالفترة وحدها (بلا محافظة/حالة) | `WHERE letter_date BETWEEN ? AND ? ORDER BY letter_date DESC, id DESC` | `idx_case_studies_letter_date` | `type=range`. الترتيب في قائمة الدراسات من القائمة المسموحة: `letter_date` و`id` فقط |
+| Q10e | القائمة بالفترة على لحظة الإنشاء أو الصرف أو الرفض (روابط بطاقات اللوحة: «الفترة حسب») | `WHERE disbursed_at >= ? AND disbursed_at < ?` (أو `created_at`، أو `rejected_at`) بحدود اليوم بتوقيت العمل | `idx_case_studies_disbursed_at` أو `idx_case_studies_created_at` أو `idx_case_studies_rejected_at` | `type=range`. نفس القاعدة في قائمة الحالات الإنسانية على `idx_external_cases_disbursed_at` و`idx_external_cases_rejected_at`. فلتر «بحاجة مراجعة» في قائمة الهيكل: `id IN (SELECT person_id FROM data_reviews WHERE status='open')` على `idx_data_reviews_status_type` |
 | Q11a | تقرير الصرف حسب الفترة | `SELECT currency, COUNT(*), SUM(amount) FROM case_studies WHERE disbursed_at BETWEEN ? AND ? GROUP BY currency` | `idx_case_studies_disbursed_at` | `type=range` |
 | Q11b | تقرير حسب المحافظة والحالة والفترة | `... WHERE governorate_id = ? AND status = ? AND letter_date BETWEEN ? AND ? GROUP BY currency` | `idx_case_studies_gov_status_date` | `type=range` |
 | Q11d | المرفوض هذا الشهر (اللوحة) وتقرير الدراسات بالفترة وحدها | `... WHERE rejected_at BETWEEN ? AND ? GROUP BY currency` / `... WHERE letter_date BETWEEN ? AND ? GROUP BY status, currency` | `idx_case_studies_rejected_at` / `idx_case_studies_letter_date` | `type=range` |
@@ -1609,6 +1633,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `data_review` | حل مراجعة |
 | `import` | بداية ونهاية تشغيلة (الأعداد فقط) |
 | `audit_log` | `wiped`: تفريغ سجل التدقيق (FR-AUD-05)، المنفّذ والوقت و`rows` (عدد المحذوف) فقط؛ يُكتب دائماً حتى لو عُطّل `activitylog.enabled` |
+| `budget` | `created`: حركة موازنة (تخصيص أو تصحيح): المحافظة والعملة والمبلغ والتاريخ والملاحظة (FR-BUD-02) |
 
 - التعديل والتغيير الحالة وسجلها **داخل نفس الـ transaction** (لا طابور).
 - حقول لا تُسجَّل أبداً: `search_name`، `password`، أسرار 2FA، `remember_token`، `person_snapshot`، `raw_data`، `updated_at`.

@@ -10,6 +10,7 @@ use App\Repositories\Contracts\ExternalCaseRepository;
 use App\Services\ExternalCases\ExternalCaseListFilters;
 use App\Services\Search\NameSearchTerms;
 use App\Support\ArabicNormalizer;
+use App\Support\DateBasisFilter;
 use App\Support\NationalId;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,15 +53,15 @@ class EloquentExternalCaseListRepository implements ExternalCaseListRepository
      */
     private function filtered(Builder $query, ExternalCaseListFilters $filters): Builder
     {
-        return $query
+        $query = $query
             ->when($filters->status, fn (Builder $q) => $q->where('status', $filters->status?->value))
             ->when($filters->governorateId, fn (Builder $q) => $q->where('governorate_id', $filters->governorateId))
-            ->when($filters->dateFrom, fn (Builder $q) => $q->where('letter_date', '>=', $filters->dateFrom))
-            ->when($filters->dateTo, fn (Builder $q) => $q->where('letter_date', '<=', $filters->dateTo))
             ->when($filters->hasOutgoingNumber(), fn (Builder $q) => $q
                 ->where('outgoing_number', $filters->outgoingNumber)
                 ->where('outgoing_year', $filters->effectiveYear()))
             ->when($filters->search !== null, fn (Builder $q) => $q->whereIn('external_person_id', $this->personIds((string) $filters->search)));
+
+        return DateBasisFilter::apply($query, $filters->dateBasis, $filters->dateFrom, $filters->dateTo);
     }
 
     /**

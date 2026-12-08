@@ -3,6 +3,7 @@
 namespace App\Http\Requests\ExternalCases;
 
 use App\Enums\ExternalCaseStatus;
+use App\Enums\ListDateBasis;
 use App\Models\ExternalCase;
 use App\Services\ExternalCases\ExternalCaseListFilters;
 use App\Services\ExternalCases\ExternalCaseListService;
@@ -41,6 +42,7 @@ class ExternalCaseIndexRequest extends FormRequest
             'governorate_id' => ['nullable', 'integer', 'min:1'],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'date_basis' => ['nullable', Rule::in(array_column(ListDateBasis::forExternalCases(), 'value'))],
             'outgoing_number' => ['nullable', 'integer', 'min:1', 'max:99999999'],
             'outgoing_year' => ['nullable', 'integer', 'between:2000,2100'],
             'q' => ['nullable', 'string', 'max:100'],

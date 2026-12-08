@@ -37,6 +37,8 @@ final class CaseStudyFormInput
                 ...$person,
             ],
             'task_title' => 'مهمة تجريبية',
+            'sender_type' => 'other',
+            'sender_name' => 'جهة تجريبية',
             'family_size' => 5,
             'housing_type' => 'owned',
             'housing_condition' => 'حالة جيدة',

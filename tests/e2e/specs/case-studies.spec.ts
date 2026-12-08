@@ -22,7 +22,10 @@ test.describe('case studies (researcher)', () => {
         const person = data.persons.create;
 
         await lookUp(page, person.national_id);
+        await page.locator('#sender').click();
+        await page.getByRole('option', { name: data.committees.a }).click();
         await page.locator('#family-size').fill('4');
+        await page.locator('#housing-type').scrollIntoViewIfNeeded();
         await page.locator('#housing-type').click();
         await page.getByRole('option', { name: 'ملك' }).click();
         await page.locator('#case-description').fill('وصف حالة تجريبي للمتصفح');
@@ -54,6 +57,37 @@ test.describe('case studies (researcher)', () => {
         await page.goto('/case-studies');
         await expect(page.getByText(person.name).first()).toBeVisible();
         await expect(page.getByText('قيد الانتظار').first()).toBeVisible();
+    });
+
+    test('a study sent by another party needs a typed name, then edits and filters by the sender', async ({
+        page,
+    }) => {
+        await lookUp(page, data.persons.edit.national_id);
+        await page.locator('#sender').click();
+        await page.getByRole('option', { name: 'أخرى' }).click();
+        await page.locator('#family-size').fill('3');
+        await page.locator('#housing-type').scrollIntoViewIfNeeded();
+        await page.locator('#housing-type').click();
+        await page.getByRole('option', { name: 'ملك' }).click();
+        await page.locator('#case-description').fill('وصف حالة تجريبي للمتصفح');
+        await page
+            .getByRole('button', { name: 'إنشاء دراسة حالة', exact: true })
+            .click();
+        await expect(page.locator('#sender-name')).toBeVisible();
+        await expect(page.getByText('اكتب اسم الجهة المرسلة')).toBeVisible();
+
+        await page.locator('#sender-name').fill('جهة تجريبية أخرى');
+        await page
+            .getByRole('button', { name: 'إنشاء دراسة حالة', exact: true })
+            .click();
+
+        await expect(page).toHaveURL(/\/case-studies\/\d+$/);
+        await expect(page.getByText('جهة تجريبية أخرى').first()).toBeVisible();
+
+        await page.goto('/case-studies?sender=other');
+        await expect(
+            page.getByText(data.persons.edit.name).first(),
+        ).toBeVisible();
     });
 
     test('warns when the person already has a pending study', async ({

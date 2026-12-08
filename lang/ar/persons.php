@@ -25,6 +25,7 @@ return [
         'gender' => 'الجنس',
         'source' => 'المصدر',
         'case_study_status' => 'عنده دراسات حالة',
+        'has_open_review' => 'بحاجة مراجعة',
         'sort' => 'الترتيب',
         'dir' => 'اتجاه الترتيب',
         'page' => 'الصفحة',

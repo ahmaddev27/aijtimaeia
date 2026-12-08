@@ -8,6 +8,7 @@ import {
     FileText,
     HandCoins,
     Hourglass,
+    Landmark,
     LayoutGrid,
     ListChecks,
     Mail,
@@ -29,6 +30,7 @@ import { index as lookupsIndex } from '@/routes/admin/lookups';
 import { index as memberIntakeIndex } from '@/routes/admin/member-intake';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as auditIndex } from '@/routes/audit';
+import { index as budgetsIndex } from '@/routes/budgets';
 import { index as caseStudiesIndex } from '@/routes/case-studies';
 import { index as correspondencesIndex } from '@/routes/correspondences';
 import {
@@ -210,6 +212,12 @@ export const navigationItems: PermissionNavItem[] = [
         href: reportsDisbursements(),
         icon: BarChart3,
         permission: 'reports.view',
+    },
+    {
+        title: 'موازنات المحافظات',
+        href: budgetsIndex(),
+        icon: Landmark,
+        permission: 'budgets.view',
     },
     {
         title: 'قيد الانتظار',

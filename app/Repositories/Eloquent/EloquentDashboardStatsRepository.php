@@ -54,12 +54,17 @@ class EloquentDashboardStatsRepository implements DashboardStatsRepository
             ->count();
     }
 
-    // idx_data_reviews_status_type (status = open)
+    // idx_data_reviews_status_type (status = open), then the persons primary key: a deleted person is not in the list the card opens
     public function personsNeedingReviewCount(): int
     {
         return (int) DataReview::query()
             ->where('status', DataReviewStatus::Open)
             ->whereNotNull('person_id')
+            ->whereExists(fn ($people) => $people
+                ->selectRaw('1')
+                ->from('persons')
+                ->whereColumn('persons.id', 'data_reviews.person_id')
+                ->whereNull('persons.deleted_at'))
             ->toBase()
             ->selectRaw('COUNT(DISTINCT person_id) as total')
             ->value('total');
