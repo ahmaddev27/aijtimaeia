@@ -4,6 +4,7 @@ namespace App\Services\Budgets;
 
 use App\Enums\AuditLogName;
 use App\Enums\Currency;
+use App\Models\Governorate;
 use App\Models\GovernorateBudgetEntry;
 use App\Models\User;
 use App\Repositories\Contracts\GovernorateBudgetRepository;
@@ -30,7 +31,7 @@ class GovernorateBudgetService
     /** @throws ModelNotFoundException a governorate that does not exist */
     public function name(int $governorateId): string
     {
-        return $this->lookups->governorates()[$governorateId] ?? throw (new ModelNotFoundException)->setModel('Governorate', [$governorateId]);
+        return $this->lookups->governorates()[$governorateId] ?? throw (new ModelNotFoundException)->setModel(Governorate::class, [$governorateId]);
     }
 
     /** @return list<array<string, mixed>> the cumulative figures of this governorate, one row per currency it has a line in */
