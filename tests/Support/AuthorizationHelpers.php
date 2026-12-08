@@ -62,7 +62,7 @@ final class AuthorizationHelpers
             'case study letter' => ['case-studies.letter', 'case_studies.print', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
             'data copy page' => ['admin.data-copy.index', 'data.export_full', []],
             'intake tickets page' => ['admin.intake-tickets.index', 'intake_tickets.manage', []],
-            'intake quota' => ['admin.intake-tickets.quota', 'intake_tickets.manage', []],
+            'intake quota' => ['admin.intake-tickets.quota', 'intake_tickets.set_quota', []],
             'intake generate' => ['admin.intake-tickets.generate', 'intake_tickets.manage', []],
             'intake revoke all' => ['admin.intake-tickets.revoke-all', 'intake_tickets.manage', []],
             'intake ticket note' => ['admin.intake-tickets.note', 'intake_tickets.manage', ['ticket' => 999999]],
