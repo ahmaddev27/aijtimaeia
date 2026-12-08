@@ -55,17 +55,6 @@ test.describe('correspondences (researcher)', () => {
     test('creates a group correspondence from the picker and reprints it from the list', async ({
         page,
     }) => {
-        const problems: string[] = [];
-
-        page.on('pageerror', (e) => problems.push(`pageerror ${e.message}`));
-        page.on('console', (m) => {
-            if (m.type() === 'error') {
-                problems.push(`console ${m.text()}`);
-            }
-        });
-        page.on('requestfailed', (r) =>
-            problems.push(`requestfailed ${r.url()} ${r.failure()?.errorText}`),
-        );
         await page.goto('/correspondences/create');
         await page.getByRole('combobox', { name: 'المحافظة' }).click();
         await page.getByRole('option', { name: data.governorates.a }).click();
@@ -90,10 +79,8 @@ test.describe('correspondences (researcher)', () => {
                 r.request().method() === 'POST' &&
                 new URL(r.url()).pathname === '/correspondences',
         );
-        const pdfResponse = page.waitForResponse(
-            (r) =>
-                /\/correspondences\/\d+\/pdf$/.test(new URL(r.url()).pathname),
-            { timeout: 10_000 },
+        const pdfResponse = page.waitForResponse((r) =>
+            /\/correspondences\/\d+\/pdf$/.test(new URL(r.url()).pathname),
         );
         const downloaded = page.waitForEvent('download');
 
@@ -102,15 +89,7 @@ test.describe('correspondences (researcher)', () => {
         expect((await created).status(), 'create request').toBeLessThan(400);
         await expect(page, 'after create').toHaveURL(/\/correspondences$/);
 
-        const pdf = await pdfResponse.catch(() => null);
-        const shown = (await page.locator('body').innerText())
-            .replace(/\s+/g, ' ')
-            .slice(0, 600);
-
-        expect(
-            pdf?.status(),
-            `PDF request. Page: ${shown}. Browser: ${problems.join(' | ')}`,
-        ).toBe(200);
+        expect((await pdfResponse).status(), 'PDF request').toBe(200);
 
         const download = await downloaded;
 
