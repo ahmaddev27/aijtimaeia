@@ -89,7 +89,7 @@ export const navigationItems: PermissionNavItem[] = [
     {
         title: 'حالات إنسانية',
         shortTitle: 'حالات إنسانية',
-        groupTitle: 'الطلبات',
+        groupTitle: 'الحالات',
         href: externalCasesIndex(),
         icon: UserRoundSearch,
         permission: 'external_cases.view',
