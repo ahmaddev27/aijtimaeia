@@ -25,12 +25,11 @@ test.describe('wiping the audit log (super admin)', () => {
         await page.getByRole('button', { name: 'تأكيد كلمة المرور' }).click();
         await expect(page).toHaveURL(/\/admin\/audit/);
 
-        await page.getByRole('button', { name: WIPE }).click();
-        await page.getByLabel(/للتأكيد اكتب كلمة/).fill('تفريغ');
-        await page
-            .getByRole('alertdialog')
-            .getByRole('button', { name: WIPE })
-            .click();
+        // The dialog reopens by itself; the wipe still waits for one click on its confirm button.
+        const reopened = page.getByRole('alertdialog');
+        await expect(reopened).toBeVisible();
+        await reopened.getByLabel(/للتأكيد اكتب كلمة/).fill('تفريغ');
+        await reopened.getByRole('button', { name: WIPE }).click();
 
         await expect(page.getByText(/تم تفريغ سجل التدقيق: حُذف \d+ قيد/)).toBeVisible();
         await expect(page.locator('tbody tr')).toHaveCount(1);

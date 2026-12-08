@@ -8,15 +8,17 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Watches the two confirmation guards (`remember.confirm` and Laravel's `password.confirm`) from the outside.
+ * Watches Laravel's `password.confirm` guard from the outside.
  * A page visit (GET) that is sent to the confirm page comes back to itself. An action that cannot be replayed by a
  * redirect (a POST, a DELETE) is lost, so the page it came from is remembered and the user is told to repeat it
- * afterwards. A background request (a download read with fetch) is treated the same, and when it expects JSON its 423
+ * afterwards; the audit wipe also asks the audit page to reopen its dialog. A background request (a download read with fetch) is treated the same, and when it expects JSON its 423
  * answer also tells the page where to confirm.
  */
 class ResumeAfterPasswordConfirmation
 {
     public const INTERRUPTED = 'auth.confirm_interrupted';
+
+    public const RESUME_WIPE = 'auth.confirm_resume_wipe';
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -34,6 +36,10 @@ class ResumeAfterPasswordConfirmation
 
         if ($background || ! $request->isMethod('GET')) {
             $request->session()->put(self::INTERRUPTED, true);
+        }
+
+        if ($request->routeIs('audit.wipe')) {
+            $request->session()->put(self::RESUME_WIPE, true);
         }
 
         return $request->expectsJson() ? $this->withConfirmUrl($response) : $response;

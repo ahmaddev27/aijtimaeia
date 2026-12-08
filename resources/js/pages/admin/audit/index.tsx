@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { DownloadButton } from '@/components/download-button';
@@ -112,6 +112,7 @@ export default function AuditIndex({
     options,
     wipe,
 }: Props) {
+    const { flash } = usePage().props;
     const [draft, setDraft] = useState(() => toDraft(filters));
     const { busy, handlers } = useBusy();
     const exportUrl = exportRoute.url({ query: cleanDraft(draft) });
@@ -149,6 +150,7 @@ export default function AuditIndex({
                             </DownloadButton>
                             <WipeAuditButton
                                 wipe={wipe}
+                                resume={flash.resumeWipe === true}
                                 onWipe={() =>
                                     router.delete(wipeRoute.url(), {
                                         data: { confirmation: WIPE_WORD },
