@@ -28,6 +28,7 @@ function staffRoleNames(): array
 beforeEach(function () {
     FakeViteManifest::install();
     IntakeTestKit::useKey();
+    $this->seed(RolesAndPermissionsSeeder::class);
     RateLimiter::clear('export');
     $this->own = Governorate::factory()->create(['intake_open' => false]);
     $this->foreign = Governorate::factory()->create(['intake_open' => false]);
