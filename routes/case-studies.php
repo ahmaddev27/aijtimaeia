@@ -7,7 +7,7 @@ use App\Http\Controllers\CaseStudyShowController;
 use Illuminate\Support\Facades\Route;
 
 // One letter is not an export: it has its own limiter and is outside the hourly export quota.
-Route::middleware(['auth', 'permission:case_studies.print', 'remember.confirm', 'throttle:letter'])->group(function () {
+Route::middleware(['auth', 'permission:case_studies.print', 'throttle:letter'])->group(function () {
     Route::get('case-studies/{caseStudy}/letter', CaseStudyLetterController::class)->name('case-studies.letter');
 });
 
@@ -16,7 +16,7 @@ Route::middleware(['auth', 'permission:case_studies.view'])->group(function () {
 });
 
 // Registered before any {caseStudy} route so "export" is never read as an id.
-Route::middleware(['auth', 'permission:case_studies.export', 'remember.confirm', 'throttle:export'])->group(function () {
+Route::middleware(['auth', 'permission:case_studies.export', 'throttle:export'])->group(function () {
     Route::get('case-studies/export', [CaseStudyController::class, 'export'])->name('case-studies.export');
 });
 

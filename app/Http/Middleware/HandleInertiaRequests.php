@@ -63,6 +63,8 @@ class HandleInertiaRequests extends Middleware
                 // Only the status message: one-time secrets such as the generated password are never shared here.
                 'status' => fn () => $this->statusMessage($request->session()->get('status')),
                 'error' => fn () => $request->session()->get('error'),
+                // Set once after the password was confirmed for the audit wipe: the page reopens its dialog.
+                'resumeWipe' => fn () => (bool) $request->session()->get('resume_wipe', false),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
