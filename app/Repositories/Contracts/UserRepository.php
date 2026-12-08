@@ -11,6 +11,9 @@ interface UserRepository
 {
     public function findByUsername(string $username): ?User;
 
+    /** Re-reads the user with a row lock; call it inside a transaction. */
+    public function lockById(int $id): User;
+
     public function usernameExists(string $username): bool;
 
     /**
@@ -34,7 +37,7 @@ interface UserRepository
      * One page of users, newest first, without secret columns. Roles are eager loaded.
      * `exclude_role` leaves out every user who holds that role.
      *
-     * @param  array{search?: ?string, role?: ?string, status?: ?string, exclude_role?: ?string}  $filters
+     * @param  array{search?: ?string, role?: ?string, status?: ?string, governorate_id?: int|string|null, exclude_role?: ?string}  $filters
      * @return LengthAwarePaginator<int, User>
      */
     public function paginate(array $filters, int $perPage): LengthAwarePaginator;

@@ -13,6 +13,11 @@ use Spatie\Permission\Models\Role;
 
 class EloquentUserRepository implements UserRepository
 {
+    public function lockById(int $id): User
+    {
+        return User::query()->lockForUpdate()->findOrFail($id);
+    }
+
     public function findByUsername(string $username): ?User
     {
         return User::query()->where('username', $username)->first();
@@ -64,6 +69,7 @@ class EloquentUserRepository implements UserRepository
                 fn (Builder $roles) => $roles->where('name', $role),
             ))
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('is_active', $status === 'active'))
+            ->when($filters['governorate_id'] ?? null, fn (Builder $query, int|string $governorate) => $query->where('governorate_id', (int) $governorate))
             ->when($filters['exclude_role'] ?? null, fn (Builder $query, string $role) => $query->whereDoesntHave(
                 'roles',
                 fn (Builder $roles) => $roles->where('name', $role),

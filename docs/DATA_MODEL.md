@@ -668,7 +668,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 
 | الجدول | الاستخدام |
 |---|---|
-| `permissions`، `roles`، `model_has_permissions`، `model_has_roles`، `role_has_permissions` | **مستخدمة** (`spatie/laravel-permission`) بإعداد `teams = false`. مفاتيح الصلاحيات من الكتالوج في الخطة (القسم 9). الكاش يعمل على Redis ويُمسح عند تعديل الأدمن |
+| `permissions`، `roles`، `model_has_permissions`، `model_has_roles`، `role_has_permissions` | **مستخدمة** (`spatie/laravel-permission`) بإعداد `teams = false`. مفاتيح الصلاحيات من الكتالوج في الخطة (القسم 9). الكاش يعمل على Redis ويُمسح عند تعديل الأدمن. الأدوار الجاهزة ستة: `system_manager` و`data_entry` و`social_researcher` و`disbursement_approver` و`reports_viewer` و`governorate_staff` (موظف محافظة، يُنشأ بـ migration على قاعدة قائمة ولا يُعاد ضبط دور موجود؛ ويُلزَم حامله بـ `users.governorate_id`) |
 | `activity_log` | **مستخدم** (`spatie/laravel-activitylog`) بالفهارس: `(subject_type, subject_id)`، `causer_id`، `created_at`. الخطة تطلبها بالتحديد، وتُضاف في migration مستقل مع فهرس `(log_name, created_at)` لشاشة التدقيق |
 
 ### 3.13 جداول Laravel الافتراضية

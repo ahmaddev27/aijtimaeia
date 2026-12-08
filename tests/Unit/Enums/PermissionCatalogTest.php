@@ -34,8 +34,8 @@ it('keeps the keys in the group.action form', function () {
     }
 });
 
-it('has five template roles besides the super admin', function () {
-    expect(RoleName::templates())->toHaveCount(5)
+it('has six template roles besides the super admin', function () {
+    expect(RoleName::templates())->toHaveCount(6)
         ->and(RoleName::templates())->not->toContain(RoleName::SuperAdmin);
 });
 
@@ -70,15 +70,15 @@ it('holds the nine external-cases permissions in their own group', function () {
     ])->and(PermissionGroup::ExternalCases->label())->toBe('حالات إنسانية');
 });
 
-it('gives the external-cases permissions to the system manager only', function () {
+it('gives the external-cases permissions to the system manager and the governorate staff only', function () {
     foreach (RoleName::templates() as $role) {
         $held = array_filter($role->defaultPermissions(), fn (string $key): bool => str_starts_with($key, 'external_cases.'));
 
-        expect($held === [])->toBe($role !== RoleName::SystemManager);
+        expect($held === [])->toBe(! in_array($role, [RoleName::SystemManager, RoleName::GovernorateStaff], true));
     }
 });
 
-it('holds the member-requests permissions in their own group and gives them to the system manager only', function () {
+it('holds the member-requests permissions in their own group and gives them to the system manager and the governorate staff only', function () {
     expect(array_map(fn (Permission $p): string => $p->value, Permission::inGroup(PermissionGroup::MemberRequests)))->toBe([
         'member_requests.view', 'member_requests.all_governorates', 'member_requests.review',
         'member_requests.toggle_intake', 'intake_tickets.manage',
@@ -87,6 +87,6 @@ it('holds the member-requests permissions in their own group and gives them to t
     foreach (RoleName::templates() as $role) {
         $held = array_filter($role->defaultPermissions(), fn (string $key): bool => str_starts_with($key, 'member_requests.') || str_starts_with($key, 'intake_tickets.'));
 
-        expect($held === [])->toBe($role !== RoleName::SystemManager);
+        expect($held === [])->toBe(! in_array($role, [RoleName::SystemManager, RoleName::GovernorateStaff], true));
     }
 });

@@ -42,6 +42,10 @@ class UpdateUserAccessRequest extends FormRequest
                 return;
             }
 
+            if ($users->lacksRequiredGovernorate($this->route('user'), $this->validated('roles'))) {
+                $validator->errors()->add('roles', trans('users.validation.governorate_required'));
+            }
+
             if ($users->ungrantableRoles($this->user(), $this->validated('roles')) !== []) {
                 $validator->errors()->add('roles', trans('users.access_exceeds_own'));
             }

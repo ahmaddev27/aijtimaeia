@@ -218,6 +218,23 @@ export default function UsersIndex({
                         }
                     />
                     <FilterSelect
+                        label="المحافظة"
+                        value={filters.governorate_id}
+                        options={governorates.map((item) => ({
+                            value: String(item.id),
+                            label: item.name,
+                        }))}
+                        onChange={(governorate) =>
+                            go(
+                                query({
+                                    ...filters,
+                                    search,
+                                    governorate_id: governorate ?? undefined,
+                                }),
+                            )
+                        }
+                    />
+                    <FilterSelect
                         label="الحالة"
                         value={filters.status}
                         options={STATUS_OPTIONS}

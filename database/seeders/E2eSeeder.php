@@ -104,6 +104,7 @@ class E2eSeeder extends Seeder
         $make('e2e.viewer', 'مستعلم فقط (تجريبي)', self::PERSON_ROLE_NAMES['viewer']);
         $make('e2e.logout', 'حساب خروج (تجريبي)', self::PERSON_ROLE_NAMES['viewer']);
         $make('e2e.gov_a', 'موظف المحافظة أ (تجريبي)', self::PERSON_ROLE_NAMES['clerk'], $governorates['a']);
+        $make('e2e.staff', 'موظف محافظة جاهز (تجريبي)', RoleName::GovernorateStaff->value, $governorates['a']);
         $make('e2e.gov_b', 'موظف المحافظة ب (تجريبي)', self::PERSON_ROLE_NAMES['clerk'], $governorates['b']);
     }
 

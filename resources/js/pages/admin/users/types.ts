@@ -30,4 +30,5 @@ export type UserFilters = {
     search?: string;
     role?: string;
     status?: string;
+    governorate_id?: string;
 };
