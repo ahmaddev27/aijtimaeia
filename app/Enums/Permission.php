@@ -56,6 +56,9 @@ enum Permission: string implements HasArabicLabel
     case AuditView = 'audit.view';
     case DataExportFull = 'data.export_full';
 
+    case BudgetsView = 'budgets.view';
+    case BudgetsManage = 'budgets.manage';
+
     public function label(): string
     {
         return match ($this) {
@@ -98,6 +101,8 @@ enum Permission: string implements HasArabicLabel
             self::SettingsManage => 'إدارة الإعدادات',
             self::AuditView => 'عرض سجل التدقيق',
             self::DataExportFull => 'تنزيل نسخة كاملة من البيانات',
+            self::BudgetsView => 'عرض موازنات المحافظات',
+            self::BudgetsManage => 'إدارة موازنات المحافظات',
         };
     }
 

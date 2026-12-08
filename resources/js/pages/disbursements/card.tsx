@@ -65,6 +65,11 @@ export type StudyCard = {
         date: string;
     }[];
     actions: { approve: boolean; reject: boolean; revert: boolean };
+    /** What is left of the governorate's budget per currency; null unless the viewer can disburse this letter. */
+    budget?: {
+        remaining: { currency: Currency; label: string; remaining: string }[];
+        warning: string | null;
+    } | null;
     can_print: boolean;
 };
 
@@ -115,6 +120,32 @@ function Outcome({ card }: { card: StudyCard }) {
     }
 
     return null;
+}
+
+/** The warning never blocks the disbursement: it only tells the approver the letter is more than the budget left. */
+function BudgetNote({ budget }: { budget: StudyCard['budget'] }) {
+    if (!budget) {
+        return null;
+    }
+
+    return (
+        <div className="mt-3 space-y-1 text-sm">
+            {budget.warning && (
+                <p
+                    role="alert"
+                    className="rounded-md border border-amber-500 bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-100"
+                >
+                    {budget.warning}
+                </p>
+            )}
+            <p role="note" className="text-muted-foreground">
+                المتبقي من موازنة المحافظة:{' '}
+                {budget.remaining
+                    .map((row) => `${row.remaining} ${row.label}`)
+                    .join(' — ')}
+            </p>
+        </div>
+    );
 }
 
 function PreviousLetters({
@@ -278,6 +309,7 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                     <DetailField label="الوصف" value={card.description} wide />
                     <Outcome card={card} />
                 </DetailGrid>
+                <BudgetNote budget={card.budget} />
                 {card.hint && (
                     <p
                         role="note"

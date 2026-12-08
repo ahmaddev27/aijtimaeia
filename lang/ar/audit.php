@@ -86,6 +86,7 @@ return [
         'is_active' => 'مفعّل',
         'intake_open' => 'استقبال الطلبات',
         'quota' => 'الحصة',
+        'entry_date' => 'تاريخ الحركة',
         'note' => 'الملاحظة',
         'governorate_id' => 'المحافظة',
         'period' => 'الشهر',
