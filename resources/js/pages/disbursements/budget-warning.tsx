@@ -43,7 +43,7 @@ export function exceededBudget(
 
 /**
  * Shown while the approver types the amount of a new study. It never blocks the disbursement. The numbers are
- * separate left-to-right pieces so a sign or a decimal point cannot jump inside the Arabic sentence.
+ * separate LTR pieces so a sign or a decimal point cannot jump inside the Arabic sentence.
  */
 export function LiveBudgetWarning({
     budget,
