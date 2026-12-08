@@ -187,3 +187,18 @@ it('gives no studies tab data to a user without case_studies.view', function () 
     $this->actingAs($viewer)->get(route('persons.show', $person))
         ->assertInertia(fn (Assert $page) => $page->where('can_view_case_studies', false)->missing('case_studies'));
 });
+
+it('offers the add button only to a user who can create a study', function (array $extra, bool $canCreate) {
+    $this->actingAs(listViewer(...$extra))->get(route('case-studies.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('case-studies/index')
+            ->where('can.create', $canCreate));
+})->with([
+    'with case_studies.create' => [['case_studies.create'], true],
+    'view only' => [[], false],
+]);
+
+it('still refuses the create page to a list viewer without case_studies.create', function () {
+    $this->actingAs(listViewer())->get(route('case-studies.create'))->assertForbidden();
+});

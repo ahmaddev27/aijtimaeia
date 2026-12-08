@@ -33,6 +33,7 @@ class CaseStudyController extends Controller
             'dir' => $direction,
             'options' => $list->options(),
             'can' => [
+                'create' => (bool) $request->user()?->can('case_studies.create'),
                 'export' => (bool) $request->user()?->can('case_studies.export'),
             ],
         ]);
