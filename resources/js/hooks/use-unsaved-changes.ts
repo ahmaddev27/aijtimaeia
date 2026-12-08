@@ -20,6 +20,30 @@ export function leaveWithoutWarning(visit: () => void): void {
     }
 }
 
+/** Bookkeeping Inertia adds to a pending visit; handing it back in would make the new visit look already finished. */
+const INTERNAL_VISIT_FIELDS = [
+    'url',
+    'cancelToken',
+    'completed',
+    'cancelled',
+    'interrupted',
+    'onPrefetchResponse',
+    'onPrefetchError',
+    'deferredProps',
+] as const;
+
+type VisitOptions = NonNullable<Parameters<typeof router.visit>[1]>;
+
+function reissuableOptions(visit: object): VisitOptions {
+    const options: Record<string, unknown> = { ...visit };
+
+    for (const field of INTERNAL_VISIT_FIELDS) {
+        delete options[field];
+    }
+
+    return options as VisitOptions;
+}
+
 const LEAVE_PROMPT = {
     title: 'تعديلات غير محفوظة',
     description: UNSAVED_CHANGES_MESSAGE,
@@ -38,10 +62,12 @@ export function useUnsavedChanges(dirty: boolean): void {
             return;
         }
 
+        let active = true;
+
         // Inertia's `before` event is synchronous, so the visit is cancelled here and sent again
         // (same URL, method, data and options) once the user chooses to leave.
         const removeVisitGuard = router.on('before', (event) => {
-            const { url, ...options } = event.detail.visit;
+            const { url } = event.detail.visit;
 
             if (
                 skipNextGuard ||
@@ -55,8 +81,11 @@ export function useUnsavedChanges(dirty: boolean): void {
             }
 
             event.preventDefault();
+            const options = reissuableOptions(event.detail.visit);
+
             void confirm(LEAVE_PROMPT).then((leave) => {
-                if (leave) {
+                // The answer may arrive after the page was left or the form saved: then there is nothing to resend.
+                if (active && leave) {
                     leaveWithoutWarning(() => router.visit(url, options));
                 }
             });
@@ -70,6 +99,7 @@ export function useUnsavedChanges(dirty: boolean): void {
         window.addEventListener('beforeunload', warnOnClose);
 
         return () => {
+            active = false;
             removeVisitGuard();
             window.removeEventListener('beforeunload', warnOnClose);
         };

@@ -74,4 +74,18 @@ describe('useConfirm', () => {
     it('throws a clear error without a provider', () => {
         expect(() => render(<Asker />)).toThrow('ConfirmProvider');
     });
+
+    it('resolves false when the provider unmounts with a question open', async () => {
+        const view = render(
+            <ConfirmProvider>
+                <Asker />
+            </ConfirmProvider>,
+        );
+        answers.length = 0;
+        fireEvent.click(screen.getByRole('button', { name: 'اسأل' }));
+        view.unmount();
+        await flush();
+
+        expect(answers).toEqual([false]);
+    });
 });

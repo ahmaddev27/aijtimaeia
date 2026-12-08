@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ConfirmContext } from '@/hooks/use-confirm';
 import type { ConfirmFn, ConfirmOptions } from '@/hooks/use-confirm';
@@ -15,6 +15,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         resolver.current = null;
         setOpen(false);
     }, []);
+
+    // An unmounted provider cannot be answered any more, so waiting callers get "no" instead of hanging.
+    useEffect(() => () => resolver.current?.(false), []);
 
     const confirm = useCallback<ConfirmFn>((next) => {
         // A newer question replaces an unanswered one; the old caller is told "no".

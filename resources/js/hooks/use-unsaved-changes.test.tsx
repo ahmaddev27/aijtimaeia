@@ -123,4 +123,45 @@ describe('useUnsavedChanges', () => {
         expect(event.preventDefault).not.toHaveBeenCalled();
         expect(screen.queryByRole('alertdialog')).toBeNull();
     });
+
+    it('does not resend the visit when the form is clean again before the answer', async () => {
+        const view = render(
+            <ConfirmProvider>
+                <Form dirty />
+            </ConfirmProvider>,
+        );
+        startVisit();
+        view.rerender(
+            <ConfirmProvider>
+                <Form dirty={false} />
+            </ConfirmProvider>,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'مغادرة دون حفظ' }));
+        await act(async () => {});
+
+        expect(inertia.visit).not.toHaveBeenCalled();
+    });
+
+    it('drops Inertia bookkeeping fields when it resends the visit', async () => {
+        mount(true);
+        const { detail } = startVisit();
+        Object.assign(detail.visit, {
+            cancelToken: {},
+            cancelled: true,
+            interrupted: true,
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'مغادرة دون حفظ' }));
+        await act(async () => {});
+
+        const options = inertia.visit.mock.calls[0][1];
+
+        for (const field of [
+            'cancelToken',
+            'completed',
+            'cancelled',
+            'interrupted',
+        ]) {
+            expect(options).not.toHaveProperty(field);
+        }
+    });
 });
