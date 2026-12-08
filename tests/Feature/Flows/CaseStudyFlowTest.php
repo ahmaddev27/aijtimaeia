@@ -35,7 +35,7 @@ it('walks a case study from creation to disbursement and the audit trail holds e
     expect($letter->headers->get('Content-Type'))->toContain('application/pdf')
         ->and(substr($letter->streamedContent(), 0, 5))->toBe('%PDF-');
 
-    $this->postJson(route('disbursements.approve', $study), ['amount' => '150.50', 'currency' => 'USD'])->assertOk();
+    $this->postJson(route('disbursements.approve', $study), ['amount' => '150.50', 'currency' => 'USD'])->assertRedirect();
     expect($study->fresh()->status)->toBe(CaseStudyStatus::Disbursed);
 
     $caseStudyEvents = Activity::query()->where('log_name', AuditLogName::CaseStudy->value)->orderBy('id')->pluck('event')->all();
