@@ -12,7 +12,6 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
-import { dashboard } from '@/routes';
 import { create, index, pdf } from '@/routes/correspondences';
 import type { BreadcrumbItem } from '@/types';
 import { useAutoDownload } from './auto-download';
