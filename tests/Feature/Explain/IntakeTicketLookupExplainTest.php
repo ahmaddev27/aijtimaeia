@@ -32,10 +32,10 @@ beforeEach(function () {
     DB::statement('ANALYZE TABLE intake_tickets');
 });
 
-afterAll(function () {
-    DB::table('intake_tickets')->delete();
-    ExplainDataset::purge();
-});
+// The facade is gone by the time afterAll runs, so the tickets go after each test; purge() needs none.
+afterEach(fn () => DB::table('intake_tickets')->delete());
+
+afterAll(fn () => ExplainDataset::purge());
 
 /** @return array<string, mixed> a fake ticket: one in twenty has expired, a few are used or revoked */
 function intakeExplainRow(int $governorate, int $month, int $n): array
