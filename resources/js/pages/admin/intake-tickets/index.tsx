@@ -1,13 +1,12 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import type { ColumnDef } from '@tanstack/react-table';
-import { useId, useState } from 'react';
+import { Head, router } from '@inertiajs/react';
+import { useId, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { DataTable } from '@/components/data-table';
 import { DownloadButton } from '@/components/download-button';
 import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
 import { OptionSelect } from '@/components/option-select';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useBusy } from '@/hooks/use-busy';
@@ -21,14 +20,22 @@ import { index, revokeAll } from '@/routes/admin/intake-tickets';
 import { download } from '@/routes/exports';
 import type { BreadcrumbItem } from '@/types';
 import { GenerateDialog } from './generate-dialog';
-import { QuotaDialog } from './quota-dialog';
+import { History } from './history';
+import { Summary } from './summary';
 import { TicketTable } from './ticket-table';
-import type { Option, OverviewRow, TicketFilters, TicketPage } from './types';
+import type {
+    BatchRow,
+    Option,
+    OverviewRow,
+    TicketFilters,
+    TicketPage,
+} from './types';
 
 type Props = {
     period: string;
     months: Option[];
     overview: OverviewRow[];
+    batches: BatchRow[];
     filters: TicketFilters;
     statuses: Option[];
     tickets: TicketPage | null;
@@ -43,24 +50,6 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'تذاكر الطلبات', href: index() },
 ];
 
-type CountKey =
-    | 'quota'
-    | 'generated'
-    | 'remaining'
-    | 'active'
-    | 'used'
-    | 'expired'
-    | 'revoked';
-
-const numberColumn = (
-    header: string,
-    key: CountKey,
-): ColumnDef<OverviewRow> => ({
-    header,
-    id: key,
-    cell: ({ row }) => row.original[key],
-});
-
 const compact = (query: Record<string, string | number | null>): Query =>
     Object.fromEntries(
         Object.entries(query).filter(
@@ -69,14 +58,20 @@ const compact = (query: Record<string, string | number | null>): Query =>
     ) as Query;
 
 export default function IntakeTicketsIndex(props: Props) {
-    const { period, months, overview, filters, statuses, tickets, codeDigits } =
-        props;
-    const { auth } = usePage().props;
-    const canSetQuota = auth.permissions.includes('intake_tickets.set_quota');
-    const [quotaFor, setQuotaFor] = useState<OverviewRow | null>(null);
+    const {
+        period,
+        months,
+        overview,
+        batches,
+        filters,
+        statuses,
+        tickets,
+        codeDigits,
+    } = props;
+    const [viewKey, setViewKey] = useState<string | null>(null);
+    const ticketsRef = useRef<HTMLElement>(null);
     const [generateFor, setGenerateFor] = useState<OverviewRow | null>(null);
     const [confirmRevokeAll, setConfirmRevokeAll] = useState(false);
-    const quotaExit = useDialogExit(quotaFor);
     const generateExit = useDialogExit(generateFor);
     const [code, setCode] = useSyncedState(filters.code ?? '');
     const codeId = useId();
@@ -84,10 +79,14 @@ export default function IntakeTicketsIndex(props: Props) {
     const revoking = useBusy();
     const selected = overview.find((row) => row.id === filters.governorate_id);
 
-    const visit = (query: Record<string, string | number | null>) =>
+    const visit = (
+        query: Record<string, string | number | null>,
+        onSuccess?: () => void,
+    ) =>
         router.get(index.url(), compact({ period, ...query }), {
             preserveState: true,
             preserveScroll: true,
+            onSuccess,
             ...handlers,
         });
 
@@ -95,7 +94,20 @@ export default function IntakeTicketsIndex(props: Props) {
         governorate_id: governorateId,
         status: filters.status,
         code: filters.code,
+        batch_id: filters.batch_id,
     });
+
+    const scrollToTickets = () =>
+        ticketsRef.current?.scrollIntoView({ behavior: 'smooth' });
+
+    // A view asks for the tickets of one governorate, or of one generation of it.
+    const view = (key: string, governorateId: number, batchId?: number) => {
+        setViewKey(key);
+        visit(
+            { governorate_id: governorateId, batch_id: batchId ?? null },
+            scrollToTickets,
+        );
+    };
 
     // Only a complete number (or an emptied box) asks the server: typing never fires a request per digit.
     const searchByCode = (typed: string, governorateId: number) => {
@@ -107,58 +119,6 @@ export default function IntakeTicketsIndex(props: Props) {
             visit({ ...scope(governorateId), code: complete });
         }
     };
-
-    const columns: ColumnDef<OverviewRow>[] = [
-        {
-            header: 'المحافظة',
-            id: 'name',
-            cell: ({ row }) => row.original.name,
-        },
-        numberColumn('الحصة', 'quota'),
-        numberColumn('المولّد', 'generated'),
-        numberColumn('المتبقي', 'remaining'),
-        numberColumn('الفعّالة', 'active'),
-        numberColumn('المستعملة', 'used'),
-        numberColumn('المنتهية', 'expired'),
-        numberColumn('الملغاة', 'revoked'),
-        {
-            header: 'إجراء',
-            id: 'actions',
-            cell: ({ row }) => (
-                <span className="inline-flex flex-wrap gap-2">
-                    {canSetQuota && (
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            icon={actionIcons.settings}
-                            onClick={() => setQuotaFor(row.original)}
-                        >
-                            الحصة
-                        </Button>
-                    )}
-                    <Button
-                        type="button"
-                        size="sm"
-                        icon={actionIcons.ticket}
-                        disabled={row.original.remaining === 0}
-                        onClick={() => setGenerateFor(row.original)}
-                    >
-                        توليد
-                    </Button>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        icon={actionIcons.view}
-                        onClick={() => visit(scope(row.original.id))}
-                    >
-                        التذاكر
-                    </Button>
-                </span>
-            ),
-        },
-    ];
 
     const doRevokeAll = () => {
         if (!selected) {
@@ -186,7 +146,7 @@ export default function IntakeTicketsIndex(props: Props) {
             <PageContainer>
                 <PageHeader
                     title="تذاكر الطلبات"
-                    description={`لكل محافظة حصة شهرية من التذاكر. التذكرة رقم من ${codeDigits} خانات تصلح لمرة واحدة.`}
+                    description={`كل توليد يُسجَّل دفعةً في السجل. التذكرة رقم من ${codeDigits} خانات تصلح لمرة واحدة.`}
                 />
 
                 <div className="max-w-xs">
@@ -207,15 +167,35 @@ export default function IntakeTicketsIndex(props: Props) {
                     </FilterField>
                 </div>
 
-                <DataTable
-                    columns={columns}
-                    data={overview}
-                    isLoading={busy}
-                    emptyTitle="لا توجد محافظات"
-                />
+                <section className="space-y-3">
+                    <h2 className="text-lg font-semibold">
+                        ما حصلت عليه كل محافظة وما استعملته
+                    </h2>
+                    <Summary
+                        rows={overview}
+                        isViewing={(row) => busy && viewKey === `g${row.id}`}
+                        onGenerate={setGenerateFor}
+                        onView={(row) => view(`g${row.id}`, row.id)}
+                    />
+                </section>
+
+                <section className="space-y-3">
+                    <h2 className="text-lg font-semibold">
+                        سجل التوليد، الأحدث أولاً
+                    </h2>
+                    <History
+                        batches={batches}
+                        isViewing={(batch) =>
+                            busy && viewKey === `b${batch.id}`
+                        }
+                        onView={(batch) =>
+                            view(`b${batch.id}`, batch.governorate_id, batch.id)
+                        }
+                    />
+                </section>
 
                 {selected && tickets && (
-                    <section className="space-y-4">
+                    <section ref={ticketsRef} className="scroll-mt-4 space-y-4">
                         <PageHeader
                             title={`تذاكر ${selected.name}`}
                             actions={
@@ -252,6 +232,25 @@ export default function IntakeTicketsIndex(props: Props) {
                                 </>
                             }
                         />
+
+                        {filters.batch_id !== null && (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Badge variant="neutral">
+                                    تذاكر دفعة واحدة فقط
+                                </Badge>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    icon={actionIcons.clearFilters}
+                                    onClick={() =>
+                                        view(`g${selected.id}`, selected.id)
+                                    }
+                                >
+                                    كل تذاكر المحافظة
+                                </Button>
+                            </div>
+                        )}
 
                         <FilterBar
                             activeCount={
@@ -307,16 +306,6 @@ export default function IntakeTicketsIndex(props: Props) {
                 )}
             </PageContainer>
 
-            {quotaExit.value && (
-                <QuotaDialog
-                    key={quotaExit.session}
-                    open={quotaExit.open}
-                    row={quotaExit.value}
-                    period={period}
-                    onClose={() => setQuotaFor(null)}
-                />
-            )}
-
             {generateExit.value && (
                 <GenerateDialog
                     key={generateExit.session}
@@ -334,7 +323,7 @@ export default function IntakeTicketsIndex(props: Props) {
                 onConfirm={doRevokeAll}
                 processing={revoking.busy}
                 title="إلغاء كل التذاكر الفعّالة"
-                description={`ستُلغى كل التذاكر الفعّالة لـ ${selected?.name ?? ''} في هذا الشهر ولا يمكن التراجع. التذاكر الملغاة تبقى محسوبة من الحصة.`}
+                description={`ستُلغى كل التذاكر الفعّالة لـ ${selected?.name ?? ''} في هذا الشهر ولا يمكن التراجع. التذاكر الملغاة تبقى محسوبة ضمن المولّد.`}
                 confirmLabel="إلغاء التذاكر"
                 confirmIcon={actionIcons.revoke}
                 destructive

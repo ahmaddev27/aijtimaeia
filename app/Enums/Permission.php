@@ -106,7 +106,7 @@ enum Permission: string implements HasArabicLabel
             self::GovernorateLettersView => 'عرض الكتب الواردة من المحافظات',
             self::GovernorateLettersPrint => 'طباعة الكتب الواردة من المحافظات',
             self::IntakeTicketsManage => 'إدارة تذاكر الطلبات',
-            self::IntakeTicketsSetQuota => 'تحديد حصة التذاكر',
+            self::IntakeTicketsSetQuota => 'توليد التذاكر دون سقف',
             self::ReportsView => 'عرض التقارير',
             self::ReportsExport => 'تصدير التقارير',
             self::DataReviewManage => 'إدارة مراجعة البيانات',

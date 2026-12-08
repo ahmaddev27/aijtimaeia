@@ -123,11 +123,13 @@ test.describe('governorate portal (system manager)', () => {
         await expect(dialog).toHaveCount(0);
     });
 
-    test('the quota editor stays with the administrator', async ({ page }) => {
+    test('the administrator can generate tickets', async ({ page }) => {
         await page.goto('/admin/intake-tickets');
 
         await expect(
-            page.getByRole('button', { name: 'الحصة', exact: true }).first(),
+            page
+                .getByRole('button', { name: 'توليد تذاكر', exact: true })
+                .first(),
         ).toBeVisible();
     });
 });
