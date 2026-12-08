@@ -60,7 +60,7 @@ it('filters by number alone (current year), by number and year, by governorate f
     $this->get(route('external-case-batches.index', ['batch_number' => '7', 'batch_year' => 2026]))->assertInertia(fn ($page) => $page->has('batches.data', 1)->where('batches.data.0.id', $this->batch->id));
     $this->get(route('external-case-batches.index', ['batch_number' => '8/2026']))->assertInertia(fn ($page) => $page->has('batches.data', 1)->where('batches.data.0.id', $this->foreign->id));
     $this->get(route('external-case-batches.index', ['batch_year' => 2026, 'governorate_id' => $this->north->id]))->assertInertia(fn ($page) => $page->has('batches.data', 1));
-    $this->get(route('external-case-batches.index', ['batch_year' => 1999]))->assertInertia(fn ($page) => $page->has('batches.data', 0));
+    $this->get(route('external-case-batches.index', ['batch_year' => 2050]))->assertInertia(fn ($page) => $page->has('batches.data', 0));
 });
 
 it('shows a batch with its requests from the frozen data, numbered', function () {
