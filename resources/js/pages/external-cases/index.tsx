@@ -61,7 +61,7 @@ type Props = {
 type Query = Record<string, string | number | null | undefined>;
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'حالات خارج الهيكل', href: index() },
+    { title: 'حالات إنسانية', href: index() },
 ];
 
 /** The query without the empty values, so the URL carries only what is in use. */
@@ -167,11 +167,11 @@ export default function ExternalCasesIndex({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="حالات خارج الهيكل" />
+            <Head title="حالات إنسانية" />
             <PageContainer>
                 <PageHeader
-                    title="حالات خارج الهيكل"
-                    description="حالات الأفراد من خارج الهيكل مع حالتها. كل مبلغ يظهر بعملته ولا تُجمع العملتان."
+                    title="حالات إنسانية"
+                    description="الحالات الإنسانية لأفراد من خارج الهيكل مع حالتها. كل مبلغ يظهر بعملته ولا تُجمع العملتان."
                     actions={
                         can.create && (
                             <Button asChild className="min-h-11">

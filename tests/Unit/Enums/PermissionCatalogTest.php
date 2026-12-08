@@ -66,7 +66,7 @@ it('holds the nine external-cases permissions in their own group', function () {
         'external_cases.view', 'external_cases.all_governorates', 'external_cases.create', 'external_cases.update',
         'external_cases.delete', 'external_cases.review', 'external_cases.batch', 'external_cases.print',
         'external_cases.export',
-    ])->and(PermissionGroup::ExternalCases->label())->toBe('حالات خارج الهيكل');
+    ])->and(PermissionGroup::ExternalCases->label())->toBe('حالات إنسانية');
 });
 
 it('gives the external-cases permissions to the system manager only', function () {
