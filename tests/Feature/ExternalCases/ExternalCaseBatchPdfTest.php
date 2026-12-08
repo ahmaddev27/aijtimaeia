@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\ExternalCaseHelpers as Ext;
+use Tests\Support\FakeNationalId;
 use Tests\Support\StorageSnapshot;
 
 uses(RefreshDatabase::class);
@@ -18,11 +19,12 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->gaza = Governorate::factory()->create(['name' => 'الشمال']);
     $this->batch = ExternalCaseBatch::factory()->create(['governorate_id' => $this->gaza->id, 'batch_number' => 7, 'batch_year' => 2026]);
+    $this->nationalId = FakeNationalId::withChecksum();
     foreach ([['100', Currency::Usd], ['40', Currency::Usd], ['300', Currency::Ils]] as [$amount, $currency]) {
         ExternalCase::factory()->create([
             'governorate_id' => $this->gaza->id, 'batch_id' => $this->batch->id, 'status' => ExternalCaseStatus::InBatch,
             'amount' => $amount, 'currency' => $currency,
-            'person_snapshot' => ['full_name' => 'اسم تجريبي', 'national_id' => '900000001'], // @fake-pii
+            'person_snapshot' => ['full_name' => 'اسم تجريبي', 'national_id' => $this->nationalId],
         ]);
     }
     $this->printer = Ext::user(['external_cases.view', 'external_cases.print'], $this->gaza);
@@ -55,7 +57,7 @@ it('audits every print with the batch id only', function () {
 
     $row = Activity::query()->where('log_name', 'export')->sole();
     expect($row->properties['type'])->toBe('external_case_batch_pdf')->and($row->properties['external_case_batch_id'])->toBe($this->batch->id)
-        ->and(json_encode($row->properties))->not->toContain('اسم تجريبي')->not->toContain('900000001'); // @fake-pii
+        ->and(json_encode($row->properties))->not->toContain('اسم تجريبي')->not->toContain($this->nationalId);
 });
 
 it('limits the print like the letter and refuses a second concurrent download', function () {

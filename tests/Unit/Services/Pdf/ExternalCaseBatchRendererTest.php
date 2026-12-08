@@ -4,15 +4,24 @@ use App\Services\Pdf\ExternalCaseBatchDocument;
 use App\Services\Pdf\ExternalCaseBatchRenderer;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\FakeNationalId;
 use Tests\Support\StorageSnapshot;
 
 uses(RefreshDatabase::class);
 
+/** @return list<string> */
+function batchNationalIds(): array
+{
+    static $ids = null;
+
+    return $ids ??= [FakeNationalId::withChecksum(), FakeNationalId::withChecksum()];
+}
+
 function batchDocument(string $number = '7/2026', array $rows = [], array $totals = ['250 دولار', '200 شيكل']): ExternalCaseBatchDocument
 {
     $rows = $rows ?: [
-        ['serial' => 1, 'name' => 'فلان الفلاني', 'nationalId' => '900000001', 'familySize' => 5, 'amountText' => '100 دولار', 'outgoing' => '15/2026'], // @fake-pii
-        ['serial' => 2, 'name' => 'علان العلاني', 'nationalId' => '900000002', 'familySize' => 3, 'amountText' => '200 شيكل', 'outgoing' => '16/2026'], // @fake-pii
+        ['serial' => 1, 'name' => 'فلان الفلاني', 'nationalId' => batchNationalIds()[0], 'familySize' => 5, 'amountText' => '100 دولار', 'outgoing' => '15/2026'],
+        ['serial' => 2, 'name' => 'علان العلاني', 'nationalId' => batchNationalIds()[1], 'familySize' => 3, 'amountText' => '200 شيكل', 'outgoing' => '16/2026'],
     ];
 
     return new ExternalCaseBatchDocument($number, CarbonImmutable::parse('2026-03-04 08:00:00', 'UTC'), 'الشمال', 'المُصدِر التجريبي', $rows, $totals);
@@ -72,11 +81,11 @@ it('keeps every amount with its currency and one total per currency, never one s
 });
 
 it('escapes names and keeps ids in LTR isolates', function () {
-    $rows = [['serial' => 1, 'name' => '<b>x</b>', 'nationalId' => '900000001', 'familySize' => 1, 'amountText' => '1 دولار', 'outgoing' => '1/2026']]; // @fake-pii
+    $rows = [['serial' => 1, 'name' => '<b>x</b>', 'nationalId' => batchNationalIds()[0], 'familySize' => 1, 'amountText' => '1 دولار', 'outgoing' => '1/2026']];
 
     $html = batchRenderer()->html(batchDocument(rows: $rows));
 
-    expect($html)->toContain('&lt;b&gt;x&lt;/b&gt;')->not->toContain('<b>x</b>')->toContain('<td><span dir="ltr">900000001</span></td>'); // @fake-pii
+    expect($html)->toContain('&lt;b&gt;x&lt;/b&gt;')->not->toContain('<b>x</b>')->toContain('<td><span dir="ltr">'.batchNationalIds()[0].'</span></td>');
 });
 
 it('prints the date and the batch number flush on the left margin, one line each', function (string $number, int $fontSize) {

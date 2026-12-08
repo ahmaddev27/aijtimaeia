@@ -30,7 +30,18 @@ it('puts the matching limiter on every external-case and batch route that needs 
     ['external-disbursements.revert', 'disbursement-write'],
     ['external-cases.decision', 'search'],
     ['external-case-batches.store', 'search'],
+    ['external-case-batches.index', 'search'],
+    ['external-case-batches.create', 'search'],
 ]);
+
+it('puts remember.confirm on every batch route, the list, the create screen, the pdf and the excel included', function () {
+    $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($route): bool => str_starts_with((string) $route->getName(), 'external-case-batches.'));
+
+    expect($routes->map->getName()->sort()->values()->all())->toBe(['external-case-batches.create', 'external-case-batches.excel', 'external-case-batches.index', 'external-case-batches.pdf', 'external-case-batches.show', 'external-case-batches.store']);
+    foreach ($routes as $route) {
+        expect($route->gatherMiddleware())->toContain('remember.confirm');
+    }
+});
 
 it('answers 429 to the 121st letter request of a user within a minute', function () {
     $this->actingAs(Ext::user(['external_cases.print'], $this->gaza));

@@ -7,6 +7,7 @@ use App\Models\ExternalCaseBatch;
 use App\Models\Governorate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\ExternalCaseHelpers as Ext;
+use Tests\Support\FakeNationalId;
 use Tests\Support\FakeViteManifest;
 
 uses(RefreshDatabase::class);
@@ -27,7 +28,7 @@ function batchedCase(ExternalCaseBatch $batch, string $amount, Currency $currenc
     return ExternalCase::factory()->create([
         'governorate_id' => $batch->governorate_id, 'batch_id' => $batch->id, 'status' => ExternalCaseStatus::InBatch,
         'amount' => $amount, 'currency' => $currency,
-        'person_snapshot' => ['full_name' => 'اسم تجريبي', 'national_id' => '900000001'], // @fake-pii
+        'person_snapshot' => ['full_name' => 'اسم تجريبي', 'national_id' => FakeNationalId::withChecksum()],
     ]);
 }
 
