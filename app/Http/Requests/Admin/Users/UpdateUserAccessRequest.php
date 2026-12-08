@@ -43,7 +43,6 @@ class UpdateUserAccessRequest extends FormRequest
                 return;
             }
 
-
             if ($users->ungrantableRoles($this->user(), $this->validated('roles')) !== []) {
                 $validator->errors()->add('roles', trans('users.access_exceeds_own'));
             }

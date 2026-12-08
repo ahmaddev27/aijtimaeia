@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/test/dom';
-import GovernorateAccountsIndex from './index';
 import type { GovernorateRow } from './types';
+import GovernorateAccountsIndex from './index';
 
 vi.mock('@inertiajs/react', async () => {
     const base = (await import('@/test/inertia')).inertiaMock();

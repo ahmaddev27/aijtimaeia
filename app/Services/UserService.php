@@ -98,6 +98,7 @@ class UserService
             return $updated;
         });
     }
+
     public function activate(User $user): void
     {
         DB::transaction(function () use ($user): void {
