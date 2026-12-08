@@ -33,6 +33,7 @@ class PublicIntakeController extends Controller
     public function start(Request $request): Response
     {
         $this->state($request)->clearDone();
+        Inertia::clearHistory();
 
         return $this->page('intake/start', [
             'verify_url' => route('intake.public.verify', [], false),
@@ -55,14 +56,26 @@ class PublicIntakeController extends Controller
 
     public function form(Request $request, MemberPrefillService $prefill): Response|RedirectResponse
     {
-        $verified = $this->state($request)->current();
+        $state = $this->state($request);
+        $verified = $state->current();
 
         if ($verified === null) {
             return to_route('intake.public.start');
         }
 
+        $values = $prefill->forVerified($verified['ticket_id'], $verified['person_id']);
+
+        if ($values === null) {
+            $state->forget();
+
+            return $this->restart(IntakeVerificationOutcome::Failed);
+        }
+
+        // The registry's values must not sit readable in the history of a shared device.
+        Inertia::encryptHistory();
+
         return $this->page('intake/form', [
-            'prefill' => $prefill->forPerson($verified['person_id']),
+            'prefill' => $values,
             'submit_url' => route('intake.public.submit', [], false),
             'options' => $this->options(),
         ]);
@@ -108,6 +121,8 @@ class PublicIntakeController extends Controller
 
     private function restart(IntakeVerificationOutcome $outcome): RedirectResponse
     {
+        Inertia::clearHistory();
+
         return to_route('intake.public.start')->withErrors(['verification' => $outcome->label()]);
     }
 

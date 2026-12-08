@@ -8,6 +8,8 @@ import { fakeNationalId } from '../support/fake-id';
 type IntakeState = {
     member: { national_id: string; full_name: string };
     second: { national_id: string };
+    bound: { national_id: string };
+    wrong: { national_id: string };
     outsider: { national_id: string };
     codes: { flow: string; wrong_ids: string; bound: string };
 };
@@ -40,7 +42,7 @@ test.describe('the public request link (a visitor, no sign-in)', () => {
         await check(page, fakeNationalId(), state.codes.flow);
         await expect(page.getByRole('alert')).toHaveText(FAILED);
 
-        await check(page, state.member.national_id, '00000000');
+        await check(page, state.wrong.national_id, '00000000');
         await expect(page.getByRole('alert')).toHaveText(FAILED);
     });
 
@@ -73,7 +75,7 @@ test.describe('the public request link (a visitor, no sign-in)', () => {
             await expect(page.getByRole('alert')).toHaveText(FAILED);
         }
 
-        await check(page, state.member.national_id, state.codes.wrong_ids);
+        await check(page, state.wrong.national_id, state.codes.wrong_ids);
         await expect(page.getByRole('alert')).toHaveText(FAILED);
     });
 
@@ -108,17 +110,14 @@ test.describe('the public request link (a visitor, no sign-in)', () => {
     }) => {
         const state = intake();
 
-        await check(page, state.member.national_id, state.codes.bound);
+        await check(page, state.bound.national_id, state.codes.bound);
         await expect(page).toHaveURL(/\/request$/);
 
         await check(page, state.second.national_id, state.codes.bound);
         await expect(page.getByRole('alert')).toHaveText(FAILED);
 
-        await check(page, state.member.national_id, state.codes.bound);
+        await check(page, state.bound.national_id, state.codes.bound);
         await expect(page).toHaveURL(/\/request$/);
-        await expect(page.locator('#member-full-name')).toHaveValue(
-            state.member.full_name,
-        );
     });
 
     test('the right id and number open the form prefilled, the member edits it, saving ends on the thank-you page and spends the ticket', async ({

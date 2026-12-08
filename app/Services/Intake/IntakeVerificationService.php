@@ -18,11 +18,12 @@ use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * The check behind the public link (FR-INT-10): a ticket number and a national id. The first id that verifies binds the
- * ticket (`verified_person_id`); any other id on it is a wrong id. Every wrong input ends in the same
- * failed result, and every call does the same work, with no waiting: the hash, the ticket, the person by the unique
- * national id index, the request and the switch are read with stand-in values where the input was unusable, and a
- * miss also takes a locked read like a counted failure does. The typed number and id are never logged, cached or
- * audited: a failed id is counted on the ticket row and, as an HMAC, in the limiter of that id.
+ * ticket (`verified_person_id`); any other id on it is a wrong id. Every wrong input ends in the same failed result,
+ * with no waiting. The reads are the same on every path: the hash, the ticket, the person by the unique national id
+ * index, the request and the switch are read with stand-in values where the input was unusable, and every outcome ends
+ * in one locked ticket read. The writes differ by outcome (a first success binds, a failure counts, a miss writes
+ * nothing). The typed number and id are never logged, cached or audited: a failed id is counted on the ticket row and,
+ * as an HMAC, in the limiter of that id.
  */
 class IntakeVerificationService
 {

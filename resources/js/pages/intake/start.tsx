@@ -68,9 +68,10 @@ export default function IntakeStart({
                         dir="ltr"
                         maxLength={NATIONAL_ID_DIGITS}
                         value={form.data.national_id}
-                        onValueChange={(value) =>
-                            form.setData('national_id', value)
-                        }
+                        onValueChange={(value) => {
+                            setIdError(null);
+                            form.setData('national_id', value);
+                        }}
                     />
                 </FormField>
                 <FormField

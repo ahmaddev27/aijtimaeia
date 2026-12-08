@@ -25,7 +25,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $revoked_at
  * @property Carbon $period
  */
-#[Fillable(['governorate_id', 'period', 'code_hmac', 'active_code_hmac', 'code_encrypted', 'expires_at', 'failed_attempts', 'note', 'status', 'used_at', 'used_person_id', 'used_request_id', 'verified_person_id', 'revoked_at', 'revoked_by', 'created_by'])]
+#[Fillable(['governorate_id', 'period', 'code_hmac', 'active_code_hmac', 'code_encrypted', 'expires_at', 'failed_attempts', 'note', 'status', 'used_at', 'used_person_id', 'used_request_id', 'revoked_at', 'revoked_by', 'created_by'])]
 class IntakeTicket extends Model
 {
     /** @use HasFactory<IntakeTicketFactory> */

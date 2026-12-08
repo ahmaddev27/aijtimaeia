@@ -258,7 +258,7 @@ class E2eSeeder extends Seeder
     }
 
     /**
-     * The public request link: governorate A takes requests, with two members of A, one of B and three tickets of A whose
+     * The public request link: governorate A takes requests, with members of A (one per spec that causes failures, so no id's brake is shared), one of B and three tickets of A whose
      * numbers are random and written to the state file only (the specs read them from there).
      *
      * @param  array{a: Governorate, b: Governorate}  $governorates
@@ -269,6 +269,8 @@ class E2eSeeder extends Seeder
         $member = $this->createPerson('عضو الطلب العام التجريبي', $governorates['a']);
         $outsider = $this->createPerson('عضو آخر للطلب العام', $governorates['b']);
         $second = $this->createPerson('عضو ثان من المحافظة نفسها', $governorates['a']);
+        $bound = $this->createPerson('عضو التذكرة المربوطة', $governorates['a']);
+        $wrong = $this->createPerson('عضو المحاولات الخاطئة', $governorates['a']);
         $codec = app(TicketCodeCodec::class);
         $codes = [];
 
@@ -285,6 +287,8 @@ class E2eSeeder extends Seeder
         $this->state['intake'] = [
             'member' => ['national_id' => $member->national_id, 'full_name' => $member->full_name],
             'second' => ['national_id' => $second->national_id],
+            'bound' => ['national_id' => $bound->national_id],
+            'wrong' => ['national_id' => $wrong->national_id],
             'outsider' => ['national_id' => $outsider->national_id],
             'codes' => $codes,
         ];

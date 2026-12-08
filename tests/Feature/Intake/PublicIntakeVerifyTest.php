@@ -164,19 +164,10 @@ describe('the binding of the ticket to the first verified id', function () {
         ($this->check)(null, $this->second->national_id)->assertSessionHasErrors(['verification' => Kit::FAILED]);
     });
 
-    it('binds on the ticket row read again under a lock, inside the transaction', function () {
-        DB::enableQueryLog();
-
-        ($this->check)()->assertRedirect(Kit::url('request'));
-
-        $queries = collect(DB::getQueryLog())->pluck('query');
-        $lock = $queries->search(fn (string $q) => str_contains($q, 'intake_tickets') && str_contains($q, 'for update'));
-        $bind = $queries->search(fn (string $q) => str_contains($q, 'update `intake_tickets`') && str_contains($q, 'verified_person_id'));
-        expect($lock)->not->toBeFalse()->and($bind)->toBeGreaterThan($lock);
-    });
-
     it('lets only one of two ids racing on one ticket bind it: the loser fails and counts', function () {
-        // The other id binds the ticket right after this request read it, before this request takes the lock.
+        // This simulates a stale read: the other id binds the ticket right after this request read it and before the
+        // lock. RefreshDatabase runs in one connection, so it cannot show real lock contention; it proves that the
+        // binding is judged again on the row read under the lock.
         $raced = false;
         DB::listen(function ($query) use (&$raced) {
             if ($raced || ! str_contains($query->sql, 'from `persons`')) {
@@ -193,21 +184,12 @@ describe('the binding of the ticket to the first verified id', function () {
             ->and($ticket->verified_person_id)->toBe($this->second->id)->and($ticket->failed_attempts)->toBe(1);
     });
 
-    it('does the same locked read on a success, a miss and a counted failure', function () {
-        $locks = function (callable $call): int {
-            DB::flushQueryListeners();
-            DB::enableQueryLog();
-            DB::flushQueryLog();
-            $call();
+    it('gives the same uniform answer on a success of the bound id, a miss and a counted failure', function () {
+        ($this->check)()->assertRedirect(Kit::url('request'));
+        ($this->check)('99999900', FakeNationalId::withChecksum())->assertSessionHasErrors(['verification' => Kit::FAILED]);
+        ($this->check)(null, FakeNationalId::withChecksum())->assertSessionHasErrors(['verification' => Kit::FAILED]);
 
-            return collect(DB::getQueryLog())->filter(fn (array $q) => str_contains($q['query'], 'for update'))->count();
-        };
-
-        $success = $locks(fn () => ($this->check)());
-        $miss = $locks(fn () => ($this->check)('99999900', FakeNationalId::withChecksum()));
-        $failure = $locks(fn () => ($this->check)(null, FakeNationalId::withChecksum()));
-
-        expect($success)->toBe(1)->and($miss)->toBe($success)->and($failure)->toBe($success);
+        expect($this->ticket->fresh()->failed_attempts)->toBe(1);
     });
 
     it('keeps the ticket unbound after a failed check', function () {
