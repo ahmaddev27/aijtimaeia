@@ -64,12 +64,11 @@ describe('DateRangePicker presets', () => {
         ['هذه السنة', '2026-01-01', '2026-12-31'],
     ];
 
-    it.each(cases)('%s applies %s to %s', (label, from, to) => {
+    it.each(cases)('%s applies %s to %s at once', (label, from, to) => {
         const onChange = setup();
 
         open();
         press(label);
-        press('تطبيق');
 
         expect(onChange).toHaveBeenCalledWith({ from, to });
         expect(screen.queryByRole('grid')).toBeNull();
@@ -90,8 +89,8 @@ describe('DateRangePicker calendar and typing', () => {
         const onChange = setup();
 
         open();
-        fireEvent.click(day('3 تشرين الثاني 2026'));
-        fireEvent.click(day('9 تشرين الثاني 2026'));
+        fireEvent.click(day('3 نوفمبر 2026'));
+        fireEvent.click(day('9 نوفمبر 2026'));
         press('تطبيق');
 
         expect(onChange).toHaveBeenCalledWith({

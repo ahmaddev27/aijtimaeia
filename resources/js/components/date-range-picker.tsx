@@ -112,14 +112,9 @@ function RangePanel({ initial, onApply }: PanelProps) {
     const inverted = isInvertedRange(draft.from, draft.to);
     const today = todayDate();
 
-    const show = (range: DateRangeValue) => {
-        setDraft(range);
-        setMonth(isoToDate(range.from) ?? isoToDate(range.to) ?? month);
-    };
-
     return (
         <div className="grid gap-3 md:grid-cols-[auto_1fr] md:gap-4">
-            <Presets draft={draft} onPick={show} />
+            <Presets draft={draft} onPick={onApply} />
             <div className="grid content-start gap-3">
                 <Calendar
                     mode="range"

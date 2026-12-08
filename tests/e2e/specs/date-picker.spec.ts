@@ -21,7 +21,7 @@ test.describe('date pickers (manager)', () => {
         await form.getByRole('button', { name: 'فتح التقويم' }).click();
         await page.getByLabel('السنة', { exact: true }).selectOption('2026');
         await page.getByLabel('الشهر', { exact: true }).selectOption('1');
-        await page.getByRole('button', { name: /15 شباط 2026/ }).click();
+        await page.getByRole('button', { name: /15 فبراير 2026/ }).click();
 
         await expect(form.locator('#budget-date')).toHaveValue('15-02-2026');
         await form.locator('#budget-note').fill('تخصيص بتاريخ من التقويم');
@@ -41,7 +41,6 @@ test.describe('date pickers (manager)', () => {
             .first()
             .click();
         await page.getByRole('button', { name: 'هذا الشهر' }).click();
-        await page.getByRole('button', { name: 'تطبيق' }).click();
 
         await expect(page).toHaveURL(/date_from=\d{4}-\d{2}-01/);
         await expect(page).toHaveURL(/date_to=\d{4}-\d{2}-\d{2}/);
@@ -59,7 +58,6 @@ test.describe('date pickers (manager)', () => {
             .first()
             .click();
         await page.getByRole('button', { name: 'هذه السنة' }).click();
-        await page.getByRole('button', { name: 'تطبيق' }).click();
 
         await expect(page).toHaveURL(/date_from=\d{4}-01-01/);
     });

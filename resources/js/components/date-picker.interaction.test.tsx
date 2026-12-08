@@ -74,7 +74,7 @@ describe('DatePicker calendar', () => {
         );
 
         openCalendar();
-        fireEvent.click(day('25 تشرين الثاني 2026'));
+        fireEvent.click(day('25 نوفمبر 2026'));
 
         expect(field().value).toBe('25-11-2026');
         expect(hidden(container)?.value).toBe('2026-11-25');
@@ -100,7 +100,7 @@ describe('DatePicker calendar', () => {
         openCalendar();
 
         expect(screen.getByRole('grid').getAttribute('aria-label')).toBe(
-            'آذار 2024',
+            'مارس 2024',
         );
     });
 
@@ -108,13 +108,13 @@ describe('DatePicker calendar', () => {
         const { unmount } = render(<DatePicker notAfterToday />);
 
         openCalendar();
-        expect(isDisabled('21 تشرين الثاني 2026')).toBe(true);
-        expect(isDisabled('20 تشرين الثاني 2026')).toBe(false);
+        expect(isDisabled('21 نوفمبر 2026')).toBe(true);
+        expect(isDisabled('20 نوفمبر 2026')).toBe(false);
         unmount();
 
         render(<DatePicker />);
         openCalendar();
-        expect(isDisabled('21 تشرين الثاني 2026')).toBe(false);
+        expect(isDisabled('21 نوفمبر 2026')).toBe(false);
     });
 
     it('starts the week on Saturday', () => {

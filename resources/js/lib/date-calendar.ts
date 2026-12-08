@@ -1,19 +1,19 @@
 import { DATE_AFTER, todayIso } from '@/lib/date-input';
 
-/** The month names the Levantine press and official letters use for the Gregorian calendar. */
+/** The Gregorian month names the owner chose for the calendar. */
 export const MONTH_NAMES = [
-    'كانون الثاني',
-    'شباط',
-    'آذار',
-    'نيسان',
-    'أيار',
-    'حزيران',
-    'تموز',
-    'آب',
-    'أيلول',
-    'تشرين الأول',
-    'تشرين الثاني',
-    'كانون الأول',
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
 ] as const;
 
 /** Indexed by Date#getDay (0 = Sunday); the calendar starts its week on Saturday. */
