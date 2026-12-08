@@ -42,6 +42,7 @@ class ExternalCaseController extends Controller
                 'update' => $request->canUpdate(),
                 'delete' => $request->canDelete(),
                 'print' => $request->canPrint(),
+                'review' => $request->canReview(),
             ],
             'status' => $request->session()->get('status'),
         ]);

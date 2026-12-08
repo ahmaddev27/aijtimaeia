@@ -4,6 +4,7 @@ namespace App\Repositories\Contracts;
 
 use App\Models\ExternalCase;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -29,6 +30,47 @@ interface ExternalCaseRepository
      * @return Collection<int, ExternalCase>
      */
     public function ofPerson(int $personId, ?int $exceptId, int $limit, ?User $visibleTo = null): Collection;
+
+    /** True when the person has at least one request that is not deleted. */
+    public function existsForPerson(int $personId): bool;
+
+    /**
+     * One page of a governorate's approved requests that are in no batch, oldest first: what the batch screen offers.
+     *
+     * @return LengthAwarePaginator<int, ExternalCase>
+     */
+    public function approvedUnbatched(int $governorateId, int $perPage): LengthAwarePaginator;
+
+    /**
+     * Re-reads the given requests under a row lock, in id order so two batches never wait on each other in a circle,
+     * and keeps only those that are still approved, in no batch and of this governorate.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, ExternalCase>
+     */
+    public function lockApprovedUnbatched(array $ids, int $governorateId): Collection;
+
+    /**
+     * Moves the (already locked) requests into the batch in one statement.
+     *
+     * @param  list<int>  $ids
+     */
+    public function assignToBatch(array $ids, int $batchId, int $userId): int;
+
+    /**
+     * The requests of a batch with what its documents print, in id order. A batch is capped, so this is one small read.
+     *
+     * @return Collection<int, ExternalCase>
+     */
+    public function ofBatch(int $batchId): Collection;
+
+    /**
+     * Count and total per batch and currency, for the given batches in one grouped read.
+     *
+     * @param  list<int>  $batchIds
+     * @return list<array{batch_id: int, currency: string|null, cases: int, total: string|null}>
+     */
+    public function totalsForBatches(array $batchIds): array;
 
     public function delete(ExternalCase $case): void;
 

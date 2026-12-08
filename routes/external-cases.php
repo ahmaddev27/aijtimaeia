@@ -1,7 +1,11 @@
 <?php
 
+use App\Http\Controllers\ExternalCaseBatchController;
+use App\Http\Controllers\ExternalCaseBatchExcelController;
+use App\Http\Controllers\ExternalCaseBatchPdfController;
 use App\Http\Controllers\ExternalCaseController;
 use App\Http\Controllers\ExternalCaseCreationController;
+use App\Http\Controllers\ExternalCaseDecisionController;
 use App\Http\Controllers\ExternalCaseLetterController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,4 +39,29 @@ Route::middleware(['auth', 'permission:external_cases.update'])->group(function 
 
 Route::middleware(['auth', 'permission:external_cases.delete'])->group(function () {
     Route::delete('external-cases/{externalCase}', [ExternalCaseController::class, 'destroy'])->whereNumber('externalCase')->name('external-cases.destroy');
+});
+
+Route::middleware(['auth', 'permission:external_cases.review'])->group(function () {
+    Route::post('external-cases/{externalCase}/decision', ExternalCaseDecisionController::class)
+        ->middleware('throttle:search')->whereNumber('externalCase')->name('external-cases.decision');
+});
+
+// Batches (كشوف): the policy checks the batch's governorate on every route, like the requests above.
+Route::middleware(['auth', 'permission:external_cases.batch', 'remember.confirm'])->group(function () {
+    Route::get('external-case-batches/create', [ExternalCaseBatchController::class, 'create'])->middleware('throttle:search')->name('external-case-batches.create');
+    Route::post('external-case-batches', [ExternalCaseBatchController::class, 'store'])->middleware('throttle:search')->name('external-case-batches.store');
+});
+
+Route::middleware(['auth', 'permission:external_cases.view', 'remember.confirm'])->group(function () {
+    Route::get('external-case-batches', [ExternalCaseBatchController::class, 'index'])->middleware('throttle:search')->name('external-case-batches.index');
+    Route::get('external-case-batches/{externalCaseBatch}', [ExternalCaseBatchController::class, 'show'])
+        ->middleware('throttle:details')->whereNumber('externalCaseBatch')->name('external-case-batches.show');
+});
+
+Route::middleware(['auth', 'permission:external_cases.print', 'remember.confirm', 'throttle:letter'])->group(function () {
+    Route::get('external-case-batches/{externalCaseBatch}/pdf', ExternalCaseBatchPdfController::class)->whereNumber('externalCaseBatch')->name('external-case-batches.pdf');
+});
+
+Route::middleware(['auth', 'permission:external_cases.export', 'remember.confirm', 'throttle:export'])->group(function () {
+    Route::get('external-case-batches/{externalCaseBatch}/excel', ExternalCaseBatchExcelController::class)->whereNumber('externalCaseBatch')->name('external-case-batches.excel');
 });

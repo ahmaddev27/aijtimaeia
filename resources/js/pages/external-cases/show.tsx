@@ -24,8 +24,10 @@ import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { dashboard } from '@/routes';
+import { show as showBatch } from '@/routes/external-case-batches';
 import { destroy, edit, index, letter, show } from '@/routes/external-cases';
 import type { BreadcrumbItem } from '@/types';
+import { DecisionSection } from './decision-section';
 import { PreviousCaseList } from './previous-cases';
 import type { PreviousCase, StatusValue } from './types';
 
@@ -50,7 +52,12 @@ type Detail = {
     signatory: string | null;
     created_by: string | null;
     created_at: string | null;
-    review: { at: string | null; by: string | null; note: string | null } | null;
+    batch: { id: number; number: string } | null;
+    review: {
+        at: string | null;
+        by: string | null;
+        note: string | null;
+    } | null;
     disbursement: { at: string | null; by: string | null } | null;
     rejection: {
         at: string | null;
@@ -62,7 +69,12 @@ type Detail = {
 type Props = {
     case: Detail;
     previous_cases: PreviousCase[];
-    can: { update: boolean; delete: boolean; print: boolean };
+    can: {
+        update: boolean;
+        delete: boolean;
+        print: boolean;
+        review: boolean;
+    };
     status: string | null;
 };
 
@@ -123,10 +135,7 @@ function FamilyBlock({ row }: { row: Detail }) {
                     numeric
                 />
                 <DetailField label="نوع السكن" value={row.housing_type} />
-                <DetailField
-                    label="حالة السكن"
-                    value={row.housing_condition}
-                />
+                <DetailField label="حالة السكن" value={row.housing_condition} />
                 {row.rent && (
                     <DetailField
                         label="قيمة الإيجار"
@@ -172,7 +181,9 @@ function Outcome({ row }: { row: Detail }) {
                         numeric
                     />
                     <DetailField
-                        label={disbursed ? 'تم الصرف بواسطة' : 'تم الرفض بواسطة'}
+                        label={
+                            disbursed ? 'تم الصرف بواسطة' : 'تم الرفض بواسطة'
+                        }
                         value={outcome.by}
                     />
                 </>
@@ -210,6 +221,21 @@ function AmountBlock({ row }: { row: Detail }) {
                         />
                     }
                 />
+                {row.batch && (
+                    <DetailField
+                        label="الكشف"
+                        value={
+                            <Link
+                                href={showBatch(row.batch.id)}
+                                className="text-primary underline-offset-4 hover:underline"
+                            >
+                                <bdi dir="ltr" className="tabular-nums">
+                                    {row.batch.number}
+                                </bdi>
+                            </Link>
+                        }
+                    />
+                )}
                 <Outcome row={row} />
             </DetailGrid>
         </DetailSection>
@@ -295,6 +321,13 @@ export default function ExternalCaseShow({
                     <LetterBlock row={row} />
                     <FamilyBlock row={row} />
                     <AmountBlock row={row} />
+                    {can.review && (
+                        <DecisionSection
+                            id={row.id}
+                            status={row.status.value}
+                            note={row.review?.note ?? null}
+                        />
+                    )}
                     <DetailSection
                         title="وصف الحالة"
                         icon={NotebookText}

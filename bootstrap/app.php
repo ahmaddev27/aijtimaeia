@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\ExportLimitReached;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureAccountSetupIsComplete;
 use App\Http\Middleware\HandleAppearance;
@@ -47,6 +48,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A refused export is an expected answer (429 with its Arabic text, audited), not a fault to report.
+        $exceptions->dontReport(ExportLimitReached::class);
+
         // Laravel turns TokenMismatchException into an HTTP 419 before render callbacks run.
         $exceptions->render(fn (HttpExceptionInterface $e) => $e->getStatusCode() === 419
             ? redirect()->route('login')->with('status', trans('auth.session_expired'))

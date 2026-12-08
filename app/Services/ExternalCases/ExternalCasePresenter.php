@@ -39,7 +39,7 @@ class ExternalCasePresenter
     }
 
     /**
-     * The case must have its creator, reviewer, disburser and rejecter loaded (names only).
+     * The case must have its batch (number only), creator, reviewer, disburser and rejecter loaded (names only).
      *
      * @return array<string, mixed>
      */
@@ -66,6 +66,7 @@ class ExternalCasePresenter
             'signatory' => $case->signatory_name,
             'created_by' => $case->creator?->name,
             'created_at' => $this->dateTime($case->created_at),
+            'batch' => $case->batch === null ? null : ['id' => $case->batch->id, 'number' => $case->batch->batch_number.'/'.$case->batch->batch_year],
             'review' => $case->reviewed_at === null ? null : [
                 'at' => $this->dateTime($case->reviewed_at), 'by' => $case->reviewer?->name, 'note' => $case->review_note,
             ],

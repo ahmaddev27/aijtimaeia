@@ -19,7 +19,7 @@ class ExternalCasePageService
     /** @return array{case: array<string, mixed>, previous_cases: list<array<string, mixed>>} */
     public function show(ExternalCase $case, User $user): array
     {
-        $case->load(['creator:id,name', 'reviewer:id,name', 'disburser:id,name', 'rejecter:id,name']);
+        $case->load(['batch:id,batch_number,batch_year', 'creator:id,name', 'reviewer:id,name', 'disburser:id,name', 'rejecter:id,name']);
         $limit = (int) $this->config->get('letter.previous_letters_limit');
 
         return [
