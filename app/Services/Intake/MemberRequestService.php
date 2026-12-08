@@ -85,6 +85,7 @@ class MemberRequestService
         $spendable = $ticket->status === IntakeTicketStatus::Active
             && $ticket->active_code_hmac !== null
             && $ticket->expires_at->greaterThan(CarbonImmutable::now())
+            && ($ticket->verified_person_id === null || $ticket->verified_person_id === $personId)
             && $this->persons->isActiveInGovernorate($personId, $ticket->governorate_id)
             && ! $this->requests->existsActiveForPerson($personId);
 

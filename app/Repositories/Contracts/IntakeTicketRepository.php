@@ -27,6 +27,9 @@ interface IntakeTicketRepository
     /** @return LengthAwarePaginator<int, IntakeTicket> */
     public function paginate(IntakeTicketFilters $filters, CarbonInterface $now, ?string $codeHash): LengthAwarePaginator;
 
+    /** A plain read by primary key, no lock: the page that opens the form judges the ticket again with it. */
+    public function findById(int $id): ?IntakeTicket;
+
     public function lockById(int $id): IntakeTicket;
 
     /** A locked read of a row that never exists, so a miss spends the same kind of database time as a counted failure. */

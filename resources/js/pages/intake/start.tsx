@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { FormField } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
@@ -23,10 +24,21 @@ export default function IntakeStart({
 }: Props) {
     const form = useForm({ national_id: '', code: '' });
 
+    const [idError, setIdError] = useState<string | null>(null);
+
     const verification = (form.errors as { verification?: string }).verification;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
+
+        // A quick check for typos only: the server stays the one that decides.
+        if (form.data.national_id.length !== NATIONAL_ID_DIGITS) {
+            setIdError(`رقم الهوية يجب أن يكون ${NATIONAL_ID_DIGITS} أرقام`);
+
+            return;
+        }
+
+        setIdError(null);
         form.post(verify_url, { preserveScroll: true });
     };
 
@@ -45,7 +57,8 @@ export default function IntakeStart({
                 <FormField
                     label="رقم الهوية"
                     htmlFor="national-id"
-                    error={form.errors.national_id}
+                    hint={`رقم من ${NATIONAL_ID_DIGITS} خانات`}
+                    error={idError ?? form.errors.national_id}
                     required
                 >
                     <NumericInput
@@ -55,9 +68,10 @@ export default function IntakeStart({
                         dir="ltr"
                         maxLength={NATIONAL_ID_DIGITS}
                         value={form.data.national_id}
-                        onValueChange={(value) =>
-                            form.setData('national_id', value)
-                        }
+                        onValueChange={(value) => {
+                            setIdError(null);
+                            form.setData('national_id', value);
+                        }}
                     />
                 </FormField>
                 <FormField
