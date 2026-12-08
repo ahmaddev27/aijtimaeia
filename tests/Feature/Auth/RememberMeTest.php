@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\AuditEvent;
+use App\Models\Governorate;
+use App\Models\Person;
 use App\Models\User;
 use App\Services\PasswordService;
 use App\Services\UserService;
@@ -124,14 +126,15 @@ it('audits a password login without a method label', function () {
 
 it('sends a remembered session to confirm the password before an export, then lets it through', function () {
     $user = loginRemembered('amal.test', 'persons.export');
+    $filter = ['governorate_id' => Person::factory()->create(['governorate_id' => Governorate::factory()->create()->id])->governorate_id];
     withRememberCookieOf($user);
     $this->get(route('dashboard'))->assertOk();
 
-    $this->get(route('exports.download', 'persons'))->assertRedirect(route('password.confirm'));
+    $this->get(route('exports.download', ['type' => 'persons', ...$filter]))->assertRedirect(route('password.confirm'));
 
     $this->post(route('password.confirm.store'), ['password' => 'password'])->assertSessionHasNoErrors();
 
-    $response = $this->get(route('exports.download', 'persons'));
+    $response = $this->get(route('exports.download', ['type' => 'persons', ...$filter]));
     $response->assertOk();
     $response->streamedContent();
     expect($response->headers->get('Content-Type'))->toContain('spreadsheetml')
