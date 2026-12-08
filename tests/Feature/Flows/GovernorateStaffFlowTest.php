@@ -9,10 +9,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\AuthorizationHelpers;
 use Tests\Support\FakeViteManifest;
+use Tests\Support\IntakeTestKit;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => FakeViteManifest::install());
+beforeEach(function () {
+    FakeViteManifest::install();
+    IntakeTestKit::useKey();
+});
 afterEach(fn () => FakeViteManifest::remove());
 
 it('walks a governorate account from its creation by the admin to its portal, keeping everything else closed', function () {

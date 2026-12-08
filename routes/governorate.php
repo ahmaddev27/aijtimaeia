@@ -9,9 +9,8 @@ Route::middleware(['auth', 'governorate.portal', 'throttle:governorate-portal'])
     ->prefix('governorate')
     ->name('governorate.')
     ->group(function () {
-        Route::redirect('/', '/governorate/member-requests')->name('home');
-
         Route::middleware('permission:member_requests.view')->group(function () {
+            Route::redirect('/', '/governorate/member-requests')->name('home');
             Route::get('member-requests', [MemberRequestController::class, 'index'])->name('member-requests.index');
             Route::get('member-requests/{memberRequest}', [MemberRequestController::class, 'show'])
                 ->whereNumber('memberRequest')->name('member-requests.show');

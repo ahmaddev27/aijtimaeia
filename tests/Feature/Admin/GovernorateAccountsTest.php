@@ -12,10 +12,14 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\GovernorateTestKit as Kit;
+use Tests\Support\IntakeTestKit;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => FakeViteManifest::install());
+beforeEach(function () {
+    FakeViteManifest::install();
+    IntakeTestKit::useKey();
+});
 afterEach(fn () => FakeViteManifest::remove());
 
 function accountAudit(User $user, AuditEvent $event): int
@@ -36,7 +40,7 @@ it('lists a row for every active governorate with its account state', function (
         ->assertInertia(fn (Assert $page) => $page->component('admin/governorate-accounts/index')
             ->has('rows', 3)
             ->where('can_create', true)
-            ->where('rows', fn ($rows) => collect($rows)->pluck('status', 'governorate_id')->all() === [
+            ->where('rows', fn ($rows) => collect($rows)->pluck('status', 'governorate_id')->sortKeys()->all() === [
                 $none->id => 'none', $with->id => 'active', $off->id => 'inactive',
             ])
             ->where('rows', fn ($rows) => collect($rows)->firstWhere('governorate_id', $with->id)['account']['id'] === $active->id));
@@ -157,7 +161,7 @@ it('hides the portal role from the users and roles screens and refuses to assign
     $this->get(route('roles.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('roles', fn ($roles) => ! collect($roles)->pluck('label')->contains(RoleName::GovernorateStaff->label())));
 
-    $this->put(route('admin.users.access.update', $staff), ['roles' => [RoleName::GovernorateStaff->value]])->assertSessionHasErrors('roles');
+    $this->put(route('admin.users.access.update', $staff), ['roles' => [RoleName::GovernorateStaff->value]])->assertSessionHasErrors('roles.0');
     expect($staff->refresh()->hasRole(RoleName::GovernorateStaff->value))->toBeFalse();
 });
 
