@@ -42,7 +42,7 @@ it('loads the matrix in at most 3 queries', function () {
     $matrix = app(RoleService::class)->matrix(auth()->user());
 
     expect(count(DB::getQueryLog()))->toBeLessThanOrEqual(3)
-        ->and($matrix['roles'])->toHaveCount(8)
+        ->and($matrix['roles'])->toHaveCount(7)
         ->and($matrix['groups'][0]['label'])->toBe('الهيكل');
 });
 
@@ -168,7 +168,7 @@ it('never deletes the super admin or a built-in role', function () {
 it('shows the matrix page with its props', function () {
     test()->get(route('roles.index'))->assertOk()->assertInertia(fn ($page) => $page
         ->component('admin/roles/index')
-        ->has('roles', 7)
+        ->has('roles', 6)
         ->has('groups', 7));
 });
 

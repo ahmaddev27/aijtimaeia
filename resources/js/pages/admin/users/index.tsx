@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useId, useMemo } from 'react';
+import { useId } from 'react';
 import { DataTable } from '@/components/data-table';
 import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
 import { LinkPager } from '@/components/list-pager';
@@ -18,7 +18,6 @@ import { dashboard } from '@/routes';
 import { create, index, show } from '@/routes/admin/users';
 import type { BreadcrumbItem } from '@/types';
 import type {
-    GovernorateOption,
     ManagedUser,
     PaginationLink,
     RoleOption,
@@ -33,7 +32,6 @@ type Props = {
     };
     filters: UserFilters;
     roles: RoleOption[];
-    governorates: GovernorateOption[];
     /** True at the create address: the list opens with the new-user dialog. */
     open_create: boolean;
 };
@@ -48,7 +46,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'المستخدمون', href: index() },
 ];
 
-const baseColumns: ColumnDef<ManagedUser>[] = [
+const columns: ColumnDef<ManagedUser>[] = [
     {
         header: 'الاسم',
         accessorKey: 'name',
@@ -94,48 +92,13 @@ const baseColumns: ColumnDef<ManagedUser>[] = [
     },
 ];
 
-/** Names come with the page, so the table needs no lookup per row. */
-function governorateColumn(
-    governorates: GovernorateOption[],
-): ColumnDef<ManagedUser> {
-    const names = new Map(governorates.map((item) => [item.id, item.name]));
-
-    return {
-        header: 'المحافظة',
-        id: 'governorate',
-        cell: ({ row }) =>
-            (row.original.governorate_id !== null &&
-                names.get(row.original.governorate_id)) ||
-            '—',
-    };
-}
-
-/** The governorate column sits right after the roles column, found by its id so a reordered table keeps it there. */
-function withGovernorateColumn(
-    governorates: GovernorateOption[],
-): ColumnDef<ManagedUser>[] {
-    const after = baseColumns.findIndex((column) => column.id === 'roles');
-    const at = after === -1 ? baseColumns.length : after + 1;
-
-    return [
-        ...baseColumns.slice(0, at),
-        governorateColumn(governorates),
-        ...baseColumns.slice(at),
-    ];
-}
-
 export default function UsersIndex({
     users,
     filters,
     roles,
-    governorates,
     open_create: openCreate,
 }: Props) {
     const [search, setSearch] = useSyncedState(filters.search ?? '');
-    const columns = useMemo(
-        () => withGovernorateColumn(governorates),
-        [governorates],
-    );
 
     const searchId = useId();
     const { busy, typed, go } = useListVisit(index.url());
@@ -218,23 +181,6 @@ export default function UsersIndex({
                         }
                     />
                     <FilterSelect
-                        label="المحافظة"
-                        value={filters.governorate_id}
-                        options={governorates.map((item) => ({
-                            value: String(item.id),
-                            label: item.name,
-                        }))}
-                        onChange={(governorate) =>
-                            go(
-                                query({
-                                    ...filters,
-                                    search,
-                                    governorate_id: governorate ?? undefined,
-                                }),
-                            )
-                        }
-                    />
-                    <FilterSelect
                         label="الحالة"
                         value={filters.status}
                         options={STATUS_OPTIONS}
@@ -280,7 +226,6 @@ export default function UsersIndex({
 
             <UserCreateDialog
                 open={openCreate}
-                governorates={governorates}
                 onOpenChange={(open) => (open ? openDialog() : closeDialog())}
             />
         </AppLayout>

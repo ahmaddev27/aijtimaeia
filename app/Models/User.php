@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AccountType;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -18,12 +19,13 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
+ * @property AccountType $account_type
  * @property Carbon|null $last_login_at
  * @property Collection<int, Role> $roles
  * @property Collection<int, Permission> $permissions
  */
-#[Fillable(['name', 'username', 'email', 'password', 'is_active', 'two_factor_exempt', 'must_change_password', 'governorate_id'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Fillable(['name', 'username', 'email', 'password', 'is_active', 'two_factor_exempt', 'must_change_password', 'governorate_id', 'account_type'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'governorate_account_key'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -41,10 +43,17 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'two_factor_exempt' => 'boolean',
             'must_change_password' => 'boolean',
+            'account_type' => AccountType::class,
             'ui_preferences' => 'array',
             'last_login_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /** A governorate account lives in the governorate portal and never reaches the main panel. */
+    public function isGovernorateAccount(): bool
+    {
+        return $this->account_type === AccountType::Governorate;
     }
 
     /** @return BelongsTo<Governorate, $this> */

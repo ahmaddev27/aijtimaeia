@@ -138,6 +138,17 @@ it('refuses to delete a committee held by a role and a governorate that has sect
     $this->deleteJson(route('admin.lookups.destroy', ['type' => 'governorate', 'id' => $sector->governorate_id]))->assertUnprocessable();
 });
 
+it('refuses to delete a governorate that still has an account with a validation error, not a server error', function () {
+    $governorate = Governorate::factory()->create();
+    User::factory()->governorateAccount($governorate)->create();
+    $this->actingAs(lookupManager());
+
+    $this->deleteJson(route('admin.lookups.destroy', ['type' => 'governorate', 'id' => $governorate->id]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['lookup' => 'لا يمكن حذف محافظة مرتبط بها حساب. عطّلها بدلاً من ذلك.']);
+    expect(Governorate::query()->whereKey($governorate->id)->exists())->toBeTrue();
+});
+
 it('deletes an unused value together with its aliases', function () {
     $region = Region::factory()->create();
     $this->actingAs(lookupManager());

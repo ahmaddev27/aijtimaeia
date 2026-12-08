@@ -1,0 +1,85 @@
+<?php
+
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Explain\ExplainDataset;
+use Tests\Support\ExplainAssertions;
+
+uses(ExplainAssertions::class);
+
+beforeEach(function () {
+    ExplainDataset::seeded();
+    DB::table('member_requests')->delete();
+    DB::table('intake_tickets')->delete();
+    $people = DB::table('persons')->orderBy('id')->limit(1200)->get(['id', 'governorate_id']);
+    $now = now();
+    $statuses = ['pending', 'approved', 'rejected'];
+
+    foreach ($people->chunk(300) as $chunk) {
+        foreach ($chunk as $i => $person) {
+            $hash = hash('sha256', "member-request-explain-{$person->id}");
+            $ticket = DB::table('intake_tickets')->insertGetId([
+                'governorate_id' => $person->governorate_id, 'period' => '2030-01-01', 'code_hmac' => $hash,
+                'active_code_hmac' => null, 'code_encrypted' => 'x', 'expires_at' => '2040-01-01 00:00:00',
+                'status' => 'used', 'created_at' => $now, 'updated_at' => $now,
+            ]);
+            DB::table('member_requests')->insert([
+                'governorate_id' => $person->governorate_id, 'person_id' => $person->id, 'active_person_id' => $person->id,
+                'ticket_id' => $ticket, 'status' => $statuses[$i % 3], 'full_name' => "اسم تجريبي {$person->id}", 'search_name' => "اسم تجريبي {$person->id}",
+                'gender' => 'male', 'marital_status' => 'single', 'family_size' => 1, 'housing_type' => 'owned', 'case_description' => 'x', 'created_at' => $now, 'updated_at' => $now,
+            ]);
+        }
+    }
+
+    foreach (['intake_tickets', 'member_requests'] as $table) {
+        DB::statement("ANALYZE TABLE {$table}");
+    }
+    $this->probe = DB::table('member_requests')->orderBy('id')->first(['id', 'person_id', 'ticket_id', 'governorate_id']);
+    $this->nationalId = DB::table('persons')->where('id', $this->probe->person_id)->value('national_id');
+});
+
+// The facade is gone by the time afterAll runs, so the rows go after each test; the tickets are referenced, so they go last.
+afterEach(function () {
+    DB::table('member_requests')->delete();
+    DB::table('intake_tickets')->delete();
+});
+
+afterAll(fn () => ExplainDataset::purge());
+
+it('lists the portal page of one governorate newest first through the governorate and date index', function () {
+    $sql = 'select id from member_requests where governorate_id = ? order by created_at desc, id desc limit 20';
+    $bindings = [$this->probe->governorate_id];
+
+    $this->assertNoFullScan($sql, $bindings);
+    $this->assertUsesIndex($sql, 'idx_member_requests_gov_created', $bindings);
+});
+
+it('filters the portal page by status through an index of the governorate', function () {
+    $sql = 'select id from member_requests where governorate_id = ? and status = ? order by created_at desc, id desc limit 20';
+    $bindings = [$this->probe->governorate_id, 'pending'];
+
+    $this->assertNoFullScan($sql, $bindings);
+});
+
+it('filters the portal page by period through the governorate and date index', function () {
+    $sql = 'select id from member_requests where governorate_id = ? and created_at >= ? and created_at < ? order by created_at desc, id desc limit 20';
+    $bindings = [$this->probe->governorate_id, now()->subDay()->toDateTimeString(), now()->addDay()->toDateTimeString()];
+
+    $this->assertNoFullScan($sql, $bindings);
+    // Either index of the governorate serves it; which one wins is the optimizer's choice on the data at hand.
+    $keys = array_map(fn (object $row): ?string => $row->key ?? null, $this->explainRows($sql, $bindings));
+    expect(array_intersect($keys, ['idx_member_requests_gov_created', 'idx_member_requests_gov_status_created']))->not->toBe([]);
+});
+
+it('searches the portal name through the fulltext index of the requests', function () {
+    $sql = 'select id from member_requests where governorate_id = ? and match(search_name) against(? in boolean mode) order by created_at desc, id desc limit 20';
+    $bindings = [$this->probe->governorate_id, '+اسم*'];
+    $rows = array_values(array_filter($this->explainRows($sql, $bindings), fn ($row) => $row->table === 'member_requests'));
+
+    expect(array_column($rows, 'type'))->not->toContain('ALL');
+});
+
+it('shows a request of the governorate by its primary key', function () {
+    $sql = 'select * from member_requests where governorate_id = ? and id = ? limit 1';
+
+    $this->assertAccessPath($sql, 'member_requests', 'PRIMARY', ['const'], [$this->probe->governorate_id, $this->probe->id]);
+});

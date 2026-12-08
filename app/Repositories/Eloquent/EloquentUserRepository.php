@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\AccountType;
 use App\Enums\RoleName;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepository;
@@ -60,7 +61,7 @@ class EloquentUserRepository implements UserRepository
         return User::query()
             ->select([
                 'id', 'name', 'username', 'email', 'is_active', 'two_factor_exempt',
-                'must_change_password', 'two_factor_confirmed_at', 'last_login_at', 'governorate_id', 'created_at',
+                'must_change_password', 'two_factor_confirmed_at', 'last_login_at', 'created_at',
             ])
             ->with('roles:id,name')
             ->when($filters['search'] ?? null, fn (Builder $query, string $term) => $this->matchingTerm($query, $term))
@@ -69,7 +70,7 @@ class EloquentUserRepository implements UserRepository
                 fn (Builder $roles) => $roles->where('name', $role),
             ))
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('is_active', $status === 'active'))
-            ->when($filters['governorate_id'] ?? null, fn (Builder $query, int|string $governorate) => $query->where('governorate_id', (int) $governorate))
+            ->when($filters['account_type'] ?? null, fn (Builder $query, AccountType $type) => $query->where('account_type', $type->value))
             ->when($filters['exclude_role'] ?? null, fn (Builder $query, string $role) => $query->whereDoesntHave(
                 'roles',
                 fn (Builder $roles) => $roles->where('name', $role),
@@ -77,6 +78,16 @@ class EloquentUserRepository implements UserRepository
             ->orderByDesc('id')
             ->paginate($perPage)
             ->withQueryString();
+    }
+
+    public function governorateAccounts(): Collection
+    {
+        return User::query()
+            ->select(['id', 'name', 'username', 'is_active', 'must_change_password', 'two_factor_confirmed_at', 'last_login_at', 'governorate_id'])
+            // The generated key is set for governorate accounts only, so the unique index serves this read.
+            ->whereNotNull('governorate_account_key')
+            ->get()
+            ->keyBy('governorate_id');
     }
 
     public function update(User $user, array $attributes): User
@@ -124,7 +135,7 @@ class EloquentUserRepository implements UserRepository
 
     public function roleNames(): Collection
     {
-        return Role::query()->orderBy('id')->pluck('name');
+        return Role::query()->whereNotIn('name', RoleName::portalRoleNames())->orderBy('id')->pluck('name');
     }
 
     /**
