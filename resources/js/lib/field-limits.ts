@@ -15,6 +15,7 @@ export const FIELD_LIMITS = {
     taskTitle: 255,
     housingCondition: 255,
     caseDescription: 5000,
+    senderName: 150,
     /** `max:99999999` on the outgoing number. */
     outgoingNumber: 8,
 } as const;

@@ -28,7 +28,7 @@ return [
         'column_kinds' => [
             'full_name' => 'text', 'person_name' => 'text', 'name' => 'text', 'person' => 'text',
             'org_task' => 'text', 'task' => 'text', 'item' => 'text', 'details' => 'text', 'subject' => 'text',
-            'causer' => 'text', 'title' => 'text', 'address' => 'text', 'creator' => 'text', 'note' => 'text', 'existing_value' => 'text', 'incoming_value' => 'text',
+            'causer' => 'text', 'title' => 'text', 'address' => 'text', 'creator' => 'text', 'sender' => 'text', 'note' => 'text', 'existing_value' => 'text', 'incoming_value' => 'text',
             'governorate' => 'medium', 'sector' => 'medium', 'region' => 'medium', 'committee' => 'medium',
             'list' => 'medium', 'section' => 'medium', 'log' => 'medium', 'event' => 'medium', 'type' => 'medium',
             'field' => 'medium', 'resolution' => 'medium', 'existing_source' => 'medium', 'incoming_source' => 'medium',

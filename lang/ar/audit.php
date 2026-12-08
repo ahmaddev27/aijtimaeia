@@ -123,6 +123,8 @@ return [
         'phone' => 'الهاتف',
         'address' => 'العنوان',
         'housing_condition' => 'وصف السكن',
+        'sender_type' => 'الجهة المرسلة',
+        'sender_name' => 'اسم الجهة المرسلة',
         'review_note' => 'سبب القرار',
         'reviewed_at' => 'تاريخ القرار',
         'batch_id' => 'الكشف',

@@ -334,6 +334,7 @@ final class ExplainDataset
         $this->probe['case_study_number'] = 777;
         $this->probe['case_study_user_id'] = $this->userIds[777 % 5];
         $this->probe['case_study_governorate_id'] = 777 % self::GOVERNORATES + 1;
+        $this->probe['case_study_sender_committee_id'] = 3 % self::COMMITTEES + 1;
     }
 
     /** @return array<string, mixed> */
@@ -350,6 +351,9 @@ final class ExplainDataset
             'letter_date' => $day->toDateString(),
             'person_snapshot' => '{}',
             'governorate_id' => $i % self::GOVERNORATES + 1,
+            'sender_type' => $i % 3 === 0 ? 'committee' : ($i % 50 === 1 ? 'other' : null),
+            'sender_committee_id' => $i % 3 === 0 ? $i % self::COMMITTEES + 1 : null,
+            'sender_name' => $i % 3 === 0 || $i % 50 === 1 ? 's' : null,
             'family_size' => $i % 9 + 1,
             'housing_type' => 'owned',
             'case_description' => 'd',

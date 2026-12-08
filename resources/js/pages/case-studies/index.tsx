@@ -72,6 +72,7 @@ type Props = {
         date_bases: Option[];
         governorates: IdOption[];
         creators: IdOption[];
+        committees: IdOption[];
     };
     can: { create: boolean; export: boolean };
 };
@@ -244,6 +245,15 @@ export default function CaseStudiesIndex({
                         value={filters.creator_id}
                         options={toOptions(options.creators)}
                         onChange={set('creator_id')}
+                    />
+                    <FilterSelect
+                        label="الجهة المرسلة"
+                        value={filters.sender}
+                        options={[
+                            ...toOptions(options.committees),
+                            { value: 'other', label: 'أخرى' },
+                        ]}
+                        onChange={set('sender')}
                     />
                     <FilterSelect
                         label="الفترة حسب"

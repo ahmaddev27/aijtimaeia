@@ -46,6 +46,7 @@ class CaseStudyIndexRequest extends FormRequest
             'outgoing_number' => ['nullable', 'integer', 'min:1', 'max:99999999'],
             'outgoing_year' => ['nullable', 'integer', 'between:2000,2100'],
             'currency' => ['nullable', Rule::enum(Currency::class)],
+            'sender' => ['nullable', 'string', 'regex:/^(other|[1-9][0-9]{0,4})$/'],
             'sort' => ['nullable', Rule::in(CaseStudyListRepository::SORTS)],
             'dir' => ['nullable', Rule::in(['asc', 'desc'])],
             'page' => ['nullable', 'integer', 'min:1', 'max:10000'],

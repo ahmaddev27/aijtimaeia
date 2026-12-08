@@ -9,6 +9,7 @@ use App\Enums\MaritalStatus;
 use App\Enums\Permission;
 use App\Enums\RoleName;
 use App\Models\CaseStudy;
+use App\Models\Committee;
 use App\Models\ExternalCase;
 use App\Models\ExternalCaseBatch;
 use App\Models\ExternalPerson;
@@ -52,6 +53,7 @@ class E2eSeeder extends Seeder
 
         $this->call(RolesAndPermissionsSeeder::class);
         $governorates = $this->seedGovernorates();
+        $this->seedCommittees();
         $this->seedUsers($password, $governorates);
         $persons = $this->seedPersons($governorates);
         $admin = User::query()->where('username', 'e2e.super')->firstOrFail();
@@ -210,6 +212,13 @@ class E2eSeeder extends Seeder
             'rejected' => $factory->rejected($by?->id)->create(),
             default => $factory->create(),
         };
+    }
+
+    /** The sending committees the case-study forms offer (issue #246). */
+    private function seedCommittees(): void
+    {
+        $committee = Committee::factory()->create(['name' => 'لجنة الاختبار الأولى', 'name_normalized' => 'لجنه الاختبار الاولى']);
+        $this->state['committees'] = ['a' => $committee->name];
     }
 
     /** @param  array{a: Governorate, b: Governorate}  $governorates */
