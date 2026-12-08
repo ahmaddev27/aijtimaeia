@@ -21,6 +21,12 @@ interface PersonRepository
     /** Whether the person is not soft-deleted and sits in the governorate. */
     public function isActiveInGovernorate(int $personId, int $governorateId): bool;
 
+    /**
+     * The columns the public form is prefilled with, by primary key; null when the person is gone or soft-deleted.
+     * Only these columns are read: the national id never is.
+     */
+    public function findForIntakePrefill(int $id): ?Person;
+
     /** A person who is not soft-deleted; null when none. */
     public function findActive(int $id): ?Person;
 

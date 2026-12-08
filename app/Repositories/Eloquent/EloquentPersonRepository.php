@@ -45,6 +45,13 @@ class EloquentPersonRepository implements PersonRepository
         return Person::query()->whereKey($personId)->where('governorate_id', $governorateId)->exists();
     }
 
+    public function findForIntakePrefill(int $id): ?Person
+    {
+        return Person::query()
+            ->select(['id', 'full_name', 'gender', 'birth_date', 'marital_status', 'address', 'phone_primary', 'org_task_id'])
+            ->find($id);
+    }
+
     public function findActive(int $id): ?Person
     {
         return Person::query()->find($id);

@@ -99,6 +99,39 @@ describe('the check page', () => {
         expect(screen.getByText('رقم من 10 خانات')).toBeTruthy();
     });
 
+    it('hints that the id is a number of 9 digits', () => {
+        render(<IntakeStart {...props} />);
+
+        expect(screen.getByText('رقم من 9 خانات')).toBeTruthy();
+    });
+
+    it('refuses an id that is not 9 digits before posting, with an inline error', () => {
+        render(<IntakeStart {...props} />);
+
+        fireEvent.change(field(/رقم الهوية/), { target: { value: '12345' } });
+        fireEvent.change(field(/رقم التذكرة/), {
+            target: { value: '45678901' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
+
+        expect(post).not.toHaveBeenCalled();
+        expect(screen.getByText('رقم الهوية يجب أن يكون 9 أرقام')).toBeTruthy();
+    });
+
+    it('posts once the id has 9 digits and clears the inline error', () => {
+        render(<IntakeStart {...props} />);
+
+        fireEvent.change(field(/رقم الهوية/), { target: { value: '123' } });
+        fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
+        fireEvent.change(field(/رقم الهوية/), {
+            target: { value: '123456789' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
+
+        expect(post).toHaveBeenCalledTimes(1);
+        expect(screen.queryByText('رقم الهوية يجب أن يكون 9 أرقام')).toBeNull();
+    });
+
     it('shows the one failure message the server sends', () => {
         serverErrors.current = { verification: 'تعذّر التحقق من البيانات' };
         render(<IntakeStart {...props} />);

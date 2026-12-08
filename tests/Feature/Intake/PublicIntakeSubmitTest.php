@@ -4,14 +4,19 @@ use App\Enums\IntakeTicketStatus;
 use App\Exceptions\IntakeSubmissionRefused;
 use App\Models\Governorate;
 use App\Models\MemberRequest;
+use App\Models\OrgTask;
+use App\Models\Person;
 use App\Repositories\Contracts\MemberRequestRepository;
+use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\CaseStudies\CaseStudyFieldRules;
 use App\Services\Intake\MemberRequestData;
 use App\Services\Intake\MemberRequestService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\IntakeTestKit;
@@ -220,4 +225,102 @@ describe('cleaning what a visitor types', function () {
 
         expect(MemberRequest::query()->count())->toBe(0);
     })->with(['letters' => '0599abc123', 'a bracket' => '(059) 123', 'a slash' => '059/123456', 'a script' => '<b>059</b>']);
+});
+
+describe('the ticket binding at the save', function () {
+    it('refuses a ticket bound to another person and spends nothing', function () {
+        $other = Person::factory()->create(['governorate_id' => $this->governorate->id]);
+        $this->ticket->forceFill(['verified_person_id' => $other->id])->save();
+
+        ($this->submit)()->assertSessionHasErrors(['verification' => Kit::FAILED]);
+
+        expect(MemberRequest::query()->count())->toBe(0)->and($this->ticket->fresh()->status)->toBe(IntakeTicketStatus::Active);
+    });
+
+    it('saves for the person the ticket is bound to', function () {
+        $this->ticket->forceFill(['verified_person_id' => $this->person->id])->save();
+
+        ($this->submit)()->assertRedirect(Kit::url('done'));
+
+        expect(MemberRequest::query()->count())->toBe(1);
+    });
+});
+
+describe('the prefilled form', function () {
+    beforeEach(function () {
+        Cache::forget('lookup:org_tasks');
+        $this->ticket->forceFill(['verified_person_id' => $this->person->id])->save();
+        $task = OrgTask::factory()->create();
+        $this->person->forceFill([
+            'full_name' => 'اسم السجل التجريبي', 'gender' => 'female', 'birth_date' => '1990-02-03', 'marital_status' => 'widowed',
+            'address' => 'عنوان السجل التجريبي', 'org_task_id' => $task->id,
+        ])->save();
+        $this->task = $task;
+        $this->page = fn () => $this->withSession(Kit::verified($this->ticket, $this->person))->get(Kit::url('request'));
+    });
+
+    it('carries the verified person\'s own values in the form\'s formats', function () {
+        ($this->page)()->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('intake/form')
+            ->where('prefill', [
+                'full_name' => 'اسم السجل التجريبي', 'gender' => 'female', 'birth_date' => '1990-02-03', 'marital_status' => 'widowed',
+                'address' => 'عنوان السجل التجريبي', 'phone_primary' => $this->person->phone_primary, 'task_title' => $this->task->name,
+            ]));
+    });
+
+    it('carries the verified person only: no national id, nothing of another person', function () {
+        $other = Person::factory()->create(['governorate_id' => $this->governorate->id, 'full_name' => 'اسم شخص آخر']);
+
+        ($this->page)()->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('prefill.full_name', 'اسم السجل التجريبي')->where('prefill.phone_primary', $this->person->phone_primary)
+            ->has('prefill', 7)->missing('prefill.national_id')->missing('person'));
+    });
+
+    it('takes the person from the session state only, never from the request', function () {
+        $other = Person::factory()->create(['governorate_id' => $this->governorate->id, 'full_name' => 'اسم شخص آخر']);
+
+        $this->withSession(Kit::verified($this->ticket, $this->person))
+            ->get(Kit::url('request').'?person_id='.$other->id.'&full_name=x')
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('prefill.full_name', 'اسم السجل التجريبي'));
+    });
+
+    it('answers no-store and writes nothing to the registry', function () {
+        $before = $this->person->fresh()->toArray();
+
+        $response = ($this->page)()->assertOk();
+
+        expect($response->headers->get('Cache-Control'))->toContain('no-store')->and($this->person->fresh()->toArray())->toBe($before);
+    });
+
+    it('reads the task name from the cached lookup map and puts no person value in the cache', function () {
+        ($this->page)();
+
+        expect(Cache::get('lookup:org_tasks'))->toHaveKey($this->task->id)
+            ->and(json_encode(Cache::get('lookup:org_tasks')))->not->toContain('اسم السجل التجريبي');
+    });
+
+    it('reads only the prefill columns of the person, never the national id', function () {
+        $read = app(PersonRepository::class)->findForIntakePrefill($this->person->id);
+
+        expect(array_keys($read->getAttributes()))->toEqualCanonicalizing(['id', 'full_name', 'gender', 'birth_date', 'marital_status', 'address', 'phone_primary', 'org_task_id']);
+    });
+
+    it('sends the member back to the start, with the uniform message, when the ticket no longer shows this person', function (string $case) {
+        match ($case) {
+            'bound to another person' => $this->ticket->forceFill(['verified_person_id' => Person::factory()->create(['governorate_id' => $this->governorate->id])->id])->save(),
+            'not bound' => $this->ticket->forceFill(['verified_person_id' => null])->save(),
+            'revoked' => $this->ticket->forceFill(['status' => IntakeTicketStatus::Revoked, 'active_code_hmac' => null])->save(),
+            'expired' => $this->ticket->forceFill(['expires_at' => now()->subMinute()])->save(),
+            'person deleted' => $this->person->delete(),
+        };
+
+        ($this->page)()->assertRedirect()->assertSessionHasErrors(['verification' => Kit::FAILED]);
+        expect(session('intake.verified'))->toBeNull();
+    })->with(['bound to another person', 'not bound', 'revoked', 'expired', 'person deleted']);
+
+    it('opens empty fields for a person whose record holds nothing', function () {
+        $this->person->forceFill(['gender' => null, 'birth_date' => null, 'marital_status' => null, 'address' => null, 'phone_primary' => null, 'org_task_id' => null])->save();
+
+        ($this->page)()->assertInertia(fn (AssertableInertia $page) => $page->where('prefill.gender', '')->where('prefill.birth_date', '')
+            ->where('prefill.address', '')->where('prefill.phone_primary', '')->where('prefill.task_title', ''));
+    });
 });

@@ -80,6 +80,11 @@ class EloquentIntakeTicketRepository implements IntakeTicketRepository
         return $query->orderByDesc('id')->paginate(IntakeTicketFilters::PER_PAGE, self::LIST_COLUMNS);
     }
 
+    public function findById(int $id): ?IntakeTicket
+    {
+        return IntakeTicket::query()->find($id, ['id', 'status', 'expires_at', 'verified_person_id']);
+    }
+
     public function lockById(int $id): IntakeTicket
     {
         return IntakeTicket::query()->whereKey($id)->lockForUpdate()->firstOrFail();
