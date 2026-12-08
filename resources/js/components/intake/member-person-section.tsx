@@ -23,7 +23,7 @@ type Props = {
     onChange: (key: keyof MemberPersonFields, value: string) => void;
 };
 
-/** The member's own details, typed from nothing: no value comes from the registry, not even the name. */
+/** The member's own details: the form opens with the registry's values, and every one can be edited. */
 export function MemberPersonSection({
     values,
     errors,

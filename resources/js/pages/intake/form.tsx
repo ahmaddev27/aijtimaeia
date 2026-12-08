@@ -9,9 +9,23 @@ import type { Option } from '@/lib/case-study';
 import { CreateStudySection } from '@/pages/case-studies/create-study-section';
 import type { StudyFields } from '@/pages/case-studies/create-study-section';
 
+type Prefill = Pick<
+    FormValues,
+    | 'full_name'
+    | 'gender'
+    | 'birth_date'
+    | 'marital_status'
+    | 'address'
+    | 'phone_primary'
+    | 'task_title'
+>;
+
+type FormValues = MemberPersonFields & StudyFields;
+
 type Props = {
     letterhead_url: string | null;
     submit_url: string;
+    prefill: Prefill;
     options: {
         genders: Option[];
         marital_statuses: Option[];
@@ -20,9 +34,7 @@ type Props = {
     };
 };
 
-type FormValues = MemberPersonFields & StudyFields;
-
-/** Every field starts empty: nothing from the registry is shown, the name included. */
+/** The member's own record opens in the form; every field stays editable and the request stores what is typed. */
 const EMPTY: FormValues = {
     full_name: '',
     gender: '',
@@ -44,9 +56,11 @@ const TASK_HINT = 'مهمتك في الهيكل، إن وجدت.';
 export default function IntakeForm({
     letterhead_url,
     submit_url,
+    prefill,
     options,
 }: Props) {
-    const form = useForm<FormValues>(EMPTY);
+    // The initial values are read once: after a validation error the form keeps what was typed, not the prefill.
+    const form = useForm<FormValues>({ ...EMPTY, ...prefill });
     const change = (key: keyof FormValues, value: string) =>
         form.setData(key, value);
 

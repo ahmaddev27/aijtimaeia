@@ -17,11 +17,13 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
- * The check behind the public link (FR-INT-10): a ticket number and a national id. Every wrong input ends in the same
- * failed result, and every call does the same work, with no waiting: the hash, the ticket, the person by the unique
- * national id index, the request and the switch are read with stand-in values where the input was unusable, and a
- * miss also takes a locked read like a counted failure does. The typed number and id are never logged, cached or
- * audited: a failed id is counted on the ticket row and, as an HMAC, in the limiter of that id.
+ * The check behind the public link (FR-INT-10): a ticket number and a national id. The first id that verifies binds the
+ * ticket (`verified_person_id`); any other id on it is a wrong id. Every wrong input ends in the same failed result,
+ * with no waiting. The reads are the same on every path: the hash, the ticket, the person by the unique national id
+ * index, the request and the switch are read with stand-in values where the input was unusable, and every outcome ends
+ * in one locked ticket read. The writes differ by outcome (a first success binds, a failure counts, a miss writes
+ * nothing). The typed number and id are never logged, cached or audited: a failed id is counted on the ticket row and,
+ * as an HMAC, in the limiter of that id.
  */
 class IntakeVerificationService
 {
@@ -60,12 +62,40 @@ class IntakeVerificationService
         $taken = $this->requests->existsActiveForPerson($personId ?? 0);
         $open = $this->governorates->isOpen($governorateId);
 
+        // The binding comes from the ticket row already read: no extra read on any path.
+        $bound = $ticket?->verified_person_id;
+
         return match (true) {
             $ticket === null || $braked => $this->miss(),
-            $personId === null || $taken => $this->rejectIdentity($ticket),
+            $personId === null || $taken || ($bound !== null && $bound !== $personId) => $this->rejectIdentity($ticket),
             ! $open => IntakeVerificationResult::closed(),
-            default => IntakeVerificationResult::verified((int) $ticket->getKey(), $personId),
+            default => $this->bind($ticket, $personId),
         };
+    }
+
+    /**
+     * The first id that verifies owns the ticket. The row is read again under its lock and the binding judged again,
+     * so two different ids racing on one ticket cannot both bind: the loser counts as a wrong id.
+     */
+    private function bind(IntakeTicket $ticket, int $personId): IntakeVerificationResult
+    {
+        return DB::transaction(function () use ($ticket, $personId): IntakeVerificationResult {
+            $locked = $this->tickets->lockById((int) $ticket->getKey());
+            $foreign = $locked->verified_person_id !== null && $locked->verified_person_id !== $personId;
+
+            if ($locked->status !== IntakeTicketStatus::Active || $foreign) {
+                $this->countAttempt($locked);
+
+                return IntakeVerificationResult::failed();
+            }
+
+            if ($locked->verified_person_id === null) {
+                $locked->forceFill(['verified_person_id' => $personId]);
+                $this->tickets->save($locked);
+            }
+
+            return IntakeVerificationResult::verified((int) $locked->getKey(), $personId);
+        });
     }
 
     private function miss(): IntakeVerificationResult
@@ -102,19 +132,22 @@ class IntakeVerificationService
     /** Counts the failed id on the locked row; the last allowed attempt revokes the ticket and frees its number. */
     private function rejectIdentity(IntakeTicket $ticket): IntakeVerificationResult
     {
-        DB::transaction(function () use ($ticket): void {
-            $locked = $this->tickets->lockById((int) $ticket->getKey());
-            if ($locked->status !== IntakeTicketStatus::Active) {
-                return;
-            }
-
-            $locked->failed_attempts++;
-            $revoke = $locked->failed_attempts >= (int) config('intake.max_failed_attempts');
-            $revoke && $locked->forceFill(['status' => IntakeTicketStatus::Revoked, 'active_code_hmac' => null, 'revoked_at' => CarbonImmutable::now()]);
-            $this->tickets->save($locked);
-            $revoke && $this->audit->statusChanged(AuditLogName::Intake, $locked, IntakeTicketStatus::Active->value, IntakeTicketStatus::Revoked->value);
-        });
+        DB::transaction(fn () => $this->countAttempt($this->tickets->lockById((int) $ticket->getKey())));
 
         return IntakeVerificationResult::failed();
+    }
+
+    /** Runs inside a transaction, on the locked row: counts one wrong id; a ticket no longer active is left alone. */
+    private function countAttempt(IntakeTicket $locked): void
+    {
+        if ($locked->status !== IntakeTicketStatus::Active) {
+            return;
+        }
+
+        $locked->failed_attempts++;
+        $revoke = $locked->failed_attempts >= (int) config('intake.max_failed_attempts');
+        $revoke && $locked->forceFill(['status' => IntakeTicketStatus::Revoked, 'active_code_hmac' => null, 'revoked_at' => CarbonImmutable::now()]);
+        $this->tickets->save($locked);
+        $revoke && $this->audit->statusChanged(AuditLogName::Intake, $locked, IntakeTicketStatus::Active->value, IntakeTicketStatus::Revoked->value);
     }
 }

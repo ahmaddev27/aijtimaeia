@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Intake\SubmitMemberRequestRequest;
 use App\Http\Requests\Intake\VerifyIntakeRequest;
 use App\Services\Intake\IntakeVerificationService;
+use App\Services\Intake\MemberPrefillService;
 use App\Services\Intake\MemberRequestService;
 use App\Services\Intake\PublicLetterheadService;
 use App\Services\Intake\TicketCodeCodec;
@@ -21,7 +22,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** The public request link: check the ticket and the identity, fill the empty form, save, say thanks. */
+/** The public request link: check the ticket and the identity, open the form prefilled from the registry, save, say thanks. */
 class PublicIntakeController extends Controller
 {
     public function __construct(
@@ -32,6 +33,7 @@ class PublicIntakeController extends Controller
     public function start(Request $request): Response
     {
         $this->state($request)->clearDone();
+        Inertia::clearHistory();
 
         return $this->page('intake/start', [
             'verify_url' => route('intake.public.verify', [], false),
@@ -52,13 +54,28 @@ class PublicIntakeController extends Controller
         return to_route('intake.public.form');
     }
 
-    public function form(Request $request): Response|RedirectResponse
+    public function form(Request $request, MemberPrefillService $prefill): Response|RedirectResponse
     {
-        if ($this->state($request)->current() === null) {
+        $state = $this->state($request);
+        $verified = $state->current();
+
+        if ($verified === null) {
             return to_route('intake.public.start');
         }
 
+        $values = $prefill->forVerified($verified['ticket_id'], $verified['person_id']);
+
+        if ($values === null) {
+            $state->forget();
+
+            return $this->restart(IntakeVerificationOutcome::Failed);
+        }
+
+        // The registry's values must not sit readable in the history of a shared device.
+        Inertia::encryptHistory();
+
         return $this->page('intake/form', [
+            'prefill' => $values,
             'submit_url' => route('intake.public.submit', [], false),
             'options' => $this->options(),
         ]);
@@ -104,6 +121,8 @@ class PublicIntakeController extends Controller
 
     private function restart(IntakeVerificationOutcome $outcome): RedirectResponse
     {
+        Inertia::clearHistory();
+
         return to_route('intake.public.start')->withErrors(['verification' => $outcome->label()]);
     }
 
