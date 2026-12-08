@@ -23,7 +23,7 @@ concurrency:
 env:
   # The Playwright image and the npm package must be the same version (e2e.yml and @playwright/test in package.json move with it). The image is pinned by digest too:
   # when you change the version, set the digest of the new v<version>-noble tag in both docker run steps below.
-  PLAYWRIGHT_VERSION: '1.55.0'
+  PLAYWRIGHT_VERSION: '1.55.1'
   LIGHTHOUSE_VERSION: '12.6.1'
 
 jobs:
@@ -121,7 +121,7 @@ jobs:
             -v "$PWD:/work" \
             -e BASE_URL=http://127.0.0.1:8000 -e OUT_DIR=/work/mobile-out -e COOKIE_FILE=/work/cookie.txt \
             -e MOBILE_REVIEW_PASSWORD -e REVIEW_USERNAME=mobile.review -e TWO_FACTOR_USERNAME=mobile.review.2fa \
-            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29" \
+            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble@sha256:2f29369043d81d6d69a815ceb80760f55e85f5020371ad06a4d996f18503ad1c" \
             bash -c "mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} && cp /work/tests/mobile/screens.mjs . && node screens.mjs"
 
       - name: Lighthouse mobile performance (persons search)
@@ -132,7 +132,7 @@ jobs:
           status=0
           docker run --rm --network host --ipc=host --user root \
             -v "$PWD:/work" -e BASE_URL=http://127.0.0.1:8000 \
-            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29" \
+            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble@sha256:2f29369043d81d6d69a815ceb80760f55e85f5020371ad06a4d996f18503ad1c" \
             bash -c "mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} lighthouse@${LIGHTHOUSE_VERSION} && bash /work/tests/mobile/lighthouse.sh" || status=$?
           [ -f lighthouse.md ] && cat lighthouse.md >> "$GITHUB_STEP_SUMMARY" || true
           exit "$status"

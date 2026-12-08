@@ -17,7 +17,7 @@ concurrency:
 env:
   # Must equal PLAYWRIGHT_VERSION in mobile.yml and the pinned @playwright/test in package.json: move all three together.
   # The image is pinned by digest too: when you change the version, set the digest of the new v<version>-noble tag.
-  PLAYWRIGHT_VERSION: '1.55.0'
+  PLAYWRIGHT_VERSION: '1.55.1'
 
 jobs:
   e2e:
@@ -122,7 +122,7 @@ jobs:
           docker run --rm --network host --ipc=host --user root \
             -v "$PWD:/work" -w /work \
             -e CI=true -e BASE_URL=http://127.0.0.1:8000 -e E2E_PASSWORD \
-            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble@sha256:b27e719ecbfef153e13fd24e8341736733bf2658b229677eb21ff57ff5d7fb29" \
+            "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble@sha256:2f29369043d81d6d69a815ceb80760f55e85f5020371ad06a4d996f18503ad1c" \
             npx playwright test -c tests/e2e/playwright.config.ts
 
       # CLAUDE.md §1: letters and exports are streamed, never stored. Only file names are printed.

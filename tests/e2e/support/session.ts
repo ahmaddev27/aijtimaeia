@@ -12,5 +12,5 @@ export async function signIn(
     await page.goto('/login');
     await page.locator('#username').fill(username);
     await page.locator('#password').fill(secret);
-    await page.getByTestId('login-button').click();
+    await page.locator('[data-test="login-button"]').click();
 }

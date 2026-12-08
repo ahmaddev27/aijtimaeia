@@ -23,7 +23,6 @@ export default defineConfig({
     use: {
         baseURL: process.env.BASE_URL ?? 'http://127.0.0.1:8000',
         locale: 'ar',
-        testIdAttribute: 'data-test',
         timezoneId: 'Asia/Gaza',
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',

@@ -15,7 +15,7 @@ async function login(
     await page.goto('/login');
     await page.locator('#username').fill(ROLES[role]);
     await page.locator('#password').fill(password());
-    await page.getByTestId('login-button').click();
+    await page.locator('[data-test="login-button"]').click();
     await page.waitForURL((url) => !url.pathname.startsWith('/login'));
     await context.storageState({ path: stateFile(role) });
     await context.close();

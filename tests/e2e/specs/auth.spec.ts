@@ -34,8 +34,8 @@ test.describe('auth', () => {
         await signIn(page, 'e2e.logout');
         await expect(page).not.toHaveURL(/\/login/);
 
-        await page.getByTestId('sidebar-menu-button').click();
-        await page.getByTestId('logout-button').click();
+        await page.locator('[data-test="sidebar-menu-button"]').click();
+        await page.locator('[data-test="logout-button"]').click();
         await expect(page).toHaveURL(/\/login/);
 
         await page.goto('/persons');
