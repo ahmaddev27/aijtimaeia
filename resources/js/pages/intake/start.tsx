@@ -1,0 +1,87 @@
+import { Head, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
+import { FormField } from '@/components/form-field';
+import { NumericInput } from '@/components/numeric-input';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import IntakeLayout from '@/layouts/intake-layout';
+import { actionIcons } from '@/lib/action-icons';
+
+type Props = {
+    letterhead_url: string | null;
+    verify_url: string;
+};
+
+const TICKET_DIGITS = 6;
+const NATIONAL_ID_DIGITS = 9;
+
+/** The check: the national id and the six-digit ticket. Every failure shows the one message the server sends. */
+export default function IntakeStart({ letterhead_url, verify_url }: Props) {
+    const form = useForm({ national_id: '', code: '' });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post(verify_url, { preserveScroll: true });
+    };
+
+    return (
+        <IntakeLayout letterheadUrl={letterhead_url}>
+            <Head title="التحقق من التذكرة" />
+            <form onSubmit={submit} className="grid gap-5" noValidate>
+                <p className="text-center text-sm text-muted-foreground">
+                    أدخل رقم الهوية ورقم التذكرة للمتابعة.
+                </p>
+                {form.errors.verification && (
+                    <Alert variant="destructive" role="alert">
+                        <AlertDescription>
+                            {form.errors.verification}
+                        </AlertDescription>
+                    </Alert>
+                )}
+                <FormField
+                    label="رقم الهوية"
+                    htmlFor="national-id"
+                    error={form.errors.national_id}
+                    required
+                >
+                    <NumericInput
+                        id="national-id"
+                        name="national_id"
+                        className="min-h-12 text-center text-lg"
+                        dir="ltr"
+                        maxLength={NATIONAL_ID_DIGITS}
+                        value={form.data.national_id}
+                        onValueChange={(value) =>
+                            form.setData('national_id', value)
+                        }
+                    />
+                </FormField>
+                <FormField
+                    label="رقم التذكرة"
+                    htmlFor="ticket-code"
+                    error={form.errors.code}
+                    required
+                >
+                    <NumericInput
+                        id="ticket-code"
+                        name="code"
+                        className="min-h-12 text-center text-lg tracking-widest"
+                        dir="ltr"
+                        maxLength={TICKET_DIGITS}
+                        value={form.data.code}
+                        onValueChange={(value) => form.setData('code', value)}
+                    />
+                </FormField>
+                <Button
+                    type="submit"
+                    size="lg"
+                    className="min-h-12 w-full"
+                    icon={actionIcons.next}
+                    loading={form.processing}
+                >
+                    متابعة
+                </Button>
+            </form>
+        </IntakeLayout>
+    );
+}

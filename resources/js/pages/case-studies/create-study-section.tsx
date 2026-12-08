@@ -22,11 +22,14 @@ type Props = {
     errors: Record<string, string | undefined>;
     housingTypes: Option[];
     currencies: Option[];
+    /** Replaces the hint under the task field, which says it is filled from the person's roles. */
+    taskHint?: string;
     onChange: (key: keyof StudyFields, value: string) => void;
     className?: string;
 };
 
 const RENTED = 'rented';
+const DEFAULT_TASK_HINT = 'تُعبَّأ من أدوار الشخص ويمكن تعديلها.';
 
 /** Task, family and housing, and the case description (FR-CS-04). The amount is entered at disbursement. */
 export function CreateStudySection({
@@ -34,6 +37,7 @@ export function CreateStudySection({
     errors,
     housingTypes,
     currencies,
+    taskHint = DEFAULT_TASK_HINT,
     onChange,
     className,
 }: Props) {
@@ -47,7 +51,7 @@ export function CreateStudySection({
                         label="المهمة"
                         htmlFor="task-title"
                         error={errors.task_title}
-                        hint="تُعبَّأ من أدوار الشخص ويمكن تعديلها."
+                        hint={taskHint}
                     >
                         <Input
                             id="task-title"
