@@ -3,6 +3,7 @@
 namespace App\Services\Governorate;
 
 use App\Enums\MemberRequestStatus;
+use App\Models\MemberRequest;
 use App\Models\User;
 use App\Repositories\Contracts\MemberRequestRepository;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -51,7 +52,7 @@ class MemberRequestPageService
     public function detail(User $account, int $id): array
     {
         $request = $this->requests->findForGovernorate($id, $this->governorateOf($account))
-            ?? throw (new ModelNotFoundException)->setModel('member_request', [$id]);
+            ?? throw (new ModelNotFoundException)->setModel(MemberRequest::class, [$id]);
 
         return $this->presenter->detail($request);
     }

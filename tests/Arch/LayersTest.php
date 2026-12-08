@@ -52,6 +52,8 @@ arch('services have a Service suffix')
         'App\Services\DataReview',
         'App\Services\Export',
         'App\Services\ExternalCases',
+        'App\Services\Governorate',
+        'App\Services\GovernorateAccounts',
         'App\Services\Import',
         'App\Services\Intake',
         'App\Services\Lookups',
