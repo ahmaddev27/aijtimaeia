@@ -4,29 +4,20 @@ import { FormField } from '@/components/form-field';
 import { Input } from '@/components/ui/input';
 import { useInertiaDialogForm } from '@/hooks/use-inertia-dialog-form';
 import { update } from '@/routes/admin/users';
-import type { GovernorateOption, ManagedUser } from './types';
-import { UserGovernorateField } from './user-governorate-field';
+import type { ManagedUser } from './types';
 
 type Props = {
     user: ManagedUser;
-    governorates: GovernorateOption[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
 };
 
-export function UserEditDialog({
-    user,
-    governorates,
-    open,
-    onOpenChange,
-}: Props) {
+export function UserEditDialog({ user, open, onOpenChange }: Props) {
     const uid = useId();
     const { form, submit, close } = useInertiaDialogForm(
         {
             name: user.name,
             username: user.username,
-            governorate_id:
-                user.governorate_id === null ? '' : String(user.governorate_id),
         },
         () => onOpenChange(false),
     );
@@ -70,13 +61,6 @@ export function UserEditDialog({
                     }
                 />
             </FormField>
-            <UserGovernorateField
-                id={`${uid}-edit-user-governorate`}
-                value={form.data.governorate_id}
-                options={governorates}
-                error={form.errors.governorate_id}
-                onChange={(value) => form.setData('governorate_id', value)}
-            />
         </FormDialog>
     );
 }

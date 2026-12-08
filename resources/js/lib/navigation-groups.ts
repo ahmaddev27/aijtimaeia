@@ -74,6 +74,7 @@ export const navigationGroups: NavigationGroup[] = [
         collapsible: true,
         titles: [
             'المستخدمون',
+            'حسابات المحافظات',
             'الأدوار والصلاحيات',
             'الجداول المرجعية',
             'إعدادات الكتاب',

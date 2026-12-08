@@ -1,8 +1,8 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
-import { AppAlert } from '@/components/app-alert';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { GeneratedPassword } from '@/components/generated-password';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { useClipboard } from '@/hooks/use-clipboard';
 import { useDialogExit } from '@/hooks/use-dialog-exit';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
@@ -27,7 +26,6 @@ import { update as updateAccess } from '@/routes/admin/users/access';
 import { update as updateExemption } from '@/routes/admin/users/two-factor-exemption';
 import type { BreadcrumbItem } from '@/types';
 import type {
-    GovernorateOption,
     ManagedUser,
     PermissionGroup,
     RoleOption,
@@ -37,7 +35,6 @@ import { UserEditDialog } from './user-edit-dialog';
 type Props = {
     user: ManagedUser;
     roleOptions: RoleOption[];
-    governorates: GovernorateOption[];
     assignedRoles: string[];
     permissionGroups: PermissionGroup[];
     rolePermissions: Record<string, string[]>;
@@ -90,33 +87,6 @@ function toggle(list: string[], name: string, checked: boolean): string[] {
     const without = list.filter((item) => item !== name);
 
     return checked ? [...without, name] : without;
-}
-
-function GeneratedPassword({ password }: { password: string }) {
-    const [, copy] = useClipboard();
-
-    return (
-        <AppAlert tone="warning" title="كلمة المرور المؤقتة">
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-                <code
-                    dir="ltr"
-                    className="rounded bg-background px-2 py-1 text-base"
-                >
-                    {password}
-                </code>
-                <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    icon={actionIcons.copy}
-                    onClick={() => copy(password)}
-                >
-                    نسخ
-                </Button>
-                <span>تظهر مرة واحدة فقط.</span>
-            </div>
-        </AppAlert>
-    );
 }
 
 function EffectivePermissionsSummary({
@@ -258,7 +228,6 @@ function AccessCard({
 export default function ShowUser(props: Props) {
     const {
         user,
-        governorates,
         isSelf,
         canToggleExemption,
         twoFactorRequired,
@@ -399,7 +368,6 @@ export default function ShowUser(props: Props) {
             <UserEditDialog
                 key={editExit.session}
                 user={user}
-                governorates={governorates}
                 open={editing}
                 onOpenChange={setEditing}
             />

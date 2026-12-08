@@ -2,6 +2,9 @@
 
 namespace App\Services\Search;
 
+use App\Support\ArabicNormalizer;
+use Illuminate\Database\Eloquent\Builder;
+
 /**
  * Splits a normalised name into the FULLTEXT expression (words of 3+ letters)
  * and the LIKE words (shorter ones). See docs/DATA_MODEL.md 7.3.
@@ -42,6 +45,31 @@ final readonly class NameSearchTerms
         $escaped = addcslashes($word, '%_\\');
 
         return [$escaped.'%', '% '.$escaped.'%'];
+    }
+
+    /**
+     * Narrows a query to the names holding every word: FULLTEXT for long words, a word-start LIKE for short ones.
+     * The search text is normalised here, so any caller gets the same matching as the persons search.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    public static function narrow(Builder $query, string $search, string $column = 'search_name'): Builder
+    {
+        $terms = self::fromNormalized(ArabicNormalizer::forSearch($search));
+
+        if ($terms->fulltext !== null) {
+            $query->whereRaw("MATCH({$column}) AGAINST (? IN BOOLEAN MODE)", [$terms->fulltext]);
+        }
+
+        foreach ($terms->likeWords as $word) {
+            [$start, $inside] = self::likePatterns($word);
+            $query->where(fn (Builder $name) => $name->where($column, 'like', $start)->orWhere($column, 'like', $inside));
+        }
+
+        return $query;
     }
 
     private static function clean(string $word): string

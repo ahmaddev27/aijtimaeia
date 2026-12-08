@@ -17,7 +17,6 @@ class IndexUsersRequest extends FormRequest
             'search' => ['nullable', 'string', 'max:100'],
             'role' => ['nullable', 'string', Rule::exists('roles', 'name')],
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
-            'governorate_id' => ['nullable', 'integer', Rule::exists('governorates', 'id')],
         ];
     }
 
@@ -30,10 +29,10 @@ class IndexUsersRequest extends FormRequest
     }
 
     /**
-     * @return array{search?: ?string, role?: ?string, status?: ?string, governorate_id?: int|string|null}
+     * @return array{search?: ?string, role?: ?string, status?: ?string}
      */
     public function filters(): array
     {
-        return $this->safe()->only(['search', 'role', 'status', 'governorate_id']);
+        return $this->safe()->only(['search', 'role', 'status']);
     }
 }
