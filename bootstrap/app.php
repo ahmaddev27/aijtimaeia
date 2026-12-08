@@ -8,6 +8,7 @@ use App\Http\Middleware\MarkRememberedSession;
 use App\Http\Middleware\NoStoreForAuthenticated;
 use App\Http\Middleware\RequirePasswordAfterRemember;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\ThrottleConfirmPassword;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -39,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
             EnsureAccountIsActive::class,
             MarkRememberedSession::class,
+            ThrottleConfirmPassword::class,
             EnsureAccountSetupIsComplete::class,
             SecurityHeaders::class,
             NoStoreForAuthenticated::class,
