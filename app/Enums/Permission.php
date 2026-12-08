@@ -23,6 +23,7 @@ enum Permission: string implements HasArabicLabel
     case CaseStudiesDelete = 'case_studies.delete';
     case CaseStudiesExport = 'case_studies.export';
     case CaseStudiesPrint = 'case_studies.print';
+    case CaseStudiesImport = 'case_studies.import';
 
     case DisbursementsView = 'disbursements.view';
     case DisbursementsApprove = 'disbursements.approve';
@@ -78,6 +79,7 @@ enum Permission: string implements HasArabicLabel
             self::CaseStudiesDelete => 'حذف دراسة',
             self::CaseStudiesExport => 'تصدير الدراسات',
             self::CaseStudiesPrint => 'طباعة الكتاب',
+            self::CaseStudiesImport => 'استيراد دراسات الحالة',
             self::DisbursementsView => 'عرض الاعتماد والصرف',
             self::DisbursementsApprove => 'تأكيد الصرف',
             self::DisbursementsReject => 'رفض الدراسة',

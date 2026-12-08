@@ -63,6 +63,10 @@
 | سجل التدقيق يحمل كل خطوة (إنشاء، طباعة، صرف) | إيجابي | باحث + معتمد | Pest: `Flows/CaseStudyFlowTest.php` |
 | الجهة المرسلة: اختيار لجنة أو «أخرى» باسم إجباري ثم الظهور في الصفحة والقائمة (فلتر بالجهة) | إيجابي | باحث | Playwright: `case-studies.spec.ts` + Pest: `Flows/CaseStudyFlowTest.php` و`tests/Feature/CaseStudies/CaseStudySenderTest.php` |
 | لجنة غير موجودة أو معطلة، أو «أخرى» بلا اسم: خطأ تحقق بالعربي | سلبي | باحث | Playwright: `case-studies.spec.ts` + Pest: `CaseStudySenderTest.php` |
+| استيراد دراسات من Excel: تحميل النموذج، فحص الملف، ثم الاستيراد بنتيجة (العدد ونطاق الصادر ورابط الدفعة) (#253) | إيجابي | سوبر أدمن | Playwright: `case-study-import.spec.ts` + Pest: `Flows/CaseStudyImportFlowTest.php` و`tests/Feature/CaseStudyImport/CaseStudyImportTest.php` و`CaseStudyImportTemplateTest.php` |
+| الاستيراد: أخطاء الصفوف بالعربي، تكرار الهوية، بصمة مختلفة، ملف مستورد سابقاً، حد 500 صف، بلا كتابة جزئية | سلبي | سوبر أدمن | Pest: `CaseStudyImportTest.php` و`CaseImportReaderTest.php` + Vitest: `case-study-import.test.ts` |
+| الاستيراد: 403 بلا `case_studies.import` (مدير النظام والباحث) وبلا تأكيد كلمة المرور وحد المعدل | سلبي | مدير النظام + باحث | Pest: `Security/RoutePermissionsTest.php` و`RememberConfirmRoutesTest.php` و`MissingRateLimitsTest.php` + `Unit/Enums/PermissionCatalogTest.php` |
+| الاستيراد: تحويل الهوية والهاتف والتاريخ والتسميات، وفلتر القائمة بالدفعة بفهرس (Q10g-Q10k) | إيجابي | النظام | Pest: `Unit/Import/CaseImportConverterTest.php` و`CaseImportColumnsTest.php` + `Explain/CaseStudyImportExplainTest.php` |
 | سطر «من» في الكتاب فوق الموضوع، ولا يتغير بإعادة تسمية اللجنة، ويُحذف للدراسة القديمة | إيجابي | باحث | Pest: `CaseStudyLetterRendererTest.php` + `CaseStudySenderTest.php` |
 | فلتر الجهة بفهرس وعمود «الجهة المرسلة» في التصدير | إيجابي | باحث | Pest: `Explain/CaseStudyListExplainTest.php` + `CaseStudies/ExportTest.php` |
 | تعديل وحذف دراسة قيد الانتظار فقط | سلبي | باحث | Pest: `tests/Feature/CaseStudies` |

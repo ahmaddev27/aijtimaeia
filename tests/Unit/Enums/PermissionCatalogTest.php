@@ -4,9 +4,9 @@ use App\Enums\Permission;
 use App\Enums\PermissionGroup;
 use App\Enums\RoleName;
 
-it('holds the 45 permissions of the SRS catalog with unique keys', function () {
-    expect(Permission::cases())->toHaveCount(45)
-        ->and(array_unique(Permission::values()))->toHaveCount(45);
+it('holds the 46 permissions of the SRS catalog with unique keys', function () {
+    expect(Permission::cases())->toHaveCount(46)
+        ->and(array_unique(Permission::values()))->toHaveCount(46);
 });
 
 it('gives every permission an Arabic label and a group', function () {
@@ -20,7 +20,7 @@ it('groups the catalog as the SRS does', function (PermissionGroup $group, int $
     expect(Permission::inGroup($group))->toHaveCount($count);
 })->with([
     [PermissionGroup::Persons, 6],
-    [PermissionGroup::CaseStudies, 6],
+    [PermissionGroup::CaseStudies, 7],
     [PermissionGroup::Disbursements, 4],
     [PermissionGroup::ExternalCases, 9],
     [PermissionGroup::MemberRequests, 9],
@@ -45,9 +45,20 @@ it('gives every role an Arabic label', function () {
     }
 });
 
-it('defaults the system manager to the whole catalog and the super admin to nothing', function () {
-    expect(RoleName::SystemManager->defaultPermissions())->toBe(Permission::values())
+it('defaults the system manager to the whole catalog but the import, and the super admin to nothing', function () {
+    $withoutImport = array_values(array_diff(Permission::values(), ['case_studies.import']));
+
+    expect(RoleName::SystemManager->defaultPermissions())->toBe($withoutImport)
         ->and(RoleName::SuperAdmin->defaultPermissions())->toBe([]);
+});
+
+it('gives the case-study import to no template role, so only the super admin holds it by default', function () {
+    foreach (RoleName::templates() as $role) {
+        expect($role->defaultPermissions())->not->toContain('case_studies.import');
+    }
+
+    expect(Permission::CaseStudiesImport->label())->toBe('استيراد دراسات الحالة')
+        ->and(Permission::CaseStudiesImport->group())->toBe(PermissionGroup::CaseStudies);
 });
 
 it('limits the disbursement approver as the SRS says', function () {

@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
 import { fakeNationalId } from '../support/fake-id';
+import { pickOption } from '../support/select';
 
 const data = seed();
 
@@ -27,7 +28,7 @@ test.describe('case studies (researcher)', () => {
         await page.locator('#family-size').fill('4');
         await page.locator('#housing-type').scrollIntoViewIfNeeded();
         await page.locator('#housing-type').click();
-        await page.getByRole('option', { name: 'ملك' }).click();
+        await pickOption(page, 'ملك');
         await page.locator('#case-description').fill('وصف حالة تجريبي للمتصفح');
         await page
             .getByRole('button', { name: 'إنشاء دراسة حالة', exact: true })
@@ -68,7 +69,7 @@ test.describe('case studies (researcher)', () => {
         await page.locator('#family-size').fill('3');
         await page.locator('#housing-type').scrollIntoViewIfNeeded();
         await page.locator('#housing-type').click();
-        await page.getByRole('option', { name: 'ملك' }).click();
+        await pickOption(page, 'ملك');
         await page.locator('#case-description').fill('وصف حالة تجريبي للمتصفح');
         await page
             .getByRole('button', { name: 'إنشاء دراسة حالة', exact: true })
