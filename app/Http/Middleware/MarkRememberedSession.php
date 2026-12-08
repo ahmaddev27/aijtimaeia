@@ -15,11 +15,16 @@ class MarkRememberedSession
 {
     public const FLAG = 'auth.remembered_unconfirmed';
 
+    private const SEEN = 'auth.remembered_session';
+
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user() !== null && Auth::viaRemember()) {
-            $request->session()->put(self::FLAG, true);
-            $request->session()->forget('auth.password_confirmed_at');
+        $session = $request->session();
+
+        // Once per session: a long-lived guard (a worker, a test) keeps `viaRemember` true on later requests.
+        if ($request->user() !== null && Auth::viaRemember() && ! $session->has(self::SEEN)) {
+            $session->put([self::FLAG => true, self::SEEN => true]);
+            $session->forget('auth.password_confirmed_at');
         }
 
         return $next($request);

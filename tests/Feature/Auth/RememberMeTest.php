@@ -31,17 +31,13 @@ function startNewRequest(): void
     Auth::forgetGuards();
 }
 
-function recallerValue(User $user): string
-{
-    return $user->getAuthIdentifier().'|'.$user->getRememberToken().'|'.$user->getAuthPassword();
-}
-
 /** A new browser session that only holds the remember cookie of the user, as it is stored right now. */
-function withRememberCookieOf(User $user): void
+function withRememberCookieOf(User $user, ?string $token = null): void
 {
     startNewRequest();
-    $name = Auth::guard()->getRecallerName();
-    test()->withCookie($name, recallerValue($user->fresh()));
+    $fresh = $user->fresh();
+    $value = $fresh->getAuthIdentifier().'|'.($token ?? $fresh->getRememberToken()).'|'.$fresh->getAuthPassword();
+    test()->withCookie(Auth::guard()->getRecallerName(), $value);
 }
 
 function loginRemembered(string $username = 'amal.test'): User
@@ -130,14 +126,12 @@ it('sends a remembered session to confirm the password before an export, then le
 
     $this->post(route('password.confirm.store'), ['password' => 'password'])->assertSessionHasNoErrors();
 
-    expect($this->get(route('exports.download', 'persons'))->headers->get('Location'))->not->toContain('confirm-password');
+    expect((string) $this->get(route('exports.download', 'persons'))->headers->get('Location'))->not->toContain('confirm-password');
     expect(session()->has('auth.remembered_unconfirmed'))->toBeFalse();
 });
 
 it('answers 423 to a JSON call from a remembered session', function () {
-    $user = loginRemembered();
-    withRememberCookieOf($user);
-    $this->get(route('dashboard'))->assertOk();
+    $this->actingAs(User::factory()->create())->withSession(['auth.remembered_unconfirmed' => true]);
 
     $this->getJson(route('exports.download', 'persons'))->assertStatus(423);
 });
@@ -148,7 +142,7 @@ it('needs no extra confirmation after a normal password login', function () {
 
     $response = $this->get(route('exports.download', 'persons'));
 
-    expect($response->headers->get('Location'))->not->toContain('confirm-password');
+    expect((string) $response->headers->get('Location'))->not->toContain('confirm-password');
 });
 
 it('gives no session to a deactivated account that holds a valid cookie', function () {
@@ -171,15 +165,16 @@ it('drops every remembered device when access is reset', function (Closure $rese
     $reset($user->fresh());
 
     expect($user->fresh()->remember_token)->not->toBe($oldToken);
-    $stale = clone $user;
-    $stale->setRememberToken($oldToken);
-    withRememberCookieOf($stale);
+    withRememberCookieOf($user, $oldToken);
     $this->get(route('dashboard'))->assertRedirect(route('login'));
     $this->assertGuest();
 })->with([
     'password changed by the user' => [fn (User $user) => app(PasswordService::class)->change($user, 'brand-new-pass1')],
     'password reset by an admin' => [fn (User $user) => app(UserService::class)->resetPassword($user)],
-    'two-factor reset by an admin' => [fn (User $user) => app(UserService::class)->resetTwoFactor($user)],
+    'two-factor reset by an admin' => [function (User $user) {
+        $user->forceFill(['two_factor_secret' => encrypt('fake-secret')])->save();
+        app(UserService::class)->resetTwoFactor($user->fresh());
+    }],
     'account disabled' => [fn (User $user) => app(UserService::class)->deactivate($user, User::factory()->create())],
 ]);
 

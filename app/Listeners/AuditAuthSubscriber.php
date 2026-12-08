@@ -3,6 +3,7 @@
 namespace App\Listeners;
 
 use App\Enums\AuditEvent;
+use App\Models\User;
 use App\Repositories\Contracts\UserRepository;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Auth\Events\Failed;
@@ -55,7 +56,7 @@ class AuditAuthSubscriber
     {
         $restored = Auth::guard($event->guard)->viaRemember();
 
-        if ($restored && $event->user->is_active === false) {
+        if ($restored && $event->user instanceof User && ! $event->user->is_active) {
             return;
         }
 
