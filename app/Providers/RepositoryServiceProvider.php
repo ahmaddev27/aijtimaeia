@@ -13,6 +13,7 @@ use App\Repositories\Contracts\DataReviewRepository;
 use App\Repositories\Contracts\DisbursementRepository;
 use App\Repositories\Contracts\DocumentSequenceRepository;
 use App\Repositories\Contracts\ExternalCaseBatchRepository;
+use App\Repositories\Contracts\ExternalCaseListRepository;
 use App\Repositories\Contracts\ExternalCaseRepository;
 use App\Repositories\Contracts\ExternalPersonRepository;
 use App\Repositories\Contracts\GovernorateIntakeRepository;
@@ -39,6 +40,7 @@ use App\Repositories\Eloquent\EloquentDataReviewRepository;
 use App\Repositories\Eloquent\EloquentDisbursementRepository;
 use App\Repositories\Eloquent\EloquentDocumentSequenceRepository;
 use App\Repositories\Eloquent\EloquentExternalCaseBatchRepository;
+use App\Repositories\Eloquent\EloquentExternalCaseListRepository;
 use App\Repositories\Eloquent\EloquentExternalCaseRepository;
 use App\Repositories\Eloquent\EloquentExternalPersonRepository;
 use App\Repositories\Eloquent\EloquentGovernorateIntakeRepository;
@@ -94,6 +96,7 @@ class RepositoryServiceProvider extends ServiceProvider
         IntakeQuotaRepository::class => EloquentIntakeQuotaRepository::class,
         IntakeTicketRepository::class => EloquentIntakeTicketRepository::class,
         ExternalCaseBatchRepository::class => EloquentExternalCaseBatchRepository::class,
+        ExternalCaseListRepository::class => EloquentExternalCaseListRepository::class,
     ];
 
     public function register(): void

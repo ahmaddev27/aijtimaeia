@@ -6,6 +6,8 @@ use App\Enums\Contracts\HasArabicLabel;
 use App\Models\Committee;
 use App\Models\DataReview;
 use App\Models\DocumentSequence;
+use App\Models\ExternalCase;
+use App\Models\ExternalPerson;
 use App\Models\Governorate;
 use App\Models\GovernorateIntakeQuota;
 use App\Models\ImportRun;
@@ -23,6 +25,8 @@ enum AuditSubjectType: string implements HasArabicLabel
 {
     case Person = 'person';
     case CaseStudy = 'case_study';
+    case ExternalCase = 'external_case';
+    case ExternalPerson = 'external_person';
     case User = 'user';
     case ImportRun = 'import_run';
     case DataReview = 'data_review';
@@ -42,6 +46,8 @@ enum AuditSubjectType: string implements HasArabicLabel
         return match ($this) {
             self::Person => 'شخص',
             self::CaseStudy => 'دراسة حالة',
+            self::ExternalCase => 'حالة خارج الهيكل',
+            self::ExternalPerson => 'شخص خارج الهيكل',
             self::User => 'مستخدم',
             self::ImportRun => 'تشغيلة استيراد',
             self::DataReview => 'مراجعة بيانات',
@@ -64,6 +70,8 @@ enum AuditSubjectType: string implements HasArabicLabel
         return match ($this) {
             self::Person => Person::class,
             self::CaseStudy => 'App\Models\CaseStudy',
+            self::ExternalCase => ExternalCase::class,
+            self::ExternalPerson => ExternalPerson::class,
             self::User => User::class,
             self::ImportRun => ImportRun::class,
             self::DataReview => DataReview::class,

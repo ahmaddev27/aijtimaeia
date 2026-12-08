@@ -1,0 +1,113 @@
+<?php
+
+use App\Enums\ExternalCaseStatus;
+use App\Models\ExternalCase;
+use App\Models\Governorate;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Activitylog\Models\Activity;
+use Tests\Support\AuthorizationHelpers;
+use Tests\Support\ExternalCaseHelpers as Ext;
+use Tests\Support\FakeViteManifest;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    FakeViteManifest::install();
+    $this->gaza = Governorate::factory()->create();
+    $this->north = Governorate::factory()->create();
+    $this->own = ExternalCase::factory()->create(['governorate_id' => $this->gaza->id]);
+    $this->foreign = ExternalCase::factory()->create(['governorate_id' => $this->north->id]);
+});
+
+afterEach(fn () => FakeViteManifest::remove());
+
+function externalCaseEditBody(): array
+{
+    return [
+        'family_size' => 8, 'housing_type' => 'owned', 'case_description' => 'وصف معدل', 'amount' => '200', 'currency' => 'ILS',
+    ];
+}
+
+it('shows an own request with its actions', function () {
+    $this->actingAs(Ext::clerk($this->gaza))->get(route('external-cases.show', $this->own))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('external-cases/show')
+            ->where('case.id', $this->own->id)
+            ->where('case.status.label', ExternalCaseStatus::PendingGovernorate->label())
+            ->where('can.update', true)->where('can.delete', true)->where('can.print', true));
+});
+
+it('denies another governorate on show, edit, update, delete and letter', function () {
+    $clerk = Ext::clerk($this->gaza);
+
+    $this->actingAs($clerk);
+    $this->get(route('external-cases.show', $this->foreign))->assertForbidden();
+    $this->get(route('external-cases.edit', $this->foreign))->assertForbidden();
+    $this->put(route('external-cases.update', $this->foreign), externalCaseEditBody())->assertForbidden();
+    $this->delete(route('external-cases.destroy', $this->foreign))->assertForbidden();
+    $this->get(route('external-cases.letter', $this->foreign))->assertForbidden();
+
+    expect($this->foreign->fresh()->family_size)->toBe(5)->and($this->foreign->fresh()->trashed())->toBeFalse();
+});
+
+it('denies a user with no governorate everything about a request', function () {
+    $this->actingAs(Ext::clerk(null))->get(route('external-cases.show', $this->own))->assertForbidden();
+});
+
+it('lets a holder of all_governorates open any governorate', function () {
+    $user = Ext::user(['external_cases.view', 'external_cases.all_governorates']);
+
+    $this->actingAs($user)->get(route('external-cases.show', $this->foreign))->assertOk();
+});
+
+it('answers 404 for an unknown request', function () {
+    $this->actingAs(Ext::clerk($this->gaza))->get(route('external-cases.show', 999999))->assertNotFound();
+});
+
+it('edits a pending request, rebuilds the snapshot and audits the change', function () {
+    $this->actingAs(Ext::clerk($this->gaza))->put(route('external-cases.update', $this->own), externalCaseEditBody())
+        ->assertRedirect(route('external-cases.show', $this->own->id));
+
+    $case = $this->own->fresh();
+    expect($case->family_size)->toBe(8)->and($case->case_description)->toBe('وصف معدل')
+        ->and($case->person_snapshot['full_name'])->toBe($case->person->full_name);
+    $row = Activity::query()->where('log_name', 'external_case')->where('event', 'updated')->firstOrFail();
+    expect($row->subject_id)->toBe($this->own->id);
+});
+
+it('denies the edit once the request is not pending', function () {
+    $case = ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->gaza->id]);
+    $this->actingAs(Ext::clerk($this->gaza));
+
+    $this->get(route('external-cases.edit', $case))->assertForbidden();
+    $this->put(route('external-cases.update', $case), externalCaseEditBody())->assertForbidden();
+
+    expect($case->fresh()->family_size)->toBe(5);
+});
+
+it('refuses the super admin an edit or a delete of a request that is not pending', function () {
+    $case = ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->gaza->id]);
+    $this->actingAs(AuthorizationHelpers::superAdmin());
+
+    $this->put(route('external-cases.update', $case), externalCaseEditBody())->assertSessionHasErrors('status');
+    $this->delete(route('external-cases.destroy', $case))->assertSessionHasErrors('status');
+
+    expect($case->fresh()->family_size)->toBe(5)->and($case->fresh()->trashed())->toBeFalse();
+});
+
+it('soft-deletes a pending request and audits it', function () {
+    $this->actingAs(Ext::clerk($this->gaza))->delete(route('external-cases.destroy', $this->own))
+        ->assertRedirect(route('external-cases.index'));
+
+    expect(ExternalCase::query()->find($this->own->id))->toBeNull()
+        ->and(ExternalCase::withTrashed()->find($this->own->id))->not->toBeNull()
+        ->and(Activity::query()->where('log_name', 'external_case')->where('event', 'deleted')->count())->toBe(1);
+});
+
+it('requires the matching permission for edit and delete', function () {
+    $viewer = Ext::user(['external_cases.view'], $this->gaza);
+
+    $this->actingAs($viewer);
+    $this->get(route('external-cases.edit', $this->own))->assertForbidden();
+    $this->delete(route('external-cases.destroy', $this->own))->assertForbidden();
+});

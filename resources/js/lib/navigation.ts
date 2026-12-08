@@ -15,6 +15,7 @@ import {
     ShieldCheck,
     Ticket,
     ToggleRight,
+    UserRoundSearch,
     Users,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
@@ -31,6 +32,7 @@ import {
     index as disbursementsIndex,
     pending as pendingList,
 } from '@/routes/disbursements';
+import { index as externalCasesIndex } from '@/routes/external-cases';
 import { index as personsIndex } from '@/routes/persons';
 import {
     lists as reportsLists,
@@ -76,6 +78,13 @@ export const navigationItems: PermissionNavItem[] = [
         href: caseStudiesIndex(),
         icon: ClipboardList,
         permission: 'case_studies.view',
+    },
+    {
+        title: 'حالات خارج الهيكل',
+        shortTitle: 'خارج الهيكل',
+        href: externalCasesIndex(),
+        icon: UserRoundSearch,
+        permission: 'external_cases.view',
     },
     {
         title: 'الاعتماد والصرف',

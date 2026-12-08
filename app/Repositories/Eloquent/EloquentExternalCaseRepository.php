@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Repositories\Contracts\ExternalCaseRepository;
 use App\Support\GovernorateAccess;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class EloquentExternalCaseRepository implements ExternalCaseRepository
 {
@@ -36,6 +37,30 @@ class EloquentExternalCaseRepository implements ExternalCaseRepository
     public function find(int $id): ?ExternalCase
     {
         return ExternalCase::query()->select(self::COLUMNS)->find($id);
+    }
+
+    public function lockById(int $id): ?ExternalCase
+    {
+        return ExternalCase::query()->select(self::COLUMNS)->lockForUpdate()->find($id);
+    }
+
+    public function ofPerson(int $personId, ?int $exceptId, int $limit, ?User $visibleTo = null): Collection
+    {
+        $query = $visibleTo === null ? ExternalCase::query() : $this->visibleTo($visibleTo);
+
+        return $query
+            ->select(['id', 'external_person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'amount', 'currency', 'status'])
+            ->where('external_person_id', $personId)
+            ->when($exceptId !== null, fn (Builder $q) => $q->where('id', '!=', $exceptId))
+            ->orderByDesc('letter_date')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    public function delete(ExternalCase $case): void
+    {
+        $case->delete();
     }
 
     public function create(array $attributes): ExternalCase

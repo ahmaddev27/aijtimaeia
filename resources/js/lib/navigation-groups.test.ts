@@ -82,6 +82,7 @@ describe('navigation titles added by later features', () => {
 
     it('keeps case studies, approval and the pending list in one group', () => {
         expect(groupOf('دراسات الحالة')).toBe('case-studies');
+        expect(groupOf('حالات خارج الهيكل')).toBe('case-studies');
         expect(groupOf('الاعتماد والصرف')).toBe('case-studies');
         expect(groupOf('قيد الانتظار')).toBe('case-studies');
     });

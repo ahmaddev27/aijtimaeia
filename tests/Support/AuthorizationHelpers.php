@@ -90,6 +90,13 @@ final class AuthorizationHelpers
             'case study edit' => ['case-studies.edit', 'case_studies.update', ['caseStudy' => 999999]],
             'case study update' => ['case-studies.update', 'case_studies.update', ['caseStudy' => 999999]],
             'case study show' => ['case-studies.show', 'case_studies.view', ['caseStudy' => fn () => CaseStudy::factory()->create()->getKey()]],
+            'external cases list' => ['external-cases.index', 'external_cases.view', []],
+            'external case create form' => ['external-cases.create', 'external_cases.create', []],
+            'external case show' => ['external-cases.show', 'external_cases.view', ['externalCase' => 999999]],
+            'external case edit' => ['external-cases.edit', 'external_cases.update', ['externalCase' => 999999]],
+            'external case update' => ['external-cases.update', 'external_cases.update', ['externalCase' => 999999]],
+            'external case delete' => ['external-cases.destroy', 'external_cases.delete', ['externalCase' => 999999]],
+            'external case letter' => ['external-cases.letter', 'external_cases.print', ['externalCase' => 999999]],
             'case study report' => ['reports.case-studies', 'reports.view', []],
             'disbursement report' => ['reports.disbursements', 'reports.view', []],
             'pending list' => ['disbursements.pending', 'disbursements.view', []],
@@ -122,6 +129,8 @@ final class AuthorizationHelpers
             'case-studies.store',
             'case-studies.lookup-person',
             'case-studies.store-with-update',
+            'external-cases.store',
+            'external-cases.lookup-person',
         ];
     }
 

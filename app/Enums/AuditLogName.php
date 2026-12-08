@@ -10,6 +10,7 @@ enum AuditLogName: string implements HasArabicLabel
     case Person = 'person';
     case PersonView = 'person_view';
     case CaseStudy = 'case_study';
+    case ExternalCase = 'external_case';
     case Export = 'export';
     case Auth = 'auth';
     case User = 'user';
@@ -25,6 +26,7 @@ enum AuditLogName: string implements HasArabicLabel
             self::Person => 'الهيكل',
             self::PersonView => 'عرض تفاصيل شخص',
             self::CaseStudy => 'دراسات الحالة',
+            self::ExternalCase => 'حالات خارج الهيكل',
             self::Export => 'التصدير',
             self::Auth => 'الدخول والخروج',
             self::User => 'المستخدمون',
