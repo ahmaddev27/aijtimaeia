@@ -78,7 +78,16 @@ test.describe('case study import (super admin)', () => {
             .setInputFiles(workbook([fakeRow(fakeNationalId(), '')]));
         await page.getByRole('button', { name: 'فحص الملف' }).click();
 
-        await expect(page.getByText('وصف الحالة').first()).toBeVisible();
+        const errors = page.locator('section', {
+            hasText: 'أخطاء تمنع الاستيراد',
+        });
+
+        await expect(
+            errors.getByRole('cell', { name: 'وصف الحالة', exact: true }),
+        ).toBeVisible();
+        await expect(
+            errors.getByRole('cell', { name: 'القيمة مطلوبة.', exact: true }),
+        ).toBeVisible();
         await expect(
             page.getByRole('button', { name: /^استيراد \d+ دراسة$/ }),
         ).toHaveCount(0);

@@ -72,6 +72,7 @@ export default function ImportCaseStudies({ committees, result }: Props) {
     const [file, setFile] = useState<File | null>(null);
     const [sender, setSender] = useState<SenderFields>(EMPTY_SENDER);
     const [preview, setPreview] = useState<ImportPreview | null>(null);
+    const [inputKey, setInputKey] = useState(0);
     const [checking, setChecking] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
     const [checkErrors, setCheckErrors] = useState<Record<string, string>>({});
@@ -136,7 +137,15 @@ export default function ImportCaseStudies({ committees, result }: Props) {
             file_sha256: preview.file_sha256,
             ...sender,
         }));
-        form.post(store.url(), { forceFormData: true });
+        form.post(store.url(), {
+            forceFormData: true,
+            onSuccess: () => {
+                // The file is imported: a new key empties the file input, so the old check and button cannot be reused.
+                setFile(null);
+                setPreview(null);
+                setInputKey((key) => key + 1);
+            },
+        });
     };
 
     return (
@@ -179,6 +188,7 @@ export default function ImportCaseStudies({ committees, result }: Props) {
                         required
                     >
                         <Input
+                            key={inputKey}
                             id="import-file"
                             type="file"
                             accept=".xlsx"

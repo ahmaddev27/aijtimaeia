@@ -6,11 +6,13 @@ use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\CaseStudyStatus;
 use App\Enums\Permission;
+use App\Exceptions\DeletedPersonExistsException;
 use App\Models\CaseStudyImport;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyImportRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\CaseStudies\CaseStudySenderService;
+use App\Services\CaseStudies\FilledFieldGuard;
 use App\Services\CaseStudies\PersonSnapshotBuilder;
 use App\Services\Import\CaseStudies\CaseImportAnalyzer;
 use App\Services\Import\CaseStudies\CaseImportFileException;
@@ -47,6 +49,7 @@ class CaseStudyImportService
         private readonly CaseStudySenderService $sender,
         private readonly OutgoingNumberService $numbers,
         private readonly AuditLogger $audit,
+        private readonly FilledFieldGuard $guard,
     ) {}
 
     /**
@@ -98,7 +101,7 @@ class CaseStudyImportService
     /** @param  array<string, mixed>  $sender */
     private function write(CaseImportPlan $plan, string $hash, array $sender): CaseImportResult
     {
-        $people = array_map(fn (CaseImportPlanRow $row): Person => $this->person($row), $plan->rows);
+        $people = $this->writePeople($plan);
         $moment = CarbonImmutable::now();
         $numbers = $this->numbers->nextBlock($moment, count($plan->rows));
         $import = $this->createImport($hash, count($plan->rows));
@@ -114,13 +117,64 @@ class CaseStudyImportService
         return new CaseImportResult($import->id, count($numbers), $numbers[0]->display(), $numbers[count($numbers) - 1]->display());
     }
 
-    private function person(CaseImportPlanRow $planned): Person
+    /**
+     * One create or update (with its audit entry) per row: the file has at most 500 rows and the registry people are
+     * locked in a single query first, so the lock time stays short and no read happens per row.
+     *
+     * @return list<Person> in the order of the plan rows
+     */
+    private function writePeople(CaseImportPlan $plan): array
+    {
+        $locked = $this->lockedPeople($plan);
+
+        try {
+            return array_map(fn (CaseImportPlanRow $row): Person => $this->person($row, $locked), $plan->rows);
+        } catch (ValidationException $e) {
+            throw $this->personRace($e);
+        }
+    }
+
+    /**
+     * The registry people of the file, read again with a row lock inside the write transaction: the analysis read
+     * them without a lock, and someone may have filled a field since.
+     *
+     * @return array<string, Person> by national id
+     */
+    private function lockedPeople(CaseImportPlan $plan): array
+    {
+        $ids = [];
+        foreach ($plan->rows as $planned) {
+            $planned->person === null || $ids[] = (string) $planned->person->national_id;
+        }
+
+        $locked = [];
+        foreach ($this->imports->personsByNationalIds($ids, lock: true) as $person) {
+            $locked[(string) $person->national_id] = $person;
+        }
+
+        return $locked;
+    }
+
+    /** @param  array<string, Person>  $locked */
+    private function person(CaseImportPlanRow $planned, array $locked): Person
     {
         if ($planned->person === null) {
             return $this->people->createFromEntry($planned->personFields, $planned->row->id);
         }
 
-        return $planned->personFields === [] ? $planned->person : $this->people->update($planned->person, $planned->personFields);
+        $current = $locked[(string) $planned->person->national_id] ?? null;
+        ($current === null || $current->trashed()) && throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
+        $blanks = $this->guard->compare($current, $planned->row->person)['blanks'];
+
+        return $blanks === [] ? $current : $this->people->update($current, $blanks);
+    }
+
+    /** A person added or changed by someone else since the check shows as a file error, not on a field the page does not have. */
+    private function personRace(ValidationException $e): ValidationException
+    {
+        $race = $e instanceof DeletedPersonExistsException || array_key_exists('national_id', $e->errors());
+
+        return $this->fileError(__($race ? 'case_study_import.errors.person_race' : 'case_study_import.errors.not_valid_anymore'));
     }
 
     private function createImport(string $hash, int $rows): CaseStudyImport

@@ -6,7 +6,6 @@ use App\Enums\IdStatus;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyImportRepository;
 use App\Services\CaseStudies\FilledFieldGuard;
-use Illuminate\Support\Collection;
 
 /**
  * Checks every row of the file against the registry (issue #253) and decides what each row does to its person.
@@ -40,7 +39,7 @@ class CaseImportAnalyzer
         foreach ($rows as $row) {
             $key = $row->id->normalized ?? $row->id->raw;
             $rowErrors = [...$row->issues, ...$this->duplicate($row, $key, $seen)];
-            $person = $row->id->normalized === null ? null : $people->get($row->id->normalized);
+            $person = $row->id->normalized === null ? null : ($people[$row->id->normalized] ?? null);
             $plan = $person === null ? $this->newPerson($row, $canCreatePeople) : $this->knownPerson($row, $person, $counts);
 
             $errors = [...$errors, ...$rowErrors, ...$plan['errors']];
@@ -73,14 +72,17 @@ class CaseImportAnalyzer
 
     /**
      * @param  list<CaseImportRow>  $rows
-     * @return array{0: Collection<string, Person>, 1: array<int, array{pending: int, previous: int}>}
+     * @return array{0: array<string, Person>, 1: array<int, array{pending: int, previous: int}>}
      */
     private function registry(array $rows): array
     {
         $ids = array_values(array_unique(array_filter(array_map(fn (CaseImportRow $row): ?string => $row->id->normalized, $rows))));
-        $people = $this->repository->personsByNationalIds($ids)->keyBy('national_id');
+        $people = [];
+        foreach ($this->repository->personsByNationalIds($ids) as $person) {
+            $people[(string) $person->national_id] = $person;
+        }
 
-        return [$people, $this->repository->studyCountsByPerson($people->pluck('id')->map(fn (mixed $id): int => (int) $id)->all())];
+        return [$people, $this->repository->studyCountsByPerson(array_values(array_map(fn (Person $person): int => (int) $person->id, $people)))];
     }
 
     /**

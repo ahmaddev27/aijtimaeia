@@ -3,7 +3,7 @@
 namespace App\Services\Import\CaseStudies;
 
 use App\Support\ArabicNormalizer;
-use OpenSpout\Common\Exception\IOException;
+use OpenSpout\Common\Exception\OpenSpoutException;
 use OpenSpout\Reader\XLSX\Options;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Reader\XLSX\Sheet;
@@ -21,13 +21,13 @@ class CaseImportReader
 
         try {
             $reader->open($path);
-        } catch (IOException) {
+        } catch (OpenSpoutException) {
             throw CaseImportFileException::unreadable();
         }
 
         try {
             return $this->readSheet($this->templateSheet($reader));
-        } catch (IOException) {
+        } catch (OpenSpoutException) {
             throw CaseImportFileException::unreadable();
         } finally {
             $reader->close();
@@ -71,7 +71,8 @@ class CaseImportReader
             count($rows) > CaseImportColumns::MAX_ROWS && throw CaseImportFileException::tooManyRows();
         }
 
-        return $header === null ? throw CaseImportFileException::empty() : new CaseImportSheet($header, $rows);
+        // A header with no rows is the freshly downloaded template: there is nothing to import.
+        return $header === null || $rows === [] ? throw CaseImportFileException::empty() : new CaseImportSheet($header, $rows);
     }
 
     /** @param  list<mixed>  $cells */

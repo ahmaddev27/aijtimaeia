@@ -314,6 +314,25 @@ it('requires gender and marital status only when the registry has none', functio
         ->and($errors->pluck('column')->all())->toContain('الجنس', 'الحالة الاجتماعية');
 });
 
+it('never overwrites a field someone filled after the check', function () {
+    $blank = Person::factory()->create(['gender' => null, 'marital_status' => 'married']);
+    $file = importFile([Book::newPerson(['national_id' => $blank->national_id, 'gender' => 'ذكر'])]);
+    $filled = false;
+
+    // The analysis counts the studies of the people last: fill the field right after that read, before the write locks them.
+    DB::listen(function ($query) use (&$filled, $blank): void {
+        if (! $filled && str_contains($query->sql, 'from `case_studies`')) {
+            $filled = true;
+            DB::table('persons')->where('id', $blank->id)->update(['gender' => 'female']);
+        }
+    });
+
+    sendFile(importer(), $file)->assertSessionHasNoErrors();
+
+    expect($filled)->toBeTrue()
+        ->and($blank->fresh()->gender)->toBe(Gender::Female);
+});
+
 it('refuses a second import of the same user while the first one holds the lock', function () {
     $user = importer();
     $lock = Cache::lock('case-study-import:user:'.$user->id, 30);

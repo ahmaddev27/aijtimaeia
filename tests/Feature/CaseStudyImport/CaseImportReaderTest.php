@@ -46,9 +46,19 @@ it('refuses a file with more than 500 rows', function () {
     app(CaseImportReader::class)->read($path);
 })->throws(CaseImportFileException::class);
 
-it('refuses a file with a header and no rows', function () {
+it('refuses the header only template with the message of an empty file', function () {
     app(CaseImportReader::class)->read(CaseImportWorkbook::write([]));
-})->throws(CaseImportFileException::class);
+})->throws(CaseImportFileException::class, __('case_study_import.errors.empty'));
+
+it('refuses a valid zip whose sheet xml is corrupt with the unreadable message', function () {
+    $path = CaseImportWorkbook::write([CaseImportWorkbook::row(CaseImportWorkbook::newPerson())]);
+    $zip = new ZipArchive;
+    $zip->open($path);
+    $zip->addFromString('xl/worksheets/sheet1.xml', '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>999</v></c></row>');
+    $zip->close();
+
+    app(CaseImportReader::class)->read($path);
+})->throws(CaseImportFileException::class, __('case_study_import.errors.unreadable'));
 
 it('refuses a file that is not a workbook', function () {
     $path = tempnam(sys_get_temp_dir(), 'not-xlsx');
