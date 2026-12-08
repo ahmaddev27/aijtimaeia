@@ -1,6 +1,6 @@
 import { CircleHelp, OctagonAlert, TriangleAlert } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -68,14 +68,18 @@ export function ConfirmDialog({
     const cancelRef = useRef<HTMLButtonElement>(null);
     const fieldId = useId();
     const [typed, setTyped] = useState('');
+    const [wasOpen, setWasOpen] = useState(open);
     const typedOk = requireText === undefined || typed.trim() === requireText;
 
-    // A word typed for one question must never carry over to the next one.
-    useEffect(() => {
+    // A word typed for one question must never carry over to the next one. Reset while rendering when `open`
+    // changes (React's "adjust state when a prop changes"), not in an effect, so no stale word is ever painted.
+    if (open !== wasOpen) {
+        setWasOpen(open);
+
         if (!open) {
             setTyped('');
         }
-    }, [open]);
+    }
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
