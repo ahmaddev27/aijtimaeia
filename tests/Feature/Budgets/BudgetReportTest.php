@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Currency;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\CaseStudy;
 use App\Models\Governorate;
 use App\Services\Budgets\BudgetFilters;
@@ -8,7 +9,6 @@ use App\Services\Budgets\BudgetReportService;
 use App\Services\DisbursementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
-use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\AuthorizationHelpers;
 use Tests\Support\BudgetTestKit as Kit;
@@ -191,7 +191,7 @@ it('does not count a soft-deleted disbursed letter', function () {
 
 it('serves an empty period as an object, not a list', function () {
     $response = $this->actingAs(Kit::user('budgets.view'))
-        ->get(route('budgets.index'), ['X-Inertia' => 'true', 'X-Inertia-Version' => Inertia::getVersion()]);
+        ->get(route('budgets.index'), ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())]);
 
     expect($response->getContent())->toContain('"filters":{}');
 });

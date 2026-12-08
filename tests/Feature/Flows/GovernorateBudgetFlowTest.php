@@ -56,6 +56,7 @@ it('walks a budget from the allocation, through a disbursement and its card warn
         ->where('entries.meta.total', 2)
         ->where('entries.data.0.is_correction', true));
 
-    $this->get(route('exports.download', ['type' => 'budget_report']))->assertOk();
+    // The export is audited once the stream has been sent, so the body is read first.
+    $this->get(route('exports.download', ['type' => 'budget_report']))->assertOk()->streamedContent();
     expect(Activity::query()->where('log_name', 'export')->count())->toBe(1);
 });
