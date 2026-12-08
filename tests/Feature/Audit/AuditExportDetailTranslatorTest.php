@@ -7,10 +7,12 @@ use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
 use App\Enums\DataReviewStatus;
 use App\Enums\DataReviewType;
+use App\Enums\ExternalCaseStatus;
 use App\Enums\Gender;
 use App\Enums\IdStatus;
 use App\Enums\PersonSource;
 use App\Enums\SearchType;
+use App\Models\User;
 use App\Providers\ExportServiceProvider;
 use App\Services\Audit\AuditExportDetailTranslator;
 use App\Services\Audit\AuditFilters;
@@ -23,12 +25,15 @@ use App\Services\Export\Definitions\CaseStudyReportExport;
 use App\Services\Export\Definitions\DataReviewsExport;
 use App\Services\Export\Definitions\DisbursementReportExport;
 use App\Services\Export\Definitions\ExternalCaseBatchExport;
+use App\Services\Export\Definitions\ExternalCasesExport;
 use App\Services\Export\Definitions\IntakeTicketsExport;
 use App\Services\Export\Definitions\PendingCaseStudiesExport;
 use App\Services\Export\Definitions\PersonsExport;
 use App\Services\Export\ExportCriteria;
 use App\Services\Export\ExportRegistry;
 use App\Services\Export\WorkbookDefinition;
+use App\Services\ExternalCases\ExternalCaseExportQuery;
+use App\Services\ExternalCases\ExternalCaseListFilters;
 use App\Services\Intake\IntakeTicketExportFilters;
 use App\Services\Reports\CaseStudyReportFilters;
 use App\Services\Reports\PersonReportFilters;
@@ -148,6 +153,7 @@ function fullCriteria(string $class): ExportCriteria
             new PersonSearchFilters(1, 1, 1, 1, 1, true, true, $first(IdStatus::class), true, $first(Gender::class), $first(PersonSource::class), $first(CaseStudyStatus::class)),
         ),
         ExternalCaseBatchExport::class => 1,
+        ExternalCasesExport::class => new ExternalCaseExportQuery(new ExternalCaseListFilters($first(ExternalCaseStatus::class), 1, '2026-01-01', '2026-01-02', 5, 2026, 'x'), new User),
         CaseStudyReportExport::class, DisbursementReportExport::class => new CaseStudyReportFilters('2026-01-01', '2026-01-02', 1, $first(CaseStudyStatus::class), $first(Currency::class)),
         default => new PersonReportFilters(1, 1, 1, PersonReportFilters::LIST_LEADERSHIP, $first(DataReviewType::class), $first(DataReviewStatus::class)),
     };

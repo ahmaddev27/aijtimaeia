@@ -6,10 +6,10 @@ use App\Models\IntakeTicket;
 use App\Models\MemberRequest;
 use App\Models\Person;
 use App\Services\Intake\TicketCodeCodec;
+use App\Support\NumericText;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Spatie\Activitylog\Models\Activity;
@@ -45,7 +45,9 @@ it('keeps the typed number and id out of the session', function () {
 });
 
 it('accepts Arabic-Indic digits', function () {
-    ($this->check)(strtr(Kit::CODE, '0123456789', '٠١٢٣٤٥٦٧٨٩'), strtr($this->person->national_id, '0123456789', '٠١٢٣٤٥٦٧٨٩'))
+    $arabic = fn (string $digits): string => strtr($digits, array_flip(array_slice(NumericText::DIGITS, 0, 10)));
+
+    ($this->check)($arabic(Kit::CODE), $arabic($this->person->national_id))
         ->assertRedirect(Kit::url('request'));
 });
 
@@ -225,8 +227,10 @@ describe('the brake per national id', function () {
     it('keeps the id out of the key, which holds a keyed hash', function () {
         ($this->check)('99999900');
 
-        $keys = collect(array_keys(Cache::getStore()->getStorage() ?? []))->implode(' ');
-        expect($keys)->toContain('intake-failed-id:')->not->toContain($this->person->national_id);
+        $key = 'intake-failed-id:'.app(TicketCodeCodec::class)->hashIdentity($this->person->national_id);
+
+        expect($key)->toMatch('/^intake-failed-id:[0-9a-f]{64}$/')->not->toContain($this->person->national_id)
+            ->and(RateLimiter::attempts($key))->toBe(1);
     });
 
     it('warns about a flood of failures with a count only', function () {

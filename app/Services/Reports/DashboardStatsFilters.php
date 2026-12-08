@@ -19,6 +19,8 @@ class DashboardStatsFilters
         'reports.view' => ['disbursed_month', 'rejected_month', 'disbursed_by_month'],
         'case_studies.view' => ['created_month', 'created_by_month'],
         'data_review.manage' => ['open_reviews_by_type'],
+        // The numbers are for every governorate, so only a user who reaches all of them gets the section.
+        'external_cases.all_governorates' => ['external'],
     ];
 
     /**

@@ -29,6 +29,7 @@ class ExternalCaseController extends Controller
             'options' => $list->options($user),
             'can' => [
                 'create' => $request->canCreate(),
+                'export' => $request->canExport(),
                 'all_governorates' => GovernorateAccess::seesAll($user, Permission::ExternalCasesAllGovernorates),
             ],
         ]);

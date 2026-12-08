@@ -31,7 +31,9 @@ final class PublicIntakeKit
 
     public static function url(string $path = ''): string
     {
-        return self::HOST.'/'.ltrim($path, '/');
+        $path = ltrim($path, '/');
+
+        return $path === '' ? self::HOST : self::HOST.'/'.$path;
     }
 
     /** @return array<string, mixed> a valid form body */

@@ -59,7 +59,7 @@ type CardProps = {
     className?: string;
 };
 
-function StatCard({
+export function StatCard({
     title,
     icon: Icon,
     children,
@@ -84,7 +84,7 @@ function StatCard({
     );
 }
 
-function Figure({ value }: { value: number }) {
+export function Figure({ value }: { value: number }) {
     return (
         <bdi dir="ltr" className="text-3xl font-bold tabular-nums">
             {formatNumber(value)}

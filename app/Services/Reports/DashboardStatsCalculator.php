@@ -5,6 +5,7 @@ namespace App\Services\Reports;
 use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
 use App\Enums\DataReviewType;
+use App\Enums\ExternalCaseStatus;
 use App\Repositories\Contracts\DashboardStatsRepository;
 use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
@@ -45,6 +46,27 @@ class DashboardStatsCalculator
             'created_month' => $this->stats->createdCountsByMonth([['from' => $from, 'to' => $to]])[0],
             'disbursed_by_month' => $this->disbursedSeries($start, $months),
             'open_reviews_by_type' => $this->reviewTypes(),
+            'external' => $this->external($from, $to),
+        ];
+    }
+
+    /**
+     * The humanitarian-cases section (#207), apart from the structure's numbers: cases per stage, and what was
+     * disbursed and rejected this month. Every currency has its own total.
+     *
+     * @return array{by_status: array<string, int>, disbursed_month: array<string, string>, rejected_month: int}
+     */
+    private function external(CarbonInterface $from, CarbonInterface $to): array
+    {
+        $counts = $this->stats->externalCaseStatusCounts();
+
+        return [
+            'by_status' => array_combine(
+                array_map(fn (ExternalCaseStatus $status): string => $status->value, ExternalCaseStatus::cases()),
+                array_map(fn (ExternalCaseStatus $status): int => $counts[$status->value] ?? 0, ExternalCaseStatus::cases()),
+            ),
+            'disbursed_month' => $this->perCurrency($this->stats->externalDisbursedTotalsByCurrency($from, $to)),
+            'rejected_month' => $this->stats->externalRejectedCount($from, $to),
         ];
     }
 

@@ -1,0 +1,59 @@
+import { BanknoteIcon, HeartHandshakeIcon, XCircleIcon } from 'lucide-react';
+import type { ExternalStats } from '@/lib/dashboard-stats';
+import { formatAmount } from '@/lib/format';
+import type { Currency } from '@/lib/format';
+import { Figure, StatCard } from './stats-cards';
+
+/** The stages a humanitarian case waits in, in the order it goes through them. */
+const STAGES = [
+    { key: 'pending_governorate', title: 'حالات بانتظار المحافظة' },
+    { key: 'in_batch', title: 'حالات داخل كشف' },
+] as const;
+
+function total(stats: ExternalStats, currency: Currency): string {
+    return formatAmount(Number(stats.disbursed_month[currency] ?? 0), currency);
+}
+
+/** The humanitarian cases in a section of their own: never added to the structure's studies, each currency apart. */
+export function ExternalStatsSection({ stats }: { stats: ExternalStats }) {
+    return (
+        <section
+            aria-label="الحالات الإنسانية"
+            className="flex flex-col gap-3"
+        >
+            <h2 className="text-base font-bold">حالات إنسانية</h2>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {STAGES.map((stage) => (
+                    <StatCard
+                        key={stage.key}
+                        title={stage.title}
+                        icon={HeartHandshakeIcon}
+                    >
+                        <Figure value={stats.by_status[stage.key] ?? 0} />
+                    </StatCard>
+                ))}
+                <StatCard
+                    title="المصروف هذا الشهر"
+                    icon={BanknoteIcon}
+                    className="col-span-2 sm:col-span-1"
+                >
+                    <ul className="flex flex-col gap-1">
+                        {(['USD', 'ILS'] as const).map((currency) => (
+                            <li key={currency}>
+                                <bdi
+                                    dir="ltr"
+                                    className="text-xl font-bold tabular-nums"
+                                >
+                                    {total(stats, currency)}
+                                </bdi>
+                            </li>
+                        ))}
+                    </ul>
+                </StatCard>
+                <StatCard title="المرفوض هذا الشهر" icon={XCircleIcon}>
+                    <Figure value={stats.rejected_month} />
+                </StatCard>
+            </div>
+        </section>
+    );
+}

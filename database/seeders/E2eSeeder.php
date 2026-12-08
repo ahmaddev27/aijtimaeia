@@ -2,12 +2,15 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Currency;
+use App\Enums\ExternalCaseStatus;
 use App\Enums\Gender;
 use App\Enums\MaritalStatus;
 use App\Enums\Permission;
 use App\Enums\RoleName;
 use App\Models\CaseStudy;
 use App\Models\ExternalCase;
+use App\Models\ExternalCaseBatch;
 use App\Models\ExternalPerson;
 use App\Models\Governorate;
 use App\Models\IntakeTicket;
@@ -112,6 +115,7 @@ class E2eSeeder extends Seeder
         Role::findOrCreate(self::PERSON_ROLE_NAMES['clerk'], 'web')->syncPermissions([
             Permission::ExternalCasesView->value, Permission::ExternalCasesCreate->value,
             Permission::ExternalCasesUpdate->value, Permission::ExternalCasesPrint->value,
+            Permission::ExternalCasesBatch->value, Permission::ExternalCasesExport->value,
         ]);
     }
 
@@ -214,9 +218,32 @@ class E2eSeeder extends Seeder
             'a' => ['id' => $caseA->id, 'number' => $caseA->outgoing_number],
             'b' => ['id' => $caseB->id, 'number' => $caseB->outgoing_number],
         ];
+        $this->seedBatchData($governorates['a'], $admin);
     }
 
-    private function externalCase(Governorate $governorate, int $offset, User $admin): ExternalCase
+    /**
+     * Governorate A cases for the batch and the approval specs: two approved ones waiting for a batch, and a batch of
+     * two cases (amount and currency set) the committee disburses and rejects. The batch number is far above what the
+     * sequence hands out, so a batch created in a spec never collides with it.
+     */
+    private function seedBatchData(Governorate $governorate, User $admin): void
+    {
+        $candidates = [
+            'candidate_1' => $this->externalCase($governorate, 3, $admin, ['status' => ExternalCaseStatus::GovernorateApproved, 'amount' => 100, 'currency' => Currency::Usd]),
+            'candidate_2' => $this->externalCase($governorate, 4, $admin, ['status' => ExternalCaseStatus::GovernorateApproved, 'amount' => 200, 'currency' => Currency::Ils]),
+        ];
+        $batch = ExternalCaseBatch::factory()->create(['governorate_id' => $governorate->id, 'batch_number' => self::NUMBER_BASE, 'created_by' => $admin->id]);
+        $batched = ['status' => ExternalCaseStatus::InBatch, 'batch_id' => $batch->id, 'amount' => 150, 'currency' => Currency::Usd];
+        $inBatch = ['disburse' => $this->externalCase($governorate, 5, $admin, $batched), 'reject' => $this->externalCase($governorate, 6, $admin, $batched)];
+
+        foreach ([...$candidates, ...$inBatch] as $key => $case) {
+            $this->state['external_cases'][$key] = ['id' => $case->id, 'number' => $case->outgoing_number];
+        }
+        $this->state['external_batch'] = ['id' => $batch->id, 'number' => $batch->batch_number];
+    }
+
+    /** @param  array<string, mixed>  $override */
+    private function externalCase(Governorate $governorate, int $offset, User $admin, array $override = []): ExternalCase
     {
         $person = ExternalPerson::factory()->create(['governorate_id' => $governorate->id, 'gender' => 'male', 'marital_status' => 'married']);
 
@@ -226,7 +253,7 @@ class E2eSeeder extends Seeder
             'outgoing_number' => self::NUMBER_BASE + $offset,
             'person_snapshot' => ['full_name' => $person->full_name, 'national_id' => $person->national_id, 'gender' => 'male', 'marital_status' => 'married'],
             'created_by' => $admin->id,
-        ]);
+        ] + $override);
     }
 
     /**

@@ -21,6 +21,18 @@ interface ExternalCaseRepository
 
     public function find(int $id): ?ExternalCase;
 
+    /**
+     * The request with what the approval card shows (its batch number and the names of creator, disburser and
+     * rejecter), in one read plus one small read per relation.
+     */
+    public function findForDisbursement(int $id): ?ExternalCase;
+
+    /**
+     * The request with this outgoing number and year among those the user may reach, loaded like findForDisbursement().
+     * A request of another governorate is simply not found. Served by the unique outgoing-number key.
+     */
+    public function findVisibleByOutgoingNumber(User $user, int $number, int $year): ?ExternalCase;
+
     /** Re-reads the request under a row lock, so a status change cannot race an edit. */
     public function lockById(int $id): ?ExternalCase;
 

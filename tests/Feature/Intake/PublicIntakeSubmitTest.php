@@ -51,7 +51,7 @@ it('writes one audit entry for the request and one for the ticket, with internal
     ($this->submit)();
 
     $json = Activity::query()->get()->toJson();
-    expect(Activity::query()->where('subject_type', 'member_request')->count())->toBe(1)
+    expect(Activity::query()->where('subject_type', MemberRequest::class)->count())->toBe(1)
         ->and($json)->not->toContain($this->person->national_id)->not->toContain(Kit::CODE)->not->toContain($this->person->full_name);
 });
 

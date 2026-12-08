@@ -10,6 +10,7 @@ import {
     ReviewsChart,
     StatusChart,
 } from './dashboard/charts';
+import { ExternalStatsSection } from './dashboard/external-stats';
 import { RecentPendingList } from './dashboard/recent-pending';
 import type { RecentPending } from './dashboard/recent-pending';
 import { Shortcuts } from './dashboard/shortcuts';
@@ -44,6 +45,9 @@ export default function Dashboard({ shortcuts, stats, recent_pending }: Props) {
             <Head title="الرئيسية" />
             <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6">
                 {stats && <StatsCards snapshot={stats} />}
+                {stats?.stats.external && (
+                    <ExternalStatsSection stats={stats.stats.external} />
+                )}
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                     {stats && (
                         <>

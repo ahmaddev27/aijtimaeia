@@ -80,7 +80,7 @@ describe('what the pages share', function () {
         $page = $response->viewData('page');
 
         expect(array_diff(array_keys($page['props']), ['errors', 'letterhead_url', 'verify_url', 'code_digits', 'submit_url', 'options']))->toBeEmpty()
-            ->and($page['version'])->toBeNull()
+            ->and($page['version'])->toBeEmpty()
             ->and(json_encode($page))->not->toContain('permissions')->not->toContain('sidebar')->not->toContain('auth');
     })->with([
         'start' => ['/', []],
@@ -91,7 +91,7 @@ describe('what the pages share', function () {
         $page = $this->withSession(Kit::verified($this->ticket, $this->person))->get(Kit::url('request'))->assertOk()->viewData('page');
 
         expect(array_diff(array_keys($page['props']), ['errors', 'letterhead_url', 'submit_url', 'options']))->toBeEmpty()
-            ->and($page['version'])->toBeNull()
+            ->and($page['version'])->toBeEmpty()
             ->and(json_encode($page['props']))->not->toContain($this->person->full_name)->not->toContain($this->person->national_id);
     });
 
