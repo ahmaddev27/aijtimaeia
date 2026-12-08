@@ -4,7 +4,9 @@ namespace App\Services\CaseStudies;
 
 use App\Enums\CaseStudySenderType;
 use App\Models\CaseStudy;
+use App\Models\Committee;
 use App\Services\Lookups\LookupMapCache;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The sending party of a study (issue #246). The form posts a type, a committee id or a typed name; this class
@@ -18,17 +20,18 @@ class CaseStudySender
     public function __construct(private readonly LookupMapCache $lookups) {}
 
     /**
-     * The committees the form offers: active ones, by name.
+     * The committees the form offers: active ones, by name. An edit also lists the study's own committee, marked
+     * when it is no longer active, so it can be kept.
      *
      * @return list<array{id: int, name: string}>
      */
-    public function committeeOptions(): array
+    public function committeeOptions(?int $currentId = null): array
     {
-        $items = array_map(
-            fn (int $id, string $name): array => ['id' => $id, 'name' => $name],
-            array_keys($this->lookups->activeCommittees()),
-            $this->lookups->activeCommittees(),
-        );
+        $names = $this->lookups->activeCommittees();
+        if ($currentId !== null && ! isset($names[$currentId]) && isset($this->lookups->committees()[$currentId])) {
+            $names[$currentId] = $this->lookups->committees()[$currentId].' (معطّلة)';
+        }
+        $items = array_map(fn (int $id, string $name): array => ['id' => $id, 'name' => $name], array_keys($names), $names);
         usort($items, fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
 
         return $items;
@@ -64,7 +67,15 @@ class CaseStudySender
         return [
             'sender_type' => CaseStudySenderType::Committee->value,
             'sender_committee_id' => $id,
-            'sender_name' => $kept ? $current->sender_name : ($this->lookups->committees()[$id] ?? null),
+            'sender_name' => $kept ? $current->sender_name : $this->committeeName($id),
         ];
+    }
+
+    /** A stale cached map must never leave a committee study without its printed name. */
+    private function committeeName(int $id): string
+    {
+        $name = $this->lookups->committees()[$id] ?? Committee::query()->whereKey($id)->value('name');
+
+        return is_string($name) ? $name : throw ValidationException::withMessages(['sender_committee_id' => __('case_study_create.errors.sender_committee_missing')]);
     }
 }

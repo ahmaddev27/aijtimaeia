@@ -42,9 +42,9 @@ import { create, store, storeWithUpdate } from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
 import { CreateAlerts } from './create-alerts';
 import { CreatePersonSection } from './create-person-section';
-import type { StudyFields } from './create-study-section';
 import type { CommitteeOption, SenderFields } from './create-sender-field';
 import { CreateSenderField } from './create-sender-field';
+import type { StudyFields } from './create-study-section';
 import { CreateStudySection } from './create-study-section';
 import { PersonSummary } from './person-summary';
 

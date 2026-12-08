@@ -58,7 +58,6 @@ type Study = {
     person: Record<string, string | null>;
     task_title: string | null;
     sender: string | null;
-    sender_type_label: string | null;
     family_size: number;
     housing_type: string;
     housing_condition: string | null;

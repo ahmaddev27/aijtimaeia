@@ -66,11 +66,11 @@ class CaseStudyEditService
     }
 
     /** @return array{housing_types: list<array{value: string, label: string}>, currencies: list<array{value: string, label: string}>, committees: list<array{id: int, name: string}>} */
-    public function formOptions(): array
+    public function formOptions(?int $currentCommitteeId = null): array
     {
         $pairs = fn (array $cases): array => array_map(fn ($case): array => ['value' => $case->value, 'label' => $case->label()], $cases);
 
-        return ['housing_types' => $pairs(HousingType::cases()), 'currencies' => $pairs(Currency::cases()), 'committees' => $this->sender->committeeOptions()];
+        return ['housing_types' => $pairs(HousingType::cases()), 'currencies' => $pairs(Currency::cases()), 'committees' => $this->sender->committeeOptions($currentCommitteeId)];
     }
 
     /**

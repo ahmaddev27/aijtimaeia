@@ -47,6 +47,7 @@ return [
         'person_required' => 'اختر الشخص أولاً.',
         'sender_committee_missing' => 'اللجنة المختارة غير موجودة أو غير مفعّلة.',
         'sender_committee_required' => 'اختر اللجنة المرسلة.',
+        'sender_name_invalid' => 'اسم الجهة يجب أن يكون نصاً في سطر واحد بلا الرمزين < >.',
         'sender_name_required' => 'اكتب اسم الجهة المرسلة.',
     ],
 

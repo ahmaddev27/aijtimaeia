@@ -81,6 +81,7 @@ it('refuses a missing, unknown or inactive committee, and other without a name, 
     'inactive committee' => [['sender_type' => 'committee', 'sender_committee_id' => 'INACTIVE'], 'sender_committee_id', 'اللجنة المختارة غير موجودة أو غير مفعّلة.'],
     'committee without id' => [['sender_type' => 'committee'], 'sender_committee_id', 'اختر اللجنة المرسلة.'],
     'other without name' => [['sender_type' => 'other', 'sender_name' => '   '], 'sender_name', 'اكتب اسم الجهة المرسلة.'],
+    'name with a newline' => [['sender_type' => 'other', 'sender_name' => "جهة\nثانية"], 'sender_name', 'اسم الجهة يجب أن يكون نصاً في سطر واحد بلا الرمزين < >.'],
     'name too long' => [['sender_type' => 'other', 'sender_name' => str_repeat('ب', 151)], 'sender_name', 'يجب ألا يتجاوز عدد أحرف حقل اسم الجهة 150.'],
 ]);
 
@@ -163,4 +164,18 @@ it('keeps the 403 of the create and edit routes for a user without the permissio
 
 it('resolves no sender when the form sends none', function () {
     expect(app(CaseStudySender::class)->resolve([]))->toBe(['sender_type' => null, 'sender_committee_id' => null, 'sender_name' => null]);
+});
+
+it('lets a pending study keep a committee that was deactivated, but offers no inactive committee to a new study', function () {
+    $committee = senderCommittee('لجنة أُوقفت لاحقاً', false);
+    $study = CaseStudy::factory()->create(['sender_type' => 'committee', 'sender_committee_id' => $committee->id, 'sender_name' => $committee->name]);
+    $body = ['family_size' => '5', 'housing_type' => 'owned', 'case_description' => 'وصف الحالة', 'sender_type' => 'committee', 'sender_committee_id' => $committee->id];
+
+    $this->actingAs(senderWriter())->get(route('case-studies.edit', $study))
+        ->assertInertia(fn (Assert $page) => $page->has('options.committees', 1));
+    $this->put(route('case-studies.update', $study), $body)->assertSessionHasNoErrors();
+    $this->get(route('case-studies.create'))->assertInertia(fn (Assert $page) => $page->has('options.committees', 0));
+
+    $other = CaseStudy::factory()->create();
+    $this->putJson(route('case-studies.update', $other), $body)->assertUnprocessable()->assertJsonValidationErrors('sender_committee_id');
 });

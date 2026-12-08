@@ -25,6 +25,7 @@ test.describe('case studies (researcher)', () => {
         await page.locator('#sender').click();
         await page.getByRole('option', { name: data.committees.a }).click();
         await page.locator('#family-size').fill('4');
+        await page.locator('#housing-type').scrollIntoViewIfNeeded();
         await page.locator('#housing-type').click();
         await page.getByRole('option', { name: 'ملك' }).click();
         await page.locator('#case-description').fill('وصف حالة تجريبي للمتصفح');
@@ -65,6 +66,7 @@ test.describe('case studies (researcher)', () => {
         await page.locator('#sender').click();
         await page.getByRole('option', { name: 'أخرى' }).click();
         await page.locator('#family-size').fill('3');
+        await page.locator('#housing-type').scrollIntoViewIfNeeded();
         await page.locator('#housing-type').click();
         await page.getByRole('option', { name: 'ملك' }).click();
         await page.locator('#case-description').fill('وصف حالة تجريبي للمتصفح');

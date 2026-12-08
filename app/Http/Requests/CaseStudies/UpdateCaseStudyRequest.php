@@ -3,6 +3,7 @@
 namespace App\Http\Requests\CaseStudies;
 
 use App\Enums\Permission;
+use App\Models\CaseStudy;
 use App\Services\CaseStudies\CaseStudyFieldRules;
 use App\Support\NumericText;
 use Illuminate\Foundation\Http\FormRequest;
@@ -20,7 +21,15 @@ class UpdateCaseStudyRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return [...CaseStudyFieldRules::studyRules(), ...CaseStudyFieldRules::senderRules()];
+        return [...CaseStudyFieldRules::studyRules(), ...CaseStudyFieldRules::senderRules($this->currentCommitteeId())];
+    }
+
+    /** The committee the study has now: it stays valid on an edit even after the committee was deactivated. */
+    private function currentCommitteeId(): ?int
+    {
+        $id = CaseStudy::query()->whereKey($this->route('caseStudy'))->value('sender_committee_id');
+
+        return $id === null ? null : (int) $id;
     }
 
     /** @return array<string, string> */

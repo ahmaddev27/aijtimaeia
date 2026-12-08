@@ -48,8 +48,11 @@ final readonly class CaseStudyListFilters
         );
     }
 
-    /** The sender filter is «other» or a committee id; anything else is refused by the request. */
-    /** @param  array<string, mixed>  $input */
+    /**
+     * The sender filter is «other» or a committee id; anything else is refused by the request.
+     *
+     * @param  array<string, mixed>  $input
+     */
     private static function senderOther(array $input): bool
     {
         return ($input['sender'] ?? null) === CaseStudySenderType::Other->value;

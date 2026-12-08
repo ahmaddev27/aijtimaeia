@@ -46,17 +46,18 @@ final class CaseStudyFieldRules
      * The sending party (issue #246), asked by the staff create and edit forms only. It is kept out of studyRules()
      * on purpose: the public intake form and the external cases share that list and do not collect a sender.
      *
+     * @param  int|null  $keepCommitteeId  an edit also accepts the committee the study already has, even if it was deactivated since
      * @return array<string, array<int, mixed>>
      */
-    public static function senderRules(): array
+    public static function senderRules(?int $keepCommitteeId = null): array
     {
         $committee = CaseStudySenderType::Committee->value;
         $other = CaseStudySenderType::Other->value;
 
         return [
             'sender_type' => ['required', Rule::enum(CaseStudySenderType::class)],
-            'sender_committee_id' => ["required_if:sender_type,{$committee}", 'nullable', 'integer', Rule::exists(Committee::class, 'id')->where('is_active', true)],
-            'sender_name' => ["required_if:sender_type,{$other}", 'nullable', 'string', 'max:150', 'not_regex:/[<>]/u'],
+            'sender_committee_id' => ["required_if:sender_type,{$committee}", 'nullable', 'integer', Rule::exists(Committee::class, 'id')->where(fn ($group) => $group->where(fn ($either) => $either->where('is_active', true)->when($keepCommitteeId, fn ($q) => $q->orWhere('id', $keepCommitteeId))))],
+            'sender_name' => ["required_if:sender_type,{$other}", 'nullable', 'string', 'max:150', 'not_regex:/[<>\p{Cc}]/u'],
         ];
     }
 
@@ -66,6 +67,7 @@ final class CaseStudyFieldRules
         return [
             'sender_committee_id.exists' => (string) __('case_study_create.errors.sender_committee_missing'),
             'sender_committee_id.required_if' => (string) __('case_study_create.errors.sender_committee_required'),
+            'sender_name.not_regex' => (string) __('case_study_create.errors.sender_name_invalid'),
             'sender_name.required_if' => (string) __('case_study_create.errors.sender_name_required'),
         ];
     }
