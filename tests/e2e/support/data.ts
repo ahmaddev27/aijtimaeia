@@ -9,7 +9,7 @@ type SeededPerson = {
     phone: string;
 };
 type SeededCase = { id: number; number: number };
-type SeededRequest = { id: number; name: string };
+type SeededRequest = { id: number; name: string; national_id?: string };
 
 export type SeedData = {
     governorates: { a: string; b: string };
@@ -39,6 +39,8 @@ export type SeedData = {
         'a1' | 'a2' | 'a3' | 'b' | 'approved_1' | 'approved_2',
         SeededRequest
     >;
+    /** A spare ticket of governorate A that no member has used. */
+    fresh_ticket_code: string;
     /** A letter of governorate B: governorate A's account must get 404 for it. */
     other_letter: { id: number; number: string };
 };

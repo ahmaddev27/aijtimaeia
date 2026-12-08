@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\IntakeTicketStatus;
+use App\Enums\MemberRequestStatus;
 use App\Exceptions\IntakeSubmissionRefused;
 use App\Models\Governorate;
+use App\Models\GovernorateLetter;
 use App\Models\MemberRequest;
 use App\Models\OrgTask;
 use App\Models\Person;
@@ -157,7 +159,7 @@ describe('one request per id', function () {
 
     it('answers the uniform message when the unique key stops the second insert', function () {
         $race = Mockery::mock(MemberRequestRepository::class);
-        $race->shouldReceive('existsActiveForPerson')->andReturn(false);
+        $race->shouldReceive('existsForPerson')->andReturn(false);
         $race->shouldReceive('create')->andThrow(new UniqueConstraintViolationException('mysql', 'insert', [], new Exception));
         $this->app->instance(MemberRequestRepository::class, $race);
 
@@ -165,13 +167,46 @@ describe('one request per id', function () {
         expect($this->ticket->fresh()->status)->toBe(IntakeTicketStatus::Active);
     });
 
-    it('allows a new request once the old one no longer counts (the override seam)', function () {
-        $old = MemberRequest::factory()->create(['person_id' => $this->person->id, 'governorate_id' => $this->governorate->id]);
+    it('refuses a person whose earlier request was rejected, even with a new ticket', function () {
+        MemberRequest::factory()->create([
+            'person_id' => $this->person->id, 'governorate_id' => $this->governorate->id, 'status' => MemberRequestStatus::Rejected,
+        ]);
+
+        ($this->submit)()->assertSessionHasErrors(['verification' => Kit::FAILED]);
+
+        expect(MemberRequest::query()->count())->toBe(1)->and($this->ticket->fresh()->status)->toBe(IntakeTicketStatus::Active);
+    });
+
+    it('refuses a person whose earlier request already travels in a letter', function () {
+        MemberRequest::factory()->create([
+            'person_id' => $this->person->id, 'governorate_id' => $this->governorate->id,
+            'status' => MemberRequestStatus::Approved, 'letter_id' => GovernorateLetter::factory()->create(['governorate_id' => $this->governorate->id])->id,
+        ]);
+
+        ($this->submit)()->assertSessionHasErrors(['verification' => Kit::FAILED]);
+
+        expect(MemberRequest::query()->count())->toBe(1);
+    });
+
+    it('refuses a person whose old rejected request has no active_person_id', function () {
+        $old = MemberRequest::factory()->create([
+            'person_id' => $this->person->id, 'governorate_id' => $this->governorate->id, 'status' => MemberRequestStatus::Rejected,
+        ]);
         $old->forceFill(['active_person_id' => null])->save();
 
-        ($this->submit)()->assertRedirect(Kit::url('done'));
+        ($this->submit)()->assertSessionHasErrors(['verification' => Kit::FAILED]);
 
-        expect(MemberRequest::query()->where('person_id', $this->person->id)->count())->toBe(2);
+        expect(MemberRequest::query()->where('person_id', $this->person->id)->count())->toBe(1);
+    });
+
+    it('refuses a ticket bound to one person when another person submits', function () {
+        $other = Person::factory()->create(['governorate_id' => $this->governorate->id]);
+        $this->ticket->forceFill(['verified_person_id' => $this->person->id])->save();
+
+        $this->withSession(Kit::verified($this->ticket, $other))->post(Kit::url('request'), Kit::form())
+            ->assertSessionHasErrors(['verification' => Kit::FAILED]);
+
+        expect(MemberRequest::query()->count())->toBe(0)->and($this->ticket->fresh()->status)->toBe(IntakeTicketStatus::Active);
     });
 });
 
