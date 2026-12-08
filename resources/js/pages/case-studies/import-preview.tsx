@@ -84,7 +84,7 @@ export function ImportPreviewPanel({ preview }: { preview: ImportPreview }) {
             {preview.file_errors.length === 0 && (
                 <AppAlert tone={preview.ok ? 'success' : 'error'}>
                     {preview.ok
-                        ? `الملف سليم: ${preview.summary.rows} دراسة، منها ${preview.summary.new_people} لأشخاص جدد.`
+                        ? `الملف سليم: ${preview.summary.rows} دراسة، منها ${preview.summary.new_people} لأفراد جدد.`
                         : 'الملف فيه أخطاء، ولا يُستورد شيء حتى تُصلح كلها.'}
                 </AppAlert>
             )}

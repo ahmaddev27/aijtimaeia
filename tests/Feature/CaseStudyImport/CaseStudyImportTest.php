@@ -231,7 +231,7 @@ it('refuses a file imported before and tells the date', function () {
     sendFile($user, $file)->assertSessionHasNoErrors();
 
     $preview = checkFile($user, $file)->assertOk()->assertJsonPath('ok', false)->json('file_errors.0');
-    sendFile($user, $file)->assertSessionHasErrors('file');
+    sendFile($user, $file)->assertInvalid(['file']);
 
     expect($preview)->toContain('استُورد من قبل')->and(CaseStudy::query()->count())->toBe(1);
 });
