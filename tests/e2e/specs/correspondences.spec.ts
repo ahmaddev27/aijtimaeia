@@ -68,11 +68,39 @@ test.describe('correspondences (researcher)', () => {
         ).toBeVisible();
         await page.getByLabel('تحديد كل دراسات الصفحة').first().check();
         await page.getByRole('button', { name: /^إنشاء المراسلة/ }).click();
+        await expect(
+            page.getByRole('button', { name: 'إنشاء وتنزيل' }),
+            'confirm dialog',
+        ).toBeVisible();
 
-        const [download] = await Promise.all([
-            page.waitForEvent('download'),
-            page.getByRole('button', { name: 'إنشاء وتنزيل' }).click(),
-        ]);
+        // Each step is awaited on its own, so a failure names the step (the create, the PDF request or the save).
+        const created = page.waitForResponse(
+            (r) =>
+                r.request().method() === 'POST' &&
+                new URL(r.url()).pathname === '/correspondences',
+        );
+        const pdfResponse = page.waitForResponse((r) =>
+            /\/correspondences\/\d+\/pdf$/.test(new URL(r.url()).pathname),
+        );
+        const downloaded = page.waitForEvent('download');
+
+        await page.getByRole('button', { name: 'إنشاء وتنزيل' }).click();
+
+        const createResponse = await created;
+        const shown = (await page.locator('body').innerText())
+            .replace(/\s+/g, ' ')
+            .slice(0, 600);
+
+        expect(createResponse.status(), `create request: ${shown}`).toBeLessThan(
+            400,
+        );
+        await expect(page, `after create: ${shown}`).toHaveURL(
+            /\/correspondences$/,
+        );
+        expect((await pdfResponse).status(), 'PDF request').toBe(200);
+
+        const download = await downloaded;
+
         expectPdf(download, await download.path());
 
         const [again] = await Promise.all([
