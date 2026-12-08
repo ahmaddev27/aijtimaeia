@@ -1,17 +1,15 @@
-/** A ticket number is exactly this many digits. */
-export const TICKET_DIGITS = 6;
-
 /** How long a revealed number stays on screen before it is hidden again. */
 export const REVEAL_MS = 30_000;
 
+/** A ticket number is exactly `digits` long: the server sends the length, nothing here assumes it. */
 /** The search box only asks the server for a complete number, so typing never fires a request per digit. */
-export function isCompleteCode(value: string): boolean {
-    return value.length === TICKET_DIGITS && /^\d+$/.test(value);
+export function isCompleteCode(value: string, digits: number): boolean {
+    return value.length === digits && /^\d+$/.test(value);
 }
 
 /** What a search box may send: a complete number, or nothing. */
-export function searchableCode(value: string): string | null {
-    return isCompleteCode(value) ? value : null;
+export function searchableCode(value: string, digits: number): string | null {
+    return isCompleteCode(value, digits) ? value : null;
 }
 
 /** The numbers as one text, a line each, for the clipboard or a message. */

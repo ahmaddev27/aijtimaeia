@@ -12,6 +12,7 @@ use App\Http\Requests\Admin\Intake\UpdateIntakeTicketNoteRequest;
 use App\Http\Resources\Admin\IntakeTicketResource;
 use App\Services\Intake\IntakeQuotaService;
 use App\Services\Intake\IntakeTicketService;
+use App\Services\Intake\TicketCodeCodec;
 use App\Support\IntakePeriod;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +28,7 @@ class IntakeTicketController extends Controller
     public function __construct(
         private readonly IntakeTicketService $tickets,
         private readonly IntakeQuotaService $quotas,
+        private readonly TicketCodeCodec $codec,
     ) {}
 
     public function index(IndexIntakeTicketsRequest $request): Response
@@ -48,6 +50,7 @@ class IntakeTicketController extends Controller
             ),
             'tickets' => $filters->governorateId === null ? null : IntakeTicketResource::collection($this->tickets->list($request->user(), $filters)),
             'maxPerRequest' => GenerateIntakeTicketsRequest::MAX_PER_REQUEST,
+            'codeDigits' => $this->codec->digits(),
         ]);
     }
 

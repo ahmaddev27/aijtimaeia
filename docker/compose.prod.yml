@@ -50,6 +50,7 @@ x-app: &app
     QUEUE_CONNECTION: redis
     # Read by php-fpm's pool file (docker/php/fpm-pool.conf); ignored by horizon and scheduler.
     FPM_MAX_CHILDREN: ${FPM_MAX_CHILDREN:-10}
+    FPM_INTAKE_CHILDREN: ${FPM_INTAKE_CHILDREN:-3}
   networks:
     - backend
   depends_on:
@@ -77,10 +78,14 @@ services:
       - "80:80"
       - "443:443"
     environment:
-      # The Caddyfile reads these three. A real host name turns on automatic HTTPS and the HTTP redirect;
+      # The Caddyfile reads these. A real host name turns on automatic HTTPS and the HTTP redirect;
       # an empty SITE_ADDRESS would silently fall back to plain :80.
       SITE_ADDRESS: ${APP_DOMAIN:?APP_DOMAIN is not set}
+      # The public request link: its own host, or empty to leave it off (docs/DEPLOYMENT.md).
+      INTAKE_SITE_ADDRESS: ${INTAKE_DOMAIN:-http://intake.invalid}
       PHP_UPSTREAM: app:9000
+      # The public request link has its own small pool (docker/php/zz-intake.conf).
+      INTAKE_PHP_UPSTREAM: app:9001
       APP_PUBLIC_DIR: /var/www/html/public
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
@@ -132,7 +137,7 @@ services:
       - backend
       - edge
     healthcheck:
-      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) && @fsockopen(\"127.0.0.1\", 9001) ? 0 : 1);'"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -193,13 +198,15 @@ services:
     image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     user: redis
     mem_limit: ${REDIS_MEM_LIMIT:-256m}
+    # maxmemory stays below mem_limit so the append-only rewrite (a fork) has room; at the limit only keys with a TTL
+    # (sessions, limiter counters, caches) are evicted. Queue lists and permanent keys have none and stay.
     # Password required, append-only file on, sessions and queues survive a restart. The password goes into a
     # private config file on the tmpfs, never into the command line (visible in `ps` and `docker inspect`).
     # deploy.sh refuses a password with quotes or backslashes, which would break the quoting here.
     command:
       - sh
       - -c
-      - umask 077 && printf 'requirepass "%s"\n' "$$REDIS_PASSWORD" > /tmp/redis.conf && exec redis-server /tmp/redis.conf --appendonly yes --appendfsync everysec --dir /data
+      - umask 077 && printf 'requirepass "%s"\n' "$$REDIS_PASSWORD" > /tmp/redis.conf && exec redis-server /tmp/redis.conf --appendonly yes --appendfsync everysec --dir /data --maxmemory ${REDIS_MAXMEMORY:-160mb} --maxmemory-policy volatile-lru
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is not set}
       # redis-cli reads the password from here, so the healthcheck has none in its arguments.

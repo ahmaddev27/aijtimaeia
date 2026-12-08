@@ -7,29 +7,47 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 
 /**
- * The only place a ticket number is created, hashed or encrypted. The number is six digits; the database keeps its
+ * The only place a ticket number is created, hashed or encrypted. The number has `intake.code_digits` digits (8 by default, never fewer than 8); the database keeps its
  * HMAC (for the lookup) and its Crypt copy (so an administrator can view or export it). A number is never logged,
  * cached or audited, so nothing here returns it except to the caller that asked for it.
  */
 class TicketCodeCodec
 {
-    public const DIGITS = 6;
+    public const MIN_DIGITS = 8;
 
     private const MIN_KEY_LENGTH = 32;
 
+    /** The length of a number: from the configuration (8 by default), never shorter than the default, so a setting can only lengthen it. */
+    public function digits(): int
+    {
+        return max(self::MIN_DIGITS, (int) config('intake.code_digits'));
+    }
+
     public function generate(): string
     {
-        return str_pad((string) random_int(0, 10 ** self::DIGITS - 1), self::DIGITS, '0', STR_PAD_LEFT);
+        return str_pad((string) random_int(0, 10 ** $this->digits() - 1), $this->digits(), '0', STR_PAD_LEFT);
+    }
+
+    /** A number of the right length that matches no ticket, for the reads of a malformed input. */
+    public function standIn(): string
+    {
+        return str_repeat('0', $this->digits());
     }
 
     public function isWellFormed(string $code): bool
     {
-        return preg_match('/^\d{'.self::DIGITS.'}$/D', $code) === 1;
+        return preg_match('/^\d{'.$this->digits().'}$/D', $code) === 1;
     }
 
     public function hash(string $code): string
     {
         return hash_hmac('sha256', $code, $this->key());
+    }
+
+    /** The HMAC of a normalised national id, under the same secret, for counting failures without keeping the id. */
+    public function hashIdentity(string $nationalId): string
+    {
+        return hash_hmac('sha256', 'national-id|'.$nationalId, $this->key());
     }
 
     public function encrypt(string $code): string

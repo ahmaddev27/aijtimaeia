@@ -52,7 +52,9 @@
             <div class="error-code">@yield('code')</div>
             <div class="error-message">@yield('message')</div>
             {{-- hasUser() never queries: a 500 from a database outage must not break this page --}}
-            @if (auth()->hasUser())
+            {{-- The host of the public request link has no sign-in and no internal page to link to. --}}
+            @if (strcasecmp(request()->getHost(), (string) config('intake.domain')) === 0)
+            @elseif (auth()->hasUser())
                 <a class="error-back" href="{{ route('dashboard') }}">العودة إلى الرئيسية</a>
             @else
                 <a class="error-back" href="{{ route('login') }}">العودة إلى تسجيل الدخول</a>

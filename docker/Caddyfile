@@ -1,9 +1,12 @@
 # Caddy 2 front end: TLS, HTTP/1.1, HTTP/2, compression, static caching, PHP-FPM proxy.
 # Environment (set by compose):
-#   SITE_ADDRESS   public host name, or ":80" for plain HTTP (CI). Default ":80".
-#   PHP_UPSTREAM   FPM address, default "app:9000".
-#   APP_PUBLIC_DIR document root, which must be the same path in the app container
-#                  (the app image's /var/www/html/public). Default "/var/www/html/public".
+#   SITE_ADDRESS         public host name, or ":80" for plain HTTP (CI). Default ":80".
+#   INTAKE_SITE_ADDRESS  host name of the public request link (INTAKE_DOMAIN in .env). Compose passes the reserved name below when INTAKE_DOMAIN is empty (an empty value would make a key-less block): the link is off
+#                        and this site only answers the reserved name below, which no client uses.
+#   PHP_UPSTREAM         FPM address of the application, default "app:9000".
+#   INTAKE_PHP_UPSTREAM  FPM address of the small pool of the public request link, default "app:9001".
+#   APP_PUBLIC_DIR       document root, which must be the same path in the app container
+#                        (the app image's /var/www/html/public). Default "/var/www/html/public".
 # Laravel sets the full security headers (including the CSP) on its own responses. The "header ?" defaults
 # below only fill in what is missing, so they cover static files and 404s without overriding the app.
 # No CSP here for static files: the app's CSP is per request (nonce) and offline.html, sw.js and the build
@@ -11,10 +14,18 @@
 {
 	servers {
 		protocols h1 h2
+		# Slow-header and slow-body clients are cut early. Both limit what a client sends; the export's long
+		# response is the upstream read_timeout below, which these do not touch.
+		timeouts {
+			read_header 10s
+			read_body 60s
+		}
+		max_header_size 32KB
 	}
 }
 
-{$SITE_ADDRESS::80} {
+# What both hosts share: document root, compression, headers, hashed-asset caching and the log format.
+(site_common) {
 	root * {$APP_PUBLIC_DIR:/var/www/html/public}
 
 	encode zstd gzip
@@ -32,6 +43,23 @@
 	@hashed path /build/assets/*
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 
+	log {
+		# Access logs carry no headers or cookies, and the query string is stripped from the URI
+		# so searched names or national IDs (GET /persons?...) never reach the logs.
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				request>uri regexp \?.* ""
+				resp_headers>Location delete
+			}
+		}
+	}
+}
+
+# The application's own routing: dotfiles hidden, PHP, then static files.
+(app_site) {
+	import site_common
 	# Never serve dotfiles, and keep the app's own responses (including no-store on personal
 	# data) untouched: no Cache-Control is set on anything else.
 	@hidden path /.*
@@ -50,17 +78,42 @@
 	file_server {
 		hide .git .env* *.php
 	}
+}
 
-	log {
-		# Access logs carry no headers or cookies, and the query string is stripped from the URI
-		# so searched names or national IDs (GET /persons?...) never reach the logs.
-		format filter {
-			wrap json
-			fields {
-				request>headers delete
-				request>uri regexp \?.* ""
-				resp_headers>Location delete
-			}
+# The application.
+{$SITE_ADDRESS::80} {
+	import app_site
+}
+
+# The public request link, on its own host. Only its pages, its letterhead image and the built assets are answered:
+# the application's own paths never reach PHP on this host, whatever the app does (the app refuses them too). The
+# pages go to their own small FPM pool (port 9001), so a flood here cannot use the workers of the application. A
+# missing /build file ends in a 404 from the file server and never reaches PHP. Bodies are capped at 128KB: the form
+# is a few KB. The paths and methods are the ones of app/Http/Routing/IntakeRoutes.php. The default site name is a
+# reserved one that never resolves.
+{$INTAKE_SITE_ADDRESS:http://intake.invalid} {
+	import site_common
+
+	request_body {
+		max_size 128KB
+	}
+
+	handle /build/* {
+		file_server {
+			hide .git .env* *.php
 		}
+	}
+
+	@pages expression `(method('GET') && path('/', '/letterhead', '/request', '/done')) || (method('POST') && path('/verify', '/request'))`
+	handle @pages {
+		php_fastcgi {$INTAKE_PHP_UPSTREAM:app:9001} {
+			dial_timeout 5s
+			read_timeout 30s
+			write_timeout 30s
+		}
+	}
+
+	handle {
+		respond 404
 	}
 }

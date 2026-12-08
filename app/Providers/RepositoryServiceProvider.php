@@ -20,6 +20,7 @@ use App\Repositories\Contracts\GovernorateIntakeRepository;
 use App\Repositories\Contracts\IntakeQuotaRepository;
 use App\Repositories\Contracts\IntakeTicketRepository;
 use App\Repositories\Contracts\LookupRepository;
+use App\Repositories\Contracts\MemberRequestRepository;
 use App\Repositories\Contracts\PendingCaseStudyRepository;
 use App\Repositories\Contracts\PersonDetailsRepository;
 use App\Repositories\Contracts\PersonReportRepository;
@@ -47,6 +48,7 @@ use App\Repositories\Eloquent\EloquentGovernorateIntakeRepository;
 use App\Repositories\Eloquent\EloquentIntakeQuotaRepository;
 use App\Repositories\Eloquent\EloquentIntakeTicketRepository;
 use App\Repositories\Eloquent\EloquentLookupRepository;
+use App\Repositories\Eloquent\EloquentMemberRequestRepository;
 use App\Repositories\Eloquent\EloquentPendingCaseStudyRepository;
 use App\Repositories\Eloquent\EloquentPersonDetailsRepository;
 use App\Repositories\Eloquent\EloquentPersonReportRepository;
@@ -97,6 +99,7 @@ class RepositoryServiceProvider extends ServiceProvider
         IntakeTicketRepository::class => EloquentIntakeTicketRepository::class,
         ExternalCaseBatchRepository::class => EloquentExternalCaseBatchRepository::class,
         ExternalCaseListRepository::class => EloquentExternalCaseListRepository::class,
+        MemberRequestRepository::class => EloquentMemberRequestRepository::class,
     ];
 
     public function register(): void

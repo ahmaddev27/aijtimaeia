@@ -9,7 +9,7 @@ class ReleaseExpiredIntakeCodes extends Command
 {
     protected $signature = 'intake:release-expired-codes';
 
-    protected $description = 'Free the six-digit numbers of expired intake tickets so they can be drawn again';
+    protected $description = 'Free the numbers of expired intake tickets so they can be drawn again';
 
     public function handle(IntakeTicketService $tickets): int
     {

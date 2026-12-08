@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Currency;
+use App\Enums\Gender;
+use App\Enums\HousingType;
+use App\Enums\MaritalStatus;
+use App\Enums\MemberRequestStatus;
+use Database\Factories\MemberRequestFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * What a structure member typed in the public form. It holds no national id: the member is `person_id`.
+ *
+ * @property int $id
+ * @property int $governorate_id
+ * @property int $person_id
+ * @property int|null $active_person_id
+ * @property int $ticket_id
+ * @property MemberRequestStatus $status
+ */
+#[Fillable([
+    'governorate_id', 'person_id', 'active_person_id', 'ticket_id', 'status',
+    'full_name', 'gender', 'birth_date', 'marital_status', 'address', 'phone_primary',
+    'task_title', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description',
+    'reviewed_by', 'reviewed_at', 'rejection_reason',
+])]
+class MemberRequest extends Model
+{
+    /** @use HasFactory<MemberRequestFactory> */
+    use HasFactory;
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['status' => 'pending'];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'status' => MemberRequestStatus::class,
+            'gender' => Gender::class,
+            'marital_status' => MaritalStatus::class,
+            'housing_type' => HousingType::class,
+            'rent_currency' => Currency::class,
+            'birth_date' => 'date',
+            'family_size' => 'integer',
+            'reviewed_at' => 'datetime',
+        ];
+    }
+
+    /** @return BelongsTo<Person, $this> */
+    public function person(): BelongsTo
+    {
+        return $this->belongsTo(Person::class);
+    }
+
+    /** @return BelongsTo<Governorate, $this> */
+    public function governorate(): BelongsTo
+    {
+        return $this->belongsTo(Governorate::class);
+    }
+}

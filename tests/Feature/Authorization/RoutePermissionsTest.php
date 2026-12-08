@@ -26,6 +26,12 @@ function requestRoute(string $name, array $params = []): TestResponse
     return test()->call($route->methods()[0], route($name, $params));
 }
 
+/**
+ * An unknown intake ticket answers 403 like a ticket of another governorate, so ids cannot be probed (#215). These
+ * rows use an id that does not exist, so a 403 here is the correct answer; IntakeScopingTest covers the real checks.
+ */
+const UNKNOWN_TICKET_IS_FORBIDDEN = ['admin.intake-tickets.note', 'admin.intake-tickets.revoke', 'admin.intake-tickets.reveal'];
+
 it('answers 403 to a signed-in user without the route permission', function (string $name, ?string $permission, array $params) {
     test()->actingAs(User::factory()->create());
 
@@ -45,7 +51,7 @@ it('gives the super admin access to every listed route with no direct permission
     // A read route with a fake id (a details page) answers 404 once the permission check has passed.
     $isRead
         ? expect($status)->toBeIn($params === [] ? [200] : [200, 404])
-        : expect($status)->toBeIn([200, 201, 204, 302, 404, 422]);
+        : expect($status)->toBeIn(in_array($name, UNKNOWN_TICKET_IS_FORBIDDEN, true) ? [403] : [200, 201, 204, 302, 404, 422]);
 })->with(fn () => AuthorizationHelpers::guardedRoutes());
 
 it('lets a user holding exactly the route permission through', function () {
@@ -55,7 +61,8 @@ it('lets a user holding exactly the route permission through', function () {
         Permission::findOrCreate($permission, 'web');
         test()->actingAs(User::factory()->create()->givePermissionTo($permission));
 
-        expect(requestRoute($name, $params)->getStatusCode())->not->toBe(403);
+        in_array($name, UNKNOWN_TICKET_IS_FORBIDDEN, true)
+            || expect(requestRoute($name, $params)->getStatusCode())->not->toBe(403);
     }
 
     expect(true)->toBeTrue();

@@ -169,6 +169,8 @@ return [
             'username' => env('REDIS_USERNAME'),
             'password' => env('REDIS_PASSWORD'),
             'port' => env('REDIS_PORT', '6379'),
+            // Connect timeout only: read_timeout stays unlimited, the blocking pops of the queue workers depend on it.
+            'timeout' => (float) env('REDIS_CONNECT_TIMEOUT', 2),
             'database' => env('REDIS_DB', '0'),
             'max_retries' => env('REDIS_MAX_RETRIES', 3),
             'backoff_algorithm' => env('REDIS_BACKOFF_ALGORITHM', 'decorrelated_jitter'),
@@ -184,6 +186,8 @@ return [
             'username' => env('REDIS_USERNAME'),
             'password' => env('REDIS_PASSWORD'),
             'port' => env('REDIS_PORT', '6379'),
+            // Connect timeout only: read_timeout stays unlimited, the blocking pops of the queue workers depend on it.
+            'timeout' => (float) env('REDIS_CONNECT_TIMEOUT', 2),
             'database' => env('REDIS_CACHE_DB', '1'),
             'max_retries' => env('REDIS_MAX_RETRIES', 3),
             'backoff_algorithm' => env('REDIS_BACKOFF_ALGORITHM', 'decorrelated_jitter'),
@@ -197,6 +201,8 @@ return [
             'username' => env('REDIS_USERNAME'),
             'password' => env('REDIS_PASSWORD'),
             'port' => env('REDIS_PORT', '6379'),
+            // Connect timeout only: read_timeout stays unlimited, the blocking pops of the queue workers depend on it.
+            'timeout' => (float) env('REDIS_CONNECT_TIMEOUT', 2),
             'database' => env('REDIS_SESSION_DB', '2'),
             'max_retries' => env('REDIS_MAX_RETRIES', 3),
             'backoff_algorithm' => env('REDIS_BACKOFF_ALGORITHM', 'decorrelated_jitter'),
@@ -210,6 +216,8 @@ return [
             'username' => env('REDIS_USERNAME'),
             'password' => env('REDIS_PASSWORD'),
             'port' => env('REDIS_PORT', '6379'),
+            // Connect timeout only: read_timeout stays unlimited, the blocking pops of the queue workers depend on it.
+            'timeout' => (float) env('REDIS_CONNECT_TIMEOUT', 2),
             'database' => env('REDIS_QUEUE_DB', '3'),
             'max_retries' => env('REDIS_MAX_RETRIES', 3),
             'backoff_algorithm' => env('REDIS_BACKOFF_ALGORITHM', 'decorrelated_jitter'),

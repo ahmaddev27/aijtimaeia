@@ -7,6 +7,7 @@ use App\Enums\Gender;
 use App\Enums\HousingType;
 use App\Enums\MaritalStatus;
 use App\Support\BusinessTime;
+use App\Support\NumericText;
 use Illuminate\Validation\Rule;
 
 /**
@@ -48,23 +49,40 @@ final class CaseStudyFieldRules
         ];
     }
 
-    /** @return array<string, array<int, mixed>> */
+    /** @return array<string, array<int, mixed>> the person's fields under the `person.` prefix of the staff forms */
     public static function personRules(): array
     {
+        $rules = ['person' => ['required', 'array']];
+
+        foreach (self::personFieldRules() as $field => $fieldRules) {
+            $rules["person.{$field}"] = $fieldRules;
+        }
+
+        return $rules;
+    }
+
+    /** @return array<string, array<int, mixed>> the same rules by plain field name, for forms that post them flat */
+    public static function personFieldRules(): array
+    {
         return [
-            'person' => ['required', 'array'],
-            'person.full_name' => ['nullable', 'string', 'max:190'],
-            'person.national_id' => ['nullable', 'string', 'max:40'],
-            'person.gender' => ['required', Rule::enum(Gender::class)],
-            'person.birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.BusinessTime::today()->toDateString(), 'after:1900-01-01'],
-            'person.marital_status' => ['required', Rule::enum(MaritalStatus::class)],
-            'person.address' => ['nullable', 'string', 'max:255'],
-            'person.phone_primary' => ['nullable', 'string', 'max:30'],
-            'person.governorate_id' => ['nullable', 'integer', 'exists:governorates,id'],
-            'person.sector_id' => ['nullable', 'integer', 'exists:sectors,id'],
-            'person.region_id' => ['nullable', 'integer', 'exists:regions,id'],
-            'person.org_task_id' => ['nullable', 'integer', 'exists:org_tasks,id'],
+            'full_name' => ['nullable', 'string', 'max:190'],
+            'national_id' => ['nullable', 'string', 'max:40'],
+            'gender' => ['required', Rule::enum(Gender::class)],
+            'birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.BusinessTime::today()->toDateString(), 'after:1900-01-01'],
+            'marital_status' => ['required', Rule::enum(MaritalStatus::class)],
+            'address' => ['nullable', 'string', 'max:255'],
+            'phone_primary' => ['nullable', 'string', 'max:30'],
+            'governorate_id' => ['nullable', 'integer', 'exists:governorates,id'],
+            'sector_id' => ['nullable', 'integer', 'exists:sectors,id'],
+            'region_id' => ['nullable', 'integer', 'exists:regions,id'],
+            'org_task_id' => ['nullable', 'integer', 'exists:org_tasks,id'],
         ];
+    }
+
+    /** Digits typed in Arabic-Indic form, and the thousands and decimal marks of Arabic keyboards, become plain numbers (FR-CS-01). */
+    public static function plainNumber(string $value): string
+    {
+        return str_replace(['٫', '٬', ','], ['.', '', ''], NumericText::prepare(trim($value)));
     }
 
     /** @return array<string, string> the Arabic field names of both lists */

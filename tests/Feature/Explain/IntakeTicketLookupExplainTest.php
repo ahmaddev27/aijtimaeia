@@ -37,7 +37,7 @@ afterEach(fn () => DB::table('intake_tickets')->delete());
 
 afterAll(fn () => ExplainDataset::purge());
 
-/** @return array<string, mixed> a fake ticket: one in twenty has expired, a few are used or revoked */
+/** @return array<string, mixed> a fake ticket: the first ten of each month are expired and long released (as after the daily clean-up), except the very first, which still holds its number */
 function intakeExplainRow(int $governorate, int $month, int $n): array
 {
     $hash = hash('sha256', "explain-{$governorate}-{$month}-{$n}");
@@ -49,8 +49,8 @@ function intakeExplainRow(int $governorate, int $month, int $n): array
 
     return [
         'governorate_id' => $governorate, 'period' => CarbonImmutable::parse('2030-01-01')->addMonths($month)->toDateString(),
-        'code_hmac' => $hash, 'active_code_hmac' => $status === 'active' ? $hash : null, 'code_encrypted' => 'x',
-        'expires_at' => $n === 1 ? '2020-01-01 00:00:00' : '2040-01-01 00:00:00', 'status' => $status,
+        'code_hmac' => $hash, 'active_code_hmac' => $status === 'active' && ($n === 1 || $n > 10) ? $hash : null, 'code_encrypted' => 'x',
+        'expires_at' => $n <= 10 ? '2020-01-01 00:00:00' : '2040-01-01 00:00:00', 'status' => $status,
         'created_at' => now(), 'updated_at' => now(),
     ];
 }
@@ -76,7 +76,7 @@ function intakeQueries(Closure $run): array
 // The public form finds the ticket of a typed number through the unique index of the active numbers.
 it('finds an active ticket by its number as a constant read of the unique active index', function () {
     $sql = 'select id from intake_tickets where active_code_hmac = ? limit 1';
-    $bindings = [hash('sha256', 'explain-'.DB::table('governorates')->min('id').'-0-2')];
+    $bindings = [hash('sha256', 'explain-'.DB::table('governorates')->min('id').'-0-12')];
 
     $this->assertNoFullScan($sql, $bindings);
     $this->assertAccessPath($sql, 'intake_tickets', 'uq_intake_tickets_active_code_hmac', ['const'], $bindings);
@@ -124,11 +124,11 @@ it('reads the counts of a month through the period index', function () {
     $this->assertUsesIndex($queries[0]['sql'], 'idx_intake_tickets_period_scope', $queries[0]['bindings']);
 });
 
-it('finds the expired tickets that still hold a number through the expiry index', function () {
+it('finds the expired tickets that still hold a number through the release index', function () {
     $queries = intakeQueries(fn () => app(IntakeTicketRepository::class)->releaseExpiredCodes(CarbonImmutable::now(), 1000));
 
     expect($queries)->not->toBeEmpty();
     $select = collect($queries)->first(fn (array $query): bool => str_starts_with($query['sql'], 'select'));
     $this->assertNoFullScan($select['sql'], $select['bindings']);
-    $this->assertUsesIndex($select['sql'], 'idx_intake_tickets_expires_at', $select['bindings']);
+    $this->assertUsesIndex($select['sql'], 'idx_intake_tickets_release', $select['bindings']);
 });

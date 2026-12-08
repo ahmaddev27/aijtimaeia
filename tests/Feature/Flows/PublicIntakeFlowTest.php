@@ -1,0 +1,54 @@
+<?php
+
+use App\Enums\IntakeTicketStatus;
+use App\Models\MemberRequest;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\FakeViteManifest;
+use Tests\Support\PublicIntakeKit as Kit;
+
+uses(RefreshDatabase::class);
+
+beforeEach(fn () => FakeViteManifest::install());
+
+afterEach(fn () => FakeViteManifest::remove());
+
+// The path of one member: start page, check, empty form, save, thank-you page. The member's browser carries the
+// session between the steps; the test hands the state over the way the cookie does.
+it('takes a member from the ticket to a saved request and a used ticket', function () {
+    ['governorate' => $governorate, 'person' => $person, 'ticket' => $ticket] = Kit::make();
+
+    $this->get(Kit::url('/'))->assertOk()->assertInertia(fn ($page) => $page->component('intake/start'));
+
+    $this->post(Kit::url('verify'), ['code' => Kit::CODE, 'national_id' => $person->national_id])
+        ->assertRedirect(Kit::url('request'));
+    $verified = ['intake.verified' => session('intake.verified')];
+    expect($verified['intake.verified'])->not->toBeNull();
+
+    $this->withSession($verified)->get(Kit::url('request'))->assertOk()
+        ->assertInertia(fn ($page) => $page->component('intake/form')->has('options.genders')->missing('person'));
+
+    $this->withSession($verified)->post(Kit::url('request'), Kit::form(['full_name' => 'اسم يكتبه العضو']))
+        ->assertRedirect(Kit::url('done'));
+    $done = ['intake.done' => true];
+
+    $this->withSession($done)->get(Kit::url('done'))->assertOk()->assertInertia(fn ($page) => $page->component('intake/done'));
+
+    $request = MemberRequest::query()->sole();
+    $ticket->refresh();
+    expect($request->person_id)->toBe($person->id)->and($request->governorate_id)->toBe($governorate->id)
+        ->and($ticket->status)->toBe(IntakeTicketStatus::Used)->and($ticket->active_code_hmac)->toBeNull()
+        ->and($ticket->used_request_id)->toBe($request->id);
+
+    $this->post(Kit::url('verify'), ['code' => Kit::CODE, 'national_id' => $person->national_id])
+        ->assertSessionHasErrors(['verification' => Kit::FAILED]);
+});
+
+it('keeps a member out of the form once the ticket is spent, even with the old session', function () {
+    ['person' => $person, 'ticket' => $ticket] = Kit::make();
+    $state = Kit::verified($ticket, $person);
+
+    $this->withSession($state)->post(Kit::url('request'), Kit::form())->assertRedirect(Kit::url('done'));
+    $this->withSession($state)->post(Kit::url('request'), Kit::form())->assertSessionHasErrors(['verification' => Kit::FAILED]);
+
+    expect(MemberRequest::query()->count())->toBe(1);
+});

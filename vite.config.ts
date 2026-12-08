@@ -40,7 +40,11 @@ function vendorChunk(id: string): string | undefined {
 export default defineConfig(({ isSsrBuild }) => ({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.tsx'],
+            input: [
+                'resources/css/app.css',
+                'resources/js/app.tsx',
+                'resources/js/intake.tsx',
+            ],
             ssr: 'resources/js/ssr.tsx',
             refresh: true,
         }),

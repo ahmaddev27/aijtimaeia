@@ -16,6 +16,7 @@ use App\Support\IntakePeriod;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -27,7 +28,7 @@ use RuntimeException;
  */
 class IntakeTicketService
 {
-    /** Rounds of drawing numbers before giving up: the six-digit space is shared by every ticket that is still active. */
+    /** Rounds of drawing numbers before giving up: the number space is shared by every ticket that is still active. */
     private const MAX_DRAW_ROUNDS = 20;
 
     /** Whole-transaction retries when another request took a number between the check and the insert. */
@@ -99,7 +100,7 @@ class IntakeTicketService
         return $this->tickets->paginate($filters, CarbonImmutable::now(), $hash);
     }
 
-    /** The admin lookup by number, whatever became of the ticket; null for anything that is not six digits. */
+    /** The admin lookup by number, whatever became of the ticket; null for anything that is not a whole number of the configured length. */
     public function findByCode(string $code): ?IntakeTicket
     {
         return $this->codec->isWellFormed($code) ? $this->tickets->findByHash($this->codec->hash($code)) : null;
@@ -187,10 +188,18 @@ class IntakeTicketService
         });
     }
 
-    /** @throws AuthorizationException a ticket of a governorate the actor does not reach, judged on the locked row */
+    /**
+     * @throws AuthorizationException a ticket of a governorate the actor does not reach, judged on the locked row,
+     *                                and a ticket that does not exist: both answer 403, so ids cannot be probed
+     */
     private function lockedFor(User $actor, int $ticketId): IntakeTicket
     {
-        $ticket = $this->tickets->lockById($ticketId);
+        try {
+            $ticket = $this->tickets->lockById($ticketId);
+        } catch (ModelNotFoundException) {
+            throw new AuthorizationException;
+        }
+
         IntakeAccess::authorize($actor, $ticket->governorate_id);
 
         return $ticket;

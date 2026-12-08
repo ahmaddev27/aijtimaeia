@@ -11,5 +11,8 @@ interface GovernorateIntakeRepository
 
     public function lockById(int $id): ?Governorate;
 
+    /** Whether the governorate takes requests from the public link; false for an unknown or closed one. */
+    public function isOpen(int $id): bool;
+
     public function save(Governorate $governorate): void;
 }

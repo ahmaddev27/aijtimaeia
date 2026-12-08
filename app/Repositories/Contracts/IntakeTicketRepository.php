@@ -29,6 +29,9 @@ interface IntakeTicketRepository
 
     public function lockById(int $id): IntakeTicket;
 
+    /** A locked read of a row that never exists, so a miss spends the same kind of database time as a counted failure. */
+    public function lockNothing(): void;
+
     /** The admin search by number: any ticket, whatever became of it (`code_hmac`). */
     public function findByHash(string $hash): ?IntakeTicket;
 
