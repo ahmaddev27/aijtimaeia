@@ -36,14 +36,12 @@ describe('FIELD_LIMITS', () => {
     });
 
     it('matches the case-study rules', () => {
-        expect(FIELD_LIMITS.fullName).toBe(maxOf(fields, 'person.full_name'));
-        expect(FIELD_LIMITS.address).toBe(maxOf(fields, 'person.address'));
+        expect(FIELD_LIMITS.fullName).toBe(maxOf(fields, 'full_name'));
+        expect(FIELD_LIMITS.address).toBe(maxOf(fields, 'address'));
         expect(FIELD_LIMITS.caseStudyNationalId).toBe(
-            maxOf(fields, 'person.national_id'),
+            maxOf(fields, 'national_id'),
         );
-        expect(FIELD_LIMITS.caseStudyPhone).toBe(
-            maxOf(fields, 'person.phone_primary'),
-        );
+        expect(FIELD_LIMITS.caseStudyPhone).toBe(maxOf(fields, 'phone_primary'));
         expect(FIELD_LIMITS.taskTitle).toBe(maxOf(fields, 'task_title'));
         expect(FIELD_LIMITS.housingCondition).toBe(
             maxOf(fields, 'housing_condition'),

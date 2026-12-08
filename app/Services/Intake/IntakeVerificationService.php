@@ -48,7 +48,7 @@ class IntakeVerificationService
     private function check(string $code, string $nationalId): IntakeVerificationResult
     {
         $ticket = $this->usableTicket($code);
-        $governorateId = $ticket?->governorate_id ?? 0;
+        $governorateId = $ticket->governorate_id ?? 0;
         $personId = $this->persons->activeIdInGovernorateByNationalId($this->normalized($nationalId), $governorateId);
         $taken = $this->requests->existsActiveForPerson($personId ?? 0);
         $open = $this->governorates->isOpen($governorateId);
