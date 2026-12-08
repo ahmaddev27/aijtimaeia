@@ -25,11 +25,11 @@ return new class extends Migration
             $toggle = PermissionModel::findOrCreate(self::TOGGLE, 'web');
 
             // The staff role is left out even if someone hand-granted it manage: the quota is the administrator's alone.
-            Role::query()->where('name', '!=', RoleName::GovernorateStaff->value)
+            Role::query()->with('permissions')->where('name', '!=', RoleName::GovernorateStaff->value)
                 ->whereHas('permissions', fn ($query) => $query->whereKey($manage->getKey()))
                 ->get()->each(fn (Role $role) => $role->givePermissionTo($quota));
 
-            Role::query()->where('name', RoleName::GovernorateStaff->value)->where('guard_name', 'web')
+            Role::query()->with('permissions')->where('name', RoleName::GovernorateStaff->value)->where('guard_name', 'web')
                 ->get()->each(fn (Role $role) => $role->givePermissionTo([$manage, $toggle]));
         });
 
@@ -40,7 +40,7 @@ return new class extends Migration
     // manage, and the quota permission goes with its row.
     public function down(): void
     {
-        Role::query()->where('name', RoleName::GovernorateStaff->value)->where('guard_name', 'web')
+        Role::query()->with('permissions')->where('name', RoleName::GovernorateStaff->value)->where('guard_name', 'web')
             ->get()->each(fn (Role $role) => $role->revokePermissionTo([self::MANAGE, self::TOGGLE]));
 
         PermissionModel::query()->where('name', self::QUOTA)->where('guard_name', 'web')->delete();
