@@ -20,7 +20,7 @@ enum PermissionGroup: string implements HasArabicLabel
             self::Persons => 'الهيكل',
             self::CaseStudies => 'دراسات الحالة',
             self::Disbursements => 'الصرف',
-            self::ExternalCases => 'حالات خارج الهيكل',
+            self::ExternalCases => 'حالات إنسانية',
             self::MemberRequests => 'طلبات الأعضاء',
             self::Reports => 'التقارير',
             self::Administration => 'الإدارة',

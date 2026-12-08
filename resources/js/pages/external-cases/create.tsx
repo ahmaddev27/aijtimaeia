@@ -54,7 +54,7 @@ type Phase = 'idle' | 'loading' | 'blocked' | 'ready' | 'error';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'الرئيسية', href: dashboard() },
-    { title: 'حالات خارج الهيكل', href: index() },
+    { title: 'حالات إنسانية', href: index() },
     { title: 'إضافة حالة', href: create() },
 ];
 
@@ -163,11 +163,11 @@ export default function CreateExternalCase({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="إضافة حالة خارج الهيكل" />
+            <Head title="إضافة حالة إنسانية" />
 
             <PageContainer>
                 <PageHeader
-                    title="إضافة حالة خارج الهيكل"
+                    title="إضافة حالة إنسانية"
                     description="أدخل رقم الهوية أولاً، وتظهر بقية البيانات بعد التحقق منه."
                 />
 

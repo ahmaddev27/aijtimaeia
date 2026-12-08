@@ -26,7 +26,7 @@ enum AuditLogName: string implements HasArabicLabel
             self::Person => 'الهيكل',
             self::PersonView => 'عرض تفاصيل شخص',
             self::CaseStudy => 'دراسات الحالة',
-            self::ExternalCase => 'حالات خارج الهيكل',
+            self::ExternalCase => 'حالات إنسانية',
             self::Export => 'التصدير',
             self::Auth => 'الدخول والخروج',
             self::User => 'المستخدمون',
