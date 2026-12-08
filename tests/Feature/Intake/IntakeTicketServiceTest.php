@@ -140,7 +140,8 @@ describe('generate', function () {
         expect($entry->properties->get('count'))->toBe(8);
     });
 
-    it('finds a ticket by the hash of its number', function () {        [$code] = $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 1);
+    it('finds a ticket by the hash of its number', function () {
+        [$code] = $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 1);
 
         expect($this->tickets->findByCode($code)?->governorate_id)->toBe($this->governorate->id)
             ->and($this->tickets->findByCode('00000000'))->toBeNull()
