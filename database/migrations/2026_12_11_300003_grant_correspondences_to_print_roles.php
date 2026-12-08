@@ -11,16 +11,15 @@ return new class extends Migration
     // `case_studies.print` gets the two correspondence permissions here, once.
     public function up(): void
     {
-        $permissions = array_map(
-            fn (string $name): PermissionModel => PermissionModel::findOrCreate($name, 'web'),
-            self::names(),
-        );
+        foreach (self::names() as $name) {
+            PermissionModel::findOrCreate($name, 'web');
+        }
 
         Role::query()
             ->where('guard_name', 'web')
             ->whereHas('permissions', fn ($query) => $query->where('name', 'case_studies.print'))
             ->get()
-            ->each(fn (Role $role) => $role->givePermissionTo($permissions));
+            ->each(fn (Role $role) => $role->givePermissionTo(self::names()));
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }

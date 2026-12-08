@@ -33,7 +33,9 @@ test.describe('correspondences (researcher)', () => {
 
         expectPdf(download, await download.path());
         await expect(page).toHaveURL(/\/correspondences$/);
-        await expect(page.getByText('تم إنشاء المراسلة رقم')).toBeVisible();
+        await expect(
+            page.getByText('تم إنشاء المراسلة رقم').first(),
+        ).toBeVisible();
     });
 
     test('creates a group correspondence from the picker and reprints it from the list', async ({

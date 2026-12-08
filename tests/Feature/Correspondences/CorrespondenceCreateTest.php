@@ -64,7 +64,7 @@ it('refuses to create a letter while the recipient is unset or still the default
     postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id]])
         ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.recipient_unset')]);
     expect(Correspondence::query()->count())->toBe(0);
-})->with(['empty' => [''], 'default' => [config('letter.recipient_name')]]);
+})->with(fn () => ['empty' => [''], 'default' => [config('letter.recipient_name')]]);
 
 it('counts a study once when its id is sent twice', function () {
     $study = Corr::study();

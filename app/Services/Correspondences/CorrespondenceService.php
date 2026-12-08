@@ -144,7 +144,7 @@ class CorrespondenceService
     /** The individual sentence is gendered, so a study with no recorded gender is refused instead of guessed. */
     private function assertGenderKnown(?CaseStudy $study): void
     {
-        $snapshot = (array) $study?->person_snapshot;
+        $snapshot = $study === null ? [] : $this->snapshotOf($study);
 
         Gender::tryFrom((string) ($snapshot['gender'] ?? '')) !== null || throw $this->refused('gender_missing');
     }
@@ -201,16 +201,26 @@ class CorrespondenceService
      */
     private function pivotRows(Collection $studies): array
     {
-        return $studies->map(fn (CaseStudy $study): array => [
-            'case_study_id' => (int) $study->getKey(),
-            'amount' => (string) $study->amount,
-            'currency' => (string) $study->currency?->value,
-            'full_name' => (string) ($study->person_snapshot['full_name'] ?? ''),
-            'national_id' => (string) ($study->person_snapshot['national_id'] ?? ''),
-            'phone' => $this->nullable($study->person_snapshot['phone_primary'] ?? null),
-            'gender' => $this->nullable($study->person_snapshot['gender'] ?? null),
-            'task' => $this->nullable($study->person_snapshot['task_title'] ?? null),
-        ])->values()->all();
+        return $studies->map(function (CaseStudy $study): array {
+            $person = $this->snapshotOf($study);
+
+            return [
+                'case_study_id' => (int) $study->getKey(),
+                'amount' => (string) $study->amount,
+                'currency' => (string) $study->currency?->value,
+                'full_name' => (string) ($person['full_name'] ?? ''),
+                'national_id' => (string) ($person['national_id'] ?? ''),
+                'phone' => $this->nullable($person['phone_primary'] ?? null),
+                'gender' => $this->nullable($person['gender'] ?? null),
+                'task' => $this->nullable($person['task_title'] ?? null),
+            ];
+        })->values()->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function snapshotOf(CaseStudy $study): array
+    {
+        return (array) $study->getAttribute('person_snapshot');
     }
 
     private function nullable(mixed $value): ?string

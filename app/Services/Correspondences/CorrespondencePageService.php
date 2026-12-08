@@ -92,7 +92,7 @@ class CorrespondencePageService
      */
     private function candidate(CaseStudy $study, array $earlier): array
     {
-        $snapshot = (array) $study->person_snapshot;
+        $snapshot = (array) $study->getAttribute('person_snapshot');
 
         return [
             'id' => $study->id,
