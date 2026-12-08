@@ -77,9 +77,11 @@ services:
       - "80:80"
       - "443:443"
     environment:
-      # The Caddyfile reads these three. A real host name turns on automatic HTTPS and the HTTP redirect;
+      # The Caddyfile reads these. A real host name turns on automatic HTTPS and the HTTP redirect;
       # an empty SITE_ADDRESS would silently fall back to plain :80.
       SITE_ADDRESS: ${APP_DOMAIN:?APP_DOMAIN is not set}
+      # The public request link: its own host, or empty to leave it off (docs/DEPLOYMENT.md).
+      INTAKE_SITE_ADDRESS: ${INTAKE_DOMAIN:-}
       PHP_UPSTREAM: app:9000
       APP_PUBLIC_DIR: /var/www/html/public
     volumes:

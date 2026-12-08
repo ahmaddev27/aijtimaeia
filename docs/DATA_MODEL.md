@@ -742,13 +742,30 @@ FKs: `fk_case_studies_person` RESTRICT؛ البقية SET NULL.
 | `active_code_hmac` | `char(64)` `ascii_bin` null، **فريد** | يساوي `code_hmac` ما دامت التذكرة فعّالة، ويصير `NULL` في معاملة الاستخدام أو الإلغاء (الفردي والجماعي)، وبأمر يومي (`intake:release-expired-codes`) عند الانتهاء، على دفعات من 1000 بمعاملة لكل دفعة. توليد الرقم يفحص التصادم عليه وحده فيعود الرقم المستعمل إلى المجموعة؛ وبه يبحث الرابط العام عن تذكرة فعّالة |
 | `code_encrypted` | `text` | الرقم مشفّراً بـ `Crypt` (مفتاح `APP_KEY`)، لعرضه للمدير فقط |
 | `expires_at` | `timestamp` | بعد `INTAKE_TICKET_DAYS` (30) يوماً من التوليد |
-| `failed_attempts` | `unsigned tinyint` افتراضه 0 | للصفحة العامة (طلب لاحق) |
+| `failed_attempts` | `unsigned tinyint` افتراضه 0 | هويات خاطئة على التذكرة من الرابط العام؛ الثالثة تلغيها (`INTAKE_MAX_FAILED_ATTEMPTS`) |
 | `note` | `string(200)` null | |
 | `status` | `active` / `used` / `revoked` | «منتهية» حالة معروضة تُحسب من `expires_at` ولا تُخزَّن |
-| `used_at`, `used_person_id` | null | FK إلى `persons` بـ `SET NULL` |
-| `revoked_at`, `revoked_by`, `created_by` | null | FK إلى `users` بـ `SET NULL` |
+| `used_at`, `used_person_id`, `used_request_id` | null | تُملأ عند حفظ الطلب من الرابط العام. `used_person_id` FK إلى `persons` و`used_request_id` FK إلى `member_requests`، كلاهما `SET NULL` |
+| `revoked_at`, `revoked_by`, `created_by` | null | FK إلى `users` بـ `SET NULL`. إلغاء التذكرة بعد ثلاث هويات خاطئة يملأ `revoked_at` دون `revoked_by` |
 
-الفهارس: (`governorate_id`, `period`, `status`) و(`period`, `governorate_id`, `status`) للإحصاءات، و`code_hmac` (بحث المدير)، و`active_code_hmac` الفريد (الفحص عند التوليد والرابط العام)، و`expires_at` (الإحصاءات وتحرير الأرقام المنتهية)، و`used_person_id`. **لا يُخزَّن رقم وطني خام في أي مكان**، ولا يظهر الرقم الصريح في سجل أو كاش أو تدقيق.
+الفهارس: (`governorate_id`, `period`, `status`) و(`period`, `governorate_id`, `status`) للإحصاءات، و`code_hmac` (بحث المدير)، و`active_code_hmac` الفريد (الفحص عند التوليد والرابط العام)، و(`active_code_hmac`, `expires_at`) لأمر الإفراج اليومي: يقرأ الصفوف التي ما زالت تحمل رقماً فقط (القيمة `NULL` خارج المدى) ويفحص الانتهاء في الفهرس نفسه، فلا يعيد قراءة كل التذاكر المنتهية القديمة (حلّ محل فهرس `expires_at` وحده)، و`used_person_id` و`used_request_id`. **لا يُخزَّن رقم وطني خام في أي مكان**، ولا يظهر الرقم الصريح في سجل أو كاش أو تدقيق.
+
+### 3.16 طلبات الأعضاء (`member_requests`)
+
+ما يكتبه عضو الهيكل في الرابط العام (FR-INT-11). لا رقم وطني فيه: العضو هو `person_id`. الحقول من قواعد `CaseStudyFieldRules` نفسها.
+
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| `governorate_id` | FK `RESTRICT` | محافظة التذكرة والشخص |
+| `person_id` | FK `RESTRICT` إلى `persons` | |
+| `active_person_id` | `unsigned bigint` null، **فريد** | يساوي `person_id` ما دام الطلب يُحسب في قاعدة «طلب واحد لكل هوية»، فيمنع الفهرس الفريد حفظ طلبين لهوية واحدة حتى لو وصلا معاً. يمسحه استثناء السوبر أدمن «السماح بطلب جديد» (PR المراجعة) فيُسمح بطلب جديد دون حذف القديم |
+| `ticket_id` | FK `RESTRICT` إلى `intake_tickets`، **فريد** | تذكرة واحدة لطلب واحد |
+| `status` | `string(10)` افتراضه `pending` | `MemberRequestStatus`: `pending` قيد المراجعة، `approved` معتمد، `rejected` مرفوض |
+| `full_name`, `gender`, `birth_date`, `marital_status`, `address`, `phone_primary` | | ما كتبه العضو عن نفسه (`gender` و`marital_status` من `Gender` و`MaritalStatus`) |
+| `task_title`, `family_size`, `housing_type`, `housing_condition`, `rent_amount`, `rent_currency`, `case_description` | | حقول دراسة الحالة (`housing_type` من `HousingType`، `rent_currency` من `Currency`) |
+| `reviewed_by`, `reviewed_at`, `rejection_reason` | null | تُملأ في مراجعة المحافظة (PR المراجعة)؛ `reviewed_by` FK إلى `users` بـ `SET NULL` |
+
+الفهارس: `active_person_id` الفريد (فحص «طلب سابق» عند التحقق: قراءة ثابتة)، و`ticket_id` الفريد، و(`governorate_id`, `status`, `created_at`) لقائمة مراجعة محافظة واحدة، و(`status`, `created_at`) للقائمة عبر المحافظات، و`person_id`، و`reviewed_by`.
 
 ---
 

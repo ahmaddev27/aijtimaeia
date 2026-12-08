@@ -1,9 +1,11 @@
 # Caddy 2 front end: TLS, HTTP/1.1, HTTP/2, compression, static caching, PHP-FPM proxy.
 # Environment (set by compose):
-#   SITE_ADDRESS   public host name, or ":80" for plain HTTP (CI). Default ":80".
-#   PHP_UPSTREAM   FPM address, default "app:9000".
-#   APP_PUBLIC_DIR document root, which must be the same path in the app container
-#                  (the app image's /var/www/html/public). Default "/var/www/html/public".
+#   SITE_ADDRESS         public host name, or ":80" for plain HTTP (CI). Default ":80".
+#   INTAKE_SITE_ADDRESS  host name of the public request link (INTAKE_DOMAIN in .env). Empty or unset: the link is off
+#                        and this site only answers the reserved name below, which no client uses.
+#   PHP_UPSTREAM         FPM address, default "app:9000".
+#   APP_PUBLIC_DIR       document root, which must be the same path in the app container
+#                        (the app image's /var/www/html/public). Default "/var/www/html/public".
 # Laravel sets the full security headers (including the CSP) on its own responses. The "header ?" defaults
 # below only fill in what is missing, so they cover static files and 404s without overriding the app.
 # No CSP here for static files: the app's CSP is per request (nonce) and offline.html, sw.js and the build
@@ -14,7 +16,8 @@
 	}
 }
 
-{$SITE_ADDRESS::80} {
+# Everything both hosts share: static files, headers and the PHP proxy.
+(app_site) {
 	root * {$APP_PUBLIC_DIR:/var/www/html/public}
 
 	encode zstd gzip
@@ -63,4 +66,19 @@
 			}
 		}
 	}
+}
+
+# The application.
+{$SITE_ADDRESS::80} {
+	import app_site
+}
+
+# The public request link, on its own host. Only its pages, its letterhead image and the built assets are passed on:
+# the application's own paths never reach PHP on this host, whatever the app does (the app refuses them too). The
+# paths are the ones of app/Http/Routing/IntakeRoutes.php. The default is a reserved name that never resolves.
+{$INTAKE_SITE_ADDRESS:http://intake.invalid} {
+	@not_public not path / /verify /request /done /letterhead /build/*
+	respond @not_public 404
+
+	import app_site
 }
