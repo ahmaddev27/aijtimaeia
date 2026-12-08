@@ -6,11 +6,13 @@ use App\Models\MemberRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\GovernorateTestKit as Kit;
+use Tests\Support\IntakeTestKit;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
     FakeViteManifest::install();
+    IntakeTestKit::useKey();
     $this->reader = Kit::manager(['governorate_letters.view', 'governorate_letters.print']);
 });
 afterEach(fn () => FakeViteManifest::remove());
