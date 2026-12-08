@@ -74,12 +74,18 @@ function matrixHasMiddleware(LaravelRoute $route, string $pattern): bool
     return false;
 }
 
-/** @return list<LaravelRoute> */
+/**
+ * The internal application. The public request link is left out by its route names: it has its own host, no sign-in,
+ * and its own tests (tests/Feature/Intake/PublicIntake*Test.php, which also prove it is not on the internal host).
+ *
+ * @return list<LaravelRoute>
+ */
 function matrixApplicationRoutes(): array
 {
     return array_values(array_filter(
         Route::getRoutes()->getRoutes(),
-        fn (LaravelRoute $route) => ! str_starts_with($route->uri(), '_') && $route->uri() !== 'sanctum/csrf-cookie',
+        fn (LaravelRoute $route) => ! str_starts_with($route->uri(), '_') && $route->uri() !== 'sanctum/csrf-cookie'
+            && ! str_starts_with((string) $route->getName(), 'intake.public.'),
     ));
 }
 

@@ -30,6 +30,21 @@ class EloquentPersonRepository implements PersonRepository
         return Person::withTrashed()->where('national_id', $nationalId)->first();
     }
 
+    public function activeIdInGovernorateByNationalId(string $nationalId, int $governorateId): ?int
+    {
+        $id = Person::query()
+            ->where('national_id', $nationalId)
+            ->where('governorate_id', $governorateId)
+            ->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    public function isActiveInGovernorate(int $personId, int $governorateId): bool
+    {
+        return Person::query()->whereKey($personId)->where('governorate_id', $governorateId)->exists();
+    }
+
     public function findActive(int $id): ?Person
     {
         return Person::query()->find($id);

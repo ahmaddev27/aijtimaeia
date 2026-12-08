@@ -19,30 +19,30 @@ beforeEach(function () {
 });
 
 it('exports only the active, unexpired numbers and audits the export without them', function () {
-    IntakeTestKit::ticket($this->governorate, ['note' => 'north desk'], '111111');
-    IntakeTestKit::ticket($this->governorate, [], '222222');
-    IntakeTestKit::ticket($this->governorate, ['status' => IntakeTicketStatus::Used], '333333');
-    IntakeTestKit::ticket($this->governorate, ['status' => IntakeTicketStatus::Revoked], '444444');
-    IntakeTestKit::ticket($this->governorate, ['expires_at' => now()->subDay()], '555555');
+    IntakeTestKit::ticket($this->governorate, ['note' => 'north desk'], '11111100');
+    IntakeTestKit::ticket($this->governorate, [], '22222200');
+    IntakeTestKit::ticket($this->governorate, ['status' => IntakeTicketStatus::Used], '33333300');
+    IntakeTestKit::ticket($this->governorate, ['status' => IntakeTicketStatus::Revoked], '44444400');
+    IntakeTestKit::ticket($this->governorate, ['expires_at' => now()->subDay()], '55555500');
 
     $response = $this->actingAs(IntakeTestKit::manager())->get(route('exports.download', $this->query));
     $rows = IntakeTestKit::sheetRows($response->streamedContent());
     $text = json_encode($rows, JSON_UNESCAPED_UNICODE);
 
     $response->assertOk();
-    expect($text)->toContain('111111')->and($text)->toContain('222222')->and($text)->toContain('north desk')
-        ->and($text)->not->toContain('333333')->and($text)->not->toContain('444444')->and($text)->not->toContain('555555');
+    expect($text)->toContain('11111100')->and($text)->toContain('22222200')->and($text)->toContain('north desk')
+        ->and($text)->not->toContain('33333300')->and($text)->not->toContain('44444400')->and($text)->not->toContain('55555500');
     $audit = Activity::query()->get()->toJson();
-    expect($audit)->not->toContain('111111')->and($audit)->not->toContain('222222')
+    expect($audit)->not->toContain('11111100')->and($audit)->not->toContain('22222200')
         ->and(Activity::query()->count())->toBeGreaterThan(0);
 });
 
-it('keeps six-digit numbers with leading zeros as text', function () {
-    IntakeTestKit::ticket($this->governorate, [], '004217');
+it('keeps eight-digit numbers with leading zeros as text', function () {
+    IntakeTestKit::ticket($this->governorate, [], '00421700');
 
     $rows = IntakeTestKit::sheetRows($this->actingAs(IntakeTestKit::manager())->get(route('exports.download', $this->query))->streamedContent());
 
-    expect(json_encode($rows))->toContain('004217');
+    expect(json_encode($rows))->toContain('00421700');
 });
 
 it('forbids the export without the manage permission', function () {

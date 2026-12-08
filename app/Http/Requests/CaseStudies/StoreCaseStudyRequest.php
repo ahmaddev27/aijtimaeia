@@ -5,7 +5,6 @@ namespace App\Http\Requests\CaseStudies;
 use App\Enums\Permission;
 use App\Services\CaseStudies\CaseStudyFieldRules;
 use App\Services\CaseStudies\NewCaseStudy;
-use App\Support\NumericText;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 
@@ -83,6 +82,6 @@ class StoreCaseStudyRequest extends FormRequest
 
     private function digits(string $value): string
     {
-        return str_replace(['٫', '٬', ','], ['.', '', ''], NumericText::prepare(trim($value)));
+        return CaseStudyFieldRules::plainNumber($value);
     }
 }

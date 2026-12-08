@@ -8,21 +8,22 @@ import {
 } from '@/lib/intake-codes';
 
 describe('intake codes', () => {
-    it('accepts exactly six digits, leading zeros included', () => {
-        expect(isCompleteCode('004217')).toBe(true);
-        expect(isCompleteCode('00421')).toBe(false);
-        expect(isCompleteCode('0042170')).toBe(false);
-        expect(isCompleteCode('00421a')).toBe(false);
+    it('accepts exactly the digits the server asks for, leading zeros included', () => {
+        expect(isCompleteCode('00421700', 8)).toBe(true);
+        expect(isCompleteCode('0042170', 8)).toBe(false);
+        expect(isCompleteCode('004217000', 8)).toBe(false);
+        expect(isCompleteCode('0042170a', 8)).toBe(false);
+        expect(isCompleteCode('0042170012', 10)).toBe(true);
     });
 
     it('searches only a complete number', () => {
-        expect(searchableCode('123456')).toBe('123456');
-        expect(searchableCode('1234')).toBeNull();
-        expect(searchableCode('')).toBeNull();
+        expect(searchableCode('12345678', 8)).toBe('12345678');
+        expect(searchableCode('1234', 8)).toBeNull();
+        expect(searchableCode('', 8)).toBeNull();
     });
 
     it('joins numbers one per line', () => {
-        expect(joinCodes(['000001', '000002'])).toBe('000001\n000002');
+        expect(joinCodes(['00000001', '00000002'])).toBe('00000001\n00000002');
     });
 
     it('parses a count and refuses zero or text', () => {

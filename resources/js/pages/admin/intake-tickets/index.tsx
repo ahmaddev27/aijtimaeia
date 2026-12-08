@@ -33,6 +33,7 @@ type Props = {
     statuses: Option[];
     tickets: TicketPage | null;
     maxPerRequest: number;
+    codeDigits: number;
 };
 
 type Query = Record<string, string | number>;
@@ -68,7 +69,8 @@ const compact = (query: Record<string, string | number | null>): Query =>
     ) as Query;
 
 export default function IntakeTicketsIndex(props: Props) {
-    const { period, months, overview, filters, statuses, tickets } = props;
+    const { period, months, overview, filters, statuses, tickets, codeDigits } =
+        props;
     const [quotaFor, setQuotaFor] = useState<OverviewRow | null>(null);
     const [generateFor, setGenerateFor] = useState<OverviewRow | null>(null);
     const [confirmRevokeAll, setConfirmRevokeAll] = useState(false);
@@ -95,7 +97,7 @@ export default function IntakeTicketsIndex(props: Props) {
 
     // Only a complete number (or an emptied box) asks the server: typing never fires a request per digit.
     const searchByCode = (typed: string, governorateId: number) => {
-        const complete = searchableCode(typed);
+        const complete = searchableCode(typed, codeDigits);
 
         setCode(typed);
 
@@ -180,7 +182,7 @@ export default function IntakeTicketsIndex(props: Props) {
             <PageContainer>
                 <PageHeader
                     title="تذاكر الطلبات"
-                    description="لكل محافظة حصة شهرية من التذاكر. التذكرة رقم من 6 خانات تصلح لمرة واحدة."
+                    description={`لكل محافظة حصة شهرية من التذاكر. التذكرة رقم من ${codeDigits} خانات تصلح لمرة واحدة.`}
                 />
 
                 <div className="max-w-xs">
@@ -266,8 +268,8 @@ export default function IntakeTicketsIndex(props: Props) {
                                         id={codeId}
                                         value={code}
                                         inputMode="numeric"
-                                        maxLength={6}
-                                        placeholder="الرقم كاملاً (6 خانات)"
+                                        maxLength={codeDigits}
+                                        placeholder={`الرقم كاملاً (${codeDigits} خانات)`}
                                         className="min-h-11"
                                         onChange={(event) =>
                                             searchByCode(

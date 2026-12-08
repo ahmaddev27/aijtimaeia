@@ -76,6 +76,10 @@ jobs:
       REDIS_CLIENT: phpredis
       REDIS_HOST: 127.0.0.1
       REDIS_PORT: 6379
+      # The public request link answers on "localhost" while the app itself is reached as 127.0.0.1, so one server
+      # shows both hosts. The key is a throw-away value for this job only (it protects fake tickets on a fake database).
+      INTAKE_DOMAIN: localhost
+      INTAKE_TICKET_KEY: e2e-only-ticket-key-0123456789abcdef0123456789abcdef
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

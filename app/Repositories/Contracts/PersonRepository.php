@@ -15,6 +15,12 @@ interface PersonRepository
     /** The person with this national id, a soft-deleted one included. */
     public function findByNationalId(string $nationalId): ?Person;
 
+    /** The id of the person with this national id when not soft-deleted and in the governorate; one indexed read. */
+    public function activeIdInGovernorateByNationalId(string $nationalId, int $governorateId): ?int;
+
+    /** Whether the person is not soft-deleted and sits in the governorate. */
+    public function isActiveInGovernorate(int $personId, int $governorateId): bool;
+
     /** A person who is not soft-deleted; null when none. */
     public function findActive(int $id): ?Person;
 

@@ -36,37 +36,37 @@ describe('the number pool', function () {
     });
 
     it('refuses two active tickets with the same number but allows a released one', function () {
-        IntakeTestKit::ticket($this->governorate, [], '123123');
-        expect(fn () => IntakeTestKit::ticket($this->governorate, [], '123123'))->toThrow(UniqueConstraintViolationException::class);
+        IntakeTestKit::ticket($this->governorate, [], '12312300');
+        expect(fn () => IntakeTestKit::ticket($this->governorate, [], '12312300'))->toThrow(UniqueConstraintViolationException::class);
 
         IntakeTicket::query()->update(['active_code_hmac' => null]);
-        IntakeTestKit::ticket($this->governorate, [], '123123');
+        IntakeTestKit::ticket($this->governorate, [], '12312300');
 
-        expect(IntakeTicket::query()->where('code_hmac', ($this->hash)('123123'))->count())->toBe(2);
+        expect(IntakeTicket::query()->where('code_hmac', ($this->hash)('12312300'))->count())->toBe(2);
     });
 
     it('can draw a number held only by a revoked ticket and clears the active hash on revoke', function () {
-        $ticket = IntakeTestKit::ticket($this->governorate, [], '777777');
+        $ticket = IntakeTestKit::ticket($this->governorate, [], '77777700');
 
         $this->tickets->revoke($this->admin, $ticket->id);
 
         $ticket->refresh();
-        expect($ticket->active_code_hmac)->toBeNull()->and($ticket->code_hmac)->toBe(($this->hash)('777777'))
-            ->and(app(IntakeTicketService::class)->findActiveByCode('777777'))->toBeNull()
-            ->and($this->tickets->findByCode('777777')?->id)->toBe($ticket->id);
+        expect($ticket->active_code_hmac)->toBeNull()->and($ticket->code_hmac)->toBe(($this->hash)('77777700'))
+            ->and(app(IntakeTicketService::class)->findActiveByCode('77777700'))->toBeNull()
+            ->and($this->tickets->findByCode('77777700')?->id)->toBe($ticket->id);
     });
 
     it('does not collide with a number that a used or revoked ticket still records', function () {
         IntakeTestKit::quota($this->governorate, 5);
-        IntakeTestKit::ticket($this->governorate, ['status' => IntakeTicketStatus::Used], '555555');
-        IntakeTestKit::ticket($this->governorate, ['status' => IntakeTicketStatus::Revoked], '555555');
+        IntakeTestKit::ticket($this->governorate, ['status' => IntakeTicketStatus::Used], '55555500');
+        IntakeTestKit::ticket($this->governorate, ['status' => IntakeTicketStatus::Revoked], '55555500');
         $codec = Mockery::mock(TicketCodeCodec::class)->makePartial();
-        $codec->shouldReceive('generate')->andReturn('555555');
+        $codec->shouldReceive('generate')->andReturn('55555500');
         app()->instance(TicketCodeCodec::class, $codec);
 
         $codes = app(IntakeTicketService::class)->generate($this->admin, $this->governorate->id, $this->period, 1);
 
-        expect($codes)->toBe(['555555']);
+        expect($codes)->toBe(['55555500']);
     });
 
     it('clears the active hash of every ticket on revoke all', function () {
@@ -80,12 +80,12 @@ describe('the number pool', function () {
     });
 
     it('finds an active ticket by its number and nothing after it expired and was released', function () {
-        IntakeTestKit::ticket($this->governorate, ['expires_at' => now()->subDay()], '314159');
-        expect($this->tickets->findActiveByCode('314159'))->not->toBeNull();
+        IntakeTestKit::ticket($this->governorate, ['expires_at' => now()->subDay()], '31415900');
+        expect($this->tickets->findActiveByCode('31415900'))->not->toBeNull();
 
         $this->tickets->releaseExpiredCodes();
 
-        expect($this->tickets->findActiveByCode('314159'))->toBeNull()->and($this->tickets->findByCode('314159'))->not->toBeNull();
+        expect($this->tickets->findActiveByCode('31415900'))->toBeNull()->and($this->tickets->findByCode('31415900'))->not->toBeNull();
     });
 });
 
@@ -132,7 +132,7 @@ describe('a missing ticket key', function () {
     it('fails closed with a domain exception, never a default key', function (?string $key) {
         config(['intake.ticket_key' => $key]);
 
-        expect(fn () => app(TicketCodeCodec::class)->hash('123456'))->toThrow(TicketKeyMissingException::class);
+        expect(fn () => app(TicketCodeCodec::class)->hash('12345600'))->toThrow(TicketKeyMissingException::class);
     })->with([[null], ['too-short']]);
 
     it('answers generate with an Arabic 422 instead of a 500', function () {
@@ -153,7 +153,7 @@ describe('a missing ticket key', function () {
         config(['intake.ticket_key' => '']);
 
         $this->actingAs($this->admin)->from(route('admin.intake-tickets.index'))
-            ->get(route('admin.intake-tickets.index', ['governorate_id' => $this->governorate->id, 'code' => '123456']))
+            ->get(route('admin.intake-tickets.index', ['governorate_id' => $this->governorate->id, 'code' => '12345600']))
             ->assertRedirect(route('admin.intake-tickets.index'))->assertSessionHasErrors(['ticket' => __('intake.errors.key_missing')]);
     });
 });

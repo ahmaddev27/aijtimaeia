@@ -13,8 +13,10 @@ use App\Models\ExternalCase;
 use App\Models\ExternalCaseBatch;
 use App\Models\ExternalPerson;
 use App\Models\Governorate;
+use App\Models\IntakeTicket;
 use App\Models\Person;
 use App\Models\User;
+use App\Services\Intake\TicketCodeCodec;
 use App\Support\ArabicNormalizer;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +56,7 @@ class E2eSeeder extends Seeder
         $admin = User::query()->where('username', 'e2e.super')->firstOrFail();
         $this->seedCaseStudies($persons, $admin);
         $this->seedExternalCases($governorates, $admin);
+        $this->seedIntake($governorates);
         $this->writeState();
     }
 
@@ -251,6 +254,35 @@ class E2eSeeder extends Seeder
             'person_snapshot' => ['full_name' => $person->full_name, 'national_id' => $person->national_id, 'gender' => 'male', 'marital_status' => 'married'],
             'created_by' => $admin->id,
         ] + $override);
+    }
+
+    /**
+     * The public request link: governorate A takes requests, with one member of A, one of B and two tickets of A whose
+     * numbers are random and written to the state file only (the specs read them from there).
+     *
+     * @param  array{a: Governorate, b: Governorate}  $governorates
+     */
+    private function seedIntake(array $governorates): void
+    {
+        $governorates['a']->forceFill(['intake_open' => true])->save();
+        $member = $this->createPerson('عضو الطلب العام التجريبي', $governorates['a']);
+        $outsider = $this->createPerson('عضو آخر للطلب العام', $governorates['b']);
+        $codec = app(TicketCodeCodec::class);
+        $codes = ['flow' => $codec->generate()];
+
+        do {
+            $codes['wrong_ids'] = $codec->generate();
+        } while ($codes['wrong_ids'] === $codes['flow']);
+
+        foreach ($codes as $code) {
+            IntakeTicket::factory()->withCode($code)->create(['governorate_id' => $governorates['a']->id]);
+        }
+
+        $this->state['intake'] = [
+            'member' => ['national_id' => $member->national_id],
+            'outsider' => ['national_id' => $outsider->national_id],
+            'codes' => $codes,
+        ];
     }
 
     private function writeState(): void

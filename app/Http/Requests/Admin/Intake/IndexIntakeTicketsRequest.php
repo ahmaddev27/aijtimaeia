@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin\Intake;
 
 use App\Enums\IntakeTicketDisplayStatus;
 use App\Services\Intake\IntakeTicketFilters;
+use App\Services\Intake\TicketCodeCodec;
 use App\Support\IntakePeriod;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -18,7 +19,7 @@ class IndexIntakeTicketsRequest extends FormRequest
             'period' => ['nullable', 'date_format:Y-m'],
             'governorate_id' => ['nullable', 'integer', 'exists:governorates,id'],
             'status' => ['nullable', Rule::enum(IntakeTicketDisplayStatus::class)],
-            'code' => ['nullable', 'digits:6'],
+            'code' => ['nullable', 'digits:'.app(TicketCodeCodec::class)->digits()],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
     }

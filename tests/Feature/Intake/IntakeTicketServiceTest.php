@@ -67,14 +67,14 @@ describe('quota', function () {
 });
 
 describe('generate', function () {
-    it('makes exactly the requested count of six-digit unique numbers', function () {
+    it('makes exactly the requested count of eight-digit unique numbers', function () {
         IntakeTestKit::quota($this->governorate, 50);
 
         $codes = $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 40);
 
         expect($codes)->toHaveCount(40)->and(array_unique($codes))->toHaveCount(40);
         foreach ($codes as $code) {
-            expect($code)->toMatch('/^\d{6}$/');
+            expect($code)->toMatch('/^\d{8}$/');
         }
         expect(IntakeTicket::query()->count())->toBe(40)
             ->and(IntakeTicket::query()->where('status', 'active')->count())->toBe(40);
@@ -130,24 +130,24 @@ describe('generate', function () {
         [$code] = $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 1);
 
         expect($this->tickets->findByCode($code)?->governorate_id)->toBe($this->governorate->id)
-            ->and($this->tickets->findByCode('000000'))->toBeNull()
+            ->and($this->tickets->findByCode('00000000'))->toBeNull()
             ->and($this->tickets->findByCode('abc'))->toBeNull();
     });
 });
 
 describe('reveal', function () {
     it('returns the number of an active ticket and audits the id only', function () {
-        $ticket = IntakeTestKit::ticket($this->governorate, [], '123456');
+        $ticket = IntakeTestKit::ticket($this->governorate, [], '12345600');
 
-        expect($this->tickets->reveal($this->admin, $ticket->id))->toBe('123456');
+        expect($this->tickets->reveal($this->admin, $ticket->id))->toBe('12345600');
 
         $entry = Activity::query()->latest('id')->first();
         expect($entry->properties->get('ticket_id'))->toBe($ticket->id)
-            ->and(auditDump())->not->toContain('123456');
+            ->and(auditDump())->not->toContain('12345600');
     });
 
     it('refuses used, revoked and expired tickets', function (array $state) {
-        $ticket = IntakeTestKit::ticket($this->governorate, $state, '654321');
+        $ticket = IntakeTestKit::ticket($this->governorate, $state, '65432100');
 
         expect(fn () => $this->tickets->reveal($this->admin, $ticket->id))->toThrow(ValidationException::class);
         expect(Activity::query()->count())->toBe(0);
@@ -221,9 +221,9 @@ describe('note and stats', function () {
     });
 
     it('lists by display status and by searched number, never exposing the number', function () {
-        IntakeTestKit::ticket($this->governorate, [], '111111');
-        IntakeTestKit::ticket($this->governorate, ['status' => IntakeTicketStatus::Revoked], '222222');
-        IntakeTestKit::ticket($this->governorate, ['expires_at' => now()->subDay()], '333333');
+        IntakeTestKit::ticket($this->governorate, [], '11111100');
+        IntakeTestKit::ticket($this->governorate, ['status' => IntakeTicketStatus::Revoked], '22222200');
+        IntakeTestKit::ticket($this->governorate, ['expires_at' => now()->subDay()], '33333300');
         $list = fn (?IntakeTicketDisplayStatus $status = null, ?string $code = null) => $this->tickets->list(
             $this->admin,
             new IntakeTicketFilters($this->period, $this->governorate->id, $status, $code),
@@ -233,8 +233,8 @@ describe('note and stats', function () {
             ->and($list(IntakeTicketDisplayStatus::Active)->total())->toBe(1)
             ->and($list(IntakeTicketDisplayStatus::Expired)->total())->toBe(1)
             ->and($list(IntakeTicketDisplayStatus::Revoked)->total())->toBe(1)
-            ->and($list(null, '222222')->total())->toBe(1)
-            ->and($list(null, '999999')->total())->toBe(0)
+            ->and($list(null, '22222200')->total())->toBe(1)
+            ->and($list(null, '99999900')->total())->toBe(0)
             ->and($list()->items()[0]->toArray())->not->toHaveKeys(['code_hmac', 'code_encrypted']);
     });
 });

@@ -39,11 +39,14 @@ export const navigationGroups: NavigationGroup[] = [
         label: 'دراسات الحالة والصرف',
         titles: [
             'دراسات الحالة',
-            'حالات إنسانية',
-            'كشوف الحالات الإنسانية',
             'الاعتماد والصرف',
             'قيد الانتظار',
         ],
+    },
+    {
+        id: 'humanitarian-cases',
+        label: 'الحالات الإنسانية',
+        titles: ['حالات إنسانية', 'كشوف الحالات الإنسانية'],
     },
     {
         id: 'member-requests',
