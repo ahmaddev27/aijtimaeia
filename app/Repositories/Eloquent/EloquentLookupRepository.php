@@ -88,6 +88,11 @@ class EloquentLookupRepository implements LookupRepository
         return $child !== null && DB::table($child->table())->where((string) $child->parentColumn(), $id)->exists();
     }
 
+    public function usedByAccounts(LookupType $type, int $id): bool
+    {
+        return $type === LookupType::Governorate && DB::table('users')->where('governorate_id', $id)->exists();
+    }
+
     /** Aliases that point at the value, or are scoped to it, have no meaning once it is gone. */
     private function deleteAliasesOf(LookupType $type, int $id): void
     {
