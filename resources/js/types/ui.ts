@@ -22,4 +22,5 @@ export type PageErrors = Record<string, string>;
 export type Flash = {
     status: string | null;
     error: string | null;
+    resumeWipe?: boolean;
 };

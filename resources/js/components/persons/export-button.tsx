@@ -1,6 +1,8 @@
+import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { actionIcons } from '@/lib/action-icons';
+import { wasSentToConfirm } from '@/lib/download';
 import type { FilterValue } from '@/lib/persons';
 import { exportMethod } from '@/routes/persons';
 
@@ -48,6 +50,12 @@ export function useExcelExport(
                     Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, text/plain',
                 },
             });
+
+            if (wasSentToConfirm(response)) {
+                router.visit(response.url);
+
+                return;
+            }
 
             if (!response.ok) {
                 setError(await failureMessage(response));

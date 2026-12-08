@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { DownloadButton } from '@/components/download-button';
@@ -15,6 +15,7 @@ import { PageHeader } from '@/components/page-header';
 import { TableSkeleton } from '@/components/skeletons';
 import { Button } from '@/components/ui/button';
 import { useBusy } from '@/hooks/use-busy';
+import { toast } from '@/hooks/use-toast';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
@@ -111,6 +112,7 @@ export default function AuditIndex({
     options,
     wipe,
 }: Props) {
+    const { flash } = usePage().props;
     const [draft, setDraft] = useState(() => toDraft(filters));
     const { busy, handlers } = useBusy();
     const exportUrl = exportRoute.url({ query: cleanDraft(draft) });
@@ -148,9 +150,15 @@ export default function AuditIndex({
                             </DownloadButton>
                             <WipeAuditButton
                                 wipe={wipe}
+                                resume={flash.resumeWipe === true}
                                 onWipe={() =>
                                     router.delete(wipeRoute.url(), {
                                         data: { confirmation: WIPE_WORD },
+                                        onError: (errors) =>
+                                            toast.error(
+                                                errors.confirmation ??
+                                                    'تعذّر تفريغ سجل التدقيق.',
+                                            ),
                                     })
                                 }
                             />

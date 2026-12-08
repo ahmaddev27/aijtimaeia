@@ -1,7 +1,9 @@
+import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { ExportGroup } from '@/components/export-group';
 import { Button } from '@/components/ui/button';
 import { actionIcons } from '@/lib/action-icons';
+import { wasSentToConfirm } from '@/lib/download';
 import { download } from '@/routes/exports';
 
 const FAILED = 'تعذّر التصدير. حاول مرة أخرى.';
@@ -44,6 +46,12 @@ export function PendingExport({
                 download.url({ type: TYPE }, { query: { ...filters, format } }),
                 { credentials: 'same-origin' },
             );
+
+            if (wasSentToConfirm(response)) {
+                router.visit(response.url);
+
+                return;
+            }
 
             if (!response.ok) {
                 setError(await failureMessage(response));
