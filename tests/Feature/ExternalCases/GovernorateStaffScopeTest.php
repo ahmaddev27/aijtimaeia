@@ -104,11 +104,9 @@ it('sees nothing when the governorate is missing, and ignores a governorate filt
     expect($none)->toBe([]);
 });
 
-it('holds no cross-governorate or admin route: users, roles and intake pages are 403', function () {
+it('holds no cross-governorate or admin route: users and roles are 403', function () {
     $this->actingAs($this->staff);
 
     $this->get(route('admin.users.index'))->assertForbidden();
     $this->get(route('roles.index'))->assertForbidden();
-    $this->get(route('admin.intake-tickets.index'))->assertForbidden();
-    $this->get(route('admin.member-intake.index'))->assertForbidden();
 });

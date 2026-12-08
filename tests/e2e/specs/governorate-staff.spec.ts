@@ -57,3 +57,45 @@ test.describe('governorate staff role (governorate A user)', () => {
         expect(response?.status()).toBe(403);
     });
 });
+
+test.describe('governorate staff intake (tickets and the switch)', () => {
+    test.use({ storageState: stateFile('staff') });
+
+    test('the tickets page shows only its own governorate, with generate but no quota editor', async ({
+        page,
+    }) => {
+        const response = await page.goto('/admin/intake-tickets');
+
+        expect(response?.status()).toBe(200);
+        await expect(page.getByText(data.governorates.a).first()).toBeVisible();
+        await expect(page.getByText(data.governorates.b)).toHaveCount(0);
+        await expect(
+            page.getByRole('button', { name: 'توليد', exact: true }).first(),
+        ).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'الحصة', exact: true }),
+        ).toHaveCount(0);
+    });
+
+    test('the request switch lists only its own governorate', async ({
+        page,
+    }) => {
+        const response = await page.goto('/admin/member-intake');
+
+        expect(response?.status()).toBe(200);
+        await expect(page.getByText(data.governorates.a).first()).toBeVisible();
+        await expect(page.getByText(data.governorates.b)).toHaveCount(0);
+    });
+});
+
+test.describe('the quota editor stays with the administrator', () => {
+    test.use({ storageState: stateFile('manager') });
+
+    test('the system manager still sees the quota button', async ({ page }) => {
+        await page.goto('/admin/intake-tickets');
+
+        await expect(
+            page.getByRole('button', { name: 'الحصة', exact: true }).first(),
+        ).toBeVisible();
+    });
+});

@@ -44,6 +44,7 @@ enum Permission: string implements HasArabicLabel
     case MemberRequestsReview = 'member_requests.review';
     case MemberRequestsToggleIntake = 'member_requests.toggle_intake';
     case IntakeTicketsManage = 'intake_tickets.manage';
+    case IntakeTicketsSetQuota = 'intake_tickets.set_quota';
 
     case ReportsView = 'reports.view';
     case ReportsExport = 'reports.export';
@@ -88,7 +89,8 @@ enum Permission: string implements HasArabicLabel
             self::MemberRequestsAllGovernorates => 'كل المحافظات في طلبات الأعضاء',
             self::MemberRequestsReview => 'مراجعة طلبات الأعضاء واعتمادها',
             self::MemberRequestsToggleIntake => 'إيقاف استقبال الطلبات وتشغيله',
-            self::IntakeTicketsManage => 'إدارة تذاكر الطلبات والحصص الشهرية',
+            self::IntakeTicketsManage => 'إدارة تذاكر الطلبات',
+            self::IntakeTicketsSetQuota => 'تحديد حصة التذاكر',
             self::ReportsView => 'عرض التقارير',
             self::ReportsExport => 'تصدير التقارير',
             self::DataReviewManage => 'إدارة مراجعة البيانات',
