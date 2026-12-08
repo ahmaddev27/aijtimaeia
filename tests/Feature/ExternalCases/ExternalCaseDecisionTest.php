@@ -86,8 +86,8 @@ it('writes the audit row in the same transaction and bumps the data version afte
     $this->actingAs($this->reviewer)->post(route('external-cases.decision', $this->case), ['decision' => 'declined', 'note' => 'سبب تجريبي']);
 
     $row = Activity::query()->where('subject_type', ExternalCase::class)->where('event', 'status_changed')->sole();
-    expect($row->properties['old']['status'])->toBe('pending_governorate')
-        ->and($row->properties['attributes']['status'])->toBe('governorate_declined')
+    expect($row->attribute_changes['old']['status'])->toBe('pending_governorate')
+        ->and($row->attribute_changes['attributes']['status'])->toBe('governorate_declined')
         ->and($row->properties['reason'])->toBe('سبب تجريبي')
         ->and(DataVersion::current())->toBeGreaterThan($before);
 });

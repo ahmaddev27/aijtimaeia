@@ -114,8 +114,8 @@ it('audits the batch and each request in the same transaction and bumps the data
     $batch = ExternalCaseBatch::query()->sole();
     $created = Activity::query()->where('subject_type', ExternalCaseBatch::class)->where('event', 'created')->sole();
     $moved = Activity::query()->where('subject_type', ExternalCase::class)->where('event', 'status_changed')->sole();
-    expect($created->subject_id)->toBe($batch->id)->and($created->properties['attributes']['batch_number'])->toBe(1)
-        ->and($moved->properties['attributes']['status'])->toBe('in_batch')->and($moved->properties['attributes']['batch_id'])->toBe($batch->id)
+    expect($created->subject_id)->toBe($batch->id)->and($created->attribute_changes['attributes']['batch_number'])->toBe(1)
+        ->and($moved->attribute_changes['attributes']['status'])->toBe('in_batch')->and($moved->attribute_changes['attributes']['batch_id'])->toBe($batch->id)
         ->and(DataVersion::current())->toBeGreaterThan($before);
 });
 

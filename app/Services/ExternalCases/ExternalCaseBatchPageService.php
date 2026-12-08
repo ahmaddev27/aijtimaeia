@@ -12,6 +12,7 @@ use App\Services\Lookups\LookupMapCache;
 use App\Support\GovernorateAccess;
 use App\Support\Money;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 /**
  * What the batch screens show: the list of batches, one batch with its requests, and the requests a new batch may
@@ -36,12 +37,13 @@ class ExternalCaseBatchPageService
     public function list(ExternalCaseBatchFilters $filters, User $user, int $perPage): array
     {
         $page = $this->batches->paginate($filters, $user, min($perPage, max(self::PER_PAGE_OPTIONS)));
-        $page->getCollection()->load('creator:id,name');
-        $summary = $this->summary->forBatches($page->getCollection()->map(fn (ExternalCaseBatch $b): int => $b->id)->all());
+        $rows = new EloquentCollection($page->items());
+        $rows->load('creator:id,name');
+        $summary = $this->summary->forBatches($rows->map(fn (ExternalCaseBatch $b): int => $b->id)->all());
 
         return [
             ...$this->paging($page),
-            'data' => $page->getCollection()->map(fn (ExternalCaseBatch $batch): array => [
+            'data' => $rows->map(fn (ExternalCaseBatch $batch): array => [
                 ...$this->header($batch),
                 'cases_count' => $summary[$batch->id]['cases'],
                 'totals' => $summary[$batch->id]['totals'],
@@ -81,11 +83,11 @@ class ExternalCaseBatchPageService
         }
 
         $page = $this->cases->approvedUnbatched((int) $governorateId, min($perPage, max(self::PER_PAGE_OPTIONS)));
-        $names = $this->persons->namesByIds(array_values(array_unique($page->getCollection()->map(fn (ExternalCase $c): int => $c->external_person_id)->all())));
+        $names = $this->persons->namesByIds(array_values(array_unique(collect($page->items())->map(fn (ExternalCase $c): int => $c->external_person_id)->all())));
 
         return [
             ...$this->paging($page),
-            'data' => $page->getCollection()->map(fn (ExternalCase $case): array => [
+            'data' => collect($page->items())->map(fn (ExternalCase $case): array => [
                 'id' => $case->id,
                 'number' => $this->presenter->number($case),
                 'person_name' => $names[$case->external_person_id] ?? null,

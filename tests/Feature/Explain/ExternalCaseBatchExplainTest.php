@@ -139,5 +139,5 @@ it('serves a number and year through the unique key and a year alone through the
 it('finds a batch by its primary key', function () {
     $selects = capturedSelects(fn () => app(ExternalCaseBatchRepository::class)->find($this->batchId));
 
-    $this->assertAccessPath($selects[0]['query'], 'external_case_batches', 'PRIMARY', ['const']);
+    $this->assertAccessPath($selects[0]['query'], 'external_case_batches', 'PRIMARY', ['const'], $selects[0]['bindings']);
 });
