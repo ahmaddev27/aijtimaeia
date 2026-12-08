@@ -31,7 +31,8 @@ async function fillNewCase(page: Page) {
     await page.locator('#case-description').fill('وصف حالة تجريبي للمتصفح');
     await page.locator('#case-amount').fill('150');
     await page.locator('#case-currency').click();
-    await page.getByRole('option', { name: 'دولار' }).click();
+    // Enter, not click: this option sits at the bottom of the page and the popper keeps moving, so a click never gets "stable".
+    await page.getByRole('option', { name: 'دولار' }).press('Enter');
 }
 
 test.describe('external cases (governorate A user)', () => {
