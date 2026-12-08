@@ -71,6 +71,9 @@ return [
         'period' => 'الشهر',
         'count' => 'العدد',
         'external_case_id' => 'رقم الحالة الإنسانية',
+        'new_people' => 'أفراد أُضيفوا للهيكل',
+        'file_sha256' => 'بصمة الملف',
+        'sender_name' => 'الجهة المرسلة',
     ],
     'actions' => [
         'set' => 'تعيين',

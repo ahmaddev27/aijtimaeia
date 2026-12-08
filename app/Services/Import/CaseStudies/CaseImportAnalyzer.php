@@ -1,0 +1,216 @@
+<?php
+
+namespace App\Services\Import\CaseStudies;
+
+use App\Enums\IdStatus;
+use App\Models\Person;
+use App\Repositories\Contracts\CaseStudyImportRepository;
+use App\Services\CaseStudies\FilledFieldGuard;
+
+/**
+ * Checks every row of the file against the registry (issue #253) and decides what each row does to its person.
+ * The people and their study counts are read once for the whole file; the checks of a row never query.
+ */
+class CaseImportAnalyzer
+{
+    private const COLUMN_OF_FIELD = ['governorate_id' => 'governorate', 'sector_id' => 'sector', 'region_id' => 'region'];
+
+    public function __construct(
+        private readonly CaseImportRowParser $parser,
+        private readonly CaseStudyImportRepository $repository,
+        private readonly FilledFieldGuard $guard,
+        private readonly CaseImportLookups $lookups,
+    ) {}
+
+    public function analyze(CaseImportSheet $sheet, bool $canCreatePeople): CaseImportPlan
+    {
+        $columns = CaseImportColumns::resolve($sheet->header);
+        if ($columns['errors'] !== []) {
+            return CaseImportPlan::fileFailed(...$columns['errors']);
+        }
+
+        $rows = $this->parseRows($sheet, $columns['map']);
+        [$people, $counts] = $this->registry($rows);
+        $errors = [];
+        $warnings = [];
+        $planned = [];
+        $seen = [];
+
+        foreach ($rows as $row) {
+            $key = $row->id->normalized ?? $row->id->raw;
+            $rowErrors = [...$row->issues, ...$this->duplicate($row, $key, $seen)];
+            $person = $row->id->normalized === null ? null : ($people[$row->id->normalized] ?? null);
+            $plan = $person === null ? $this->newPerson($row, $canCreatePeople) : $this->knownPerson($row, $person, $counts);
+
+            $errors = [...$errors, ...$rowErrors, ...$plan['errors']];
+            $warnings = [...$warnings, ...$plan['warnings']];
+            $plan['planned'] === null || $planned[] = $plan['planned'];
+            $key === null || $seen[$key] ??= $row->number;
+        }
+
+        return new CaseImportPlan([], $errors, $warnings, $planned);
+    }
+
+    /**
+     * @param  array<int, string>  $map  column index => key
+     * @return list<CaseImportRow>
+     */
+    private function parseRows(CaseImportSheet $sheet, array $map): array
+    {
+        $parsed = [];
+
+        foreach ($sheet->rows as $number => $cells) {
+            $byKey = [];
+            foreach ($map as $index => $key) {
+                $byKey[$key] = $cells[$index] ?? null;
+            }
+            $parsed[] = $this->parser->parse($number, $byKey);
+        }
+
+        return $parsed;
+    }
+
+    /**
+     * @param  list<CaseImportRow>  $rows
+     * @return array{0: array<string, Person>, 1: array<int, array{pending: int, previous: int}>}
+     */
+    private function registry(array $rows): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map(fn (CaseImportRow $row): ?string => $row->id->normalized, $rows))));
+        $people = [];
+        foreach ($this->repository->personsByNationalIds($ids) as $person) {
+            $people[(string) $person->national_id] = $person;
+        }
+
+        return [$people, $this->repository->studyCountsByPerson(array_values(array_map(fn (Person $person): int => (int) $person->id, $people)))];
+    }
+
+    /**
+     * @param  array<string, int>  $seen  id key => first row that used it
+     * @return list<CaseImportIssue>
+     */
+    private function duplicate(CaseImportRow $row, ?string $key, array $seen): array
+    {
+        return $key !== null && isset($seen[$key])
+            ? [CaseImportIssue::forColumn($row->number, 'national_id', (string) __('case_study_import.errors.duplicate_id', ['row' => $seen[$key]]))]
+            : [];
+    }
+
+    /** @return array{errors: list<CaseImportIssue>, warnings: list<CaseImportIssue>, planned: CaseImportPlanRow|null} */
+    private function newPerson(CaseImportRow $row, bool $canCreate): array
+    {
+        $errors = [];
+        $canCreate || $errors[] = new CaseImportIssue($row->number, null, (string) __('case_study_import.errors.create_person_forbidden'));
+        foreach (['full_name', 'gender', 'marital_status'] as $key) {
+            isset($row->person[$key]) || $this->hasIssue($row, $key) || $errors[] = CaseImportIssue::forColumn($row->number, $key, (string) __('case_study_import.errors.required_new_person'));
+        }
+        $errors = [...$errors, ...$this->hierarchy($row, $row->person)];
+        $warnings = [new CaseImportIssue($row->number, null, (string) __('case_study_import.warnings.new_person')), ...$this->idWarnings($row)];
+
+        return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, null, $this->guard->submitted($row->person))];
+    }
+
+    /**
+     * @param  array<int, array{pending: int, previous: int}>  $counts
+     * @return array{errors: list<CaseImportIssue>, warnings: list<CaseImportIssue>, planned: CaseImportPlanRow|null}
+     */
+    private function knownPerson(CaseImportRow $row, Person $person, array $counts): array
+    {
+        if ($person->trashed()) {
+            return ['errors' => [new CaseImportIssue($row->number, null, (string) __('case_study_import.errors.person_deleted'))], 'warnings' => [], 'planned' => null];
+        }
+
+        $compared = $this->guard->compare($person, $row->person);
+        $errors = [...$this->missingForPerson($row, $person), ...$this->hierarchy($row, $this->effective($person, $compared['blanks']))];
+        $warnings = [...$this->differing($row, $compared['differing']), ...$this->history($row, $counts[$person->id] ?? null)];
+
+        return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, $person, $compared['blanks'])];
+    }
+
+    /** @return list<CaseImportIssue> gender and marital status are required only when the person has no value */
+    private function missingForPerson(CaseImportRow $row, Person $person): array
+    {
+        $errors = [];
+        foreach (['gender', 'marital_status'] as $key) {
+            $stored = $person->getAttributes()[$key] ?? null;
+            ($stored !== null && $stored !== '') || isset($row->person[$key]) || $this->hasIssue($row, $key)
+                || $errors[] = CaseImportIssue::forColumn($row->number, $key, (string) __('case_study_import.errors.required_person_blank'));
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @param  array<string, mixed>  $blanks
+     * @return array<string, mixed> the place of the person as it will be stored: the registry value wins
+     */
+    private function effective(Person $person, array $blanks): array
+    {
+        $place = [];
+        foreach (array_keys(self::COLUMN_OF_FIELD) as $field) {
+            $place[$field] = $person->getAttributes()[$field] ?? $blanks[$field] ?? null;
+        }
+
+        return $place;
+    }
+
+    /**
+     * @param  array<string, mixed>  $place
+     * @return list<CaseImportIssue>
+     */
+    private function hierarchy(CaseImportRow $row, array $place): array
+    {
+        $consistent = $this->lookups->consistent($this->id($place, 'governorate_id'), $this->id($place, 'sector_id'), $this->id($place, 'region_id'));
+
+        return $consistent ? [] : [CaseImportIssue::forColumn($row->number, 'sector', (string) __('case_study_import.errors.hierarchy_mismatch'))];
+    }
+
+    /** @param  array<string, mixed>  $place */
+    private function id(array $place, string $field): ?int
+    {
+        return isset($place[$field]) ? (int) $place[$field] : null;
+    }
+
+    /**
+     * @param  list<string>  $fields
+     * @return list<CaseImportIssue>
+     */
+    private function differing(CaseImportRow $row, array $fields): array
+    {
+        return array_map(fn (string $field): CaseImportIssue => CaseImportIssue::forColumn(
+            $row->number, self::COLUMN_OF_FIELD[$field] ?? $field, (string) __('case_study_import.warnings.differs_from_registry'),
+        ), $fields);
+    }
+
+    /**
+     * @param  array{pending: int, previous: int}|null  $count
+     * @return list<CaseImportIssue>
+     */
+    private function history(CaseImportRow $row, ?array $count): array
+    {
+        $warnings = $this->idWarnings($row);
+        ($count['pending'] ?? 0) > 0 && $warnings[] = new CaseImportIssue($row->number, null, (string) __('case_study_import.warnings.pending_study'));
+        ($count['previous'] ?? 0) > 0 && $warnings[] = new CaseImportIssue($row->number, null, (string) __('case_study_import.warnings.previous_letters', ['count' => $count['previous']]));
+
+        return $warnings;
+    }
+
+    /** @return list<CaseImportIssue> */
+    private function idWarnings(CaseImportRow $row): array
+    {
+        return in_array($row->id->status, [IdStatus::InvalidChecksum, IdStatus::InvalidFormat], true)
+            ? [CaseImportIssue::forColumn($row->number, 'national_id', (string) __('case_study_import.warnings.id_not_valid'))]
+            : [];
+    }
+
+    private function hasIssue(CaseImportRow $row, string $key): bool
+    {
+        foreach ($row->issues as $issue) {
+            if ($issue->column === CaseImportColumns::HEADERS[$key]) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
