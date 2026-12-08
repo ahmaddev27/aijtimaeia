@@ -26,10 +26,13 @@ class CaseStudyImportController extends Controller
     /** The same page shows the result after an import: the counts and the number range come from the flash, never from the file. */
     public function create(Request $request, CaseStudySenderService $sender): SymfonyResponse
     {
-        return Inertia::render('case-studies/import', [
+        $response = Inertia::render('case-studies/import', [
             'committees' => $sender->committeeOptions(),
             'result' => $request->session()->get('import_result'),
-        ])->toResponse($request)->header('Cache-Control', 'no-store');
+        ])->toResponse($request);
+        $response->headers->set('Cache-Control', 'no-store');
+
+        return $response;
     }
 
     public function template(Request $request, ExportManager $exports, CaseStudyImportTemplateExport $definition): StreamedResponse
