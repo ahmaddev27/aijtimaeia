@@ -9,12 +9,12 @@ use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 
-it('creates the catalog and the five roles, once, however often it runs', function () {
+it('creates the catalog and the six roles, once, however often it runs', function () {
     $this->seed(RolesAndPermissionsSeeder::class);
     $this->seed(RolesAndPermissionsSeeder::class);
 
     expect(PermissionModel::count())->toBe(count(Permission::cases()))
-        ->and(Role::count())->toBe(5)
+        ->and(Role::count())->toBe(6)
         ->and(Role::where('name', RoleName::SuperAdmin->value)->exists())->toBeFalse();
 });
 
@@ -52,5 +52,5 @@ it('is part of the database seeder so every environment gets the catalog', funct
     $this->seed();
 
     expect(PermissionModel::count())->toBe(count(Permission::cases()))
-        ->and(Role::count())->toBe(5);
+        ->and(Role::count())->toBe(6);
 });

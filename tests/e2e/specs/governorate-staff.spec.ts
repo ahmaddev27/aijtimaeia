@@ -1,0 +1,58 @@
+import { expect, test } from '@playwright/test';
+import { ROLES, stateFile } from '../support/accounts';
+import { seed } from '../support/data';
+
+const data = seed();
+
+test.describe('governorate staff role (system manager finds them)', () => {
+    test.use({ storageState: stateFile('manager') });
+
+    test('the role filter lists only holders of the ready role', async ({
+        page,
+    }) => {
+        await page.goto('/admin/users?role=governorate_staff');
+
+        await expect(page.getByText(ROLES.staff)).toBeVisible();
+        await expect(page.getByText(ROLES.gov_a)).toHaveCount(0);
+        await expect(page.getByText(ROLES.researcher)).toHaveCount(0);
+    });
+
+    test('the filter bar offers the governorate filter', async ({ page }) => {
+        await page.goto('/admin/users');
+
+        await expect(
+            page.getByText('المحافظة', { exact: true }).first(),
+        ).toBeVisible();
+        await expect(
+            page.getByText('الدور', { exact: true }).first(),
+        ).toBeVisible();
+    });
+});
+
+test.describe('governorate staff role (governorate A user)', () => {
+    test.use({ storageState: stateFile('staff') });
+
+    test('opens its own governorate case and the decision is allowed', async ({
+        page,
+    }) => {
+        const response = await page.goto(
+            `/external-cases/${data.external_cases.a.id}`,
+        );
+
+        expect(response?.status()).toBe(200);
+    });
+
+    test("another governorate's case answers 403", async ({ page }) => {
+        const response = await page.goto(
+            `/external-cases/${data.external_cases.b.id}`,
+        );
+
+        expect(response?.status()).toBe(403);
+    });
+
+    test('the admin users list answers 403', async ({ page }) => {
+        const response = await page.goto('/admin/users');
+
+        expect(response?.status()).toBe(403);
+    });
+});

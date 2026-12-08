@@ -11,6 +11,7 @@ export const ROLES = {
     viewer: 'e2e.viewer',
     gov_a: 'e2e.gov_a',
     gov_b: 'e2e.gov_b',
+    staff: 'e2e.staff',
 } as const;
 
 export type Role = keyof typeof ROLES;

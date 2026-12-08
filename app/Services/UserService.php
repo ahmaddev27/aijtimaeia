@@ -33,7 +33,7 @@ class UserService
     ) {}
 
     /**
-     * @param  array{search?: ?string, role?: ?string, status?: ?string}  $filters
+     * @param  array{search?: ?string, role?: ?string, status?: ?string, governorate_id?: int|string|null}  $filters
      * @return LengthAwarePaginator<int, User>
      */
     public function list(array $filters): LengthAwarePaginator
@@ -174,6 +174,7 @@ class UserService
         $this->guardSelfEscalation($user, $actor);
         $this->guardSuperAdminRole($user, $actor, $roles);
         $this->guardGrantable($actor, $roles);
+        $this->guardGovernorate($user, $roles);
 
         $this->refusingLastSuperAdmin(function () use ($user, $roles): void {
             DB::transaction(function () use ($user, $roles): void {
@@ -283,6 +284,26 @@ class UserService
     {
         if ($this->ungrantableRoles($actor, $roles) !== []) {
             throw ValidationException::withMessages(['roles' => trans('users.access_exceeds_own')]);
+        }
+    }
+
+    /**
+     * Whether `$roles` would leave `$user` holding a governorate-scoped role with no governorate of their own.
+     *
+     * @param  list<string>  $roles
+     */
+    public function lacksRequiredGovernorate(User $user, array $roles): bool
+    {
+        return $user->governorate_id === null && RoleName::anyRequiresGovernorate($roles);
+    }
+
+    /**
+     * @param  list<string>  $roles
+     */
+    private function guardGovernorate(User $user, array $roles): void
+    {
+        if ($this->lacksRequiredGovernorate($user, $roles)) {
+            throw ValidationException::withMessages(['roles' => trans('users.validation.governorate_required')]);
         }
     }
 

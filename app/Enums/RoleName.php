@@ -16,6 +16,7 @@ enum RoleName: string implements HasArabicLabel
     case SocialResearcher = 'social_researcher';
     case DisbursementApprover = 'disbursement_approver';
     case ReportsViewer = 'reports_viewer';
+    case GovernorateStaff = 'governorate_staff';
 
     public function label(): string
     {
@@ -26,11 +27,12 @@ enum RoleName: string implements HasArabicLabel
             self::SocialResearcher => 'باحث اجتماعي',
             self::DisbursementApprover => 'معتمد صرف',
             self::ReportsViewer => 'مشاهد تقارير',
+            self::GovernorateStaff => 'موظف محافظة',
         };
     }
 
     /**
-     * The five templates the seeder creates; the super admin is created by the command.
+     * The templates the seeder creates; the super admin is created by the command.
      *
      * @return list<self>
      */
@@ -63,8 +65,35 @@ enum RoleName: string implements HasArabicLabel
                 Permission::DisbursementsView, Permission::DisbursementsApprove, Permission::DisbursementsReject,
             ],
             self::ReportsViewer => [Permission::ReportsView, Permission::ReportsExport],
+            // Own governorate only: no *.all_governorates, delete, intake switch, tickets, admin, persons, studies or disbursements.
+            self::GovernorateStaff => [
+                Permission::ExternalCasesView, Permission::ExternalCasesCreate, Permission::ExternalCasesUpdate,
+                Permission::ExternalCasesReview, Permission::ExternalCasesBatch, Permission::ExternalCasesPrint,
+                Permission::ExternalCasesExport,
+                Permission::MemberRequestsView, Permission::MemberRequestsReview,
+            ],
         };
 
         return array_map(fn (Permission $permission): string => $permission->value, $permissions);
+    }
+
+    /** Scoping follows the user's governorate, so a holder without one would see nothing. */
+    public function requiresGovernorate(): bool
+    {
+        return $this === self::GovernorateStaff;
+    }
+
+    /**
+     * @param  list<string>  $roleNames
+     */
+    public static function anyRequiresGovernorate(array $roleNames): bool
+    {
+        foreach ($roleNames as $name) {
+            if (self::tryFrom($name)?->requiresGovernorate() === true) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
