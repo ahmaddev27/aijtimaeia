@@ -13,6 +13,12 @@ class BudgetCardService
 {
     public function __construct(private readonly BudgetReportService $report) {}
 
+    /** Left-to-right isolate (U+2066 and U+2069), so a minus sign and the digits keep their order inside Arabic text. */
+    public static function isolated(string $text): string
+    {
+        return mb_chr(0x2066).$text.mb_chr(0x2069);
+    }
+
     /** @return array{remaining: list<array{currency: string, label: string, remaining: string}>, warning: string|null}|null null when the letter has no governorate */
     public function forCard(?int $governorateId, ?string $amount, ?Currency $currency): ?array
     {
@@ -29,12 +35,6 @@ class BudgetCardService
             ),
             'warning' => $this->warning($amount, $currency, $remaining),
         ];
-    }
-
-    /** Left-to-right isolate (U+2066 and U+2069), so a minus sign and the digits keep their order inside Arabic text. */
-    public static function isolated(string $text): string
-    {
-        return "\u{2066}{$text}\u{2069}";
     }
 
     /**
