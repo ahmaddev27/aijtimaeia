@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Repositories\Contracts\AuditLogRepository;
 use App\Repositories\Contracts\CaseStudyEditRepository;
+use App\Repositories\Contracts\CaseStudyImportRepository;
 use App\Repositories\Contracts\CaseStudyListRepository;
 use App\Repositories\Contracts\CaseStudyReportRepository;
 use App\Repositories\Contracts\CaseStudyRepository;
@@ -32,6 +33,7 @@ use App\Repositories\Contracts\SettingsRepository;
 use App\Repositories\Contracts\UserRepository;
 use App\Repositories\Eloquent\EloquentAuditLogRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyEditRepository;
+use App\Repositories\Eloquent\EloquentCaseStudyImportRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyListRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyReportRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyRepository;
@@ -87,6 +89,7 @@ class RepositoryServiceProvider extends ServiceProvider
         SettingsRepository::class => EloquentSettingsRepository::class,
         DashboardStatsRepository::class => EloquentDashboardStatsRepository::class,
         CaseStudyListRepository::class => EloquentCaseStudyListRepository::class,
+        CaseStudyImportRepository::class => EloquentCaseStudyImportRepository::class,
         CaseStudyEditRepository::class => EloquentCaseStudyEditRepository::class,
         PersonReportRepository::class => EloquentPersonReportRepository::class,
         DisbursementRepository::class => EloquentDisbursementRepository::class,

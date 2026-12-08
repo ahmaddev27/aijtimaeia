@@ -83,6 +83,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('data-copy', fn (Request $request): Limit => Limit::perHour((int) config('export.data_copy.per_hour'))
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('data_copy.errors.throttled'), 429, $headers)));
+        // A file is read and checked in full on every call, so the preview and the import share a tight limit.
+        RateLimiter::for('case-study-import', fn (Request $request): Limit => Limit::perMinute(20)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response(__('case_study_import.errors.throttled'), 429, $headers)));
         // The wipe is irreversible and owner-approved for the super admin only: three a user an hour at most.
         RateLimiter::for('audit-wipe', fn (Request $request): Limit => Limit::perHour(3)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))

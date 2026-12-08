@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ActionIcon } from '@/components/action-icon';
+import { AppAlert } from '@/components/app-alert';
 import { Amount } from '@/components/amount';
 import { DownloadButton } from '@/components/download-button';
 import { EmptyState } from '@/components/empty-state';
@@ -31,6 +32,7 @@ import {
     index,
     show,
 } from '@/routes/case-studies';
+import { create as importCreate } from '@/routes/case-studies/import';
 import type { BreadcrumbItem } from '@/types';
 
 type Row = {
@@ -74,7 +76,7 @@ type Props = {
         creators: IdOption[];
         committees: IdOption[];
     };
-    can: { create: boolean; export: boolean };
+    can: { create: boolean; export: boolean; import: boolean };
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -197,13 +199,25 @@ export default function CaseStudiesIndex({
                     title="دراسات الحالة"
                     description="الدراسات المسجلة مع حالتها. كل مبلغ يظهر بعملته ولا تُجمع العملتان."
                     actions={
-                        (can.create || can.export) && (
+                        (can.create || can.export || can.import) && (
                             <>
                                 {can.create && (
                                     <Button asChild className="min-h-11">
                                         <Link href={create()}>
                                             <ActionIcon name="add" />
                                             إضافة دراسة حالة
+                                        </Link>
+                                    </Button>
+                                )}
+                                {can.import && (
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        className="min-h-11"
+                                    >
+                                        <Link href={importCreate()}>
+                                            <ActionIcon name="upload" />
+                                            استيراد دراسات حالة
                                         </Link>
                                     </Button>
                                 )}
@@ -220,6 +234,26 @@ export default function CaseStudiesIndex({
                         )
                     }
                 />
+
+                {filters.import_id && (
+                    <AppAlert tone="info">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span>
+                                المعروض هو دراسات دفعة الاستيراد رقم{' '}
+                                {filters.import_id}.
+                            </span>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                icon={actionIcons.clearFilters}
+                                onClick={() => set('import_id')(null)}
+                            >
+                                عرض كل الدراسات
+                            </Button>
+                        </div>
+                    </AppAlert>
+                )}
 
                 <FilterBar compact activeCount={active} onClear={clear}>
                     <FilterSelect

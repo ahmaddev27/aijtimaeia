@@ -33,6 +33,7 @@ return [
             'list' => 'medium', 'section' => 'medium', 'log' => 'medium', 'event' => 'medium', 'type' => 'medium',
             'field' => 'medium', 'resolution' => 'medium', 'existing_source' => 'medium', 'incoming_source' => 'medium',
             'time' => 'medium', 'created_at' => 'medium',
+            'column' => 'medium', 'format' => 'text', 'allowed' => 'text', 'example' => 'text', 'housing_type' => 'medium', 'marital_status' => 'medium', 'task_title' => 'text', 'housing_condition' => 'text', 'case_description' => 'text',
         ],
     ],
 

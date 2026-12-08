@@ -13,6 +13,7 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Persons\PersonAttributeNormalizer;
 use App\Services\Persons\PersonDetailsService;
 use App\Support\DataVersion;
+use App\Support\NationalIdResult;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -103,6 +104,25 @@ class PersonService
 
             return $person;
         }));
+    }
+
+    /**
+     * Adds a person typed by hand together with the id as it was typed (SRS assumption 32): a valid id is stored as the
+     * national id, a missing one is left out, and an id that fails the checks is kept raw with its computed status.
+     * `create()` alone refuses an invalid id, so the raw id and its status go in as stored columns of the same create.
+     *
+     * @param  array<string, mixed>  $attributes  the person's fields, without the id
+     *
+     * @throws ValidationException with the Arabic message under the offending column
+     * @throws DeletedPersonExistsException when the national id belongs to a soft-deleted person
+     */
+    public function createFromEntry(array $attributes, NationalIdResult $id): Person
+    {
+        return match ($id->status) {
+            IdStatus::Valid => $this->create([...$attributes, 'national_id' => $id->normalized]),
+            IdStatus::Missing => $this->create($attributes),
+            default => $this->create($attributes, ['national_id_raw' => $id->raw, 'id_status' => $id->status->value]),
+        };
     }
 
     /**

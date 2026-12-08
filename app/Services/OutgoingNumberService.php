@@ -37,8 +37,23 @@ class OutgoingNumberService
      */
     public function next(CarbonInterface $letterMoment, string $sequence = self::SEQUENCE): OutgoingNumber
     {
+        return $this->nextBlock($letterMoment, 1, $sequence)[0];
+    }
+
+    /**
+     * `$count` consecutive numbers of one year under a single row lock, for an import that makes many studies at once
+     * (issue #253). The counter moves once, by `$count`, so the block has no gap and no other writer can enter it.
+     *
+     * @return list<OutgoingNumber> in ascending order
+     */
+    public function nextBlock(CarbonInterface $letterMoment, int $count, string $sequence = self::SEQUENCE): array
+    {
         if (! in_array($sequence, self::SEQUENCES, true)) {
             throw new InvalidArgumentException('اسم تسلسل غير معروف.');
+        }
+
+        if ($count < 1) {
+            throw new InvalidArgumentException('عدد الأرقام المحجوزة يجب أن يكون واحداً على الأقل.');
         }
 
         if (DB::transactionLevel() < 1) {
@@ -47,9 +62,9 @@ class OutgoingNumberService
 
         $year = BusinessTime::fromUtc($letterMoment)->year;
         $this->sequences->ensureExists($sequence, $year);
-        $number = $this->sequences->lockLastNumber($sequence, $year) + 1;
-        $this->sequences->setLastNumber($sequence, $year, $number);
+        $last = $this->sequences->lockLastNumber($sequence, $year);
+        $this->sequences->setLastNumber($sequence, $year, $last + $count);
 
-        return new OutgoingNumber($number, $year);
+        return array_map(fn (int $offset): OutgoingNumber => new OutgoingNumber($last + 1 + $offset, $year), range(0, $count - 1));
     }
 }

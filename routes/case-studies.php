@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CaseStudyController;
 use App\Http\Controllers\CaseStudyCreationController;
+use App\Http\Controllers\CaseStudyImportController;
 use App\Http\Controllers\CaseStudyLetterController;
 use App\Http\Controllers\CaseStudyShowController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,15 @@ Route::middleware(['auth', 'permission:case_studies.print', 'remember.confirm', 
 
 Route::middleware(['auth', 'permission:case_studies.view'])->group(function () {
     Route::get('case-studies', [CaseStudyController::class, 'index'])->middleware('throttle:search')->name('case-studies.index');
+});
+
+// The Excel import (issue #253). Super admin only by default; every route asks for a recent password confirmation and
+// shares one limiter, since the preview and the import both read and check the whole file.
+Route::middleware(['auth', 'permission:case_studies.import', 'remember.confirm', 'throttle:case-study-import'])->prefix('case-studies/import')->name('case-studies.import.')->group(function () {
+    Route::get('/', [CaseStudyImportController::class, 'create'])->name('create');
+    Route::get('template', [CaseStudyImportController::class, 'template'])->name('template');
+    Route::post('preview', [CaseStudyImportController::class, 'preview'])->name('preview');
+    Route::post('/', [CaseStudyImportController::class, 'store'])->name('store');
 });
 
 // Registered before any {caseStudy} route so "export" is never read as an id.

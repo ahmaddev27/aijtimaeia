@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Services\Export\Definitions\AuditLogExport;
 use App\Services\Export\Definitions\CaseStudiesExport;
+use App\Services\Export\Definitions\CaseStudyImportTemplateExport;
 use App\Services\Export\Definitions\CaseStudyReportExport;
 use App\Services\Export\Definitions\DataCopyExport;
 use App\Services\Export\Definitions\DataQualityReportExport;
@@ -39,6 +40,7 @@ class ExportServiceProvider extends ServiceProvider
         DisbursementReportExport::class,
         PendingCaseStudiesExport::class,
         DataCopyExport::class,
+        CaseStudyImportTemplateExport::class,
         ExternalCaseBatchExport::class,
         ExternalCasesExport::class,
         IntakeTicketsExport::class,
