@@ -252,20 +252,20 @@ export default function ExternalCaseShow({
     const removal = useBusy();
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الرئيسية', href: dashboard() },
-        { title: 'حالات خارج الهيكل', href: index() },
+        { title: 'حالات إنسانية', href: index() },
         { title: `حالة ${row.number}`, href: show(row.id) },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`حالة خارج الهيكل ${row.number}`} />
+            <Head title={`حالة إنسانية ${row.number}`} />
 
             <PageContainer>
                 {status && <AppAlert tone="success">{status}</AppAlert>}
 
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
                     <h1 className="text-xl font-bold tracking-tight">
-                        حالة خارج الهيكل{' '}
+                        حالة إنسانية{' '}
                         <bdi dir="ltr" className="tabular-nums">
                             {row.number}
                         </bdi>

@@ -44,9 +44,9 @@ enum AuditSubjectType: string implements HasArabicLabel
         return match ($this) {
             self::Person => 'شخص',
             self::CaseStudy => 'دراسة حالة',
-            self::ExternalCase => 'حالة خارج الهيكل',
+            self::ExternalCase => 'حالة إنسانية',
             self::ExternalCaseBatch => 'كشف الحالات الإنسانية',
-            self::ExternalPerson => 'شخص خارج الهيكل',
+            self::ExternalPerson => 'صاحب حالة إنسانية',
             self::User => 'مستخدم',
             self::ImportRun => 'تشغيلة استيراد',
             self::DataReview => 'مراجعة بيانات',

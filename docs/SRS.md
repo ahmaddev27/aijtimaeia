@@ -295,7 +295,7 @@
 | الهيكل | `persons.view` عرض الهيكل، `persons.create` إضافة شخص، `persons.update` تعديل بيانات شخص، `persons.delete` حذف شخص، `persons.export` تصدير الهيكل، `persons.view_sources` عرض مصادر البيانات |
 | دراسات الحالة | `case_studies.view` عرض الدراسات، `case_studies.create` إنشاء دراسة، `case_studies.update` تعديل دراسة، `case_studies.delete` حذف دراسة، `case_studies.export` تصدير الدراسات، `case_studies.print` طباعة الكتاب |
 | الصرف | `disbursements.view` عرض الاعتماد والصرف، `disbursements.approve` تأكيد الصرف، `disbursements.reject` رفض الدراسة، `disbursements.revert` التراجع عن الصرف أو الرفض |
-| حالات خارج الهيكل | `external_cases.view` عرض حالات خارج الهيكل، `external_cases.all_governorates` كل المحافظات، `external_cases.create` إضافة حالة، `external_cases.update` تعديل حالة، `external_cases.delete` حذف حالة، `external_cases.review` اعتماد المحافظة، `external_cases.batch` إنشاء كشف، `external_cases.print` طباعة الكتاب، `external_cases.export` تصدير |
+| حالات إنسانية | `external_cases.view` عرض الحالات الإنسانية، `external_cases.all_governorates` كل المحافظات، `external_cases.create` إضافة حالة، `external_cases.update` تعديل حالة، `external_cases.delete` حذف حالة، `external_cases.review` اعتماد المحافظة، `external_cases.batch` إنشاء كشف، `external_cases.print` طباعة الكتاب، `external_cases.export` تصدير |
 | التقارير | `reports.view` عرض التقارير، `reports.export` تصدير التقارير |
 | الإدارة | `data_review.manage` إدارة مراجعة البيانات، `lookups.manage` إدارة الجداول المرجعية، `users.manage` إدارة المستخدمين، `roles.manage` إدارة الأدوار، `settings.manage` إدارة الإعدادات، `audit.view` عرض سجل التدقيق، `data.export_full` تنزيل نسخة كاملة من البيانات |
 
@@ -941,7 +941,9 @@
   - كل الشاشات تعمل على عرض 360px دون تمرير أفقي.
   - أهداف اللمس لا تقل عن 44px.
 
-### 4.14 حالات خارج الهيكل (FR-EXT)
+### 4.14 الحالات الإنسانية (FR-EXT)
+
+قسم «حالات إنسانية» (اسمه السابق «حالات خارج الهيكل») لطلبات أشخاص من خارج الهيكل التنظيمي.
 
 قسم منفصل لدراسات الحالة الاجتماعية لأشخاص ليسوا في الهيكل التنظيمي: إدخال الطلب، ثم اعتماد من المحافظة، ثم كشف يُرسل للجنة الاجتماعية، ثم الصرف. التصميم المعتمد في #204، ويُنفَّذ على أربعة إصدارات. الجداول في DATA_MODEL القسم 3.14.
 
@@ -961,7 +963,7 @@
   - السوبر أدمن يمرّ عبر `Gate::before`.
 
 #### FR-EXT-03: الصلاحيات
-- **الوصف:** يجب أن يضيف النظام مجموعة «حالات خارج الهيكل» من تسع صلاحيات: `external_cases.view` و`all_governorates` و`create` و`update` و`delete` و`review` و`batch` و`print` و`export`، وتُعطى لدور «مدير النظام» بـ migration قابل للعكس والتكرار.
+- **الوصف:** يجب أن يضيف النظام مجموعة «حالات إنسانية» من تسع صلاحيات: `external_cases.view` و`all_governorates` و`create` و`update` و`delete` و`review` و`batch` و`print` و`export`، وتُعطى لدور «مدير النظام» بـ migration قابل للعكس والتكرار.
 - **الأولوية:** أساسي
 - **معايير القبول:**
   - الصلاحيات التسع ظاهرة في مصفوفة الأدوار تحت المجموعة الجديدة.
@@ -997,7 +999,7 @@
   - كل مسار جديد يعطي 403 بلا صلاحيته ولكشف أو حالة من محافظة أخرى.
 
 #### FR-EXT-08: الصرف والتصدير والتقارير (إصدار لاحق)
-- **الوصف:** اختيار القسم (الهيكل / خارج الهيكل) في شاشة الاعتماد والصرف، وتصدير قائمة القسم، وفصل أرقام القسم في لوحة التحكم والتقارير.
+- **الوصف:** اختيار القسم (الهيكل / الحالات الإنسانية) في شاشة الاعتماد والصرف، وتصدير قائمة القسم، وفصل أرقام القسم في لوحة التحكم والتقارير.
 - **الأولوية:** أساسي
 - **معايير القبول:** تُحدَّد في #207.
 
