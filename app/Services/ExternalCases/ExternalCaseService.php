@@ -34,6 +34,9 @@ class ExternalCaseService
         'housing_type', 'rent_amount', 'rent_currency', 'amount', 'currency', 'status',
     ];
 
+    /** Two simultaneous creates for one new id can deadlock on the person's unique index; the loser runs once more. */
+    private const DEADLOCK_ATTEMPTS = 2;
+
     public function __construct(
         private readonly ExternalPersonUpsertService $people,
         private readonly ExternalPersonRepository $persons,
@@ -70,7 +73,7 @@ class ExternalCaseService
             DataVersion::bumpAfterCommit();
 
             return $case;
-        });
+        }, self::DEADLOCK_ATTEMPTS);
     }
 
     /**
@@ -92,7 +95,10 @@ class ExternalCaseService
             $old = array_intersect_key($case->getRawOriginal(), $new);
 
             $this->cases->update($case, ['updated_by' => $user->getKey()]);
-            $this->audit->updated(AuditLogName::ExternalCase, $case, $old, $new);
+
+            if ($new !== []) {
+                $this->audit->updated(AuditLogName::ExternalCase, $case, $old, $new);
+            }
             DataVersion::bumpAfterCommit();
 
             return $case;

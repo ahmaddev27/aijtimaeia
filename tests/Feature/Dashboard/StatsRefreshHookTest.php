@@ -4,6 +4,7 @@ use App\Events\DataVersionBumped;
 use App\Jobs\RefreshDashboardStatsJob;
 use App\Models\Person;
 use App\Models\User;
+use App\Services\Reports\DashboardStatsService;
 use App\Support\DataVersion;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -108,4 +109,28 @@ it('updates the cached stats when a worker processes the job', function () {
 
     expect(Cache::get('stats:dashboard')['persons'])->toBe(3)
         ->and(Cache::get('stats:dashboard:meta')['data_version'])->toBe(DataVersion::current());
+});
+
+it('recomputes the numbers on the first read of a new business month, with no write and no scheduler', function () {
+    $this->travelTo('2026-01-15 10:00:00');
+    $service = app(DashboardStatsService::class);
+    $first = $service->snapshot();
+
+    $this->travelTo('2026-01-20 10:00:00');
+    expect($service->snapshot()['meta']['computed_at'])->toBe($first['meta']['computed_at']);
+
+    $this->travelTo('2026-02-02 10:00:00');
+    $second = $service->snapshot();
+
+    expect($first['meta']['month'])->toBe('2026-01')
+        ->and($second['meta']['month'])->toBe('2026-02')
+        ->and(Cache::get(DashboardStatsService::META_KEY)['month'])->toBe('2026-02');
+});
+
+it('treats a stored meta without a month as stale', function () {
+    $service = app(DashboardStatsService::class);
+    $service->refresh();
+    Cache::forever(DashboardStatsService::META_KEY, ['computed_at' => '2020-01-01T00:00:00+00:00', 'data_version' => 1]);
+
+    expect($service->snapshot()['meta'])->toHaveKey('month');
 });

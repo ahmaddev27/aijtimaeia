@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\AccountType;
 use App\Enums\LookupType;
 use App\Models\LookupAlias;
 use App\Models\User;
@@ -14,6 +15,19 @@ use Illuminate\Support\Facades\DB;
 
 class EloquentLookupRepository implements LookupRepository
 {
+    /** Every table that holds a `governorate_id` foreign key to a governorate (sectors and accounts have their own checks). */
+    public const GOVERNORATE_REFERENCES = [
+        'case_studies',
+        'governorate_budget_entries',
+        'governorate_intake_quotas',
+        'intake_tickets',
+        'member_requests',
+        'governorate_letters',
+        'external_persons',
+        'external_cases',
+        'external_case_batches',
+    ];
+
     public function paginate(LookupType $type, ?string $search, int $perPage): LengthAwarePaginator
     {
         return $this->query($type)
@@ -87,6 +101,27 @@ class EloquentLookupRepository implements LookupRepository
         $child = $type->child();
 
         return $child !== null && DB::table($child->table())->where((string) $child->parentColumn(), $id)->exists();
+    }
+
+    public function usedByRecords(LookupType $type, int $id): bool
+    {
+        if ($type !== LookupType::Governorate) {
+            return false;
+        }
+
+        $checks = array_map(
+            fn (string $table): string => "EXISTS (SELECT 1 FROM `{$table}` WHERE governorate_id = ?)",
+            self::GOVERNORATE_REFERENCES,
+        );
+        $row = DB::selectOne('SELECT ('.implode(' OR ', $checks).') AS used', array_fill(0, count($checks), $id));
+
+        return (bool) ($row->used ?? false);
+    }
+
+    public function hasActiveAccount(LookupType $type, int $id): bool
+    {
+        return $type === LookupType::Governorate
+            && User::query()->where('governorate_id', $id)->where('account_type', AccountType::Governorate)->where('is_active', true)->exists();
     }
 
     public function usedByAccounts(LookupType $type, int $id): bool
