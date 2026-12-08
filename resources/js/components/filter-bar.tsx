@@ -2,14 +2,12 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Combobox } from '@/components/combobox';
-import { DateField } from '@/components/date-field';
+import { DateRangePicker } from '@/components/date-range-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useSyncedState } from '@/hooks/use-synced-state';
 import { actionIcons } from '@/lib/action-icons';
-import { isInvertedRange } from '@/lib/list-rules';
 import { fromSelectValue, toSelectValue } from '@/lib/select-value';
 import { cn } from '@/lib/utils';
 
@@ -120,64 +118,22 @@ type RangeProps = {
 };
 
 /**
- * «من تاريخ» and «إلى تاريخ» side by side, as one group. `onChange` runs only when a date
- * becomes valid or stops being valid, not on every key of a half-typed date, and never with
- * a start after the end.
+ * The period of a list as one «الفترة» button that opens presets, a range calendar and typed
+ * «من» and «إلى» fields. `onChange` runs on «تطبيق» and «مسح», and never with a start after the end.
  */
 export function DateRangeFilter({ from, to, onChange }: RangeProps) {
-    const fromId = useId();
-    const toId = useId();
-    // A draft per side, so a start after the end stays on screen with its message instead of
-    // snapping back to the props (which only change once the server has answered).
-    const [draftFrom, setDraftFrom] = useSyncedState(from ?? '');
-    const [draftTo, setDraftTo] = useSyncedState(to ?? '');
-    const inverted = isInvertedRange(draftFrom, draftTo);
-
-    const change = (next: { from: string; to: string }) => {
-        setDraftFrom(next.from);
-        setDraftTo(next.to);
-
-        if (
-            isInvertedRange(next.from, next.to) ||
-            (next.from === (from ?? '') && next.to === (to ?? ''))
-        ) {
-            return;
-        }
-
-        onChange(next);
-    };
+    const id = useId();
 
     return (
-        <div
-            role="group"
-            aria-label="الفترة"
-            className="grid grid-cols-2 gap-3 md:col-span-2"
-        >
-            <FilterField label="من تاريخ" htmlFor={fromId}>
-                <DateField
-                    id={fromId}
-                    className="min-h-11"
-                    value={draftFrom}
-                    onValueChange={(next) =>
-                        change({ from: next, to: draftTo })
-                    }
+        <div className="md:col-span-2">
+            <FilterField label="الفترة" htmlFor={id}>
+                <DateRangePicker
+                    id={id}
+                    from={from}
+                    to={to}
+                    onChange={onChange}
                 />
             </FilterField>
-            <FilterField label="إلى تاريخ" htmlFor={toId}>
-                <DateField
-                    id={toId}
-                    className="min-h-11"
-                    value={draftTo}
-                    onValueChange={(next) =>
-                        change({ from: draftFrom, to: next })
-                    }
-                />
-            </FilterField>
-            {inverted && (
-                <p role="alert" className="col-span-2 text-sm text-destructive">
-                    تاريخ البداية بعد تاريخ النهاية.
-                </p>
-            )}
         </div>
     );
 }

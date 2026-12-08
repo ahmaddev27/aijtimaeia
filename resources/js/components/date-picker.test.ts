@@ -1,12 +1,12 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { DateField } from '@/components/date-field';
+import { DatePicker } from '@/components/date-picker';
 
 const render = (props: Record<string, unknown>) =>
-    renderToStaticMarkup(createElement(DateField, props));
+    renderToStaticMarkup(createElement(DatePicker, props));
 
-describe('DateField', () => {
+describe('DatePicker', () => {
     it('shows the date as dd-mm-yyyy and submits Y-m-d', () => {
         const html = render({ name: 'from', defaultValue: '2026-11-25' });
 

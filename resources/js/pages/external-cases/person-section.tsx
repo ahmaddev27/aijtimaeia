@@ -1,4 +1,4 @@
-import { DateField } from '@/components/date-field';
+import { DatePicker } from '@/components/date-picker';
 import { FormField, FormGrid } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
 import { OptionSelect } from '@/components/option-select';
@@ -72,7 +72,7 @@ export function PersonSection({
                 htmlFor="person-birth-date"
                 error={errors['person.birth_date']}
             >
-                <DateField
+                <DatePicker
                     id="person-birth-date"
                     notAfterToday
                     value={values.birth_date}
