@@ -69,6 +69,7 @@ type Props = {
     options: {
         statuses: Option[];
         currencies: Option[];
+        date_bases: Option[];
         governorates: IdOption[];
         creators: IdOption[];
     };
@@ -229,6 +230,13 @@ export default function CaseStudiesIndex({
                         value={filters.creator_id}
                         options={toOptions(options.creators)}
                         onChange={set('creator_id')}
+                    />
+                    <FilterSelect
+                        label="الفترة حسب"
+                        value={filters.date_basis}
+                        options={options.date_bases}
+                        allLabel="تاريخ الكتاب"
+                        onChange={set('date_basis')}
                     />
                     <DateRangeFilter
                         from={String(filters.date_from ?? '')}

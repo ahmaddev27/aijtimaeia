@@ -60,7 +60,11 @@ type Paged = {
 type Props = {
     cases: Paged;
     filters: Record<string, string | number>;
-    options: { statuses: Option[]; governorates: NamedItem[] };
+    options: {
+        statuses: Option[];
+        date_bases: Option[];
+        governorates: NamedItem[];
+    };
     can: { create: boolean; export: boolean; all_governorates: boolean };
 };
 
@@ -228,6 +232,13 @@ export default function ExternalCasesIndex({
                             onChange={set('governorate_id')}
                         />
                     )}
+                    <FilterSelect
+                        label="الفترة حسب"
+                        value={filters.date_basis}
+                        options={options.date_bases}
+                        allLabel="تاريخ الكتاب"
+                        onChange={set('date_basis')}
+                    />
                     <DateRangeFilter
                         from={String(filters.date_from ?? '')}
                         to={String(filters.date_to ?? '')}
