@@ -59,7 +59,7 @@ class IntakeVerificationService
         $ticket = $this->usableTicket($code);
         $governorateId = $ticket->governorate_id ?? 0;
         $personId = $this->persons->activeIdInGovernorateByNationalId($normalized, $governorateId);
-        $taken = $this->requests->existsActiveForPerson($personId ?? 0);
+        $taken = $this->requests->existsForPerson($personId ?? 0);
         $open = $this->governorates->isOpen($governorateId);
 
         // The binding comes from the ticket row already read: no extra read on any path.

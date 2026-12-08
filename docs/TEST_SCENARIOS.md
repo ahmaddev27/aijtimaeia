@@ -129,6 +129,7 @@
 | التذكرة تنقفل على أول هوية تنجح عليها: الهوية نفسها تنجح مرة ثانية، وهوية ثانية من المحافظة نفسها تفشل بالرسالة الموحّدة وتُحسب من المحاولات الثلاث (#241) | سلبي | عضو (زائر) | Playwright: `intake.spec.ts` + Pest: `PublicIntakeVerifyTest.php`، `Flows/PublicIntakeFlowTest.php` |
 | سباق هويتين على تذكرة واحدة: واحدة فقط تنربط، والخاسرة تفشل وتُحسب (الربط تحت قفل الصف) (#241) | سلبي | عضو (زائر) | Pest: `PublicIntakeVerifyTest.php` |
 | الحفظ يرفض تذكرة مربوطة بشخص آخر ولا يصرفها (#241) | سلبي | عضو (زائر) | Pest: `PublicIntakeSubmitTest.php` |
+| التقديم عبر الرابط مرة واحدة لكل هوية للأبد: طلب سابق مرفوض أو مرسل بكتاب أو مرفوض قديم بلا `active_person_id` يمنع تقديماً جديداً بتذكرة أخرى بالرسالة العامة نفسها، والتذكرة لا تقبل هوية ثانية، والرفض لا يفرّغ `active_person_id` (#265) | سلبي | عضو (زائر)، حساب محافظة | Pest: `PublicIntakeSubmitTest.php` + `Flows/PublicIntakeFlowTest.php` + `Explain/MemberRequestExplainTest.php` + Playwright: `governorate-letters.spec.ts` |
 | صفحة الفورم تحمل بيانات الشخص المتحقق منه وحده بأعمدة صريحة، `no-store`، ولا يتغير سجل الشخص (#241) | إيجابي | عضو (زائر) | Pest: `PublicIntakeSubmitTest.php` |
 | الفورم يعرض قيم التعبئة وتبقى قابلة للتعديل، وبعد خطأ تحقق تبقى القيم المكتوبة لا قيم التعبئة (#241) | إيجابي | عضو (زائر) | Vitest: `pages/intake/form.test.tsx` |
 | حقل الهوية: تلميح «رقم من 9 خانات» ورفض أي رقم غير 9 خانات في المتصفح بخطأ مضمّن قبل الإرسال (#241) | سلبي | عضو (زائر) | Playwright: `intake.spec.ts` + Vitest: `pages/intake/start.test.tsx` |

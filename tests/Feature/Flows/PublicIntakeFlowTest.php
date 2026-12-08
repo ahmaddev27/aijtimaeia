@@ -3,8 +3,11 @@
 use App\Enums\IntakeTicketStatus;
 use App\Models\MemberRequest;
 use App\Models\Person;
+use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\FakeViteManifest;
+use Tests\Support\IntakeTestKit;
 use Tests\Support\PublicIntakeKit as Kit;
 
 uses(RefreshDatabase::class);
@@ -65,5 +68,23 @@ it('keeps a member out of the form once the ticket is spent, even with the old s
     $this->withSession($state)->post(Kit::url('request'), Kit::form())->assertRedirect(Kit::url('done'));
     $this->withSession($state)->post(Kit::url('request'), Kit::form())->assertSessionHasErrors(['verification' => Kit::FAILED]);
 
+    expect(MemberRequest::query()->count())->toBe(1);
+});
+
+it('keeps a rejected member out of the link for good, with any new ticket', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+    ['governorate' => $governorate, 'person' => $person, 'ticket' => $ticket] = Kit::make();
+    $this->withSession(Kit::verified($ticket, $person))->post(Kit::url('request'), Kit::form())->assertRedirect(Kit::url('done'));
+
+    $account = User::factory()->governorateAccount($governorate)->create()->assignRole('governorate_staff');
+    $request = MemberRequest::query()->sole();
+    $this->actingAs($account)->post(route('governorate.member-requests.reject', $request), ['reason' => 'بيانات ناقصة'])
+        ->assertSessionHasNoErrors();
+    expect($request->fresh()->active_person_id)->toBe($person->id);
+    auth()->logout();
+
+    IntakeTestKit::ticket($governorate, [], '13579000');
+    $this->post(Kit::url('verify'), ['code' => '13579000', 'national_id' => $person->national_id])
+        ->assertSessionHasErrors(['verification' => Kit::FAILED]);
     expect(MemberRequest::query()->count())->toBe(1);
 });

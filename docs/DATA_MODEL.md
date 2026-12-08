@@ -792,7 +792,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 |---|---|---|
 | `governorate_id` | FK `RESTRICT` | محافظة التذكرة والشخص |
 | `person_id` | FK `RESTRICT` إلى `persons` | |
-| `active_person_id` | `unsigned bigint` null، **فريد** | يساوي `person_id` ما دام الطلب يُحسب في قاعدة «طلب واحد لكل هوية»، فيمنع الفهرس الفريد حفظ طلبين لهوية واحدة حتى لو وصلا معاً. يمسحه استثناء السوبر أدمن «السماح بطلب جديد» (PR المراجعة) فيُسمح بطلب جديد دون حذف القديم |
+| `active_person_id` | `unsigned bigint` null، **فريد** | يساوي `person_id` لكل طلب جديد ولا يُمسح أبداً (قرار 2026-12-08، #265): الرفض لا يفرّغه، فيبقى القيد الفريد حارساً لطلبين متزامنين لهوية واحدة. فحص «طلب سابق» لا يعتمد عليه بل على `person_id`، فيشمل أي طلب قديم فرغ فيه |
 | `ticket_id` | FK `RESTRICT` إلى `intake_tickets`، **فريد** | تذكرة واحدة لطلب واحد |
 | `status` | `string(10)` افتراضه `pending` | `MemberRequestStatus`: `pending` قيد المراجعة، `approved` معتمد، `rejected` مرفوض |
 | `full_name`, `gender`, `birth_date`, `marital_status`, `address`, `phone_primary` | | ما كتبه العضو عن نفسه (`gender` و`marital_status` من `Gender` و`MaritalStatus`) |
@@ -800,7 +800,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | `search_name` | `string(190)` | الاسم بعد `ArabicNormalizer::forSearch` (يحدّثه `MemberRequestObserver`) للبحث بالاسم في بوابة المحافظة، بفهرس FULLTEXT `ft_member_requests_search_name` |
 | `reviewed_by`, `reviewed_at`, `rejection_reason` | null | تُملأ في مراجعة المحافظة (PR المراجعة)؛ `reviewed_by` FK إلى `users` بـ `SET NULL` |
 
-الفهارس: (`governorate_id`, `created_at`) باسم `idx_member_requests_gov_created` لقائمة البوابة بفلتر الفترة، و`active_person_id` الفريد (فحص «طلب سابق» عند التحقق: قراءة ثابتة)، و`ticket_id` الفريد، و(`governorate_id`, `status`, `created_at`) لقائمة مراجعة محافظة واحدة، و(`status`, `created_at`) للقائمة عبر المحافظات، و`person_id`، و`reviewed_by`.
+الفهارس: (`governorate_id`, `created_at`) باسم `idx_member_requests_gov_created` لقائمة البوابة بفلتر الفترة، و`active_person_id` الفريد (حارس السباق عند الحفظ)، و`ticket_id` الفريد، و(`governorate_id`, `status`, `created_at`) لقائمة مراجعة محافظة واحدة، و(`status`, `created_at`) للقائمة عبر المحافظات، و`person_id` باسم `idx_member_requests_person` (فحص «أي طلب سابق للهوية» عند التحقق والحفظ، بأي حالة)، و`reviewed_by`.
 
 ### 3.17 موازنات المحافظات (`governorate_budget_entries`)
 
