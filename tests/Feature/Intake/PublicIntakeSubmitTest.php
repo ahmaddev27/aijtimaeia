@@ -3,7 +3,6 @@
 use App\Enums\IntakeTicketStatus;
 use App\Exceptions\IntakeSubmissionRefused;
 use App\Models\Governorate;
-use App\Models\IntakeTicket;
 use App\Models\MemberRequest;
 use App\Repositories\Contracts\MemberRequestRepository;
 use App\Services\Audit\AuditLogger;
