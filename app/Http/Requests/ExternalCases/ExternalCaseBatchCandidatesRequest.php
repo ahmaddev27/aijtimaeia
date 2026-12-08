@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\ExternalCases;
 
-use App\Models\ExternalCaseBatch;
 use App\Services\ExternalCases\ExternalCaseBatchPageService;
 use App\Support\NumericText;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,9 +10,13 @@ use Illuminate\Validation\Rule;
 /** The «إنشاء كشف» screen: one page of the approved requests that are in no batch. */
 class ExternalCaseBatchCandidatesRequest extends FormRequest
 {
+    /**
+     * The route's `external_cases.batch` permission is the gate. A user with no governorate sees an empty list:
+     * the page offers nothing and the store route refuses them (ExternalCaseBatchPolicy::create).
+     */
     public function authorize(): bool
     {
-        return $this->user()?->can('create', ExternalCaseBatch::class) ?? false;
+        return $this->user() !== null;
     }
 
     protected function prepareForValidation(): void

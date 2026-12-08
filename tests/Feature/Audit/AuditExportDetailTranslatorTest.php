@@ -22,6 +22,7 @@ use App\Services\Export\Definitions\CaseStudiesExport;
 use App\Services\Export\Definitions\CaseStudyReportExport;
 use App\Services\Export\Definitions\DataReviewsExport;
 use App\Services\Export\Definitions\DisbursementReportExport;
+use App\Services\Export\Definitions\ExternalCaseBatchExport;
 use App\Services\Export\Definitions\PendingCaseStudiesExport;
 use App\Services\Export\Definitions\PersonsExport;
 use App\Services\Export\ExportCriteria;
@@ -143,6 +144,7 @@ function fullCriteria(string $class): ExportCriteria
             new SearchQuery($first(SearchType::class), 'x'),
             new PersonSearchFilters(1, 1, 1, 1, 1, true, true, $first(IdStatus::class), true, $first(Gender::class), $first(PersonSource::class), $first(CaseStudyStatus::class)),
         ),
+        ExternalCaseBatchExport::class => 1,
         CaseStudyReportExport::class, DisbursementReportExport::class => new CaseStudyReportFilters('2026-01-01', '2026-01-02', 1, $first(CaseStudyStatus::class), $first(Currency::class)),
         default => new PersonReportFilters(1, 1, 1, PersonReportFilters::LIST_LEADERSHIP, $first(DataReviewType::class), $first(DataReviewStatus::class)),
     };

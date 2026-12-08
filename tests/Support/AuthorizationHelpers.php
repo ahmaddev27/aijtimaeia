@@ -88,6 +88,12 @@ final class AuthorizationHelpers
             'external case update' => ['external-cases.update', 'external_cases.update', ['externalCase' => 999999]],
             'external case delete' => ['external-cases.destroy', 'external_cases.delete', ['externalCase' => 999999]],
             'external case letter' => ['external-cases.letter', 'external_cases.print', ['externalCase' => 999999]],
+            'external case decision' => ['external-cases.decision', 'external_cases.review', ['externalCase' => 999999]],
+            'external case batches list' => ['external-case-batches.index', 'external_cases.view', []],
+            'external case batch create form' => ['external-case-batches.create', 'external_cases.batch', []],
+            'external case batch show' => ['external-case-batches.show', 'external_cases.view', ['externalCaseBatch' => 999999]],
+            'external case batch pdf' => ['external-case-batches.pdf', 'external_cases.print', ['externalCaseBatch' => 999999]],
+            'external case batch excel' => ['external-case-batches.excel', 'external_cases.export', ['externalCaseBatch' => 999999]],
             'case study report' => ['reports.case-studies', 'reports.view', []],
             'disbursement report' => ['reports.disbursements', 'reports.view', []],
             'pending list' => ['disbursements.pending', 'disbursements.view', []],
@@ -122,6 +128,7 @@ final class AuthorizationHelpers
             'case-studies.store-with-update',
             'external-cases.store',
             'external-cases.lookup-person',
+            'external-case-batches.store',
         ];
     }
 

@@ -114,6 +114,8 @@ class EloquentExternalCaseRepository implements ExternalCaseRepository
             ->selectRaw('batch_id, currency, COUNT(*) AS cases, SUM(amount) AS total')
             ->whereIn('batch_id', $batchIds)
             ->groupBy('batch_id', 'currency')
+            ->orderBy('batch_id')
+            ->orderBy('currency')
             ->get()
             ->map(fn (ExternalCase $row): array => [
                 'batch_id' => (int) $row->getAttribute('batch_id'),
