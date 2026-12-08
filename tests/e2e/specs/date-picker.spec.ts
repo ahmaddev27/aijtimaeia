@@ -53,6 +53,7 @@ test.describe('date pickers (manager)', () => {
     test('applies a preset period on a phone screen', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto('/case-studies');
+        await page.getByRole('button', { name: /^الفلاتر/ }).click();
         await page
             .locator('button', { hasText: 'اختر الفترة' })
             .first()
