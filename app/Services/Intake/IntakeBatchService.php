@@ -32,7 +32,7 @@ class IntakeBatchService
         $names = $this->reachableNames($actor, $governorateId);
         $batches = $this->batches->recent(IntakePeriod::toDate($period), array_keys($names), self::LIMIT);
         $now = CarbonImmutable::now();
-        $stats = $this->tickets->statsByBatch(array_values(array_column($batches, 'id')), $now);
+        $stats = $this->tickets->statsByBatch(array_column($batches, 'id'), $now);
         $creators = $this->batches->creatorNames(array_values(array_unique(array_filter(array_column($batches, 'created_by')))));
         $none = ['generated' => 0, 'used' => 0, 'active' => 0, 'expired' => 0, 'revoked' => 0];
 

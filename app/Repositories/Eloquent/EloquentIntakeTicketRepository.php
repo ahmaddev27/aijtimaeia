@@ -183,6 +183,7 @@ class EloquentIntakeTicketRepository implements IntakeTicketRepository
         ]])->all();
     }
 
+    /** @param  Builder<IntakeTicket>  $query */
     private function applyStatus(Builder $query, ?IntakeTicketDisplayStatus $status, CarbonInterface $now): void
     {
         match ($status) {
