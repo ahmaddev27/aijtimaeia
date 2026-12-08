@@ -47,8 +47,10 @@ it('refuses a file with more than 500 rows', function () {
 })->throws(CaseImportFileException::class);
 
 it('refuses the header only template with the message of an empty file', function () {
-    app(CaseImportReader::class)->read(CaseImportWorkbook::write([]));
-})->throws(CaseImportFileException::class, __('case_study_import.errors.empty'));
+    // The message is read inside the test: at file load the translator is not booted yet.
+    expect(fn () => app(CaseImportReader::class)->read(CaseImportWorkbook::write([])))
+        ->toThrow(CaseImportFileException::class, __('case_study_import.errors.empty'));
+});
 
 it('refuses a valid zip whose sheet xml is corrupt with the unreadable message', function () {
     $path = CaseImportWorkbook::write([CaseImportWorkbook::row(CaseImportWorkbook::newPerson())]);
@@ -57,8 +59,9 @@ it('refuses a valid zip whose sheet xml is corrupt with the unreadable message',
     $zip->addFromString('xl/worksheets/sheet1.xml', '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>999</v></c></row>');
     $zip->close();
 
-    app(CaseImportReader::class)->read($path);
-})->throws(CaseImportFileException::class, __('case_study_import.errors.unreadable'));
+    expect(fn () => app(CaseImportReader::class)->read($path))
+        ->toThrow(CaseImportFileException::class, __('case_study_import.errors.unreadable'));
+});
 
 it('refuses a file that is not a workbook', function () {
     $path = tempnam(sys_get_temp_dir(), 'not-xlsx');
