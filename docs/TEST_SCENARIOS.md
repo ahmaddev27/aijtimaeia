@@ -61,6 +61,10 @@
 | هوية غير موجودة تعرض رسالة الإدخال اليدوي | سلبي | باحث | Playwright: `case-studies.spec.ts` |
 | صفحة الإنشاء والقائمة 403 بلا الصلاحية | سلبي | مستعلم فقط | Playwright: `case-studies.spec.ts` + Pest: `tests/Feature/CaseStudies` |
 | سجل التدقيق يحمل كل خطوة (إنشاء، طباعة، صرف) | إيجابي | باحث + معتمد | Pest: `Flows/CaseStudyFlowTest.php` |
+| الجهة المرسلة: اختيار لجنة أو «أخرى» باسم إجباري ثم الظهور في الصفحة والقائمة (فلتر بالجهة) | إيجابي | باحث | Playwright: `case-studies.spec.ts` + Pest: `Flows/CaseStudyFlowTest.php` و`tests/Feature/CaseStudies/CaseStudySenderTest.php` |
+| لجنة غير موجودة أو معطلة، أو «أخرى» بلا اسم: خطأ تحقق بالعربي | سلبي | باحث | Playwright: `case-studies.spec.ts` + Pest: `CaseStudySenderTest.php` |
+| سطر «من» في الكتاب فوق الموضوع، ولا يتغير بإعادة تسمية اللجنة، ويُحذف للدراسة القديمة | إيجابي | باحث | Pest: `CaseStudyLetterRendererTest.php` + `CaseStudySenderTest.php` |
+| فلتر الجهة بفهرس وعمود «الجهة المرسلة» في التصدير | إيجابي | باحث | Pest: `Explain/CaseStudyListExplainTest.php` + `CaseStudies/ExportTest.php` |
 | تعديل وحذف دراسة قيد الانتظار فقط | سلبي | باحث | Pest: `tests/Feature/CaseStudies` |
 
 ## 4. الاعتماد والصرف

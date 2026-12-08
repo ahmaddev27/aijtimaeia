@@ -44,6 +44,7 @@ const options = {
     marital_statuses: [{ value: 'single', label: 'أعزب' }],
     housing_types: [{ value: 'owned', label: 'ملك' }],
     currencies: [{ value: 'ILS', label: 'شيكل' }],
+    committees: [{ id: 1, name: 'لجنة تجريبية' }],
 };
 const prefill = {
     state: 'found' as const,

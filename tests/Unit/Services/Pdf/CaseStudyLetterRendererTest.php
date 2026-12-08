@@ -240,3 +240,17 @@ it('uses the configured font when the file exists and falls back otherwise', fun
 
     unlink($copy);
 });
+
+it('prints the sender line directly above the subject, escaped', function () {
+    $data = new LetterData(...[...get_object_vars(letterData()), 'senderName' => 'جهة <i>تجريبية</i>']);
+    $html = renderer()->html($data);
+
+    expect($html)->toMatch('/<div class="subject">من : جهة &lt;i&gt;تجريبية&lt;\/i&gt;<\/div>\s*<div class="subject">الموضوع/u');
+});
+
+it('omits the sender line when the study has no sender', function () {
+    $html = renderer()->html(letterData());
+
+    expect($html)->not->toContain('<div class="subject">من :')
+        ->and($html)->toContain('الموضوع : دراسة حالة');
+});
