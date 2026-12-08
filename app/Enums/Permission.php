@@ -39,6 +39,12 @@ enum Permission: string implements HasArabicLabel
     case ExternalCasesPrint = 'external_cases.print';
     case ExternalCasesExport = 'external_cases.export';
 
+    case MemberRequestsView = 'member_requests.view';
+    case MemberRequestsAllGovernorates = 'member_requests.all_governorates';
+    case MemberRequestsReview = 'member_requests.review';
+    case MemberRequestsToggleIntake = 'member_requests.toggle_intake';
+    case IntakeTicketsManage = 'intake_tickets.manage';
+
     case ReportsView = 'reports.view';
     case ReportsExport = 'reports.export';
 
@@ -78,6 +84,11 @@ enum Permission: string implements HasArabicLabel
             self::ExternalCasesBatch => 'إنشاء كشف الحالات الإنسانية',
             self::ExternalCasesPrint => 'طباعة كتاب حالة إنسانية',
             self::ExternalCasesExport => 'تصدير الحالات الإنسانية',
+            self::MemberRequestsView => 'عرض طلبات الأعضاء',
+            self::MemberRequestsAllGovernorates => 'كل المحافظات في طلبات الأعضاء',
+            self::MemberRequestsReview => 'مراجعة طلبات الأعضاء واعتمادها',
+            self::MemberRequestsToggleIntake => 'إيقاف استقبال الطلبات وتشغيله',
+            self::IntakeTicketsManage => 'إدارة تذاكر الطلبات والحصص الشهرية',
             self::ReportsView => 'عرض التقارير',
             self::ReportsExport => 'تصدير التقارير',
             self::DataReviewManage => 'إدارة مراجعة البيانات',
@@ -97,6 +108,7 @@ enum Permission: string implements HasArabicLabel
             str_starts_with($this->value, 'case_studies.') => PermissionGroup::CaseStudies,
             str_starts_with($this->value, 'disbursements.') => PermissionGroup::Disbursements,
             str_starts_with($this->value, 'external_cases.') => PermissionGroup::ExternalCases,
+            str_starts_with($this->value, 'member_requests.'), str_starts_with($this->value, 'intake_tickets.') => PermissionGroup::MemberRequests,
             str_starts_with($this->value, 'reports.') => PermissionGroup::Reports,
             default => PermissionGroup::Administration,
         };

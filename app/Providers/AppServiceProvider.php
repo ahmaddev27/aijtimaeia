@@ -75,6 +75,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('data-copy', fn (Request $request): Limit => Limit::perHour((int) config('export.data_copy.per_hour'))
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('data_copy.errors.throttled'), 429, $headers)));
+        // Reading a ticket number is audited every time; a limit keeps a stolen session from walking the whole list.
+        RateLimiter::for('intake-reveal', fn (Request $request): Limit => Limit::perMinute(30)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response()->json(['message' => __('intake.errors.throttled')], 429, $headers)));
+        RateLimiter::for('intake-write', fn (Request $request): Limit => Limit::perMinute(30)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response()->json(['message' => __('intake.errors.throttled')], 429, $headers)));
         RateLimiter::for('letter', fn (Request $request): Limit => Limit::perMinute(120)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('persons.errors.throttled'), 429, $headers)));

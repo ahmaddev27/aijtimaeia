@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\ReleaseExpiredIntakeCodes;
 use App\Console\Commands\RunBackup;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -17,4 +18,9 @@ Schedule::command(RunBackup::class)
 // Failed jobs older than 30 days are dropped daily, so the failed-job table cannot grow without bound.
 Schedule::command('queue:prune-failed --hours=720')
     ->dailyAt('03:30')
+    ->timezone(config('app.business_timezone'));
+
+// An expired ticket keeps its record but gives its number back to the six-digit pool.
+Schedule::command(ReleaseExpiredIntakeCodes::class)
+    ->dailyAt('03:45')
     ->timezone(config('app.business_timezone'));

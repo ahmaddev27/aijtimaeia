@@ -169,7 +169,7 @@ it('shows the matrix page with its props', function () {
     test()->get(route('roles.index'))->assertOk()->assertInertia(fn ($page) => $page
         ->component('admin/roles/index')
         ->has('roles', 6)
-        ->has('groups', 6));
+        ->has('groups', 7));
 });
 
 it('audits role creation, rename, deletion and permission changes in the same transaction', function () {

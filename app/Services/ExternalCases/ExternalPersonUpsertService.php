@@ -3,6 +3,7 @@
 namespace App\Services\ExternalCases;
 
 use App\Enums\AuditLogName;
+use App\Enums\Permission;
 use App\Models\ExternalPerson;
 use App\Models\User;
 use App\Repositories\Contracts\ExternalPersonRepository;
@@ -43,7 +44,7 @@ class ExternalPersonUpsertService
 
     private function assertGovernorateAllowed(User $user, int $governorateId, string $key): void
     {
-        GovernorateAccess::permits($user, $governorateId)
+        GovernorateAccess::permits($user, Permission::ExternalCasesAllGovernorates, $governorateId)
             || throw ValidationException::withMessages([$key => __('external_cases.errors.governorate_forbidden')]);
     }
 
@@ -64,7 +65,7 @@ class ExternalPersonUpsertService
     private function update(ExternalPerson $person, NewExternalCase $input, User $user): ExternalPerson
     {
         // A scoped user may not touch, or learn from the error text, a person who belongs to another governorate.
-        GovernorateAccess::permits($user, (int) $person->governorate_id)
+        GovernorateAccess::permits($user, Permission::ExternalCasesAllGovernorates, (int) $person->governorate_id)
             || throw ValidationException::withMessages(['national_id' => __('external_cases.errors.person_other_governorate')]);
 
         $person->trashed() && $this->persons->restore($person);
