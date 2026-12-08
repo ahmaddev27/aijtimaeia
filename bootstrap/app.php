@@ -7,10 +7,9 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandlePublicInertiaRequests;
 use App\Http\Middleware\KeepInternalRoutesOffIntakeHost;
-use App\Http\Middleware\MarkRememberedSession;
 use App\Http\Middleware\NoStoreForAuthenticated;
 use App\Http\Middleware\NoStorePublicResponses;
-use App\Http\Middleware\RequirePasswordAfterRemember;
+use App\Http\Middleware\ResumeAfterPasswordConfirmation;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ThrottleAuditWipe;
 use App\Http\Middleware\ThrottleConfirmPassword;
@@ -41,7 +40,6 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'permission' => PermissionMiddleware::class,
-            'remember.confirm' => RequirePasswordAfterRemember::class,
             'throttle.audit-wipe' => ThrottleAuditWipe::class,
         ]);
 
@@ -73,7 +71,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             EnsureAccountIsActive::class,
-            MarkRememberedSession::class,
+            ResumeAfterPasswordConfirmation::class,
             ThrottleConfirmPassword::class,
             EnsureAccountSetupIsComplete::class,
             SecurityHeaders::class,

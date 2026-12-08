@@ -20,7 +20,7 @@ Route::middleware(['auth', 'permission:persons.view', 'throttle:details'])->grou
     Route::get('persons/{person}', [PersonController::class, 'show'])->whereNumber('person')->name('persons.show');
 });
 
-Route::middleware(['auth', 'permission:persons.export', 'remember.confirm', 'throttle:export'])->group(function () {
+Route::middleware(['auth', 'permission:persons.export', 'throttle:export'])->group(function () {
     Route::get('persons/export', PersonExportController::class)->name('persons.export');
 });
 

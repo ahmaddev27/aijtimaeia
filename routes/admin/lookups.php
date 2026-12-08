@@ -4,7 +4,7 @@ use App\Enums\LookupType;
 use App\Http\Controllers\Admin\LookupController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'permission:lookups.manage', 'remember.confirm'])
+Route::middleware(['auth', 'permission:lookups.manage'])
     ->prefix('admin/lookups')
     ->name('admin.lookups.')
     ->group(function () {
