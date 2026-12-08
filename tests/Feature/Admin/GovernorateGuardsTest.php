@@ -14,10 +14,14 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\FakeViteManifest;
+use Tests\Support\IntakeTestKit;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => FakeViteManifest::install());
+beforeEach(function () {
+    FakeViteManifest::install();
+    IntakeTestKit::useKey();
+});
 afterEach(fn () => FakeViteManifest::remove());
 
 function governorateManager(): User

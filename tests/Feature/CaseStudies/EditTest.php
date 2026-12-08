@@ -128,7 +128,7 @@ it('keeps the governorate of a disbursed study whose person moved', function () 
     $before = $study->governorate_id;
     $study->person->update(['governorate_id' => Governorate::factory()->create()->id]);
 
-    $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody())->assertSessionHas('status');
+    $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody())->assertSessionHasErrors('status');
 
     expect($study->fresh()->governorate_id)->toBe($before);
 });

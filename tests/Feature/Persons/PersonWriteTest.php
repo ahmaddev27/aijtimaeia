@@ -24,6 +24,7 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\FakeNationalId;
 use Tests\Support\FakeViteManifest;
+use Tests\Support\IntakeTestKit;
 
 uses(RefreshDatabase::class);
 
@@ -220,6 +221,7 @@ it('refuses to delete a person who has a live case study', function () {
 });
 
 it('refuses to delete a person who has a member request in any status, with an Arabic message', function () {
+    IntakeTestKit::useKey();
     $person = Person::factory()->create();
     MemberRequest::factory()->create(['person_id' => $person->id, 'status' => MemberRequestStatus::Rejected, 'active_person_id' => null]);
     $before = DataVersion::current();

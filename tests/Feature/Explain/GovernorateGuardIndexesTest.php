@@ -28,6 +28,7 @@ it('serves the active-account check and the member-request check from indexes', 
 
 it('checks every table that has a foreign key to governorates', function () {
     $referencing = DB::table('information_schema.key_column_usage')
+        ->selectRaw('TABLE_NAME AS table_name')
         ->where('table_schema', DB::getDatabaseName())
         ->where('referenced_table_name', 'governorates')
         ->pluck('table_name')
