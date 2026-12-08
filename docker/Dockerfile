@@ -92,6 +92,8 @@ COPY --chown=www-data:www-data database/seeders ./database/seeders
 COPY --chown=www-data:www-data tests ./tests
 COPY --chown=www-data:www-data scripts ./scripts
 COPY --chown=www-data:www-data phpunit.xml pint.json phpstan.neon ./
+# The framework looks for a .env at boot; the test image has none, which raised a PHP warning in every test file. Empty on purpose: phpunit.xml holds the test settings. The prod stage still ships no .env.
+RUN touch .env && chown www-data:www-data .env
 RUN composer dump-autoload --no-scripts --optimize \
     && APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" php artisan package:discover --ansi \
     && chown -R www-data:www-data vendor bootstrap/cache storage

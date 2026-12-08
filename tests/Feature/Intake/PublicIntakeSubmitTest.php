@@ -1,13 +1,17 @@
 <?php
 
 use App\Enums\IntakeTicketStatus;
+use App\Exceptions\IntakeSubmissionRefused;
 use App\Models\Governorate;
-use App\Models\IntakeTicket;
 use App\Models\MemberRequest;
 use App\Repositories\Contracts\MemberRequestRepository;
 use App\Services\Audit\AuditLogger;
+use App\Services\CaseStudies\CaseStudyFieldRules;
+use App\Services\Intake\MemberRequestData;
+use App\Services\Intake\MemberRequestService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\IntakeTestKit;
@@ -77,16 +81,32 @@ describe('refusals', function () {
         expect(MemberRequest::query()->count())->toBe(0);
     });
 
-    it('refuses a ticket revoked or expired after the check, with the uniform message', function (Closure $change) {
-        $change($this->ticket);
+    it('refuses a ticket revoked, expired or used after the check, with the uniform message, and spends nothing', function (string $case) {
+        match ($case) {
+            'revoked' => $this->ticket->forceFill(['status' => IntakeTicketStatus::Revoked, 'active_code_hmac' => null])->save(),
+            'expired' => $this->ticket->forceFill(['expires_at' => now()->subMinute()])->save(),
+            'used' => $this->ticket->forceFill(['status' => IntakeTicketStatus::Used, 'active_code_hmac' => null])->save(),
+        };
+        $before = $this->ticket->fresh();
 
         ($this->submit)()->assertRedirect(Kit::url('/'))->assertSessionHasErrors(['verification' => Kit::FAILED]);
-        expect(MemberRequest::query()->count())->toBe(0);
-    })->with([
-        'revoked' => fn () => fn (IntakeTicket $t) => $t->forceFill(['status' => IntakeTicketStatus::Revoked, 'active_code_hmac' => null])->save(),
-        'expired' => fn () => fn (IntakeTicket $t) => $t->forceFill(['expires_at' => now()->subMinute()])->save(),
-        'already used' => fn () => fn (IntakeTicket $t) => $t->forceFill(['status' => IntakeTicketStatus::Used, 'active_code_hmac' => null])->save(),
-    ]);
+
+        expect(MemberRequest::query()->count())->toBe(0)
+            ->and($this->ticket->fresh()->status)->toBe($before->status)
+            ->and($this->ticket->fresh()->used_request_id)->toBeNull();
+    })->with(['revoked', 'expired', 'used']);
+
+    it('rechecks the ticket on a locked row inside the transaction, whatever the session says', function () {
+        $service = app(MemberRequestService::class);
+        $data = new MemberRequestData([...array_fill_keys([...MemberRequestData::PERSON_FIELDS, ...array_keys(CaseStudyFieldRules::studyRules())], null), ...Kit::form()]);
+        $this->ticket->forceFill(['status' => IntakeTicketStatus::Revoked, 'active_code_hmac' => null])->save();
+        DB::enableQueryLog();
+
+        expect(fn () => $service->submit($this->ticket->id, $this->person->id, $data))->toThrow(IntakeSubmissionRefused::class);
+
+        $locked = collect(DB::getQueryLog())->contains(fn (array $q) => str_contains($q['query'], 'intake_tickets') && str_contains($q['query'], 'for update'));
+        expect($locked)->toBeTrue()->and(MemberRequest::query()->count())->toBe(0);
+    });
 
     it('says the intake is closed when it was switched off after the check', function () {
         $this->governorate->forceFill(['intake_open' => false])->save();
