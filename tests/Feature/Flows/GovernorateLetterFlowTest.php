@@ -8,7 +8,6 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\AuthorizationHelpers;
 use Tests\Support\FakeViteManifest;
-use Tests\Support\GovernorateTestKit as Kit;
 
 uses(RefreshDatabase::class);
 

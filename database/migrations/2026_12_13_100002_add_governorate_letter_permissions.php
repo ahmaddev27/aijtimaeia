@@ -9,7 +9,7 @@ use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Data only (#255), additive. The governorate role may send letters; the system manager may read and print the letters
- * received. No other role is touched.
+ * received and holds every permission a governorate account holds (the subset rule, so it can still manage the accounts). No other role is touched.
  */
 return new class extends Migration
 {
@@ -29,7 +29,7 @@ return new class extends Migration
             Role::query()->where('name', RoleName::GovernorateStaff->value)->where('guard_name', 'web')
                 ->get()->each(fn (Role $role) => $role->givePermissionTo($send));
             Role::query()->where('name', RoleName::SystemManager->value)->where('guard_name', 'web')
-                ->get()->each(fn (Role $role) => $role->givePermissionTo([$view, $print]));
+                ->get()->each(fn (Role $role) => $role->givePermissionTo([$send, $view, $print]));
         });
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

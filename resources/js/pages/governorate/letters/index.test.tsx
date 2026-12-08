@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resetInertia, setPageProps } from '@/test/inertia';
 import '@/test/dom';
-import GovernorateLettersIndex from './index';
 import type { LetterRow, Paged } from './types';
+import GovernorateLettersIndex from './index';
 
 vi.mock('@inertiajs/react', async () =>
     (await import('@/test/inertia')).inertiaMock(),
