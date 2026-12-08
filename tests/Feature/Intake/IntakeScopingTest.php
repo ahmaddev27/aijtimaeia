@@ -41,6 +41,19 @@ describe('another governorate is refused', function () {
         expect($this->foreignTicket->refresh()->status->value)->toBe('active')->and($this->foreignTicket->note)->toBeNull();
     });
 
+    it('with the same 403 as a ticket that does not exist, so ids cannot be probed', function () {
+        $missing = $this->foreignTicket->id + 1000;
+        $as = fn () => $this->actingAs($this->scoped);
+
+        foreach (['revoke', 'reveal'] as $action) {
+            $foreign = $as()->postJson(route("admin.intake-tickets.{$action}", $this->foreignTicket->id));
+            $unknown = $as()->postJson(route("admin.intake-tickets.{$action}", $missing));
+
+            expect($unknown->getStatusCode())->toBe(403)->and($unknown->getContent())->toBe($foreign->getContent());
+        }
+        $as()->patchJson(route('admin.intake-tickets.note', $missing), ['note' => 'x'])->assertForbidden();
+    });
+
     it('on the list and the export', function () {
         $this->actingAs($this->scoped)
             ->get(route('admin.intake-tickets.index', ['governorate_id' => $this->foreign->id]))->assertForbidden();

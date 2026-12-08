@@ -1,0 +1,87 @@
+<?php
+
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Explain\ExplainDataset;
+use Tests\Support\ExplainAssertions;
+
+uses(ExplainAssertions::class);
+
+beforeEach(function () {
+    ExplainDataset::seeded();
+    DB::table('member_requests')->delete();
+    DB::table('intake_tickets')->delete();
+    $people = DB::table('persons')->orderBy('id')->limit(1200)->get(['id', 'governorate_id']);
+    $now = now();
+    $statuses = ['pending', 'approved', 'rejected'];
+
+    foreach ($people->chunk(300) as $chunk) {
+        foreach ($chunk as $i => $person) {
+            $hash = hash('sha256', "member-request-explain-{$person->id}");
+            $ticket = DB::table('intake_tickets')->insertGetId([
+                'governorate_id' => $person->governorate_id, 'period' => '2030-01-01', 'code_hmac' => $hash,
+                'active_code_hmac' => null, 'code_encrypted' => 'x', 'expires_at' => '2040-01-01 00:00:00',
+                'status' => 'used', 'created_at' => $now, 'updated_at' => $now,
+            ]);
+            DB::table('member_requests')->insert([
+                'governorate_id' => $person->governorate_id, 'person_id' => $person->id, 'active_person_id' => $person->id,
+                'ticket_id' => $ticket, 'status' => $statuses[$i % 3], 'full_name' => 'اسم تجريبي', 'created_at' => $now, 'updated_at' => $now,
+            ]);
+        }
+    }
+
+    foreach (['intake_tickets', 'member_requests'] as $table) {
+        DB::statement("ANALYZE TABLE {$table}");
+    }
+    $this->probe = DB::table('member_requests')->orderBy('id')->first(['person_id', 'ticket_id', 'governorate_id']);
+    $this->nationalId = DB::table('persons')->where('id', $this->probe->person_id)->value('national_id');
+});
+
+// The facade is gone by the time afterAll runs, so the rows go after each test; the tickets are referenced, so they go last.
+afterEach(function () {
+    DB::table('member_requests')->delete();
+    DB::table('intake_tickets')->delete();
+});
+
+afterAll(fn () => ExplainDataset::purge());
+
+it('checks whether an identity already made a request as a constant read of the unique active-person index', function () {
+    $sql = 'select 1 from member_requests where active_person_id = ? limit 1';
+
+    $this->assertNoFullScan($sql, [$this->probe->person_id]);
+    $this->assertAccessPath($sql, 'member_requests', 'uq_member_requests_active_person', ['const'], [$this->probe->person_id]);
+});
+
+it('finds the request of a ticket through the unique ticket index', function () {
+    $sql = 'select id from member_requests where ticket_id = ?';
+
+    $this->assertAccessPath($sql, 'member_requests', 'uq_member_requests_ticket', ['const'], [$this->probe->ticket_id]);
+});
+
+it('lists the requests of one governorate and status newest first by index', function () {
+    $sql = 'select id from member_requests where governorate_id = ? and status = ? order by created_at desc limit 25';
+    $bindings = [$this->probe->governorate_id, 'pending'];
+
+    $this->assertNoFullScan($sql, $bindings);
+    $this->assertUsesIndex($sql, 'idx_member_requests_gov_status_created', $bindings);
+});
+
+it('lists the requests of a status across governorates newest first by index', function () {
+    $sql = 'select id from member_requests where status = ? order by created_at desc limit 25';
+
+    $this->assertNoFullScan($sql, ['pending']);
+    $this->assertUsesIndex($sql, 'idx_member_requests_status_created', ['pending']);
+});
+
+it('finds the person of a typed national id inside the ticket governorate through the unique national id index', function () {
+    $sql = 'select id from persons where national_id = ? and governorate_id = ? and deleted_at is null limit 1';
+    $bindings = [$this->nationalId, $this->probe->governorate_id];
+
+    $this->assertNoFullScan($sql, $bindings);
+    $this->assertUsesIndex($sql, 'uq_persons_national_id', $bindings);
+});
+
+it('checks that a person belongs to the governorate through the primary key', function () {
+    $sql = 'select 1 from persons where id = ? and governorate_id = ? and deleted_at is null limit 1';
+
+    $this->assertAccessPath($sql, 'persons', 'PRIMARY', ['const'], [$this->probe->person_id, $this->probe->governorate_id]);
+});
