@@ -73,7 +73,8 @@ RUN mkdir -p storage/logs storage/framework/cache storage/framework/sessions sto
     && APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" php artisan package:discover --ansi \
     && chown -R www-data:www-data storage bootstrap/cache
 
-ENV FPM_MAX_CHILDREN=10 \n    FPM_INTAKE_CHILDREN=3
+ENV FPM_MAX_CHILDREN=10 \
+    FPM_INTAKE_CHILDREN=3
 USER www-data
 EXPOSE 9000 9001
 ENTRYPOINT ["entrypoint.sh"]
