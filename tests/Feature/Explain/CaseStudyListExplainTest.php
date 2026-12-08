@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\CaseStudyStatus;
+use App\Enums\ListDateBasis;
 use App\Repositories\Eloquent\EloquentCaseStudyListRepository;
 use App\Services\CaseStudies\CaseStudyListFilters;
 use Carbon\CarbonImmutable;
@@ -68,3 +69,29 @@ it('the studies of a person use the person and status index prefix', function ()
 
     $this->assertAccessPath($sql, 'case_studies', 'idx_case_studies_person_status', ['ref'], [$this->probe['case_study_person_id']]);
 });
+
+// The dashboard cards open this list on the column they count by, so each basis needs its own index.
+it('Q10e: a period on the creation, disbursement or rejection instant uses the index of its own column', function (ListDateBasis $basis, string $index) {
+    $filters = new CaseStudyListFilters(
+        dateFrom: CarbonImmutable::now()->startOfYear()->addDays(10),
+        dateTo: CarbonImmutable::now()->startOfYear()->addDays(20),
+        dateBasis: $basis,
+    );
+
+    $this->assertUsesIndex($this->repository->matching($filters)->select('id'), $index);
+    $this->assertNoFullScan($this->repository->query($filters, 'letter_date', 'desc'));
+
+    // The dashboard link adds the status next to the basis.
+    $withStatus = new CaseStudyListFilters(
+        status: $basis === ListDateBasis::RejectedAt ? CaseStudyStatus::Rejected : CaseStudyStatus::Disbursed,
+        dateFrom: $filters->dateFrom,
+        dateTo: $filters->dateTo,
+        dateBasis: $basis,
+    );
+    $this->assertNoFullScan($this->repository->matching($withStatus)->select('id'));
+    $this->assertNoFullScan($this->repository->query($withStatus, 'letter_date', 'desc'));
+})->with([
+    'created' => [ListDateBasis::CreatedAt, 'idx_case_studies_created_at'],
+    'disbursed' => [ListDateBasis::DisbursedAt, 'idx_case_studies_disbursed_at'],
+    'rejected' => [ListDateBasis::RejectedAt, 'idx_case_studies_rejected_at'],
+]);

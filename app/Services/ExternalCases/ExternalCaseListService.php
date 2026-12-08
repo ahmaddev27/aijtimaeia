@@ -3,6 +3,7 @@
 namespace App\Services\ExternalCases;
 
 use App\Enums\ExternalCaseStatus;
+use App\Enums\ListDateBasis;
 use App\Enums\Permission;
 use App\Models\ExternalCase;
 use App\Models\User;
@@ -35,11 +36,12 @@ class ExternalCaseListService
         return $this->shape($page);
     }
 
-    /** @return array{statuses: list<array{value: string, label: string}>, governorates: list<array{id: int, name: string}>} */
+    /** @return array{statuses: list<array{value: string, label: string}>, date_bases: list<array{value: string, label: string}>, governorates: list<array{id: int, name: string}>} */
     public function options(User $user): array
     {
         return [
             'statuses' => array_map(fn (ExternalCaseStatus $s): array => ['value' => $s->value, 'label' => $s->label()], ExternalCaseStatus::cases()),
+            'date_bases' => ListDateBasis::options(ListDateBasis::forExternalCases()),
             'governorates' => GovernorateAccess::seesAll($user, Permission::ExternalCasesAllGovernorates)
                 ? collect($this->lookups->governorates())->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])->values()->all()
                 : [],

@@ -7,6 +7,7 @@ use App\Models\Person;
 use App\Models\User;
 use App\Repositories\Contracts\CaseStudyListRepository;
 use App\Services\CaseStudies\CaseStudyListFilters;
+use App\Support\DateBasisFilter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\LazyCollection;
@@ -83,15 +84,15 @@ class EloquentCaseStudyListRepository implements CaseStudyListRepository
      */
     public function matching(CaseStudyListFilters $filters): Builder
     {
-        return CaseStudy::query()
+        $query = CaseStudy::query()
             ->when($filters->status, fn (Builder $q) => $q->where('status', $filters->status->value))
-            ->when($filters->dateFrom, fn (Builder $q) => $q->where('letter_date', '>=', $filters->dateFrom->toDateString()))
-            ->when($filters->dateTo, fn (Builder $q) => $q->where('letter_date', '<=', $filters->dateTo->toDateString()))
             ->when($filters->governorateId, fn (Builder $q) => $q->where('governorate_id', $filters->governorateId))
             ->when($filters->creatorId, fn (Builder $q) => $q->where('created_by', $filters->creatorId))
             ->when($filters->currency, fn (Builder $q) => $q->where('currency', $filters->currency->value))
             ->when($filters->hasOutgoingNumber(), fn (Builder $q) => $q
                 ->where('outgoing_number', $filters->outgoingNumber)
                 ->where('outgoing_year', $filters->effectiveYear()));
+
+        return DateBasisFilter::apply($query, $filters->dateBasis, $filters->dateFrom?->toDateString(), $filters->dateTo?->toDateString());
     }
 }

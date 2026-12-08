@@ -26,6 +26,7 @@ final readonly class PersonSearchFilters
         public ?Gender $gender = null,
         public ?PersonSource $source = null,
         public ?CaseStudyStatus $caseStudyStatus = null,
+        public bool $hasOpenReview = false,
     ) {}
 
     public function hasIndexedFilter(): bool
@@ -38,6 +39,7 @@ final readonly class PersonSearchFilters
             || $this->isLeadership
             || $this->inAllowanceList
             || $this->caseStudyStatus !== null
+            || $this->hasOpenReview
             || $this->isIndexedIdStatus();
     }
 
@@ -80,6 +82,7 @@ final readonly class PersonSearchFilters
             'gender' => $this->gender?->value,
             'source' => $this->source?->value,
             'case_study_status' => $this->caseStudyStatus?->value,
+            'has_open_review' => $this->hasOpenReview ?: null,
         ], fn (mixed $value): bool => $value !== null);
     }
 }

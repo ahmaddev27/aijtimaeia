@@ -18,7 +18,7 @@ use Illuminate\Validation\Rule;
 
 class PersonSearchRequest extends FormRequest
 {
-    private const BOOLEAN_KEYS = ['is_leadership', 'in_allowance_list', 'is_verified'];
+    private const BOOLEAN_KEYS = ['is_leadership', 'in_allowance_list', 'is_verified', 'has_open_review'];
 
     private ?SearchQuery $classified = null;
 
@@ -60,6 +60,7 @@ class PersonSearchRequest extends FormRequest
             'gender' => ['nullable', Rule::enum(Gender::class)],
             'source' => ['nullable', Rule::enum(PersonSource::class)],
             'case_study_status' => ['nullable', Rule::enum(CaseStudyStatus::class)],
+            'has_open_review' => ['nullable', 'boolean'],
             'sort' => ['nullable', Rule::in(PersonSearchCriteria::SORTS)],
             'dir' => ['nullable', Rule::in(['asc', 'desc'])],
             'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
@@ -121,6 +122,7 @@ class PersonSearchRequest extends FormRequest
             $this->enum('gender', Gender::class),
             $this->enum('source', PersonSource::class),
             $this->canFilterByCaseStudy() ? $this->enum('case_study_status', CaseStudyStatus::class) : null,
+            $this->boolean('has_open_review'),
         );
     }
 

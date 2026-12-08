@@ -8,6 +8,7 @@ return [
         'status' => 'الحالة',
         'date_from' => 'من تاريخ',
         'date_to' => 'إلى تاريخ',
+        'date_basis' => 'الفترة حسب',
         'governorate_id' => 'المحافظة',
         'creator_id' => 'المُنشئ',
         'outgoing_number' => 'رقم الصادر',

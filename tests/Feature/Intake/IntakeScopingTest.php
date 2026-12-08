@@ -19,6 +19,7 @@ beforeEach(function () {
     $this->own = Governorate::factory()->create();
     $this->foreign = Governorate::factory()->create();
     $this->scoped = IntakeTestKit::scopedManager($this->own);
+    $this->scopedQuota = IntakeTestKit::userWith(['intake_tickets.manage', 'intake_tickets.set_quota'], $this->own);
     $this->month = IntakePeriod::toMonth(IntakePeriod::current());
     $this->foreignTicket = IntakeTestKit::ticket($this->foreign, [], '24681000');
     $this->ownTicket = IntakeTestKit::ticket($this->own, [], '13579100');
@@ -31,7 +32,8 @@ describe('another governorate is refused', function () {
         $scope = ['governorate_id' => $this->foreign->id, 'period' => $this->month];
         $as = fn () => $this->actingAs($this->scoped);
 
-        $as()->putJson(route('admin.intake-tickets.quota'), $scope + ['quota' => 5])->assertForbidden();
+        $this->actingAs($this->scopedQuota)->putJson(route('admin.intake-tickets.quota'), $scope + ['quota' => 5])->assertForbidden();
+        $this->flushSession();
         $as()->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 1])->assertForbidden();
         $as()->postJson(route('admin.intake-tickets.revoke-all'), $scope)->assertForbidden();
         $as()->patchJson(route('admin.intake-tickets.note', $this->foreignTicket->id), ['note' => 'x'])->assertForbidden();
@@ -69,7 +71,8 @@ describe('the own governorate is served', function () {
         $scope = ['governorate_id' => $this->own->id, 'period' => $this->month];
         $as = fn () => $this->actingAs($this->scoped);
 
-        $as()->putJson(route('admin.intake-tickets.quota'), $scope + ['quota' => 6])->assertRedirect();
+        $this->actingAs($this->scopedQuota)->putJson(route('admin.intake-tickets.quota'), $scope + ['quota' => 6])->assertRedirect();
+        $this->flushSession();
         $as()->postJson(route('admin.intake-tickets.generate'), $scope + ['count' => 1])->assertCreated();
         $as()->postJson(route('admin.intake-tickets.reveal', $this->ownTicket->id))->assertOk()->assertExactJson(['code' => '13579100']);
         $as()->patchJson(route('admin.intake-tickets.note', $this->ownTicket->id), ['note' => 'x'])->assertRedirect();
