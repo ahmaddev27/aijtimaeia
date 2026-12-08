@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { ActionIcon } from '@/components/action-icon';
-import { AppAlert } from '@/components/app-alert';
 import { Amount } from '@/components/amount';
+import { AppAlert } from '@/components/app-alert';
 import { DownloadButton } from '@/components/download-button';
 import { EmptyState } from '@/components/empty-state';
 import {

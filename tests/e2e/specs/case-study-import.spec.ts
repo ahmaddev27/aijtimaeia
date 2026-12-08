@@ -75,10 +75,10 @@ test.describe('case study import (super admin)', () => {
         await page.getByRole('option', { name: data.committees.a }).click();
         await page
             .locator('#import-file')
-            .setInputFiles(workbook([fakeRow('123', 'وصف خاطئ')]));
+            .setInputFiles(workbook([fakeRow(fakeNationalId(), '')]));
         await page.getByRole('button', { name: 'فحص الملف' }).click();
 
-        await expect(page.getByText('رقم الهوية').first()).toBeVisible();
+        await expect(page.getByText('وصف الحالة').first()).toBeVisible();
         await expect(
             page.getByRole('button', { name: /^استيراد \d+ دراسة$/ }),
         ).toHaveCount(0);

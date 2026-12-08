@@ -14,6 +14,7 @@ use App\Models\Person;
 use App\Models\Region;
 use App\Models\Sector;
 use App\Models\User;
+use App\Services\Import\CaseStudies\CaseImportColumns;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\OutgoingNumberService;
 use App\Support\DataVersion;
@@ -145,7 +146,7 @@ it('warns about a pending study, previous letters, a value that differs and a ne
 });
 
 it('turns a missing required column into a file level error', function () {
-    $header = array_values(array_diff(array_values(App\Services\Import\CaseStudies\CaseImportColumns::HEADERS), ['وصف الحالة']));
+    $header = array_values(array_diff(array_values(CaseImportColumns::HEADERS), ['وصف الحالة']));
     $file = Book::upload([Book::row(Book::newPerson())], $header);
 
     checkFile(importer(), $file)->assertOk()->assertJsonPath('ok', false)
