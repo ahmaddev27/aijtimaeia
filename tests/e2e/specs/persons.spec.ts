@@ -1,0 +1,110 @@
+import { expect, test } from '@playwright/test';
+import { stateFile } from '../support/accounts';
+import { seed } from '../support/data';
+import { expectFound, personLink, searchPersons } from '../support/persons';
+
+const data = seed();
+
+test.describe('persons search and details (researcher)', () => {
+    test.use({ storageState: stateFile('researcher') });
+
+    test('finds a person by national id', async ({ page }) => {
+        const person = data.persons.hamza;
+
+        await searchPersons(page, person.national_id);
+
+        await expectFound(page, person.name);
+        await expect(personLink(page, data.persons.second.name)).toHaveCount(0);
+    });
+
+    test('finds a person by name in any word order, with hamza folding', async ({
+        page,
+    }) => {
+        // The seeded name is «إبراهيم سامر النموذجي»: typed without the hamza, in a different order.
+        await searchPersons(page, 'سامر ابراهيم');
+        await expectFound(page, data.persons.hamza.name);
+
+        await page.locator('#person-search').fill('النموذجي ابراهيم');
+        await expectFound(page, data.persons.hamza.name);
+    });
+
+    test('finds a person by phone', async ({ page }) => {
+        const person = data.persons.second;
+
+        await searchPersons(page, person.phone);
+
+        await expectFound(page, person.name);
+    });
+
+    test('a query that matches nobody shows the empty state', async ({
+        page,
+    }) => {
+        await searchPersons(page, 'اسم لا يطابق أحداً');
+
+        await expect(page.getByText('لا توجد نتائج مطابقة')).toBeVisible();
+    });
+
+    test('the governorate filter narrows the results', async ({ page }) => {
+        await page.goto('/persons');
+        await page.getByLabel('المحافظة').first().click();
+        await page.getByRole('option', { name: data.governorates.a }).click();
+
+        await expectFound(page, data.persons.hamza.name);
+        await expect(personLink(page, data.persons.create.name)).toHaveCount(0);
+    });
+
+    test('opens the details page from the results', async ({ page }) => {
+        const person = data.persons.hamza;
+
+        await searchPersons(page, person.national_id);
+        await personLink(page, person.name).click();
+
+        await expect(page).toHaveURL(new RegExp(`/persons/${person.id}$`));
+        await expect(page.getByText(person.national_id).first()).toBeVisible();
+    });
+
+    test('edits a person with the update permission', async ({ page }) => {
+        const person = data.persons.edit;
+
+        await page.goto(`/persons/${person.id}`);
+        await page.getByRole('link', { name: 'تعديل', exact: true }).click();
+        await page.locator('#address').fill('عنوان تجريبي بعد التعديل');
+        await page.getByRole('button', { name: 'حفظ التعديلات' }).click();
+
+        await expect(page).toHaveURL(new RegExp(`/persons/${person.id}$`));
+        await expect(page.getByText('عنوان تجريبي بعد التعديل')).toBeVisible();
+    });
+});
+
+test.describe('persons without the update permission (viewer)', () => {
+    test.use({ storageState: stateFile('viewer') });
+
+    test('the details page has no edit button', async ({ page }) => {
+        const person = data.persons.hamza;
+
+        await page.goto(`/persons/${person.id}`);
+
+        await expect(page.getByText(person.name).first()).toBeVisible();
+        await expect(
+            page.getByRole('link', { name: 'تعديل', exact: true }),
+        ).toHaveCount(0);
+    });
+
+    test('the direct edit URL answers 403', async ({ page }) => {
+        const response = await page.goto(
+            `/persons/${data.persons.hamza.id}/edit`,
+        );
+
+        expect(response?.status()).toBe(403);
+    });
+});
+
+test.describe('persons without the view permission (report viewer)', () => {
+    test.use({ storageState: stateFile('reports') });
+
+    test('the persons list answers 403', async ({ page }) => {
+        const response = await page.goto('/persons');
+
+        expect(response?.status()).toBe(403);
+    });
+});

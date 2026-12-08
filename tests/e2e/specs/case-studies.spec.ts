@@ -1,0 +1,88 @@
+import fs from 'node:fs';
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { stateFile } from '../support/accounts';
+import { seed } from '../support/data';
+import { fakeNationalId } from '../support/fake-id';
+
+const data = seed();
+
+async function lookUp(page: Page, nationalId: string) {
+    await page.goto('/case-studies/create');
+    await page.locator('#national-id').fill(nationalId);
+    await page.getByRole('button', { name: 'بحث', exact: true }).click();
+}
+
+test.describe('case studies (researcher)', () => {
+    test.use({ storageState: stateFile('researcher') });
+
+    test('creates a study for an existing person, downloads the letter and lists it as pending', async ({
+        page,
+    }) => {
+        const person = data.persons.create;
+
+        await lookUp(page, person.national_id);
+        await page.locator('#family-size').fill('4');
+        await page.locator('#housing-type').click();
+        await page.getByRole('option', { name: 'ملك' }).click();
+        await page.locator('#case-description').fill('وصف حالة تجريبي للمتصفح');
+        await page
+            .getByRole('button', { name: 'إنشاء دراسة حالة', exact: true })
+            .click();
+
+        await expect(page).toHaveURL(/\/case-studies\/\d+$/);
+        await expect(page.getByText('قيد الانتظار').first()).toBeVisible();
+
+        const [response, download] = await Promise.all([
+            page.waitForResponse((r) =>
+                /\/case-studies\/\d+\/letter$/.test(r.url()),
+            ),
+            page.waitForEvent('download'),
+            page.getByRole('button', { name: 'تحميل الكتاب PDF' }).click(),
+        ]);
+
+        expect(response.status()).toBe(200);
+        expect(response.headers()['content-type']).toContain('application/pdf');
+        expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+        expect(
+            fs
+                .readFileSync(await download.path())
+                .subarray(0, 4)
+                .toString('latin1'),
+        ).toBe('%PDF');
+
+        await page.goto('/case-studies');
+        await expect(page.getByText(person.name).first()).toBeVisible();
+        await expect(page.getByText('قيد الانتظار').first()).toBeVisible();
+    });
+
+    test('warns when the person already has a pending study', async ({
+        page,
+    }) => {
+        await lookUp(page, data.persons.duplicate.national_id);
+
+        await expect(
+            page.getByText('لهذا الشخص دراسة قيد الانتظار'),
+        ).toBeVisible();
+    });
+
+    test('an unknown national id offers manual entry instead of a study', async ({
+        page,
+    }) => {
+        await lookUp(page, fakeNationalId());
+
+        await expect(page.getByText('لا يوجد شخص بهذه الهوية')).toBeVisible();
+    });
+});
+
+test.describe('case studies without permission', () => {
+    test.use({ storageState: stateFile('viewer') });
+
+    test('the create page and the list answer 403', async ({ page }) => {
+        for (const path of ['/case-studies/create', '/case-studies']) {
+            const response = await page.goto(path);
+
+            expect(response?.status()).toBe(403);
+        }
+    });
+});

@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { ActionIcon } from '@/components/action-icon';
 import { Amount } from '@/components/amount';
 import { DownloadButton } from '@/components/download-button';
 import { EmptyState } from '@/components/empty-state';
@@ -24,7 +25,12 @@ import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
 import { toOptions } from '@/lib/select-value';
-import { exportMethod as exportRoute, index, show } from '@/routes/case-studies';
+import {
+    create,
+    exportMethod as exportRoute,
+    index,
+    show,
+} from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
 
 type Row = {
@@ -66,7 +72,7 @@ type Props = {
         governorates: IdOption[];
         creators: IdOption[];
     };
-    can: { export: boolean };
+    can: { create: boolean; export: boolean };
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -175,14 +181,26 @@ export default function CaseStudiesIndex({
                     title="دراسات الحالة"
                     description="الدراسات المسجلة مع حالتها. كل مبلغ يظهر بعملته ولا تُجمع العملتان."
                     actions={
-                        can.export && (
-                            <DownloadButton
-                                variant="outline"
-                                icon={actionIcons.exportExcel}
-                                href={exportUrl}
-                            >
-                                تصدير Excel
-                            </DownloadButton>
+                        (can.create || can.export) && (
+                            <>
+                                {can.create && (
+                                    <Button asChild className="min-h-11">
+                                        <Link href={create()}>
+                                            <ActionIcon name="add" />
+                                            إضافة دراسة حالة
+                                        </Link>
+                                    </Button>
+                                )}
+                                {can.export && (
+                                    <DownloadButton
+                                        variant="outline"
+                                        icon={actionIcons.exportExcel}
+                                        href={exportUrl}
+                                    >
+                                        تصدير Excel
+                                    </DownloadButton>
+                                )}
+                            </>
                         )
                     }
                 />
