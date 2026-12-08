@@ -1,0 +1,50 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { STATE_DIR } from './accounts';
+
+type SeededPerson = {
+    id: number;
+    name: string;
+    national_id: string;
+    phone: string;
+};
+type SeededCase = { id: number; number: number };
+
+export type SeedData = {
+    governorates: { a: string; b: string };
+    persons: Record<
+        | 'hamza'
+        | 'second'
+        | 'edit'
+        | 'create'
+        | 'duplicate'
+        | 'disburse'
+        | 'reject'
+        | 'revert'
+        | 'reject_dup',
+        SeededPerson
+    >;
+    case_studies: Record<
+        'disburse' | 'reject' | 'duplicate' | 'reject_dup' | 'revert',
+        SeededCase
+    >;
+    external_cases: Record<'a' | 'b', SeededCase>;
+};
+
+function load(): SeedData {
+    const file = path.join(STATE_DIR, 'data.json');
+
+    return JSON.parse(fs.readFileSync(file, 'utf8')) as SeedData;
+}
+
+/**
+ * What E2eSeeder created. Ids and phones are read from its gitignored state file, never written in code. The file is
+ * read on first use, so the specs can be listed (and parsed) before any seeding happened.
+ */
+export function seed(): SeedData {
+    let cached: SeedData | undefined;
+
+    return new Proxy({} as SeedData, {
+        get: (_target, key: keyof SeedData) => (cached ??= load())[key],
+    });
+}
