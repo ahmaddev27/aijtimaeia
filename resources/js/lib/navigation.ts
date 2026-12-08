@@ -55,6 +55,8 @@ export type PermissionNavItem = Omit<NavItem, 'href' | 'icon'> & {
     icon: LucideIcon;
     /** A one-word label for the bottom tab bar, where the full title is cut off. */
     shortTitle?: string;
+    /** The label inside its own sidebar group, where the group name already says the rest. */
+    groupTitle?: string;
 };
 
 /**
@@ -84,6 +86,7 @@ export const navigationItems: PermissionNavItem[] = [
     {
         title: 'حالات إنسانية',
         shortTitle: 'حالات إنسانية',
+        groupTitle: 'الطلبات',
         href: externalCasesIndex(),
         icon: UserRoundSearch,
         permission: 'external_cases.view',
@@ -91,6 +94,7 @@ export const navigationItems: PermissionNavItem[] = [
     {
         title: 'كشوف الحالات الإنسانية',
         shortTitle: 'الكشوف',
+        groupTitle: 'الكشوف',
         href: externalCaseBatchesIndex(),
         icon: ListChecks,
         permission: 'external_cases.view',
@@ -210,6 +214,7 @@ export const navigationItems: PermissionNavItem[] = [
 export type VisibleNavItem = NavItem & {
     icon: LucideIcon;
     shortTitle?: string;
+    groupTitle?: string;
 };
 
 /** Keeps the items the user may see and whose route exists. */

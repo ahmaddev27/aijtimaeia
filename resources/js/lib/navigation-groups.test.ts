@@ -45,6 +45,7 @@ describe('navigationGroups', () => {
             'الرئيسية',
             'الهيكل',
             'دراسات الحالة والصرف',
+            'الحالات الإنسانية',
             'طلبات الأعضاء',
             'التقارير',
             'الإدارة',
@@ -82,9 +83,13 @@ describe('navigation titles added by later features', () => {
 
     it('keeps case studies, approval and the pending list in one group', () => {
         expect(groupOf('دراسات الحالة')).toBe('case-studies');
-        expect(groupOf('حالات إنسانية')).toBe('case-studies');
         expect(groupOf('الاعتماد والصرف')).toBe('case-studies');
         expect(groupOf('قيد الانتظار')).toBe('case-studies');
+    });
+
+    it('puts the humanitarian cases and their batches in their own group', () => {
+        expect(groupOf('حالات إنسانية')).toBe('humanitarian-cases');
+        expect(groupOf('كشوف الحالات الإنسانية')).toBe('humanitarian-cases');
     });
 
     it('puts the data review next to the persons search', () => {
@@ -254,5 +259,46 @@ describe('parseOpenGroups', () => {
         expect(parseOpenGroups('{oops')).toEqual({});
         expect(parseOpenGroups('[1,2]')).toEqual({});
         expect(parseOpenGroups('null')).toEqual({});
+    });
+});
+
+describe('humanitarian cases group', () => {
+    const real = (permissions: string[]) =>
+        groupVisibleNav(visibleNavItems(navigationItems, permissions));
+    const titlesOf = (id: string, permissions: string[]) =>
+        real(permissions)
+            .find((group) => group.id === id)
+            ?.items.map((entry) => entry.groupTitle ?? entry.title);
+
+    it('lists the requests then the batches with short labels', () => {
+        expect(titlesOf('humanitarian-cases', ['external_cases.view'])).toEqual(
+            ['الطلبات', 'الكشوف'],
+        );
+    });
+
+    it('keeps the case-study group order without the humanitarian items', () => {
+        expect(
+            titlesOf('case-studies', [
+                'case_studies.view',
+                'disbursements.view',
+                'external_cases.view',
+            ]),
+        ).toEqual(['دراسات الحالة', 'الاعتماد والصرف', 'قيد الانتظار']);
+    });
+
+    it('hides the group from a user without external_cases.view', () => {
+        const ids = real(['case_studies.view']).map((group) => group.id);
+
+        expect(ids).not.toContain('humanitarian-cases');
+        expect(ids).toContain('case-studies');
+    });
+
+    it('keeps the full titles available for palettes and the mobile bar', () => {
+        const items = visibleNavItems(navigationItems, ['external_cases.view']);
+
+        expect(items.map((entry) => entry.title)).toEqual([
+            'حالات إنسانية',
+            'كشوف الحالات الإنسانية',
+        ]);
     });
 });
