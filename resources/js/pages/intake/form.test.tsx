@@ -73,6 +73,7 @@ describe('the public form', () => {
         for (const label of labels) {
             expect(screen.getAllByLabelText(label).length).toBeGreaterThan(0);
         }
+
         expect(screen.queryByLabelText(/قيمة الإيجار/)).toBeNull();
     });
 

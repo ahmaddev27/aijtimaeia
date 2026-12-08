@@ -163,4 +163,3 @@ it('rolls everything back when a step of the transaction fails', function () {
         ->and($ticket->used_at)->toBeNull()
         ->and($ticket->used_request_id)->toBeNull();
 });
-
