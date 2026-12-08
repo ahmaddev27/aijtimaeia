@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\ExternalCases;
 
+use App\Enums\Permission;
 use App\Models\ExternalCase;
 use App\Services\ExternalCases\ExternalCaseFieldRules;
 use App\Services\ExternalCases\NewExternalCase;
@@ -24,7 +25,7 @@ class StoreExternalCaseRequest extends FormRequest
     {
         $user = $this->user();
 
-        if ($user !== null && ! GovernorateAccess::seesAll($user) && blank($this->input('person.governorate_id'))) {
+        if ($user !== null && ! GovernorateAccess::seesAll($user, Permission::ExternalCasesAllGovernorates) && blank($this->input('person.governorate_id'))) {
             $this->merge(['person' => [...(array) $this->input('person', []), 'governorate_id' => $user->governorate_id]]);
         }
     }

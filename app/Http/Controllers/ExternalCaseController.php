@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Permission;
 use App\Http\Requests\ExternalCases\DestroyExternalCaseRequest;
 use App\Http\Requests\ExternalCases\EditExternalCaseRequest;
 use App\Http\Requests\ExternalCases\ExternalCaseIndexRequest;
@@ -28,7 +29,7 @@ class ExternalCaseController extends Controller
             'options' => $list->options($user),
             'can' => [
                 'create' => $request->canCreate(),
-                'all_governorates' => GovernorateAccess::seesAll($user),
+                'all_governorates' => GovernorateAccess::seesAll($user, Permission::ExternalCasesAllGovernorates),
             ],
         ]);
     }
