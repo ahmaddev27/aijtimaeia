@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Enums\AuditLogName;
 use App\Enums\CaseStudyStatus;
-use App\Enums\IdStatus;
 use App\Enums\Permission;
 use App\Models\CaseStudy;
 use App\Models\Person;
@@ -88,7 +87,7 @@ class CaseStudyService
                 'created_by' => auth()->id(),
             ]);
 
-            $this->audit->created(AuditLogName::CaseStudy, $study, $this->auditedAttributes($study));
+            $this->recordCreated($study);
             DataVersion::bumpAfterCommit();
 
             return $study;
@@ -134,14 +133,7 @@ class CaseStudyService
     {
         $this->assertAllowed(Permission::PersonsCreate, 'create_person_forbidden');
 
-        $id = NationalId::inspect($fields['national_id'] ?? null);
-        $attributes = $this->guard->submitted($fields);
-
-        return match ($id->status) {
-            IdStatus::Valid => $this->people->create([...$attributes, 'national_id' => $id->normalized]),
-            IdStatus::Missing => $this->people->create($attributes),
-            default => $this->people->create($attributes, ['national_id_raw' => $id->raw, 'id_status' => $id->status->value]),
-        };
+        return $this->people->createFromEntry($this->guard->submitted($fields), NationalId::inspect($fields['national_id'] ?? null));
     }
 
     /** The person service names the column; the form names it `person.<column>`. */
@@ -159,6 +151,12 @@ class CaseStudyService
     private function assertAllowed(Permission $permission, string $message): void
     {
         auth()->user()?->can($permission->value) || throw new AuthorizationException(__('case_study_create.errors.'.$message));
+    }
+
+    /** The created audit entry of a study; the Excel import writes the same entry for each of its studies. */
+    public function recordCreated(CaseStudy $study): void
+    {
+        $this->audit->created(AuditLogName::CaseStudy, $study, $this->auditedAttributes($study));
     }
 
     /** @return array<string, mixed> the columns the audit entry records (the snapshot is never audited) */

@@ -24,8 +24,8 @@ use Illuminate\Support\Facades\DB;
  * locked and judged again, so a ticket revoked, expired or used in the meantime cannot be spent, and the unique
  * `active_person_id` stops two simultaneous submits of one member. The audit entries hold internal ids only.
  *
- * The review PR lifts the one request per member rule for one member by clearing `active_person_id` of the old
- * request (see MemberRequestRepository); nothing here has to change for that.
+ * One request per member, forever (#265): any earlier request of the person, in any status, refuses the submit
+ * (`person_id` check). `active_person_id` is never cleared, so the unique key stays the guard against a race.
  */
 class MemberRequestService
 {
@@ -87,7 +87,7 @@ class MemberRequestService
             && $ticket->expires_at->greaterThan(CarbonImmutable::now())
             && ($ticket->verified_person_id === null || $ticket->verified_person_id === $personId)
             && $this->persons->isActiveInGovernorate($personId, $ticket->governorate_id)
-            && ! $this->requests->existsActiveForPerson($personId);
+            && ! $this->requests->existsForPerson($personId);
 
         $spendable || throw IntakeSubmissionRefused::invalid();
         $this->governorates->isOpen($ticket->governorate_id) || throw IntakeSubmissionRefused::closed();

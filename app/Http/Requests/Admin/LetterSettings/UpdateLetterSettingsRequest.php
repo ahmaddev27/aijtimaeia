@@ -17,6 +17,10 @@ class UpdateLetterSettingsRequest extends FormRequest
     {
         return [
             'signatory_name' => ['required', 'string', 'max:150'],
+            'recipient_name' => ['required', 'string', 'max:150'],
+            'recipient_title' => ['nullable', 'string', 'max:150'],
+            'second_signatory_name' => ['nullable', 'string', 'max:150'],
+            'second_signatory_title' => ['nullable', 'string', 'max:150'],
             'header_mode' => ['required', Rule::in(['blank', 'image']), $this->imageRequiredForImageMode()],
             'paper_size' => ['required', Rule::in(['A4', 'A5'])],
             'max_pdf_rows' => ['required', 'integer', 'between:100,5000'],
@@ -40,6 +44,10 @@ class UpdateLetterSettingsRequest extends FormRequest
     {
         return [
             SettingsService::SIGNATORY_NAME => (string) $this->validated('signatory_name'),
+            SettingsService::RECIPIENT_NAME => (string) $this->validated('recipient_name'),
+            SettingsService::RECIPIENT_TITLE => (string) $this->validated('recipient_title', ''),
+            SettingsService::SECOND_SIGNATORY_NAME => (string) $this->validated('second_signatory_name', ''),
+            SettingsService::SECOND_SIGNATORY_TITLE => (string) $this->validated('second_signatory_title', ''),
             SettingsService::HEADER_MODE => (string) $this->validated('header_mode'),
             SettingsService::PAPER_SIZE => (string) $this->validated('paper_size'),
             SettingsService::MAX_PDF_ROWS => (int) $this->validated('max_pdf_rows'),

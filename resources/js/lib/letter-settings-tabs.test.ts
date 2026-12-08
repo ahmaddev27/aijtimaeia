@@ -27,11 +27,16 @@ describe('letter settings tabs', () => {
     it('maps every field error to its tab', () => {
         const errors = {
             signatory_name: 'b',
+            recipient_name: 'd',
             image: 'c',
             next_number: undefined,
         };
 
-        expect([...tabsWithErrors(errors)]).toEqual(['signatory', 'paper']);
+        expect([...tabsWithErrors(errors)]).toEqual([
+            'signatory',
+            'correspondence',
+            'paper',
+        ]);
     });
 
     it('finds the first invalid tab in display order, for a failed save', () => {

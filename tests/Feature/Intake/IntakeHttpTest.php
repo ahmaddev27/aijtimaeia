@@ -4,9 +4,11 @@ use App\Enums\IntakeTicketStatus;
 use App\Models\Governorate;
 use App\Models\GovernorateIntakeQuota;
 use App\Models\IntakeTicket;
+use App\Models\IntakeTicketBatch;
 use App\Support\IntakePeriod;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\IntakeTestKit;
@@ -40,34 +42,54 @@ it('lists the tickets of a governorate without ever sending a number', function 
     expect($response->getContent())->not->toContain('42424200');
 });
 
-it('sets a quota', function () {
-    $this->actingAs($this->admin)
-        ->put(route('admin.intake-tickets.quota'), ['governorate_id' => $this->governorate->id, 'period' => $this->month, 'quota' => 12])
-        ->assertRedirect();
+it('sends the summary, the history newest first and the batch filter, with no quota in the page', function () {
+    $this->actingAs($this->admin)->postJson(route('admin.intake-tickets.generate'), ['governorate_id' => $this->governorate->id, 'period' => $this->month, 'count' => 2])->assertCreated();
+    $this->travel(5)->minutes();
+    $this->actingAs($this->admin)->postJson(route('admin.intake-tickets.generate'), ['governorate_id' => $this->governorate->id, 'period' => $this->month, 'count' => 3])->assertCreated();
 
-    expect(GovernorateIntakeQuota::query()->value('quota'))->toBe(12);
+    $this->actingAs($this->admin)->get(route('admin.intake-tickets.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('batches', 2)
+            ->where('batches.0.count', 3)->where('batches.1.count', 2)
+            ->where('batches.0.created_by', $this->admin->name)
+            ->has('overview.0', fn ($row) => $row->where('generated', 5)->where('allowance', null)->missing('quota')->etc()));
 });
 
-it('rejects a quota below what was generated with a field error', function () {
-    IntakeTestKit::quota($this->governorate, 5);
-    IntakeTestKit::ticket($this->governorate);
-    IntakeTestKit::ticket($this->governorate);
+it('narrows the ticket list to one batch', function () {
+    $this->actingAs($this->admin)->postJson(route('admin.intake-tickets.generate'), ['governorate_id' => $this->governorate->id, 'period' => $this->month, 'count' => 2]);
+    $this->actingAs($this->admin)->postJson(route('admin.intake-tickets.generate'), ['governorate_id' => $this->governorate->id, 'period' => $this->month, 'count' => 3]);
+    $batch = IntakeTicketBatch::query()->where('ticket_count', 3)->firstOrFail();
 
     $this->actingAs($this->admin)
-        ->putJson(route('admin.intake-tickets.quota'), ['governorate_id' => $this->governorate->id, 'period' => $this->month, 'quota' => 1])
-        ->assertStatus(422)->assertJsonValidationErrors('quota');
+        ->get(route('admin.intake-tickets.index', ['governorate_id' => $this->governorate->id, 'batch_id' => $batch->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('tickets.data', 3)->where('filters.batch_id', $batch->id));
 });
 
-it('generates tickets as no-store JSON and answers 422 beyond the quota', function () {
-    IntakeTestKit::quota($this->governorate, 3);
+it('generates tickets as no-store JSON, raising the quota to what was generated', function () {
     $body = ['governorate_id' => $this->governorate->id, 'period' => $this->month, 'count' => 3];
 
     $response = $this->actingAs($this->admin)->postJson(route('admin.intake-tickets.generate'), $body);
 
     $response->assertCreated()->assertJsonCount(3, 'codes');
-    expect($response->headers->get('Cache-Control'))->toContain('no-store');
-    $this->actingAs($this->admin)->postJson(route('admin.intake-tickets.generate'), $body)
+    expect($response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and(GovernorateIntakeQuota::query()->value('quota'))->toBe(3);
+    $this->actingAs($this->admin)->postJson(route('admin.intake-tickets.generate'), $body)->assertCreated();
+    expect(GovernorateIntakeQuota::query()->value('quota'))->toBe(6);
+});
+
+it('answers 422 to a user without the quota permission beyond what an earlier quota leaves', function () {
+    IntakeTestKit::quota($this->governorate, 3);
+    $staff = IntakeTestKit::scopedManager($this->governorate);
+    $body = ['governorate_id' => $this->governorate->id, 'period' => $this->month, 'count' => 3];
+
+    $this->actingAs($staff)->postJson(route('admin.intake-tickets.generate'), $body)->assertCreated();
+    $this->actingAs($staff)->postJson(route('admin.intake-tickets.generate'), $body)
         ->assertStatus(422)->assertJsonValidationErrors('count');
+});
+
+it('has no separate quota route any more', function () {
+    expect(Route::has('admin.intake-tickets.quota'))->toBeFalse();
 });
 
 it('reveals a number as no-store JSON and refuses a revoked ticket', function () {

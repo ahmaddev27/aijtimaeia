@@ -27,6 +27,10 @@ class LetterSettingsController extends Controller
         return Inertia::render('admin/letter-settings/index', [
             'settings' => [
                 'signatory_name' => $letter->signatoryName,
+                'recipient_name' => $letter->recipientName,
+                'recipient_title' => $letter->recipientTitle,
+                'second_signatory_name' => $letter->secondSignatoryName,
+                'second_signatory_title' => $letter->secondSignatoryTitle,
                 'header_mode' => $letter->headerMode,
                 'paper_size' => $letter->paperSize,
                 'max_pdf_rows' => (int) $this->settings->get(SettingsService::MAX_PDF_ROWS),

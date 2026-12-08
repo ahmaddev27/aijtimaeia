@@ -6,8 +6,8 @@ use App\Enums\RoleName;
 use App\Models\Governorate;
 use App\Models\GovernorateIntakeQuota;
 use App\Models\IntakeTicket;
+use App\Models\IntakeTicketBatch;
 use App\Services\Intake\GovernorateIntakeService;
-use App\Services\Intake\IntakeQuotaService;
 use App\Services\Intake\IntakeTicketFilters;
 use App\Services\Intake\IntakeTicketService;
 use App\Support\IntakePeriod;
@@ -25,6 +25,7 @@ beforeEach(function () {
     IntakeTestKit::useKey();
     $this->governorate = Governorate::factory()->create();
     $this->admin = IntakeTestKit::manager();
+    $this->staff = IntakeTestKit::scopedManager($this->governorate);
     $this->period = IntakePeriod::current();
     $this->tickets = app(IntakeTicketService::class);
 });
@@ -34,42 +35,50 @@ function auditDump(): string
     return Activity::query()->get()->toJson();
 }
 
-describe('quota', function () {
-    it('stores a quota for the month and updates it in place', function () {
-        $quotas = app(IntakeQuotaService::class);
-
-        $quotas->set($this->admin, $this->governorate->id, $this->period, 20);
-        $quotas->set($this->admin, $this->governorate->id, $this->period, 30);
+describe('the generated count is the quota', function () {
+    it('raises the quota to the total generated and never lowers it', function () {
+        $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 3);
+        $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 2);
 
         expect(GovernorateIntakeQuota::query()->count())->toBe(1)
-            ->and(GovernorateIntakeQuota::query()->first()->quota)->toBe(30)
-            ->and(Activity::query()->count())->toBe(2);
-    });
+            ->and(GovernorateIntakeQuota::query()->first()->quota)->toBe(5);
 
-    it('refuses a quota below the tickets already generated, revoked ones included', function () {
-        IntakeTestKit::quota($this->governorate, 10);
-        $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 6);
-        $this->tickets->revokeAll($this->admin, $this->governorate->id, $this->period);
+        $other = Governorate::factory()->create();
+        IntakeTestKit::quota($other, 20);
+        $this->tickets->generate($this->admin, $other->id, $this->period, 4);
 
-        expect(fn () => app(IntakeQuotaService::class)->set($this->admin, $this->governorate->id, $this->period, 5))
-            ->toThrow(ValidationException::class);
-        app(IntakeQuotaService::class)->set($this->admin, $this->governorate->id, $this->period, 6);
-
-        expect(GovernorateIntakeQuota::query()->first()->quota)->toBe(6);
+        expect(GovernorateIntakeQuota::query()->where('governorate_id', $other->id)->value('quota'))->toBe(20);
     });
 
     it('refuses a month in the past or beyond a year ahead', function (string $modifier) {
         $period = IntakePeriod::current()->modify($modifier);
 
-        expect(fn () => app(IntakeQuotaService::class)->set($this->admin, $this->governorate->id, $period, 5))
+        expect(fn () => $this->tickets->generate($this->admin, $this->governorate->id, $period, 5))
             ->toThrow(ValidationException::class);
     })->with(['-1 month', '+14 months']);
+
+    it('records every generation as a batch that its tickets point to', function () {
+        $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 3);
+        $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 2);
+
+        $batches = IntakeTicketBatch::query()->orderBy('id')->get();
+
+        expect($batches->pluck('ticket_count')->all())->toBe([3, 2])
+            ->and($batches->pluck('created_by')->unique()->all())->toBe([$this->admin->id])
+            ->and(IntakeTicket::query()->where('batch_id', $batches[0]->id)->count())->toBe(3)
+            ->and(IntakeTicket::query()->where('batch_id', $batches[1]->id)->count())->toBe(2);
+    });
+
+    it('records no batch when the generation is refused', function () {
+        expect(fn () => $this->tickets->generate($this->staff, $this->governorate->id, $this->period, 1))
+            ->toThrow(ValidationException::class);
+
+        expect(IntakeTicketBatch::query()->count())->toBe(0)->and(IntakeTicket::query()->count())->toBe(0);
+    });
 });
 
 describe('generate', function () {
     it('makes exactly the requested count of eight-digit unique numbers', function () {
-        IntakeTestKit::quota($this->governorate, 50);
-
         $codes = $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 40);
 
         expect($codes)->toHaveCount(40)->and(array_unique($codes))->toHaveCount(40);
@@ -81,7 +90,6 @@ describe('generate', function () {
     });
 
     it('expires tickets after the configured days', function () {
-        IntakeTestKit::quota($this->governorate, 5);
         config(['intake.ticket_days' => 10]);
 
         $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 1);
@@ -89,32 +97,39 @@ describe('generate', function () {
         expect(IntakeTicket::query()->first()->expires_at->diffInDays(now(), true))->toBeBetween(9, 10.01);
     });
 
-    it('refuses more than the remaining quota and writes nothing', function () {
+    it('lets a user without the quota permission use only what an earlier quota still leaves, and writes nothing beyond it', function () {
         IntakeTestKit::quota($this->governorate, 5);
-        $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 3);
+        $this->tickets->generate($this->staff, $this->governorate->id, $this->period, 3);
 
-        expect(fn () => $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 3))
+        expect(fn () => $this->tickets->generate($this->staff, $this->governorate->id, $this->period, 3))
             ->toThrow(ValidationException::class);
-        expect(IntakeTicket::query()->count())->toBe(3);
+        expect(IntakeTicket::query()->count())->toBe(3)
+            ->and(GovernorateIntakeQuota::query()->first()->quota)->toBe(5);
     });
 
-    it('refuses when no quota was set', function () {
-        expect(fn () => $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 1))
+    it('refuses a user without the quota permission when no quota was ever set', function () {
+        expect(fn () => $this->tickets->generate($this->staff, $this->governorate->id, $this->period, 1))
             ->toThrow(ValidationException::class);
     });
 
-    it('keeps revoked tickets counted so revoking does not free the quota', function () {
+    it('keeps revoked tickets counted so revoking does not free the allowance', function () {
         IntakeTestKit::quota($this->governorate, 4);
-        $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 4);
-        $this->tickets->revokeAll($this->admin, $this->governorate->id, $this->period);
+        $this->tickets->generate($this->staff, $this->governorate->id, $this->period, 4);
+        $this->tickets->revokeAll($this->staff, $this->governorate->id, $this->period);
 
-        expect(fn () => $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 1))
+        expect(fn () => $this->tickets->generate($this->staff, $this->governorate->id, $this->period, 1))
             ->toThrow(ValidationException::class);
+    });
+
+    it('lets a user with the quota permission generate beyond any earlier quota', function () {
+        IntakeTestKit::quota($this->governorate, 2);
+
+        $codes = $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 7);
+
+        expect($codes)->toHaveCount(7)->and(GovernorateIntakeQuota::query()->first()->quota)->toBe(7);
     });
 
     it('stores no plain number in any column and none in the audit', function () {
-        IntakeTestKit::quota($this->governorate, 8);
-
         $codes = $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 8);
 
         $dump = json_encode(DB::table('intake_tickets')->get()).auditDump();
@@ -126,7 +141,6 @@ describe('generate', function () {
     });
 
     it('finds a ticket by the hash of its number', function () {
-        IntakeTestKit::quota($this->governorate, 3);
         [$code] = $this->tickets->generate($this->admin, $this->governorate->id, $this->period, 1);
 
         expect($this->tickets->findByCode($code)?->governorate_id)->toBe($this->governorate->id)
@@ -206,7 +220,6 @@ describe('note and stats', function () {
     });
 
     it('counts generated, used, active, expired and revoked per governorate', function () {
-        IntakeTestKit::quota($this->governorate, 10);
         IntakeTestKit::ticket($this->governorate);
         IntakeTestKit::ticket($this->governorate);
         IntakeTestKit::ticket($this->governorate, ['expires_at' => now()->subDay()]);
@@ -216,7 +229,7 @@ describe('note and stats', function () {
         $row = collect($this->tickets->overview($this->admin, $this->period))->firstWhere('id', $this->governorate->id);
 
         expect($row)->toMatchArray([
-            'quota' => 10, 'generated' => 5, 'active' => 2, 'expired' => 1, 'used' => 1, 'revoked' => 1, 'remaining' => 5,
+            'generated' => 5, 'active' => 2, 'expired' => 1, 'used' => 1, 'revoked' => 1, 'allowance' => null,
         ]);
     });
 

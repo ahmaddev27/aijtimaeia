@@ -34,4 +34,10 @@ describe('shouldWarnBeforeLeaving', () => {
         expect(warn(true, 'post', '/a')).toBe(false);
         expect(warn(true, 'get', '/b')).toBe(false);
     });
+
+    it('does not warn for a hover prefetch of another page', () => {
+        const prefetch = { ...visit('get', '/a'), prefetch: true };
+
+        expect(shouldWarnBeforeLeaving(true, prefetch, '/b')).toBe(false);
+    });
 });

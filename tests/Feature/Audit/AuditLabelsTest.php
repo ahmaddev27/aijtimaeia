@@ -74,7 +74,7 @@ it('finds every subject type again from its model class', function (AuditSubject
     expect(AuditSubjectType::fromModelClass($case->modelClass()))->toBe($case);
 })->with(AuditSubjectType::cases());
 
-it('presents a setting row with Arabic labels and header-mode values, and keeps the label of the removed recipient key', function () {
+it('presents a setting row with Arabic labels and header-mode values, and labels the correspondence recipient key', function () {
     $setting = Setting::query()->create(['key' => 'letter.header_mode', 'value' => '"image"']);
     app(AuditLogger::class)->updated(
         AuditLogName::Settings,
@@ -88,7 +88,7 @@ it('presents a setting row with Arabic labels and header-mode values, and keeps 
     expect($row['subject'])->toBe('إعداد #'.$setting->id)
         ->and($row['changes'])->toBe([
             ['field' => 'نمط ترويسة الكتاب', 'old' => 'فراغ للورق المطبوع مسبقاً', 'new' => 'صورة الترويسة'],
-            ['field' => 'اسم المرسل إليه', 'old' => 'أ', 'new' => 'ب'],
+            ['field' => 'اسم المرسل إليه في المراسلة', 'old' => 'أ', 'new' => 'ب'],
         ]);
 });
 

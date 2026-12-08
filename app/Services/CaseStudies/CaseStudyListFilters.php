@@ -29,6 +29,7 @@ final readonly class CaseStudyListFilters
         public ?CaseStudySenderType $senderType = null,
         public ?int $senderCommitteeId = null,
         public ListDateBasis $dateBasis = ListDateBasis::LetterDate,
+        public ?int $importId = null,
     ) {}
 
     /**
@@ -48,6 +49,7 @@ final readonly class CaseStudyListFilters
             senderType: self::senderOther($input) ? CaseStudySenderType::Other : null,
             senderCommitteeId: self::senderOther($input) || ! filled($input['sender'] ?? null) ? null : (int) $input['sender'],
             dateBasis: ListDateBasis::tryFrom((string) ($input['date_basis'] ?? '')) ?? ListDateBasis::LetterDate,
+            importId: filled($input['import_id'] ?? null) ? (int) $input['import_id'] : null,
         );
     }
 
@@ -93,6 +95,7 @@ final readonly class CaseStudyListFilters
             'outgoing_number' => $this->outgoingNumber,
             'outgoing_year' => $this->outgoingNumber === null ? null : $this->effectiveYear(),
             'currency' => $this->currency?->value,
+            'import_id' => $this->importId,
             'sender' => $this->senderType !== null ? $this->senderType->value : $this->senderCommitteeId,
             // The default basis is not a filter: it is what a period means when none is chosen.
             'date_basis' => $this->dateBasis === ListDateBasis::LetterDate ? null : $this->dateBasis->value,
