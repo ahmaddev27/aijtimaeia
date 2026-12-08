@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { stateFile } from '../support/accounts';
@@ -32,18 +33,23 @@ test.describe('case studies (researcher)', () => {
         await expect(page).toHaveURL(/\/case-studies\/\d+$/);
         await expect(page.getByText('قيد الانتظار').first()).toBeVisible();
 
-        const [response] = await Promise.all([
+        const [response, download] = await Promise.all([
             page.waitForResponse((r) =>
                 /\/case-studies\/\d+\/letter$/.test(r.url()),
             ),
+            page.waitForEvent('download'),
             page.getByRole('button', { name: 'تحميل الكتاب PDF' }).click(),
         ]);
 
         expect(response.status()).toBe(200);
         expect(response.headers()['content-type']).toContain('application/pdf');
-        expect((await response.body()).subarray(0, 4).toString('latin1')).toBe(
-            '%PDF',
-        );
+        expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+        expect(
+            fs
+                .readFileSync(await download.path())
+                .subarray(0, 4)
+                .toString('latin1'),
+        ).toBe('%PDF');
 
         await page.goto('/case-studies');
         await expect(page.getByText(person.name).first()).toBeVisible();

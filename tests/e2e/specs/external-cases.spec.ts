@@ -23,7 +23,7 @@ async function fillNewCase(page: Page) {
     await page.locator('#person-gender').click();
     await page.getByRole('option', { name: 'ذكر' }).click();
     await page.locator('#person-marital-status').click();
-    await page.getByRole('option', { name: 'متزوج', exact: true }).click();
+    await page.getByRole('option').first().click();
     await page.locator('#person-phone').fill(fakePhone());
     await page.locator('#family-size').fill('3');
     await page.locator('#housing-type').click();

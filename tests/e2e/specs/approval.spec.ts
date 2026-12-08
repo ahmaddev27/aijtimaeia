@@ -17,7 +17,7 @@ test.describe('approval (disbursement approver)', () => {
             data.case_studies.disburse.number,
         );
 
-        await card.getByRole('button', { name: 'تم الصرف' }).click();
+        await page.getByRole('button', { name: 'تم الصرف' }).click();
         await page.locator('#disburse-amount').fill('150');
         await page.locator('#disburse-currency').click();
         await page.getByRole('option', { name: 'دولار' }).click();
@@ -32,7 +32,7 @@ test.describe('approval (disbursement approver)', () => {
     test('the confirmation refuses an empty amount', async ({ page }) => {
         const card = await findByNumber(page, data.case_studies.reject.number);
 
-        await card.getByRole('button', { name: 'تم الصرف' }).click();
+        await page.getByRole('button', { name: 'تم الصرف' }).click();
         await page
             .getByRole('button', { name: 'تأكيد الصرف', exact: true })
             .click();
@@ -43,12 +43,14 @@ test.describe('approval (disbursement approver)', () => {
     test('rejecting requires a reason', async ({ page }) => {
         const card = await findByNumber(page, data.case_studies.reject.number);
 
-        await card.getByRole('button', { name: 'رفض', exact: true }).click();
-        await page.getByRole('button', { name: 'رفض الدراسة' }).click();
-        await expect(page.getByText('سبب الرفض مطلوب')).toBeVisible();
+        await page.getByRole('button', { name: 'رفض', exact: true }).click();
+        const submit = page.getByRole('button', { name: 'رفض الدراسة' });
+
+        await expect(submit).toBeDisabled();
 
         await page.getByLabel('سبب الرفض').fill('سبب رفض تجريبي');
-        await page.getByRole('button', { name: 'رفض الدراسة' }).click();
+        await expect(submit).toBeEnabled();
+        await submit.click();
 
         await expect(page.getByText('تم رفض الدراسة.').first()).toBeVisible();
     });
@@ -57,7 +59,7 @@ test.describe('approval (disbursement approver)', () => {
         const card = await findByNumber(page, data.case_studies.revert.number);
 
         await expect(card.getByText('تم الصرف').first()).toBeVisible();
-        await expect(card.getByRole('button', { name: 'تراجع' })).toHaveCount(
+        await expect(page.getByRole('button', { name: 'تراجع' })).toHaveCount(
             0,
         );
     });
@@ -71,12 +73,14 @@ test.describe('revert is admin only', () => {
     }) => {
         const card = await findByNumber(page, data.case_studies.revert.number);
 
-        await card.getByRole('button', { name: 'تراجع' }).click();
-        await page.getByRole('button', { name: 'تأكيد التراجع' }).click();
-        await expect(page.getByText('سبب التراجع مطلوب')).toBeVisible();
+        await page.getByRole('button', { name: 'تراجع' }).click();
+        const submit = page.getByRole('button', { name: 'تأكيد التراجع' });
+
+        await expect(submit).toBeDisabled();
 
         await page.getByLabel('سبب التراجع').fill('سبب تراجع تجريبي');
-        await page.getByRole('button', { name: 'تأكيد التراجع' }).click();
+        await expect(submit).toBeEnabled();
+        await submit.click();
 
         await expect(
             page.getByText('تم التراجع، والدراسة الآن قيد الانتظار.').first(),
