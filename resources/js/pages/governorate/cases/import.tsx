@@ -17,6 +17,8 @@ import {
     previewFailureMessage,
 } from '@/lib/case-study-import';
 import type { ImportPreview } from '@/lib/case-study-import';
+import { previewCaseImport } from '@/lib/governorate-cases';
+import type { CaseImportResult } from '@/lib/governorate-cases';
 import {
     choicesPayload,
     defaultChoices,
@@ -24,8 +26,6 @@ import {
     unchosen,
 } from '@/lib/import-diff';
 import type { Choices } from '@/lib/import-diff';
-import { previewCaseImport } from '@/lib/governorate-cases';
-import type { CaseImportResult } from '@/lib/governorate-cases';
 import { ImportPreviewPanel } from '@/pages/case-studies/import-preview';
 import { create, store, template } from '@/routes/governorate/cases/import';
 import type { BreadcrumbItem } from '@/types';
