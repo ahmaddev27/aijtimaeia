@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { Combobox } from '@/components/combobox';
 
 const options = [
-    { value: '1', label: 'غزة' },
-    { value: '2', label: 'خان يونس' },
+    { value: '1', label: 'السهل' },
+    { value: '2', label: 'بير سالم' },
 ];
 
 const render = (props: Record<string, unknown> = {}) =>
@@ -33,7 +33,7 @@ describe('Combobox', () => {
     it('shows the chosen label and submits the value through a hidden input', () => {
         const html = render({ value: '2' });
 
-        expect(html).toContain('value="خان يونس"');
+        expect(html).toContain('value="بير سالم"');
         expect(html).toContain('type="hidden" name="region_id" value="2"');
     });
 

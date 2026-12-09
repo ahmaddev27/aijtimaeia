@@ -73,6 +73,8 @@ return [
         'external_case_id' => 'رقم الحالة الإنسانية',
         'new_people' => 'أفراد أُضيفوا للهيكل',
         'file_sha256' => 'بصمة الملف',
+        'skipped_rows' => 'صفوف تُخطيت',
+        'overwritten_people' => 'أفراد حُدّثت بياناتهم من الملف',
         'sender_name' => 'الجهة المرسلة',
     ],
     'actions' => [

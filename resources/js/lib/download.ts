@@ -98,7 +98,10 @@ export async function fetchDownload(href: string): Promise<DownloadResult> {
     };
 }
 
-/** Hands the bytes to the browser's save flow and frees them. */
+/** iOS Safari starts reading the object URL after the click returns and saves an empty file when it is revoked at once. */
+export const REVOKE_DELAY_MS = 60_000;
+
+/** Hands the bytes to the browser's save flow; the one URL it made is freed after REVOKE_DELAY_MS. */
 export function saveBlob(blob: Blob, filename: string): void {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -108,5 +111,5 @@ export function saveBlob(blob: Blob, filename: string): void {
     document.body.append(link);
     link.click();
     link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
+    setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
 }

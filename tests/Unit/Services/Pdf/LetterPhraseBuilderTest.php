@@ -23,12 +23,12 @@ it('picks the gendered words', function () {
 });
 
 it('writes the full identity bullet with the numbers in LTR isolates', function (Gender $gender, string $expected) {
-    $sentence = (string) phrases()->identity('فلان الفلاني', $gender, 5, '01-02-1980', '900000000', 'الشمال', 'قطاع ص');
+    $sentence = (string) phrases()->identity('فلان الفلاني', $gender, 5, '01-02-1980', '900000000', 'الجبل', 'قطاع ص');
 
     expect($sentence)->toBe($expected);
 })->with([
-    [Gender::Male, 'الأخ المذكور من مواليد عام <span dir="ltr">01-02-1980</span> صاحب رقم هوية <span dir="ltr">900000000</span> من محافظة الشمال، قطاع ص، وأسرته مكونة من خمسة أفراد.'],
-    [Gender::Female, 'الأخت المذكورة من مواليد عام <span dir="ltr">01-02-1980</span> صاحبة رقم هوية <span dir="ltr">900000000</span> من محافظة الشمال، قطاع ص، وأسرتها مكونة من خمسة أفراد.'],
+    [Gender::Male, 'الأخ المذكور من مواليد عام <span dir="ltr">01-02-1980</span> صاحب رقم هوية <span dir="ltr">900000000</span> من محافظة الجبل، قطاع ص، وأسرته مكونة من خمسة أفراد.'],
+    [Gender::Female, 'الأخت المذكورة من مواليد عام <span dir="ltr">01-02-1980</span> صاحبة رقم هوية <span dir="ltr">900000000</span> من محافظة الجبل، قطاع ص، وأسرتها مكونة من خمسة أفراد.'],
 ]);
 
 it('leaves out the identity parts that have no data', function () {

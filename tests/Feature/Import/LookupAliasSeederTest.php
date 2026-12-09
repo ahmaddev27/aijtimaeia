@@ -15,8 +15,8 @@ it('skips aliases whose target does not exist yet and is safe to run twice', fun
 
 it('seeds a scoped sector alias once the governorate and sector exist', function () {
     $now = now();
-    $governorate = DB::table('governorates')->insertGetId(['name' => 'خانيونس', 'name_normalized' => LookupResolver::normalize('خانيونس'), 'created_at' => $now, 'updated_at' => $now]);
-    DB::table('sectors')->insert(['governorate_id' => $governorate, 'name' => 'وسط خانيونس', 'name_normalized' => LookupResolver::normalize('وسط خانيونس'), 'created_at' => $now, 'updated_at' => $now]);
+    $governorate = DB::table('governorates')->insertGetId(['name' => 'بيرسالم', 'name_normalized' => LookupResolver::normalize('بيرسالم'), 'created_at' => $now, 'updated_at' => $now]);
+    DB::table('sectors')->insert(['governorate_id' => $governorate, 'name' => 'وسط بيرسالم', 'name_normalized' => LookupResolver::normalize('وسط بيرسالم'), 'created_at' => $now, 'updated_at' => $now]);
 
     (new LookupAliasSeeder)->run();
     (new LookupAliasSeeder)->run();

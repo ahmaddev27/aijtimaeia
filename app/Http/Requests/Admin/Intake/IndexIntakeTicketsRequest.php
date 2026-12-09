@@ -2,14 +2,12 @@
 
 namespace App\Http\Requests\Admin\Intake;
 
-use App\Enums\IntakeTicketDisplayStatus;
+use App\Services\Intake\IntakeTicketFilterInput;
 use App\Services\Intake\IntakeTicketFilters;
-use App\Services\Intake\TicketCodeCodec;
 use App\Support\IntakePeriod;
-use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class IndexIntakeTicketsRequest extends FormRequest
 {
@@ -18,22 +16,19 @@ class IndexIntakeTicketsRequest extends FormRequest
     {
         return [
             'period' => ['nullable', 'date_format:Y-m'],
-            'governorate_id' => ['nullable', 'integer', 'exists:governorates,id'],
-            'status' => ['nullable', Rule::enum(IntakeTicketDisplayStatus::class)],
-            'code' => ['nullable', $this->codeRule(...)],
-            'batch_id' => ['nullable', 'integer', 'min:1'],
+            'ticket_id' => ['nullable', 'integer', 'min:1'],
             'page' => ['nullable', 'integer', 'min:1'],
-        ];
+        ] + app(IntakeTicketFilterInput::class)->rules();
     }
 
-    /** The same rule as the public check: 8 digits up to the configured length, so an issued 8-digit ticket is still found. */
-    private function codeRule(string $attribute, mixed $value, Closure $fail): void
+    /** @return list<callable> */
+    public function after(): array
     {
-        $codec = app(TicketCodeCodec::class);
-
-        if (! is_string($value) || ! $codec->isWellFormed($value)) {
-            $fail('validation.digits_between')->translate(['min' => TicketCodeCodec::MIN_DIGITS, 'max' => $codec->digits()]);
-        }
+        return [function (Validator $validator): void {
+            if ($validator->errors()->isEmpty() && $this->user() !== null) {
+                app(IntakeTicketFilterInput::class)->assertAllowed($this->user(), $this->all());
+            }
+        }];
     }
 
     /** @return array<string, string> */
@@ -46,12 +41,12 @@ class IndexIntakeTicketsRequest extends FormRequest
     {
         $period = filled($this->validated('period')) ? IntakePeriod::fromMonth((string) $this->validated('period')) : IntakePeriod::current();
 
-        return new IntakeTicketFilters(
-            $period,
-            filled($this->validated('governorate_id')) ? (int) $this->validated('governorate_id') : null,
-            IntakeTicketDisplayStatus::tryFrom((string) $this->validated('status')),
-            filled($this->validated('code')) ? (string) $this->validated('code') : null,
-            filled($this->validated('batch_id')) ? (int) $this->validated('batch_id') : null,
-        );
+        return app(IntakeTicketFilterInput::class)->filters($this->validated(), $period);
+    }
+
+    /** The ticket whose timeline is open in the side panel. */
+    public function ticketId(): ?int
+    {
+        return filled($this->validated('ticket_id')) ? (int) $this->validated('ticket_id') : null;
     }
 }

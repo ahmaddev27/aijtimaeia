@@ -79,7 +79,7 @@ export default function MemberIntakeIndex({ governorates }: Props) {
                                     disabled={pending === governorate.id}
                                     onClick={() => toggle(governorate)}
                                     className={cn(
-                                        'relative h-8 w-14 shrink-0 rounded-full border transition-colors disabled:opacity-50',
+                                        'relative h-8 w-14 shrink-0 rounded-full border transition-colors disabled:opacity-50 pointer-coarse:h-11',
                                         governorate.intake_open
                                             ? 'border-green-700 bg-green-600'
                                             : 'border-input bg-muted',
@@ -88,7 +88,7 @@ export default function MemberIntakeIndex({ governorates }: Props) {
                                     <span
                                         aria-hidden="true"
                                         className={cn(
-                                            'absolute top-0.5 size-6 rounded-full bg-white shadow transition-all',
+                                            'absolute top-0.5 size-6 rounded-full bg-white shadow transition-all pointer-coarse:top-[9px]',
                                             governorate.intake_open
                                                 ? 'end-0.5'
                                                 : 'start-0.5',

@@ -142,7 +142,7 @@
 |---|---|
 | **التطوير (Laragon على ويندوز)** | PHP 8.4، MySQL 8.4، Redis، Node 22. الطوابير بـ `php artisan queue:work` بدل Horizon لأنه يحتاج Linux. |
 | **CI (GitHub Actions)** | تُبنى صورة الإنتاج وتُشغَّل الاختبارات داخلها مع MySQL 8.4 وRedis، فيظهر أي فرق بين Laragon والسيرفر قبل النشر. |
-| **الإنتاج (VPS Ubuntu LTS)** | Docker Compose: `caddy` و`app` و`horizon` و`scheduler` و`mysql` و`redis`. يُنشر المنفذان 80 و443 فقط. الصورة تُسحب من GHCR (خاص) بوسم الـ commit، و`migrate --force` خطوة منفصلة يدوية. الرجوع لنسخة سابقة بوسم الصورة القديمة. |
+| **الإنتاج (VPS Ubuntu LTS)** | Docker Compose: `caddy` و`app` و`horizon` و`scheduler` و`pulse` و`mysql` و`redis`. يُنشر المنفذان 80 و443 فقط. الصورة تُسحب من GHCR (خاص) بوسم الـ commit، و`migrate --force` خطوة منفصلة يدوية. الرجوع لنسخة سابقة بوسم الصورة القديمة. |
 
 ### البيانات الحقيقية
 

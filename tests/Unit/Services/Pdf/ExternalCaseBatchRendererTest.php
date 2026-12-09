@@ -24,7 +24,7 @@ function batchDocument(string $number = '7/2026', array $rows = [], array $total
         ['serial' => 2, 'name' => 'علان العلاني', 'nationalId' => batchNationalIds()[1], 'familySize' => 3, 'amountText' => '200 شيكل', 'outgoing' => '16/2026'],
     ];
 
-    return new ExternalCaseBatchDocument($number, CarbonImmutable::parse('2026-03-04 08:00:00', 'UTC'), 'الشمال', 'المُصدِر التجريبي', $rows, $totals);
+    return new ExternalCaseBatchDocument($number, CarbonImmutable::parse('2026-03-04 08:00:00', 'UTC'), 'الجبل', 'المُصدِر التجريبي', $rows, $totals);
 }
 
 function batchRenderer(): ExternalCaseBatchRenderer
@@ -58,7 +58,7 @@ function batchPdfTextLines(string $pdf): array
 it('writes the subject, the six columns in order and the issuer with the governorate at the end', function () {
     $html = batchRenderer()->html(batchDocument());
 
-    expect($html)->toContain('الموضوع : كشف حالات اجتماعية – محافظة الشمال')
+    expect($html)->toContain('الموضوع : كشف حالات اجتماعية – محافظة الجبل')
         ->toMatch('/>التاريخ<\/td>\s*<td class="colon" nowrap>:<\/td>\s*<td class="value" nowrap><span dir="ltr">04-03-2026<\/span>/u')
         ->toMatch('/>رقم الكشف<\/td>\s*<td class="colon" nowrap>:<\/td>\s*<td class="value" nowrap><span dir="ltr">7\/2026<\/span>/u')
         ->toContain('<table class="meta" align="left">')
@@ -68,7 +68,7 @@ it('writes the subject, the six columns in order and the issuer with the governo
     expect($positions)->each->not->toBeFalse()
         ->and($positions)->toBe(collect($positions)->sort()->values()->all());
     expect(mb_strpos($html, 'المُصدِر التجريبي'))->toBeGreaterThan(mb_strpos($html, 'رقم الصادر'))
-        ->and(mb_strpos($html, 'محافظة الشمال', mb_strpos($html, 'المُصدِر التجريبي')))->not->toBeFalse();
+        ->and(mb_strpos($html, 'محافظة الجبل', mb_strpos($html, 'المُصدِر التجريبي')))->not->toBeFalse();
 });
 
 it('keeps every amount with its currency and one total per currency, never one sum', function () {

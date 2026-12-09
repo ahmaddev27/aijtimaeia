@@ -15,7 +15,7 @@ uses(RefreshDatabase::class);
 function letterSnapshot(array $extra = []): array
 {
     // The marker comes first on the line: the scanner splits a line inside some Arabic letters.
-    return /* @fake-pii */ ['full_name' => 'فلان الفلاني', 'national_id' => '900000001', 'gender' => 'male', 'marital_status' => 'married', 'governorate' => 'الشمال', ...$extra];
+    return /* @fake-pii */ ['full_name' => 'فلان الفلاني', 'national_id' => '900000001', 'gender' => 'male', 'marital_status' => 'married', 'governorate' => 'الجبل', ...$extra];
 }
 
 beforeEach(function () {

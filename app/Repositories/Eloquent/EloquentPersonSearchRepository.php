@@ -69,9 +69,10 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
             ->all();
     }
 
-    public function personIdsQuery(SearchQuery $search): Builder
+    public function personIdsQuery(SearchQuery $search, bool $withTrashed = false): Builder
     {
         $query = Person::query()->select('persons.id');
+        $withTrashed && $query->withTrashed();
         $this->applyQuery($query, $search);
 
         return $query;

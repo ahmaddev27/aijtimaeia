@@ -199,11 +199,11 @@ it('refuses the letter when the three system export slots are taken', function (
 });
 
 it('takes the birth date, governorate and sector from the frozen snapshot', function () {
-    $study = CaseStudy::factory()->create(['person_snapshot' => snapshot(['birth_date' => '1980-02-01', 'governorate' => 'الشمال', 'sector' => 'قطاع ص'])]);
+    $study = CaseStudy::factory()->create(['person_snapshot' => snapshot(['birth_date' => '1980-02-01', 'governorate' => 'الجبل', 'sector' => 'قطاع ص'])]);
 
     $data = app(CaseStudyLetterService::class)->data($study);
 
-    expect($data->birthDate)->toBe('01-02-1980')->and($data->governorate)->toBe('الشمال')->and($data->sector)->toBe('قطاع ص');
+    expect($data->birthDate)->toBe('01-02-1980')->and($data->governorate)->toBe('الجبل')->and($data->sector)->toBe('قطاع ص');
 });
 
 it('leaves the optional identity parts empty when the snapshot has none', function () {

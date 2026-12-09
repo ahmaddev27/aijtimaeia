@@ -5,6 +5,7 @@ import { ActionIcon } from '@/components/action-icon';
 import { AppAlert } from '@/components/app-alert';
 import { DownloadButton } from '@/components/download-button';
 import { FormActions, FormField, FormSection } from '@/components/form-field';
+import { ImportDiffChoices } from '@/components/import-diff-choices';
 import { LtrText } from '@/components/ltr-text';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
@@ -23,6 +24,13 @@ import type {
     ImportResult,
     SenderFields,
 } from '@/lib/case-study-import';
+import {
+    choicesPayload,
+    defaultChoices,
+    savedRows,
+    unchosen,
+} from '@/lib/import-diff';
+import type { Choices } from '@/lib/import-diff';
 import { index } from '@/routes/case-studies';
 import { create, store, template } from '@/routes/case-studies/import';
 import type { BreadcrumbItem } from '@/types';
@@ -72,6 +80,7 @@ export default function ImportCaseStudies({ committees, result }: Props) {
     const [file, setFile] = useState<File | null>(null);
     const [sender, setSender] = useState<SenderFields>(EMPTY_SENDER);
     const [preview, setPreview] = useState<ImportPreview | null>(null);
+    const [choices, setChoices] = useState<Choices>({});
     const [inputKey, setInputKey] = useState(0);
     const [checking, setChecking] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -81,10 +90,15 @@ export default function ImportCaseStudies({ committees, result }: Props) {
         file_sha256: '',
     });
     const errors = { ...form.errors, ...checkErrors };
+    const waiting = preview ? unchosen(preview.diffs.rows, choices) : 0;
+    const saved = preview
+        ? savedRows(preview.summary.rows, preview.diffs.rows, choices)
+        : 0;
 
     // A new file or a new sender makes the last check stale: the import needs a check of exactly what it sends.
     const stale = () => {
         setPreview(null);
+        setChoices({});
         setProblem(null);
         setCheckErrors({});
         form.clearErrors();
@@ -112,7 +126,10 @@ export default function ImportCaseStudies({ committees, result }: Props) {
         setChecking(true);
 
         try {
-            setPreview(await previewImport(file, sender));
+            const checked = await previewImport(file, sender);
+
+            setPreview(checked);
+            setChoices(defaultChoices(checked.diffs.rows));
         } catch (error) {
             const refused = error instanceof PreviewError ? error : null;
 
@@ -136,6 +153,7 @@ export default function ImportCaseStudies({ committees, result }: Props) {
             file,
             file_sha256: preview.file_sha256,
             ...sender,
+            choices: choicesPayload(preview.diffs.rows, choices),
         }));
         form.post(store.url(), {
             forceFormData: true,
@@ -143,6 +161,7 @@ export default function ImportCaseStudies({ committees, result }: Props) {
                 // The file is imported: a new key empties the file input, so the old check and button cannot be reused.
                 setFile(null);
                 setPreview(null);
+                setChoices({});
                 setInputKey((key) => key + 1);
             },
         });
@@ -199,6 +218,13 @@ export default function ImportCaseStudies({ committees, result }: Props) {
                 </FormSection>
 
                 {preview && <ImportPreviewPanel preview={preview} />}
+                {preview?.ok && (
+                    <ImportDiffChoices
+                        diffs={preview.diffs}
+                        choices={choices}
+                        onChange={setChoices}
+                    />
+                )}
 
                 <FormActions sticky>
                     <Button
@@ -218,10 +244,10 @@ export default function ImportCaseStudies({ committees, result }: Props) {
                             className="min-h-11"
                             icon={actionIcons.upload}
                             loading={form.processing}
-                            disabled={checking}
+                            disabled={checking || waiting > 0 || saved === 0}
                             onClick={run}
                         >
-                            استيراد {preview.summary.rows} دراسة
+                            استيراد {saved} دراسة
                         </Button>
                     )}
                 </FormActions>

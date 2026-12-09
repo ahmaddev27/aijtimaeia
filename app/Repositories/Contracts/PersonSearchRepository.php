@@ -32,7 +32,8 @@ interface PersonSearchRepository
      * A query selecting only `persons.id` for a national ID or a name, matched exactly as the persons search does.
      * Other screens use it as a sub-select, so the name rules live in one place.
      *
+     * @param  bool  $withTrashed  also match soft-deleted people; only for a screen that still shows their name
      * @return Builder<Person>
      */
-    public function personIdsQuery(SearchQuery $search): Builder;
+    public function personIdsQuery(SearchQuery $search, bool $withTrashed = false): Builder;
 }

@@ -4,9 +4,13 @@ namespace App\Repositories\Eloquent;
 
 use App\Enums\IntakeTicketDisplayStatus;
 use App\Enums\IntakeTicketStatus;
+use App\Enums\SearchType;
 use App\Models\IntakeTicket;
 use App\Repositories\Contracts\IntakeTicketRepository;
+use App\Repositories\Contracts\PersonSearchRepository;
 use App\Services\Intake\IntakeTicketFilters;
+use App\Services\Search\SearchQuery;
+use App\Support\BusinessTime;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,10 +19,16 @@ use Illuminate\Support\Facades\DB;
 class EloquentIntakeTicketRepository implements IntakeTicketRepository
 {
     private const LIST_COLUMNS = [
-        'id', 'governorate_id', 'period', 'expires_at', 'failed_attempts', 'note', 'status', 'used_at', 'revoked_at', 'created_at',
+        'id', 'governorate_id', 'period', 'expires_at', 'failed_attempts', 'last_failed_at', 'note', 'status', 'used_at', 'used_person_id',
+        'used_request_id', 'revoked_at', 'revoked_by', 'created_by', 'batch_id', 'created_at',
     ];
 
+    public function __construct(private readonly PersonSearchRepository $persons) {}
+
     private const INSERT_CHUNK = 1000;
+
+    /** The searches that point at persons; any other input (too short, a bad number) matches nothing. */
+    private const PERSON_SEARCHES = [SearchType::Name, SearchType::NationalId, SearchType::PhoneFull, SearchType::PhonePrefix];
 
     public function countGenerated(int $governorateId, string $period): int
     {
@@ -53,23 +63,51 @@ class EloquentIntakeTicketRepository implements IntakeTicketRepository
 
     public function paginate(IntakeTicketFilters $filters, CarbonInterface $now, ?string $codeHash): LengthAwarePaginator
     {
+        return $this->narrowed($filters, $now, $codeHash)->orderByDesc('id')->paginate(IntakeTicketFilters::PER_PAGE, self::LIST_COLUMNS);
+    }
+
+    public function logForExport(IntakeTicketFilters $filters, CarbonInterface $now, ?string $codeHash): iterable
+    {
+        return $this->narrowed($filters, $now, $codeHash)->select(self::LIST_COLUMNS)->lazyById(500);
+    }
+
+    public function findForTimeline(int $id): ?IntakeTicket
+    {
+        return IntakeTicket::query()->find($id, self::LIST_COLUMNS);
+    }
+
+    /**
+     * The statement of the list and of the export, public so the EXPLAIN test reads the plan of the real query.
+     *
+     * @return Builder<IntakeTicket>
+     */
+    public function narrowed(IntakeTicketFilters $filters, CarbonInterface $now, ?string $codeHash): Builder
+    {
         $query = IntakeTicket::query()->where('period', $filters->period->format('Y-m-d'));
 
-        if ($filters->governorateId !== null) {
-            $query->where('governorate_id', $filters->governorateId);
-        }
-
-        if ($filters->batchId !== null) {
-            $query->where('batch_id', $filters->batchId);
-        }
-
-        if ($codeHash !== null) {
-            $query->where('code_hmac', $codeHash);
-        }
-
+        $filters->governorateId === null || $query->where('governorate_id', $filters->governorateId);
+        $filters->batchId === null || $query->where('batch_id', $filters->batchId);
+        $filters->createdBy === null || $query->where('created_by', $filters->createdBy);
+        $codeHash === null || $query->where('code_hmac', $codeHash);
+        $filters->usedFrom === null || $query->where('used_at', '>=', BusinessTime::startOfDayUtc($filters->usedFrom));
+        $filters->usedTo === null || $query->where('used_at', '<', BusinessTime::startOfNextDayUtc($filters->usedTo));
+        $filters->person === null || $this->narrowToPerson($query, $filters->person);
         $this->applyStatus($query, $filters->status, $now);
 
-        return $query->orderByDesc('id')->paginate(IntakeTicketFilters::PER_PAGE, self::LIST_COLUMNS);
+        return $query;
+    }
+
+    /** @param  Builder<IntakeTicket>  $query */
+    private function narrowToPerson(Builder $query, SearchQuery $person): void
+    {
+        if ($person->type === SearchType::None) {
+            return;
+        }
+
+        // The list still shows the name of a person deleted later, so the filter must find that ticket too.
+        in_array($person->type, self::PERSON_SEARCHES, true)
+            ? $query->whereIn('used_person_id', $this->persons->personIdsQuery($person, withTrashed: true))
+            : $query->whereRaw('1 = 0');
     }
 
     public function findById(int $id): ?IntakeTicket

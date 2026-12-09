@@ -46,6 +46,27 @@ it('lands back on the page that asked, with the print flash', function () {
         ->assertSessionHas('print', Correspondence::query()->sole()->id);
 });
 
+it('ignores a foreign or unrelated Referer and uses the letters list instead', function (string $referer) {
+    $study = Corr::study(Governorate::factory()->create());
+
+    $this->actingAs(Corr::user())->from($referer)
+        ->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'return' => 'back'])
+        ->assertRedirect(route('correspondences.index'));
+})->with([
+    'another host' => ['https://evil.test/x'],
+    'another host with a study-like path' => ['https://evil.test/case-studies/1'],
+    'same host, another page' => ['http://localhost/persons'],
+]);
+
+it('keeps a same-host case-studies list address, with its filters', function () {
+    $study = Corr::study(Governorate::factory()->create());
+    $page = route('case-studies.index', ['page' => 2]);
+
+    $this->actingAs(Corr::user())->from($page)
+        ->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'return' => 'back'])
+        ->assertRedirect($page);
+});
+
 it('refuses an unknown return value', function () {
     $study = Corr::study(Governorate::factory()->create());
 
@@ -127,3 +148,48 @@ it('keeps the study page after an approval that came from it, and the approval s
 
     expect($fromPage->fresh()->status)->toBe(CaseStudyStatus::Disbursed);
 });
+
+it('lands on the disbursement screen, not a 403, when the approver may not open studies', function () {
+    $user = Corr::user(['disbursements.approve', 'disbursements.view']);
+    $study = CaseStudy::factory()->create();
+
+    $this->actingAs($user)->post(route('disbursements.approve', $study), ['amount' => '120.00', 'currency' => 'ILS', 'from' => 'study'])
+        ->assertRedirect(route('disbursements.show', $study));
+
+    expect($study->fresh()->status)->toBe(CaseStudyStatus::Disbursed);
+});
+
+it('still opens and prints a letter whose study was later set back to pending', function () {
+    $study = Corr::study(Governorate::factory()->create());
+    $user = fieldUser('correspondences.view');
+    $this->actingAs($user)->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id]]);
+    $letter = Correspondence::query()->sole();
+    $study->forceFill(['status' => CaseStudyStatus::Pending, 'disbursed_at' => null])->save();
+
+    $this->actingAs($user)->get(route('case-studies.show', $study))->assertOk();
+    $response = $this->actingAs($user)->get(route('correspondences.pdf', $letter->id))->assertOk();
+
+    expect(substr($response->streamedContent(), 0, 5))->toBe('%PDF-');
+});
+
+it('keeps an internal case-study path and an uppercase variant of this host', function (string $referer, string $expected) {
+    $study = Corr::study(Governorate::factory()->create());
+
+    $this->actingAs(Corr::user())->from($referer)
+        ->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'return' => 'back'])
+        ->assertRedirect(url($expected));
+})->with([
+    'internal path' => ['/case-studies/12', '/case-studies/12'],
+    'uppercase host' => ['http://LOCALHOST/case-studies/12?x=1', '/case-studies/12?x=1'],
+]);
+
+it('refuses the same host on another port or scheme', function (string $referer) {
+    $study = Corr::study(Governorate::factory()->create());
+
+    $this->actingAs(Corr::user())->from($referer)
+        ->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'return' => 'back'])
+        ->assertRedirect(route('correspondences.index'));
+})->with([
+    'other port' => ['http://localhost:8080/case-studies/12'],
+    'other scheme' => ['https://localhost/case-studies/12'],
+]);

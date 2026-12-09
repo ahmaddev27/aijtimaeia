@@ -261,7 +261,7 @@ erDiagram
 
 #### 3.1.1 `governorates` (المحافظات)
 
-الغرض: 5 محافظات (غزة، خانيونس، رفح، الشمال، الوسطى). جذر الهرم.
+الغرض: 5 محافظات (السهل، بيرسالم، الواحة، الجبل، الوادي). جذر الهرم.
 
 | العمود | النوع | فارغ | افتراضي | الوصف |
 |---|---|---|---|---|
@@ -336,7 +336,7 @@ FK: `fk_regions_sector` → `sectors(id)` ON DELETE RESTRICT.
 
 ### 3.2 `lookup_aliases` (الكتابات البديلة)
 
-الغرض: توحيد الكتابات المختلفة لقيمة مرجعية واحدة (مثل مراة/مرأة، أبوعين/أبو عين، «وسط» → «وسط خانيونس» داخل محافظة خانيونس فقط). تُستخدم عند الاستيراد فقط. **ألغى المالك شاشة إدارة الأسماء البديلة** (وكذلك «تطبيق الربط» وJob الطابور `low`): تبقى تعيينَ وقتِ استيراد، تُحمَّل من CSV محلي ومن هذا الجدول.
+الغرض: توحيد الكتابات المختلفة لقيمة مرجعية واحدة (مثل مراة/مرأة، أبوعين/أبو عين، «وسط» → «وسط بيرسالم» داخل محافظة بيرسالم فقط). تُستخدم عند الاستيراد فقط. **ألغى المالك شاشة إدارة الأسماء البديلة** (وكذلك «تطبيق الربط» وJob الطابور `low`): تبقى تعيينَ وقتِ استيراد، تُحمَّل من CSV محلي ومن هذا الجدول.
 
 | العمود | النوع | فارغ | افتراضي | الوصف |
 |---|---|---|---|---|
@@ -552,6 +552,8 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | committee_key | SMALLINT UNSIGNED | رقم اللجنة، 0 بلا لجنة |
 
 الفهرس: `uq_person_import_exclusions` UNIQUE على (person_id, kind, source, title_normalized, committee_key).
+
+خارج نطاق #198: علامة «موثّق» (`is_verified`) لا تُحفَظ هنا، فإعادة الاستيراد قد تعيد تفعيلها بعد أن مسحها مستخدم.
 
 ### 3.8 `case_studies` (دراسات الحالة)
 
@@ -793,13 +795,14 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | `code_encrypted` | `text` | الرقم مشفّراً بـ `Crypt` (مفتاح `APP_KEY`)، لعرضه للمدير فقط |
 | `expires_at` | `timestamp` | بعد `INTAKE_TICKET_DAYS` (30) يوماً من التوليد |
 | `failed_attempts` | `unsigned tinyint` افتراضه 0 | هويات خاطئة على التذكرة من الرابط العام؛ الثالثة تلغيها (`INTAKE_MAX_FAILED_ATTEMPTS`) |
+| `last_failed_at` | `datetime` null | وقت آخر هوية خاطئة على التذكرة (#230). مع `failed_attempts` هو كل ما يُحفظ عن محاولة فاشلة: الهوية المكتوبة لا تُحفظ ولا تُسجَّل في التدقيق لأنها قد تكون لشخص آخر أو هجوماً |
 | `note` | `string(200)` null | |
 | `status` | `active` / `used` / `revoked` | «منتهية» حالة معروضة تُحسب من `expires_at` ولا تُخزَّن |
 | `used_at`, `used_person_id`, `used_request_id` | null | تُملأ عند حفظ الطلب من الرابط العام. `used_person_id` FK إلى `persons` و`used_request_id` FK إلى `member_requests`، كلاهما `SET NULL` |
 | `verified_person_id` | null | أول شخص نجحت هويته على التذكرة (FR-INT-10): FK إلى `persons` بـ `SET NULL` وفهرس `idx_intake_tickets_verified_person`. يُكتب مرة واحدة تحت قفل الصف، وأي هوية أخرى تفشل. يبقى فارغاً حتى أول تحقق ناجح |
 | `revoked_at`, `revoked_by`, `created_by` | null | FK إلى `users` بـ `SET NULL`. إلغاء التذكرة بعد ثلاث هويات خاطئة يملأ `revoked_at` دون `revoked_by` |
 
-الفهارس: (`governorate_id`, `period`, `status`) و(`period`, `governorate_id`, `status`) للإحصاءات، و`code_hmac` (بحث المدير)، و`active_code_hmac` الفريد (الفحص عند التوليد والرابط العام)، و(`active_code_hmac`, `expires_at`) لأمر الإفراج اليومي: يقرأ الصفوف التي ما زالت تحمل رقماً فقط (القيمة `NULL` خارج المدى) ويفحص الانتهاء في الفهرس نفسه، فلا يعيد قراءة كل التذاكر المنتهية القديمة (حلّ محل فهرس `expires_at` وحده)، و`used_person_id` و`used_request_id` و`verified_person_id`. **لا يُخزَّن رقم وطني خام في أي مكان**، ولا يظهر الرقم الصريح في سجل أو كاش أو تدقيق.
+الفهارس: (`governorate_id`, `period`, `status`) و(`period`, `governorate_id`, `status`) للإحصاءات، و`code_hmac` (بحث المدير)، و`active_code_hmac` الفريد (الفحص عند التوليد والرابط العام)، و(`active_code_hmac`, `expires_at`) لأمر الإفراج اليومي: يقرأ الصفوف التي ما زالت تحمل رقماً فقط (القيمة `NULL` خارج المدى) ويفحص الانتهاء في الفهرس نفسه، فلا يعيد قراءة كل التذاكر المنتهية القديمة (حلّ محل فهرس `expires_at` وحده)، و`used_person_id` و`used_request_id` و`verified_person_id`. **لا يُخزَّن رقم وطني خام في أي مكان**، ولا يظهر الرقم الصريح في سجل أو كاش أو تدقيق. وفهرس (`governorate_id`, `period`, `used_at`) `idx_intake_tickets_scope_used_at` لفلتر فترة الاستعمال (#230)؛ فلتر المستخدم الذي ولّد يمر على `idx_intake_tickets_created_by`، وفلتر الشخص على `idx_intake_tickets_used_person` بعد تحديد هويات الأشخاص من `persons` بقواعد البحث نفسها.
 
 ### 3.16 طلبات الأعضاء (`member_requests`)
 
@@ -846,7 +849,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | `kind` | `string(10)` | `BudgetEntryKind`: `monthly` (مبلغ شهري، الافتراضي) أو `extra` (رصيد إضافي أو تصحيح) |
 | `budget_month` | `date` | أول يوم من شهر الموازنة؛ الحركات القديمة صُيِّرت مبالغ شهرية لشهر تاريخها |
 | `amount` | `decimal(12,2)` | موجب = تخصيص، سالب = تصحيح (ولا يكون صفراً) |
-| `entry_date` | `date` | يوم العمل بتوقيت غزة |
+| `entry_date` | `date` | يوم العمل بتوقيت العمل |
 | `note` | `string(500)` null | **إلزامي** للتصحيح السالب ولتغيير مبلغ شهري غير صفري سابق |
 | `created_by` | FK إلى `users` بـ `SET NULL` | |
 
@@ -856,7 +859,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 **أنماط الاستعلام** (`GovernorateBudgetRepository`، بلا حلقات):
 - مجاميع الحركات: `SUM(amount)` مجمَّعاً بـ (`governorate_id`, `budget_fund_id`, `kind`) لشهر العملة المطلوب بالفهرس المغطّي `idx_budget_entries_month`.
-- مصروف الشهر: `SUM(amount)` على `case_studies` و`external_cases` بحالة `disbursed` حسب `disbursed_at` في [بداية الشهر، بداية التالي) بحدود UTC لشهر العمل بتوقيت غزة، مجمَّعاً بـ `COALESCE(budget_fund_id, governorate_id)` أي الصندوق إن وُجد وإلا المحافظة، بالفهارس `idx_case_studies_disbursed_at` و`idx_case_studies_gov_status_date` و`idx_external_cases_disbursed_at` و`idx_external_cases_gov_status_created` و`idx_case_studies_budget_fund` و`idx_external_cases_budget_fund`.
+- مصروف الشهر: `SUM(amount)` على `case_studies` و`external_cases` بحالة `disbursed` حسب `disbursed_at` في [بداية الشهر، بداية التالي) بحدود UTC لشهر العمل بتوقيت العمل، مجمَّعاً بـ `COALESCE(budget_fund_id, governorate_id)` أي الصندوق إن وُجد وإلا المحافظة، بالفهارس `idx_case_studies_disbursed_at` و`idx_case_studies_gov_status_date` و`idx_external_cases_disbursed_at` و`idx_external_cases_gov_status_created` و`idx_case_studies_budget_fund` و`idx_external_cases_budget_fund`.
 - الترحيل: **تجميع واحد** = مجموع حركات `budget_month < M` ناقص المصروف بـ `disbursed_at` قبل بداية الشهر M؛ قد يكون سالباً. الدراسة المرتجعة تخرج من المصروف تلقائياً.
 
 الاختبار: `tests/Feature/Explain/BudgetExternalExplainTest.php` و`BudgetStudyExplainTest.php`. التدقيق: `log_name = budget` بحدث `created` والموضوع `GovernorateBudgetEntry`.
@@ -1256,12 +1259,12 @@ NationalId::hasValidChecksum(string $nineDigits): bool
 
 **نطاق كل نوع:** `governorate`، `org_task`، `committee` ← `scopeId = 0`؛ `sector` ← معرّف المحافظة؛ `region` ← معرّف القاطع. الحل بالترتيب: محافظة، ثم قاطع، ثم منطقة. إذا حُلّ القاطع بالخطوة 4 والمحافظة فارغة، تُملأ المحافظة من `sector.governorate_id`. إذا تعارضت المحافظة المحلولة مع محافظة القاطع، يبقى القاطع والمنطقة `NULL` ويُسجَّل `lookup_unresolved`.
 
-أمثلة (alias مزروع: `sector`، النطاق = محافظة خانيونس، `وسط` ← `وسط خانيونس`):
+أمثلة (alias توضيحي: `sector`، النطاق = محافظة بيرسالم، `وسط` ← `وسط بيرسالم`؛ الأسماء البديلة الحقيقية في CSV محلي يُمرَّر بـ `--aliases`):
 
 | النوع | الدخل | النطاق | النتيجة |
 |---|---|---|---|
-| sector | `وسط` | خانيونس | `وسط خانيونس` (الخطوة 1) |
-| sector | `وسط` | الوسطى | حسب الخطوات 2-4: تطابق اسم قاطع حقيقي باسم `وسط` في المحافظة الوسطى إن وُجد، وإلا غير محلولة. **لا يتأثر بالـ alias المقيَّد** |
+| sector | `وسط` | بيرسالم | `وسط بيرسالم` (الخطوة 1) |
+| sector | `وسط` | الوادي | حسب الخطوات 2-4: تطابق اسم قاطع حقيقي باسم `وسط` في محافظة الوادي إن وُجد، وإلا غير محلولة. **لا يتأثر بالـ alias المقيَّد** |
 | sector | `وسط` | غير معروف | الخطوة 4: غير فريد ← غير محلولة |
 | org_task | `مرأة` ثم `مراة` | 0 | نفس القيمة (يتطابقان بالتطبيع) |
 | region | `أبو عين` | قاطع س | تطابق `ابوعين` داخل القاطع س |
@@ -1372,7 +1375,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `main` | **تُنشأ** قيمة مرجعية جديدة (`name = forDisplay(raw)`) ضمن أبيها. هكذا تُبنى المحافظات والقواطع والمناطق والمهام من الملف الأساسي |
 | `allowance`، `leadership` | الحقل يبقى `NULL`، وتُنشأ مراجعة `lookup_unresolved` (الحقل والقيمة الأصلية). لا تُنشأ قيم جديدة. **استثناء:** `committee` تُنشأ من ملف القيادة (19 لجنة) ومن أسماء شيتاته |
 
-- الأسماء البديلة من `database/seeders/data/lookup_aliases.php` (ومن `--aliases=CSV` محلي بالأعمدة `type,governorate,alias,target`، خارج المستودع) تُحَل **بالاسم** أثناء التشغيل نفسه ضد كل القيم المعروفة بما فيها المنشأة بالدفعات السابقة، فتعمل على قاعدة فارغة وفي `--dry-run`؛ وتُحفظ في `lookup_aliases` بنهاية التشغيل الفعلي بلا استبدال لصف أضافه الأدمن (الذي يعلو دائماً). في الملفين غير الأساسيين فقط: قاطع لم يُحل يُجرَّب بصيغة «النص + اسم محافظته» ثم بتجاهل «ال» أول كل كلمة، داخل نفس الأب وبمرشح وحيد فقط؛ والمنطقة تُبحث داخل قاطع الشخص إن لم يُحل قاطع الصف مع تطابق المحافظة.
+- الأسماء البديلة الحقيقية تبقى في CSV محلي خارج المستودع يُمرَّر بـ `--aliases=CSV` (الأعمدة `type,governorate,alias,target`)، أما `database/seeders/data/lookup_aliases.php` فيحمل مثالاً بأسماء مخترعة فقط، مع بقاء المستودع بلا أي اسم مكان حقيقي (يفحصه `scripts/check-sensitive-data.php`)؛ هذان المصدران معاً تُحَل **بالاسم** أثناء التشغيل نفسه ضد كل القيم المعروفة بما فيها المنشأة بالدفعات السابقة، فتعمل على قاعدة فارغة وفي `--dry-run`؛ وتُحفظ في `lookup_aliases` بنهاية التشغيل الفعلي بلا استبدال لصف أضافه الأدمن (الذي يعلو دائماً). في الملفين غير الأساسيين فقط: قاطع لم يُحل يُجرَّب بصيغة «النص + اسم محافظته» ثم بتجاهل «ال» أول كل كلمة، داخل نفس الأب وبمرشح وحيد فقط؛ والمنطقة تُبحث داخل قاطع الشخص إن لم يُحل قاطع الصف مع تطابق المحافظة.
 - القيم المنشأة أثناء الدفعة تُضاف للخريطة فوراً لتُستخدم بالصفوف التالية، وتُكتب بـ `upsert` على `uq_*_name` بنهاية الدفعة قبل الأشخاص (لأخذ معرّفاتها).
 - بعد انتهاء الاستيراد: `Cache::forget` لخرائط المراجع (بعد commit).
 
@@ -1580,7 +1583,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | Q7a | الصفحة: الـ IDs (deferred join) | `SELECT id FROM persons WHERE <filters> ORDER BY <sort> LIMIT ? OFFSET ?` | حسب الفلتر والترتيب | لا `ALL` |
 | Q7b | الصفحة: الصفوف | `SELECT <cols> FROM persons WHERE id IN (?, ?, ...)` (ثم إعادة ترتيبها بـ PHP حسب ترتيب الـ IDs) | `PRIMARY` | `type=range`، `rows ≤ 100` |
 | Q7c | العدد الكلي | `SELECT COUNT(*) FROM persons WHERE <نفس الفلاتر>` | حسب الفلتر؛ بلا فلتر: أصغر فهرس ثانوي | `type=ref`/`range`، أو `index` + `Using index` بلا فلتر |
-| Q8 | دراسة برقم الصادر | `WHERE outgoing_number = ? AND outgoing_year = ?`. السنة إن لم تُحدَّد = السنة الحالية بتوقيت غزة (لا بحث عبر كل السنوات). نفس القاعدة لفلتر رقم الصادر في قائمة الدراسات | `uq_case_studies_outgoing` | `type=const` دائماً |
+| Q8 | دراسة برقم الصادر | `WHERE outgoing_number = ? AND outgoing_year = ?`. السنة إن لم تُحدَّد = السنة الحالية بتوقيت العمل (لا بحث عبر كل السنوات). نفس القاعدة لفلتر رقم الصادر في قائمة الدراسات | `uq_case_studies_outgoing` | `type=const` دائماً |
 | Q9a | الكتب السابقة | `WHERE person_id = ? AND id < ? AND deleted_at IS NULL ORDER BY letter_date DESC, id DESC LIMIT 50` | `idx_case_studies_person_status` (بادئة `person_id`) | `type=ref`؛ `Using filesort` على صفوف شخص واحد مقبول |
 | Q9b | تنبيه دراسة قيد الانتظار | `WHERE person_id = ? AND status = 'pending'` | `idx_case_studies_person_status` | `type=ref`, `key_len` يغطي العمودين |
 | Q10a | قائمة قيد الانتظار (الأقدم أولاً، SRS FR-APR-06) | `WHERE status = 'pending' ORDER BY created_at ASC, id ASC LIMIT ?` | `idx_case_studies_status_created` | `type=ref`، بلا `Using filesort` |
@@ -1686,7 +1689,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
   `{ "q": <الإدخال المطبّع>, "filters": {...مرتبة، بقيم معرّفات وقوائم مسموحة}, "sort": ..., "dir": ..., "page": n, "per_page": n }`.
   المفتاح يحوي hash فقط فلا يتسرب نص البحث (قد يكون هوية أو اسماً). لا يدخل المستخدم بالـ hash لأن النتائج لا تختلف بين المستخدمين (لا نطاق صفوف).
 - **ما يرفع `data_version`** (بعد commit): إنشاء/تعديل/حذف/استعادة شخص، تغيير أدواره، إنشاء/تعديل/تغيير حالة/حذف دراسة، نهاية استيراد، تطبيق ربط أسماء بديلة، حل مراجعة طبّقت قيمة، تعديل قيمة مرجعية (اسم أو تعطيل).
-- **الطابور:** `RefreshDashboardStatsJob` (`ShouldBeUniqueUntilProcessing`، `uniqueFor = 60`، `delay` قصير مثل 5 ثوانٍ، طابور `default`، tries 3، backoff `[10, 60, 300]`، `afterCommit`) فتتجمع الطلبات المتتالية بطلب واحد. استُخدم `UntilProcessing` وليس `ShouldBeUnique` لأن القفل يُفك عند بدء التنفيذ، فيُقبل طلب جديد أثناء التشغيل ولا تضيع تغييرات حصلت بعد قراءة الـ Job للأعداد. الأعداد كلها تُحسب بتوقيت غزة (القسم 2.3)، و«المرفوض هذا الشهر» يخدمه `idx_case_studies_rejected_at`.
+- **الطابور:** `RefreshDashboardStatsJob` (`ShouldBeUniqueUntilProcessing`، `uniqueFor = 60`، `delay` قصير مثل 5 ثوانٍ، طابور `default`، tries 3، backoff `[10, 60, 300]`، `afterCommit`) فتتجمع الطلبات المتتالية بطلب واحد. استُخدم `UntilProcessing` وليس `ShouldBeUnique` لأن القفل يُفك عند بدء التنفيذ، فيُقبل طلب جديد أثناء التشغيل ولا تضيع تغييرات حصلت بعد قراءة الـ Job للأعداد. الأعداد كلها تُحسب بتوقيت العمل (القسم 2.3)، و«المرفوض هذا الشهر» يخدمه `idx_case_studies_rejected_at`.
 - **الأخطاء:** فشل Redis لا يكسر البحث: قراءة الكاش في `try/catch` تتحول إلى تنفيذ الاستعلام (الكاش تحسين وليس شرط صحة).
 - **المتصفح:** كل رد فيه بيانات شخصية `Cache-Control: no-store`.
 
@@ -1783,7 +1786,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 9. **`national_id` يكون `NULL` للمفقودة وللصيغة الغلط، ويُخزَّن للخانة الغلط فقط:** UNIQUE يقبل NULL المتعدد، والـ 9 أرقام الغلط لا تزال مفتاحاً صالحاً للمطابقة.
 10. **`persons.national_id` بقي `VARCHAR(12)` كما بالخطة رغم أن القيمة 9:** الالتزام بالخطة وهامش لتغيّر الصيغة.
 11. **عمود `committee_key` المولّد وتوسعة UNIQUE الأدوار بالجنة:** بدونه يُحجب دور بنفس المسمى بلجنتين، ولا يعمل UNIQUE مع NULL.
-12. **`scope_id` بـ `lookup_aliases` (توسعة فهرس الخطة):** المثال «وسط» ← «وسط خانيونس» يتطلب نطاقاً، والفهرس `(type, alias_normalized)` لا يسمح بذلك.
+12. **`scope_id` بـ `lookup_aliases` (توسعة فهرس الخطة):** المثال «وسط» ← «وسط بيرسالم» يتطلب نطاقاً، والفهرس `(type, alias_normalized)` لا يسمح بذلك.
 13. **`lookup_aliases.target_id` بلا FK:** الهدف يتغير حسب `type`؛ التحقق في الخدمة.
 14. **`name_normalized` للمراجع = `forSearch` الكاملة (شامل دمج «ابو» و«عبد ال»):** يوحّد `أبوعين/أبو عين` تلقائياً بلا alias.
 15. **ؤ ← و، ئ ← ي، ء تُحذف، والفارسية ی ک تُحوَّل:** تسامح بالبحث مع أنماط الكتابة المتبادلة الشائعة.
@@ -1807,7 +1810,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 30. **التكرار داخل نفس الملف باسم مختلف لا يُدمج إطلاقاً (لا أدوار ولا علامات):** نص الخطة. الاسمان قد يكونان شخصين مختلفين.
 31. **جوال مختلف يملأ `phone_secondary` إن كان فارغاً، ولا يُنشئ مراجعة:** معلومة إضافية حقيقية، والخطة لا تعالج الحالة.
 32. **أي ملف غير الأساسي لا ينشئ قيماً مرجعية (ما عدا اللجان)، والأساسي ينشئ:** الخطة تقول إن غير المربوط يبقى فارغاً مع مراجعة، فكان لا بد من مصدر يبني المرجعيات.
-33. **الأسماء البديلة المزروعة تُحمَّل قبل القراءة:** للوصول إلى 612 مهمة من 618.
+33. **الأسماء البديلة (من CSV محلي بـ `--aliases` ومن ملف البذر) تُحمَّل قبل القراءة:** للوصول إلى 612 مهمة من 618.
 34. **8 و10 أرقام: `invalid_format` بلا حشو ولا قصّ:** التخمين قد يدمج شخصين.
 35. **أرقام الهوية العلمية فاقدة الدقة (نص) مرفوضة:** أصفار مُلحقة تعني أرقاماً ضاعت.
 36. **9 أرقام متطابقة (أصفار) = `invalid_format`:** خانة التحقق تنجح بها صدفة.
@@ -1833,8 +1836,8 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 53. **فشل Redis لا يكسر الطلب:** الكاش تحسين وليس شرطاً.
 54. **اختبارات EXPLAIN تقبل `type=index` بحالتين محددتين فقط (ترتيب بالاسم، وتجميع مغطى):** حتى لا يفشل CI على استعلامات سليمة.
 55. **فلاتر `is_verified` و`gender` و`source` ثانوية فقط، وحدها 422:** عدّها مسح كامل ولا مبرر لفهرس بانتقائية منخفضة.
-56. **`APP_TIMEZONE=UTC` مع توقيت عرض `Asia/Gaza`:** التخزين الموحد أسلم، و«اليوم/الشهر/السنة» تُحسب بتوقيت غزة ثم تُحوَّل حدودها لـ UTC.
-57. **`letter_date` = تاريخ الإنشاء بتوقيت غزة وغير قابل للتعديل، و`outgoing_year` من سنته:** يمنع تضارب السنة والرقم (SRS افتراض 25).
+56. **`APP_TIMEZONE=UTC` مع توقيت عرض `Asia/Gaza`:** التخزين الموحد أسلم، و«اليوم/الشهر/السنة» تُحسب بتوقيت العمل ثم تُحوَّل حدودها لـ UTC.
+57. **`letter_date` = تاريخ الإنشاء بتوقيت العمل وغير قابل للتعديل، و`outgoing_year` من سنته:** يمنع تضارب السنة والرقم (SRS افتراض 25).
 58. **رقم الصادر يُحجز في آخر خطوة بالـ transaction، و«التالي» يُدخله الأدمن N ويُخزَّن `last_number = N-1`:** قفل أقصر وسلوك مفهوم للأدمن؛ لا إنقاص ولا إعادة استخدام لرقم محذوف.
 59. **بحث رقم الصادر بلا سنة = السنة الحالية:** `const` دائماً بدل `ref` عبر كل السنوات.
 60. **الفهرسان `idx_case_studies_letter_date` و`idx_case_studies_rejected_at` إضافة لفهارس الخطة:** تخدم القوائم/التقارير بالفترة وحدها واللوحة.
@@ -1871,6 +1874,6 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | 16 | إعداد `Pulse` يضيف جداول MySQL غير مذكورة بالخطة | مدرجة (3.13) |
 | 17 | لا ذكر لإجبار تغيير كلمة المرور ولا لحفظ تفضيلات الأعمدة | `users.must_change_password` و`users.ui_preferences` (القرار 62) |
 | 18 | الخطة لا تحدد ترتيب قائمة قيد الانتظار والـ DM كان الأحدث أولاً بينما SRS الأقدم أولاً | الأقدم أولاً (القرار 66) |
-| 19 | الخطة تفترض توقيت `Asia/Gaza` للتطبيق بينما التخزين UTC | `APP_TIMEZONE=UTC` وعرض بغزة (القرار 56) |
+| 19 | الخطة تفترض توقيت `Asia/Gaza` للتطبيق بينما التخزين UTC | `APP_TIMEZONE=UTC` وعرض بتوقيت العمل (القرار 56) |
 | 20 | فلاتر `is_verified`/`gender`/`source` لا فهرس يخدمها وحدها، وعددها مسح كامل | ثانوية فقط، وحدها 422 (القرار 55). يُسأل المنتج إن كانت مطلوبة وحدها |
 | 21 | الخطة لا تحدد حدّ كلمة المرور ولا أرقام الصادر المحذوفة | SRS افتراضات 30 و25؛ المحذوف لا يُعاد (القرار 58) |

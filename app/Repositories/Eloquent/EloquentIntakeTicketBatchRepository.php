@@ -39,6 +39,11 @@ class EloquentIntakeTicketBatchRepository implements IntakeTicketBatchRepository
         ])->all());
     }
 
+    public function find(int $id): ?IntakeTicketBatch
+    {
+        return IntakeTicketBatch::query()->find($id, ['id', 'ticket_count', 'created_by', 'created_at']);
+    }
+
     public function creatorNames(array $userIds): array
     {
         if ($userIds === []) {

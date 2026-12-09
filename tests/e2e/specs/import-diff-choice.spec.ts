@@ -1,0 +1,114 @@
+import { expect, test } from '@playwright/test';
+import { stateFile } from '../support/accounts';
+import { seed } from '../support/data';
+import { fakeNationalId } from '../support/fake-id';
+import { buildXlsx } from '../support/xlsx';
+
+const data = seed();
+const XLSX =
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+test.describe.configure({ mode: 'serial' });
+
+test.describe('committee import: a choice for every differing row', () => {
+    test.use({ storageState: stateFile('super') });
+
+    test('shows ours against the file, keeps save disabled until chosen, then saves', async ({
+        page,
+    }) => {
+        const person = data.import_diff.committee;
+        const header = [
+            'رقم الهوية',
+            'الاسم الرباعي',
+            'الجنس',
+            'الحالة الاجتماعية',
+            'عدد أفراد الأسرة',
+            'نوع السكن',
+            'وصف الحالة',
+        ];
+        const row = [
+            person.national_id,
+            'اسم آخر في الملف',
+            'ذكر',
+            'متزوج',
+            '3',
+            'ملك',
+            'وصف استيراد بفرق',
+        ];
+
+        await page.goto('/case-studies/import');
+        await page.locator('#sender').click();
+        await page.getByRole('option', { name: data.committees.a }).click();
+        await page.locator('#import-file').setInputFiles({
+            name: 'cases.xlsx',
+            mimeType: XLSX,
+            buffer: buildXlsx('دراسات الحالة', [header, row]),
+        });
+        await page.getByRole('button', { name: 'فحص الملف' }).click();
+
+        const card = page.getByTestId('diff-row-2');
+
+        await expect(card).toContainText(person.name);
+        await expect(card).toContainText('اسم آخر في الملف');
+        await expect(
+            page.getByRole('button', { name: 'استيراد 1 دراسة' }),
+        ).toBeDisabled();
+
+        await card.getByRole('radio', { name: 'بيانات الملف' }).check();
+        await page.getByRole('button', { name: 'استيراد 1 دراسة' }).click();
+
+        await expect(page.getByText('تم الاستيراد')).toBeVisible();
+    });
+});
+
+test.describe('governorate import: a choice for every differing row', () => {
+    test.use({ storageState: stateFile('staff') });
+
+    test('bulk choice, a per-row override, and an unknown id that is skipped', async ({
+        page,
+    }) => {
+        const person = data.import_diff.portal;
+        const header = [
+            'رقم الهوية',
+            'الاسم الرباعي',
+            'عدد أفراد الأسرة',
+            'نوع السكن',
+            'وصف الحالة',
+        ];
+        const rows = [
+            [person.national_id, 'اسم آخر في الملف', '4', 'ملك', 'وصف حالة'],
+            [fakeNationalId(), 'شخص خارج الهيكل', '2', 'ملك', 'وصف حالة'],
+        ];
+
+        await page.goto('/governorate/cases/import');
+        await page.locator('#import-file').setInputFiles({
+            name: 'cases.xlsx',
+            mimeType: XLSX,
+            buffer: buildXlsx('دراسات الحالة', [header, ...rows]),
+        });
+        await page.getByRole('button', { name: 'فحص الملف' }).click();
+
+        await expect(
+            page.getByText('هوية غير موجودة في الهيكل: 1'),
+        ).toBeVisible();
+        await expect(page.getByText('اسم مختلف: 1')).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'حفظ 1 حالة' }),
+        ).toBeDisabled();
+
+        await page.getByRole('button', { name: 'بياناتنا للصفوف المختلفة' }).click();
+        await expect(
+            page.getByRole('button', { name: 'حفظ 1 حالة' }),
+        ).toBeEnabled();
+
+        const card = page.getByTestId('diff-row-2');
+
+        await expect(
+            card.getByRole('radio', { name: 'بيانات الملف' }),
+        ).toHaveCount(0);
+        await card.getByRole('radio', { name: 'بياناتنا' }).check();
+        await page.getByRole('button', { name: 'حفظ 1 حالة' }).click();
+
+        await expect(page.getByText('تمت الإضافة')).toBeVisible();
+    });
+});

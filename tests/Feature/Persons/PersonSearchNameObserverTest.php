@@ -23,7 +23,7 @@ it('recomputes search_name when the name changes and leaves it alone otherwise',
     $person->update(['full_name' => 'إبراهيم يوسف']);
     expect($person->fresh()->search_name)->toBe(ArabicNormalizer::forSearch('إبراهيم يوسف'));
 
-    $person->update(['address' => 'غزة']);
+    $person->update(['address' => 'السهل']);
     expect($person->fresh()->search_name)->toBe(ArabicNormalizer::forSearch('إبراهيم يوسف'));
 });
 

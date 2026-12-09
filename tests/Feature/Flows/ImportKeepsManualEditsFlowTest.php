@@ -72,3 +72,28 @@ it('keeps a cleared flag and a deleted role removed when the import runs again, 
     importAgain($this->scenario, $person->id);
     expect($person->fresh()->is_leadership)->toBeTrue();
 });
+
+it('keeps a cleared allowance flag and a deleted committee role removed on a re-import', function () {
+    importAgain($this->scenario);
+    $person = Person::query()->where('national_id', $this->scenario->idA)->firstOrFail();
+    $role = PersonRole::query()->where('person_id', $person->id)->where('source', 'leadership')->whereNotNull('committee_id')->firstOrFail();
+    expect($person->in_allowance_list)->toBeTrue();
+
+    Permission::findOrCreate('persons.update', 'web');
+    $user = User::factory()->create()->givePermissionTo('persons.update');
+    $this->actingAs($user)->put(route('persons.update', $person), ['in_allowance_list' => false])->assertRedirect();
+    $this->actingAs($user)->delete(route('persons.roles.destroy', [$person, $role]))->assertRedirect();
+
+    expect(PersonImportExclusion::query()->where('person_id', $person->id)->where('kind', ImportExclusionKind::Role->value)->where('committee_key', $role->committee_id)->count())->toBe(1)
+        ->and(PersonImportExclusion::query()->where('person_id', $person->id)->where('kind', ImportExclusionKind::AllowanceFlag->value)->count())->toBe(1);
+
+    importAgain($this->scenario, $person->id);
+
+    expect($person->fresh()->in_allowance_list)->toBeFalse()
+        ->and(PersonRole::query()->where('person_id', $person->id)->where('source', 'leadership')->where('committee_id', $role->committee_id)->where('title_normalized', $role->title_normalized)->exists())->toBeFalse();
+
+    $this->actingAs($user)->put(route('persons.update', $person), ['in_allowance_list' => true])->assertRedirect();
+    importAgain($this->scenario, $person->id);
+
+    expect($person->fresh()->in_allowance_list)->toBeTrue();
+});

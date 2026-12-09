@@ -10,9 +10,9 @@ import {
 } from '@/lib/combobox';
 
 const options = [
-    { value: '1', label: 'غزة' },
-    { value: '2', label: 'شمال غزة' },
-    { value: '3', label: 'خان يونس' },
+    { value: '1', label: 'السهل' },
+    { value: '2', label: 'شمال السهل' },
+    { value: '3', label: 'بير سالم' },
     { value: '4', label: 'أبو إسماعيل' },
 ];
 
@@ -22,18 +22,18 @@ describe('filterOptions', () => {
     });
 
     it('matches inside the label and puts prefix matches first', () => {
-        expect(filterOptions(options, 'غزة').map((o) => o.value)).toEqual([
+        expect(filterOptions(options, 'السهل').map((o) => o.value)).toEqual([
             '1',
             '2',
         ]);
-        expect(filterOptions(options, 'يونس').map((o) => o.value)).toEqual([
+        expect(filterOptions(options, 'سالم').map((o) => o.value)).toEqual([
             '3',
         ]);
     });
 
     it('ignores letter variants and diacritics, as the server does', () => {
         expect(filterOptions(options, 'ابو اسماعيل')).toHaveLength(1);
-        expect(filterOptions(options, 'غَزَّه')).toHaveLength(2);
+        expect(filterOptions(options, 'السَّهْل')).toHaveLength(2);
         const names = [{ value: '9', label: 'أسامة' }];
 
         expect(filterOptions(names, 'اسامه')).toHaveLength(1);
@@ -58,7 +58,7 @@ describe('buildListing', () => {
     });
 
     it('has no empty choice while searching', () => {
-        expect(buildListing(options, 'غزة', 'الكل').items).toHaveLength(2);
+        expect(buildListing(options, 'السهل', 'الكل').items).toHaveLength(2);
     });
 
     it('cuts the list but still counts every match', () => {

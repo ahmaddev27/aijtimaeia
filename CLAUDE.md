@@ -14,6 +14,7 @@ Read before working on any issue:
   - Never quote real names, national IDs or phone numbers anywhere: code, tests, fixtures, seeders, docs, commits, issues, PRs or console output.
   - When inspecting the data, print only aggregate counts and column names.
 - Tests and seeders use fake Arabic data only.
+  - Never write a real place name (governorate, sector, region, city, camp). Use invented ones such as «محافظة السهل»; `scripts/check-sensitive-data.php` fails on the real ones (hashes only). A true false positive carries the marker `@fake-place`. Real alias spellings live in a local CSV passed with `--aliases`.
   - Generate national IDs with a valid check digit via a factory helper, not literals.
   - A line that must hold a fake ID or phone literal carries the marker `@fake-pii`.
 - `scripts/check-sensitive-data.php` runs in the pre-commit hook, the commit-msg hook and CI.
@@ -46,7 +47,7 @@ Read before working on any issue:
     - Local Redis uses the predis client: `REDIS_CLIENT=predis` (the local PHP has no `redis` extension).
     - Routes for the front end: `php artisan wayfinder:generate --with-form`.
     - Tests use their own database whose name ends in `_testing` (or `_testing_<suffix>`); `tests/TestCase.php` refuses any other name. Example: `DB_DATABASE=aijtimaeia_testing composer test`.
-  - Production: Docker Compose (`docker/`) with Caddy, app (PHP-FPM), horizon, scheduler, mysql and redis. Only ports 80 and 443 are published.
+  - Production: Docker Compose (`docker/`) with Caddy, app (PHP-FPM), horizon, scheduler, pulse (`pulse:work`), mysql and redis. Pulse ingests through Redis in production (`PULSE_INGEST_DRIVER=redis`, queues database) so requests never lock `pulse_aggregates` rows; local development keeps the default `storage` driver. Only ports 80 and 443 are published.
 
 ## 3. Architecture
 Controllers → Services → Repositories → Models.

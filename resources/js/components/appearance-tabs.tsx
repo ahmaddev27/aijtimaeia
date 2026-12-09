@@ -30,7 +30,7 @@ export default function AppearanceToggleTab({
                     key={value}
                     onClick={() => updateAppearance(value)}
                     className={cn(
-                        'flex min-h-11 items-center rounded-md px-3.5 py-1.5 transition-colors md:min-h-9',
+                        'flex min-h-11 items-center rounded-md px-3.5 py-1.5 transition-colors lg:min-h-9',
                         appearance === value
                             ? 'bg-background shadow-xs'
                             : 'text-muted-foreground hover:bg-background/60 hover:text-foreground',

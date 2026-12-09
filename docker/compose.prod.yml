@@ -1,4 +1,4 @@
-# Production stack: caddy, app (PHP-FPM), horizon, scheduler, mysql, redis.
+# Production stack: caddy, app (PHP-FPM), horizon, scheduler, pulse, mysql, redis.
 #
 # Run from the install directory (default /opt/aijtimaeia) with the helper that pins the image tag:
 #   docker/server/deploy.sh <image-tag>
@@ -48,7 +48,12 @@ x-app: &app
     # Session payloads in Redis are AES-encrypted with APP_KEY (one encrypt/decrypt per request).
     SESSION_ENCRYPT: "true"
     QUEUE_CONNECTION: redis
-    # Read by php-fpm's pool file (docker/php/fpm-pool.conf); ignored by horizon and scheduler.
+    # Pulse writes each request's metrics to a Redis stream (the queues database, which cache:clear never flushes)
+    # and the `pulse` service folds them into pulse_aggregates in batches. With the default `storage` driver every
+    # request upserted the same hot rows (same bucket and key) in MySQL and concurrent requests queued on their locks.
+    PULSE_INGEST_DRIVER: redis
+    PULSE_REDIS_CONNECTION: queues
+    # Read by php-fpm's pool file (docker/php/fpm-pool.conf); ignored by horizon, scheduler and pulse.
     FPM_MAX_CHILDREN: ${FPM_MAX_CHILDREN:-10}
     FPM_INTAKE_CHILDREN: ${FPM_INTAKE_CHILDREN:-3}
   networks:
@@ -162,6 +167,20 @@ services:
     mem_limit: ${SCHEDULER_MEM_LIMIT:-256m}
     healthcheck:
       test: ["CMD-SHELL", "pgrep -f '[s]chedule:work' > /dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  # Drains Pulse's Redis stream into MySQL in batches (one upsert per bucket and key per batch, not per request).
+  # Without it the stream only grows (trimmed to PULSE_INGEST_KEEP) and the dashboard goes stale; requests stay fast.
+  pulse:
+    <<: *app
+    command: ["pulse"]
+    mem_limit: ${PULSE_MEM_LIMIT:-256m}
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f '[p]ulse:work' > /dev/null"]
       interval: 30s
       timeout: 5s
       retries: 3

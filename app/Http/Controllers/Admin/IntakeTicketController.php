@@ -3,14 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\IntakeTicketDisplayStatus;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Intake\GenerateIntakeTicketsRequest;
 use App\Http\Requests\Admin\Intake\IndexIntakeTicketsRequest;
 use App\Http\Requests\Admin\Intake\RevokeAllIntakeTicketsRequest;
 use App\Http\Requests\Admin\Intake\UpdateIntakeTicketNoteRequest;
-use App\Http\Resources\Admin\IntakeTicketResource;
 use App\Services\Intake\IntakeBatchService;
+use App\Services\Intake\IntakeTicketPageService;
 use App\Services\Intake\IntakeTicketService;
+use App\Services\Intake\IntakeTicketTimelineService;
 use App\Services\Intake\TicketCodeCodec;
 use App\Support\IntakePeriod;
 use Illuminate\Http\JsonResponse;
@@ -26,6 +28,8 @@ class IntakeTicketController extends Controller
 
     public function __construct(
         private readonly IntakeTicketService $tickets,
+        private readonly IntakeTicketPageService $pages,
+        private readonly IntakeTicketTimelineService $timelines,
         private readonly IntakeBatchService $batches,
         private readonly TicketCodeCodec $codec,
     ) {}
@@ -44,12 +48,20 @@ class IntakeTicketController extends Controller
                 'status' => $filters->status?->value,
                 'code' => $filters->code,
                 'batch_id' => $filters->batchId,
+                'person' => $request->validated('person'),
+                'created_by' => $filters->createdBy,
+                'used_from' => $filters->usedFrom,
+                'used_to' => $filters->usedTo,
             ],
+            'canFilterByPerson' => $request->user()?->can(Permission::PersonsView->value) ?? false,
+            'ticketId' => $request->ticketId(),
+            // Read only when a ticket is opened: the page itself never waits for a history.
+            'timeline' => $request->ticketId() === null ? null : Inertia::defer(fn (): array => $this->timelines->for($request->user(), (int) $request->ticketId()), 'timeline'),
             'statuses' => array_map(
                 fn (IntakeTicketDisplayStatus $status): array => ['value' => $status->value, 'label' => $status->label()],
                 IntakeTicketDisplayStatus::cases(),
             ),
-            'tickets' => $filters->governorateId === null ? null : IntakeTicketResource::collection($this->tickets->list($request->user(), $filters)),
+            'tickets' => $filters->governorateId === null ? null : $this->pages->page($request->user(), $filters),
             'maxPerRequest' => GenerateIntakeTicketsRequest::MAX_PER_REQUEST,
             'codeDigits' => $this->codec->digits(),
         ]);

@@ -263,3 +263,30 @@
         animation-iteration-count: 1 !important;
     }
 }
+
+/*
+ * A tablet (768-1023px) shows the desktop layout, whose controls are 32-36px tall. A touch screen there keeps the 44px
+ * targets of a phone (issue #47). It is keyed on a coarse pointer, so a mouse in a narrow window keeps the compact
+ * sizes, and it sits in the components layer, so any utility (min-h-0, a fixed size) on a single element still
+ * overrides it.
+ */
+@layer components {
+    @media (pointer: coarse) and (min-width: 48rem) and (max-width: 63.99rem) {
+        /* A tooltip around a button replaces its data-slot, so the element itself is the stable selector. */
+        button:not([role='checkbox'], [role='switch']),
+        [role='button'] {
+            min-width: 2.75rem;
+            min-height: 2.75rem;
+        }
+
+        [data-slot='input']:not([type='checkbox'], [type='radio'], [type='file']),
+        [data-slot='textarea'],
+        [data-slot='select-trigger'],
+        [data-slot='dropdown-menu-item'],
+        [role='combobox'],
+        [data-sidebar='menu-button'],
+        [data-sidebar='menu-sub-button'] {
+            min-height: 2.75rem;
+        }
+    }
+}

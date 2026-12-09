@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { Amount } from '@/components/amount';
 import { AppAlert } from '@/components/app-alert';
@@ -38,7 +38,7 @@ import {
 import { create as importCreate } from '@/routes/case-studies/import';
 import { store as storeCorrespondence } from '@/routes/correspondences';
 import type { BreadcrumbItem } from '@/types';
-import { useAutoDownload } from '../correspondences/auto-download';
+import { LetterDownload } from '../correspondences/letter-download';
 import { CorrespondenceReasonDialog } from './correspondence-reason-dialog';
 import {
     filterScopeKey,
@@ -199,7 +199,6 @@ export default function CaseStudiesIndex({
         setChosen([]);
     }
 
-    useAutoDownload(print);
     const [number, setNumber] = useSyncedState(
         String(filters.outgoing_number ?? ''),
     );
@@ -254,6 +253,8 @@ export default function CaseStudiesIndex({
         ? { chosen, onToggle: toggle }
         : null;
 
+    const posting = useRef(false);
+
     /** One study asks for its reason; two or more become one group letter, after a confirmation. */
     const send = async () => {
         const [first] = chosen;
@@ -264,40 +265,60 @@ export default function CaseStudiesIndex({
             return;
         }
 
-        const confirmed = await confirm({
-            title: `إنشاء مراسلة جماعية لعدد ${chosen.length}؟`,
-            description:
-                'يُحجز رقم الصادر ولا يمكن إعادة استخدامه، وتُحفظ المبالغ كما هي الآن.',
-            confirmLabel: 'إنشاء وتنزيل',
-            confirmIcon: actionIcons.confirm,
-            tone: 'warning',
-        });
-
-        if (!confirmed) {
+        // A fast second confirm must not post again: each post takes a new outgoing number.
+        if (posting.current) {
             return;
         }
 
-        router.post(
-            storeCorrespondence.url(),
-            {
-                kind: 'group',
-                study_ids: chosen.map((row) => row.id),
-                governorate_id: first.governorate_id,
-                currency: first.currency,
-                return: 'back',
-            },
-            {
-                preserveScroll: true,
-                onStart: () => {
-                    setSending(true);
-                    setProblem(null);
+        posting.current = true;
+
+        // Only a started post keeps the guard (its onFinish clears it); a cancelled or thrown confirm releases it.
+        let started = false;
+
+        try {
+            const confirmed = await confirm({
+                title: `إنشاء مراسلة جماعية لعدد ${chosen.length}؟`,
+                description:
+                    'يُحجز رقم الصادر ولا يمكن إعادة استخدامه، وتُحفظ المبالغ كما هي الآن.',
+                confirmLabel: 'إنشاء وتنزيل',
+                confirmIcon: actionIcons.confirm,
+                tone: 'warning',
+            });
+
+            if (!confirmed) {
+                return;
+            }
+
+            router.post(
+                storeCorrespondence.url(),
+                {
+                    kind: 'group',
+                    study_ids: chosen.map((row) => row.id),
+                    governorate_id: first.governorate_id,
+                    currency: first.currency,
+                    return: 'back',
                 },
-                onFinish: () => setSending(false),
-                onError: (errors) =>
-                    setProblem(Object.values(errors)[0] ?? null),
-                onSuccess: () => setChosen([]),
-            },
-        );
+                {
+                    preserveScroll: true,
+                    onStart: () => {
+                        setSending(true);
+                        setProblem(null);
+                    },
+                    onFinish: () => {
+                        posting.current = false;
+                        setSending(false);
+                    },
+                    onError: (errors) =>
+                        setProblem(Object.values(errors)[0] ?? null),
+                    onSuccess: () => setChosen([]),
+                },
+            );
+            started = true;
+        } finally {
+            if (!started) {
+                posting.current = false;
+            }
+        }
     };
 
     useLastPageRedirect(
@@ -352,6 +373,7 @@ export default function CaseStudiesIndex({
                 />
 
                 {status && <AppAlert tone="success">{status}</AppAlert>}
+                <LetterDownload id={print} />
                 {problem && <AppAlert tone="error">{problem}</AppAlert>}
 
                 {filters.import_id && (
