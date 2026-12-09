@@ -12,9 +12,10 @@ uses(ExplainAssertions::class);
 beforeEach(function () {
     ExplainDataset::seeded();
     $this->governorateId = (int) DB::table('governorates')->orderBy('id')->value('id');
-    DB::table('case_studies')->orderBy('id')->limit(300)->update(['sender_governorate_id' => $this->governorateId]);
+    DB::table('case_studies')->whereRaw('id % 20 = 0')->update(['sender_governorate_id' => $this->governorateId]);
     DB::statement('ANALYZE TABLE case_studies');
-    // A window of about fifty of the governorate's 300 studies, taken from the data itself.
+    // Every twentieth study belongs to it, so a month of it spans about a thousand studies of all senders: only the sender index is selective.
+    // A window of about fifty of its studies, taken from the data itself.
     $dates = DB::table('case_studies')->where('sender_governorate_id', $this->governorateId)->orderBy('created_at')->offset(100)->limit(50)->pluck('created_at');
     $this->from = $dates->first();
     $this->to = $dates->last();
