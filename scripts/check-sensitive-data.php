@@ -186,7 +186,8 @@ function scanContent(string $path, string $content): array
 
     $violations = [];
 
-    foreach (preg_split('/\R/', $content) ?: [] as $index => $line) {
+    // Not \R: without the /u flag it also splits at the byte 0x85, which sits inside Arabic letters such as the one for m.
+    foreach (preg_split('/\r\n|\r|\n/', $content) ?: [] as $index => $line) {
         if (str_contains($line, FAKE_DATA_MARKER)) {
             continue;
         }
