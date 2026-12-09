@@ -309,6 +309,16 @@ it('lets a user without the permission to add people only skip an unknown id, an
         ->and($unknown['allowed'])->toBe(['skip']);
 });
 
+it('refuses a forged file choice on an unknown id for a user without the permission to add people', function () {
+    $user = Form::user(['case_studies.import']);
+    $file = importFile([Book::newPerson()]);
+
+    sendFile($user, $file, choices: [2 => 'file'])->assertInvalid(['file']);
+
+    expect(Person::query()->count())->toBe(0)
+        ->and(CaseStudy::query()->count())->toBe(0);
+});
+
 it('requires gender and marital status only when the registry has none', function () {
     $known = filledPerson();
     $blank = Person::factory()->create(['gender' => null, 'marital_status' => null]);

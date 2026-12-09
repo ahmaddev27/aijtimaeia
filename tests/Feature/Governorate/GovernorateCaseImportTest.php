@@ -19,7 +19,6 @@ use App\Services\Export\Definitions\GovernorateCaseImportTemplateExport;
 use App\Services\Governorate\Cases\GovernorateCaseColumns;
 use App\Services\Import\CaseStudies\CaseImportColumns;
 use App\Support\DataVersion;
-use App\Support\PhoneNormalizer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
@@ -272,24 +271,35 @@ it('records a difference in the name, phone or gender for review and keeps the r
         ->and(MemberRequest::query()->sole()->full_name)->toBe($person->full_name);
 });
 
-it('updates the person with the file data when chosen, audits it, and builds the case from the new data', function () {
+it('never offers the file data to the portal, refuses a forged choice and leaves the registry unchanged', function () {
     $account = Kit::account();
     $person = gcPerson($account, ['phone_primary' => FakePhone::local()]);
-    $phone = FakePhone::local();
-    $file = gcFile([gcRow($person, ['full_name' => 'اسم محدث من الملف', 'phone_primary' => $phone])]);
+    $file = gcFile([gcRow($person, ['full_name' => 'اسم محدث من الملف'])]);
     $version = DataVersion::current();
 
-    gcSend($account, $file, choices: [2 => 'file'])->assertSessionHasNoErrors();
+    expect(gcCheck($account, $file)->assertOk()->json('diffs.rows.0.allowed'))->toBe(['ours', 'skip']);
 
-    $entry = Activity::query()->where('log_name', AuditLogName::Person->value)->where('event', AuditEvent::Updated->value)->where('subject_id', $person->id)->sole();
-    expect($person->fresh()->full_name)->toBe('اسم محدث من الملف')
-        ->and($person->fresh()->phone_primary)->toBe(PhoneNormalizer::normalize($phone))
-        ->and($person->fresh()->gender)->toBe(Gender::Male)
-        ->and($entry->attribute_changes['old']['full_name'])->toBe($person->full_name)
-        ->and(MemberRequest::query()->sole()->full_name)->toBe('اسم محدث من الملف')
+    gcSend($account, $file, choices: [2 => 'file'])->assertSessionHasErrors('file');
+
+    expect($person->fresh()->full_name)->toBe($person->full_name)
+        ->and(MemberRequest::query()->count())->toBe(0)
         ->and(DataReview::query()->count())->toBe(0)
-        ->and(Activity::query()->where('event', AuditEvent::Imported->value)->sole()->properties['overwritten_people'])->toBe(1)
-        ->and(DataVersion::current())->toBeGreaterThan($version);
+        ->and(Activity::query()->where('log_name', AuditLogName::Person->value)->count())->toBe(0)
+        ->and(DataVersion::current())->toBe($version);
+});
+
+it('opens each review item once and adds none when the same differences come in a second import', function () {
+    $account = Kit::account();
+    $person = gcPerson($account);
+    $file = gcFile([gcRow($person, ['full_name' => 'اسم آخر في الملف'])]);
+
+    gcSend($account, $file, choices: [2 => 'ours'])->assertSessionHasNoErrors();
+    expect(DataReview::query()->count())->toBe(1);
+
+    MemberRequest::query()->delete();
+    gcSend($account, gcFile([gcRow($person, ['full_name' => 'اسم آخر في الملف'])]), choices: [2 => 'ours'])->assertSessionHasNoErrors();
+
+    expect(DataReview::query()->count())->toBe(1);
 });
 
 it('skips an id outside the governorate, by default and by choice, and never lets the file choice reach another governorate', function () {

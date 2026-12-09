@@ -101,10 +101,12 @@ test.describe('governorate import: a choice for every differing row', () => {
             page.getByRole('button', { name: 'حفظ 1 حالة' }),
         ).toBeEnabled();
 
-        await page
-            .getByTestId('diff-row-2')
-            .getByRole('radio', { name: 'بيانات الملف' })
-            .check();
+        const card = page.getByTestId('diff-row-2');
+
+        await expect(
+            card.getByRole('radio', { name: 'بيانات الملف' }),
+        ).toHaveCount(0);
+        await card.getByRole('radio', { name: 'بياناتنا' }).check();
         await page.getByRole('button', { name: 'حفظ 1 حالة' }).click();
 
         await expect(page.getByText('تمت الإضافة')).toBeVisible();

@@ -7,17 +7,14 @@ use App\Enums\AuditLogName;
 use App\Enums\MemberRequestSource;
 use App\Models\Person;
 use App\Models\User;
-use App\Repositories\Contracts\CaseStudyImportRepository;
 use App\Repositories\Contracts\DataReviewRepository;
 use App\Repositories\Contracts\MemberRequestRepository;
 use App\Services\Audit\AuditLogger;
-use App\Services\CaseStudies\FilledFieldGuard;
 use App\Services\Import\CaseStudies\CaseImportFileException;
 use App\Services\Import\CaseStudies\CaseImportPlan;
 use App\Services\Import\CaseStudies\CaseImportPlanRow;
 use App\Services\Import\CaseStudies\CaseImportReader;
 use App\Services\Import\Diff\ImportDiffChoices;
-use App\Services\PersonService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -25,8 +22,8 @@ use Illuminate\Validation\ValidationException;
  * The Excel import of a governorate's own cases (#263). The file is read from the path of the upload and never stored.
  * `preview()` only reads and checks. `import()` reads and checks the same file again and writes every row, accepted at
  * once, in one transaction, or nothing. A row that differs from the registry needs the user's choice (#264): the
- * registry's data (a difference in the name, phone or gender then opens a review item), the file's data (the person is
- * updated, audited), or a skip.
+ * registry's data (a difference in the name, phone or gender then opens a review item) or a skip. The portal never
+ * changes the registry: the file's data is not offered.
  */
 class GovernorateCaseImportService
 {
@@ -40,9 +37,6 @@ class GovernorateCaseImportService
         private readonly DataReviewRepository $dataReviews,
         private readonly AuditLogger $audit,
         private readonly ImportDiffChoices $choices,
-        private readonly CaseStudyImportRepository $imports,
-        private readonly PersonService $people,
-        private readonly FilledFieldGuard $guard,
     ) {}
 
     /**
@@ -78,10 +72,9 @@ class GovernorateCaseImportService
         $plan = $this->choices->resolve($checked, $choices);
         $plan->rows !== [] || throw $this->fileError(__('case_study_import.errors.all_skipped'));
         $accountId = (int) $account->getKey();
-        $locked = $this->lockedPeople($plan);
 
         $this->requests->insertAdded(array_map(fn (CaseImportPlanRow $planned): array => $this->attributes->row(
-            $this->person($planned, $governorateId, $locked),
+            $this->person($planned),
             $planned->row->person,
             $planned->row->study,
             $governorateId,
@@ -94,55 +87,15 @@ class GovernorateCaseImportService
         $this->audit->event(AuditLogName::Intake, AuditEvent::Imported, null, [
             'governorate_id' => $governorateId, 'user_id' => $accountId, 'rows' => count($plan->rows),
             'reviews' => count($items), 'file_sha256' => $hash, 'source' => MemberRequestSource::Import->value,
-            'skipped_rows' => count($checked->rows) - count($plan->rows), 'overwritten_people' => $plan->overwrites(),
+            'skipped_rows' => count($checked->rows) - count($plan->rows),
         ]);
 
         return count($plan->rows);
     }
 
-    /**
-     * The people who take the file's values, locked in one query ordered by id: the same lock order as the committee's
-     * import, so two imports touching the same people cannot wait on each other in a cycle.
-     *
-     * @return array<string, Person> by national id
-     */
-    private function lockedPeople(CaseImportPlan $plan): array
+    private function person(CaseImportPlanRow $planned): Person
     {
-        $ids = [];
-        foreach ($plan->rows as $planned) {
-            $planned->useFile && $planned->person !== null && $ids[] = (string) $planned->person->national_id;
-        }
-
-        $locked = [];
-        foreach ($this->imports->personsByNationalIds($ids, lock: true) as $person) {
-            $locked[(string) $person->national_id] = $person;
-        }
-
-        return $locked;
-    }
-
-    /**
-     * The person of a row: the registry's as it is, or, when the user chose the file's data, re-read under a row lock
-     * and updated (one audit entry per change; the data version moves after the commit).
-     *
-     * @param  array<string, Person>  $locked  by national id
-     */
-    private function person(CaseImportPlanRow $planned, int $governorateId, array $locked): Person
-    {
-        $person = $planned->person ?? throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
-        if (! $planned->useFile) {
-            return $person;
-        }
-
-        $current = $locked[(string) $person->national_id] ?? null;
-        ($current === null || $current->trashed() || (int) $current->governorate_id !== $governorateId) && throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
-        $fields = $this->guard->overwrites($current, $planned->row->person);
-
-        try {
-            return $fields === [] ? $current : $this->people->update($current, $fields);
-        } catch (ValidationException) {
-            throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
-        }
+        return $planned->person ?? throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
     }
 
     private function analyze(string $path, int $governorateId): CaseImportPlan

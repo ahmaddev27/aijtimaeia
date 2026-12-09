@@ -10,7 +10,7 @@ use App\Services\Import\ReviewDraft;
 
 /**
  * The differences between a governorate's Excel file and the registry (#263). The registry value always stays; a
- * difference in the name, the phone or the gender opens an item in «مراجعة البيانات», the same place the registry
+ * difference in the name, the phone or the gender opens (once per person, field and value, so a second import adds nothing) an item in «مراجعة البيانات», the same place the registry
  * import sends its conflicts, for a person of the committee to decide. Other differences are shown as warnings only.
  */
 class GovernorateCaseReviews
@@ -41,8 +41,7 @@ class GovernorateCaseReviews
 
         foreach ($rows as $planned) {
             $person = $planned->person;
-            // A person who takes the file's values is updated by the import itself: nothing is left to review.
-            if ($person === null || $planned->useFile) {
+            if ($person === null) {
                 continue;
             }
             foreach ($this->guard->compare($person, $planned->row->person)['differing'] as $field) {
@@ -67,7 +66,7 @@ class GovernorateCaseReviews
             'incoming_value' => $incoming,
             'existing_source' => null,
             'incoming_source' => RoleSource::Manual->value,
-            'review_key' => sha1(implode('|', [$type->value, $personId, RoleSource::Manual->value, self::SHEET, $planned->row->number, $field, $incoming ?? ''])),
+            'review_key' => sha1(implode('|', [$type->value, $personId, RoleSource::Manual->value, self::SHEET, $field, $incoming ?? ''])),
         ];
     }
 }
