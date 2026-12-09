@@ -79,7 +79,7 @@ class DisbursementCardService
     {
         $limit = (int) $this->config->get('letter.previous_letters_limit');
 
-        return $this->studies->previousForPerson($study->person_id, $study->id, $limit)
+        return $this->studies->othersForPerson($study->person_id, $study->id, $limit)
             ->map(fn (CaseStudy $previous): array => [
                 'amount' => $previous->amount,
                 'currency' => $previous->currency?->value,

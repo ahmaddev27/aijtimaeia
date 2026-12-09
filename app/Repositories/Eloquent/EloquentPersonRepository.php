@@ -3,6 +3,7 @@
 namespace App\Repositories\Eloquent;
 
 use App\Models\Governorate;
+use App\Models\MemberRequest;
 use App\Models\Person;
 use App\Models\Region;
 use App\Models\Sector;
@@ -65,6 +66,11 @@ class EloquentPersonRepository implements PersonRepository
     public function hasLiveCaseStudy(Person $person): bool
     {
         return $person->caseStudies()->exists();
+    }
+
+    public function hasMemberRequest(Person $person): bool
+    {
+        return MemberRequest::query()->where('person_id', $person->getKey())->exists();
     }
 
     public function softDelete(Person $person): void

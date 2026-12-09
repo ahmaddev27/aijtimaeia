@@ -156,7 +156,7 @@ class PersonService
     /**
      * Soft-deletes the person.
      *
-     * @throws ValidationException when the person has a live case study
+     * @throws ValidationException when the person has a live case study or a member request
      */
     public function delete(Person $person): void
     {
@@ -217,11 +217,13 @@ class PersonService
         return $locked->trashed() ? throw (new ModelNotFoundException)->setModel(Person::class, [$locked->getKey()]) : $locked;
     }
 
-    /** A person with a live case study stays: the study's letter and payments point at them. */
+    /** A person with a live case study or a member request stays: letters and payments point at them. */
     private function assertDeletable(Person $person): void
     {
         $this->persons->hasLiveCaseStudy($person)
             && throw ValidationException::withMessages(['person' => __('person_update.delete_has_case_study')]);
+        $this->persons->hasMemberRequest($person)
+            && throw ValidationException::withMessages(['person' => __('person_update.delete_has_member_request')]);
     }
 
     /** @param  array<string, mixed>  $values */

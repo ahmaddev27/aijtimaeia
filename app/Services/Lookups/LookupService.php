@@ -101,6 +101,7 @@ class LookupService
         return DB::transaction(function () use ($type, $id, $data): Model {
             $row = $this->lockedRow($type, $id);
             $old = $this->auditFields($type, $row);
+            $this->ensureDeactivatable($type, $row, $data);
             $this->lookups->update($row, array_intersect_key($data, ['name' => 1, 'is_active' => 1]));
             $this->audit->updated(AuditLogName::Lookup, $row, $old, $this->auditFields($type, $row));
             $this->notifier->changed();
@@ -147,6 +148,21 @@ class LookupService
             ?? throw (new ModelNotFoundException)->setModel($type->modelClass(), [$id]);
     }
 
+    /**
+     * A governorate with an active portal account stays active: the accounts screen lists active governorates only,
+     * so deactivating it would hide an account that can still sign in and send.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function ensureDeactivatable(LookupType $type, Model $row, array $data): void
+    {
+        $deactivating = (bool) $row->getAttribute('is_active') && array_key_exists('is_active', $data) && ! $data['is_active'];
+
+        $deactivating && $this->lookups->hasActiveAccount($type, (int) $row->getKey()) && throw ValidationException::withMessages([
+            'lookup' => __('lookups.errors.has_active_account'),
+        ]);
+    }
+
     private function ensureDeletable(LookupType $type, Model $row): void
     {
         $id = (int) $row->getKey();
@@ -157,6 +173,7 @@ class LookupService
 
         $blocked = $this->lookups->usedByPersons($type, $id)
             || $this->lookups->usedByRoles($type, $id)
+            || $this->lookups->usedByRecords($type, $id)
             || $this->lookups->hasChildren($type, $id);
 
         $blocked && throw ValidationException::withMessages([

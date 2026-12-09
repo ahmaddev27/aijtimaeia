@@ -37,6 +37,19 @@ class EloquentCaseStudyRepository implements CaseStudyRepository
             ->values();
     }
 
+    public function othersForPerson(int $personId, int $exceptId, int $limit): Collection
+    {
+        return CaseStudy::query()
+            ->select(self::LIST_COLUMNS)
+            ->where('person_id', $personId)
+            ->where('id', '!=', $exceptId)
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->reverse()
+            ->values();
+    }
+
     public function ofPersonWithStatus(int $personId, CaseStudyStatus $status, int $limit): Collection
     {
         return CaseStudy::query()
