@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\Currency;
 use App\Services\Budgets\BudgetCalculator;
 use App\Support\MinorUnits;
 
@@ -16,46 +15,79 @@ it('reads and writes decimal strings without a float', function (string $decimal
     ['-0.01', -1],
 ]);
 
-it('puts the three sums of one governorate and currency on one line', function () {
-    $lines = (new BudgetCalculator)->lines(
-        [['governorate_id' => 1, 'currency' => 'USD', 'total' => '1000.00']],
-        [['governorate_id' => 1, 'currency' => 'USD', 'total' => '250.10']],
-        [['governorate_id' => 1, 'currency' => 'USD', 'total' => '0.20']],
+/** @return array{governorate_id: int|null, budget_fund_id: int|null, carried: string, monthly: string, extra: string} */
+function entryGroup(?int $governorateId, ?int $fundId, string $carried = '0.00', string $monthly = '0.00', string $extra = '0.00'): array
+{
+    return ['governorate_id' => $governorateId, 'budget_fund_id' => $fundId, 'carried' => $carried, 'monthly' => $monthly, 'extra' => $extra];
+}
+
+/** @return array{governorate_id: int|null, budget_fund_id: int|null, before: string, month: string} */
+function spendGroup(?int $governorateId, ?int $fundId, string $before = '0.00', string $month = '0.00'): array
+{
+    return ['governorate_id' => $governorateId, 'budget_fund_id' => $fundId, 'before' => $before, 'month' => $month];
+}
+
+it('has no carry-over in the first month: monthly minus spent is what is left', function () {
+    $figures = (new BudgetCalculator)->figures(
+        [entryGroup(1, null, '0.00', '1000.00')],
+        [spendGroup(1, null, '0.00', '250.10')],
+        [spendGroup(1, null, '0.00', '0.20')],
     );
 
-    expect($lines)->toHaveCount(1)
-        ->and($lines[0]->decimals())->toBe([
-            'allocated' => '1000.00', 'studies' => '250.10', 'external' => '0.20', 'spent' => '250.30', 'remaining' => '749.70',
-        ]);
+    expect($figures)->toHaveCount(1)
+        ->and($figures['g1'])->toMatchArray(['spent' => 25030, 'monthly' => 100000, 'carried' => 0, 'extra' => 0]);
 });
 
-it('keeps two currencies on separate lines and totals them separately', function () {
-    $calculator = new BudgetCalculator;
-    $lines = $calculator->lines(
-        [
-            ['governorate_id' => 1, 'currency' => 'ILS', 'total' => '300.00'],
-            ['governorate_id' => 1, 'currency' => 'USD', 'total' => '100.00'],
-            ['governorate_id' => 2, 'currency' => 'USD', 'total' => '50.00'],
-        ],
-        [['governorate_id' => 2, 'currency' => 'ILS', 'total' => '20.00']],
+it('carries a positive balance: entries before the month minus spending before it', function () {
+    // 500.00 allocated before, 120.00 spent before: 380.00 carried. Month: 1000.00 monthly, 300.00 spent.
+    $figures = (new BudgetCalculator)->figures(
+        [entryGroup(1, null, '500.00', '1000.00')],
+        [spendGroup(1, null, '120.00', '300.00')],
         [],
     );
-    $totals = $calculator->totals($lines);
 
-    expect(array_map(fn ($line): string => $line->governorateId.$line->currency->value, $lines))->toBe(['1USD', '1ILS', '2USD', '2ILS'])
-        ->and(array_map(fn ($line): array => [$line->currency, $line->decimals()['allocated'], $line->decimals()['remaining']], $totals))
-        ->toBe([[Currency::Usd, '150.00', '150.00'], [Currency::Ils, '300.00', '280.00']]);
+    expect($figures['g1'])->toMatchArray(['carried' => 38000, 'monthly' => 100000, 'spent' => 30000]);
 });
 
-it('shows a negative remaining for spending with no allocation', function () {
-    $lines = (new BudgetCalculator)->lines([], [['governorate_id' => 3, 'currency' => 'ILS', 'total' => '75.50']], []);
+it('carries a negative balance when more was spent than was available', function () {
+    // 100.00 allocated before, 250.00 spent before: -150.00 carried, so the month starts 150.00 short.
+    $figures = (new BudgetCalculator)->figures(
+        [entryGroup(1, null, '100.00', '1000.00')],
+        [spendGroup(1, null, '200.00', '0.00')],
+        [spendGroup(1, null, '50.00', '0.00')],
+    );
 
-    expect($lines[0]->decimals()['allocated'])->toBe('0.00')
-        ->and($lines[0]->decimals()['remaining'])->toBe('-75.50');
+    expect($figures['g1']['carried'])->toBe(-15000);
 });
 
-it('totals only the currencies that have a line', function () {
-    $totals = (new BudgetCalculator)->totals((new BudgetCalculator)->lines([['governorate_id' => 1, 'currency' => 'ILS', 'total' => '1.00']], [], []));
+it('sums studies and humanitarian cases of one line together', function () {
+    $figures = (new BudgetCalculator)->figures(
+        [],
+        [spendGroup(2, null, '10.00', '20.00')],
+        [spendGroup(2, null, '1.50', '2.25')],
+    );
 
-    expect($totals)->toHaveCount(1)->and($totals[0]->currency)->toBe(Currency::Ils)->and($totals[0]->governorateId)->toBeNull();
+    expect($figures['g2'])->toMatchArray(['spent' => 2225, 'carried' => -1150, 'monthly' => 0, 'extra' => 0]);
+});
+
+it('charges spending to the fund and never to the governorate when a fund is set', function () {
+    $figures = (new BudgetCalculator)->figures(
+        [entryGroup(1, null, '0.00', '100.00'), entryGroup(null, 2, '0.00', '300.00')],
+        [spendGroup(1, 2, '0.00', '40.00')],
+        [],
+    );
+
+    expect(array_keys($figures))->toBe(['g1', 'f2'])
+        ->and($figures['g1']['spent'])->toBe(0)
+        ->and($figures['f2']['spent'])->toBe(4000);
+});
+
+it('keeps the extra balance apart from the monthly amount', function () {
+    $figures = (new BudgetCalculator)->figures([entryGroup(1, null, '0.00', '1000.00', '200.00')], [spendGroup(1, null, '0.00', '300.00')], []);
+
+    expect($figures['g1'])->toMatchArray(['monthly' => 100000, 'extra' => 20000, 'spent' => 30000]);
+});
+
+it('ignores spending that belongs to neither a governorate nor a fund', function () {
+    expect((new BudgetCalculator)->figures([], [spendGroup(null, null, '5.00', '5.00')], []))->toBe([]);
 });

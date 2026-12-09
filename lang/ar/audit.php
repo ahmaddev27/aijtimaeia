@@ -140,6 +140,8 @@ return [
         'batch_id' => 'الكشف',
         'batch_number' => 'رقم الكشف',
         'batch_year' => 'سنة الكشف',
+        'budget_fund_id' => 'البند (الصندوق)',
+        'budget_month' => 'شهر الموازنة',
     ],
     'yes' => 'نعم',
     'no' => 'لا',

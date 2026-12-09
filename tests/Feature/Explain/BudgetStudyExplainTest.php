@@ -2,7 +2,8 @@
 
 use App\Enums\Currency;
 use App\Repositories\Contracts\GovernorateBudgetRepository;
-use App\Services\Budgets\BudgetFilters;
+use App\Services\Budgets\BudgetMonth;
+use App\Services\Budgets\BudgetPeriod;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Explain\ExplainDataset;
 use Tests\Support\ExplainAssertions;
@@ -31,18 +32,17 @@ function studySpendQuery(Closure $run): array
     return $queries[0];
 }
 
-it('sums the case-study spending of a period through disbursed_at', function () {
-    $from = now()->startOfYear()->addDays(40);
-    $filters = new BudgetFilters($from->toDateString(), $from->addDays(7)->toDateString());
-    $query = studySpendQuery(fn ($repo) => $repo->studySpentGroups($filters));
+it('sums the case-study spending of a month and everything before it through disbursed_at', function () {
+    $period = new BudgetPeriod(new BudgetMonth(now()->year, 1), Currency::Usd);
+    $query = studySpendQuery(fn ($repo) => $repo->studySpend($period));
 
     $this->assertNoFullScan($query['query'], $query['bindings']);
     $this->assertUsesIndex($query['query'], 'idx_case_studies_disbursed_at', $query['bindings']);
 });
 
-it('sums the case-study spending of one governorate through its governorate index', function () {
-    $query = studySpendQuery(fn ($repo) => $repo->studySpentGroups(new BudgetFilters(null, null, 3, Currency::Usd)));
+// The index backs the foreign key to budget_funds: the lookup of the studies charged to one fund, which InnoDB also runs to refuse deleting a fund in use.
+it('finds the studies charged to a fund through the fund index', function () {
+    $sql = 'select id from case_studies where budget_fund_id = ? limit 1';
 
-    $this->assertNoFullScan($query['query'], $query['bindings']);
-    $this->assertUsesIndex($query['query'], 'idx_case_studies_gov_status_date', $query['bindings']);
+    $this->assertAccessPath($sql, 'case_studies', 'idx_case_studies_budget_fund', ['ref'], [1]);
 });

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Repositories\Contracts\AuditLogRepository;
+use App\Repositories\Contracts\BudgetFundRepository;
 use App\Repositories\Contracts\CaseStudyEditRepository;
 use App\Repositories\Contracts\CaseStudyImportRepository;
 use App\Repositories\Contracts\CaseStudyListRepository;
@@ -37,6 +38,7 @@ use App\Repositories\Contracts\RoleRepository;
 use App\Repositories\Contracts\SettingsRepository;
 use App\Repositories\Contracts\UserRepository;
 use App\Repositories\Eloquent\EloquentAuditLogRepository;
+use App\Repositories\Eloquent\EloquentBudgetFundRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyEditRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyImportRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyListRepository;
@@ -108,6 +110,7 @@ class RepositoryServiceProvider extends ServiceProvider
         ExternalPersonRepository::class => EloquentExternalPersonRepository::class,
         ExternalCaseRepository::class => EloquentExternalCaseRepository::class,
         GovernorateBudgetRepository::class => EloquentGovernorateBudgetRepository::class,
+        BudgetFundRepository::class => EloquentBudgetFundRepository::class,
         GovernorateIntakeRepository::class => EloquentGovernorateIntakeRepository::class,
         IntakeQuotaRepository::class => EloquentIntakeQuotaRepository::class,
         IntakeTicketBatchRepository::class => EloquentIntakeTicketBatchRepository::class,

@@ -14,6 +14,7 @@ use App\Support\GovernorateAccess;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -37,11 +38,12 @@ class ExternalCaseDisbursementService
      * @throws AuthorizationException another governorate's case, or a missing permission
      * @throws ModelNotFoundException
      */
-    public function disburse(int $id, User $actor): ExternalCase
+    public function disburse(int $id, User $actor, ?int $budgetFundId = null): ExternalCase
     {
         return $this->transition($id, $actor, 'disburse', ExternalCaseStatus::Disbursed, null, fn (): array => [
             'disbursed_at' => now(),
             'disbursed_by' => $actor->getKey(),
+            'budget_fund_id' => $budgetFundId,
         ]);
     }
 
@@ -59,6 +61,7 @@ class ExternalCaseDisbursementService
     public function revert(int $id, User $actor, string $reason): ExternalCase
     {
         return $this->transition($id, $actor, 'revert', ExternalCaseStatus::InBatch, $reason, fn (): array => [
+            'budget_fund_id' => null,
             'disbursed_at' => null,
             'disbursed_by' => null,
             'rejected_at' => null,
@@ -80,8 +83,13 @@ class ExternalCaseDisbursementService
 
             $from = $case->status;
             $previous = $this->previousState($case);
-            $this->cases->update($case, ['status' => $to->value, 'updated_by' => $actor->getKey()] + $fields());
-            $this->audit->statusTransition(AuditLogName::ExternalCase, $case, $from->value, $to->value, $reason, $previous);
+            $changes = $fields();
+            $this->cases->update($case, ['status' => $to->value, 'updated_by' => $actor->getKey()] + $changes);
+            // The charged fund is audited as an old and a new value, so a disbursement shows which line it was charged to.
+            $this->audit->statusTransition(
+                AuditLogName::ExternalCase, $case, $from->value, $to->value, $reason, $previous,
+                Arr::only($previous, ['budget_fund_id']), Arr::only($changes, ['budget_fund_id']),
+            );
             DataVersion::bumpAfterCommit();
 
             return $case;
@@ -93,6 +101,7 @@ class ExternalCaseDisbursementService
     {
         return [
             'batch_id' => $case->batch_id,
+            'budget_fund_id' => $case->budget_fund_id,
             'disbursed_by' => $case->disbursed_by,
             'disbursed_at' => $this->iso($case->disbursed_at),
             'rejected_by' => $case->rejected_by,

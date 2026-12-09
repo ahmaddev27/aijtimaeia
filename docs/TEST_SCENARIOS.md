@@ -190,6 +190,21 @@
 | منح صلاحيتي الموازنات لمدير النظام بـ migration إضافية دون المساس بغيره، و403 لمن لا يملكهما (#248) | إيجابي/سلبي | مدير النظام + مشاهد | Pest: `Budgets/BudgetGrantMigrationTest.php` + Playwright: `budgets.spec.ts` |
 | من التخصيص إلى الصرف وتنبيه البطاقة والتقرير والتصحيح والتصدير (#248) | إيجابي | مدير النظام | Pest: `Flows/GovernorateBudgetFlowTest.php` |
 | استعلامات الموازنة بالفهارس: الدفتر المغطّي، `disbursed_at` للدراسات والحالات الإنسانية (#248) | إيجابي | | Pest: `Explain/BudgetExternalExplainTest.php` و`Explain/BudgetStudyExplainTest.php` |
+| أرقام التقرير: أول شهر بلا ترحيل، والمتوفر = الشهري + المرحّل، والمتبقي = المتوفر + الرصيد الإضافي - المصروف (#276) | إيجابي | مدير النظام | Pest: `Unit/Budgets/BudgetCalculatorTest.php` + `Budgets/BudgetReportTest.php` |
+| الترحيل التلقائي موجباً من شهر سابق وسالباً حين يزيد مصروفه على متوفره (#276) | إيجابي | مدير النظام | Pest: `Budgets/BudgetReportTest.php` |
+| الرصيد الإضافي يزيد المتبقي، والتصحيح السالب بملاحظة ينقصه ويُرفض بلا ملاحظة (#276) | إيجابي/سلبي | مدير النظام | Pest: `Budgets/GovernorateBudgetTest.php` |
+| صرف محمَّل على صندوق: يخرج من متبقي الصندوق لا المحافظة، وإرجاع الصرف يعيده ويمسح الصندوق (#276) | إيجابي | مدقق الصرف | Pest: `Budgets/BudgetFundDisbursementTest.php` |
+| عملتان في شهر واحد لا تتداخلان ولا تُجمعان (#276) | إيجابي | مدير النظام | Pest: `Budgets/BudgetReportTest.php` |
+| صفوف التقرير: المحافظات الفعّالة ثم الصناديق ثم «المجموع الكلي»، والمعطّل يظهر بأرقام غير صفرية فقط (#276) | إيجابي | مدير النظام | Pest: `Budgets/BudgetReportTest.php` |
+| شاشة الموازنة الشهرية: الشبكة والحفظ بعدد الأسطر المكتوبة، وتغيير مبلغ غير صفري سابق بلا ملاحظة يُرفض (#276) | إيجابي/سلبي | مدير النظام | Pest: `Budgets/MonthlyBudgetTest.php` + Playwright: `budget-monthly.spec.ts` |
+| إدارة الصناديق: إضافة وتعطيل وتفعيل بلا حذف، واسم فريد، وقيد التدقيق (#276) | إيجابي/سلبي | مدير النظام | Pest: `Budgets/BudgetFundTest.php` + Playwright: `budgets.spec.ts` |
+| قائمة «البند» في صرف دراسة الحالة والحالة الإنسانية: الافتراضي محافظة السجل، ويُقبل صندوق فعّال فقط، ويُدقَّق `budget_fund_id` (#276) | إيجابي/سلبي | مدقق الصرف | Pest: `Budgets/BudgetFundDisbursementTest.php` + Playwright: `budget-monthly.spec.ts` |
+| تنبيه البطاقة يقارن المبلغ بمتبقي البند المختار لا بمحافظة السجل، ولا يمنع الصرف (#276) | إيجابي | مدقق الصرف | Pest: `Budgets/BudgetCardWarningTest.php` |
+| تصدير Excel: الأعمدة الثمانية وسطر «المجموع الكلي» والألوان (رأس أصفر غامق، الشهري أزرق فاتح، صفر المصروف والمتبقي برتقالي داكن) (#276) | إيجابي | مدير النظام | Pest: `Budgets/BudgetReportExportTest.php` |
+| تصدير PDF: العنوان بالعملة والشهر والسنة، وسطر «التاريخ» فوقه، والألوان والحدود (#276) | إيجابي | مدير النظام | Pest: `Budgets/BudgetReportExportTest.php` |
+| 403 للموازنة الشهرية والصناديق وحفظ الشهر بلا `budgets.manage`، وللتقرير بلا `budgets.view` (#276) | سلبي | مشاهد | Pest: `Budgets/MonthlyBudgetTest.php` + `Budgets/BudgetFundTest.php` + Playwright: `budget-monthly.spec.ts` |
+| Playwright `budgets.spec.ts`: B1 فتح التقرير الشهري بالأعمدة الثمانية وسطر المجموع، B2 تبديل الشهر والعملة، B3 صفحة بند ورصيد إضافي وتصحيح، B4 شاشة الصناديق (إضافة وتعطيل)، B5 زرّا التصدير، B6 403 للمشاهد (#276) | إيجابي/سلبي | مدير النظام + مشاهد | Playwright: `budgets.spec.ts` |
+| Playwright `budget-monthly.spec.ts`: M1 شبكة الموازنة الشهرية وحفظ مبالغ، M2 ظهور الترحيل في الشهر التالي، M3 قائمة «البند» في بطاقة صرف دراسة وحالة إنسانية، M4 تنبيه المتبقي من البند المختار، M5 403 لمن لا يملك `budgets.manage` (#276) | إيجابي/سلبي | مدير النظام + مدقق الصرف + مشاهد | Playwright: `budget-monthly.spec.ts` |
 | عرض التقارير وتصديرها | إيجابي | مشاهد تقارير | Pest: `tests/Feature/Reports` |
 | إدارة المستخدمين والأدوار وقاعدة المجموعة الجزئية | إيجابي/سلبي | مدير النظام | Pest: `tests/Feature/Admin` |
 | سجل التدقيق | إيجابي | مدير النظام | Pest: `tests/Feature/Audit` |

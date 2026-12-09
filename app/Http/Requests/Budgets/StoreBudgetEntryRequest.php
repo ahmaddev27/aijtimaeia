@@ -4,13 +4,14 @@ namespace App\Http\Requests\Budgets;
 
 use App\Enums\Currency;
 use App\Enums\Permission;
+use App\Services\Budgets\BudgetLineRef;
 use App\Support\BusinessTime;
 use App\Support\MinorUnits;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/** An allocation (positive amount) or a correction (negative amount, with its reason) in a governorate's ledger. */
+/** An extra balance (positive amount) or a correction of one (negative amount, with its reason) on a governorate or a fund. */
 class StoreBudgetEntryRequest extends FormRequest
 {
     public function authorize(): bool
@@ -50,9 +51,12 @@ class StoreBudgetEntryRequest extends FormRequest
         }];
     }
 
-    public function governorateId(): int
+    /** The line the route names: `{governorate}` or `{fund}`. */
+    public function line(): BudgetLineRef
     {
-        return (int) $this->route('governorate');
+        return $this->route('fund') !== null
+            ? BudgetLineRef::fund((int) $this->route('fund'))
+            : BudgetLineRef::governorate((int) $this->route('governorate'));
     }
 
     public function currency(): Currency

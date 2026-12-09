@@ -26,6 +26,14 @@ class ApproveCaseStudyRequest extends FormRequest
         return number_format((float) $this->validated('amount'), 2, '.', '');
     }
 
+    /** The fund to charge, or null for the study's own governorate. */
+    public function budgetFundId(): ?int
+    {
+        $id = $this->validated('budget_fund_id');
+
+        return $id === null ? null : (int) $id;
+    }
+
     public function currency(): string
     {
         return (string) $this->validated('currency');

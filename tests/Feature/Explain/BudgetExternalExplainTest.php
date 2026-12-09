@@ -3,15 +3,18 @@
 use App\Enums\Currency;
 use App\Models\Governorate;
 use App\Repositories\Contracts\GovernorateBudgetRepository;
-use App\Services\Budgets\BudgetFilters;
+use App\Services\Budgets\BudgetLineRef;
+use App\Services\Budgets\BudgetMonth;
+use App\Services\Budgets\BudgetPeriod;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\BudgetTestKit as Kit;
 use Tests\Support\ExplainAssertions;
 use Tests\Support\FakeNationalId;
 
 uses(RefreshDatabase::class, ExplainAssertions::class);
 
-// The ledger and humanitarian-spending queries of the budget report on tables big enough for the optimizer to prefer
+// The ledger, the humanitarian-spending and the ledger-page queries of the monthly budget report on tables big enough for the optimizer to prefer
 // the indexes.
 beforeEach(function () {
     $governorates = Governorate::factory()->count(5)->create()->pluck('id')->all();
@@ -46,11 +49,15 @@ beforeEach(function () {
         }, $chunk));
     }
 
+    $funds = array_map(fn ($fund): int => $fund->id, Kit::seedFunds());
     $entries = [];
     for ($i = 1; $i <= 3000; $i++) {
+        $day = now()->subDays($i % 365);
+        $fund = $i % 6 === 0 ? $funds[$i % 2] : null;
         $entries[] = [
-            'governorate_id' => $governorates[$i % 5], 'currency' => $i % 2 ? 'USD' : 'ILS', 'amount' => $i % 50 + 1,
-            'entry_date' => now()->subDays($i % 365)->toDateString(), 'created_at' => $now, 'updated_at' => $now,
+            'governorate_id' => $fund === null ? $governorates[$i % 5] : null, 'budget_fund_id' => $fund, 'currency' => $i % 2 ? 'USD' : 'ILS',
+            'kind' => $i % 7 === 0 ? 'extra' : 'monthly', 'budget_month' => $day->startOfMonth()->toDateString(), 'amount' => $i % 50 + 1,
+            'entry_date' => $day->toDateString(), 'created_at' => $now, 'updated_at' => $now,
         ];
     }
     foreach (array_chunk($entries, 1000) as $chunk) {
@@ -59,6 +66,7 @@ beforeEach(function () {
     DB::statement('ANALYZE TABLE external_cases, external_persons, governorate_budget_entries');
 
     $this->governorateId = $governorates[0];
+    $this->fundId = $funds[0];
 });
 
 /**
@@ -79,50 +87,54 @@ function budgetSelect(Closure $run): array
     return $queries[0];
 }
 
-it('sums the ledger of a period through the covering report index', function () {
-    $filters = new BudgetFilters(now()->subDays(20)->toDateString(), now()->subDays(10)->toDateString());
-    $query = budgetSelect(fn ($repo) => $repo->allocatedGroups($filters));
+/**
+ * The ledger page query of a line, as it was really sent.
+ *
+ * @return array{query: string, bindings: array<int, mixed>}
+ */
+function budgetPage(BudgetLineRef $line): array
+{
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    app(GovernorateBudgetRepository::class)->entriesPage($line, 25);
+    DB::disableQueryLog();
+
+    $page = collect(DB::getQueryLog())->first(fn (array $entry): bool => str_contains($entry['query'], 'from `governorate_budget_entries`') && str_contains($entry['query'], 'limit'));
+    expect($page)->not->toBeNull();
+
+    return $page;
+}
+
+it('sums the ledger of a month and everything before it through the covering month index', function () {
+    $period = new BudgetPeriod(BudgetMonth::ofDate(now()->subMonths(2)->toDateString()), Currency::Usd);
+    $query = budgetSelect(fn ($repo) => $repo->entrySums($period));
 
     $this->assertNoFullScan($query['query'], $query['bindings']);
-    $this->assertUsesIndex($query['query'], 'idx_budget_entries_report', $query['bindings']);
+    $this->assertUsesIndex($query['query'], 'idx_budget_entries_month', $query['bindings']);
 });
 
-it('sums the cumulative ledger of one governorate and currency through the covering report index', function () {
-    $filters = new BudgetFilters(null, null, $this->governorateId, Currency::Usd);
-    $query = budgetSelect(fn ($repo) => $repo->allocatedGroups($filters));
-
-    $this->assertNoFullScan($query['query'], $query['bindings']);
-    $this->assertUsesIndex($query['query'], 'idx_budget_entries_report', $query['bindings']);
-});
-
-it('sums the humanitarian spending of a period through disbursed_at', function () {
-    $filters = new BudgetFilters(now()->subDays(20)->toDateString(), now()->subDays(10)->toDateString());
-    $query = budgetSelect(fn ($repo) => $repo->externalSpentGroups($filters));
+it('sums the humanitarian spending of a month through disbursed_at', function () {
+    $period = new BudgetPeriod(BudgetMonth::ofDate(now()->subMonths(11)->toDateString()), Currency::Ils);
+    $query = budgetSelect(fn ($repo) => $repo->externalSpend($period));
 
     $this->assertNoFullScan($query['query'], $query['bindings']);
     $this->assertUsesIndex($query['query'], 'idx_external_cases_disbursed_at', $query['bindings']);
 });
 
-it('sums the humanitarian spending of one governorate through its governorate index', function () {
-    $query = budgetSelect(fn ($repo) => $repo->externalSpentGroups(new BudgetFilters(null, null, $this->governorateId, Currency::Ils)));
+it('pages the ledger of a governorate without a full scan', function () {
+    $page = budgetPage(BudgetLineRef::governorate($this->governorateId));
 
-    $this->assertNoFullScan($query['query'], $query['bindings']);
+    $this->assertNoFullScan($page['query'], $page['bindings']);
 });
 
-it('pages the ledger of a governorate without a full scan', function () {
-    DB::flushQueryLog();
-    DB::enableQueryLog();
-    app(GovernorateBudgetRepository::class)->entriesPage($this->governorateId, 25);
-    DB::disableQueryLog();
+it('pages the ledger of a fund without a full scan', function () {
+    $page = budgetPage(BudgetLineRef::fund($this->fundId));
 
-    $page = collect(DB::getQueryLog())->first(fn (array $entry): bool => str_contains($entry['query'], 'from `governorate_budget_entries`') && str_contains($entry['query'], 'limit'));
-
-    expect($page)->not->toBeNull();
     $this->assertNoFullScan($page['query'], $page['bindings']);
 });
 
 it('has the ledger indexes', function () {
     $indexes = collect(DB::select('SHOW INDEX FROM governorate_budget_entries'))->pluck('Key_name')->all();
 
-    expect($indexes)->toContain('idx_budget_entries_report', 'idx_budget_entries_gov_date', 'idx_budget_entries_created_by');
+    expect($indexes)->toContain('idx_budget_entries_month', 'idx_budget_entries_gov_date', 'idx_budget_entries_fund_date', 'idx_budget_entries_created_by');
 });

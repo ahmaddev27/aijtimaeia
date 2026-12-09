@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\AccountType;
+use App\Enums\BudgetEntryKind;
 use App\Enums\Currency;
 use App\Enums\ExternalCaseStatus;
 use App\Enums\Gender;
@@ -10,6 +11,7 @@ use App\Enums\MaritalStatus;
 use App\Enums\MemberRequestStatus;
 use App\Enums\Permission;
 use App\Enums\RoleName;
+use App\Models\BudgetFund;
 use App\Models\CaseStudy;
 use App\Models\Committee;
 use App\Models\ExternalCase;
@@ -25,6 +27,7 @@ use App\Models\User;
 use App\Services\Intake\TicketCodeCodec;
 use App\Services\SettingsService;
 use App\Support\ArabicNormalizer;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -417,16 +420,62 @@ class E2eSeeder extends Seeder
         }
     }
 
-    /** A ledger allocation and a disbursed humanitarian case of governorate A, so the budget report has figures. */
+    /**
+     * The monthly budget report (#276) for the current month, in shekels (the report's default currency): governorate A
+     * and the first fund get a monthly amount, A also gets last month's amount (the carry-over) and an extra balance.
+     * A humanitarian case of A and a study charged to the fund are disbursed this month; pending records (a study to
+     * disburse onto the fund, one for the warning, a humanitarian case) are left for monthly specs. Dates are mid-day
+     * on the second of the month, away from the Gaza month boundary.
+     */
     private function seedBudgets(Governorate $governorate, User $admin): void
     {
-        GovernorateBudgetEntry::query()->create([
-            'governorate_id' => $governorate->id, 'currency' => Currency::Usd->value, 'amount' => '1000.00',
-            'entry_date' => '2026-01-05', 'note' => null, 'created_by' => $admin->id,
+        $fund = BudgetFund::query()->orderBy('sort_order')->firstOrFail();
+        $month = now()->startOfMonth();
+        $spentAt = $month->copy()->addDay()->setTime(9, 0)->toDateTimeString();
+        $entry = fn (?Governorate $line, ?BudgetFund $to, BudgetEntryKind $kind, CarbonInterface $at, string $amount) => GovernorateBudgetEntry::query()->create([
+            'governorate_id' => $line?->id, 'budget_fund_id' => $to?->id, 'kind' => $kind, 'budget_month' => $at->toDateString(),
+            'currency' => Currency::Ils->value, 'amount' => $amount, 'entry_date' => $at->toDateString(), 'note' => null, 'created_by' => $admin->id,
         ]);
+
+        $entry($governorate, null, BudgetEntryKind::Monthly, $month->copy()->subMonthNoOverflow(), '300.00');
+        $entry($governorate, null, BudgetEntryKind::Monthly, $month, '500.00');
+        $entry($governorate, null, BudgetEntryKind::Extra, $month, '100.00');
+        $entry(null, $fund, BudgetEntryKind::Monthly, $month, '400.00');
+
         $this->externalCase($governorate, 7, $admin, [
-            'status' => ExternalCaseStatus::Disbursed, 'amount' => 250, 'currency' => Currency::Usd, 'disbursed_at' => '2026-01-20 09:00:00', 'disbursed_by' => $admin->id,
+            'status' => ExternalCaseStatus::Disbursed, 'amount' => 120, 'currency' => Currency::Ils, 'disbursed_at' => $spentAt, 'disbursed_by' => $admin->id,
         ]);
+        $paid = $this->study($this->createPerson('دارس الموازنة المصروف', $governorate), 8, 'disbursed', $admin);
+        $paid->forceFill(['amount' => 30, 'currency' => Currency::Ils, 'disbursed_at' => $spentAt, 'budget_fund_id' => $fund->id])->save();
+
+        $this->state['budget'] = [
+            'fund' => $fund->name,
+            'study_fund' => $this->pendingBudgetStudy($governorate, 9, 'دارس الموازنة الأول'),
+            'study_warning' => $this->pendingBudgetStudy($governorate, 10, 'دارس الموازنة الثاني'),
+            'external' => $this->pendingBudgetExternal($governorate, $admin),
+        ];
+    }
+
+    /** @return array{id: int, number: int} */
+    private function pendingBudgetStudy(Governorate $governorate, int $offset, string $name): array
+    {
+        $study = $this->study($this->createPerson($name, $governorate), $offset);
+
+        return ['id' => $study->id, 'number' => $study->outgoing_number];
+    }
+
+    /**
+     * A humanitarian case in the seeded batch, waiting for the committee to confirm its disbursement.
+     *
+     * @return array{id: int, number: int}
+     */
+    private function pendingBudgetExternal(Governorate $governorate, User $admin): array
+    {
+        $case = $this->externalCase($governorate, 11, $admin, [
+            'status' => ExternalCaseStatus::InBatch, 'batch_id' => $this->state['external_batch']['id'], 'amount' => 60, 'currency' => Currency::Ils,
+        ]);
+
+        return ['id' => $case->id, 'number' => $case->outgoing_number];
     }
 
     private function writeState(): void

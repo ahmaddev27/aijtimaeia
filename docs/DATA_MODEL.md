@@ -803,22 +803,46 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 الفهارس: (`governorate_id`, `created_at`) باسم `idx_member_requests_gov_created` لقائمة البوابة بفلتر الفترة، و`active_person_id` الفريد (حارس السباق عند الحفظ)، و`ticket_id` الفريد، و(`governorate_id`, `status`, `created_at`) لقائمة مراجعة محافظة واحدة، و(`status`, `created_at`) للقائمة عبر المحافظات، و`person_id` باسم `idx_member_requests_person` (فحص «أي طلب سابق للهوية» عند التحقق والحفظ، بأي حالة)، و`reviewed_by`.
 
-### 3.17 موازنات المحافظات (`governorate_budget_entries`)
+### 3.17 موازنات المحافظات (`budget_funds` و`governorate_budget_entries`)
 
-دفتر مخصصات كل محافظة بكل عملة (FR-BUD). **للإضافة فقط**: لا تعديل ولا حذف (النموذج يرفضهما)، والتصحيح حركة جديدة معاكسة بمبلغ سالب. المصروف لا يُخزَّن بل يُحسب حياً من دراسات الحالة والحالات الإنسانية المصروفة.
+تقرير شهري بشهر وعملة (FR-BUD، #276). البند إما محافظة أو صندوق.
+
+**`budget_funds`**: صناديق التقرير (بنود ليست محافظات). لا حذف، بل تعطيل، لأن حركة أو صرفاً قد يذكرها. يبذر الـ migration صندوقين افتراضيين.
 
 | العمود | النوع | ملاحظة |
 |---|---|---|
-| `governorate_id` | FK `RESTRICT` | |
+| `name` | `string(100)` | فريد `uq_budget_funds_name` |
+| `sort_order` | `unsignedSmallInteger` | ترتيب ظهورها في التقرير |
+| `is_active` | `boolean` | المعطّل لا يُختار عند الصرف ولا يظهر في التقرير إلا بأرقام غير صفرية |
+
+الفهرس: `idx_budget_funds_active_order` (`is_active`, `sort_order`).
+
+**`governorate_budget_entries`**: دفتر **للإضافة فقط**: لا تعديل ولا حذف (النموذج يرفضهما)، والتصحيح حركة جديدة معاكسة بمبلغ سالب. المصروف لا يُخزَّن بل يُحسب حياً.
+
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| `governorate_id` | FK `RESTRICT`، **null** | محافظة البند؛ يمتلئ أحد `governorate_id` و`budget_fund_id` فقط |
+| `budget_fund_id` | FK `RESTRICT` إلى `budget_funds` (`fk_budget_entries_fund`)، null | صندوق البند |
 | `currency` | `string(3)` | `Currency`: `USD` أو `ILS` |
+| `kind` | `string(10)` | `BudgetEntryKind`: `monthly` (مبلغ شهري، الافتراضي) أو `extra` (رصيد إضافي أو تصحيح) |
+| `budget_month` | `date` | أول يوم من شهر الموازنة؛ الحركات القديمة صُيِّرت مبالغ شهرية لشهر تاريخها |
 | `amount` | `decimal(12,2)` | موجب = تخصيص، سالب = تصحيح (ولا يكون صفراً) |
 | `entry_date` | `date` | يوم العمل بتوقيت غزة |
-| `note` | `string(500)` null | **إلزامي** للحركة السالبة |
+| `note` | `string(500)` null | **إلزامي** للتصحيح السالب ولتغيير مبلغ شهري غير صفري سابق |
 | `created_by` | FK إلى `users` بـ `SET NULL` | |
 
-الفهارس: `idx_budget_entries_report` (`governorate_id`, `currency`, `entry_date`, `amount`) فهرس **مغطٍّ** لتجميع التقرير فلا يقرأ الجدول، و`idx_budget_entries_gov_date` (`governorate_id`, `entry_date`) لصفحة سجل المحافظة، و`idx_budget_entries_created_by` لمفتاح الـ FK.
+الفهارس: `idx_budget_entries_month` (`currency`, `budget_month`, `governorate_id`, `budget_fund_id`, `kind`, `amount`) فهرس **مغطٍّ** لتجميعَي التقرير والترحيل فلا يقرأ الجدول، و`idx_budget_entries_fund_date` (`budget_fund_id`, `entry_date`) لصفحة سجل الصندوق، و`idx_budget_entries_gov_date` (`governorate_id`, `entry_date`) لصفحة سجل المحافظة، و`idx_budget_entries_created_by` لمفتاح الـ FK.
 
-المصروف: `SUM(amount)` مجمَّعاً بـ (`governorate_id`, `currency`) على `case_studies` و`external_cases` بحالة `disbursed` حسب `disbursed_at` (يوم العمل بتوقيت غزة)، باستعلام واحد لكل مصدر ومن غير حلقات، بالفهارس القائمة `idx_case_studies_disbursed_at` و`idx_case_studies_gov_status_date` و`idx_external_cases_disbursed_at` و`idx_external_cases_gov_status_created`. الدراسة المرتجعة تخرج من المصروف تلقائياً. الاختبار: `tests/Feature/Explain/BudgetExternalExplainTest.php` و`BudgetStudyExplainTest.php`. التدقيق: `log_name = budget` بحدث `created` والموضوع `GovernorateBudgetEntry`.
+**`case_studies.budget_fund_id` و`external_cases.budget_fund_id`**: FK `RESTRICT` إلى `budget_funds` (`fk_case_studies_budget_fund` و`fk_external_cases_budget_fund`)، null، والفهرسان `idx_case_studies_budget_fund` و`idx_external_cases_budget_fund`. القيمة الفارغة = المصروف على محافظة السجل نفسه (فلا يتغير أي صف قائم). تُحفظ عند الاعتماد وتُمسح عند إرجاع الصرف، وتُدقَّق قديماً وجديداً.
+
+**أنماط الاستعلام** (`GovernorateBudgetRepository`، بلا حلقات):
+- مجاميع الحركات: `SUM(amount)` مجمَّعاً بـ (`governorate_id`, `budget_fund_id`, `kind`) لشهر العملة المطلوب بالفهرس المغطّي `idx_budget_entries_month`.
+- مصروف الشهر: `SUM(amount)` على `case_studies` و`external_cases` بحالة `disbursed` حسب `disbursed_at` في [بداية الشهر، بداية التالي) بحدود UTC لشهر العمل بتوقيت غزة، مجمَّعاً بـ `COALESCE(budget_fund_id, governorate_id)` أي الصندوق إن وُجد وإلا المحافظة، بالفهارس `idx_case_studies_disbursed_at` و`idx_case_studies_gov_status_date` و`idx_external_cases_disbursed_at` و`idx_external_cases_gov_status_created` و`idx_case_studies_budget_fund` و`idx_external_cases_budget_fund`.
+- الترحيل: **تجميع واحد** = مجموع حركات `budget_month < M` ناقص المصروف بـ `disbursed_at` قبل بداية الشهر M؛ قد يكون سالباً. الدراسة المرتجعة تخرج من المصروف تلقائياً.
+
+الاختبار: `tests/Feature/Explain/BudgetExternalExplainTest.php` و`BudgetStudyExplainTest.php`. التدقيق: `log_name = budget` بحدث `created` والموضوع `GovernorateBudgetEntry`.
+
+الـ migrations: `2026_12_21_100001_create_budget_funds_table` و`2026_12_21_100002_add_line_kind_and_month_to_governorate_budget_entries` و`2026_12_21_100003_add_budget_fund_to_disbursed_letters`.
 
 ### 3.18 كتب المحافظات (`governorate_letters`)
 
@@ -1675,7 +1699,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `data_review` | حل مراجعة |
 | `import` | بداية ونهاية تشغيلة (الأعداد فقط) |
 | `audit_log` | `wiped`: تفريغ سجل التدقيق (FR-AUD-05)، المنفّذ والوقت و`rows` (عدد المحذوف) فقط؛ يُكتب دائماً حتى لو عُطّل `activitylog.enabled` |
-| `budget` | `created`: حركة موازنة (تخصيص أو تصحيح): المحافظة والعملة والمبلغ والتاريخ والملاحظة (FR-BUD-02) |
+| `budget` | `created`: حركة موازنة (مبلغ شهري أو رصيد إضافي أو تصحيح): البند والعملة ونوع الحركة وشهر الموازنة والمبلغ والتاريخ والملاحظة؛ وإنشاء صندوق وتعطيله وتفعيله (FR-BUD-02) |
 
 - التعديل والتغيير الحالة وسجلها **داخل نفس الـ transaction** (لا طابور).
 - حقول لا تُسجَّل أبداً: `search_name`، `password`، أسرار 2FA، `remember_token`، `person_snapshot`، `raw_data`، `updated_at`.

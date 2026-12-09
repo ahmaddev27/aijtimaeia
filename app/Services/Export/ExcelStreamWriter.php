@@ -33,15 +33,19 @@ class ExcelStreamWriter
      * @param  list<string>  $columnKeys  the column keys of the definition, one per heading; they pick the widths
      * @param  iterable<list<scalar|null>>  $rows
      * @param  list<int>  $textColumns  zero-based columns kept as text (national ID, phone): the leading zero survives
+     * @param  TableStyle|null  $style  the opt-in colours of a coloured export; null keeps the shared look
+     * @param  int  $totalRows  how many of the last rows are total rows (they get the style's total look)
      * @return int the number of data rows written
      */
-    public function write(string $output, array $columns, array $columnKeys, iterable $rows, array $textColumns = []): int
+    public function write(string $output, array $columns, array $columnKeys, iterable $rows, array $textColumns = [], ?TableStyle $style = null, int $totalRows = 0): int
     {
-        $writer = new Writer($this->options($columnKeys));
+        $writer = new Writer($this->options($columnKeys, $style?->borderColor));
         $writer->openToFile($output);
         $writer->getCurrentSheet()->setSheetView((new SheetView)->withRightToLeft(true)->withFreezeRow(2));
 
-        $count = $this->writeTable($writer, $columns, $rows, $textColumns);
+        $count = $style === null
+            ? $this->writeTable($writer, $columns, $rows, $textColumns)
+            : $this->writeStyledTable($writer, $columns, [...$rows], $textColumns, $style, $totalRows);
 
         $writer->close();
 
@@ -104,6 +108,57 @@ class ExcelStreamWriter
     }
 
     /**
+     * A coloured table (HasTableStyle): the same cells as writeTable(), with the fill, the text colour and the bold of
+     * the style. A data row of a column with a zero colour turns its zero amounts to that colour.
+     *
+     * @param  list<string>  $columns
+     * @param  list<list<scalar|null>>  $rows
+     * @param  list<int>  $textColumns
+     */
+    private function writeStyledTable(Writer $writer, array $columns, array $rows, array $textColumns, TableStyle $style, int $totalRows): int
+    {
+        $base = $this->baseStyle($style->borderColor);
+        $writer->addRow(Row::fromValuesWithStyle($columns, $this->colored($base, $style->header)->withFontBold(true)));
+
+        $dataCount = count($rows) - $totalRows;
+        foreach ($rows as $position => $row) {
+            $writer->addRow($this->styledRow($row, $position >= $dataCount, $base, $style, array_flip($textColumns)));
+        }
+
+        return $dataCount;
+    }
+
+    /**
+     * @param  list<scalar|null>  $row
+     * @param  array<int, int>  $textColumns
+     */
+    private function styledRow(array $row, bool $isTotal, Style $base, TableStyle $style, array $textColumns): Row
+    {
+        $cells = [];
+        foreach ($row as $index => $value) {
+            $cellStyle = $this->colored($base, $isTotal ? $style->totalColumn($index) : $style->column($index));
+            $isTotal || $cellStyle = $this->withZeroColor($cellStyle, $style->zeroColor($index, $value));
+            $cells[] = $this->cell($value, isset($textColumns[$index]), $cellStyle, $cellStyle->withFormat('@'));
+        }
+
+        return new Row($cells);
+    }
+
+    private function colored(Style $base, CellStyle $look): Style
+    {
+        $style = $look->bold ? $base->withFontBold(true) : $base;
+        $look->fill === null || $style = $style->withBackgroundColor($look->fill);
+        $look->color === null || $style = $style->withFontColor($look->color);
+
+        return $style;
+    }
+
+    private function withZeroColor(Style $style, ?string $color): Style
+    {
+        return $color === null ? $style : $style->withFontColor($color);
+    }
+
+    /**
      * A cell that Excel could take for a formula (a string starting with `=`, `+`, `-` or `@`, or a tab or return) is
      * written as an explicit text cell, so a value typed into the system never runs as a formula (FR-EXP-05).
      *
@@ -142,9 +197,9 @@ class ExcelStreamWriter
     /**
      * @param  list<string>  $columnKeys
      */
-    private function options(array $columnKeys): Options
+    private function options(array $columnKeys, ?string $borderColor = null): Options
     {
-        $options = new Options(FALLBACK_STYLE: $this->baseStyle());
+        $options = new Options(FALLBACK_STYLE: $this->baseStyle($borderColor));
         foreach ($columnKeys as $index => $key) {
             $options->setColumnWidth($this->widthOf($key), $index + 1);
         }
@@ -160,20 +215,20 @@ class ExcelStreamWriter
         return (float) config('export.excel.column_widths.'.($kinds[$columnKey] ?? 'short'));
     }
 
-    private function baseStyle(): Style
+    private function baseStyle(?string $borderColor = null): Style
     {
         return new Style(
             fontSize: (int) config('export.excel.font_size'),
             fontName: (string) config('export.excel.font_name'),
             cellAlignment: CellAlignment::CENTER,
             cellVerticalAlignment: CellVerticalAlignment::CENTER,
-            border: $this->border(),
+            border: $this->border($borderColor),
         );
     }
 
-    private function border(): Border
+    private function border(?string $borderColor = null): Border
     {
-        $color = (string) config('export.excel.border_color');
+        $color = $borderColor ?? (string) config('export.excel.border_color');
         $sides = [BorderName::TOP, BorderName::RIGHT, BorderName::BOTTOM, BorderName::LEFT];
 
         return new Border(...array_map(

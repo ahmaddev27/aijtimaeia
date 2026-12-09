@@ -78,7 +78,18 @@ final class CaseStudyFieldRules
         return [
             'amount' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:'.self::MAX_AMOUNT],
             'currency' => ['required', Rule::enum(Currency::class)],
+            ...self::budgetLineRules(),
         ];
+    }
+
+    /**
+     * The «البند» the disbursement is charged to: an active fund, or empty for the record's own governorate (#276).
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function budgetLineRules(): array
+    {
+        return ['budget_fund_id' => ['nullable', 'integer', Rule::exists('budget_funds', 'id')->where('is_active', true)]];
     }
 
     /** @return array<string, array<int, mixed>> the person's fields under the `person.` prefix of the staff forms */
@@ -120,6 +131,6 @@ final class CaseStudyFieldRules
     /** @return array<string, string> the Arabic field names of both lists */
     public static function attributes(): array
     {
-        return (array) __('case_study_create.attributes');
+        return (array) __('case_study_create.attributes') + ['budget_fund_id' => 'البند'];
     }
 }
