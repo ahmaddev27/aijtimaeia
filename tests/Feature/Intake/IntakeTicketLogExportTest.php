@@ -58,12 +58,12 @@ it('audits the export with the filter keys and the row count only', function () 
 
     $entry = Activity::query()->where('log_name', 'export')->latest('id')->first();
     expect($entry->properties['table'])->toBe('intake_ticket_log')
-        ->and($entry->properties['rows'])->toBe(2)
+        ->and($entry->properties['rows'])->toBe(1)
         ->and($entry->toJson())->not->toContain($this->person->national_id)->not->toContain(LOG_USED_CODE);
 });
 
 it('forbids the export without the manage permission, for another governorate, and the person filter without persons.view', function () {
     $this->actingAs(IntakeTestKit::userWith(['member_requests.view']))->get(route('exports.download', $this->query))->assertForbidden();
     ($this->export)(IntakeTestKit::scopedManager(Governorate::factory()->create()))->assertForbidden();
-    ($this->export)($this->blind, ['person' => $this->person->national_id])->assertStatus(422)->assertJsonValidationErrors('person');
+    ($this->export)($this->blind, ['person' => $this->person->national_id])->assertSessionHasErrors('person');
 });

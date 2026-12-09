@@ -38,6 +38,7 @@ it('records who generated, revealed, failed on, used and revoked a ticket, and s
     $this->post(Kit::url('verify'), ['code' => $codes[0], 'national_id' => FakeNationalId::withChecksum()])->assertSessionHasErrors('verification');
     $this->post(Kit::url('verify'), ['code' => $codes[0], 'national_id' => $person->national_id])->assertRedirect(Kit::url('request'));
     $this->withSession(['intake.verified' => session('intake.verified')])->post(Kit::url('request'), Kit::form())->assertRedirect(Kit::url('done'));
+    url()->forceRootUrl(Kit::MAIN_HOST);
     $this->actingAs($admin)->post(route('admin.intake-tickets.revoke', $second))->assertRedirect();
 
     $list()->assertInertia(fn (Assert $page) => $page->has('tickets.data', 2)

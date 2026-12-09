@@ -46,7 +46,7 @@ afterEach(fn () => FakeViteManifest::remove());
 function usedTicket(object $test, array $state = []): IntakeTicket
 {
     $ticket = ($test->make)(['status' => IntakeTicketStatus::Used, 'used_at' => now(), 'used_person_id' => $test->person->id, ...$state]);
-    $request = MemberRequest::factory()->create(['governorate_id' => $test->governorate->id, 'person_id' => $test->person->id, 'ticket_id' => $ticket->id]);
+    $request = MemberRequest::factory()->added()->create(['governorate_id' => $test->governorate->id, 'person_id' => $test->person->id, 'ticket_id' => $ticket->id]);
 
     return tap($ticket)->update(['used_request_id' => $request->id]);
 }
