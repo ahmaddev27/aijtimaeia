@@ -4,14 +4,21 @@ import { seed } from '../support/data';
 
 const data = seed();
 const PORTAL = /\/governorate\/member-requests/;
+const HOME = /\/governorate$/;
 
 test.describe('governorate portal (governorate A account)', () => {
     test.use({ storageState: stateFile('staff') });
 
-    test('the dashboard address lands on the portal list with its own requests only', async ({
+    test('the dashboard address lands on the portal home page', async ({
         page,
     }) => {
         await page.goto('/dashboard');
+
+        await expect(page).toHaveURL(HOME);
+    });
+
+    test('the request list shows its own requests only', async ({ page }) => {
+        await page.goto('/governorate/member-requests');
 
         await expect(page).toHaveURL(PORTAL);
         await expect(
@@ -68,7 +75,7 @@ test.describe('governorate portal (governorate A account)', () => {
         test(`${path} ends on the portal`, async ({ page }) => {
             await page.goto(path);
 
-            await expect(page).toHaveURL(PORTAL);
+            await expect(page).toHaveURL(HOME);
         });
     }
 });

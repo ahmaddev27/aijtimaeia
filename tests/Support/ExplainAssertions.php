@@ -77,6 +77,22 @@ trait ExplainAssertions
     }
 
     /**
+     * Runs a repository call and returns every statement it really sent, so a test explains the query as the code
+     * builds it and not a hand-written copy of it.
+     *
+     * @return list<array{query: string, bindings: array<int, mixed>}>
+     */
+    protected function sentQueries(\Closure $run): array
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $run();
+        DB::disableQueryLog();
+
+        return array_map(fn (array $entry): array => ['query' => $entry['query'], 'bindings' => $entry['bindings']], DB::getQueryLog());
+    }
+
+    /**
      * The plan rows, for assertions on key_len, rows or Extra that the helpers above do not cover.
      *
      * @param  array<int, mixed>  $bindings

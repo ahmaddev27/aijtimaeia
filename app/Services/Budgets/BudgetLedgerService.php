@@ -53,8 +53,7 @@ class BudgetLedgerService
     public function figures(BudgetLineRef $line, BudgetMonth $month): array
     {
         return array_map(function (Currency $currency) use ($line, $month): array {
-            $found = collect($this->report->lines(new BudgetPeriod($month, $currency)))->first(fn (BudgetLine $each): bool => $each->ref?->key() === $line->key());
-            $found ??= new BudgetLine($line, '');
+            $found = $this->report->lineOf($line, new BudgetPeriod($month, $currency));
 
             return ['currency' => $currency->value, 'currency_label' => $currency->label()] + $found->decimals();
         }, Currency::cases());

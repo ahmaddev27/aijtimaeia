@@ -21,6 +21,7 @@ use App\Repositories\Contracts\ExternalCaseListRepository;
 use App\Repositories\Contracts\ExternalCaseRepository;
 use App\Repositories\Contracts\ExternalPersonRepository;
 use App\Repositories\Contracts\GovernorateBudgetRepository;
+use App\Repositories\Contracts\GovernorateHomeRepository;
 use App\Repositories\Contracts\GovernorateIntakeRepository;
 use App\Repositories\Contracts\GovernorateLetterRepository;
 use App\Repositories\Contracts\ImportExclusionRepository;
@@ -58,6 +59,7 @@ use App\Repositories\Eloquent\EloquentExternalCaseListRepository;
 use App\Repositories\Eloquent\EloquentExternalCaseRepository;
 use App\Repositories\Eloquent\EloquentExternalPersonRepository;
 use App\Repositories\Eloquent\EloquentGovernorateBudgetRepository;
+use App\Repositories\Eloquent\EloquentGovernorateHomeRepository;
 use App\Repositories\Eloquent\EloquentGovernorateIntakeRepository;
 use App\Repositories\Eloquent\EloquentGovernorateLetterRepository;
 use App\Repositories\Eloquent\EloquentImportExclusionRepository;
@@ -123,6 +125,7 @@ class RepositoryServiceProvider extends ServiceProvider
         IntakeTicketRepository::class => EloquentIntakeTicketRepository::class,
         ExternalCaseBatchRepository::class => EloquentExternalCaseBatchRepository::class,
         ExternalCaseListRepository::class => EloquentExternalCaseListRepository::class,
+        GovernorateHomeRepository::class => EloquentGovernorateHomeRepository::class,
         GovernorateLetterRepository::class => EloquentGovernorateLetterRepository::class,
         MemberRequestRepository::class => EloquentMemberRequestRepository::class,
         CorrespondenceRepository::class => EloquentCorrespondenceRepository::class,

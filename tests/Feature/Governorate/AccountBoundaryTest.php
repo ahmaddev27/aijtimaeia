@@ -49,7 +49,7 @@ function routeAcceptsUrl(string $method, string $url): bool
 
 it('sends a governorate account back to its portal from every route outside the allowed list', function () {
     $this->actingAs(Kit::account());
-    $portal = route('governorate.member-requests.index');
+    $portal = route('governorate.home');
     $routes = webRoutes();
     $leaks = [];
     $bounced = 0;
@@ -92,14 +92,14 @@ it('lets a governorate account use its portal and its account settings', functio
     $this->get(route('governorate.member-requests.index'))->assertOk();
     $this->get(route('profile.edit'))->assertOk();
     $this->withSession(['auth.password_confirmed_at' => time()])->get(route('security.edit'))->assertOk();
-    $this->get(route('governorate.home'))->assertRedirect('/governorate/member-requests');
+    $this->get(route('governorate.home'))->assertOk();
 });
 
 it('sends a governorate account to its portal from the dashboard and the home address', function () {
     $this->actingAs(Kit::account());
 
-    $this->get(route('dashboard'))->assertRedirect(route('governorate.member-requests.index'));
-    $this->get(route('home'))->assertRedirect(route('governorate.member-requests.index'));
+    $this->get(route('dashboard'))->assertRedirect(route('governorate.home'));
+    $this->get(route('home'))->assertRedirect(route('governorate.home'));
 });
 
 it('answers a governorate account that expects JSON with 403 instead of a redirect', function () {

@@ -170,7 +170,7 @@
 | السيناريو | النوع | الدور | التغطية |
 |---|---|---|---|
 | الدور الجاهز «موظف محافظة»: الصلاحيات بالضبط، وغياب الممنوعات، والإنشاء بالـ migration دون المساس بدور موجود (#235) | إيجابي/سلبي | موظف محافظة | Pest: `Authorization/GovernorateStaffRoleTest.php` |
-| من فتح حساب المحافظة وكلمة المرور لمرة واحدة وتغييرها إلى قائمة طلبات المحافظة وصفحة الطلب، وإعادة كل مسار آخر إلى البوابة (#254) | إيجابي | مدير النظام + حساب محافظة | Pest: `Flows/GovernorateStaffFlowTest.php` + Playwright: `governorate-portal.spec.ts` |
+| من فتح حساب المحافظة وكلمة المرور لمرة واحدة وتغييرها إلى رئيسية المحافظة وقائمة طلباتها وصفحة الطلب، وإعادة كل مسار آخر إلى البوابة (#254) | إيجابي | مدير النظام + حساب محافظة | Pest: `Flows/GovernorateStaffFlowTest.php` + Playwright: `governorate-portal.spec.ts` |
 | migration الحصة تمنح `set_quota` لحاملي `manage` بلا مساس بأدوار أخرى، ويعكسها `down` (#245) | إيجابي | النظام | Pest: `Intake/IntakeGrantMigrationTest.php` |
 | فتح حساب المحافظة وإعادة كلمة المرور والمصادقة الثنائية والتفعيل والتعطيل مع التدقيق، ورفض حساب ثانٍ ومحافظة مغلقة وقاعدة المجموعة الجزئية (#254) | إيجابي/سلبي | مدير النظام | Pest: `Admin/GovernorateAccountsTest.php` + Playwright: `governorate-portal.spec.ts` |
 | مسارات حسابات المحافظات 403 بلا `users.manage`، ومسارات البوابة 403 للموظف ولحساب بلا صلاحية (#254) | سلبي | مستخدم عادي، موظف، حساب محافظة | Pest: `Admin/GovernorateAccountRoutePermissionsTest.php` + `Governorate/AccountBoundaryTest.php` |
@@ -191,6 +191,11 @@
 | إرسال الكتاب يحوّل كل طلب إلى دراسة «قيد الانتظار» بتسلسل أرقام الدراسات وجهة مرسلة هي المحافظة، وبيانات الأسرة والسكن من الطلب، وفروق السجل إلى «مراجعة البيانات» بلا تعديل للسجل، وطلب أضافته المحافظة بالمسار نفسه، وتراجع كامل عند تعذّر أحد الطلبات، وعدد ثابت من الاستعلامات (#211) | إيجابي/سلبي | المحافظة | Pest: `Governorate/LetterStudiesTest.php`, `Flows/GovernorateLetterFlowTest.php` + Playwright: `governorate-letters.spec.ts` (تمت المعالجة وظهور الدراسة في قيد الانتظار) |
 | خطة استعلام صفحة الاختيار وعدّها وبحثها بالاسم لا تمسح الجدول (#269) | إيجابي | النظام | Pest: `Explain/MemberRequestExplainTest.php` |
 | خطط الاستعلام لقوائم الكتب وعدّاد الجديد وطلبات المحافظة المقبولة غير المرسلة (#255) | أداء | النظام | Pest: `Explain/GovernorateLetterExplainTest.php` + `Explain/GovernorateAccountExplainTest.php` |
+| الرئيسية بعد الدخول: أرقام الطلبات (رابط/يدوي/استيراد) والكتب وعند اللجنة والمصروف لكل عملة والموازنة، وحدّ الشهر بتوقيت العمل، والمتبقي السالب بلون التنبيه (#281) | إيجابي | حساب محافظة | Pest: `Governorate/GovernorateHomeTest.php` + `Flows/GovernorateHomeFlowTest.php` + Playwright: `governorate-home.spec.ts` |
+| الرئيسية: موازنة المحافظة تطابق سطر تقرير الموازنة للمحافظة والشهر والعملة بحساب مقصور على السطر، وحد نهاية الشهر بتوقيت العمل، وكتاب شهر M صُرف في M+1 يُحسب في M عند اللجنة وفي M+1 في الموازنة (#281) | إيجابي | حساب محافظة | Pest: `Governorate/GovernorateHomeTest.php` |
+| الرئيسية: 403 للموظف ومدير النظام، وعدم تسرب أرقام محافظة أخرى، وتجاهل أي معامل محافظة بالطلب (#281) | سلبي | موظف + حساب محافظة | Pest: `Governorate/GovernorateHomeTest.php` |
+| فلتر «المصدر» وروابط أرقام الرئيسية إلى قائمة الطلبات بالشهر والمصدر والحالة (#281) | إيجابي | حساب محافظة | Pest: `Governorate/MemberRequestSourceFilterTest.php` + Vitest: `member-requests/index.test.tsx` |
+| خطط استعلامات الرئيسية بفهارسها بلا مسح كامل (#281) | إيجابي | - | Pest: `Explain/GovernorateHomeExplainTest.php` |
 | تسجيل تخصيص وتصحيح في دفتر موازنة محافظة، ورفض الصفر والتصحيح بلا ملاحظة، وقيد التدقيق، وأن الدفتر للإضافة فقط (#248) | إيجابي/سلبي | مدير النظام | Pest: `Budgets/GovernorateBudgetTest.php` + Playwright: `budgets.spec.ts` |
 | تقرير الموازنات: مخصص ومصروف دراسات ومصروف إنساني ومتبقٍ لكل محافظة وعملة، وإجمالي لكل عملة بلا جمع عملات، تراكمي وبفترة (#248) | إيجابي | مدير النظام | Pest: `Budgets/BudgetReportTest.php` + `Unit/Budgets/BudgetCalculatorTest.php` + Playwright: `budgets.spec.ts` |
 | تنبيه بطاقة الصرف عند تجاوز المتبقي دون منع الصرف، للدراسة وللحالة الإنسانية (#248) | إيجابي | مدقق الصرف | Pest: `Budgets/BudgetCardWarningTest.php` |

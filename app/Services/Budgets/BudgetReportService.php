@@ -51,14 +51,16 @@ class BudgetReportService
         return [$row['number'], $row['name'], $row['spent'], $row['monthly'], $row['carried'], $row['available'], $row['extra'], $row['remaining']];
     }
 
+    /** @return BudgetLine the one line, from the same calculator as the sheet but with grouped queries limited to it (no name: the caller has its own) */
+    public function lineOf(BudgetLineRef $ref, BudgetPeriod $period): BudgetLine
+    {
+        return $this->line($ref, '', $this->figures($period, $ref)[$ref->key()] ?? null);
+    }
+
     /** @return list<BudgetLine> */
     public function lines(BudgetPeriod $period): array
     {
-        $figures = $this->calculator->figures(
-            $this->budgets->entrySums($period),
-            $this->budgets->studySpend($period),
-            $this->budgets->externalSpend($period),
-        );
+        $figures = $this->figures($period, null);
         $lines = [];
         foreach ($this->candidates() as $key => [$ref, $name, $active]) {
             $line = $this->line($ref, $name, $figures[$key] ?? null);
@@ -66,6 +68,16 @@ class BudgetReportService
         }
 
         return $lines;
+    }
+
+    /** @return array<string, array{ref: BudgetLineRef, spent: int, monthly: int, carried: int, extra: int}> */
+    private function figures(BudgetPeriod $period, ?BudgetLineRef $line): array
+    {
+        return $this->calculator->figures(
+            $this->budgets->entrySums($period, $line),
+            $this->budgets->studySpend($period, $line),
+            $this->budgets->externalSpend($period, $line),
+        );
     }
 
     /** @return array<string, array{BudgetLineRef, string, bool}> every line that may appear, in the sheet's order */

@@ -28,11 +28,11 @@ class EloquentGovernorateBudgetRepository implements GovernorateBudgetRepository
     }
 
     // idx_budget_entries_month covers the whole query: currency, a range of months, the line, the kind and the amount.
-    public function entrySums(BudgetPeriod $period): array
+    public function entrySums(BudgetPeriod $period, ?BudgetLineRef $line = null): array
     {
         $month = $period->month->startDate();
 
-        return GovernorateBudgetEntry::query()->toBase()
+        return $this->ofLine(GovernorateBudgetEntry::query()->toBase(), $line)
             ->where('currency', $period->currency->value)
             ->where('budget_month', '<=', $month)
             ->groupBy('governorate_id', 'budget_fund_id')
@@ -55,19 +55,19 @@ class EloquentGovernorateBudgetRepository implements GovernorateBudgetRepository
     }
 
     // A range on disbursed_at: idx_case_studies_disbursed_at. A reverted or rejected study has no disbursed status.
-    public function studySpend(BudgetPeriod $period): array
+    public function studySpend(BudgetPeriod $period, ?BudgetLineRef $line = null): array
     {
         $query = CaseStudy::query()->where('status', CaseStudyStatus::Disbursed->value)->toBase();
 
-        return $this->spend($query, $period);
+        return $this->spend($this->ofLine($query, $line), $period);
     }
 
     // A range on disbursed_at: idx_external_cases_disbursed_at.
-    public function externalSpend(BudgetPeriod $period): array
+    public function externalSpend(BudgetPeriod $period, ?BudgetLineRef $line = null): array
     {
         $query = ExternalCase::query()->where('status', ExternalCaseStatus::Disbursed->value)->toBase();
 
-        return $this->spend($query, $period);
+        return $this->spend($this->ofLine($query, $line), $period);
     }
 
     public function activeGovernorateIds(): array
@@ -85,6 +85,16 @@ class EloquentGovernorateBudgetRepository implements GovernorateBudgetRepository
             ->orderByDesc('entry_date')
             ->orderByDesc('id')
             ->paginate($perPage);
+    }
+
+    /** The same rule as `BudgetLineRef::charged()`: a fund line is its fund; a governorate line is its governorate with no fund. */
+    private function ofLine(Builder $query, ?BudgetLineRef $line): Builder
+    {
+        return match (true) {
+            $line === null => $query,
+            $line->isFund() => $query->where('budget_fund_id', $line->fundId),
+            default => $query->where('governorate_id', $line->governorateId)->whereNull('budget_fund_id'),
+        };
     }
 
     /** @return list<array{governorate_id: int|null, budget_fund_id: int|null, before: string, month: string}> */

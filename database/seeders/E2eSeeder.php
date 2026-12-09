@@ -77,6 +77,7 @@ class E2eSeeder extends Seeder
         $this->seedImportDiffPeople($governorates['a']);
         $this->seedTicketHistory($governorates['a'], $admin);
         $this->seedFieldCorrespondence($governorates, $admin);
+        $this->seedGovernorateHome($governorates['a'], $admin);
         $this->writeState();
     }
 
@@ -547,6 +548,26 @@ class E2eSeeder extends Seeder
         }
 
         $this->state['field_correspondence'] = $state;
+    }
+
+    /**
+     * The «عند اللجنة» numbers of the governorate home page (#281): studies the letters of governorate A made, three
+     * disbursed (two in shekels, one in dollars) and one rejected. They carry no governorate of their own, so no budget
+     * line charges them and the budget specs keep their figures.
+     */
+    private function seedGovernorateHome(Governorate $governorate, User $admin): void
+    {
+        $paid = [['ILS', 100, 'سائل الرئيسية الأول'], ['ILS', 150, 'سائل الرئيسية الثاني'], ['USD', 40, 'سائل الرئيسية الثالث']];
+
+        foreach ($paid as $i => [$currency, $amount, $name]) {
+            $study = $this->study($this->createPerson($name, $governorate), 180 + $i, 'disbursed', $admin);
+            $study->forceFill(['amount' => $amount, 'currency' => Currency::from($currency), 'governorate_id' => null, 'sender_governorate_id' => $governorate->id])->save();
+        }
+
+        $rejected = $this->study($this->createPerson('سائل الرئيسية المرفوض', $governorate), 184, 'rejected', $admin);
+        $rejected->forceFill(['governorate_id' => null, 'sender_governorate_id' => $governorate->id])->save();
+
+        $this->state['governorate_home'] = ['disbursed' => 3, 'rejected' => 1, 'ils' => '250.00', 'usd' => '40.00'];
     }
 
     private function writeState(): void

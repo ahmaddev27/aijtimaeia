@@ -2,9 +2,10 @@
 
 namespace App\Services\Governorate;
 
+use App\Enums\MemberRequestSource;
 use App\Enums\MemberRequestStatus;
 
-/** The filters of the portal's request list: status, a period (`Y-m-d`, both ends inclusive) and a name search. */
+/** The filters of the portal's request list: status, where it came from, a period (`Y-m-d`, both ends inclusive) and a name search. */
 final readonly class MemberRequestFilters
 {
     public function __construct(
@@ -12,6 +13,7 @@ final readonly class MemberRequestFilters
         public ?string $dateFrom = null,
         public ?string $dateTo = null,
         public ?string $search = null,
+        public ?MemberRequestSource $source = null,
     ) {}
 
     /** @param array<string, mixed> $input validated request input */
@@ -22,6 +24,7 @@ final readonly class MemberRequestFilters
             dateFrom: filled($input['date_from'] ?? null) ? (string) $input['date_from'] : null,
             dateTo: filled($input['date_to'] ?? null) ? (string) $input['date_to'] : null,
             search: filled($input['q'] ?? null) ? trim((string) $input['q']) : null,
+            source: filled($input['source'] ?? null) ? MemberRequestSource::from((string) $input['source']) : null,
         );
     }
 
@@ -34,6 +37,7 @@ final readonly class MemberRequestFilters
     {
         return array_filter([
             'status' => $this->status?->value,
+            'source' => $this->source?->value,
             'date_from' => $this->dateFrom,
             'date_to' => $this->dateTo,
             'q' => $this->search,

@@ -2,6 +2,7 @@
 
 namespace App\Services\Governorate;
 
+use App\Enums\MemberRequestSource;
 use App\Enums\MemberRequestStatus;
 use App\Models\MemberRequest;
 use App\Models\User;
@@ -41,6 +42,12 @@ class MemberRequestPageService
     public function statusOptions(): array
     {
         return array_map(fn (MemberRequestStatus $status): array => ['value' => $status->value, 'label' => $status->label()], MemberRequestStatus::cases());
+    }
+
+    /** @return list<array{value: string, label: string}> */
+    public function sourceOptions(): array
+    {
+        return array_map(fn (MemberRequestSource $source): array => ['value' => $source->value, 'label' => $source->label()], MemberRequestSource::cases());
     }
 
     /**
