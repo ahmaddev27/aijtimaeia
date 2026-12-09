@@ -149,6 +149,14 @@ function inspectPage({ minTarget, tolerance }) {
         .filter(({ rect }) => rect.width < minTarget - tolerance || rect.height < minTarget - tolerance)
         .map(({ el, rect }) => `${describe(el)} ${Math.round(rect.width)}x${Math.round(rect.height)}`);
 
+    const stickyAncestor = (node) => {
+        for (let n = node; n; n = n.parentElement) {
+            if (getComputedStyle(n).position === 'sticky') return true;
+        }
+
+        return false;
+    };
+
     // A control whose centre is answered by another control cannot be tapped: a neighbour's enlarged tap area steals it.
     const covered = [...document.querySelectorAll(selector)]
         .filter((el) => visible(el) && !el.disabled && !el.closest('[aria-hidden=true]') && getComputedStyle(el).pointerEvents !== 'none')
@@ -159,7 +167,10 @@ function inspectPage({ minTarget, tolerance }) {
             const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
             const sameLabel = hit?.closest('label') && hit.closest('label') === el.closest('label');
 
-            return hit && !el.contains(hit) && !hit.contains(el) && !sameLabel && !el.closest('[data-state=closed]');
+            // A toast (live region) and a sticky table column are laid over content on purpose.
+            const overlay = hit && (hit.closest('[aria-live]') || stickyAncestor(hit));
+
+            return hit && !overlay && !el.contains(hit) && !hit.contains(el) && !sameLabel && !el.closest('[data-state=closed]');
         })
         .map((el) => describe(el));
     window.scrollTo(0, 0);

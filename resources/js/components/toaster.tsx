@@ -38,7 +38,7 @@ function ToastCard({ item }: { item: ToastItem }) {
             <button
                 type="button"
                 aria-label="إغلاق الإشعار"
-                className="-m-2 flex size-11 shrink-0 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden md:m-0 md:size-6"
+                className="-m-2 flex size-11 shrink-0 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:m-0 lg:size-6"
                 onClick={() => toast.dismiss(item.id)}
             >
                 <X className="size-4" />
