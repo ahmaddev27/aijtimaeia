@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as DownloadModule from '@/lib/download';
 import '@/test/dom';
 import { LetterDownload } from './letter-download';
 
@@ -10,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/download', async (original) => ({
-    ...(await original<typeof import('@/lib/download')>()),
+    ...(await original<typeof DownloadModule>()),
     fetchDownload: mocks.fetchDownload,
     saveBlob: mocks.saveBlob,
 }));
@@ -41,7 +42,9 @@ describe('LetterDownload on a touch device', () => {
         pointers(false);
         render(<LetterDownload id={7} />);
 
-        expect(screen.getByRole('button', { name: 'تحميل الكتاب' })).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: 'تحميل الكتاب' }),
+        ).toBeTruthy();
         expect(mocks.fetchDownload).not.toHaveBeenCalled();
     });
 
@@ -51,8 +54,12 @@ describe('LetterDownload on a touch device', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'تحميل الكتاب' }));
 
-        await vi.waitFor(() => expect(mocks.saveBlob).toHaveBeenCalledTimes(1));
-        expect(mocks.fetchDownload).toHaveBeenCalledWith('/correspondences/7/pdf');
+        await vi.waitFor(() =>
+            expect(mocks.saveBlob).toHaveBeenCalledTimes(1),
+        );
+        expect(mocks.fetchDownload).toHaveBeenCalledWith(
+            '/correspondences/7/pdf',
+        );
     });
 
     it('shows nothing when no letter was created', () => {
@@ -68,8 +75,12 @@ describe('LetterDownload with a fine pointer', () => {
         pointers(true);
         render(<LetterDownload id={7} />);
 
-        await vi.waitFor(() => expect(mocks.saveBlob).toHaveBeenCalledTimes(1));
-        expect(mocks.fetchDownload).toHaveBeenCalledWith('/correspondences/7/pdf');
+        await vi.waitFor(() =>
+            expect(mocks.saveBlob).toHaveBeenCalledTimes(1),
+        );
+        expect(mocks.fetchDownload).toHaveBeenCalledWith(
+            '/correspondences/7/pdf',
+        );
         expect(screen.queryByRole('button')).toBeNull();
     });
 });
