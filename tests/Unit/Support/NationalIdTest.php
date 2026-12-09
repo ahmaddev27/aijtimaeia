@@ -12,6 +12,16 @@ it('generates fake ids with the requested checksum', function () {
     }
 });
 
+it('never hands out the same fake id twice', function () {
+    // At this size plain random ids repeat most of the time, which broke bulk inserts on the unique national id key.
+    $ids = [];
+    for ($i = 0; $i < 20000; $i++) {
+        $ids[] = FakeNationalId::withChecksum();
+    }
+
+    expect(array_unique($ids))->toHaveCount(20000);
+});
+
 it('rejects non nine digit input in the checksum helper', function () {
     expect(NationalId::hasValidChecksum('12345'))->toBeFalse();
 });

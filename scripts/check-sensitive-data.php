@@ -75,15 +75,28 @@ function main(array $arguments): int
 /** @return list<string> */
 function gitFileList(array $gitArguments): array
 {
-    $command = 'git ' . implode(' ', array_map('escapeshellarg', $gitArguments));
-    $output = shell_exec($command);
+    // shell_exec() returns null both when git fails and when it prints nothing, and nothing staged is normal
+    // (an amend that only rewrites the message), so the exit code decides. Git's stderr goes straight through.
+    $process = proc_open(['git', ...$gitArguments], [1 => ['pipe', 'w']], $pipes);
 
-    if (! is_string($output)) {
-        fwrite(STDERR, "Could not list files with git.\n");
-        exit(2);
+    if (! is_resource($process)) {
+        gitListFailed();
+    }
+
+    $output = (string) stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+
+    if (proc_close($process) !== 0) {
+        gitListFailed();
     }
 
     return array_values(array_filter(explode("\0", $output), static fn (string $path): bool => $path !== ''));
+}
+
+function gitListFailed(): never
+{
+    fwrite(STDERR, "Could not list files with git.\n");
+    exit(2);
 }
 
 function readFromWorkingTree(string $path): ?string
