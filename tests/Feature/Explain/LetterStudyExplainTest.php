@@ -18,7 +18,7 @@ afterAll(fn () => ExplainDataset::purge());
 
 it('reads the block of numbers a letter was given through the unique outgoing key', function () {
     $number = $this->probe['case_study_number'];
-    $sql = 'select id, person_id, outgoing_number from case_studies where outgoing_year = ? and outgoing_number between ? and ? order by outgoing_number';
+    $sql = 'select id, person_id, outgoing_number from case_studies where outgoing_year = ? and outgoing_number between ? and ? and deleted_at is null order by outgoing_number';
 
     $this->assertAccessPath($sql, 'case_studies', 'uq_case_studies_outgoing', ['range'], [2026, $number, $number + 5]);
 });

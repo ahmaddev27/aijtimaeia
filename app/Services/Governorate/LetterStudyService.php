@@ -4,6 +4,7 @@ namespace App\Services\Governorate;
 
 use App\Enums\CaseStudySenderType;
 use App\Enums\CaseStudyStatus;
+use App\Models\CaseStudy;
 use App\Models\GovernorateLetter;
 use App\Models\MemberRequest;
 use App\Models\Person;
@@ -19,6 +20,7 @@ use App\Support\BusinessTime;
 use App\Support\OutgoingNumber;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -26,6 +28,11 @@ use Illuminate\Validation\ValidationException;
  * The people are read once under a row lock and the outgoing numbers are one block of the case-study series, so the
  * cost does not grow with the letter. Amount and currency stay empty until the disbursement. The registry is never
  * written: a difference from the request opens a review item instead.
+ *
+ * The sequence row stays locked until the commit, so everything that does not need the numbers happens before the
+ * block is reserved (the people, the checks, the review items), and what follows is a fixed handful of statements,
+ * whatever the length of the letter: one insert of the studies, one read of the block, one update of the requests,
+ * one insert of the audit entries.
  */
 class LetterStudyService
 {
@@ -42,25 +49,52 @@ class LetterStudyService
 
     /**
      * @param  Collection<int, MemberRequest>  $locked  the letter's requests, locked, in the order that numbers them
+     * @param  list<int>  $requestIds  the ids as the governorate chose them, to point an error at one of them
      * @return array<int, int> request id => study id
      *
      * @throws ValidationException a person of the letter is no longer in the registry
      */
-    public function create(GovernorateLetter $letter, Collection $locked, User $account, CarbonImmutable $moment): array
+    public function create(GovernorateLetter $letter, Collection $locked, array $requestIds, User $account, CarbonImmutable $moment): array
     {
-        $people = $this->people->lockActiveByIds(array_values(array_unique($locked->map(fn (MemberRequest $request): int => (int) $request->person_id)->all())));
-        $locked->every(fn (MemberRequest $request): bool => $people->has($request->person_id))
-            || throw ValidationException::withMessages(['request_ids' => __('governorate_letters.send.person_missing')]);
+        $requests = $locked->values();
+        $people = $this->people->lockActiveByIds(array_values(array_unique($requests->map(fn (MemberRequest $request): int => (int) $request->person_id)->all())));
+        $this->assertPeopleExist($requests, $people, $requestIds);
+        $this->dataReviews->insertOpen($this->differences->rows($letter, $requests, $people));
 
-        $numbers = $this->numbers->nextBlock($moment, $locked->count());
-        $this->studies->insertMany($this->rows($letter, $locked->values(), $people, $numbers, $account, $moment));
-        $studyByRequest = $this->linked($locked->values(), $numbers);
+        $numbers = $this->numbers->nextBlock($moment, $requests->count());
+        $this->studies->insertMany($this->rows($letter, $requests, $people, $numbers, $account, $moment));
+        $created = $this->studies->ofNumberBlock($numbers[0]->year, $numbers[0]->number, $numbers[count($numbers) - 1]->number);
+        $studyByRequest = $this->pairs($requests, $numbers, $created->keyBy('outgoing_number'));
 
         $this->requests->linkStudies($studyByRequest, $moment) === count($studyByRequest)
             || throw ValidationException::withMessages(['request_ids' => __('governorate_letters.send.unavailable')]);
-        $this->dataReviews->insertOpen($this->differences->rows($locked, $people));
+        $this->audited->recordCreatedMany($created);
 
         return $studyByRequest;
+    }
+
+    /**
+     * The error names the first request whose person is gone, by its place in the chosen list, so the governorate
+     * knows which one to take out of a letter of up to a hundred.
+     *
+     * @param  Collection<int, MemberRequest>  $requests
+     * @param  Collection<int, Person>  $people
+     * @param  list<int>  $requestIds
+     */
+    private function assertPeopleExist(Collection $requests, Collection $people, array $requestIds): void
+    {
+        $gone = $requests->first(fn (MemberRequest $request): bool => ! $people->has($request->person_id));
+
+        if ($gone === null) {
+            return;
+        }
+
+        $index = (int) array_search((int) $gone->getKey(), $requestIds, true);
+
+        throw ValidationException::withMessages([
+            'request_ids' => __('governorate_letters.send.person_missing', ['position' => $index + 1]),
+            'request_ids.'.$index => __('governorate_letters.send.person_missing', ['position' => $index + 1]),
+        ]);
     }
 
     /**
@@ -76,7 +110,12 @@ class LetterStudyService
         ))->all();
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * The study sits under the governorate that vouched for the request (the letter's), not under the governorate the
+     * registry says the person is in today: a person who moved since the approval is flagged for review instead.
+     *
+     * @return array<string, mixed>
+     */
     private function row(GovernorateLetter $letter, MemberRequest $request, Person $person, OutgoingNumber $number, int $accountId, CarbonImmutable $moment): array
     {
         return [
@@ -85,7 +124,7 @@ class LetterStudyService
             'outgoing_year' => $number->year,
             'letter_date' => BusinessTime::fromUtc($moment)->toDateString(),
             'person_snapshot' => $this->snapshots->build($person, $request->task_title),
-            'governorate_id' => $person->governorate_id,
+            'governorate_id' => $letter->governorate_id,
             'task_title' => $request->task_title,
             'sender_type' => CaseStudySenderType::Other->value,
             'sender_committee_id' => null,
@@ -103,20 +142,17 @@ class LetterStudyService
     }
 
     /**
-     * Reads the block back (one query), writes each study's created audit entry and pairs it with its request.
-     *
      * @param  Collection<int, MemberRequest>  $requests
      * @param  list<OutgoingNumber>  $numbers
+     * @param  SupportCollection<int|string, CaseStudy>  $byNumber
      * @return array<int, int> request id => study id
      */
-    private function linked(Collection $requests, array $numbers): array
+    private function pairs(Collection $requests, array $numbers, SupportCollection $byNumber): array
     {
-        $created = $this->studies->ofNumberBlock($numbers[0]->year, $numbers[0]->number, $numbers[count($numbers) - 1]->number)->keyBy('outgoing_number');
         $pairs = [];
 
         foreach ($requests as $index => $request) {
-            $study = $created->get($numbers[$index]->number) ?? throw ValidationException::withMessages(['request_ids' => __('governorate_letters.send.unavailable')]);
-            $this->audited->recordCreated($study);
+            $study = $byNumber->get($numbers[$index]->number) ?? throw ValidationException::withMessages(['request_ids' => __('governorate_letters.send.unavailable')]);
             $pairs[(int) $request->getKey()] = (int) $study->getKey();
         }
 

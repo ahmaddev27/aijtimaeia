@@ -7,6 +7,7 @@ use App\Enums\AuditLogName;
 use App\Models\Person;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Casts\Json;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Models\Activity;
 
@@ -26,6 +27,33 @@ class AuditLogger
     public function created(AuditLogName $log, Model $subject, array $attributes = []): void
     {
         $this->write($log, AuditEvent::Created, $subject, ['attributes' => $this->scrub($attributes)]);
+    }
+
+    /**
+     * The created entries of many subjects in one insert, with the same columns and properties as created() writes
+     * one by one (a letter that makes up to 100 studies must not hold its row locks for 100 statements).
+     *
+     * @param  list<array{0: Model, 1: array<string, mixed>}>  $entries  subject and its attributes
+     */
+    public function createdMany(AuditLogName $log, array $entries): void
+    {
+        $this->insertMany(array_map(
+            fn (array $entry): array => $this->row($log, AuditEvent::Created, $entry[0], ['attributes' => $this->scrub($entry[1])]),
+            $entries,
+        ));
+    }
+
+    /**
+     * The related-change entries of many subjects in one insert; each one is what related() writes.
+     *
+     * @param  list<array{0: Model, 1: array<string, mixed>, 2: array<string, mixed>}>  $entries  subject, old and new values
+     */
+    public function relatedMany(AuditLogName $log, array $entries): void
+    {
+        $this->insertMany(array_map(
+            fn (array $entry): array => $this->row($log, AuditEvent::Updated, $entry[0], ['old' => $entry[1], 'attributes' => $entry[2]]),
+            $entries,
+        ));
     }
 
     /**
@@ -204,9 +232,19 @@ class AuditLogger
      */
     private function write(AuditLogName $log, AuditEvent $event, ?Model $subject, array $changes = [], array $properties = []): void
     {
+        $this->insert($this->row($log, $event, $subject, $changes, $properties));
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $changes
+     * @param  array<string, mixed>  $properties
+     * @return array<string, mixed>
+     */
+    private function row(AuditLogName $log, AuditEvent $event, ?Model $subject, array $changes = [], array $properties = []): array
+    {
         $causer = auth()->user();
 
-        $this->insert([
+        return [
             'log_name' => $log->value,
             'event' => $event->value,
             'subject_type' => $subject?->getMorphClass(),
@@ -215,7 +253,30 @@ class AuditLogger
             'causer_id' => $causer?->getAuthIdentifier(),
             'attribute_changes' => $changes === [] ? null : array_map($this->scrub(...), $changes),
             'properties' => $properties === [] ? null : $properties,
-        ]);
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function insertMany(array $rows): void
+    {
+        if ($rows === [] || ! config('activitylog.enabled')) {
+            return;
+        }
+
+        $at = now()->toDateTimeString();
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            Activity::query()->insert(array_map(fn (array $row): array => [
+                ...$row,
+                'description' => $row['log_name'].'.'.$row['event'],
+                'attribute_changes' => $row['attribute_changes'] === null ? null : Json::encode($row['attribute_changes']),
+                'properties' => $row['properties'] === null ? null : Json::encode($row['properties']),
+                'created_at' => $at,
+                'updated_at' => $at,
+            ], $chunk));
+        }
     }
 
     /**
