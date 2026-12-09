@@ -1,5 +1,6 @@
 import { AppAlert } from '@/components/app-alert';
 import { DownloadButton } from '@/components/download-button';
+import { actionIcons } from '@/lib/action-icons';
 import { pdf } from '@/routes/correspondences';
 import { useAutoDownload } from './auto-download';
 
@@ -18,7 +19,11 @@ export function LetterDownload({ id }: { id: number | null | undefined }) {
         <AppAlert tone="success" title="تم إنشاء الكتاب">
             <div className="mt-2 flex flex-col gap-2">
                 <span>اضغط الزر لتحميل الكتاب على جهازك.</span>
-                <DownloadButton href={pdf(id).url} className="min-h-11 w-fit">
+                <DownloadButton
+                    href={pdf(id).url}
+                    icon={actionIcons.downloadPdf}
+                    className="min-h-11 w-fit"
+                >
                     تحميل الكتاب
                 </DownloadButton>
             </div>
