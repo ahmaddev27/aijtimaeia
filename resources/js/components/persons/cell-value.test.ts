@@ -14,7 +14,7 @@ describe('columnCell', () => {
     });
 
     it('leaves the other columns as plain text', () => {
-        expect(render('governorate', 'غزة')).not.toContain('dir="ltr"');
+        expect(render('governorate', 'السهل')).not.toContain('dir="ltr"');
     });
 
     it('shows a dash for an empty value, not an isolated one', () => {

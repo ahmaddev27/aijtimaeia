@@ -163,14 +163,14 @@ it('refuses use_incoming when there is no incoming value or the field takes none
 })->with([['full_name', null], ['org_task', 'مهمة'], ['committee', 'لجنة']]);
 
 it('applies a governorate, sector and region by name inside their parents', function () {
-    $governorate = Governorate::factory()->create(['name' => 'غزة']);
-    $sector = Sector::factory()->create(['governorate_id' => $governorate->id, 'name' => 'الشمال']);
-    $region = Region::factory()->create(['sector_id' => $sector->id, 'name' => 'الرمال']);
+    $governorate = Governorate::factory()->create(['name' => 'السهل']);
+    $sector = Sector::factory()->create(['governorate_id' => $governorate->id, 'name' => 'الجرف']);
+    $region = Region::factory()->create(['sector_id' => $sector->id, 'name' => 'الحصى']);
     $person = Person::factory()->create();
 
-    resolveReview(reviewFor($person, 'governorate', 'غزة'), 'use_incoming')->assertRedirect();
-    resolveReview(reviewFor($person, 'sector', 'الشمال'), 'use_incoming')->assertRedirect();
-    resolveReview(reviewFor($person, 'region', 'الرمال'), 'use_incoming')->assertRedirect();
+    resolveReview(reviewFor($person, 'governorate', 'السهل'), 'use_incoming')->assertRedirect();
+    resolveReview(reviewFor($person, 'sector', 'الجرف'), 'use_incoming')->assertRedirect();
+    resolveReview(reviewFor($person, 'region', 'الحصى'), 'use_incoming')->assertRedirect();
 
     expect($person->fresh()->only(['governorate_id', 'sector_id', 'region_id']))
         ->toBe(['governorate_id' => $governorate->id, 'sector_id' => $sector->id, 'region_id' => $region->id]);

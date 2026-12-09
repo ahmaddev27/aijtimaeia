@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class LookupSeeder
 {
-    private const GOVERNORATES = ['شمال غزة', 'غزة', 'الوسطى', 'خان يونس', 'رفح'];
+    private const GOVERNORATES = ['شمال السهل', 'السهل', 'الوادي', 'بير سالم', 'الواحة'];
 
     private const SECTORS_PER_GOVERNORATE = 4;
 

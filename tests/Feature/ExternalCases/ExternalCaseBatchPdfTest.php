@@ -17,17 +17,17 @@ use Tests\Support\StorageSnapshot;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->gaza = Governorate::factory()->create(['name' => 'الشمال']);
-    $this->batch = ExternalCaseBatch::factory()->create(['governorate_id' => $this->gaza->id, 'batch_number' => 7, 'batch_year' => 2026]);
+    $this->hill = Governorate::factory()->create(['name' => 'الجبل']);
+    $this->batch = ExternalCaseBatch::factory()->create(['governorate_id' => $this->hill->id, 'batch_number' => 7, 'batch_year' => 2026]);
     $this->nationalId = FakeNationalId::withChecksum();
     foreach ([['100', Currency::Usd], ['40', Currency::Usd], ['300', Currency::Ils]] as [$amount, $currency]) {
         ExternalCase::factory()->create([
-            'governorate_id' => $this->gaza->id, 'batch_id' => $this->batch->id, 'status' => ExternalCaseStatus::InBatch,
+            'governorate_id' => $this->hill->id, 'batch_id' => $this->batch->id, 'status' => ExternalCaseStatus::InBatch,
             'amount' => $amount, 'currency' => $currency,
             'person_snapshot' => ['full_name' => 'اسم تجريبي', 'national_id' => $this->nationalId],
         ]);
     }
-    $this->printer = Ext::user(['external_cases.view', 'external_cases.print'], $this->gaza);
+    $this->printer = Ext::user(['external_cases.view', 'external_cases.print'], $this->hill);
 });
 
 it('streams the pdf named by number and year only, no-store, and stores nothing', function () {
@@ -45,7 +45,7 @@ it('streams the pdf named by number and year only, no-store, and stores nothing'
 it('builds the document with totals per currency and the issuer and governorate', function () {
     $document = app(ExternalCaseBatchPdfService::class)->document($this->batch, $this->printer);
 
-    expect($document->batchNumber)->toBe('7/2026')->and($document->governorate)->toBe('الشمال')
+    expect($document->batchNumber)->toBe('7/2026')->and($document->governorate)->toBe('الجبل')
         ->and($document->issuerName)->toBe($this->printer->name)
         ->and($document->totals)->toBe(['300 شيكل', '140 دولار'])
         ->and(array_column($document->rows, 'serial'))->toBe([1, 2, 3])
