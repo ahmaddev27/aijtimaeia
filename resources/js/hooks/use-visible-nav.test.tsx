@@ -25,6 +25,7 @@ describe('portal navigation', () => {
         const { result } = renderHook(() => useVisibleNav());
 
         expect(result.current.map((item) => item.title)).toEqual([
+            'الرئيسية',
             'طلبات المساعدة',
             'إعدادات الحساب',
         ]);
@@ -36,6 +37,7 @@ describe('portal navigation', () => {
         const { result } = renderHook(() => useVisibleNav());
 
         expect(result.current.map((item) => item.title)).toEqual([
+            'الرئيسية',
             'طلبات المساعدة',
             'الكتب المرسلة',
             'إعدادات الحساب',
