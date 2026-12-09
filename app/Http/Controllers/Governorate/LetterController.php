@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Governorate;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Governorate\SelectableRequestsRequest;
 use App\Http\Requests\Governorate\StoreGovernorateLetterRequest;
 use App\Services\Governorate\GovernorateLetterPageService;
 use App\Services\Governorate\GovernorateLetterService;
@@ -18,9 +19,12 @@ class LetterController extends Controller
         return Inertia::render('governorate/letters/index', ['letters' => $pages->page($request->user())]);
     }
 
-    public function create(Request $request, GovernorateLetterPageService $pages): Response
+    public function create(SelectableRequestsRequest $request, GovernorateLetterPageService $pages): Response
     {
-        return Inertia::render('governorate/letters/create', ['requests' => $pages->selectable($request->user())]);
+        return Inertia::render('governorate/letters/create', [
+            'requests' => $pages->selectable($request->user(), $request->search()),
+            'filters' => ['q' => $request->search() ?? ''],
+        ]);
     }
 
     public function store(StoreGovernorateLetterRequest $request, GovernorateLetterService $letters): RedirectResponse

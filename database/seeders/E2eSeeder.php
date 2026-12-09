@@ -390,8 +390,31 @@ class E2eSeeder extends Seeder
             $this->state['member_requests'][$key] = ['id' => $request->id, 'name' => $name];
         }
 
+        $this->seedPagedApprovedRequests($governorates['a']);
+
         $other = GovernorateLetter::factory()->create(['governorate_id' => $governorates['b']->id, 'governorate_name' => $governorates['b']->name]);
         $this->state['other_letter'] = ['id' => $other->id, 'number' => $other->displayNumber()];
+    }
+
+    /**
+     * Approved requests of A older than every other one, so the selection list of a new letter needs a second page
+     * (25 a page): the oldest sits alone at the end, for the spec that picks a request from page two.
+     */
+    private function seedPagedApprovedRequests(Governorate $governorate): void
+    {
+        foreach (range(0, 27) as $i) {
+            $name = $i === 0 ? 'حمزة الأخير التجريبي' : 'طلب إضافي مقبول رقم '.$i;
+            $request = MemberRequest::factory()->create([
+                'governorate_id' => $governorate->id,
+                'person_id' => $this->createPerson($name, $governorate)->id,
+                'ticket_id' => IntakeTicket::factory()->create(['governorate_id' => $governorate->id])->id,
+                'full_name' => $name,
+                'status' => MemberRequestStatus::Approved,
+                'reviewed_at' => now(),
+                'created_at' => now()->subDays(30)->addMinutes($i),
+            ]);
+            $i === 0 && $this->state['member_requests']['paged_last'] = ['id' => $request->id, 'name' => $name];
+        }
     }
 
     /** A ledger allocation and a disbursed humanitarian case of governorate A, so the budget report has figures. */

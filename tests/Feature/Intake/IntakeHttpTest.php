@@ -29,7 +29,7 @@ it('shows the overview page with the month and no ticket list until a governorat
     $this->actingAs($this->admin)->get(route('admin.intake-tickets.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('admin/intake-tickets/index')
-            ->where('period', $this->month)->where('tickets', null)->where('codeDigits', 8)->has('overview'));
+            ->where('period', $this->month)->where('tickets', null)->where('codeDigits', 10)->has('overview'));
 });
 
 it('lists the tickets of a governorate without ever sending a number', function () {
@@ -90,6 +90,16 @@ it('answers 422 to a user without the quota permission beyond what an earlier qu
 
 it('has no separate quota route any more', function () {
     expect(Route::has('admin.intake-tickets.quota'))->toBeFalse();
+});
+
+it('finds an issued 8-digit ticket by its number while new numbers have 10, and refuses other lengths', function () {
+    $ticket = IntakeTestKit::ticket($this->governorate, [], '42424200');
+    $url = fn (string $code) => route('admin.intake-tickets.index', ['governorate_id' => $this->governorate->id, 'code' => $code]);
+
+    $this->actingAs($this->admin)->get($url('42424200'))->assertOk()
+        ->assertInertia(fn ($page) => $page->has('tickets.data', 1)->where('tickets.data.0.id', $ticket->id));
+    $this->get($url('1234567'))->assertSessionHasErrors('code');
+    $this->get($url('12345678901'))->assertSessionHasErrors('code');
 });
 
 it('reveals a number as no-store JSON and refuses a revoked ticket', function () {

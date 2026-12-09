@@ -7,7 +7,7 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 
 /**
- * The only place a ticket number is created, hashed or encrypted. The number has `intake.code_digits` digits (8 by default, never fewer than 8); the database keeps its
+ * The only place a ticket number is created, hashed or encrypted. A new number has `intake.code_digits` digits (10 by default, never fewer than 8); numbers issued with fewer digits stay valid; the database keeps its
  * HMAC (for the lookup) and its Crypt copy (so an administrator can view or export it). A number is never logged,
  * cached or audited, so nothing here returns it except to the caller that asked for it.
  */
@@ -17,7 +17,7 @@ class TicketCodeCodec
 
     private const MIN_KEY_LENGTH = 32;
 
-    /** The length of a number: from the configuration (8 by default), never shorter than the default, so a setting can only lengthen it. */
+    /** The length of a new number: from the configuration (10 by default), never shorter than 8, so a setting can only lengthen it. */
     public function digits(): int
     {
         return max(self::MIN_DIGITS, (int) config('intake.code_digits'));
@@ -34,9 +34,10 @@ class TicketCodeCodec
         return str_repeat('0', $this->digits());
     }
 
+    /** From 8 digits up to the configured length: a ticket issued before the length grew still verifies. */
     public function isWellFormed(string $code): bool
     {
-        return preg_match('/^\d{'.$this->digits().'}$/D', $code) === 1;
+        return preg_match('/^\d{'.self::MIN_DIGITS.','.$this->digits().'}$/D', $code) === 1;
     }
 
     public function hash(string $code): string

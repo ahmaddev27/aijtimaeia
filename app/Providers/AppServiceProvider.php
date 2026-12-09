@@ -7,6 +7,7 @@ use App\Http\Routing\IntakeRoutes;
 use App\Listeners\AuditAuthSubscriber;
 use App\Listeners\ThrottleTwoFactorFailures;
 use App\Models\User;
+use App\Support\ClientSource;
 use App\Support\SlowQueryLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -164,19 +165,10 @@ class AppServiceProvider extends ServiceProvider
         $answer = fn (Request $request, array $headers) => response(__('intake_public.errors.throttled'), 429, $headers);
         $limits = fn (string $key): int => (int) config("intake.limits.{$key}");
 
-        RateLimiter::for('intake-ip', fn (Request $request): Limit => Limit::perMinute($limits('requests_per_ip'))->by($this->clientKey($request))->response($answer));
+        RateLimiter::for('intake-ip', fn (Request $request): Limit => Limit::perMinute($limits('requests_per_ip'))->by(ClientSource::key($request))->response($answer));
         RateLimiter::for('intake-global', fn (Request $request): Limit => Limit::perMinute($limits('requests_global'))->by('all')->response($answer));
-        RateLimiter::for('intake-verify-ip', fn (Request $request): Limit => Limit::perMinute($limits('verify_per_ip'))->by($this->clientKey($request))->response($answer));
+        RateLimiter::for('intake-verify-ip', fn (Request $request): Limit => Limit::perMinute($limits('verify_per_ip'))->by(ClientSource::key($request))->response($answer));
         RateLimiter::for('intake-verify-global', fn (Request $request): Limit => Limit::perMinute($limits('verify_global'))->by('all')->response($answer));
-    }
-
-    /** An IPv6 client owns a whole /64, so it is counted by that prefix: one address per request would dodge the limit. */
-    public function clientKey(Request $request): string
-    {
-        $ip = (string) $request->ip();
-        $packed = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) ? inet_pton($ip) : false;
-
-        return $packed === false ? $ip : bin2hex(substr($packed, 0, 8)).'::/64';
     }
 
     /**

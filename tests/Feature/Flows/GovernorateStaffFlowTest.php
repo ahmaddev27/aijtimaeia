@@ -61,3 +61,33 @@ it('walks a governorate account from its creation by the admin to its portal, ke
     $this->get(route('external-cases.index'))->assertRedirect($portal);
     $this->get(route('admin.governorate-accounts.index'))->assertRedirect($portal);
 });
+
+it('refuses a one-time password nobody used in time, and a reset by the admin gives a new window', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+    $own = Governorate::factory()->create();
+    $this->actingAs(AuthorizationHelpers::superAdmin())
+        ->post(route('admin.governorate-accounts.store'), ['name' => 'حساب تجريبي', 'username' => 'flow.late', 'governorate_id' => $own->id])
+        ->assertSessionHasNoErrors();
+    $password = session('generated_password');
+    $account = User::query()->where('username', 'flow.late')->firstOrFail();
+    expect($account->temporary_password_set_at)->not->toBeNull();
+
+    // Nobody signs in for three days: the one-time password no longer opens the account, with a message that sends the user to the admin.
+    $this->flushSession();
+    $this->app['auth']->forgetGuards();
+    $this->travel(73)->hours();
+    $this->post(route('login.store'), ['username' => 'flow.late', 'password' => $password])
+        ->assertSessionHasErrors(['username' => trans('auth.temporary_password_expired')]);
+    $this->assertGuest();
+
+    // The admin resets it: the new one-time password works, and changing it ends the window for good.
+    $this->actingAs(AuthorizationHelpers::superAdmin())->post(route('admin.governorate-accounts.reset-password', $account))->assertSessionHas('generated_password');
+    $fresh = session('generated_password');
+    $this->flushSession();
+    $this->app['auth']->forgetGuards();
+    $this->post(route('login.store'), ['username' => 'flow.late', 'password' => $fresh]);
+    $this->assertAuthenticatedAs($account);
+    $this->put(route('user-password.update'), ['current_password' => $fresh, 'password' => 'Fl0w-Fake-Pass-78', 'password_confirmation' => 'Fl0w-Fake-Pass-78'])
+        ->assertSessionHasNoErrors();
+    expect($account->fresh()->temporary_password_set_at)->toBeNull();
+});

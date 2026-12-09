@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\RateLimiter;
  * index, the request and the switch are read with stand-in values where the input was unusable, and every outcome ends
  * in one locked ticket read. The writes differ by outcome (a first success binds, a failure counts, a miss writes
  * nothing). The typed number and id are never logged, cached or audited: a failed id is counted on the ticket row and,
- * as an HMAC, in the limiter of that id.
+ * as an HMAC, in the limiter of that id (only when the ticket exists) and by source address in the limiter of the source.
  */
 class IntakeVerificationService
 {
@@ -31,6 +31,8 @@ class IntakeVerificationService
     private const NO_NATIONAL_ID = '000000000';
 
     private const HOUR_SECONDS = 3600;
+
+    private const SOURCE_BRAKE = 'intake-failed-source:';
 
     public function __construct(
         private readonly IntakeTicketRepository $tickets,
@@ -41,22 +43,27 @@ class IntakeVerificationService
         private readonly AuditLogger $audit,
     ) {}
 
-    public function verify(string $code, string $nationalId): IntakeVerificationResult
+    /**
+     * @param  string  $source  the key of the client address (`ClientSource::key()`): the failure brake per source
+     */
+    public function verify(string $code, string $nationalId, string $source): IntakeVerificationResult
     {
         $normalized = $this->normalized($nationalId);
-        $brake = 'intake-failed-id:'.$this->codec->hashIdentity($normalized);
-        $braked = RateLimiter::tooManyAttempts($brake, (int) config('intake.limits.failed_per_id_hour'));
+        $idBrake = 'intake-failed-id:'.$this->codec->hashIdentity($normalized);
+        $sourceBrake = self::SOURCE_BRAKE.$source;
+        $idBraked = RateLimiter::tooManyAttempts($idBrake, (int) config('intake.limits.failed_per_id_hour'));
+        $sourceBraked = RateLimiter::tooManyAttempts($sourceBrake, (int) config('intake.limits.failed_per_source_hour'));
+        $ticket = $this->usableTicket($code);
 
-        $result = $this->check($code, $normalized, $braked);
-        $result->isVerified() || $this->countFailure($brake);
+        $result = $this->check($ticket, $normalized, $idBraked || $sourceBraked);
+        $result->isVerified() || $this->countFailure($ticket === null ? null : $idBrake, $sourceBrake);
 
         return $result;
     }
 
-    /** An id that failed too often in the hour fails here whatever it is paired with; the reads still all happen. */
-    private function check(string $code, string $normalized, bool $braked): IntakeVerificationResult
+    /** An id or a source that failed too often in the hour fails here whatever it is paired with; the reads still all happen. */
+    private function check(?IntakeTicket $ticket, string $normalized, bool $braked): IntakeVerificationResult
     {
-        $ticket = $this->usableTicket($code);
         $governorateId = $ticket->governorate_id ?? 0;
         $personId = $this->persons->activeIdInGovernorateByNationalId($normalized, $governorateId);
         $taken = $this->requests->existsForPerson($personId ?? 0);
@@ -105,10 +112,14 @@ class IntakeVerificationService
         return IntakeVerificationResult::failed();
     }
 
-    /** Counts the failure per id and for the whole link; the site count only warns, with no id and no number in it. */
-    private function countFailure(string $brake): void
+    /**
+     * Counts the failure per source, per id and for the whole link; the site count only warns, with no id and no number
+     * in it. The id is counted only when the ticket exists: an unknown number must not let a stranger lock a member out.
+     */
+    private function countFailure(?string $idBrake, string $sourceBrake): void
     {
-        RateLimiter::hit($brake, self::HOUR_SECONDS);
+        $idBrake === null || RateLimiter::hit($idBrake, self::HOUR_SECONDS);
+        RateLimiter::hit($sourceBrake, self::HOUR_SECONDS);
         $site = RateLimiter::hit('intake-failed-site', self::HOUR_SECONDS);
         $alert = (int) config('intake.limits.failed_alert_per_hour');
 
