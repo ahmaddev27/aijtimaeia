@@ -24,6 +24,7 @@ test.describe('governorate adds cases (governorate A account)', () => {
         page,
     }) => {
         const outsideId = data.member_requests.b.national_id;
+
         if (!outsideId) {
             throw new Error('request b of the seed has no national id');
         }
@@ -50,7 +51,8 @@ test.describe('governorate adds cases (governorate A account)', () => {
         await expect(page.getByText(data.addable_case.name)).toBeVisible();
 
         await page.getByLabel(/عدد أفراد الأسرة/).fill('4');
-        await page.getByLabel(/وصف الحالة/).fill('وصف حالة تجريبي');
+        // The section heading carries the same name as the field, so the field goes by its id.
+        await page.locator('#case-description').fill('وصف حالة تجريبي');
         await page.getByRole('combobox', { name: 'نوع السكن' }).click();
         await page.getByRole('option').first().click();
         await page.getByRole('button', { name: 'حفظ الحالة' }).click();
