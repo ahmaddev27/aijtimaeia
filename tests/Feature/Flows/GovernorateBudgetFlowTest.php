@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia as Assert;
 use OpenSpout\Reader\XLSX\Reader;
+use Tests\Support\BudgetTestKit as Kit;
 use Tests\Support\ExternalCaseHelpers as Ext;
 use Tests\Support\FakeViteManifest;
 

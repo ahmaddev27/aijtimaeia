@@ -2,7 +2,6 @@
 
 use App\Enums\BudgetEntryKind;
 use App\Enums\Currency;
-use App\Models\BudgetFund;
 use App\Models\CaseStudy;
 use App\Models\ExternalCase;
 use App\Models\Governorate;
@@ -156,14 +155,15 @@ it('audits the export with the filter keys year, month and currency', function (
     $user = exportBudgetUser('budgets.view', 'reports.export');
 
     // The export is audited once the stream has been sent, so the body is read first.
-    $this->actingAs($user)->get(route('exports.download', exportBudgetQuery()))->assertOk()->streamedContent();
+    $sheet = exportBudgetSheetRows($this->actingAs($user)->get(route('exports.download', exportBudgetQuery()))->assertOk()->streamedContent());
 
     $row = Activity::query()->where('log_name', 'export')->sole();
     expect($row->causer_id)->toBe($user->id)
         ->and($row->properties['type'])->toBe('budget_report')
         ->and($row->properties['format'])->toBe('xlsx')
-        // Every governorate and every active fund is a row of the report, whoever created it.
-        ->and($row->properties['rows'])->toBe(Governorate::query()->where('is_active', true)->count() + BudgetFund::query()->where('is_active', true)->count())
+        // The audit counts every row written under the heading, the grand total included,
+        // so rows that other tests left in the shared database cannot break the count.
+        ->and($row->properties['rows'])->toBe(count($sheet) - 1)
         ->and($row->properties['filter_keys'])->toBe(['year', 'month', 'currency']);
 });
 

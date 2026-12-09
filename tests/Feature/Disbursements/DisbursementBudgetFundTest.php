@@ -172,7 +172,7 @@ it('gives the card the remaining of every active fund, and of the own governorat
 
     $card = app(BudgetCardService::class)->forCard($this->governorate->id, '10.00', Currency::Ils);
     $funds = collect($card['funds'])->keyBy('id');
-    $left = fn (array $remaining): array => collect($remaining)->pluck('remaining', 'currency')->all();
+    $left = fn (array $remaining): array => collect($remaining)->pluck('remaining', 'currency')->sortKeys()->all();
 
     expect($funds->keys()->all())->not->toContain($this->off->id)->toContain($this->fund->id)
         ->and($left($funds[$this->fund->id]['remaining']))->toBe(['ILS' => '200.00', 'USD' => '0.00'])
