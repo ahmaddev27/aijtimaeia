@@ -69,6 +69,21 @@ class StoreCorrespondenceRequest extends FormRequest
         return $this->validated('return') === self::RETURN_BACK;
     }
 
+    /**
+     * Where a `return=back` request lands: the Referer only when it is this host's case-studies list or one study page,
+     * never a foreign or unrelated address the client chose; otherwise the fallback.
+     */
+    public function callerUrl(string $fallback): string
+    {
+        $referer = (string) $this->headers->get('referer');
+        $parts = parse_url($referer);
+
+        return $parts !== false && ($parts['host'] ?? null) === $this->getHost()
+            && preg_match('#^/case-studies(/\d+)?$#', $parts['path'] ?? '') === 1
+            ? $referer
+            : $fallback;
+    }
+
     public function newCorrespondence(): NewCorrespondence
     {
         $data = $this->validated();
