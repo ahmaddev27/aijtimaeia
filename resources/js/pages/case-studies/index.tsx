@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { Amount } from '@/components/amount';
 import { AppAlert } from '@/components/app-alert';
@@ -254,6 +254,8 @@ export default function CaseStudiesIndex({
         ? { chosen, onToggle: toggle }
         : null;
 
+    const posting = useRef(false);
+
     /** One study asks for its reason; two or more become one group letter, after a confirmation. */
     const send = async () => {
         const [first] = chosen;
@@ -263,6 +265,13 @@ export default function CaseStudiesIndex({
 
             return;
         }
+
+        // A fast second confirm must not post again: each post takes a new outgoing number.
+        if (posting.current) {
+            return;
+        }
+
+        posting.current = true;
 
         const confirmed = await confirm({
             title: `إنشاء مراسلة جماعية لعدد ${chosen.length}؟`,
@@ -274,6 +283,8 @@ export default function CaseStudiesIndex({
         });
 
         if (!confirmed) {
+            posting.current = false;
+
             return;
         }
 
@@ -292,7 +303,10 @@ export default function CaseStudiesIndex({
                     setSending(true);
                     setProblem(null);
                 },
-                onFinish: () => setSending(false),
+                onFinish: () => {
+                    posting.current = false;
+                    setSending(false);
+                },
                 onError: (errors) =>
                     setProblem(Object.values(errors)[0] ?? null),
                 onSuccess: () => setChosen([]),

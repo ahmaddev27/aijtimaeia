@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Disbursements;
 
+use App\Enums\Permission;
 use App\Services\CaseStudies\CaseStudyFieldRules;
 use App\Support\NumericText;
 use Illuminate\Foundation\Http\FormRequest;
@@ -38,9 +39,11 @@ class ApproveCaseStudyRequest extends FormRequest
         return $id === null ? null : (int) $id;
     }
 
+    /** The study page is the way back only for a user who may open it; the approval is already saved, so no 403 here. */
     public function fromStudyPage(): bool
     {
-        return $this->validated('from') === self::FROM_STUDY;
+        return $this->validated('from') === self::FROM_STUDY
+            && ($this->user()?->can(Permission::CaseStudiesView->value) ?? false);
     }
 
     public function currency(): string

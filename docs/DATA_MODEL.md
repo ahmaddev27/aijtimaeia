@@ -553,6 +553,8 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 
 الفهرس: `uq_person_import_exclusions` UNIQUE على (person_id, kind, source, title_normalized, committee_key).
 
+خارج نطاق #198: علامة «موثّق» (`is_verified`) لا تُحفَظ هنا، فإعادة الاستيراد قد تعيد تفعيلها بعد أن مسحها مستخدم.
+
 ### 3.8 `case_studies` (دراسات الحالة)
 
 الغرض: كتاب دراسة الحالة وحالته (انتظار، صرف، رفض). لا تُحفظ ملفات PDF؛ الكتاب يُعاد توليده من هذا السجل ومن `person_snapshot`.

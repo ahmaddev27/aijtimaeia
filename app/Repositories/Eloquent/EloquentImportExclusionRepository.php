@@ -14,7 +14,7 @@ class EloquentImportExclusionRepository implements ImportExclusionRepository
     {
         $now = now();
 
-        PersonImportExclusion::query()->insertOrIgnore([[
+        PersonImportExclusion::query()->upsert([[
             'person_id' => $personId,
             'kind' => $kind->value,
             'source' => $source->value ?? '',
@@ -22,7 +22,7 @@ class EloquentImportExclusionRepository implements ImportExclusionRepository
             'committee_key' => $committeeId ?? 0,
             'created_at' => $now,
             'updated_at' => $now,
-        ]]);
+        ]], ['person_id', 'kind', 'source', 'title_normalized', 'committee_key'], ['updated_at']);
     }
 
     public function forget(int $personId, ImportExclusionKind $kind): void
