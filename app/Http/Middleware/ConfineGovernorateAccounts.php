@@ -28,6 +28,6 @@ class ConfineGovernorateAccounts
             return $next($request);
         }
 
-        return $request->expectsJson() ? abort(403) : redirect()->route('governorate.member-requests.index');
+        return $request->expectsJson() ? abort(403) : redirect()->route('governorate.home');
     }
 }

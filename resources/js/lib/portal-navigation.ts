@@ -1,5 +1,13 @@
-import { FileSpreadsheet, Inbox, Send, UserCog, UserPlus } from 'lucide-react';
+import {
+    FileSpreadsheet,
+    Inbox,
+    LayoutGrid,
+    Send,
+    UserCog,
+    UserPlus,
+} from 'lucide-react';
 import type { PermissionNavItem } from '@/lib/navigation';
+import { home } from '@/routes/governorate';
 import { create as casesCreate } from '@/routes/governorate/cases';
 import { create as casesImport } from '@/routes/governorate/cases/import';
 import { index as lettersIndex } from '@/routes/governorate/letters';
@@ -9,6 +17,12 @@ import type { AccountType } from '@/types';
 
 /** A governorate account lives in its own portal, so its menu is this short list and never the main one. */
 export const portalNavigationItems: PermissionNavItem[] = [
+    {
+        title: 'الرئيسية',
+        href: home(),
+        icon: LayoutGrid,
+        permission: null,
+    },
     {
         title: 'طلبات المساعدة',
         href: memberRequestsIndex(),
@@ -45,5 +59,5 @@ export const isGovernorateAccount = (
     accountType: AccountType | undefined,
 ): boolean => accountType === 'governorate';
 
-/** Where the logo leads: the portal list for a governorate account, the dashboard for everyone else. */
-export const portalHome = () => memberRequestsIndex();
+/** Where the logo leads: the portal's home page for a governorate account, the dashboard for everyone else. */
+export const portalHome = () => home();

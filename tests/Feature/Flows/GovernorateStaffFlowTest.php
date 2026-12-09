@@ -54,7 +54,7 @@ it('walks a governorate account from its creation by the admin to its portal, ke
     $this->get(route('governorate.member-requests.show', $foreign))->assertNotFound();
 
     // Every page of the main panel sends it back to the portal, and the admin screens too.
-    $portal = route('governorate.member-requests.index');
+    $portal = route('governorate.home');
     $this->get(route('dashboard'))->assertRedirect($portal);
     $this->get(route('admin.users.index'))->assertRedirect($portal);
     $this->get(route('admin.intake-tickets.index'))->assertRedirect($portal);

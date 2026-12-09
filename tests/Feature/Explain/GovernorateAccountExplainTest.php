@@ -1,5 +1,11 @@
 <?php
 
+use App\Enums\MemberRequestSource;
+use App\Enums\MemberRequestStatus;
+use App\Repositories\Contracts\GovernorateHomeRepository;
+use App\Repositories\Contracts\MemberRequestRepository;
+use App\Services\Budgets\BudgetMonth;
+use App\Services\Governorate\MemberRequestFilters;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Explain\ExplainDataset;
 use Tests\Support\ExplainAssertions;
@@ -70,6 +76,15 @@ it('filters the portal page by period through the governorate and date index', f
     expect(array_intersect($keys, ['idx_member_requests_gov_created', 'idx_member_requests_gov_status_created']))->not->toBe([]);
 });
 
+it('counts the requests of a governorate in a month by source and status through an index of the governorate', function () {
+    $sql = 'select source, status, count(*) as total from member_requests where governorate_id = ? and created_at >= ? and created_at < ? group by source, status';
+    $bindings = [$this->probe->governorate_id, now()->subDay()->toDateTimeString(), now()->addDay()->toDateTimeString()];
+
+    $this->assertNoFullScan($sql, $bindings);
+    $keys = array_map(fn (object $row): ?string => $row->key ?? null, $this->explainRows($sql, $bindings));
+    expect(array_intersect($keys, ['idx_member_requests_gov_created', 'idx_member_requests_gov_status_created']))->not->toBe([]);
+});
+
 it('searches the portal name through the fulltext index of the requests', function () {
     $sql = 'select id from member_requests where governorate_id = ? and match(search_name) against(? in boolean mode) order by created_at desc, id desc limit 20';
     $bindings = [$this->probe->governorate_id, '+اسم*'];
@@ -96,4 +111,27 @@ it('reads the approved requests of a governorate that are in no letter through t
 
     $this->assertNoFullScan($sql, $bindings);
     $this->assertUsesIndex($sql, 'idx_member_requests_gov_status_created', $bindings);
+});
+
+// The queries of the governorate home page and of the list its numbers open (#281), explained as the repositories send them.
+it('explains the home page request counts as the repository sends them, through an index of the governorate', function () {
+    $month = new BudgetMonth(now()->year, now()->month);
+    $sent = $this->sentQueries(fn () => app(GovernorateHomeRepository::class)->requestGroups($this->probe->governorate_id, $month));
+
+    expect($sent)->toHaveCount(1);
+    $this->assertNoFullScan($sent[0]['query'], $sent[0]['bindings']);
+    $keys = array_map(fn (object $row): ?string => $row->key ?? null, $this->explainRows($sent[0]['query'], $sent[0]['bindings']));
+    expect(array_intersect($keys, ['idx_member_requests_gov_created', 'idx_member_requests_gov_status_created']))->not->toBe([]);
+});
+
+it('explains the source-filtered request list and its count as the repository sends them, through an index of the governorate', function () {
+    $filters = new MemberRequestFilters(status: MemberRequestStatus::Pending, dateFrom: now()->subDay()->toDateString(), dateTo: now()->addDay()->toDateString(), source: MemberRequestSource::Link);
+    $sent = $this->sentQueries(fn () => app(MemberRequestRepository::class)->paginateForGovernorate($this->probe->governorate_id, $filters, 20));
+
+    expect($sent)->not->toBeEmpty();
+    foreach ($sent as $statement) {
+        $this->assertNoFullScan($statement['query'], $statement['bindings']);
+        $keys = array_map(fn (object $row): ?string => $row->key ?? null, $this->explainRows($statement['query'], $statement['bindings']));
+        expect(array_intersect($keys, ['idx_member_requests_gov_created', 'idx_member_requests_gov_status_created']))->not->toBe([]);
+    }
 });

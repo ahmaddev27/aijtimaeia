@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Governorate;
+use App\Repositories\Contracts\GovernorateHomeRepository;
+use App\Services\Budgets\BudgetMonth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\ExplainAssertions;
@@ -31,6 +33,14 @@ it('lists the letters of one governorate newest first by index', function () {
     $this->assertUsesIndex($sql, 'idx_governorate_letters_gov_created', [$this->governorateId]);
 });
 
+it('counts the letters of one governorate in a window through the governorate and creation index', function () {
+    $sql = 'select count(*) as letters, coalesce(sum(requests_count), 0) as requests from governorate_letters where governorate_id = ? and created_at >= ? and created_at < ?';
+    $bindings = [$this->governorateId, now()->subHours(6)->toDateTimeString(), now()->toDateTimeString()];
+
+    $this->assertNoFullScan($sql, $bindings);
+    $this->assertUsesIndex($sql, 'idx_governorate_letters_gov_created', $bindings);
+});
+
 it('lists the letters of every governorate newest first by index', function () {
     $sql = 'select id from governorate_letters order by created_at desc, id desc limit 20';
 
@@ -43,4 +53,15 @@ it('counts the unopened letters through the opened index', function () {
 
     $this->assertNoFullScan($sql);
     $this->assertUsesIndex($sql, 'idx_governorate_letters_opened');
+});
+
+it('explains the home page letter totals as the repository sends them, through an index that starts with the governorate', function () {
+    $month = new BudgetMonth(now()->year, now()->month);
+    $sent = $this->sentQueries(fn () => app(GovernorateHomeRepository::class)->letterTotals($this->governorateId, $month));
+
+    expect($sent)->toHaveCount(1);
+    $this->assertNoFullScan($sent[0]['query'], $sent[0]['bindings']);
+    // The month here holds every letter of the table, so the optimizer may also take the unique (governorate, number) key; both lead with the governorate.
+    $keys = array_map(fn (object $row): ?string => $row->key ?? null, $this->explainRows($sent[0]['query'], $sent[0]['bindings']));
+    expect(array_intersect($keys, ['idx_governorate_letters_gov_created', 'uq_governorate_letters_number']))->not->toBe([]);
 });

@@ -17,6 +17,7 @@ class MemberRequestController extends Controller
             'requests' => $pages->page($request->user(), $request->filters()),
             'filters' => (object) $request->filters()->used(),
             'statuses' => $pages->statusOptions(),
+            'sources' => $pages->sourceOptions(),
         ]);
     }
 

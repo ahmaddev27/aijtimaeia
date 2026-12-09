@@ -57,6 +57,7 @@ const renderPage = (data: MemberRequestRow[]) =>
             requests={paged(data)}
             filters={{}}
             statuses={[{ value: 'pending', label: 'قيد المراجعة' }]}
+            sources={[{ value: 'link', label: 'رابط الطلب' }]}
         />,
     );
 

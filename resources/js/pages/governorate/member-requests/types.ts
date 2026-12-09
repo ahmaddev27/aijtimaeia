@@ -27,6 +27,7 @@ export type Paged<T> = {
 
 export type RequestFilters = {
     status?: string;
+    source?: string;
     date_from?: string;
     date_to?: string;
     q?: string;

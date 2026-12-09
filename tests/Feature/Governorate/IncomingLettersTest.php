@@ -87,5 +87,5 @@ it('answers 403 on every route without the view permission and shows no counter'
 it('keeps a governorate account out of the committee pages', function () {
     $letter = GovernorateLetter::factory()->create();
 
-    $this->actingAs(Kit::account())->get(route('incoming-letters.show', $letter->id))->assertRedirect(route('governorate.member-requests.index'));
+    $this->actingAs(Kit::account())->get(route('incoming-letters.show', $letter->id))->assertRedirect(route('governorate.home'));
 });

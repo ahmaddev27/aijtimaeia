@@ -14,7 +14,7 @@ class HomeRedirectController extends Controller
 
         return redirect()->route(match (true) {
             $user === null => 'login',
-            $user->isGovernorateAccount() => 'governorate.member-requests.index',
+            $user->isGovernorateAccount() => 'governorate.home',
             default => 'dashboard',
         });
     }

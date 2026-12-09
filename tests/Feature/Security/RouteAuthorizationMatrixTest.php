@@ -28,6 +28,7 @@ const MATRIX_PUBLIC_ROUTES = [
 
 const MATRIX_SIGNED_IN_ROUTES = [
     '#^dashboard$#' => 'the shell; the numbers on it need reports.view (routes/dashboard.php)',
+    '#^governorate$#' => 'the governorate home: numbers of the own governorate only, 403 for staff by governorate.portal (#281)',
     // Exact URIs only: a new route under settings/ or user/ is not listed here, so it must carry a permission or be added on purpose.
     '#^settings$#' => 'redirect to the own profile page',
     '#^settings/profile$#' => 'the own profile page',
