@@ -3,9 +3,11 @@
 namespace App\Services\Persons;
 
 use App\Enums\AuditLogName;
+use App\Enums\ImportExclusionKind;
 use App\Enums\RoleSource;
 use App\Models\Person;
 use App\Models\PersonRole;
+use App\Repositories\Contracts\ImportExclusionRepository;
 use App\Repositories\Contracts\PersonRepository;
 use App\Repositories\Contracts\PersonRoleRepository;
 use App\Services\Audit\AuditLogger;
@@ -30,6 +32,7 @@ class PersonRoleService
         private readonly PersonRoleRepository $roles,
         private readonly AuditLogger $audit,
         private readonly LookupMapCache $lookups,
+        private readonly ImportExclusionRepository $exclusions,
     ) {}
 
     /**
@@ -68,9 +71,18 @@ class PersonRoleService
                 ?? throw (new ModelNotFoundException)->setModel(PersonRole::class, [$roleId]);
 
             $this->roles->delete($role);
+            $this->rememberRemoval($person, $role);
             $this->audit->related(AuditLogName::Person, $person, $this->auditValues($role), []);
             DataVersion::bumpAfterCommit();
         });
+    }
+
+    /** An imported role the user removed stays removed when `persons:import` runs again (#198); a manual one is not imported. */
+    private function rememberRemoval(Person $person, PersonRole $role): void
+    {
+        $role->source === RoleSource::Manual || $this->exclusions->remember(
+            $person->getKey(), ImportExclusionKind::Role, $role->source, $role->title_normalized, $role->committee_id,
+        );
     }
 
     private function createRole(Person $person, string $title, string $normalized, ?int $committeeId): PersonRole

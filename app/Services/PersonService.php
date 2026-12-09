@@ -5,9 +5,11 @@ namespace App\Services;
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\IdStatus;
+use App\Enums\ImportExclusionKind;
 use App\Enums\PersonSource;
 use App\Exceptions\DeletedPersonExistsException;
 use App\Models\Person;
+use App\Repositories\Contracts\ImportExclusionRepository;
 use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\Persons\PersonAttributeNormalizer;
@@ -25,11 +27,18 @@ use Illuminate\Validation\ValidationException;
  */
 class PersonService
 {
+    /** The flags the import only ever turns on: a user clearing one is remembered, so a re-import leaves it off (#198). */
+    private const IMPORT_FLAGS = [
+        'is_leadership' => ImportExclusionKind::LeadershipFlag,
+        'in_allowance_list' => ImportExclusionKind::AllowanceFlag,
+    ];
+
     public function __construct(
         private readonly PersonRepository $persons,
         private readonly AuditLogger $audit,
         private readonly PersonDetailsService $detailsPage,
         private readonly PersonAttributeNormalizer $normalizer,
+        private readonly ImportExclusionRepository $exclusions,
     ) {}
 
     /**
@@ -146,11 +155,22 @@ class PersonService
             if ($changes !== []) {
                 $this->persons->update($person, $changes + ['updated_by' => auth()->id()]);
                 $this->audit->updated(AuditLogName::Person, $person, array_intersect_key($old, $changes), $changes);
+                $this->rememberFlagChanges($person, $changes);
                 DataVersion::bumpAfterCommit();
             }
 
             return $person;
         }));
+    }
+
+    /** @param  array<string, mixed>  $changes  the columns that really changed */
+    private function rememberFlagChanges(Person $person, array $changes): void
+    {
+        foreach (array_intersect_key(self::IMPORT_FLAGS, $changes) as $column => $kind) {
+            $changes[$column]
+                ? $this->exclusions->forget($person->getKey(), $kind)
+                : $this->exclusions->remember($person->getKey(), $kind);
+        }
     }
 
     /**

@@ -65,6 +65,11 @@ export type SeedData = {
         'committee' | 'portal',
         { name: string; national_id: string }
     >;
+    /** Studies for the field-correspondence specs (#280). */
+    field_correspondence: Record<
+        'a1' | 'a2' | 'b' | 'pending' | 'pending_ro',
+        SeededCase
+    >;
 };
 
 function load(): SeedData {

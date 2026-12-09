@@ -1,36 +1,59 @@
-import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { FormDialog } from '@/components/form-dialog';
-import { FormField } from '@/components/form-field';
+import { DownloadButton } from '@/components/download-button';
+import { LtrText } from '@/components/ltr-text';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { actionIcons } from '@/lib/action-icons';
-import { store } from '@/routes/correspondences';
+import type { ComboboxOption } from '@/lib/combobox';
+import { pdf } from '@/routes/correspondences';
+import { ApproveDialog } from '../disbursements/approve-dialog';
+import type { CardBudget } from '../disbursements/budget-warning';
+import { CorrespondenceReasonDialog } from './correspondence-reason-dialog';
 
-const DEFAULT_REASON = 'ظروف اقتصادية صعبة';
-const REASON_MAX = 300;
+export type StudyCorrespondence = {
+    /** What the button does: make the letter now, or disburse first and then make it. */
+    mode: 'create' | 'disburse';
+    /** Why the button is disabled, or null. */
+    disabled_reason: string | null;
+    /** The letters the study is already in (empty for someone who may not view them). */
+    letters: { id: number; number: string }[];
+    /** The disbursement dialog's data, only for a pending study the viewer may disburse. */
+    disbursement: {
+        currencies: ComboboxOption[];
+        governorate: string | null;
+        budget: CardBudget | null;
+    } | null;
+};
 
-type Errors = Record<string, string>;
+type StudyFacts = {
+    id: number;
+    number: string;
+    amount: string | null;
+    currency: string | null;
+};
 
-/** «طباعة مراسلة»: asks for the reason of the request, creates the letter and downloads its PDF. */
-export function CorrespondenceButton({ studyId }: { studyId: number }) {
-    const [open, setOpen] = useState(false);
-    const [reason, setReason] = useState(DEFAULT_REASON);
-    const [errors, setErrors] = useState<Errors>({});
-    const [busy, setBusy] = useState(false);
+/**
+ * «إرسال مراسلة»: a disbursed study goes straight to the reason dialog; a pending one opens the disbursement
+ * dialog first and, once the disbursement is saved, the reason dialog. The two are separate requests, so a failed
+ * letter leaves the disbursement in place and the button comes back as a disbursed study's.
+ */
+export function CorrespondenceButton({
+    study,
+    correspondence,
+}: {
+    study: StudyFacts;
+    correspondence: StudyCorrespondence;
+}) {
+    const [approving, setApproving] = useState(false);
+    const [asking, setAsking] = useState(false);
+    const { disabled_reason: disabledReason, disbursement } = correspondence;
+    // The disbursement dialog outlives the disbursement: the page stops sending its data once the study is paid.
+    const [kept, setKept] = useState(disbursement);
 
-    const submit = () => {
-        router.post(
-            store.url(),
-            { kind: 'individual', study_ids: [studyId], reason },
-            {
-                onStart: () => setBusy(true),
-                onFinish: () => setBusy(false),
-                onError: setErrors,
-                onSuccess: () => setOpen(false),
-            },
-        );
-    };
+    if (disbursement !== null && disbursement !== kept) {
+        setKept(disbursement);
+    }
+
+    const disburseFirst = correspondence.mode === 'disburse';
 
     return (
         <>
@@ -39,37 +62,78 @@ export function CorrespondenceButton({ studyId }: { studyId: number }) {
                 variant="outline"
                 className="min-h-11"
                 icon={actionIcons.print}
-                onClick={() => setOpen(true)}
+                disabled={disabledReason !== null}
+                title={disabledReason ?? undefined}
+                onClick={() =>
+                    disburseFirst ? setApproving(true) : setAsking(true)
+                }
             >
-                طباعة مراسلة
+                إرسال مراسلة
             </Button>
-            <FormDialog
-                open={open}
-                onOpenChange={setOpen}
-                title="طباعة مراسلة"
-                description="تُنشأ مراسلة فردية بالمبلغ الحالي ويُحجز لها رقم صادر، ثم يُنزَّل ملفها."
-                submitLabel="إنشاء وتنزيل"
-                submitIcon={actionIcons.downloadPdf}
-                processing={busy}
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    submit();
-                }}
-            >
-                <FormField
-                    label="السبب"
-                    htmlFor="correspondence-reason"
-                    error={errors.reason ?? errors.study_ids}
-                    hint="يظهر في الكتاب بعد «حيث يعاني من»."
+            {disabledReason !== null && (
+                <p
+                    role="note"
+                    className="w-full text-sm text-muted-foreground"
                 >
-                    <Textarea
-                        id="correspondence-reason"
-                        value={reason}
-                        maxLength={REASON_MAX}
-                        onChange={(event) => setReason(event.target.value)}
-                    />
-                </FormField>
-            </FormDialog>
+                    {disabledReason}
+                </p>
+            )}
+            {kept !== null && (
+                <ApproveDialog
+                    studyId={study.id}
+                    outgoingNumber={study.number}
+                    amount={study.amount}
+                    currency={study.currency}
+                    currencies={kept.currencies}
+                    budget={kept.budget}
+                    governorate={kept.governorate}
+                    returnTo="study"
+                    onApproved={() => setAsking(true)}
+                    open={approving}
+                    onOpenChange={setApproving}
+                />
+            )}
+            <CorrespondenceReasonDialog
+                studyId={study.id}
+                open={asking}
+                onOpenChange={setAsking}
+            />
         </>
+    );
+}
+
+/** The letters this study is already in, each with its reprint. */
+export function StudyLetters({
+    letters,
+}: {
+    letters: StudyCorrespondence['letters'];
+}) {
+    if (letters.length === 0) {
+        return null;
+    }
+
+    return (
+        <div
+            data-slot="study-letters"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"
+        >
+            <span className="text-muted-foreground">أُدرجت في مراسلة رقم</span>
+            {letters.map((letter) => (
+                <span
+                    key={letter.id}
+                    className="inline-flex items-center gap-2"
+                >
+                    <LtrText>{letter.number}</LtrText>
+                    <DownloadButton
+                        size="sm"
+                        variant="outline"
+                        icon={actionIcons.downloadPdf}
+                        href={pdf(letter.id).url}
+                    >
+                        إعادة طباعة
+                    </DownloadButton>
+                </span>
+            ))}
+        </div>
     );
 }

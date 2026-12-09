@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
 use App\Models\CaseStudy;
 use App\Models\Governorate;
@@ -33,13 +34,15 @@ final class CorrespondenceHelpers
         ], null);
     }
 
-    /** A study with an amount, as a correspondence needs. */
+    /** A disbursed study, the only kind a correspondence takes (#280). */
     public static function study(?Governorate $governorate = null, string $amount = '300.00', Currency $currency = Currency::Ils, array $state = []): CaseStudy
     {
         return CaseStudy::factory()->create([
             'governorate_id' => $governorate?->id,
             'amount' => $amount,
             'currency' => $currency,
+            'status' => CaseStudyStatus::Disbursed,
+            'disbursed_at' => now(),
             'person_snapshot' => [
                 'full_name' => 'اسم تجريبي للدراسة',
                 'national_id' => FakeNationalId::withChecksum(),

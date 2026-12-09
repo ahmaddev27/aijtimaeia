@@ -149,7 +149,7 @@
 | التذاكر والحصة الشهرية ووقف الاستقبال (#212) | إيجابي/سلبي | مدير النظام | قيد التنفيذ |
 | المراسلة الفردية من صفحة الدراسة: السبب الافتراضي والمعدَّل، تنزيل PDF، رقم الصادر من التسلسل نفسه (#247) | إيجابي | باحث | Playwright: `correspondences.spec.ts` + Pest: `Correspondences/CorrespondenceCreateTest.php` |
 | المراسلة الجماعية: اختيار المحافظة والعملة والدراسات، الإجمالي، إعادة الطباعة من القائمة (#247) | إيجابي | باحث | Playwright: `correspondences.spec.ts` + Pest: `Flows/CorrespondenceFlowTest.php` |
-| رفض مراسلة من محافظتين أو عملتين أو لدراسة مرفوضة أو بلا مبلغ، وعدد الدراسات الخاطئ للنوع (#247) | سلبي | باحث | Pest: `Correspondences/CorrespondenceCreateTest.php` |
+| رفض مراسلة من محافظتين أو عملتين أو لدراسة غير «تم الصرف» (#280 بدل شرط #247) أو بلا مبلغ، وعدد الدراسات الخاطئ للنوع (#247) | سلبي | باحث | Pest: `Correspondences/CorrespondenceCreateTest.php` |
 | إعادة الطباعة لا تتغير بتعديل مبلغ أو مرسل إليه أو موقّع، وتوقيعة واحدة بلا موقّع ثانٍ (#247) | إيجابي | باحث | Pest: `Correspondences/CorrespondenceReprintTest.php` |
 | 403 لكل مسار مراسلة بلا صلاحيته، وملف بلا تخزين مؤقت وقيد تدقيق للطباعة (#247) | سلبي | مستخدم بلا صلاحية | Pest: `CorrespondenceCreateTest.php` و`CorrespondenceReprintTest.php` + Playwright: `correspondences.spec.ts` |
 | صيغ الجنس وكلمات المبلغ والعملة | إيجابي | لا ينطبق | Pest: `Unit/Services/CorrespondencePhraseBuilderTest.php` و`Unit/Support/ArabicNumberWordsTest.php` |
@@ -157,6 +157,12 @@
 | نص الكتاب الفردي والجماعي والتوقيعة الواحدة والاثنتان، وجمع المبالغ بلا float (#247) | إيجابي | لا ينطبق | Pest: `Unit/Services/Pdf/CorrespondenceRendererTest.php` و`Unit/Support/DecimalAmountTest.php` |
 | فهارس قوائم المراسلات والدراسات المؤهلة (#247) | إيجابي | لا ينطبق | Pest: `Explain/CorrespondenceExplainTest.php` |
 | منح صلاحيات المراسلة لأدوار طباعة الكتاب بالـ migration (#247) | إيجابي | مدير النظام | Pest: `Schema/GrantCorrespondencesMigrationTest.php` |
+| مراسلات الساحة (#280): التحديد من قائمة الدراسات مقيّد بمحافظة وعملة أول دراسة، والمخالفة رمادية مع السبب، ويُمسح التحديد بتغيّر الفلتر | إيجابي | باحث | Playwright: `field-correspondence.spec.ts` + Vitest: `selection.test.ts` |
+| مراسلات الساحة (#280): مراسلة جماعية من القائمة لدراستين وتنزيل الـ PDF، ويظهر رقم المراسلة بجانب الدراسة بعدها | إيجابي | باحث | Playwright: `field-correspondence.spec.ts` + Pest: `Correspondences/FieldCorrespondenceTest.php` |
+| مراسلات الساحة (#280): الدراسة قيد الانتظار بلا خانة تحديد، ورفض الخادم (422) لدراسة غير «تم الصرف» من أي مدخل | سلبي | باحث | Playwright: `field-correspondence.spec.ts` + Pest: `Correspondences/FieldCorrespondenceTest.php` و`CorrespondenceCreateTest.php` |
+| مراسلات الساحة (#280): زر «إرسال مراسلة» لدراسة قيد الانتظار: الصرف ثم السبب ثم المراسلة والـ PDF، وكل خطوة بقيد تدقيق | إيجابي | معتمد صرف | Playwright: `field-correspondence.spec.ts` + Pest: `Flows/CorrespondenceFlowTest.php` |
+| مراسلات الساحة (#280): الزر معطّل مع السبب بدون `disbursements.approve`، ولا زر للمرفوضة أو بلا `correspondences.create` | سلبي | باحث | Playwright: `field-correspondence.spec.ts` + Pest: `Correspondences/FieldCorrespondenceTest.php` |
+| مراسلات الساحة (#280): تسمية «مراسلات الساحة» بالقائمة الجانبية والعنوان والمسار | إيجابي | باحث | Playwright: `field-correspondence.spec.ts` |
 
 ## 9. التقارير والإدارة
 
@@ -181,6 +187,7 @@
 | قائمة الكتب المرسلة وصفحة الكتاب وطباعة PDF بـ `no-store` والتدقيق، و404 لكتاب محافظة أخرى و403 بلا الصلاحية (#255) | إيجابي/سلبي | حساب محافظة | Pest: `Governorate/GovernorateLetterTest.php` + Playwright: `governorate-letters.spec.ts` |
 | شاشة اختيار طلبات الكتاب: 25 في الصفحة، بحث بالاسم بقواعد البحث بالاسم، لا تظهر المرسلة ولا غير المقبولة ولا طلبات محافظة أخرى، واختيار من الصفحة الثانية يبقى عند الرجوع ويُرسل (#269) | إيجابي | حساب محافظة | Playwright: `governorate-letters.spec.ts` + Pest: `Governorate/LetterSelectionTest.php` |
 | الكتب الواردة: الفلاتر والحالة المحسوبة وفتح أول مرة مرة واحدة والعدّاد وصفحة الطلب والطباعة، و403 بلا الصلاحيات (#255) | إيجابي/سلبي | مدير النظام | Pest: `Governorate/IncomingLettersTest.php` + Playwright: `governorate-letters.spec.ts` |
+| إرسال الكتاب يحوّل كل طلب إلى دراسة «قيد الانتظار» بتسلسل أرقام الدراسات وجهة مرسلة هي المحافظة، وبيانات الأسرة والسكن من الطلب، وفروق السجل إلى «مراجعة البيانات» بلا تعديل للسجل، وطلب أضافته المحافظة بالمسار نفسه، وتراجع كامل عند تعذّر أحد الطلبات، وعدد ثابت من الاستعلامات (#211) | إيجابي/سلبي | المحافظة | Pest: `Governorate/LetterStudiesTest.php`, `Flows/GovernorateLetterFlowTest.php` + Playwright: `governorate-letters.spec.ts` (تمت المعالجة وظهور الدراسة في قيد الانتظار) |
 | خطة استعلام صفحة الاختيار وعدّها وبحثها بالاسم لا تمسح الجدول (#269) | إيجابي | النظام | Pest: `Explain/MemberRequestExplainTest.php` |
 | خطط الاستعلام لقوائم الكتب وعدّاد الجديد وطلبات المحافظة المقبولة غير المرسلة (#255) | أداء | النظام | Pest: `Explain/GovernorateLetterExplainTest.php` + `Explain/GovernorateAccountExplainTest.php` |
 | تسجيل تخصيص وتصحيح في دفتر موازنة محافظة، ورفض الصفر والتصحيح بلا ملاحظة، وقيد التدقيق، وأن الدفتر للإضافة فقط (#248) | إيجابي/سلبي | مدير النظام | Pest: `Budgets/GovernorateBudgetTest.php` + Playwright: `budgets.spec.ts` |

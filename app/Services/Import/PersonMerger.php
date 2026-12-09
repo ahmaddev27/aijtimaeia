@@ -3,6 +3,7 @@
 namespace App\Services\Import;
 
 use App\Enums\DataReviewType;
+use App\Enums\ImportExclusionKind;
 use App\Enums\RoleSource;
 
 /**
@@ -16,6 +17,7 @@ final class PersonMerger
     public function __construct(
         private readonly LookupResolver $lookups,
         private readonly ReviewCollector $reviews,
+        private readonly ImportState $state,
     ) {}
 
     public function merge(PersonState $person, RowInput $input, ResolvedRow $resolved, ChangeSet $set): void
@@ -27,7 +29,7 @@ final class PersonMerger
         $this->fillTask($person, $resolved);
         $this->fillGender($person, $input, $set);
         $this->fillPhones($person, $input, $set);
-        $this->fillFlags($person, $input);
+        $this->fillFlags($person, $input, $set);
 
         $this->changed && $set->touch($person);
     }
@@ -150,22 +152,35 @@ final class PersonMerger
         }
     }
 
-    /** The flags only ever turn on. */
-    private function fillFlags(PersonState $person, RowInput $input): void
+    /** The flags only ever turn on, and never again once a user turned them off by hand (#198). */
+    private function fillFlags(PersonState $person, RowInput $input, ChangeSet $set): void
     {
         $source = $input->row->source;
-        $verified = ($input->row->fields['is_verified'] ?? false) === true;
 
-        foreach ([
-            'isVerified' => $verified,
-            'isLeadership' => $source === RoleSource::Leadership,
-            'inAllowance' => $source === RoleSource::Allowance,
-        ] as $property => $incoming) {
-            if ($incoming && ! $person->{$property}) {
-                $person->{$property} = true;
-                $this->changed = true;
-            }
+        if (($input->row->fields['is_verified'] ?? false) === true && ! $person->isVerified) {
+            $person->isVerified = true;
+            $this->changed = true;
         }
+
+        $source === RoleSource::Leadership && $this->turnOn($person, $input, $set, 'isLeadership', 'is_leadership', ImportExclusionKind::LeadershipFlag);
+        $source === RoleSource::Allowance && $this->turnOn($person, $input, $set, 'inAllowance', 'in_allowance_list', ImportExclusionKind::AllowanceFlag);
+    }
+
+    /** @param  'isLeadership'|'inAllowance'  $property */
+    private function turnOn(PersonState $person, RowInput $input, ChangeSet $set, string $property, string $field, ImportExclusionKind $kind): void
+    {
+        if ($person->{$property}) {
+            return;
+        }
+
+        if (isset($this->state->exclusions[ImportState::exclusionKey($person->ref, $kind->value)])) {
+            $this->conflict($set, DataReviewType::ManualEditKept, $person, $input, $field, '0', '1', PersonState::NAME);
+
+            return;
+        }
+
+        $person->{$property} = true;
+        $this->changed = true;
     }
 
     private function filled(PersonState $person, int $slot, RoleSource $source): void

@@ -42,4 +42,11 @@ interface CorrespondenceRepository
      * @return array<int, list<string>> study id => «number/year» list
      */
     public function numbersOfStudies(array $studyIds): array;
+
+    /**
+     * The correspondences one study appears in (id and «number/year»), oldest first, for the study page's reprint links.
+     *
+     * @return list<array{id: int, number: string}>
+     */
+    public function lettersOfStudy(int $studyId): array;
 }

@@ -12,6 +12,7 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\OutgoingNumberService;
 use App\Support\BusinessTime;
+use App\Support\DataVersion;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -20,9 +21,11 @@ use Illuminate\Validation\ValidationException;
 /**
  * Sends the letter of a governorate to the committee (#255). One transaction: the chosen requests are re-read under a
  * row lock and must all be approved, of this governorate and in no letter (two sends of one request cannot both win:
- * the second finds it taken and is refused with nothing saved), the number comes last from the governorate's own
- * yearly series so its lock stays short, the names are frozen into the letter, and the requests are tied to it.
- * The audit rows are written before the commit.
+ * the second finds it taken and is refused with nothing saved), the letter number comes from the governorate's own
+ * yearly series, the names are frozen into the letter, and the requests are tied to it. Each request also becomes a
+ * pending case study of the committee in the same transaction (#211), so nothing in a sent letter is left half done.
+ * That takes the lock of the case-study number series until the commit: LetterStudyService keeps the work under it to a
+ * fixed handful of statements, and the audit entries here are written in bulk too. They are written before the commit.
  */
 class GovernorateLetterService
 {
@@ -36,6 +39,7 @@ class GovernorateLetterService
         private readonly GovernorateLetterRepository $letters,
         private readonly OutgoingNumberService $numbers,
         private readonly LetterSnapshotBuilder $snapshots,
+        private readonly LetterStudyService $studies,
         private readonly LookupMapCache $lookups,
         private readonly AuditLogger $audit,
     ) {}
@@ -78,7 +82,9 @@ class GovernorateLetterService
 
             $this->requests->assignToLetter($ids, (int) $letter->getKey()) === count($ids)
                 || throw ValidationException::withMessages(['request_ids' => __('governorate_letters.send.unavailable')]);
-            $this->record($letter, $locked);
+            $studies = $this->studies->create($letter, $locked, $ids, $account, $moment);
+            $this->record($letter, $locked, $studies);
+            DataVersion::bumpAfterCommit();
 
             return $letter;
         });
@@ -95,8 +101,11 @@ class GovernorateLetterService
             || throw ValidationException::withMessages(['request_ids' => __('governorate_letters.send.too_many', ['max' => self::MAX_REQUESTS])]);
     }
 
-    /** @param Collection<int, MemberRequest> $locked */
-    private function record(GovernorateLetter $letter, Collection $locked): void
+    /**
+     * @param  Collection<int, MemberRequest>  $locked
+     * @param  array<int, int>  $studies  request id => study id
+     */
+    private function record(GovernorateLetter $letter, Collection $locked, array $studies): void
     {
         $this->audit->created(AuditLogName::Intake, $letter, [
             'governorate_id' => $letter->governorate_id,
@@ -105,8 +114,10 @@ class GovernorateLetterService
             'requests_count' => $letter->requests_count,
         ]);
 
-        foreach ($locked as $request) {
-            $this->audit->related(AuditLogName::Intake, $request, ['letter_id' => null], ['letter_id' => $letter->getKey()]);
-        }
+        $this->audit->relatedMany(AuditLogName::Intake, $locked->map(fn (MemberRequest $request): array => [
+            $request,
+            ['letter_id' => null, 'case_study_id' => null],
+            ['letter_id' => $letter->getKey(), 'case_study_id' => $studies[$request->getKey()]],
+        ])->values()->all());
     }
 }

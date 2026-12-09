@@ -9,7 +9,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 /**
- * The case studies a correspondence may list: those with an amount whose status is not «مرفوضة».
+ * The case studies a correspondence may list: only those whose status is «تم الصرف» (decision of 2026-12-09, #280).
  * Only the columns a letter or a row needs are read.
  */
 interface CorrespondenceStudyRepository

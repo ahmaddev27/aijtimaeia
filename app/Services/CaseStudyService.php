@@ -159,6 +159,21 @@ class CaseStudyService
         $this->audit->created(AuditLogName::CaseStudy, $study, $this->auditedAttributes($study));
     }
 
+    /**
+     * The created entries of many studies in one insert (a letter makes up to 100 at once).
+     *
+     * @param  iterable<CaseStudy>  $studies
+     */
+    public function recordCreatedMany(iterable $studies): void
+    {
+        $entries = [];
+        foreach ($studies as $study) {
+            $entries[] = [$study, $this->auditedAttributes($study)];
+        }
+
+        $this->audit->createdMany(AuditLogName::CaseStudy, $entries);
+    }
+
     /** @return array<string, mixed> the columns the audit entry records (the snapshot is never audited) */
     private function auditedAttributes(CaseStudy $study): array
     {

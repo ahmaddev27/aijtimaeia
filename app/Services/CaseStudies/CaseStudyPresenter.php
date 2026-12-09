@@ -53,6 +53,7 @@ class CaseStudyPresenter
         return [
             ...$this->alertRow($study),
             'person_id' => $study->person_id,
+            'governorate_id' => $study->governorate_id,
             'person' => $this->person($study->person_snapshot ?? []),
             'task_title' => $study->task_title,
             'sender' => $study->sender_name,

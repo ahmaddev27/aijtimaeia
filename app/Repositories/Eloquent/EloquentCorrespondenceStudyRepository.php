@@ -60,7 +60,7 @@ class EloquentCorrespondenceStudyRepository implements CorrespondenceStudyReposi
      */
     private function eligible(Builder $query): Builder
     {
-        return $query->whereNotNull('amount')->whereIn('status', [CaseStudyStatus::Pending->value, CaseStudyStatus::Disbursed->value]);
+        return $query->whereNotNull('amount')->where('status', CaseStudyStatus::Disbursed->value);
     }
 
     /** @param  Builder<CaseStudy>  $query */

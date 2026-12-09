@@ -4,6 +4,7 @@ namespace App\Repositories\Contracts;
 
 use App\Models\MemberRequest;
 use App\Services\Governorate\MemberRequestFilters;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -76,6 +77,14 @@ interface MemberRequestRepository
      * @param  list<int>  $ids
      */
     public function assignToLetter(array $ids, int $letterId): int;
+
+    /**
+     * Ties each request to its study and marks it processed, in one statement. Only a request with no study yet is
+     * moved. Returns how many it moved.
+     *
+     * @param  array<int, int>  $studyByRequest  request id => study id
+     */
+    public function linkStudies(array $studyByRequest, CarbonInterface $processedAt): int;
 
     /**
      * @param  array<string, mixed>  $attributes
