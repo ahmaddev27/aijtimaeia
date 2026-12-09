@@ -74,7 +74,7 @@ final class FakeWorkbookFactory
         $rows = [['م', 'الاسم', 'الهوية', 'رقم جوال اساسي', 'رقم جوال تيار', 'المهمة', 'المسمى التنظيمي', 'المنطقة', 'القاطع', 'المحافظة', 'الحالة']];
 
         for ($i = 1; $i <= $people; $i++) {
-            $rows[] = [$i, self::fakeName($i), FakeNationalId::withChecksum(), FakePhone::local(), FakePhone::local(), 'مهمة '.($i % 4), 'عضو', 'منطقة '.($i % 3), 'قاطع '.($i % 5), 'غزة', $i % 2 ? 'تم التحقق' : 'غير محقق'];
+            $rows[] = [$i, self::fakeName($i), FakeNationalId::withChecksum(), FakePhone::local(), FakePhone::local(), 'مهمة '.($i % 4), 'عضو', 'منطقة '.($i % 3), 'قاطع '.($i % 5), 'السهل', $i % 2 ? 'تم التحقق' : 'غير محقق'];
         }
 
         return $this->write('main', ['البيانات' => [...$rows, ...$this->hardCases()]]);

@@ -14,6 +14,7 @@ Read before working on any issue:
   - Never quote real names, national IDs or phone numbers anywhere: code, tests, fixtures, seeders, docs, commits, issues, PRs or console output.
   - When inspecting the data, print only aggregate counts and column names.
 - Tests and seeders use fake Arabic data only.
+  - Never write a real place name (governorate, sector, region, city, camp). Use invented ones such as «محافظة السهل»; `scripts/check-sensitive-data.php` fails on the real ones (hashes only). A true false positive carries the marker `@fake-place`. Real alias spellings live in a local CSV passed with `--aliases`.
   - Generate national IDs with a valid check digit via a factory helper, not literals.
   - A line that must hold a fake ID or phone literal carries the marker `@fake-pii`.
 - `scripts/check-sensitive-data.php` runs in the pre-commit hook, the commit-msg hook and CI.

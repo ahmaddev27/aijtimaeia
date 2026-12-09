@@ -25,7 +25,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->seed(RolesAndPermissionsSeeder::class);
     $this->exporter = tap(User::factory()->create())->givePermissionTo('persons.export');
-    $this->governorate = Governorate::factory()->create(['name' => 'غزة']);
+    $this->governorate = Governorate::factory()->create(['name' => 'السهل']);
     app(LookupMapCache::class)->forgetAll();
     RateLimiter::clear('export');
 });
@@ -106,7 +106,7 @@ it('writes a right-to-left sheet with the id and phone as text and the lookup na
     unlink($path);
 
     expect($sheet)->toContain('rightToLeft="true"')
-        ->and(dataRows($xlsx)[0])->toContain($person->full_name)->toContain('012345678')->toContain('0591234567')->toContain('غزة');  // @fake-pii
+        ->and(dataRows($xlsx)[0])->toContain($person->full_name)->toContain('012345678')->toContain('0591234567')->toContain('السهل');  // @fake-pii
 });
 
 it('exports the visible columns of the user and always the name first', function () {

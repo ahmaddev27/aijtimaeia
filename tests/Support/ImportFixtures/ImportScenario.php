@@ -77,7 +77,7 @@ final class ImportScenario
     private function mainRows(): array
     {
         $n = FakeWorkbookFactory::fakeName(...);
-        $at = fn (string $sector, string $region, string $gov = 'غزة'): array => ['مهمة 1', 'عضو', $region, $sector, $gov, 'تم التحقق'];
+        $at = fn (string $sector, string $region, string $gov = 'السهل'): array => ['مهمة 1', 'عضو', $region, $sector, $gov, 'تم التحقق'];
 
         return [
             ['م', 'الاسم', 'الهوية', 'رقم جوال اساسي', 'رقم جوال تيار', 'المهمة', 'المسمى التنظيمي', 'المنطقة', 'القاطع', 'المحافظة', 'الحالة'],

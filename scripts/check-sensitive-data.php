@@ -11,9 +11,27 @@ declare(strict_types=1);
  *
  * Matched values are never printed, so the check itself cannot leak data into logs.
  * A line that deliberately holds fake test data opts out with the marker "@fake-pii".
+ *
+ * Real place names (governorates, sectors, regions, cities, camps) are blocked too. The list holds only SHA-256 hashes
+ * of normalized forms (no tatweel or diacritics; alef forms, ta marbuta and ya unified; the leading article and one
+ * prefix letter dropped), compared with every single word and every two-word window of a line, so this file never
+ * spells a name. Words that are also common (a direction, "middle") are listed only inside their place phrase.
+ * A true false positive opts out with the marker "@fake-place" on its line. To add a name, hash its normalized form
+ * with sha256 and append the digest; never write the name here.
  */
 
 const FAKE_DATA_MARKER = '@fake-pii';
+
+const FAKE_PLACE_MARKER = '@fake-place';
+
+const REAL_PLACE_NAME_HASHES = [
+    '45ea7ddd48bb2d51f8cf87b9988ddd343d988476ab4657ba792976fe116b6e46',
+    '396b4d1d50ef1e81e4a2962a776ba4efb8af8498c5ae1cda4e67281ded9c6baa',
+    '3f51db2d1f09fc4a537b7ba9060dd13671842cde34564b10e0ae8edf15fd4803',
+    'e6a237d0a335d9646ada6e4fd97e84baa7a366b8dca1d80929c60003b81b4fc9',
+    '7b38895a3a5415f7f061b4d670b187b7113d27d6ff5495693e1fb3f27735a94a',
+    '2c4d8bc1f90fd077ef80150d8ad7e502d3f3e11e8668ee723af19ad1322b88b3',
+];
 
 const MAX_SCANNED_BYTES = 5 * 1024 * 1024;
 
@@ -168,7 +186,8 @@ function scanContent(string $path, string $content): array
 
     $violations = [];
 
-    foreach (preg_split('/\R/', $content) ?: [] as $index => $line) {
+    // Not \R: without the /u flag it also splits at the byte 0x85, which sits inside Arabic letters such as the one for m.
+    foreach (preg_split('/\r\n|\r|\n/', $content) ?: [] as $index => $line) {
         if (str_contains($line, FAKE_DATA_MARKER)) {
             continue;
         }
@@ -182,6 +201,10 @@ function scanContent(string $path, string $content): array
 
         if (containsPhoneNumber($line)) {
             $violations[] = "{$location}  possible phone number";
+        }
+
+        if (containsRealPlaceName($line)) {
+            $violations[] = "{$location}  possible real place name (use an invented one)";
         }
     }
 
@@ -218,6 +241,82 @@ function containsPhoneNumber(string $line): bool
 {
     foreach (PHONE_PATTERNS as $pattern) {
         if (preg_match($pattern, $line) === 1) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function containsRealPlaceName(string $line): bool
+{
+    if (str_contains($line, FAKE_PLACE_MARKER) || preg_match('/\p{Arabic}/u', $line) !== 1) {
+        return false;
+    }
+
+    $words = array_map(placeWordForms(...), placeWords($line));
+
+    foreach ($words as $index => $forms) {
+        $window = isset($words[$index + 1]) ? joinForms($forms, $words[$index + 1]) : [];
+
+        if (hasPlaceHash([...$forms, ...$window])) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/** @return list<string> */
+function placeWords(string $line): array
+{
+    $text = preg_replace('/[\x{0640}\x{064B}-\x{065F}\x{0670}]/u', '', $line) ?? '';
+    $text = strtr($text, ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ٱ' => 'ا', 'ة' => 'ه', 'ى' => 'ي']);
+
+    return preg_split('/[^\p{L}\p{N}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+}
+
+/** @return list<string> the word, and the word without one prefix letter and/or the article */
+function placeWordForms(string $word): array
+{
+    $forms = [$word];
+
+    if (preg_match('/^[وفبلك](.+)$/u', $word, $match) === 1) {
+        $forms[] = $match[1];
+    }
+
+    foreach ($forms as $form) {
+        if (str_starts_with($form, 'ال')) {
+            $forms[] = mb_substr($form, 2);
+        }
+    }
+
+    return array_values(array_unique($forms));
+}
+
+/**
+ * @param  list<string>  $first
+ * @param  list<string>  $second
+ * @return list<string>
+ */
+function joinForms(array $first, array $second): array
+{
+    $joined = [];
+
+    foreach ($first as $head) {
+        foreach ($second as $tail) {
+            $joined[] = $head . ' ' . $tail;
+        }
+    }
+
+    return $joined;
+}
+
+/** @param  list<string>  $candidates */
+function hasPlaceHash(array $candidates): bool
+{
+    foreach ($candidates as $candidate) {
+        if (in_array(hash('sha256', $candidate), REAL_PLACE_NAME_HASHES, true)) {
             return true;
         }
     }

@@ -21,8 +21,8 @@ describe('select values', () => {
     });
 
     it('builds options from id and name rows', () => {
-        expect(toOptions([{ id: 3, name: 'غزة' }])).toEqual([
-            { value: '3', label: 'غزة' },
+        expect(toOptions([{ id: 3, name: 'السهل' }])).toEqual([
+            { value: '3', label: 'السهل' },
         ]);
     });
 });
