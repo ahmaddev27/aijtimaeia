@@ -30,5 +30,5 @@ it('counts the studies a governorate sent by status through the sender governora
 });
 
 it('keeps the request to study key unique, so one request makes one study', function () {
-    expect((int) DB::selectOne("select non_unique from information_schema.statistics where table_schema = database() and table_name = 'member_requests' and index_name = ?", ['uq_member_requests_case_study'])->non_unique)->toBe(0);
+    expect((int) DB::selectOne("select non_unique as is_shared from information_schema.statistics where table_schema = database() and table_name = 'member_requests' and index_name = ?", ['uq_member_requests_case_study'])->is_shared)->toBe(0);
 });

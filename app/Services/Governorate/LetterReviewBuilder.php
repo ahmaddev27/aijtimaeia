@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
  * import and the governorate's Excel import send theirs, for a person of the committee to decide. The key of an item
  * holds the request id, so writing the same difference twice leaves one item.
  */
-class LetterRequestReviews
+class LetterReviewBuilder
 {
     private const TYPES = [
         'full_name' => DataReviewType::NameConflict,

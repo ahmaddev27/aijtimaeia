@@ -169,6 +169,7 @@ it('bumps the data version after the send', function () {
 it('reads the people and writes the studies in a fixed number of queries however long the letter is', function () {
     $account = Kit::account();
     $count = function (array $ids) use ($account): array {
+        DB::flushQueryLog();
         DB::enableQueryLog();
         app(GovernorateLetterService::class)->send($account, $ids, null);
         $sql = array_column(DB::getQueryLog(), 'query');

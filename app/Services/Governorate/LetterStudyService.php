@@ -36,7 +36,7 @@ class LetterStudyService
         private readonly DataReviewRepository $dataReviews,
         private readonly OutgoingNumberService $numbers,
         private readonly PersonSnapshotBuilder $snapshots,
-        private readonly LetterRequestReviews $differences,
+        private readonly LetterReviewBuilder $differences,
         private readonly CaseStudyService $audited,
     ) {}
 
