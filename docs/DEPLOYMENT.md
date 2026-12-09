@@ -1,6 +1,6 @@
 # دليل النشر والتشغيل
 
-يشرح هذا الدليل تشغيل النظام على خادم VPS واحد بـ Docker Compose. الخدمات: `caddy` و`app` و`horizon` و`scheduler` و`mysql` و`redis` (الملف `docker/compose.prod.yml`).
+يشرح هذا الدليل تشغيل النظام على خادم VPS واحد بـ Docker Compose. الخدمات: `caddy` و`app` و`horizon` و`scheduler` و`pulse` و`mysql` و`redis` (الملف `docker/compose.prod.yml`).
 
 ## تحذير أساسي: Docker يتجاوز UFW
 
@@ -52,7 +52,7 @@ sudo chown deploy:deploy /opt/aijtimaeia
 يرفض `deploy.sh` النشر إذا كان `APP_KEY` أو `DB_PASSWORD` أو `REDIS_PASSWORD` فارغاً أو `null` أو احتوت كلمة مرور Redis على رموز غير مسموحة، ولا يطبع القيم. مستوى السجل في الإنتاج `warning` دائماً (`PROD_LOG_LEVEL` لتغييره)؛ قيمة `LOG_LEVEL` في `.env` تُتجاهل.
 
 #### حدود الذاكرة وعدد العمّال (خادم 4 GB)
-كل خدمة لها `mem_limit` في `docker/compose.prod.yml` وتُضبط من `.env`: `MYSQL_MEM_LIMIT` (1536m، و`innodb_buffer_pool_size` 896M في `docker/mysql/my.cnf`)، `REDIS_MEM_LIMIT` (256m)، `APP_MEM_LIMIT` (1g)، `HORIZON_MEM_LIMIT` (512m)، `SCHEDULER_MEM_LIMIT` (256m)، `CADDY_MEM_LIMIT` (128m). عدد عمّال PHP-FPM `FPM_MAX_CHILDREN` (الافتراضي 10، نحو 100 MB لكل عامل)، ولرابط الأعضاء العام مجمّع مستقل صغير `FPM_INTAKE_CHILDREN` (الافتراضي 3، المنفذ 9001) كي لا يستهلك فيضان عليه عمّال النظام. يحدّ Redis ذاكرته بـ `REDIS_MAXMEMORY` (الافتراضي 160mb تحت `REDIS_MEM_LIMIT` لتبقى مساحة لنسخ AOF) بسياسة `volatile-lru`: تُطرد عند الامتلاء المفاتيح ذات المدة فقط (الجلسات وعدّادات الحدود وكاشات TTL)، أما قوائم الطوابير والمفاتيح الدائمة فلا مدة لها فلا تُطرد. على خادم أكبر ارفع `FPM_MAX_CHILDREN` و`APP_MEM_LIMIT` معاً، وقِس بـ `docker stats` و`ps --no-headers -o rss -C php-fpm` داخل حاوية `app`. التصدير والـ PDF يبقيان بثّاً مع مهلات طويلة، لذلك لا تخفّض `APP_MEM_LIMIT` تحت 1g.
+كل خدمة لها `mem_limit` في `docker/compose.prod.yml` وتُضبط من `.env`: `MYSQL_MEM_LIMIT` (1536m، و`innodb_buffer_pool_size` 896M في `docker/mysql/my.cnf`)، `REDIS_MEM_LIMIT` (256m)، `APP_MEM_LIMIT` (1g)، `HORIZON_MEM_LIMIT` (512m)، `SCHEDULER_MEM_LIMIT` (256m)، `PULSE_MEM_LIMIT` (256m)، `CADDY_MEM_LIMIT` (128m). عدد عمّال PHP-FPM `FPM_MAX_CHILDREN` (الافتراضي 10، نحو 100 MB لكل عامل)، ولرابط الأعضاء العام مجمّع مستقل صغير `FPM_INTAKE_CHILDREN` (الافتراضي 3، المنفذ 9001) كي لا يستهلك فيضان عليه عمّال النظام. يحدّ Redis ذاكرته بـ `REDIS_MAXMEMORY` (الافتراضي 160mb تحت `REDIS_MEM_LIMIT` لتبقى مساحة لنسخ AOF) بسياسة `volatile-lru`: تُطرد عند الامتلاء المفاتيح ذات المدة فقط (الجلسات وعدّادات الحدود وكاشات TTL)، أما قوائم الطوابير والمفاتيح الدائمة فلا مدة لها فلا تُطرد. على خادم أكبر ارفع `FPM_MAX_CHILDREN` و`APP_MEM_LIMIT` معاً، وقِس بـ `docker stats` و`ps --no-headers -o rss -C php-fpm` داخل حاوية `app`. التصدير والـ PDF يبقيان بثّاً مع مهلات طويلة، لذلك لا تخفّض `APP_MEM_LIMIT` تحت 1g.
 
 كلمات المرور عشوائية وطويلة (`openssl rand -hex 24`). لا تُكتب في أي ملف داخل المستودع.
 مستخدم root في MySQL له كلمة مرور عشوائية لا تُحفظ؛ التطبيق لا يحتاجه. للصيانة الاستثنائية استخدم `docker compose exec mysql` مع إعادة تهيئة موثقة من MySQL.
@@ -117,6 +117,7 @@ cd /opt/aijtimaeia && docker/server/deploy.sh <الوسم> ghcr.io/<المالك
 - اللوجات (مدوّرة 10MB × 5 لكل حاوية): نفس الأمر مع `logs --tail=100 app`.
 - سجل MySQL البطيء `slow.log` يحوي نص SQL (قد يتضمن أسماء أو هويات بحث)، فهو بصلاحية 600 لمستخدم `mysql` ويُدوَّر بـ `docker/server/rotate-slow-log.sh` (نسخ ثم تفريغ، 7 نسخ). يعمل بعد كل نشر، وأضف تشغيله يومياً: `0 3 * * * INSTALL_DIR=/opt/aijtimaeia /opt/aijtimaeia/docker/server/rotate-slow-log.sh`. لا يُرسل الملف خارج الخادم، ويفحصه `ci-smoke.sh`.
 - كل الحاويات `restart: unless-stopped` وبلا root، ولكل خدمة healthcheck.
+- **Pulse عبر Redis:** يفرض ملف compose القيمتين `PULSE_INGEST_DRIVER=redis` و`PULSE_REDIS_CONNECTION=queues` لكل حاويات Laravel، فلا يلزم تعديل `.env` على الخادم. كل طلب يضيف قياساته إلى stream في قاعدة Redis الخاصة بالطوابير (رقم 3، لا يمسّها `cache:clear`)، وحاوية `pulse` (`php artisan pulse:work`، حد ذاكرة `PULSE_MEM_LIMIT`) تجمعها وتكتبها في `pulse_aggregates` دفعات: upsert واحد لكل (فترة، مفتاح) في الدفعة بدل واحد لكل طلب، فلا ينتظر المستخدمون أقفال الصفوف الساخنة (مثل `spatie.permission.cache` و`settings:version`). إن توقفت `pulse` لم يتأثر أي طلب، لكن اللوحة تتأخر ويكبر الـ stream حتى يقلّمه Pulse (`PULSE_INGEST_KEEP`، 7 أيام). عند النشر الأول يكفي `up -d` (يبني الحاوية الجديدة)، ولا خطوة يدوية. التطوير المحلي على Laragon يبقى على `PULSE_INGEST_DRIVER=storage` (الافتراضي) ولا يحتاج `pulse:work`.
 
 ## 7. النسخ الاحتياطي والاستعادة
 
@@ -165,7 +166,7 @@ scripts/restore-backup.sh --latest offsite:aijtimaeia-backups --identity backup-
 - `--object <remote:path/name>` بدل `--latest` لاختيار نسخة بعينها.
 - السكربت يرفض قاعدة فيها جداول إلا مع `--force`.
 - في النهاية يطبع عدد الصفوف لكل جدول؛ قارنه بالأصل (نفس الاستعلام `SELECT COUNT(*)` لكل جدول).
-- لاستبدال قاعدة الإنتاج بعد كارثة: أوقف `app` و`horizon` و`scheduler`، استرجع إلى قاعدة جديدة، تحقق من الأعداد، ثم وجّه `DB_DATABASE` إليها أو انقل محتواها، وأعد التشغيل.
+- لاستبدال قاعدة الإنتاج بعد كارثة: أوقف `app` و`horizon` و`scheduler` و`pulse`، استرجع إلى قاعدة جديدة، تحقق من الأعداد، ثم وجّه `DB_DATABASE` إليها أو انقل محتواها، وأعد التشغيل.
 
 ### 7.4 تجربة الاسترجاع قبل الإطلاق (المطلوب: أقل من 4 ساعات)
 1. سجّل وقت البدء. شغّل `backup:run --sync` على الإنتاج (أو الخادم التجريبي ببيانات تجريبية) وتأكد من ظهور كائن جديد مشفّر في الوجهة.
@@ -215,7 +216,7 @@ export MYSQL_PWD=<target-mysql-password>
 scripts/restore-backup.sh --object <restore-folder>/transfer.sql.gz.age --identity <backup-key.txt> \
     --database <new_database> --host <db-host> --user <db-user> | tee server-counts.txt
 ```
-إن كان الاسترجاع على خادم الإنتاج نفسه فأوقف `app` و`horizon` و`scheduler` أولاً واسترجع إلى قاعدة جديدة، ثم اتبع آخر فقرة من 7.3. خذ نسخة `backup:run --sync` قبل أي تبديل. بعد الاسترجاع أنشئ السوبر أدمن بـ `php artisan users:create-super-admin` ثم المستخدمين حسب الأدوار.
+إن كان الاسترجاع على خادم الإنتاج نفسه فأوقف `app` و`horizon` و`scheduler` و`pulse` أولاً واسترجع إلى قاعدة جديدة، ثم اتبع آخر فقرة من 7.3. خذ نسخة `backup:run --sync` قبل أي تبديل. بعد الاسترجاع أنشئ السوبر أدمن بـ `php artisan users:create-super-admin` ثم المستخدمين حسب الأدوار.
 
 ### 9.4 مقارنة الأعداد
 قارن ما طبعه السكربتان (نفس الاستعلام في الجهتين):

@@ -59,7 +59,7 @@ check_published_ports() {
 
 check_non_root() {
     local service uid
-    for service in caddy app horizon scheduler mysql redis; do
+    for service in caddy app horizon scheduler pulse mysql redis; do
         uid="$("${compose[@]}" exec -T "$service" id -u)"
         [[ "$uid" != "0" ]] || fail "$service runs as root"
     done
@@ -67,7 +67,7 @@ check_non_root() {
 
 check_healthy() {
     local service status
-    for service in caddy app horizon scheduler mysql redis; do
+    for service in caddy app horizon scheduler pulse mysql redis; do
         status="$(docker inspect -f '{{.State.Health.Status}}' "$("${compose[@]}" ps -q "$service")")"
         [[ "$status" == "healthy" ]] || fail "$service health is $status"
     done
@@ -102,7 +102,7 @@ check_redis_password_not_in_argv() {
 
 check_memory_limits() {
     local service limit
-    for service in caddy app horizon scheduler mysql redis; do
+    for service in caddy app horizon scheduler pulse mysql redis; do
         limit="$(docker inspect -f '{{.HostConfig.Memory}}' "$("${compose[@]}" ps -q "$service")")"
         [[ "$limit" -gt 0 ]] || fail "$service has no memory limit"
     done

@@ -1751,5 +1751,5 @@ stateDiagram-v2
 - **البنية الطبقية:** Controllers رفيعة ← Services للمنطق والمعاملات ← Repositories للاستعلامات ← Models. والأدوات المشتركة في `app/Support`: `ArabicNormalizer` و`NationalId` و`PhoneNormalizer` و`ArabicNumberWords` و`ArabicDate`.
 - **قاعدة البيانات:** لكل نمط استعلام فهرس يخدمه، ولكل فهرس اختبار EXPLAIN. التفاصيل في `docs/DATA_MODEL.md`.
 - **التطوير:** على Laragon في ويندوز (PHP 8.4، MySQL 8.4، Redis، Node 22). الطوابير محلياً بـ `php artisan queue:work` بدل Horizon.
-- **الإنتاج:** Docker Compose على VPS بنظام Ubuntu LTS، بالخدمات: `caddy` و`app` و`horizon` و`scheduler` و`mysql` و`redis`. المنشور 80 و443 فقط عبر Caddy.
+- **الإنتاج:** Docker Compose على VPS بنظام Ubuntu LTS، بالخدمات: `caddy` و`app` و`horizon` و`scheduler` و`pulse` و`mysql` و`redis`. المنشور 80 و443 فقط عبر Caddy.
 - **CI/CD:** GitHub Actions يشغّل الاختبارات والفحوص، ويبني صورة الإنتاج ويختبرها، ويرفعها إلى GitHub Container Registry. تحديث قاعدة البيانات (`php artisan migrate --force`) خطوة نشر منفصلة.
