@@ -259,23 +259,18 @@ const viewport = (width, engine) => ({
 });
 
 /**
- * A page of a touch context. Chromium's device emulation reports a coarse pointer only when it is told to emit touch
- * events, and the 44px rules of the app are keyed on a coarse pointer, as a real phone or tablet reports it.
+ * Chromium's device emulation does not report a coarse pointer by itself, and the 44px rules of the app are keyed on one
+ * (as a real phone or tablet reports it). The blink settings below are what a touch-only device has: a coarse primary
+ * pointer and no hover. (2 = coarse, 1 = none; 4 would be fine.)
  */
-async function openPage(context, engine) {
-    const page = await context.newPage();
+const COARSE_POINTER_ARGS = ['--blink-settings=primaryPointerType=2,availablePointerTypes=2,primaryHoverType=1,availableHoverTypes=1'];
 
-    if (engine === 'chromium') {
-        const session = await context.newCDPSession(page);
-        await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-        await session.send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' });
-    }
+const launchOptions = (engine) => (engine === 'chromium' ? { args: COARSE_POINTER_ARGS } : {});
 
-    return page;
-}
+const openPage = (context) => context.newPage();
 
 async function reviewScreens(type, engine, session, screens, results) {
-    const browser = await type.launch();
+    const browser = await type.launch(launchOptions(engine));
 
     for (const width of widthsFor(engine)) {
         const context = await browser.newContext({ ...viewport(width, engine), storageState: session });
@@ -466,7 +461,7 @@ async function main() {
     if (!PASSWORD) throw new Error('MOBILE_REVIEW_PASSWORD is required');
     mkdirSync(OUT, { recursive: true });
     const results = [];
-    const browser = await chromium.launch();
+    const browser = await chromium.launch(launchOptions('chromium'));
 
     const staff = await signIn(browser, process.env.REVIEW_USERNAME);
     const staffFound = await discoverAll(staff.page, STAFF_DETAILS);

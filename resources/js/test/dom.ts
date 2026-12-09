@@ -9,10 +9,10 @@ class ResizeObserverStub {
     disconnect(): void {}
 }
 
-/** A desktop screen that matches nothing: the mobile hook then picks the desktop layout. */
+/** A desktop screen: only a fine pointer matches, so the mobile hook picks the desktop layout and downloads open a tab. */
 window.matchMedia ??= (query: string) =>
     ({
-        matches: false,
+        matches: query === '(any-pointer: fine)',
         media: query,
         addEventListener: () => {},
         removeEventListener: () => {},
