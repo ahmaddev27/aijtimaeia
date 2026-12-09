@@ -302,9 +302,11 @@ it('lets a user without the permission to add people only skip an unknown id, an
 
     $json = checkFile($user, $file)->assertJsonPath('ok', true)->json();
 
+    $unknown = collect($json['diffs']['rows'])->firstWhere('kind', 'missing');
+
     expect($json['errors'])->toBe([])
-        ->and($json['diffs']['rows'][0]['row'])->toBe(3)
-        ->and($json['diffs']['rows'][0]['allowed'])->toBe(['skip']);
+        ->and($unknown['row'])->toBe(3)
+        ->and($unknown['allowed'])->toBe(['skip']);
 });
 
 it('requires gender and marital status only when the registry has none', function () {
