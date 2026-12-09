@@ -30,6 +30,10 @@ type Props = {
     section?: 'structure' | 'external';
     /** The case's amount with its currency, shown read-only in the external mode. */
     summary?: string;
+    /** The study page (#280) asks to stay on its own page after the approval. */
+    returnTo?: 'study';
+    /** Called once the approval is saved (the study page then asks for the letter's reason). */
+    onApproved?: () => void;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 };
@@ -102,6 +106,8 @@ function ApproveForm({
     governorate,
     section = 'structure',
     summary,
+    returnTo,
+    onApproved,
     open,
     onOpenChange,
 }: Props) {
@@ -128,12 +134,20 @@ function ApproveForm({
             external ? approveExternal.url(studyId) : approve.url(studyId),
             external
                 ? { budget_fund_id: budgetFundId }
-                : { amount, currency, budget_fund_id: budgetFundId },
+                : {
+                      amount,
+                      currency,
+                      budget_fund_id: budgetFundId,
+                      ...(returnTo ? { from: returnTo } : {}),
+                  },
             {
                 preserveScroll: true,
                 onStart: () => setProcessing(true),
                 onError: (serverErrors) => setErrors(serverErrors),
-                onSuccess: () => onOpenChange(false),
+                onSuccess: () => {
+                    onOpenChange(false);
+                    onApproved?.();
+                },
                 onFinish: () => setProcessing(false),
             },
         );

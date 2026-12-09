@@ -5,10 +5,13 @@ namespace App\Http\Requests\Disbursements;
 use App\Services\CaseStudies\CaseStudyFieldRules;
 use App\Support\NumericText;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /** «تم الصرف»: the amount and its currency are entered here, in the same request as the status change. */
 class ApproveCaseStudyRequest extends FormRequest
 {
+    public const FROM_STUDY = 'study';
+
     public function authorize(): bool
     {
         return true; // the route permission middleware and CaseStudyPolicy decide
@@ -17,7 +20,8 @@ class ApproveCaseStudyRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return CaseStudyFieldRules::disbursementRules();
+        // `from` lets the study page (#280) stay on its own page after the approval.
+        return CaseStudyFieldRules::disbursementRules() + ['from' => ['nullable', Rule::in([self::FROM_STUDY])]];
     }
 
     /** The validated amount with exactly two decimals, so the column and the audit hold the same string. */
@@ -32,6 +36,11 @@ class ApproveCaseStudyRequest extends FormRequest
         $id = $this->validated('budget_fund_id');
 
         return $id === null ? null : (int) $id;
+    }
+
+    public function fromStudyPage(): bool
+    {
+        return $this->validated('from') === self::FROM_STUDY;
     }
 
     public function currency(): string

@@ -75,6 +75,7 @@ class E2eSeeder extends Seeder
         $this->seedMemberRequests($governorates);
         $this->seedBudgets($governorates['a'], $admin);
         $this->seedTicketHistory($governorates['a'], $admin);
+        $this->seedFieldCorrespondence($governorates, $admin);
         $this->writeState();
     }
 
@@ -510,6 +511,32 @@ class E2eSeeder extends Seeder
             'request_id' => $request->id,
             'person' => ['name' => $member->full_name, 'national_id' => $member->national_id],
         ];
+    }
+
+    /**
+     * Studies for the field-correspondence specs (#280): two disbursed ones of governorate A and one of governorate B, and
+     * two pending ones of A (one for an approver, one for a researcher). They are in dollars, which the monthly budget
+     * report (shekels) never counts.
+     *
+     * @param  array{a: Governorate, b: Governorate}  $governorates
+     */
+    private function seedFieldCorrespondence(array $governorates, User $admin): void
+    {
+        $plan = [
+            'a1' => ['حسام منير الحقلي', $governorates['a'], 60, 'disbursed'],
+            'a2' => ['سناء عادل الميداني', $governorates['a'], 61, 'disbursed'],
+            'b' => ['منى جابر الجنوبية', $governorates['b'], 63, 'disbursed'],
+            'pending' => ['وليد سامي المعلّق', $governorates['a'], 64, 'pending'],
+            'pending_ro' => ['لبنى حاتم المنتظرة', $governorates['a'], 65, 'pending'],
+        ];
+        $state = [];
+
+        foreach ($plan as $key => [$name, $governorate, $offset, $status]) {
+            $study = $this->study($this->createPerson($name, $governorate), $offset, $status, $admin);
+            $state[$key] = ['id' => $study->id, 'number' => $study->outgoing_number];
+        }
+
+        $this->state['field_correspondence'] = $state;
     }
 
     private function writeState(): void

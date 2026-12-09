@@ -1,4 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { Amount } from '@/components/amount';
 import { AppAlert } from '@/components/app-alert';
@@ -19,6 +20,8 @@ import { PageHeader } from '@/components/page-header';
 import { TableSkeleton } from '@/components/skeletons';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useConfirm } from '@/hooks/use-confirm';
 import { useLastPageRedirect } from '@/hooks/use-last-page-redirect';
 import { useListVisit } from '@/hooks/use-list-visit';
 import { useSyncedState } from '@/hooks/use-synced-state';
@@ -33,7 +36,16 @@ import {
     show,
 } from '@/routes/case-studies';
 import { create as importCreate } from '@/routes/case-studies/import';
+import { store as storeCorrespondence } from '@/routes/correspondences';
 import type { BreadcrumbItem } from '@/types';
+import { useAutoDownload } from '../correspondences/auto-download';
+import { CorrespondenceReasonDialog } from './correspondence-reason-dialog';
+import {
+    filterScopeKey,
+    pageFullyChosen,
+    togglePageSelection,
+} from './selection';
+import { RowCheckbox, RowNote, SelectionBar } from './selection-parts';
 
 type Row = {
     id: number;
@@ -41,11 +53,13 @@ type Row = {
     person_id: number;
     person_name: string | null;
     letter_date: string | null;
+    governorate_id: number | null;
     governorate: string | null;
     amount: string | null;
     currency: string | null;
     currency_label: string | null;
     status: { value: string; label: string };
+    correspondence_numbers?: string[];
     creator: string | null;
     created_at: string | null;
 };
@@ -76,23 +90,49 @@ type Props = {
         creators: IdOption[];
         committees: IdOption[];
     };
-    can: { create: boolean; export: boolean; import: boolean };
+    can: {
+        create: boolean;
+        export: boolean;
+        import: boolean;
+        correspond: boolean;
+    };
+    status?: string | null;
+    print?: number | null;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'دراسات الحالة', href: index() },
 ];
 
-function RowCard({ row }: { row: Row }) {
+type Selection = {
+    chosen: Row[];
+    onToggle: (row: Row, checked: boolean) => void;
+};
+
+function RowCard({
+    row,
+    selection,
+}: {
+    row: Row;
+    selection: Selection | null;
+}) {
     return (
         <li
             key={row.id}
             className="flex flex-col gap-2 rounded-xl border p-4"
         >
             <div className="flex items-center justify-between gap-2">
+                {selection && (
+                    <RowCheckbox
+                        touch
+                        row={row}
+                        chosen={selection.chosen}
+                        onToggle={selection.onToggle}
+                    />
+                )}
                 <Link
                     href={show(row.id)}
-                    className="inline-flex min-h-11 min-w-11 items-center font-bold text-primary underline-offset-4 hover:underline"
+                    className="me-auto inline-flex min-h-11 min-w-11 items-center font-bold text-primary underline-offset-4 hover:underline"
                 >
                     <LtrText>{row.number}</LtrText>
                 </Link>
@@ -101,7 +141,10 @@ function RowCard({ row }: { row: Row }) {
                     label={row.status.label}
                 />
             </div>
-            <div>{row.person_name ?? '—'}</div>
+            <div>
+                {row.person_name ?? '—'}
+                {selection && <RowNote row={row} chosen={selection.chosen} />}
+            </div>
             <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
                 <span>{row.governorate ?? '—'}</span>
                 <LtrText>{row.letter_date}</LtrText>
@@ -138,8 +181,25 @@ export default function CaseStudiesIndex({
     dir,
     options,
     can,
+    status,
+    print,
 }: Props) {
     const { busy, typed, go } = useListVisit(index.url());
+    const confirm = useConfirm();
+    const [chosen, setChosen] = useState<Row[]>([]);
+    const [asking, setAsking] = useState(false);
+    const [sending, setSending] = useState(false);
+    const [problem, setProblem] = useState<string | null>(null);
+    // A new filter starts a new selection; paging and sorting keep it, whole rows included.
+    const scope = filterScopeKey(filters);
+    const [seenScope, setSeenScope] = useState(scope);
+
+    if (scope !== seenScope) {
+        setSeenScope(scope);
+        setChosen([]);
+    }
+
+    useAutoDownload(print);
     const [number, setNumber] = useSyncedState(
         String(filters.outgoing_number ?? ''),
     );
@@ -183,6 +243,62 @@ export default function CaseStudiesIndex({
         );
 
     const toPage = (page: number) => go(query({ page }));
+
+    const toggle = (row: Row, checked: boolean) =>
+        setChosen(
+            checked
+                ? [...chosen, row]
+                : chosen.filter((other) => other.id !== row.id),
+        );
+    const selection: Selection | null = can.correspond
+        ? { chosen, onToggle: toggle }
+        : null;
+
+    /** One study asks for its reason; two or more become one group letter, after a confirmation. */
+    const send = async () => {
+        const [first] = chosen;
+
+        if (chosen.length === 1) {
+            setAsking(true);
+
+            return;
+        }
+
+        const confirmed = await confirm({
+            title: `إنشاء مراسلة جماعية لعدد ${chosen.length}؟`,
+            description:
+                'يُحجز رقم الصادر ولا يمكن إعادة استخدامه، وتُحفظ المبالغ كما هي الآن.',
+            confirmLabel: 'إنشاء وتنزيل',
+            confirmIcon: actionIcons.confirm,
+            tone: 'warning',
+        });
+
+        if (!confirmed) {
+            return;
+        }
+
+        router.post(
+            storeCorrespondence.url(),
+            {
+                kind: 'group',
+                study_ids: chosen.map((row) => row.id),
+                governorate_id: first.governorate_id,
+                currency: first.currency,
+                return: 'back',
+            },
+            {
+                preserveScroll: true,
+                onStart: () => {
+                    setSending(true);
+                    setProblem(null);
+                },
+                onFinish: () => setSending(false),
+                onError: (errors) =>
+                    setProblem(Object.values(errors)[0] ?? null),
+                onSuccess: () => setChosen([]),
+            },
+        );
+    };
 
     useLastPageRedirect(
         studies.page,
@@ -234,6 +350,9 @@ export default function CaseStudiesIndex({
                         )
                     }
                 />
+
+                {status && <AppAlert tone="success">{status}</AppAlert>}
+                {problem && <AppAlert tone="error">{problem}</AppAlert>}
 
                 {filters.import_id && (
                     <AppAlert tone="info">
@@ -334,7 +453,7 @@ export default function CaseStudiesIndex({
                 {busy ? (
                     <TableSkeleton
                         rows={Math.min(studies.per_page, 20)}
-                        columns={7}
+                        columns={can.correspond ? 8 : 7}
                     />
                 ) : studies.data.length === 0 ? (
                     <EmptyState
@@ -362,6 +481,26 @@ export default function CaseStudiesIndex({
                         <ListTable>
                             <thead>
                                 <tr>
+                                    {can.correspond && (
+                                        <Th className="w-12">
+                                            <Checkbox
+                                                aria-label="تحديد كل دراسات الصفحة"
+                                                checked={pageFullyChosen(
+                                                    studies.data,
+                                                    chosen,
+                                                )}
+                                                onCheckedChange={(value) =>
+                                                    setChosen(
+                                                        togglePageSelection(
+                                                            studies.data,
+                                                            chosen,
+                                                            value === true,
+                                                        ),
+                                                    )
+                                                }
+                                            />
+                                        </Th>
+                                    )}
                                     <Th className="w-28">رقم الصادر</Th>
                                     <Th className="min-w-56">الاسم</Th>
                                     <Th className="w-32 text-end">المبلغ</Th>
@@ -386,6 +525,15 @@ export default function CaseStudiesIndex({
                                         key={row.id}
                                         href={show.url(row.id)}
                                     >
+                                        {selection && (
+                                            <Td>
+                                                <RowCheckbox
+                                                    row={row}
+                                                    chosen={chosen}
+                                                    onToggle={toggle}
+                                                />
+                                            </Td>
+                                        )}
                                         <Td>
                                             <Link
                                                 href={show(row.id)}
@@ -394,7 +542,15 @@ export default function CaseStudiesIndex({
                                                 <LtrText>{row.number}</LtrText>
                                             </Link>
                                         </Td>
-                                        <Td>{row.person_name ?? '—'}</Td>
+                                        <Td>
+                                            {row.person_name ?? '—'}
+                                            {selection && (
+                                                <RowNote
+                                                    row={row}
+                                                    chosen={chosen}
+                                                />
+                                            )}
+                                        </Td>
                                         <Td className="text-end">
                                             <Amount
                                                 amount={row.amount}
@@ -421,11 +577,24 @@ export default function CaseStudiesIndex({
                         <MobileList
                             items={studies.data}
                             renderItem={(row) => (
-                                <RowCard key={row.id} row={row} />
+                                <RowCard
+                                    key={row.id}
+                                    row={row}
+                                    selection={selection}
+                                />
                             )}
                             className="flex flex-col gap-3"
                         />
                     </>
+                )}
+
+                {chosen.length > 0 && (
+                    <SelectionBar
+                        count={chosen.length}
+                        busy={sending}
+                        onSend={send}
+                        onClear={() => setChosen([])}
+                    />
                 )}
 
                 <ListPager
@@ -436,6 +605,14 @@ export default function CaseStudiesIndex({
                     onPage={toPage}
                 />
             </PageContainer>
+            {chosen.length === 1 && (
+                <CorrespondenceReasonDialog
+                    studyId={chosen[0].id}
+                    open={asking}
+                    onOpenChange={setAsking}
+                    onCreated={() => setChosen([])}
+                />
+            )}
         </AppLayout>
     );
 }

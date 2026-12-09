@@ -93,7 +93,7 @@ export const navigationItems: PermissionNavItem[] = [
         permission: 'case_studies.view',
     },
     {
-        title: 'المراسلات',
+        title: 'مراسلات الساحة',
         href: correspondencesIndex(),
         icon: Mail,
         permission: 'correspondences.view',

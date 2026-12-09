@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\CaseStudyStatus;
 use App\Models\Correspondence;
 use App\Models\Governorate;
 use App\Services\SettingsService;
@@ -42,4 +43,32 @@ it('walks a group and an individual letter from the picker to the reprint with a
     expect(substr($pdf->streamedContent(), 0, 5))->toBe('%PDF-')
         ->and(Activity::query()->where('log_name', 'export')->count())->toBe(1)
         ->and(Activity::query()->where('subject_type', $group->getMorphClass())->count())->toBeGreaterThanOrEqual(2);
+});
+
+it('walks a pending study from its page through the disbursement to its letter, with a separate audit entry for each step', function () {
+    $governorate = Governorate::factory()->create();
+    $user = Corr::user(['case_studies.view', 'correspondences.view', 'correspondences.create', 'disbursements.approve']);
+    $study = Corr::study($governorate, state: ['status' => CaseStudyStatus::Pending, 'disbursed_at' => null]);
+    $page = route('case-studies.show', $study);
+    Corr::recipient();
+
+    $this->actingAs($user)->get($page)->assertOk()
+        ->assertInertia(fn ($inertia) => $inertia->where('correspondence.mode', 'disburse')->where('correspondence.disabled_reason', null));
+
+    $this->actingAs($user)->from($page)->post(route('disbursements.approve', $study), ['amount' => '90.00', 'currency' => 'ILS', 'from' => 'study'])
+        ->assertRedirect($page);
+    expect($study->fresh()->status)->toBe(CaseStudyStatus::Disbursed)
+        ->and(Correspondence::query()->count())->toBe(0);
+
+    $this->actingAs($user)->get($page)->assertInertia(fn ($inertia) => $inertia->where('correspondence.mode', 'create'));
+
+    $this->actingAs($user)->from($page)->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'reason' => 'سبب تجريبي', 'return' => 'back'])
+        ->assertRedirect($page);
+    $letter = Correspondence::query()->sole();
+
+    $this->actingAs($user)->get($page)
+        ->assertInertia(fn ($inertia) => $inertia->where('print', $letter->id)->where('correspondence.letters.0.id', $letter->id));
+    expect(substr($this->actingAs($user)->get(route('correspondences.pdf', $letter->id))->assertOk()->streamedContent(), 0, 5))->toBe('%PDF-')
+        ->and(Activity::query()->where('log_name', 'case_study')->count())->toBe(1)
+        ->and(Activity::query()->where('subject_type', $letter->getMorphClass())->count())->toBeGreaterThanOrEqual(1);
 });

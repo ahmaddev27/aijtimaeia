@@ -24,7 +24,7 @@ type Props = {
     print?: number | null;
 };
 
-const TITLE = 'المراسلات';
+const TITLE = 'مراسلات الساحة';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: TITLE, href: index() }];
 

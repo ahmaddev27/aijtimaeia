@@ -39,7 +39,7 @@ export const navigationGroups: NavigationGroup[] = [
         label: 'دراسات الحالة والصرف',
         titles: [
             'دراسات الحالة',
-            'المراسلات',
+            'مراسلات الساحة',
             'الاعتماد والصرف',
             'قيد الانتظار',
         ],

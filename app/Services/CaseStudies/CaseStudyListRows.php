@@ -57,6 +57,7 @@ class CaseStudyListRows
             'person_id' => $study->person_id,
             'person_name' => $names['person'],
             'letter_date' => Carbon::parse($study->letter_date)->format('d-m-Y'),
+            'governorate_id' => $study->governorate_id,
             'governorate' => $names['governorate'],
             'amount' => $study->amount,
             'currency' => $study->currency?->value,

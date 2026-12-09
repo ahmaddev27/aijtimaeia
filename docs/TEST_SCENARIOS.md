@@ -149,7 +149,7 @@
 | التذاكر والحصة الشهرية ووقف الاستقبال (#212) | إيجابي/سلبي | مدير النظام | قيد التنفيذ |
 | المراسلة الفردية من صفحة الدراسة: السبب الافتراضي والمعدَّل، تنزيل PDF، رقم الصادر من التسلسل نفسه (#247) | إيجابي | باحث | Playwright: `correspondences.spec.ts` + Pest: `Correspondences/CorrespondenceCreateTest.php` |
 | المراسلة الجماعية: اختيار المحافظة والعملة والدراسات، الإجمالي، إعادة الطباعة من القائمة (#247) | إيجابي | باحث | Playwright: `correspondences.spec.ts` + Pest: `Flows/CorrespondenceFlowTest.php` |
-| رفض مراسلة من محافظتين أو عملتين أو لدراسة مرفوضة أو بلا مبلغ، وعدد الدراسات الخاطئ للنوع (#247) | سلبي | باحث | Pest: `Correspondences/CorrespondenceCreateTest.php` |
+| رفض مراسلة من محافظتين أو عملتين أو لدراسة غير «تم الصرف» (#280 بدل شرط #247) أو بلا مبلغ، وعدد الدراسات الخاطئ للنوع (#247) | سلبي | باحث | Pest: `Correspondences/CorrespondenceCreateTest.php` |
 | إعادة الطباعة لا تتغير بتعديل مبلغ أو مرسل إليه أو موقّع، وتوقيعة واحدة بلا موقّع ثانٍ (#247) | إيجابي | باحث | Pest: `Correspondences/CorrespondenceReprintTest.php` |
 | 403 لكل مسار مراسلة بلا صلاحيته، وملف بلا تخزين مؤقت وقيد تدقيق للطباعة (#247) | سلبي | مستخدم بلا صلاحية | Pest: `CorrespondenceCreateTest.php` و`CorrespondenceReprintTest.php` + Playwright: `correspondences.spec.ts` |
 | صيغ الجنس وكلمات المبلغ والعملة | إيجابي | لا ينطبق | Pest: `Unit/Services/CorrespondencePhraseBuilderTest.php` و`Unit/Support/ArabicNumberWordsTest.php` |
@@ -157,6 +157,12 @@
 | نص الكتاب الفردي والجماعي والتوقيعة الواحدة والاثنتان، وجمع المبالغ بلا float (#247) | إيجابي | لا ينطبق | Pest: `Unit/Services/Pdf/CorrespondenceRendererTest.php` و`Unit/Support/DecimalAmountTest.php` |
 | فهارس قوائم المراسلات والدراسات المؤهلة (#247) | إيجابي | لا ينطبق | Pest: `Explain/CorrespondenceExplainTest.php` |
 | منح صلاحيات المراسلة لأدوار طباعة الكتاب بالـ migration (#247) | إيجابي | مدير النظام | Pest: `Schema/GrantCorrespondencesMigrationTest.php` |
+| مراسلات الساحة (#280): التحديد من قائمة الدراسات مقيّد بمحافظة وعملة أول دراسة، والمخالفة رمادية مع السبب، ويُمسح التحديد بتغيّر الفلتر | إيجابي | باحث | Playwright: `field-correspondence.spec.ts` + Vitest: `selection.test.ts` |
+| مراسلات الساحة (#280): مراسلة جماعية من القائمة لدراستين وتنزيل الـ PDF، ويظهر رقم المراسلة بجانب الدراسة بعدها | إيجابي | باحث | Playwright: `field-correspondence.spec.ts` + Pest: `Correspondences/FieldCorrespondenceTest.php` |
+| مراسلات الساحة (#280): الدراسة قيد الانتظار بلا خانة تحديد، ورفض الخادم (422) لدراسة غير «تم الصرف» من أي مدخل | سلبي | باحث | Playwright: `field-correspondence.spec.ts` + Pest: `Correspondences/FieldCorrespondenceTest.php` و`CorrespondenceCreateTest.php` |
+| مراسلات الساحة (#280): زر «إرسال مراسلة» لدراسة قيد الانتظار: الصرف ثم السبب ثم المراسلة والـ PDF، وكل خطوة بقيد تدقيق | إيجابي | معتمد صرف | Playwright: `field-correspondence.spec.ts` + Pest: `Flows/CorrespondenceFlowTest.php` |
+| مراسلات الساحة (#280): الزر معطّل مع السبب بدون `disbursements.approve`، ولا زر للمرفوضة أو بلا `correspondences.create` | سلبي | باحث | Playwright: `field-correspondence.spec.ts` + Pest: `Correspondences/FieldCorrespondenceTest.php` |
+| مراسلات الساحة (#280): تسمية «مراسلات الساحة» بالقائمة الجانبية والعنوان والمسار | إيجابي | باحث | Playwright: `field-correspondence.spec.ts` |
 
 ## 9. التقارير والإدارة
 

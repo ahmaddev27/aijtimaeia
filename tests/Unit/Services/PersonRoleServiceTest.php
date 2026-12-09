@@ -1,9 +1,11 @@
 <?php
 
 use App\Enums\AuditLogName;
+use App\Enums\ImportExclusionKind;
 use App\Enums\RoleSource;
 use App\Models\Person;
 use App\Models\PersonRole;
+use App\Repositories\Contracts\ImportExclusionRepository;
 use App\Repositories\Contracts\PersonRepository;
 use App\Repositories\Contracts\PersonRoleRepository;
 use App\Services\Audit\AuditLogger;
@@ -20,7 +22,7 @@ function lockedPerson(bool $deleted = false): Person
     return $person;
 }
 
-function roleService(?Person $person, ?PersonRoleRepository $roles = null, ?AuditLogger $audit = null): PersonRoleService
+function roleService(?Person $person, ?PersonRoleRepository $roles = null, ?AuditLogger $audit = null, ?ImportExclusionRepository $exclusions = null): PersonRoleService
 {
     $people = Mockery::mock(PersonRepository::class);
     $people->shouldReceive('lockById')->with(7)->andReturn($person ?? lockedPerson());
@@ -28,7 +30,7 @@ function roleService(?Person $person, ?PersonRoleRepository $roles = null, ?Audi
     $lookups = Mockery::mock(LookupMapCache::class);
     $lookups->shouldReceive('activeCommittees')->andReturn([3 => 'لجنة اختبار']);
 
-    return new PersonRoleService($people, $roles ?? Mockery::mock(PersonRoleRepository::class), $audit ?? Mockery::mock(AuditLogger::class), $lookups);
+    return new PersonRoleService($people, $roles ?? Mockery::mock(PersonRoleRepository::class), $audit ?? Mockery::mock(AuditLogger::class), $lookups, $exclusions ?? Mockery::mock(ImportExclusionRepository::class));
 }
 
 it('stores a manual role with the title cleaned and normalised, then audits what it stored', function () {
@@ -74,7 +76,7 @@ it('does not add a role to a deleted person', function () {
 });
 
 it('removes a role of the person and audits its old values', function () {
-    $role = (new PersonRole)->forceFill(['title' => 'عضو', 'source' => RoleSource::Leadership, 'committee_id' => 4, 'org_task_id' => null]);
+    $role = (new PersonRole)->forceFill(['title' => 'عضو', 'title_normalized' => 'عضو', 'source' => RoleSource::Leadership, 'committee_id' => 4, 'org_task_id' => null]);
     $roles = Mockery::mock(PersonRoleRepository::class);
     $roles->shouldReceive('findOfPerson')->once()->with(7, 9)->andReturn($role);
     $roles->shouldReceive('delete')->once()->with($role);
@@ -82,7 +84,23 @@ it('removes a role of the person and audits its old values', function () {
     $audit->shouldReceive('related')->once()->withArgs(fn ($log, $subject, array $old, array $new) => $new === []
         && $old === ['role_title' => 'عضو', 'role_source' => 'leadership', 'role_committee_id' => 4]);
 
-    roleService(null, $roles, $audit)->remove(7, 9);
+    $exclusions = Mockery::mock(ImportExclusionRepository::class);
+    $exclusions->shouldReceive('remember')->once()->with(7, ImportExclusionKind::Role, RoleSource::Leadership, Mockery::any(), 4);
+
+    roleService(null, $roles, $audit, $exclusions)->remove(7, 9);
+});
+
+it('does not remember the removal of a manual role', function () {
+    $role = (new PersonRole)->forceFill(['title' => 'عضو', 'source' => RoleSource::Manual, 'committee_id' => null, 'org_task_id' => null]);
+    $roles = Mockery::mock(PersonRoleRepository::class);
+    $roles->shouldReceive('findOfPerson')->once()->andReturn($role);
+    $roles->shouldReceive('delete')->once();
+    $audit = Mockery::mock(AuditLogger::class);
+    $audit->shouldReceive('related')->once();
+    $exclusions = Mockery::mock(ImportExclusionRepository::class);
+    $exclusions->shouldNotReceive('remember');
+
+    roleService(null, $roles, $audit, $exclusions)->remove(7, 9);
 });
 
 it('answers not found for a role that is not the person\'s', function () {

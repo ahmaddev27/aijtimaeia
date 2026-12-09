@@ -24,7 +24,17 @@ final class ImportStateLoader
         $this->persons($state);
         $this->sourceRecords($state);
         $this->roles($state);
+        $this->exclusions($state);
         $this->reviewKeys($state);
+    }
+
+    private function exclusions(ImportState $state): void
+    {
+        $query = DB::table('person_import_exclusions')->select(['id', 'person_id', 'kind', 'source', 'title_normalized', 'committee_key']);
+
+        foreach ($query->lazyById(self::CHUNK) as $row) {
+            $state->exclusions[ImportState::exclusionKey((int) $row->person_id, $row->kind, $row->source, $row->title_normalized, (int) $row->committee_key)] = true;
+        }
     }
 
     private function persons(ImportState $state): void

@@ -23,6 +23,7 @@ use App\Repositories\Contracts\ExternalPersonRepository;
 use App\Repositories\Contracts\GovernorateBudgetRepository;
 use App\Repositories\Contracts\GovernorateIntakeRepository;
 use App\Repositories\Contracts\GovernorateLetterRepository;
+use App\Repositories\Contracts\ImportExclusionRepository;
 use App\Repositories\Contracts\IntakeQuotaRepository;
 use App\Repositories\Contracts\IntakeTicketAuditRepository;
 use App\Repositories\Contracts\IntakeTicketBatchRepository;
@@ -59,6 +60,7 @@ use App\Repositories\Eloquent\EloquentExternalPersonRepository;
 use App\Repositories\Eloquent\EloquentGovernorateBudgetRepository;
 use App\Repositories\Eloquent\EloquentGovernorateIntakeRepository;
 use App\Repositories\Eloquent\EloquentGovernorateLetterRepository;
+use App\Repositories\Eloquent\EloquentImportExclusionRepository;
 use App\Repositories\Eloquent\EloquentIntakeQuotaRepository;
 use App\Repositories\Eloquent\EloquentIntakeTicketAuditRepository;
 use App\Repositories\Eloquent\EloquentIntakeTicketBatchRepository;
@@ -96,6 +98,7 @@ class RepositoryServiceProvider extends ServiceProvider
         DataReviewRepository::class => EloquentDataReviewRepository::class,
         PersonRepository::class => EloquentPersonRepository::class,
         PersonRoleRepository::class => EloquentPersonRoleRepository::class,
+        ImportExclusionRepository::class => EloquentImportExclusionRepository::class,
         LookupRepository::class => EloquentLookupRepository::class,
         DocumentSequenceRepository::class => EloquentDocumentSequenceRepository::class,
         PersonDetailsRepository::class => EloquentPersonDetailsRepository::class,

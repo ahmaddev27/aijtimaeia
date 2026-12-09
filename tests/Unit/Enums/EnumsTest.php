@@ -25,7 +25,7 @@ dataset('enums', [
     Currency::class => [Currency::class, ['USD', 'ILS']],
     DataReviewType::class => [DataReviewType::class, [
         'name_conflict', 'duplicate_id_different_name', 'governorate_conflict', 'sector_conflict', 'region_conflict',
-        'phone_conflict', 'gender_conflict', 'invalid_id', 'missing_id', 'lookup_unresolved',
+        'phone_conflict', 'gender_conflict', 'invalid_id', 'missing_id', 'lookup_unresolved', 'manual_edit_kept',
     ]],
 ]);
 
