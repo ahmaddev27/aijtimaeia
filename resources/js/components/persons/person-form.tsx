@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
-import { DateField } from '@/components/date-field';
+import { DatePicker } from '@/components/date-picker';
 import {
     FormActions,
     FormField,
@@ -175,7 +175,7 @@ export function PersonForm({
                                 htmlFor="birth_date"
                                 error={errors.birth_date}
                             >
-                                <DateField
+                                <DatePicker
                                     id="birth_date"
                                     name="birth_date"
                                     notAfterToday
