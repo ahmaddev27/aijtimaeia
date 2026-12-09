@@ -65,6 +65,13 @@ export type SeedData = {
         'committee' | 'portal',
         { name: string; national_id: string }
     >;
+    /** Tickets with a history (#230): one used by a member with a request, one revoked after failed attempts. */
+    ticket_history: {
+        governorate_id: number;
+        used_ticket_id: number;
+        request_id: number;
+        person: { name: string; national_id: string };
+    };
     /** Studies for the field-correspondence specs (#280). */
     field_correspondence: Record<
         'a1' | 'a2' | 'b' | 'pending' | 'pending_ro',

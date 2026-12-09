@@ -43,7 +43,7 @@ class CorrespondenceController extends Controller
         $letter = $service->create($request->newCorrespondence(), $request->user());
 
         $redirect = $request->returnsToCaller()
-            ? redirect()->back(fallback: route('correspondences.index'))
+            ? redirect()->to($request->callerUrl(route('correspondences.index')))
             : to_route('correspondences.index');
 
         return $redirect

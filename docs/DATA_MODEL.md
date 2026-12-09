@@ -553,6 +553,8 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 
 الفهرس: `uq_person_import_exclusions` UNIQUE على (person_id, kind, source, title_normalized, committee_key).
 
+خارج نطاق #198: علامة «موثّق» (`is_verified`) لا تُحفَظ هنا، فإعادة الاستيراد قد تعيد تفعيلها بعد أن مسحها مستخدم.
+
 ### 3.8 `case_studies` (دراسات الحالة)
 
 الغرض: كتاب دراسة الحالة وحالته (انتظار، صرف، رفض). لا تُحفظ ملفات PDF؛ الكتاب يُعاد توليده من هذا السجل ومن `person_snapshot`.
@@ -792,13 +794,14 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | `code_encrypted` | `text` | الرقم مشفّراً بـ `Crypt` (مفتاح `APP_KEY`)، لعرضه للمدير فقط |
 | `expires_at` | `timestamp` | بعد `INTAKE_TICKET_DAYS` (30) يوماً من التوليد |
 | `failed_attempts` | `unsigned tinyint` افتراضه 0 | هويات خاطئة على التذكرة من الرابط العام؛ الثالثة تلغيها (`INTAKE_MAX_FAILED_ATTEMPTS`) |
+| `last_failed_at` | `datetime` null | وقت آخر هوية خاطئة على التذكرة (#230). مع `failed_attempts` هو كل ما يُحفظ عن محاولة فاشلة: الهوية المكتوبة لا تُحفظ ولا تُسجَّل في التدقيق لأنها قد تكون لشخص آخر أو هجوماً |
 | `note` | `string(200)` null | |
 | `status` | `active` / `used` / `revoked` | «منتهية» حالة معروضة تُحسب من `expires_at` ولا تُخزَّن |
 | `used_at`, `used_person_id`, `used_request_id` | null | تُملأ عند حفظ الطلب من الرابط العام. `used_person_id` FK إلى `persons` و`used_request_id` FK إلى `member_requests`، كلاهما `SET NULL` |
 | `verified_person_id` | null | أول شخص نجحت هويته على التذكرة (FR-INT-10): FK إلى `persons` بـ `SET NULL` وفهرس `idx_intake_tickets_verified_person`. يُكتب مرة واحدة تحت قفل الصف، وأي هوية أخرى تفشل. يبقى فارغاً حتى أول تحقق ناجح |
 | `revoked_at`, `revoked_by`, `created_by` | null | FK إلى `users` بـ `SET NULL`. إلغاء التذكرة بعد ثلاث هويات خاطئة يملأ `revoked_at` دون `revoked_by` |
 
-الفهارس: (`governorate_id`, `period`, `status`) و(`period`, `governorate_id`, `status`) للإحصاءات، و`code_hmac` (بحث المدير)، و`active_code_hmac` الفريد (الفحص عند التوليد والرابط العام)، و(`active_code_hmac`, `expires_at`) لأمر الإفراج اليومي: يقرأ الصفوف التي ما زالت تحمل رقماً فقط (القيمة `NULL` خارج المدى) ويفحص الانتهاء في الفهرس نفسه، فلا يعيد قراءة كل التذاكر المنتهية القديمة (حلّ محل فهرس `expires_at` وحده)، و`used_person_id` و`used_request_id` و`verified_person_id`. **لا يُخزَّن رقم وطني خام في أي مكان**، ولا يظهر الرقم الصريح في سجل أو كاش أو تدقيق.
+الفهارس: (`governorate_id`, `period`, `status`) و(`period`, `governorate_id`, `status`) للإحصاءات، و`code_hmac` (بحث المدير)، و`active_code_hmac` الفريد (الفحص عند التوليد والرابط العام)، و(`active_code_hmac`, `expires_at`) لأمر الإفراج اليومي: يقرأ الصفوف التي ما زالت تحمل رقماً فقط (القيمة `NULL` خارج المدى) ويفحص الانتهاء في الفهرس نفسه، فلا يعيد قراءة كل التذاكر المنتهية القديمة (حلّ محل فهرس `expires_at` وحده)، و`used_person_id` و`used_request_id` و`verified_person_id`. **لا يُخزَّن رقم وطني خام في أي مكان**، ولا يظهر الرقم الصريح في سجل أو كاش أو تدقيق. وفهرس (`governorate_id`, `period`, `used_at`) `idx_intake_tickets_scope_used_at` لفلتر فترة الاستعمال (#230)؛ فلتر المستخدم الذي ولّد يمر على `idx_intake_tickets_created_by`، وفلتر الشخص على `idx_intake_tickets_used_person` بعد تحديد هويات الأشخاص من `persons` بقواعد البحث نفسها.
 
 ### 3.16 طلبات الأعضاء (`member_requests`)
 

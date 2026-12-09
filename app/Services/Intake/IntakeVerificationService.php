@@ -12,6 +12,7 @@ use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
 use App\Support\NationalId;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -156,6 +157,7 @@ class IntakeVerificationService
         }
 
         $locked->failed_attempts++;
+        $locked->last_failed_at = Carbon::now();
         $revoke = $locked->failed_attempts >= (int) config('intake.max_failed_attempts');
         $revoke && $locked->forceFill(['status' => IntakeTicketStatus::Revoked, 'active_code_hmac' => null, 'revoked_at' => CarbonImmutable::now()]);
         $this->tickets->save($locked);

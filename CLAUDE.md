@@ -46,7 +46,7 @@ Read before working on any issue:
     - Local Redis uses the predis client: `REDIS_CLIENT=predis` (the local PHP has no `redis` extension).
     - Routes for the front end: `php artisan wayfinder:generate --with-form`.
     - Tests use their own database whose name ends in `_testing` (or `_testing_<suffix>`); `tests/TestCase.php` refuses any other name. Example: `DB_DATABASE=aijtimaeia_testing composer test`.
-  - Production: Docker Compose (`docker/`) with Caddy, app (PHP-FPM), horizon, scheduler, mysql and redis. Only ports 80 and 443 are published.
+  - Production: Docker Compose (`docker/`) with Caddy, app (PHP-FPM), horizon, scheduler, pulse (`pulse:work`), mysql and redis. Pulse ingests through Redis in production (`PULSE_INGEST_DRIVER=redis`, queues database) so requests never lock `pulse_aggregates` rows; local development keeps the default `storage` driver. Only ports 80 and 443 are published.
 
 ## 3. Architecture
 Controllers → Services → Repositories → Models.
