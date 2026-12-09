@@ -603,6 +603,7 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | idx_case_studies_letter_date | letter_date | INDEX | قائمة الدراسات وتقرير الدراسات بالفترة وحدها (بلا محافظة ولا حالة)، والترتيب الافتراضي بالأحدث. **إضافة** لفهارس الخطة: الفهرس الثلاثي لا يخدمها لأن `letter_date` ثالث أعمدته |
 | idx_case_studies_created_by | (created_by, created_at) | INDEX | فلتر «المُنشئ» بقائمة الدراسات. يغطي FK |
 | idx_case_studies_import | import_id | INDEX | فلتر «دفعة الاستيراد» بالقائمة (Q10g). يغطي FK `import_id` |
+| idx_case_studies_sender_governorate_created | (sender_governorate_id, created_at, status) | INDEX | أرقام «عند اللجنة» برئيسية بوابة المحافظة: تجميع دراسات الشهر حسب الحالة والعملة بفهرس يغطي الفلتر والحالة (#281). **إضافة** |
 | idx_case_studies_updated_by | updated_by | INDEX | FK |
 | idx_case_studies_disbursed_by | disbursed_by | INDEX | FK |
 | idx_case_studies_rejected_by | rejected_by | INDEX | FK |

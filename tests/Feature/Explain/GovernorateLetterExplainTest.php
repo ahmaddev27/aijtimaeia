@@ -31,6 +31,14 @@ it('lists the letters of one governorate newest first by index', function () {
     $this->assertUsesIndex($sql, 'idx_governorate_letters_gov_created', [$this->governorateId]);
 });
 
+it('counts the letters of one governorate in a window through the governorate and creation index', function () {
+    $sql = 'select count(*) as letters, coalesce(sum(requests_count), 0) as requests from governorate_letters where governorate_id = ? and created_at >= ? and created_at < ?';
+    $bindings = [$this->governorateId, now()->subHours(6)->toDateTimeString(), now()->toDateTimeString()];
+
+    $this->assertNoFullScan($sql, $bindings);
+    $this->assertUsesIndex($sql, 'idx_governorate_letters_gov_created', $bindings);
+});
+
 it('lists the letters of every governorate newest first by index', function () {
     $sql = 'select id from governorate_letters order by created_at desc, id desc limit 20';
 

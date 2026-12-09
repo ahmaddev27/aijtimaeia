@@ -65,6 +65,7 @@ class EloquentMemberRequestRepository implements MemberRequestRepository
             ->select(['id', 'governorate_id', 'full_name', 'phone_primary', 'family_size', 'status', 'source', 'letter_id', 'created_at'])
             ->where('governorate_id', $governorateId)
             ->when($filters->status !== null, fn (Builder $query) => $query->where('status', $filters->status?->value))
+            ->when($filters->source !== null, fn (Builder $query) => $query->where('source', $filters->source?->value))
             ->when($filters->dateFrom !== null, fn (Builder $query) => $query->where('created_at', '>=', BusinessTime::startOfDayUtc((string) $filters->dateFrom)->format('Y-m-d H:i:s')))
             ->when($filters->dateTo !== null, fn (Builder $query) => $query->where('created_at', '<', BusinessTime::startOfNextDayUtc((string) $filters->dateTo)->format('Y-m-d H:i:s')))
             ->when($filters->search !== null, fn (Builder $query) => NameSearchTerms::narrow($query, (string) $filters->search))

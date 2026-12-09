@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Governorate\CaseController;
 use App\Http\Controllers\Governorate\CaseImportController;
+use App\Http\Controllers\Governorate\HomeController;
 use App\Http\Controllers\Governorate\LetterController;
 use App\Http\Controllers\Governorate\LetterPdfController;
 use App\Http\Controllers\Governorate\MemberRequestController;
@@ -14,8 +15,11 @@ Route::middleware(['auth', 'governorate.portal', 'throttle:governorate-portal'])
     ->prefix('governorate')
     ->name('governorate.')
     ->group(function () {
+        // The page that opens after sign-in (#281): the month's numbers of the account's own governorate. Every governorate
+        // account may open it, so it needs no permission of its own; each number links only to a list the account can reach.
+        Route::get('/', [HomeController::class, 'show'])->name('home');
+
         Route::middleware('permission:member_requests.view')->group(function () {
-            Route::redirect('/', '/governorate/member-requests')->name('home');
             Route::get('member-requests', [MemberRequestController::class, 'index'])->name('member-requests.index');
             Route::get('member-requests/{memberRequest}', [MemberRequestController::class, 'show'])
                 ->whereNumber('memberRequest')->name('member-requests.show');

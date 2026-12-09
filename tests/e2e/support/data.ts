@@ -65,6 +65,13 @@ export type SeedData = {
         'a1' | 'a2' | 'b' | 'pending' | 'pending_ro',
         SeededCase
     >;
+    /** What the studies sent by governorate A add to its home page (#281): counts and the paid amounts per currency. */
+    governorate_home: {
+        disbursed: number;
+        rejected: number;
+        ils: string;
+        usd: string;
+    };
 };
 
 function load(): SeedData {

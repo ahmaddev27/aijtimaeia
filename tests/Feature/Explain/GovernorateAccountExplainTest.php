@@ -70,6 +70,15 @@ it('filters the portal page by period through the governorate and date index', f
     expect(array_intersect($keys, ['idx_member_requests_gov_created', 'idx_member_requests_gov_status_created']))->not->toBe([]);
 });
 
+it('counts the requests of a governorate in a month by source and status through an index of the governorate', function () {
+    $sql = 'select source, status, count(*) as total from member_requests where governorate_id = ? and created_at >= ? and created_at < ? group by source, status';
+    $bindings = [$this->probe->governorate_id, now()->subDay()->toDateTimeString(), now()->addDay()->toDateTimeString()];
+
+    $this->assertNoFullScan($sql, $bindings);
+    $keys = array_map(fn (object $row): ?string => $row->key ?? null, $this->explainRows($sql, $bindings));
+    expect(array_intersect($keys, ['idx_member_requests_gov_created', 'idx_member_requests_gov_status_created']))->not->toBe([]);
+});
+
 it('searches the portal name through the fulltext index of the requests', function () {
     $sql = 'select id from member_requests where governorate_id = ? and match(search_name) against(? in boolean mode) order by created_at desc, id desc limit 20';
     $bindings = [$this->probe->governorate_id, '+اسم*'];

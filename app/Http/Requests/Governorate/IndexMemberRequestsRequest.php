@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Governorate;
 
+use App\Enums\MemberRequestSource;
 use App\Enums\MemberRequestStatus;
 use App\Services\Governorate\MemberRequestFilters;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -16,6 +17,7 @@ class IndexMemberRequestsRequest extends FormRequest
     {
         return [
             'status' => ['nullable', Rule::enum(MemberRequestStatus::class)],
+            'source' => ['nullable', Rule::enum(MemberRequestSource::class)],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
             'q' => ['nullable', 'string', 'max:100'],

@@ -31,6 +31,7 @@ type Props = {
     requests: Paged<MemberRequestRow>;
     filters: RequestFilters;
     statuses: { value: string; label: string }[];
+    sources: { value: string; label: string }[];
 };
 
 type Query = Record<string, string | number | null | undefined>;
@@ -114,6 +115,7 @@ export default function MemberRequestsIndex({
     requests,
     filters,
     statuses,
+    sources,
 }: Props) {
     const { busy, typed, go } = useListVisit(index.url());
     const [search, setSearch] = useSyncedState(filters.q ?? '');
@@ -163,6 +165,14 @@ export default function MemberRequestsIndex({
                         options={statuses}
                         onChange={(value) =>
                             go(query({ status: value, page: null }))
+                        }
+                    />
+                    <FilterSelect
+                        label="المصدر"
+                        value={filters.source}
+                        options={sources}
+                        onChange={(value) =>
+                            go(query({ source: value, page: null }))
                         }
                     />
                     <DateRangeFilter

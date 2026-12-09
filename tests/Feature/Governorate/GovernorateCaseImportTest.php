@@ -320,6 +320,6 @@ it('does not serve the template through the shared export route', function () {
     $shared = route('exports.download', ['type' => GovernorateCaseImportTemplateExport::KEY]);
 
     // A portal account never reaches the main panel's routes, and a staff user meets the 404 of a dedicated route.
-    $this->actingAs(Kit::account())->get($shared)->assertRedirect(route('governorate.member-requests.index'));
+    $this->actingAs(Kit::account())->get($shared)->assertRedirect(route('governorate.home'));
     $this->actingAs(Kit::manager(['member_requests.add']))->get($shared)->assertNotFound();
 });
