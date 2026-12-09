@@ -28,11 +28,15 @@ use Tests\Support\FakeNationalId;
 use Tests\Support\FakePhone;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\GovernorateTestKit as Kit;
+use Tests\Support\IntakeTestKit;
 use Tests\Support\StorageSnapshot;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => FakeViteManifest::install());
+beforeEach(function () {
+    IntakeTestKit::useKey();
+    FakeViteManifest::install();
+});
 afterEach(function () {
     FakeViteManifest::remove();
     Book::cleanup();
@@ -313,5 +317,9 @@ it('answers 403 to a main panel user holding the add permission', function () {
 });
 
 it('does not serve the template through the shared export route', function () {
-    $this->actingAs(Kit::account())->get(route('exports.download', ['type' => GovernorateCaseImportTemplateExport::KEY]))->assertNotFound();
+    $shared = route('exports.download', ['type' => GovernorateCaseImportTemplateExport::KEY]);
+
+    // A portal account never reaches the main panel's routes, and a staff user meets the 404 of a dedicated route.
+    $this->actingAs(Kit::account())->get($shared)->assertRedirect(route('governorate.member-requests.index'));
+    $this->actingAs(Kit::manager(['member_requests.add']))->get($shared)->assertNotFound();
 });

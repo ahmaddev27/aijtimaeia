@@ -17,10 +17,14 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\GovernorateTestKit as Kit;
+use Tests\Support\IntakeTestKit;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => FakeViteManifest::install());
+beforeEach(function () {
+    IntakeTestKit::useKey();
+    FakeViteManifest::install();
+});
 afterEach(fn () => FakeViteManifest::remove());
 
 /** @param  array<string, mixed>  $attributes */

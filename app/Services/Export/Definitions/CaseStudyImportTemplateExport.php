@@ -110,7 +110,7 @@ class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements Dedic
 
     public function auditDetails(array $counts): array
     {
-        return ['type' => self::KEY, 'format' => 'xlsx'];
+        return ['type' => $this->key(), 'format' => 'xlsx'];
     }
 
     /** @return array<string, string> column key => header, in the order of the template */

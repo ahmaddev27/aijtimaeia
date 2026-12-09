@@ -4,9 +4,9 @@ use App\Enums\Permission;
 use App\Enums\PermissionGroup;
 use App\Enums\RoleName;
 
-it('holds the 48 permissions of the SRS catalog with unique keys', function () {
-    expect(Permission::cases())->toHaveCount(48)
-        ->and(array_unique(Permission::values()))->toHaveCount(48);
+it('holds the 49 permissions of the SRS catalog with unique keys', function () {
+    expect(Permission::cases())->toHaveCount(49)
+        ->and(array_unique(Permission::values()))->toHaveCount(49);
 });
 
 it('gives every permission an Arabic label and a group', function () {
@@ -23,7 +23,7 @@ it('groups the catalog as the SRS does', function (PermissionGroup $group, int $
     [PermissionGroup::CaseStudies, 9],
     [PermissionGroup::Disbursements, 4],
     [PermissionGroup::ExternalCases, 9],
-    [PermissionGroup::MemberRequests, 9],
+    [PermissionGroup::MemberRequests, 10],
     [PermissionGroup::Reports, 2],
     [PermissionGroup::Administration, 9],
 ]);
