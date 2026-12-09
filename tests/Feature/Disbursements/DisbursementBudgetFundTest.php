@@ -16,6 +16,7 @@ use App\Services\Budgets\BudgetReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\AuthorizationHelpers;
+use Tests\Support\BudgetTestKit as Kit;
 use Tests\Support\ExternalCaseHelpers as Ext;
 use Tests\Support\FakeViteManifest;
 
@@ -24,7 +25,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     FakeViteManifest::install();
     $this->governorate = Governorate::factory()->create();
-    $this->fund = BudgetFund::query()->orderBy('sort_order')->firstOrFail();
+    $this->fund = Kit::seedFunds()[0];
     $this->off = BudgetFund::query()->create(['name' => 'بند موقوف تجريبي', 'sort_order' => 9, 'is_active' => false]);
     $this->committee = Ext::user(['disbursements.view', 'disbursements.approve', 'disbursements.revert'], $this->governorate);
 });

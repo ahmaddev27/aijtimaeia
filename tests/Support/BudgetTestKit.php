@@ -17,7 +17,7 @@ use Spatie\Permission\Models\Permission;
 /** Fake ledger lines, disbursed letters, funds and users for the monthly-budget tests (#276). */
 final class BudgetTestKit
 {
-    /** The two funds the migration seeds, so every test database has them. */
+    /** The two default funds. The migration seeds them, but a truncating suite wipes them, so a test makes sure they exist. */
     public const CENTRAL = 'اللجان المركزية';
 
     public const EMERGENCY = 'صندوق الطوارئ';
@@ -31,9 +31,24 @@ final class BudgetTestKit
         return User::factory()->create()->givePermissionTo($permissions);
     }
 
-    /** A seeded fund looked up by its name. */
+    /**
+     * Makes sure the two default funds exist and are active-ordered, whether or not the migration rows survived.
+     *
+     * @return array{0: BudgetFund, 1: BudgetFund}
+     */
+    public static function seedFunds(): array
+    {
+        return [
+            BudgetFund::query()->firstOrCreate(['name' => self::CENTRAL], ['sort_order' => 1, 'is_active' => true]),
+            BudgetFund::query()->firstOrCreate(['name' => self::EMERGENCY], ['sort_order' => 2, 'is_active' => true]),
+        ];
+    }
+
+    /** A default fund looked up by its name, created when it is missing. */
     public static function fund(string $name): BudgetFund
     {
+        self::seedFunds();
+
         return BudgetFund::query()->where('name', $name)->firstOrFail();
     }
 

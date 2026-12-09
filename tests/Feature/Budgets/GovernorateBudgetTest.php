@@ -146,8 +146,11 @@ it('shows the line page of a governorate: its figures of this month and its ledg
             ->where('entries.meta.total', 27)
             ->where('entries.meta.last_page', 2)
             ->has('entries.data', 25)
-            ->where('entries.data.0.kind', 'extra')
-            ->where('entries.data.0.month_label', 'فبراير 2026')
+            // Newest entry date first: the March monthly line, then the February extras.
+            ->where('entries.data.0.kind', 'monthly')
+            ->where('entries.data.0.month_label', 'مارس 2026')
+            ->where('entries.data.1.kind', 'extra')
+            ->where('entries.data.1.month_label', 'فبراير 2026')
             ->where('canManage', true));
 
     $this->get(route('budgets.governorates.show', [$this->gaza, 'page' => 2]))

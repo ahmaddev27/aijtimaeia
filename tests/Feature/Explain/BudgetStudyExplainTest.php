@@ -39,3 +39,10 @@ it('sums the case-study spending of a month and everything before it through dis
     $this->assertNoFullScan($query['query'], $query['bindings']);
     $this->assertUsesIndex($query['query'], 'idx_case_studies_disbursed_at', $query['bindings']);
 });
+
+// The index backs the foreign key to budget_funds: the lookup of the studies charged to one fund, which InnoDB also runs to refuse deleting a fund in use.
+it('finds the studies charged to a fund through the fund index', function () {
+    $sql = 'select id from case_studies where budget_fund_id = ? limit 1';
+
+    $this->assertAccessPath($sql, 'case_studies', 'idx_case_studies_budget_fund', ['ref'], [1]);
+});

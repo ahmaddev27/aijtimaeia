@@ -54,6 +54,7 @@ function flowMonth(int $month): array
 
 it('walks the monthly budget from a new fund and the month grid, through disbursements, the report and its carry-over, a correction and a revert, to the Excel', function () {
     $this->travelTo('2026-03-15 10:00:00');
+    Kit::seedFunds();
     $a = Governorate::factory()->create();
     $b = Governorate::factory()->create();
     $user = Ext::user([
@@ -67,7 +68,7 @@ it('walks the monthly budget from a new fund and the month grid, through disburs
 
     // The month grid of March: one monthly amount per line.
     $this->get(route('budgets.monthly.edit', flowMonth(3)))->assertInertia(fn (Assert $page) => $page
-        ->component('budgets/monthly')->has('grid', 5));
+        ->component('budgets/monthly')->has('grid', Governorate::query()->where('is_active', true)->count() + BudgetFund::query()->where('is_active', true)->count()));
     $amounts = ['g'.$a->id => '500.00', 'g'.$b->id => '200.00', 'f'.$fund->id => '300.00'];
     $this->put(route('budgets.monthly.update'), flowMonth(3) + ['amounts' => $amounts])->assertSessionHasNoErrors();
     expect(GovernorateBudgetEntry::query()->count())->toBe(3);

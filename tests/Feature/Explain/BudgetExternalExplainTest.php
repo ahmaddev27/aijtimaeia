@@ -8,6 +8,7 @@ use App\Services\Budgets\BudgetMonth;
 use App\Services\Budgets\BudgetPeriod;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\BudgetTestKit as Kit;
 use Tests\Support\ExplainAssertions;
 use Tests\Support\FakeNationalId;
 
@@ -48,7 +49,7 @@ beforeEach(function () {
         }, $chunk));
     }
 
-    $funds = DB::table('budget_funds')->orderBy('id')->pluck('id')->all();
+    $funds = array_map(fn ($fund): int => $fund->id, Kit::seedFunds());
     $entries = [];
     for ($i = 1; $i <= 3000; $i++) {
         $day = now()->subDays($i % 365);

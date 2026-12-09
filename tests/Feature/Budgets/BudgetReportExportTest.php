@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use OpenSpout\Reader\XLSX\Reader;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\BudgetTestKit as Kit;
 
 uses(RefreshDatabase::class);
 
@@ -66,7 +67,7 @@ function exportBudgetSeed(): void
 {
     $a = Governorate::factory()->create();
     $b = Governorate::factory()->create();
-    $fund = BudgetFund::query()->orderBy('sort_order')->firstOrFail();
+    $fund = Kit::fund(Kit::CENTRAL);
     exportBudgetEntry(BudgetEntryKind::Monthly, '2026-01-01', '1000.00', $a->id);
     exportBudgetEntry(BudgetEntryKind::Monthly, '2026-02-01', '500.00', $a->id);
     exportBudgetEntry(BudgetEntryKind::Extra, '2026-02-01', '100.00', $a->id);
@@ -83,7 +84,22 @@ function exportBudgetSeed(): void
 /** @return array<string, int|string> */
 function exportBudgetQuery(array $override = []): array
 {
-    return ['type' => 'budget_report', 'year' => 2026, 'month' => 2, 'currency' => 'ILS'] + $override;
+    return $override + ['type' => 'budget_report', 'year' => 2026, 'month' => 2, 'currency' => 'ILS'];
+}
+
+/**
+ * The sheet rows of the named lines, without their running number. The report lists every governorate and active fund,
+ * so rows left by other tests are not part of what a test checks.
+ *
+ * @param  list<list<string>>  $rows
+ * @param  list<string>  $names
+ * @return list<list<string>>
+ */
+function exportBudgetOwnRows(array $rows, array $names): array
+{
+    $own = array_filter($rows, fn (array $row): bool => in_array($row[1] ?? null, $names, true));
+
+    return array_values(array_map(fn (array $row): array => array_slice($row, 1), $own));
 }
 
 beforeEach(function () {
@@ -94,7 +110,6 @@ beforeEach(function () {
 it('exports the month to Excel: header row, governorates, funds, then the total row', function () {
     exportBudgetSeed();
     [$a, $b] = $this->governorates;
-    $funds = BudgetFund::query()->orderBy('sort_order')->get();
     $user = exportBudgetUser('budgets.view', 'reports.export');
 
     $response = $this->actingAs($user)->get(route('exports.download', exportBudgetQuery()));
@@ -102,12 +117,12 @@ it('exports the month to Excel: header row, governorates, funds, then the total 
 
     $response->assertOk();
     expect($rows[0])->toBe(['الرقم', 'المحافظة', 'المبلغ المصروف', 'المبلغ الشهري', 'مبلغ مرحّل', 'المبلغ المتوفر', 'رصيد إضافي', 'المبلغ المتبقي'])
-        ->and(array_slice($rows, 1))->toBe([
-            ['1', $a->name, '150.00', '500.00', '600.00', '1100.00', '100.00', '1050.00'],
-            ['2', $b->name, '50.25', '0.00', '0.00', '0.00', '0.00', '-50.25'],
-            ['3', $funds[0]->name, '70.00', '300.00', '0.00', '300.00', '0.00', '230.00'],
-            ['4', $funds[1]->name, '0.00', '0.00', '0.00', '0.00', '0.00', '0.00'],
-            ['', 'المجموع الكلي', '270.25', '800.00', '600.00', '1400.00', '100.00', '1229.75'],
+        ->and(exportBudgetOwnRows($rows, [$a->name, $b->name, Kit::CENTRAL, Kit::EMERGENCY, 'المجموع الكلي']))->toBe([
+            [$a->name, '150.00', '500.00', '600.00', '1100.00', '100.00', '1050.00'],
+            [$b->name, '50.25', '0.00', '0.00', '0.00', '0.00', '-50.25'],
+            [Kit::CENTRAL, '70.00', '300.00', '0.00', '300.00', '0.00', '230.00'],
+            [Kit::EMERGENCY, '0.00', '0.00', '0.00', '0.00', '0.00', '0.00'],
+            ['المجموع الكلي', '270.25', '800.00', '600.00', '1400.00', '100.00', '1229.75'],
         ]);
 });
 
@@ -129,10 +144,11 @@ it('filters by month and currency', function () {
     $dollars = exportBudgetSheetRows($this->actingAs($user)->get(route('exports.download', exportBudgetQuery(['currency' => 'USD'])))->streamedContent());
 
     // January: monthly 1000 on A, 400 spent, nothing carried in.
-    expect($january[1])->toBe(['1', $this->governorates[0]->name, '400.00', '1000.00', '0.00', '1000.00', '0.00', '600.00'])
+    $name = $this->governorates[0]->name;
+    expect(exportBudgetOwnRows($january, [$name]))->toBe([[$name, '400.00', '1000.00', '0.00', '1000.00', '0.00', '600.00']])
         ->and(end($january))->toBe(['', 'المجموع الكلي', '400.00', '1000.00', '0.00', '1000.00', '0.00', '600.00'])
         // February in dollars: only the 999.00 letter, no ledger line.
-        ->and($dollars[1])->toBe(['1', $this->governorates[0]->name, '999.00', '0.00', '0.00', '0.00', '0.00', '-999.00']);
+        ->and(exportBudgetOwnRows($dollars, [$name]))->toBe([[$name, '999.00', '0.00', '0.00', '0.00', '0.00', '-999.00']]);
 });
 
 it('audits the export with the filter keys year, month and currency', function () {
@@ -146,7 +162,8 @@ it('audits the export with the filter keys year, month and currency', function (
     expect($row->causer_id)->toBe($user->id)
         ->and($row->properties['type'])->toBe('budget_report')
         ->and($row->properties['format'])->toBe('xlsx')
-        ->and($row->properties['rows'])->toBe(4)
+        // Every governorate and every active fund is a row of the report, whoever created it.
+        ->and($row->properties['rows'])->toBe(Governorate::query()->where('is_active', true)->count() + BudgetFund::query()->where('is_active', true)->count())
         ->and($row->properties['filter_keys'])->toBe(['year', 'month', 'currency']);
 });
 

@@ -16,6 +16,7 @@ beforeEach(function () {
     Cache::flush();
     FakeViteManifest::install();
     $this->travelTo('2026-03-15 10:00:00');
+    Kit::seedFunds();
     $this->gaza = Governorate::factory()->create();
     $this->gazaLine = Kit::governorateLine($this->gaza->id);
     // The humanitarian card is scoped to the governorate of the user.

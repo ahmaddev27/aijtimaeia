@@ -17,6 +17,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     Cache::flush();
     FakeViteManifest::install();
+    Kit::seedFunds();
     $this->manager = Kit::user('budgets.view', 'budgets.manage');
 });
 

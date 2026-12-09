@@ -71,8 +71,8 @@ it('writes a first amount as a monthly line of the month, with no note needed, a
 
     $audit = Activity::query()->where('log_name', AuditLogName::Budget->value)->sole();
     expect($audit->event)->toBe('created')->and($audit->causer_id)->toBe($this->manager->id)
-        ->and($audit->getExtraProperty('currency'))->toBe('ILS')
-        ->and($audit->getExtraProperty('lines'))->toHaveCount(2);
+        ->and($audit->properties['currency'])->toBe('ILS')
+        ->and($audit->properties['lines'])->toHaveCount(2);
 });
 
 it('writes nothing, and audits nothing, for lines that did not change', function () {

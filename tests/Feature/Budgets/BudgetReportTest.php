@@ -21,6 +21,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     Cache::flush();
     FakeViteManifest::install();
+    Kit::seedFunds();
     $this->gaza = Governorate::factory()->create();
     $this->north = Governorate::factory()->create();
     $this->gazaLine = Kit::governorateLine($this->gaza->id);
