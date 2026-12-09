@@ -38,7 +38,7 @@ import {
 import { create as importCreate } from '@/routes/case-studies/import';
 import { store as storeCorrespondence } from '@/routes/correspondences';
 import type { BreadcrumbItem } from '@/types';
-import { useAutoDownload } from '../correspondences/auto-download';
+import { LetterDownload } from '../correspondences/letter-download';
 import { CorrespondenceReasonDialog } from './correspondence-reason-dialog';
 import {
     filterScopeKey,
@@ -199,7 +199,6 @@ export default function CaseStudiesIndex({
         setChosen([]);
     }
 
-    useAutoDownload(print);
     const [number, setNumber] = useSyncedState(
         String(filters.outgoing_number ?? ''),
     );
@@ -374,6 +373,7 @@ export default function CaseStudiesIndex({
                 />
 
                 {status && <AppAlert tone="success">{status}</AppAlert>}
+                <LetterDownload id={print} />
                 {problem && <AppAlert tone="error">{problem}</AppAlert>}
 
                 {filters.import_id && (
