@@ -1,15 +1,7 @@
 import { Ellipsis } from 'lucide-react';
-import { ActionIcon } from '@/components/action-icon';
-import { ColumnMenuItems } from '@/components/persons/column-picker';
+import { createLazyMenu } from '@/components/lazy-menu';
 import type { Exporter } from '@/components/persons/export-button';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import type { ColumnOption } from '@/lib/persons';
 
 type Props = {
@@ -21,17 +13,16 @@ type Props = {
     exportDisabled: boolean;
 };
 
+const LazyActionsMenu = createLazyMenu<Props>(
+    () => import('@/components/persons/mobile-actions-menu'),
+);
+
 /** On a phone, the columns and the export sit behind one «⋯» button so the header stays one row. */
-export function PersonsMobileActions({
-    options,
-    visible,
-    onColumns,
-    exporter,
-    exportDisabled,
-}: Props) {
+export function PersonsMobileActions(props: Props) {
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+        <LazyActionsMenu
+            {...props}
+            trigger={
                 <Button
                     variant="outline"
                     size="icon"
@@ -39,30 +30,7 @@ export function PersonsMobileActions({
                     icon={Ellipsis}
                     aria-label="المزيد"
                 />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-                align="end"
-                className="max-h-96 overflow-y-auto"
-            >
-                {exporter && (
-                    <>
-                        <DropdownMenuItem
-                            className="min-h-11"
-                            disabled={exportDisabled || exporter.busy}
-                            onSelect={() => void exporter.download()}
-                        >
-                            <ActionIcon name="exportExcel" />
-                            تصدير Excel
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                    </>
-                )}
-                <ColumnMenuItems
-                    options={options}
-                    visible={visible}
-                    onChange={onColumns}
-                />
-            </DropdownMenuContent>
-        </DropdownMenu>
+            }
+        />
     );
 }

@@ -1,13 +1,12 @@
 import { usePage } from '@inertiajs/react';
+import { createLazyMenu } from '@/components/lazy-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
+
+const LazyAccountMenu = createLazyMenu(
+    () => import('@/components/mobile-user-menu-content'),
+);
 
 /** Account menu for small screens, where the sidebar footer is not available. */
 export function MobileUserMenu() {
@@ -15,8 +14,9 @@ export function MobileUserMenu() {
     const getInitials = useInitials();
 
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+        <LazyAccountMenu
+            user={auth.user}
+            trigger={
                 <Button
                     // button-icon-allow: the user's avatar is the icon of this account button
                     variant="ghost"
@@ -30,10 +30,7 @@ export function MobileUserMenu() {
                         </AvatarFallback>
                     </Avatar>
                 </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56" align="end">
-                <UserMenuContent user={auth.user} />
-            </DropdownMenuContent>
-        </DropdownMenu>
+            }
+        />
     );
 }

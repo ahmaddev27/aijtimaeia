@@ -13,7 +13,8 @@ const OPTIONS: ColumnOption[] = [
     { key: 'region', label: 'المنطقة', required: false },
 ];
 
-function openPicker(visible: string[]) {
+// The menu is loaded on the first key press or click, so its items arrive a moment later.
+async function openPicker(visible: string[]) {
     const onChange = vi.fn();
 
     render(
@@ -26,13 +27,14 @@ function openPicker(visible: string[]) {
     fireEvent.keyDown(screen.getByRole('button', { name: /الأعمدة/ }), {
         key: 'Enter',
     });
+    await screen.findAllByRole('menuitemcheckbox');
 
     return onChange;
 }
 
 describe('ColumnPicker', () => {
-    it('hides a visible column and keeps the option order', () => {
-        const onChange = openPicker(['name', 'phone', 'region']);
+    it('hides a visible column and keeps the option order', async () => {
+        const onChange = await openPicker(['name', 'phone', 'region']);
 
         fireEvent.click(
             screen.getByRole('menuitemcheckbox', { name: 'الهاتف' }),
@@ -41,8 +43,8 @@ describe('ColumnPicker', () => {
         expect(onChange).toHaveBeenCalledWith(['name', 'region']);
     });
 
-    it('shows a hidden column in its place among the options', () => {
-        const onChange = openPicker(['name', 'region']);
+    it('shows a hidden column in its place among the options', async () => {
+        const onChange = await openPicker(['name', 'region']);
 
         fireEvent.click(
             screen.getByRole('menuitemcheckbox', { name: 'الهاتف' }),
@@ -51,8 +53,8 @@ describe('ColumnPicker', () => {
         expect(onChange).toHaveBeenCalledWith(['name', 'phone', 'region']);
     });
 
-    it('marks the checked columns and locks the required one', () => {
-        openPicker(['name', 'phone']);
+    it('marks the checked columns and locks the required one', async () => {
+        await openPicker(['name', 'phone']);
 
         const name = screen.getByRole('menuitemcheckbox', { name: 'الاسم' });
         const phone = screen.getByRole('menuitemcheckbox', { name: 'الهاتف' });

@@ -7,13 +7,6 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Tooltip,
@@ -27,6 +20,27 @@ const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
+
+const loadMobileSheet = () => import("@/components/ui/sidebar-mobile-sheet")
+const MobileSheet = React.lazy(loadMobileSheet)
+
+/** The phone's drawer is only built once it is opened, so the dialog code stays out of the first load. */
+function MobileSidebar({
+  open,
+  ...props
+}: React.ComponentProps<typeof MobileSheet>) {
+  const [opened, setOpened] = React.useState(open)
+
+  if (open && !opened) {
+    setOpened(true)
+  }
+
+  return opened ? (
+    <React.Suspense fallback={null}>
+      <MobileSheet open={open} {...props} />
+    </React.Suspense>
+  ) : null
+}
 const SIDEBAR_WIDTH_ICON = "3rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 
@@ -178,26 +192,15 @@ function Sidebar({
 
   if (isMobile) {
     return (
-      <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
-        <SheetHeader className="sr-only">
-          <SheetTitle>القائمة الرئيسية</SheetTitle>
-          <SheetDescription>تعرض القائمة الجانبية على الجوال.</SheetDescription>
-        </SheetHeader>
-        <SheetContent
-          data-sidebar="sidebar"
-          data-slot="sidebar"
-          data-mobile="true"
-          className="bg-sidebar text-sidebar-foreground w-(--sidebar-width) p-0 [&>button]:hidden"
-          style={
-            {
-              "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
-            } as React.CSSProperties
-          }
-          side={side}
-        >
-          <div className="flex h-full w-full flex-col">{children}</div>
-        </SheetContent>
-      </Sheet>
+      <MobileSidebar
+        open={openMobile}
+        onOpenChange={setOpenMobile}
+        side={side}
+        width={SIDEBAR_WIDTH_MOBILE}
+        {...props}
+      >
+        {children}
+      </MobileSidebar>
     )
   }
 

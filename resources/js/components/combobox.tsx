@@ -1,5 +1,7 @@
 import { ChevronsUpDown } from 'lucide-react';
 import {
+    lazy,
+    Suspense,
     useCallback,
     useEffect,
     useLayoutEffect,
@@ -9,17 +11,13 @@ import {
 import type { KeyboardEvent } from 'react';
 import { OptionList, useListbox } from '@/components/combobox-list';
 import { Input } from '@/components/ui/input';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { UNAVAILABLE_LABEL } from '@/lib/combobox';
 import type { ComboboxOption } from '@/lib/combobox';
 import { cn } from '@/lib/utils';
+
+// The phone's sheet (the dialog code) loads when a list is first opened, not with the page.
+const ComboboxSheet = lazy(() => import('@/components/combobox-sheet'));
 
 type Props = {
     id: string;
@@ -241,6 +239,7 @@ function DesktopCombobox(props: Props) {
 function MobileCombobox(props: Props) {
     const { id, name, value, disabled, className } = props;
     const { box, open, setOpen, choose, shown } = useComboboxState(props);
+    const [sheetOpened, setSheetOpened] = useState(false);
 
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
         if (box.navigate(event.key)) {
@@ -266,6 +265,7 @@ function MobileCombobox(props: Props) {
                 className={cn(TRIGGER_CLASS, className)}
                 onClick={() => {
                     box.reset();
+                    setSheetOpened(true);
                     setOpen(true);
                 }}
             >
@@ -283,35 +283,19 @@ function MobileCombobox(props: Props) {
                 />
             </button>
             {name && <input type="hidden" name={name} value={value} />}
-            <Sheet open={open} onOpenChange={setOpen}>
-                <SheetContent side="top" className="max-h-[80dvh]">
-                    <SheetHeader>
-                        <SheetTitle>{props.label ?? 'اختر'}</SheetTitle>
-                        <SheetDescription className="sr-only">
-                            اكتب للبحث ثم اختر من القائمة.
-                        </SheetDescription>
-                    </SheetHeader>
-                    <div className="flex min-h-0 flex-col gap-2 px-4 pb-4">
-                        <Input
-                            type="search"
-                            aria-label="بحث في الخيارات"
-                            aria-controls={box.listId}
-                            aria-activedescendant={box.activeId}
-                            autoComplete="off"
-                            placeholder="ابحث"
-                            value={box.query}
-                            onChange={(event) => box.search(event.target.value)}
-                            onKeyDown={onKeyDown}
-                        />
-                        <OptionList
-                            box={box}
-                            value={value}
-                            onChoose={choose}
-                            className="max-h-[50dvh]"
-                        />
-                    </div>
-                </SheetContent>
-            </Sheet>
+            {(open || sheetOpened) && (
+                <Suspense fallback={null}>
+                    <ComboboxSheet
+                        open={open}
+                        onOpenChange={setOpen}
+                        label={props.label ?? 'اختر'}
+                        box={box}
+                        value={value}
+                        onChoose={choose}
+                        onKeyDown={onKeyDown}
+                    />
+                </Suspense>
+            )}
         </>
     );
 }
