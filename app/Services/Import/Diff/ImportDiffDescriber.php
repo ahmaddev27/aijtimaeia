@@ -33,7 +33,7 @@ class ImportDiffDescriber
 
     /**
      * @param  list<string>  $differing  the person fields that have a value in the registry and a different one in the file
-     * @param  bool  $canUseFile  false when writing the file's values would break a rule (the place hierarchy)
+     * @param  bool  $canUseFile  false when writing the file's values would break a rule (the place hierarchy) or the user may not update people
      */
     public function differing(CaseImportRow $row, Person $person, array $differing, bool $canUseFile): ImportDiffRow
     {

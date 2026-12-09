@@ -34,7 +34,7 @@ afterEach(function () {
 
 function dcUser(): User
 {
-    return Form::user(['case_studies.import', 'case_studies.view', 'persons.create']);
+    return Form::user(['case_studies.import', 'case_studies.view', 'persons.create', 'persons.update']);
 }
 
 function dcPerson(array $attributes = []): Person
@@ -84,6 +84,19 @@ it('counts the differing rows by kind and shows ours against the file for the di
         ->and(array_column($json['rows'][1]['fields'], 'label'))->toBe(['Ø§Ù„Ø­Ø§Ù„Ø© Ø§Ù„Ø§Ø¬ØªÙ…Ø§Ø¹ÙŠØ©', 'Ø±Ù‚Ù… Ø§Ù„Ø¬ÙˆØ§Ù„'])
         ->and($json['rows'][1]['fields'][0])->toMatchArray(['ours' => MaritalStatus::Married->label(), 'file' => MaritalStatus::Single->label()])
         ->and($json['rows'][2]['allowed'])->toBe(['file', 'skip']);
+});
+
+it('offers no file choice to a user who may not update people, and refuses a forged one', function () {
+    $user = Form::user(['case_studies.import', 'case_studies.view', 'persons.create']);
+    $person = dcPerson();
+    $file = dcFile([Book::newPerson(['national_id' => $person->national_id, 'full_name' => 'ÇÓã ÂÎÑ Ýí ÇáãáÝ'])]);
+
+    expect(dcCheck($user, $file)->assertOk()->json('diffs.rows.0.allowed'))->toBe(['ours', 'skip']);
+
+    dcSave($user, $file, [2 => 'file'])->assertInvalid(['file']);
+
+    expect($person->fresh()->full_name)->toBe('ÇÓã ãÓÌá Ýí ÇáÓÌá')
+        ->and(CaseStudy::query()->count())->toBe(0);
 });
 
 it('keeps ours for a row that chose it and changes nothing', function () {

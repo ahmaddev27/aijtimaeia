@@ -7,9 +7,9 @@ use App\Enums\AuditLogName;
 use App\Enums\MemberRequestSource;
 use App\Models\Person;
 use App\Models\User;
+use App\Repositories\Contracts\CaseStudyImportRepository;
 use App\Repositories\Contracts\DataReviewRepository;
 use App\Repositories\Contracts\MemberRequestRepository;
-use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\CaseStudies\FilledFieldGuard;
 use App\Services\Import\CaseStudies\CaseImportFileException;
@@ -40,7 +40,7 @@ class GovernorateCaseImportService
         private readonly DataReviewRepository $dataReviews,
         private readonly AuditLogger $audit,
         private readonly ImportDiffChoices $choices,
-        private readonly PersonRepository $persons,
+        private readonly CaseStudyImportRepository $imports,
         private readonly PersonService $people,
         private readonly FilledFieldGuard $guard,
     ) {}
@@ -78,9 +78,10 @@ class GovernorateCaseImportService
         $plan = $this->choices->resolve($checked, $choices);
         $plan->rows !== [] || throw $this->fileError(__('case_study_import.errors.all_skipped'));
         $accountId = (int) $account->getKey();
+        $locked = $this->lockedPeople($plan);
 
         $this->requests->insertAdded(array_map(fn (CaseImportPlanRow $planned): array => $this->attributes->row(
-            $this->person($planned, $governorateId),
+            $this->person($planned, $governorateId, $locked),
             $planned->row->person,
             $planned->row->study,
             $governorateId,
@@ -100,22 +101,45 @@ class GovernorateCaseImportService
     }
 
     /**
+     * The people who take the file's values, locked in one query ordered by id: the same lock order as the committee's
+     * import, so two imports touching the same people cannot wait on each other in a cycle.
+     *
+     * @return array<string, Person> by national id
+     */
+    private function lockedPeople(CaseImportPlan $plan): array
+    {
+        $ids = [];
+        foreach ($plan->rows as $planned) {
+            $planned->useFile && $planned->person !== null && $ids[] = (string) $planned->person->national_id;
+        }
+
+        $locked = [];
+        foreach ($this->imports->personsByNationalIds($ids, lock: true) as $person) {
+            $locked[(string) $person->national_id] = $person;
+        }
+
+        return $locked;
+    }
+
+    /**
      * The person of a row: the registry's as it is, or, when the user chose the file's data, re-read under a row lock
      * and updated (one audit entry per change; the data version moves after the commit).
+     *
+     * @param  array<string, Person>  $locked  by national id
      */
-    private function person(CaseImportPlanRow $planned, int $governorateId): Person
+    private function person(CaseImportPlanRow $planned, int $governorateId, array $locked): Person
     {
         $person = $planned->person ?? throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
         if (! $planned->useFile) {
             return $person;
         }
 
-        $locked = $this->persons->lockById($person->getKey());
-        ($locked->trashed() || (int) $locked->governorate_id !== $governorateId) && throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
-        $fields = $this->guard->overwrites($locked, $planned->row->person);
+        $current = $locked[(string) $person->national_id] ?? null;
+        ($current === null || $current->trashed() || (int) $current->governorate_id !== $governorateId) && throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
+        $fields = $this->guard->overwrites($current, $planned->row->person);
 
         try {
-            return $fields === [] ? $locked : $this->people->update($locked, $fields);
+            return $fields === [] ? $current : $this->people->update($current, $fields);
         } catch (ValidationException) {
             throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
         }

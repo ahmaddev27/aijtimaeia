@@ -32,7 +32,7 @@ afterEach(function () {
 });
 
 it('walks the committee import from the check, through the choice per differing row, to the saved studies', function () {
-    $user = Form::user(['case_studies.import', 'case_studies.view', 'persons.create']);
+    $user = Form::user(['case_studies.import', 'case_studies.view', 'persons.create', 'persons.update']);
     $ours = Person::factory()->create(['gender' => 'male', 'marital_status' => 'married', 'full_name' => 'اسم عندنا الأول']);
     $theirs = Person::factory()->create(['gender' => 'male', 'marital_status' => 'married', 'full_name' => 'اسم عندنا الثاني']);
     $skipped = Person::factory()->create(['gender' => 'male', 'marital_status' => 'married', 'full_name' => 'اسم عندنا الثالث']);

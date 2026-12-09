@@ -45,7 +45,7 @@ afterEach(function () {
 
 function importer(array $extra = []): User
 {
-    return Form::user(['case_studies.import', 'case_studies.view', 'persons.create', ...$extra]);
+    return Form::user(['case_studies.import', 'case_studies.view', 'persons.create', 'persons.update', ...$extra]);
 }
 
 /** @return array<string, string> */
@@ -295,14 +295,16 @@ it('refuses a sector of another governorate and a name that is not in the lists'
         ->and($errors->where('row', 3)->pluck('column')->all())->toContain('المحافظة');
 });
 
-it('needs the permission to add people for a row of a new person only', function () {
+it('lets a user without the permission to add people only skip an unknown id, and does not block the save', function () {
     $user = Form::user(['case_studies.import']);
     $known = filledPerson();
     $file = importFile([Book::newPerson(['national_id' => $known->national_id]), Book::newPerson()]);
 
-    $errors = collect(checkFile($user, $file)->json('errors'));
+    $json = checkFile($user, $file)->assertJsonPath('ok', true)->json();
 
-    expect($errors->pluck('row')->all())->toBe([3]);
+    expect($json['errors'])->toBe([])
+        ->and($json['diffs']['rows'][0]['row'])->toBe(3)
+        ->and($json['diffs']['rows'][0]['allowed'])->toBe(['skip']);
 });
 
 it('requires gender and marital status only when the registry has none', function () {

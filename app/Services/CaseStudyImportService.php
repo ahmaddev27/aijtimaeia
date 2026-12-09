@@ -249,7 +249,7 @@ class CaseStudyImportService
             return CaseImportPlan::fileFailed($e->getMessage());
         }
 
-        return $this->analyzer->analyze($sheet, (bool) auth()->user()?->can(Permission::PersonsCreate->value));
+        return $this->analyzer->analyze($sheet, (bool) auth()->user()?->can(Permission::PersonsCreate->value), (bool) auth()->user()?->can(Permission::PersonsUpdate->value));
     }
 
     private function hash(string $path): string

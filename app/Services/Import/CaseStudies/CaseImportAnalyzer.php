@@ -25,7 +25,7 @@ class CaseImportAnalyzer
         private readonly ImportDiffDescriber $differences,
     ) {}
 
-    public function analyze(CaseImportSheet $sheet, bool $canCreatePeople): CaseImportPlan
+    public function analyze(CaseImportSheet $sheet, bool $canCreatePeople, bool $canUpdatePeople = false): CaseImportPlan
     {
         $columns = CaseImportColumns::resolve($sheet->header);
         if ($columns['errors'] !== []) {
@@ -43,7 +43,7 @@ class CaseImportAnalyzer
             $key = $row->id->normalized ?? $row->id->raw;
             $rowErrors = [...$row->issues, ...$this->duplicate($row, $key, $seen)];
             $person = $row->id->normalized === null ? null : ($people[$row->id->normalized] ?? null);
-            $plan = $person === null ? $this->newPerson($row, $canCreatePeople) : $this->knownPerson($row, $person, $counts);
+            $plan = $person === null ? $this->newPerson($row, $canCreatePeople) : $this->knownPerson($row, $person, $counts, $canUpdatePeople);
 
             $errors = [...$errors, ...$rowErrors, ...$plan['errors']];
             $warnings = [...$warnings, ...$plan['warnings']];
@@ -102,8 +102,12 @@ class CaseImportAnalyzer
     /** @return array{errors: list<CaseImportIssue>, warnings: list<CaseImportIssue>, planned: CaseImportPlanRow|null} */
     private function newPerson(CaseImportRow $row, bool $canCreate): array
     {
+        if (! $canCreate) {
+            // Without the permission the row can only be skipped, so it never blocks the save (#264).
+            return ['errors' => [], 'warnings' => [], 'planned' => new CaseImportPlanRow($row, null, [], $this->differences->missing($row, false))];
+        }
+
         $errors = [];
-        $canCreate || $errors[] = new CaseImportIssue($row->number, null, (string) __('case_study_import.errors.create_person_forbidden'));
         foreach (['full_name', 'gender', 'marital_status'] as $key) {
             isset($row->person[$key]) || $this->hasIssue($row, $key) || $errors[] = CaseImportIssue::forColumn($row->number, $key, (string) __('case_study_import.errors.required_new_person'));
         }
@@ -117,7 +121,7 @@ class CaseImportAnalyzer
      * @param  array<int, array{pending: int, previous: int}>  $counts
      * @return array{errors: list<CaseImportIssue>, warnings: list<CaseImportIssue>, planned: CaseImportPlanRow|null}
      */
-    private function knownPerson(CaseImportRow $row, Person $person, array $counts): array
+    private function knownPerson(CaseImportRow $row, Person $person, array $counts, bool $canUpdate): array
     {
         if ($person->trashed()) {
             return ['errors' => [new CaseImportIssue($row->number, null, (string) __('case_study_import.errors.person_deleted'))], 'warnings' => [], 'planned' => null];
@@ -127,19 +131,19 @@ class CaseImportAnalyzer
         $errors = [...$this->missingForPerson($row, $person), ...$this->hierarchy($row, $this->effective($person, $compared['blanks']))];
         $warnings = $this->history($row, $counts[$person->id] ?? null);
 
-        return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, $person, $compared['blanks'], $this->difference($row, $person, $compared))];
+        return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, $person, $compared['blanks'], $this->difference($row, $person, $compared, $canUpdate))];
     }
 
     /**
      * @param  array{blanks: array<string, mixed>, differing: list<string>}  $compared
      */
-    private function difference(CaseImportRow $row, Person $person, array $compared): ?ImportDiffRow
+    private function difference(CaseImportRow $row, Person $person, array $compared, bool $canUpdate): ?ImportDiffRow
     {
         if ($compared['differing'] === []) {
             return null;
         }
 
-        return $this->differences->differing($row, $person, $compared['differing'], $this->fileKeepsHierarchy($row, $person, $compared));
+        return $this->differences->differing($row, $person, $compared['differing'], $canUpdate && $this->fileKeepsHierarchy($row, $person, $compared));
     }
 
     /**
