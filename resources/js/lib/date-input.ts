@@ -91,6 +91,22 @@ export function formatIsoDate(iso: string | null | undefined): string {
     return match ? `${match[3]}-${match[2]}-${match[1]}` : '';
 }
 
+/** What the period button shows: both ends, one end, or the placeholder. */
+export function rangeLabel(from: string, to: string): string {
+    const start = formatIsoDate(from);
+    const end = formatIsoDate(to);
+
+    if (start && end) {
+        return `${start} ← ${end}`;
+    }
+
+    if (start) {
+        return `من ${start}`;
+    }
+
+    return end ? `حتى ${end}` : 'اختر الفترة';
+}
+
 /**
  * An Arabic message once the text is a complete date that is still not a real one.
  * With `leaving` (the field lost focus) a non-empty partial text is reported too.
