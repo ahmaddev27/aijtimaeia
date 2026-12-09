@@ -42,3 +42,16 @@ it('stores the same removal once however often it is remembered', function () {
 
     expect(PersonImportExclusion::query()->where('person_id', $id)->count())->toBe(1);
 });
+
+it('keeps the creation time when the same removal is remembered again', function () {
+    $id = Person::factory()->create()->id;
+    $repository = new EloquentImportExclusionRepository;
+    $repository->remember($id, ImportExclusionKind::LeadershipFlag);
+    PersonImportExclusion::query()->where('person_id', $id)->update(['created_at' => '2030-01-01 10:00:00', 'updated_at' => '2030-01-01 10:00:00']);
+
+    $repository->remember($id, ImportExclusionKind::LeadershipFlag);
+    $row = PersonImportExclusion::query()->where('person_id', $id)->sole();
+
+    expect($row->created_at->toDateTimeString())->toBe('2030-01-01 10:00:00')
+        ->and($row->updated_at->toDateTimeString())->not->toBe('2030-01-01 10:00:00');
+});

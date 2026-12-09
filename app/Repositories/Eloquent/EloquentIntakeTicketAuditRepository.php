@@ -17,7 +17,8 @@ class EloquentIntakeTicketAuditRepository implements IntakeTicketAuditRepository
             ->where('subject_id', $ticketId)
             ->where('log_name', AuditLogName::Intake->value)
             ->whereIn('event', [AuditEvent::Viewed->value, AuditEvent::Updated->value])
-            ->orderBy('id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->limit($limit)
             ->get(['id', 'event', 'causer_id', 'created_at'])
             ->map(fn (Activity $entry): array => [

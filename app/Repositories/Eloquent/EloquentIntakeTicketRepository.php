@@ -104,8 +104,9 @@ class EloquentIntakeTicketRepository implements IntakeTicketRepository
             return;
         }
 
+        // The list still shows the name of a person deleted later, so the filter must find that ticket too.
         in_array($person->type, self::PERSON_SEARCHES, true)
-            ? $query->whereIn('used_person_id', $this->persons->personIdsQuery($person))
+            ? $query->whereIn('used_person_id', $this->persons->personIdsQuery($person, withTrashed: true))
             : $query->whereRaw('1 = 0');
     }
 

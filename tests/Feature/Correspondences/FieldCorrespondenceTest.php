@@ -171,3 +171,25 @@ it('still opens and prints a letter whose study was later set back to pending', 
 
     expect(substr($response->streamedContent(), 0, 5))->toBe('%PDF-');
 });
+
+it('keeps an internal case-study path and an uppercase variant of this host', function (string $referer, string $expected) {
+    $study = Corr::study(Governorate::factory()->create());
+
+    $this->actingAs(Corr::user())->from($referer)
+        ->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'return' => 'back'])
+        ->assertRedirect(url($expected));
+})->with([
+    'internal path' => ['/case-studies/12', '/case-studies/12'],
+    'uppercase host' => ['http://LOCALHOST/case-studies/12?x=1', '/case-studies/12?x=1'],
+]);
+
+it('refuses the same host on another port or scheme', function (string $referer) {
+    $study = Corr::study(Governorate::factory()->create());
+
+    $this->actingAs(Corr::user())->from($referer)
+        ->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'return' => 'back'])
+        ->assertRedirect(route('correspondences.index'));
+})->with([
+    'other port' => ['http://localhost:8080/case-studies/12'],
+    'other scheme' => ['https://localhost/case-studies/12'],
+]);
