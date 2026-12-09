@@ -1,26 +1,41 @@
-// Mobile review of every screen (issue #47). Runs in the pinned Playwright container against a throw-away stack
-// seeded with fake data (database/seeders/MobileReviewSeeder.php). Fails on: horizontal scroll at 360px, an ID or
-// outgoing-number input without inputmode="numeric", an interactive target under 44px. Saves a screenshot per screen
-// and width, and a Markdown report for the job summary.
+// Mobile review of every screen (issue #47). Runs in the pinned Playwright container against a throw-away stack seeded
+// with fake data only (MobileReviewSeeder for volume, E2eSeeder for every kind of record and the fake accounts).
+// For each screen at 360px and 768px it fails on: horizontal scroll, an ID, phone or outgoing-number input without
+// inputmode="numeric", and an interactive target under 44px. It saves a full-page screenshot per screen and width,
+// checks the PDF and Excel downloads (headers, and a real tap on a touch device), and writes a Markdown report.
 import { chromium, webkit } from 'playwright';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8000';
+// The public request link answers on its own host name (INTAKE_DOMAIN=localhost), served by the same process.
+const PUBLIC_BASE = process.env.INTAKE_URL ?? 'http://localhost:8000';
 const OUT = process.env.OUT_DIR ?? 'mobile-out';
 const PASSWORD = process.env.MOBILE_REVIEW_PASSWORD;
-// 1280 is for visual review of the desktop layout only: the failing rules stay at 360.
-const WIDTHS = [360, 768, 1280];
+const STATE_FILE = process.env.E2E_STATE_FILE ?? '/work/tests/e2e/.state/data.json';
+const WIDTHS = [360, 768];
 const MIN_TARGET = 44;
 const TOLERANCE = 0.5;
 
-const SCREENS = [
+// Screens of a staff account that holds every permission.
+const STAFF_SCREENS = [
     ['dashboard', '/dashboard'],
     ['persons-search', '/persons'],
     ['persons-create', '/persons/create'],
     ['case-studies-list', '/case-studies'],
     ['case-studies-create', '/case-studies/create'],
+    ['case-studies-import', '/case-studies/import'],
     ['disbursements-lookup', '/disbursements'],
     ['disbursements-pending', '/disbursements/pending'],
+    ['correspondences-list', '/correspondences'],
+    ['correspondences-create', '/correspondences/create'],
+    ['external-cases-list', '/external-cases'],
+    ['external-cases-create', '/external-cases/create'],
+    ['external-case-batches-list', '/external-case-batches'],
+    ['external-case-batches-create', '/external-case-batches/create'],
+    ['incoming-letters-list', '/incoming-letters'],
+    ['budgets-report', '/budgets'],
+    ['budgets-monthly', '/budgets/monthly'],
+    ['budgets-funds', '/budgets/funds'],
     ['reports-case-studies', '/reports/case-studies'],
     ['reports-disbursements', '/reports/disbursements'],
     ['reports-structure', '/reports/structure'],
@@ -28,35 +43,78 @@ const SCREENS = [
     ['reports-lists', '/reports/lists'],
     ['reports-quality', '/reports/quality'],
     ['admin-users', '/admin/users'],
+    ['admin-users-create', '/admin/users/create'],
     ['admin-roles', '/admin/roles'],
     ['admin-lookups', '/admin/lookups'],
     ['admin-data-reviews', '/admin/data-reviews'],
     ['admin-letter-settings', '/admin/letter-settings'],
     ['admin-audit', '/admin/audit'],
+    ['admin-governorate-accounts', '/admin/governorate-accounts'],
+    ['admin-intake-tickets', '/admin/intake-tickets'],
+    ['admin-member-intake', '/admin/member-intake'],
+    ['admin-data-copy', '/admin/data-copy'],
     ['settings-profile', '/settings/profile'],
     ['settings-security', '/settings/security'],
     ['settings-appearance', '/settings/appearance'],
 ];
 
-// Detail screens need an id found on the list pages.
-const DETAILS = [
-    ['person-details', '/persons', /^\/persons\/(\d+)$/, (id) => `/persons/${id}`],
-    ['person-edit', '/persons', /^\/persons\/(\d+)$/, (id) => `/persons/${id}/edit`],
-    ['case-study-details', '/case-studies', /^\/case-studies\/(\d+)$/, (id) => `/case-studies/${id}`],
-    ['disbursement-card', '/case-studies', /^\/case-studies\/(\d+)$/, (id) => `/disbursements/${id}`],
+// Screens of a governorate account (the portal).
+const PORTAL_SCREENS = [
+    ['portal-member-requests', '/governorate/member-requests'],
+    ['portal-case-create', '/governorate/cases/create'],
+    ['portal-case-import', '/governorate/cases/import'],
+    ['portal-letters', '/governorate/letters'],
+    ['portal-letter-create', '/governorate/letters/create'],
+    ['portal-settings-profile', '/settings/profile'],
+    ['portal-settings-security', '/settings/security'],
 ];
 
-const DOWNLOADS = [
-    ['persons-xlsx', '/exports/persons?format=xlsx&q=%D9%85%D8%AD%D9%85%D8%AF'],
-    ['case-studies-xlsx', '/exports/case_studies?format=xlsx'],
-    ['audit-xlsx', '/exports/activity_log?format=xlsx'],
-    ['report-case-studies-pdf', '/exports/report_case_studies?format=pdf'],
+// Detail screens need an id found on a list page: [name, list page, pattern for the link, path built from the match].
+// A list that is itself a detail page is named by an earlier entry (`from`).
+const STAFF_DETAILS = [
+    ['person-details', '/persons', /^\/persons\/(\d+)$/, (m) => `/persons/${m[1]}`],
+    ['person-edit', '/persons', /^\/persons\/(\d+)$/, (m) => `/persons/${m[1]}/edit`],
+    ['case-study-details', '/case-studies', /^\/case-studies\/(\d+)$/, (m) => `/case-studies/${m[1]}`],
+    ['case-study-edit', '/case-studies', /^\/case-studies\/(\d+)$/, (m) => `/case-studies/${m[1]}/edit`],
+    ['disbursement-card', '/case-studies', /^\/case-studies\/(\d+)$/, (m) => `/disbursements/${m[1]}`],
+    ['external-case-details', '/external-cases', /^\/external-cases\/(\d+)$/, (m) => `/external-cases/${m[1]}`],
+    ['external-case-edit', '/external-cases', /^\/external-cases\/(\d+)$/, (m) => `/external-cases/${m[1]}/edit`],
+    ['external-case-batch-details', '/external-case-batches', /^\/external-case-batches\/(\d+)$/, (m) => m[0]],
+    ['incoming-letter-details', '/incoming-letters', /^\/incoming-letters\/(\d+)$/, (m) => m[0]],
+    ['incoming-letter-request', '/incoming-letters', /^\/incoming-letters\/(\d+)$/, (m) => m[0], /^\/incoming-letters\/\d+\/requests\/\d+$/],
+    ['admin-user-details', '/admin/users', /^\/admin\/users\/(\d+)$/, (m) => m[0]],
+    ['budgets-governorate', '/budgets', /^\/budgets\/governorates\/\d+/, (m) => m[0]],
+    ['budgets-fund', '/budgets', /^\/budgets\/funds\/\d+/, (m) => m[0]],
 ];
 
-const ID_FIELD = /national|nid|outgoing|الهوية|الصادر/i;
+const PORTAL_DETAILS = [
+    ['portal-member-request', '/governorate/member-requests', /^\/governorate\/member-requests\/(\d+)$/, (m) => m[0]],
+    ['portal-letter-details', '/governorate/letters', /^\/governorate\/letters\/(\d+)$/, (m) => m[0]],
+];
+
+// Downloads whose headers are checked; PDFs may be inline, files that are saved must be attachments.
+const FIXED_DOWNLOADS = [
+    ['persons-xlsx', '/exports/persons?format=xlsx&q=%D9%85%D8%AD%D9%85%D8%AF', 'xlsx'],
+    ['case-studies-xlsx', '/exports/case_studies?format=xlsx', 'xlsx'],
+    ['audit-xlsx', '/exports/activity_log?format=xlsx', 'xlsx'],
+    ['report-case-studies-pdf', '/exports/report_case_studies?format=pdf', 'pdf'],
+    ['report-case-studies-xlsx', '/exports/report_case_studies?format=xlsx', 'xlsx'],
+    ['pending-xlsx', '/exports/pending_case_studies?format=xlsx', 'xlsx'],
+];
+
+// Downloads built from a discovered id: [name, detail screen, path built from its id, kind].
+const ID_DOWNLOADS = [
+    ['external-batch-pdf', 'external-case-batch-details', (id) => `/external-case-batches/${id}/pdf`, 'pdf'],
+    ['external-batch-excel', 'external-case-batch-details', (id) => `/external-case-batches/${id}/excel`, 'xlsx'],
+    ['case-study-letter-pdf', 'case-study-details', (id) => `/case-studies/${id}/letter`, 'pdf'],
+    ['incoming-letter-pdf', 'incoming-letter-details', (id) => `/incoming-letters/${id}/pdf`, 'pdf'],
+];
+
+const NUMERIC_FIELD = /national|nid|outgoing|phone|mobile|tel\b|الهوية|الصادر|هاتف|جوال/i;
+const PERSONS_SEARCH_LABEL = 'بحث';
 
 /** Runs inside the page: returns the problems of the screen as plain data. */
-function inspectPage({ minTarget, tolerance, width }) {
+function inspectPage({ minTarget, tolerance }) {
     const root = document.documentElement;
     const visible = (el) => {
         const rect = el.getBoundingClientRect();
@@ -68,46 +126,50 @@ function inspectPage({ minTarget, tolerance, width }) {
         `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}[${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}]`;
 
     const wide = [...document.querySelectorAll('body *')]
-        .filter((el) => visible(el) && el.getBoundingClientRect().right > root.clientWidth + 1)
+        .filter((el) => visible(el) && el.getBoundingClientRect().right > window.innerWidth + 1)
         .slice(0, 5)
         .map(describe);
 
     const fields = [...document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), textarea')]
         .filter(visible)
         .map((el) => ({
-            label: [el.name, el.id, el.getAttribute('aria-label'), el.placeholder].join(' '),
+            label: [el.name, el.id, el.type === 'tel' ? 'phone' : '', el.getAttribute('aria-label'), el.placeholder].join(' '),
             ariaLabel: el.getAttribute('aria-label'),
             inputmode: el.getAttribute('inputmode'),
             what: describe(el),
         }));
 
     const selector = 'a[href], button, select, input:not([type=hidden]), textarea, [role=button], [role=tab], [role=combobox], [role=menuitem], [role=switch], [role=checkbox]';
-    const small = width === 360
-        ? [...document.querySelectorAll(selector)]
-              .filter((el) => visible(el) && !el.disabled && !el.closest('[aria-hidden=true]') && getComputedStyle(el).pointerEvents !== 'none')
-              .filter((el) => !(el.tagName === 'A' && getComputedStyle(el).display === 'inline'))
-              .map((el) => ({ el, rect: (el.closest('label') ?? el).getBoundingClientRect() }))
-              .filter(({ rect }) => rect.width < minTarget - tolerance || rect.height < minTarget - tolerance)
-              .map(({ el, rect }) => `${describe(el)} ${Math.round(rect.width)}x${Math.round(rect.height)}`)
-        : [];
+    const small = [...document.querySelectorAll(selector)]
+        .filter((el) => visible(el) && !el.disabled && !el.closest('[aria-hidden=true]') && getComputedStyle(el).pointerEvents !== 'none')
+        .filter((el) => !(el.tagName === 'A' && getComputedStyle(el).display === 'inline'))
+        .map((el) => ({ el, rect: (el.closest('label') ?? el).getBoundingClientRect() }))
+        .filter(({ rect }) => rect.width < minTarget - tolerance || rect.height < minTarget - tolerance)
+        .map(({ el, rect }) => `${describe(el)} ${Math.round(rect.width)}x${Math.round(rect.height)}`);
 
-    return { scrollWidth: root.scrollWidth, clientWidth: root.clientWidth, wide, fields, small };
+    return {
+        scrollWidth: root.scrollWidth,
+        innerWidth: window.innerWidth,
+        wide,
+        fields,
+        small,
+        coarse: matchMedia('(pointer: coarse)').matches,
+    };
 }
 
-const PERSONS_SEARCH_LABEL = 'بحث';
-
-function problemsOf(result, width) {
+function problemsOf(result) {
     const problems = [];
 
-    if (width === 360 && result.scrollWidth > result.clientWidth) {
-        problems.push(`horizontal scroll ${result.scrollWidth}>${result.clientWidth}: ${result.wide.join(', ')}`);
+    if (result.scrollWidth > result.innerWidth) {
+        problems.push(`horizontal scroll ${result.scrollWidth}>${result.innerWidth}: ${result.wide.join(', ')}`);
     }
 
     for (const field of result.fields) {
         // Only the persons search box (aria-label "بحث") takes a name or an ID, so only it keeps inputmode=search.
         const isPersonsSearch = field.ariaLabel === PERSONS_SEARCH_LABEL && field.inputmode === 'search';
-        if (ID_FIELD.test(field.label) && field.inputmode !== 'numeric' && !isPersonsSearch) {
-            problems.push(`id field without inputmode=numeric: ${field.what}`);
+
+        if (NUMERIC_FIELD.test(field.label) && field.inputmode !== 'numeric' && !isPersonsSearch) {
+            problems.push(`numeric field without inputmode=numeric: ${field.what}`);
         }
     }
 
@@ -125,44 +187,56 @@ async function submitLogin(page, username) {
     await page.locator('button[type=submit]').click();
 }
 
-async function discoverId(page, listPath, pattern) {
-    await page.goto(listPath);
+async function linksOf(page, path) {
+    await page.goto(path);
     await page.waitForLoadState('networkidle');
-    const hrefs = await page.locator('a[href]').evaluateAll((links) => links.map((a) => new URL(a.href).pathname));
 
-    return hrefs.map((href) => pattern.exec(href)?.[1]).find(Boolean);
+    return page.locator('a[href]').evaluateAll((links) => links.map((a) => new URL(a.href).pathname));
 }
 
-async function visit(page, name, path, width, engine, results) {
-    const response = await page.goto(path);
+async function discoverPath(page, [, list, listPattern, build, detailPattern]) {
+    const first = (await linksOf(page, list)).map((href) => listPattern.exec(href)).find(Boolean);
+
+    if (!first || !detailPattern) {
+        return first ? build(first) : undefined;
+    }
+
+    // A detail page that holds the link to the real target (a letter page lists its requests).
+    return (await linksOf(page, first[0])).find((href) => detailPattern.test(href));
+}
+
+async function inspectCurrent(page, name, width, engine, results, { status = 200, expect = 200 } = {}) {
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(300);
-    const status = response?.status() ?? 0;
-    const inspected = await page.evaluate(inspectPage, { minTarget: MIN_TARGET, tolerance: TOLERANCE, width });
-    const problems = problemsOf(inspected, width);
+    const inspected = await page.evaluate(inspectPage, { minTarget: MIN_TARGET, tolerance: TOLERANCE });
+    const problems = problemsOf(inspected);
 
-    if (status >= 400) {
-        problems.unshift(`HTTP ${status}`);
+    if (status !== expect) {
+        problems.unshift(`HTTP ${status}, expected ${expect}`);
     }
 
     await page.screenshot({ path: `${OUT}/${engine}-${name}-${width}.png`, fullPage: true });
-    results.push({ engine, name, path, width, problems });
+    results.push({ engine, name, path: page.url(), width, problems, coarse: inspected.coarse });
+}
+
+async function visit(page, name, path, width, engine, results, expect = 200) {
+    const response = await page.goto(path);
+    await inspectCurrent(page, name, width, engine, results, { status: response?.status() ?? 0, expect });
 }
 
 const viewport = (width, engine) => ({
     baseURL: BASE,
     viewport: { width, height: 800 },
-    hasTouch: width <= 768,
-    isMobile: engine === 'chromium' && width <= 768,
+    hasTouch: true,
+    isMobile: engine === 'chromium',
     locale: 'ar',
 });
 
-async function reviewEngine(type, engine, storageState, ids, results) {
+async function reviewScreens(type, engine, session, screens, results) {
     const browser = await type.launch();
-    const screens = [...SCREENS, ...DETAILS.filter(([name]) => ids[name]).map(([name, , , build]) => [name, build(ids[name])])];
 
     for (const width of WIDTHS) {
-        const context = await browser.newContext({ ...viewport(width, engine), storageState });
+        const context = await browser.newContext({ ...viewport(width, engine), storageState: session });
         const page = await context.newPage();
 
         for (const [name, path] of screens) {
@@ -175,33 +249,130 @@ async function reviewEngine(type, engine, storageState, ids, results) {
     await browser.close();
 }
 
+/** A state file written by E2eSeeder: the public link needs a member and a ticket number that it created. */
+function intakeState() {
+    try {
+        return JSON.parse(readFileSync(STATE_FILE, 'utf8')).intake;
+    } catch {
+        return undefined;
+    }
+}
+
 async function reviewPublicScreens(browser, results) {
+    const intake = intakeState();
+
     for (const width of WIDTHS) {
         const anonymous = await browser.newContext(viewport(width, 'chromium'));
-        await visit(await anonymous.newPage(), 'login', '/login', width, 'chromium', results);
+        const page = await anonymous.newPage();
+        await visit(page, 'login', '/login', width, 'chromium', results);
+        await visit(page, 'error-404', '/no-such-page-for-review', width, 'chromium', results, 404);
+        await visit(page, 'offline', '/offline.html', width, 'chromium', results);
         await anonymous.close();
 
+        if (intake) {
+            await reviewIntake(browser, intake, width, results);
+        }
+
         const secured = await browser.newContext(viewport(width, 'chromium'));
-        const page = await secured.newPage();
-        await submitLogin(page, process.env.TWO_FACTOR_USERNAME);
-        await page.waitForURL(/two-factor-challenge/);
-        await visit(page, 'two-factor-challenge', '/two-factor-challenge', width, 'chromium', results);
+        const twoFactor = await secured.newPage();
+        await submitLogin(twoFactor, process.env.TWO_FACTOR_USERNAME);
+        await twoFactor.waitForURL(/two-factor-challenge/);
+        await visit(twoFactor, 'two-factor-challenge', '/two-factor-challenge', width, 'chromium', results);
         await secured.close();
     }
 }
 
-async function checkDownloads(context, results) {
-    for (const [name, path] of DOWNLOADS) {
-        const response = await context.request.get(path);
-        const disposition = response.headers()['content-disposition'] ?? '';
-        const problems = [];
+async function reviewIntake(browser, intake, width, results) {
+    const context = await browser.newContext({ ...viewport(width, 'chromium'), baseURL: PUBLIC_BASE });
+    const page = await context.newPage();
+    await visit(page, 'intake-start', '/', width, 'chromium', results);
+    await page.locator('#national-id').fill(intake.member.national_id);
+    await page.locator('#ticket-code').fill(intake.codes.flow);
+    await page.getByRole('button', { name: 'متابعة' }).click();
+    await page.waitForURL(/\/request/);
+    await inspectCurrent(page, 'intake-form', width, 'chromium', results);
+    await context.close();
+}
 
-        if (!response.ok()) problems.push(`HTTP ${response.status()}`);
-        if (!disposition.startsWith('attachment')) problems.push(`Content-Disposition is not attachment: ${disposition}`);
-        if (/[^\x00-\x7f]/.test(disposition) && !/filename\*=/i.test(disposition)) problems.push('non-ASCII name without filename*');
+function checkHeaders(response, kind, path) {
+    const disposition = response.headers()['content-disposition'] ?? '';
+    const type = response.headers()['content-type'] ?? '';
+    const problems = [];
 
-        results.push({ engine: 'download', name, path, width: 0, problems });
+    if (!response.ok()) problems.push(`HTTP ${response.status()}`);
+    if (!/^(attachment|inline)/.test(disposition)) problems.push(`no Content-Disposition: ${disposition}`);
+    if (kind === 'xlsx' && !disposition.startsWith('attachment')) problems.push('an Excel file must be an attachment');
+    if (kind === 'xlsx' && !/spreadsheetml|octet-stream/.test(type)) problems.push(`unexpected type ${type}`);
+    if (kind === 'pdf' && !/application\/pdf/.test(type)) problems.push(`unexpected type ${type}`);
+    if (/[^\x00-\x7f]/.test(disposition) && !/filename\*=/i.test(disposition)) problems.push('non-ASCII name without filename*');
+    if (path.startsWith('/exports') && !/no-store/.test(response.headers()['cache-control'] ?? '')) problems.push('missing Cache-Control: no-store');
+
+    return problems;
+}
+
+async function checkDownloads(context, ids, results) {
+    const downloads = [...FIXED_DOWNLOADS];
+
+    for (const [name, screen, build, kind] of ID_DOWNLOADS) {
+        const id = ids[screen]?.split('/').pop();
+
+        if (id) downloads.push([name, build(id), kind]);
     }
+
+    for (const [name, path, kind] of downloads) {
+        const response = await context.request.get(path);
+        results.push({ engine: 'download', name, path, width: 0, problems: checkHeaders(response, kind, path) });
+    }
+}
+
+/** A tap on a download button of a touch device must save the file in place, never open a blank tab (iOS blocks it). */
+async function checkTouchDownload(browser, session, batchPath, results) {
+    const problems = [];
+
+    if (!batchPath) {
+        results.push({ engine: 'download', name: 'touch-download-batch', path: '-', width: 360, problems: ['no batch page to test'] });
+
+        return;
+    }
+
+    const context = await browser.newContext({ ...viewport(360, 'chromium'), storageState: session, acceptDownloads: true });
+    const page = await context.newPage();
+    await page.goto(batchPath);
+    await page.waitForLoadState('networkidle');
+
+    for (const label of ['طباعة PDF', 'تصدير Excel']) {
+        const pagesBefore = context.pages().length;
+        const saved = page.waitForEvent('download', { timeout: 20_000 }).catch(() => null);
+        await page.getByRole('button', { name: label }).click();
+        const download = await saved;
+
+        if (!download) problems.push(`${label}: no file was saved`);
+        if (context.pages().length !== pagesBefore) problems.push(`${label}: a new tab was opened`);
+    }
+
+    results.push({ engine: 'download', name: 'touch-download-batch', path: batchPath, width: 360, problems });
+    await context.close();
+}
+
+async function discoverAll(page, details) {
+    const found = {};
+
+    for (const detail of details) {
+        found[detail[0]] = await discoverPath(page, detail);
+    }
+
+    return found;
+}
+
+const asScreens = (found) => Object.entries(found).filter(([, path]) => path).map(([name, path]) => [name, path]);
+
+async function signIn(browser, username) {
+    const context = await browser.newContext({ baseURL: BASE, locale: 'ar' });
+    const page = await context.newPage();
+    await submitLogin(page, username);
+    await page.waitForURL(/dashboard|governorate/);
+
+    return { context, page };
 }
 
 function report(results) {
@@ -213,28 +384,29 @@ function report(results) {
     }
 
     for (const r of results.filter((x) => x.problems.length > 0)) {
-        lines.push('', `### ${r.engine} ${r.name} ${r.width}`, ...r.problems.slice(0, 15).map((p) => `- ${p}`));
+        lines.push('', `### ${r.engine} ${r.name} ${r.width}`, ...r.problems.slice(0, 25).map((p) => `- ${p}`));
     }
 
     return lines.join('\n');
 }
 
-async function signInAndDiscover(browser, results) {
-    const context = await browser.newContext({ baseURL: BASE });
-    const page = await context.newPage();
-    await submitLogin(page, process.env.REVIEW_USERNAME);
-    await page.waitForURL(/dashboard/);
-    const ids = {};
+/** One row per screen with its 360 and 768 verdicts (Chromium): pasted into the PR checklist. */
+function checklist(results) {
+    const rows = new Map();
 
-    for (const [name, list, pattern] of DETAILS) {
-        ids[name] = await discoverId(page, list, pattern);
+    for (const r of results.filter((x) => x.engine === 'chromium')) {
+        const row = rows.get(r.name) ?? {};
+        row[r.width] = r.problems.length === 0 ? 'pass' : 'FAIL';
+        rows.set(r.name, row);
     }
 
-    await checkDownloads(context, results);
-    const storageState = await context.storageState();
-    await context.close();
+    const lines = ['| screen | 360 | 768 |', '|---|---|---|'];
 
-    return { ids, storageState };
+    for (const [name, row] of rows) {
+        lines.push(`| ${name} | ${row[360] ?? '-'} | ${row[768] ?? '-'} |`);
+    }
+
+    return lines.join('\n');
 }
 
 async function main() {
@@ -242,25 +414,57 @@ async function main() {
     mkdirSync(OUT, { recursive: true });
     const results = [];
     const browser = await chromium.launch();
-    const { ids, storageState } = await signInAndDiscover(browser, results);
-    writeFileSync(process.env.COOKIE_FILE ?? 'cookie.txt', storageState.cookies.map((c) => `${c.name}=${c.value}`).join('; '));
-    await reviewPublicScreens(browser, results);
-    await browser.close();
-    await reviewEngine(chromium, 'chromium', storageState, ids, results);
 
-    try {
-        await reviewEngine(webkit, 'webkit', storageState, ids, results);
-    } catch (error) {
-        console.warn(`WebKit did not run: ${error.message}`);
+    const staff = await signIn(browser, process.env.REVIEW_USERNAME);
+    const staffFound = await discoverAll(staff.page, STAFF_DETAILS);
+    await checkDownloads(staff.context, staffFound, results);
+    writeFileSync(process.env.COOKIE_FILE ?? 'cookie.txt', (await staff.context.cookies()).map((c) => `${c.name}=${c.value}`).join('; '));
+    const staffSession = await staff.context.storageState();
+    await checkTouchDownload(browser, staffSession, staffFound['external-case-batch-details'], results);
+    await staff.context.close();
+
+    const portal = await signIn(browser, process.env.GOVERNORATE_USERNAME);
+    const portalScreens = [...PORTAL_SCREENS, ...asScreens(await discoverAll(portal.page, PORTAL_DETAILS))];
+    const portalSession = await portal.context.storageState();
+    await portal.context.close();
+
+    // A staff account without the permission sees the 403 page.
+    const limited = await signIn(browser, process.env.LIMITED_USERNAME);
+    const limitedSession = await limited.context.storageState();
+    await limited.context.close();
+
+    await reviewPublicScreens(browser, results);
+    await reviewForbidden(browser, limitedSession, results);
+    await browser.close();
+
+    const staffScreens = [...STAFF_SCREENS, ...asScreens(staffFound)];
+
+    for (const [type, engine] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
+        try {
+            await reviewScreens(type, engine, staffSession, staffScreens, results);
+            await reviewScreens(type, engine, portalSession, portalScreens, results);
+        } catch (error) {
+            if (engine === 'chromium') throw error;
+            console.warn(`WebKit did not run: ${error.message}`);
+        }
     }
 
     const markdown = report(results);
     writeFileSync(`${OUT}/report.md`, markdown);
+    writeFileSync(`${OUT}/checklist.md`, checklist(results));
     console.log(markdown);
 
     // WebKit differences are advisory: only the Chromium run, the public screens and the downloads gate the job.
     const failed = results.filter((r) => r.engine !== 'webkit' && r.problems.length > 0);
     process.exit(failed.length > 0 ? 1 : 0);
+}
+
+async function reviewForbidden(browser, session, results) {
+    for (const width of WIDTHS) {
+        const context = await browser.newContext({ ...viewport(width, 'chromium'), storageState: session });
+        await visit(await context.newPage(), 'error-403', '/admin/users', width, 'chromium', results, 403);
+        await context.close();
+    }
 }
 
 main().catch((error) => {

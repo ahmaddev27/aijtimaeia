@@ -263,3 +263,26 @@
         animation-iteration-count: 1 !important;
     }
 }
+
+/*
+ * A tablet (768-1023px) shows the desktop layout, whose controls are 32-36px tall. A touch screen there keeps the same
+ * 44px targets as a phone (issue #47); a mouse keeps the compact desktop sizes because it never matches `pointer: coarse`.
+ */
+@media (pointer: coarse) and (min-width: 48rem) and (max-width: 63.99rem) {
+    button:not(:disabled),
+    [role='button'],
+    [role='tab'],
+    [role='switch'] {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+    }
+
+    select,
+    textarea,
+    [role='combobox'],
+    [role='menuitem'],
+    input:not([type='hidden'], [type='checkbox'], [type='radio'], [type='file']),
+    a[href][class*='flex'] {
+        min-height: 2.75rem;
+    }
+}

@@ -9,9 +9,17 @@ import { fetchDownload, saveBlob } from '@/lib/download';
  * fallback period. That blocks double clicks without a stuck state. */
 export const DOWNLOAD_BUSY_MS = 4000;
 
+/** A phone or tablet: iOS Safari and an installed web app block or lose a blank tab, so the file is saved in place there. */
+function isTouchDevice(): boolean {
+    return (
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(pointer: coarse)').matches
+    );
+}
+
 type Props = Omit<ComponentProps<typeof Button>, 'onClick' | 'asChild'> & {
     href: string;
-    /** Opens the file in a new tab, for a PDF that the browser shows inline. */
+    /** Opens the file in a new tab, for a PDF that the browser shows inline. A touch device saves it in place instead. */
     newTab?: boolean;
 };
 
@@ -51,7 +59,7 @@ export function DownloadButton({ href, newTab = false, children, ...props }: Pro
 
         setBusy(true);
 
-        if (newTab) {
+        if (newTab && !isTouchDevice()) {
             // A new tab shows an error in its own page, so the one the user works in is never replaced.
             timer.current = setTimeout(() => setBusy(false), DOWNLOAD_BUSY_MS);
             window.open(href, '_blank', 'noopener');

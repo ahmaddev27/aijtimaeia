@@ -1,15 +1,18 @@
 name: Mobile review
 
-# M8-02 (#47): every screen at 360px, 768px and 1280px (the last for visual review only), against a throw-away stack with fake data only.
-# The script fails on horizontal scroll, an ID field without a numeric keypad and a touch target under 44px,
-# then Lighthouse measures the persons search page. The fake accounts come from MobileReviewSeeder, which refuses
-# to run outside a local or testing environment; nothing here touches production.
+# M8-02 (#47): every screen at 360px and 768px, against a throw-away stack with fake data only.
+# The script fails on horizontal scroll, an ID, phone or outgoing-number field without a numeric keypad and a touch target
+# under 44px, checks the PDF and Excel downloads, then Lighthouse measures the persons search page. The fake accounts and
+# records come from MobileReviewSeeder (volume) and E2eSeeder (every kind of record, the governorate portal account, the
+# public request link); both refuse to run outside a local or testing database. Nothing here touches production.
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - 'resources/js/**'
       - 'resources/css/**'
+      - 'resources/views/**'
+      - 'public/offline.*'
       - 'tests/mobile/**'
       - '.github/workflows/mobile.yml'
 
@@ -30,7 +33,7 @@ jobs:
   mobile:
     name: Mobile screens (360px, 768px) and Lighthouse
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     services:
       mysql:
         image: mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
@@ -69,6 +72,14 @@ jobs:
       REDIS_CLIENT: phpredis
       REDIS_HOST: 127.0.0.1
       REDIS_PORT: 6379
+      # The public request link answers on "localhost" while the app is reached as 127.0.0.1 (as in e2e.yml); the key is a
+      # throw-away value for this job only.
+      INTAKE_DOMAIN: localhost
+      INTAKE_VERIFY_PER_IP: 1000
+      INTAKE_VERIFY_GLOBAL: 1000
+      INTAKE_REQUESTS_PER_IP: 1000
+      INTAKE_REQUESTS_GLOBAL: 1000
+      INTAKE_TICKET_KEY: e2e-only-ticket-key-0123456789abcdef0123456789abcdef
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -102,7 +113,10 @@ jobs:
           PASSWORD="$(openssl rand -hex 16)"
           echo "::add-mask::$PASSWORD"
           echo "MOBILE_REVIEW_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+          echo "E2E_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
           MOBILE_REVIEW_PASSWORD="$PASSWORD" php artisan db:seed --class=MobileReviewSeeder --force
+          # After the volume seeder: it adds the portal account, the viewer without permissions and one record of every kind.
+          E2E_PASSWORD="$PASSWORD" php artisan db:seed --class=E2eSeeder --force
 
       - name: Start the app
         run: |
@@ -121,6 +135,7 @@ jobs:
             -v "$PWD:/work" \
             -e BASE_URL=http://127.0.0.1:8000 -e OUT_DIR=/work/mobile-out -e COOKIE_FILE=/work/cookie.txt \
             -e MOBILE_REVIEW_PASSWORD -e REVIEW_USERNAME=mobile.review -e TWO_FACTOR_USERNAME=mobile.review.2fa \
+            -e GOVERNORATE_USERNAME=e2e.staff -e LIMITED_USERNAME=e2e.viewer -e INTAKE_URL=http://localhost:8000 \
             "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble@sha256:2f29369043d81d6d69a815ceb80760f55e85f5020371ad06a4d996f18503ad1c" \
             bash -c "mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} && cp /work/tests/mobile/screens.mjs . && node screens.mjs"
 
@@ -143,6 +158,7 @@ jobs:
           rm -f cookie.txt
           # The report echoes the request headers, which hold the throw-away session cookie: drop them first.
           [ -f lighthouse.json ] && node -e "const fs=require('fs');const r=JSON.parse(fs.readFileSync('lighthouse.json','utf8'));if(r.configSettings)delete r.configSettings.extraHeaders;fs.writeFileSync('mobile-out/lighthouse.json',JSON.stringify(r))" || true
+          [ -f mobile-out/checklist.md ] && { echo '### Screen checklist (Chromium, 360px and 768px)'; echo; cat mobile-out/checklist.md; echo; } >> "$GITHUB_STEP_SUMMARY" || true
           [ -f mobile-out/report.md ] && cat mobile-out/report.md >> "$GITHUB_STEP_SUMMARY" || true
           [ -f serve.log ] && tail -n 30 serve.log || true
           tail -n 40 storage/logs/laravel.log 2>/dev/null | cut -c1-300 || true
