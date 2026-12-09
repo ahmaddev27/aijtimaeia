@@ -1,3 +1,4 @@
+import { businessTimeZone } from '@/lib/business-time-zone';
 import { toWesternDigits } from '@/lib/format';
 
 const DISPLAY_LENGTH = 10;
@@ -14,17 +15,18 @@ export const DATE_INCOMPLETE_ERROR =
  */
 export const DATE_AFTER = '1900-01-01';
 
-/** The server's business time zone (config app.business_timezone), which decides what "today" is. */
-const DISPLAY_TIME_ZONE = 'Asia/Gaza';
 const ISO_PASTE = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/;
 
 /**
  * Today as Y-m-d in the business time zone. The server computes `before_or_equal` from the same
  * zone (BusinessTime::today()), so the browser's own zone cannot shift the limit.
  */
-export function todayIso(now: Date = new Date()): string {
+export function todayIso(
+    now: Date = new Date(),
+    zone: string = businessTimeZone(),
+): string {
     return new Intl.DateTimeFormat('en-CA', {
-        timeZone: DISPLAY_TIME_ZONE,
+        timeZone: zone,
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',

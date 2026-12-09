@@ -46,13 +46,13 @@ it('starts a new year at 1 when the clock moves into it', function () {
     expect($first->outgoing_number)->toBe(1)->and($first->outgoing_year)->toBe(2027)->and(lastNumber(2026))->toBe(2);
 });
 
-it('takes the year from the Asia/Gaza date: 23:30 UTC on 31 December is already the new year', function () {
+it('takes the year from the business zone date: 23:30 UTC on 31 December is already the new year', function () {
     $study = reserveAndSave(CarbonImmutable::parse('2026-12-31 23:30:00', 'UTC'));
 
     expect($study->outgoing_year)->toBe(2027)->and($study->outgoing_number)->toBe(1)->and(lastNumber(2026))->toBeNull();
 });
 
-it('keeps the old year until midnight in Gaza', function () {
+it('keeps the old year until midnight in business time', function () {
     $study = reserveAndSave(CarbonImmutable::parse('2026-12-31 21:30:00', 'UTC'));
 
     expect($study->outgoing_year)->toBe(2026);

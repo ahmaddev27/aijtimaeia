@@ -39,6 +39,7 @@ jobs:
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
       APP_ENV: testing
+      APP_BUSINESS_TIMEZONE: Europe/Bucharest
       DB_CONNECTION: mysql
       DB_HOST: 127.0.0.1
       DB_PORT: 3306
@@ -266,7 +267,7 @@ jobs:
           PHP
           docker run -d --name warm -p 8000:8000 \
             -v "$RUNNER_TEMP/opcache/router.php:/tmp/router.php:ro" \
-            -e APP_ENV=production -e APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+            -e APP_BUSINESS_TIMEZONE=Europe/Bucharest -e APP_ENV=production -e APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
             -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: \
             -e CACHE_STORE=array -e SESSION_DRIVER=array -e QUEUE_CONNECTION=sync \
             --entrypoint php aijtimaeia:prod -d opcache.enable_cli=1 -S 0.0.0.0:8000 -t public /tmp/router.php

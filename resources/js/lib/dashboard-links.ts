@@ -1,9 +1,8 @@
+import { businessTimeZone } from '@/lib/business-time-zone';
 import { index as caseStudies } from '@/routes/case-studies';
 import { pending } from '@/routes/disbursements';
 import { index as externalCases } from '@/routes/external-cases';
 import { index as persons } from '@/routes/persons';
-
-export const DISPLAY_TIME_ZONE = 'Asia/Gaza';
 
 export type MonthPeriod = { date_from: string; date_to: string };
 
@@ -14,10 +13,13 @@ const pad = (value: number): string => String(value).padStart(2, '0');
  * "this month" there, so a link built from the same instant opens the rows the card counted, even when the
  * month turns before the page is refreshed.
  */
-export function monthPeriod(computedAt: string): MonthPeriod {
+export function monthPeriod(
+    computedAt: string,
+    zone: string = businessTimeZone(),
+): MonthPeriod {
     const moment = new Date(computedAt);
     const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: DISPLAY_TIME_ZONE,
+        timeZone: zone,
         year: 'numeric',
         month: '2-digit',
     }).formatToParts(Number.isNaN(moment.getTime()) ? new Date() : moment);

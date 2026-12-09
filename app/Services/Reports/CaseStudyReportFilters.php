@@ -10,11 +10,11 @@ use Illuminate\Validation\Rule;
 
 /**
  * The filters of the case-study and disbursement reports. The period is always set: with none given it is the
- * current month in Asia/Gaza, so every report query is a range on an indexed date column and never a table scan.
+ * current month in the business zone, so every report query is a range on an indexed date column and never a table scan.
  */
 final readonly class CaseStudyReportFilters
 {
-    /** @param  string  $from  Y-m-d, a business day in Asia/Gaza (inclusive) */
+    /** @param  string  $from  Y-m-d, a business day in the business zone (inclusive) */
     public function __construct(
         public string $from,
         public string $to,
@@ -55,13 +55,13 @@ final readonly class CaseStudyReportFilters
         ];
     }
 
-    /** The first instant of the period in UTC, converted from the start of `from` in Asia/Gaza. */
+    /** The first instant of the period in UTC, converted from the start of `from` in the business zone. */
     public function startUtc(): CarbonImmutable
     {
         return CarbonImmutable::parse($this->from, BusinessTime::zone())->startOfDay()->utc();
     }
 
-    /** Exclusive end: the start of the day after `to` in Asia/Gaza, in UTC. */
+    /** Exclusive end: the start of the day after `to` in the business zone, in UTC. */
     public function endUtc(): CarbonImmutable
     {
         return CarbonImmutable::parse($this->to, BusinessTime::zone())->addDay()->startOfDay()->utc();

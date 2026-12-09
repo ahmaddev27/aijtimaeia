@@ -78,18 +78,18 @@ it('shows the number, the snapshot name, the governorate and the creator', funct
 });
 
 it('filters by governorate and creator', function () {
-    [$gazaGov, $otherGov] = Governorate::factory()->count(2)->create();
+    [$alphaGov, $otherGov] = Governorate::factory()->count(2)->create();
     $creator = User::factory()->create();
-    $match = CaseStudy::factory()->create(['governorate_id' => $gazaGov->id, 'created_by' => $creator->id]);
+    $match = CaseStudy::factory()->create(['governorate_id' => $alphaGov->id, 'created_by' => $creator->id]);
     CaseStudy::factory()->create(['governorate_id' => $otherGov->id, 'created_by' => $creator->id]);
-    CaseStudy::factory()->create(['governorate_id' => $gazaGov->id, 'created_by' => User::factory()->create()->id]);
+    CaseStudy::factory()->create(['governorate_id' => $alphaGov->id, 'created_by' => User::factory()->create()->id]);
 
-    expect(listedIds(['governorate_id' => $gazaGov->id, 'created_by' => $creator->id]))->toBe([$match->id]);
+    expect(listedIds(['governorate_id' => $alphaGov->id, 'created_by' => $creator->id]))->toBe([$match->id]);
 });
 
-it('filters the period by Gaza days: the boundaries are converted to UTC', function () {
-    config(['app.business_timezone' => 'Asia/Gaza']);
-    // 2026-03-10 22:30 UTC is already 2026-03-11 in Gaza (UTC+2 in winter).
+it('filters the period by business days: the boundaries are converted to UTC', function () {
+    config(['app.business_timezone' => 'Europe/Bucharest']);
+    // 2026-03-10 22:30 UTC is already 2026-03-11 in business time (UTC+2 in winter).
     $inside = CaseStudy::factory()->create(['created_at' => '2026-03-10 22:30:00']);
     $before = CaseStudy::factory()->create(['created_at' => '2026-03-10 21:30:00']);
     $after = CaseStudy::factory()->create(['created_at' => '2026-03-11 22:30:00']);

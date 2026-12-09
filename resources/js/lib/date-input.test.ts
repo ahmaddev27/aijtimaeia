@@ -102,8 +102,14 @@ describe('date limits and pasted ISO dates', () => {
     });
 
     it('gives today in the business time zone, like the server', () => {
-        expect(todayIso(new Date('2026-11-25T22:30:00Z'))).toBe('2026-11-26');
-        expect(todayIso(new Date('2026-11-25T12:00:00Z'))).toBe('2026-11-25');
+        const zone = 'Europe/Bucharest';
+
+        expect(todayIso(new Date('2026-11-25T22:30:00Z'), zone)).toBe(
+            '2026-11-26',
+        );
+        expect(todayIso(new Date('2026-11-25T12:00:00Z'), zone)).toBe(
+            '2026-11-25',
+        );
     });
 });
 

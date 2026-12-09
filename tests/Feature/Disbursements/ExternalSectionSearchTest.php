@@ -16,12 +16,12 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     FakeViteManifest::install();
-    $this->gaza = Governorate::factory()->create();
+    $this->alpha = Governorate::factory()->create();
     $this->north = Governorate::factory()->create();
-    $this->viewer = Ext::user(['disbursements.view'], $this->gaza);
+    $this->viewer = Ext::user(['disbursements.view'], $this->alpha);
     $this->case = ExternalCase::factory()->create([
-        'governorate_id' => $this->gaza->id, 'outgoing_number' => 4321, 'outgoing_year' => 2026, 'status' => ExternalCaseStatus::InBatch,
-        'batch_id' => ExternalCaseBatch::factory()->create(['governorate_id' => $this->gaza->id])->id, 'amount' => 80, 'currency' => Currency::Ils,
+        'governorate_id' => $this->alpha->id, 'outgoing_number' => 4321, 'outgoing_year' => 2026, 'status' => ExternalCaseStatus::InBatch,
+        'batch_id' => ExternalCaseBatch::factory()->create(['governorate_id' => $this->alpha->id])->id, 'amount' => 80, 'currency' => Currency::Ils,
     ]);
 });
 afterEach(fn () => FakeViteManifest::remove());
@@ -47,7 +47,7 @@ it('finds a humanitarian case by its own outgoing number and shows its card', fu
 });
 
 it('reads a bare number as the current business year', function () {
-    $case = ExternalCase::factory()->create(['governorate_id' => $this->gaza->id, 'outgoing_number' => 777, 'outgoing_year' => BusinessTime::year()]);
+    $case = ExternalCase::factory()->create(['governorate_id' => $this->alpha->id, 'outgoing_number' => 777, 'outgoing_year' => BusinessTime::year()]);
 
     $this->actingAs($this->viewer)->get(route('disbursements.index', ['section' => 'external', 'number' => '٧٧٧']))
         ->assertInertia(fn (Assert $page) => $page->where('card.id', $case->id));

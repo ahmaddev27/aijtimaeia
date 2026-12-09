@@ -195,7 +195,7 @@ it('titles the PDF with the currency, the month and the year', function () {
     expect(exportBudgetHtml())->toContain('<div class="report-title">جميع البنود المالية بعملة الشيكل لموازنة شهر فبراير لعام 2026</div>');
 });
 
-it('prints the date line with the Gaza time and a non-breaking space', function (string $utc, string $expected) {
+it('prints the date line with the business time and a non-breaking space', function (string $utc, string $expected) {
     exportBudgetSeed();
     $this->travelTo($utc);
 

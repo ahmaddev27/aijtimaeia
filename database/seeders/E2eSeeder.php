@@ -438,7 +438,7 @@ class E2eSeeder extends Seeder
      * and the first fund get a monthly amount, A also gets last month's amount (the carry-over) and an extra balance.
      * A humanitarian case of A and a study charged to the fund are disbursed this month; pending records (a study to
      * disburse onto the fund, one for the warning, a humanitarian case) are left for monthly specs. Dates are mid-day
-     * on the second of the month, away from the Gaza month boundary.
+     * on the second of the month, away from the business month boundary.
      */
     private function seedBudgets(Governorate $governorate, User $admin): void
     {

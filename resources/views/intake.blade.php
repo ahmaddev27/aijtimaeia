@@ -4,6 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csp-nonce" content="{{ Vite::cspNonce() }}">
+        <meta name="business-timezone" content="{{ config('app.business_timezone') }}">
         <meta name="robots" content="noindex, nofollow">
         <meta name="referrer" content="no-referrer">
 

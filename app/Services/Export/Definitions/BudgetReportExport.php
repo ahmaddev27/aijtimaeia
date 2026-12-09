@@ -130,7 +130,7 @@ final class BudgetReportExport implements ExportDefinition, HasTableStyle, Provi
         ]);
     }
 
-    /** `التاريخ : dd-mm-yyyy  h:mm ص/م`, the moment of printing in Gaza time. */
+    /** `التاريخ : dd-mm-yyyy  h:mm ص/م`, the moment of printing in business time. */
     public function pdfDateLine(): string
     {
         $now = BusinessTime::now();

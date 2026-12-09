@@ -37,8 +37,8 @@ COPY resources ./resources
 COPY scripts ./scripts
 COPY vite.config.ts pwa.config.ts tsconfig.json components.json ./
 RUN mkdir -p storage/framework/views storage/framework/cache storage/framework/sessions bootstrap/cache
-RUN APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" php artisan wayfinder:generate --with-form \
-    && APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" npm run build
+RUN APP_BUSINESS_TIMEZONE=UTC APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" php artisan wayfinder:generate --with-form \
+    && APP_BUSINESS_TIMEZONE=UTC APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" npm run build
 
 # ---- prod: small runtime image, non-root, no secrets ---------------------------------------
 FROM base AS prod
@@ -70,7 +70,7 @@ COPY --from=assets --chown=www-data:www-data /var/www/html/public/build ./public
 
 # Package discovery only; config, route and view caches are built by the entrypoint.
 RUN mkdir -p storage/logs storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache \
-    && APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" php artisan package:discover --ansi \
+    && APP_BUSINESS_TIMEZONE=UTC APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" php artisan package:discover --ansi \
     && chown -R www-data:www-data storage bootstrap/cache
 
 ENV FPM_MAX_CHILDREN=10 \
@@ -97,7 +97,7 @@ COPY --chown=www-data:www-data phpunit.xml pint.json phpstan.neon ./
 # The framework looks for a .env at boot; the test image has none, which raised a PHP warning in every test file. Empty on purpose: phpunit.xml holds the test settings. The prod stage still ships no .env.
 RUN touch .env && chown www-data:www-data .env
 RUN composer dump-autoload --no-scripts --optimize \
-    && APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" php artisan package:discover --ansi \
+    && APP_BUSINESS_TIMEZONE=UTC APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" php artisan package:discover --ansi \
     && chown -R www-data:www-data vendor bootstrap/cache storage
 USER www-data
 ENV COMPOSER_ALLOW_SUPERUSER=0

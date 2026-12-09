@@ -35,28 +35,28 @@ function visibleIds(User $user): array
 }
 
 beforeEach(function () {
-    $this->gaza = Governorate::factory()->create();
+    $this->alpha = Governorate::factory()->create();
     $this->north = Governorate::factory()->create();
-    $this->gazaCase = caseIn($this->gaza);
+    $this->alphaCase = caseIn($this->alpha);
     $this->northCase = caseIn($this->north);
 });
 
 it('shows every governorate to a holder of all_governorates', function () {
-    $user = sectionUser(['external_cases.view', 'external_cases.all_governorates'], $this->gaza);
+    $user = sectionUser(['external_cases.view', 'external_cases.all_governorates'], $this->alpha);
 
-    expect(visibleIds($user))->toBe([$this->gazaCase->id, $this->northCase->id]);
+    expect(visibleIds($user))->toBe([$this->alphaCase->id, $this->northCase->id]);
 });
 
 it('shows a holder of all_governorates everything even with no governorate of their own', function () {
     $user = sectionUser(['external_cases.view', 'external_cases.all_governorates']);
 
-    expect(visibleIds($user))->toBe([$this->gazaCase->id, $this->northCase->id]);
+    expect(visibleIds($user))->toBe([$this->alphaCase->id, $this->northCase->id]);
 });
 
 it('shows a scoped user only the cases of their governorate', function () {
-    $user = sectionUser(['external_cases.view'], $this->gaza);
+    $user = sectionUser(['external_cases.view'], $this->alpha);
 
-    expect(visibleIds($user))->toBe([$this->gazaCase->id]);
+    expect(visibleIds($user))->toBe([$this->alphaCase->id]);
 });
 
 it('shows a user with no governorate nothing at all', function () {
@@ -69,19 +69,19 @@ it('shows a user with no governorate nothing at all', function () {
 it('shows the super admin everything', function () {
     $super = User::factory()->create()->assignRole(Role::findOrCreate(RoleName::SuperAdmin->value, 'web'));
 
-    expect(visibleIds($super))->toBe([$this->gazaCase->id, $this->northCase->id]);
+    expect(visibleIds($super))->toBe([$this->alphaCase->id, $this->northCase->id]);
 });
 
 it('lets a scoped user view their own governorate and refuses another with 403 semantics', function () {
-    $user = sectionUser(['external_cases.view'], $this->gaza);
+    $user = sectionUser(['external_cases.view'], $this->alpha);
 
-    expect(Gate::forUser($user)->allows('view', $this->gazaCase))->toBeTrue()
+    expect(Gate::forUser($user)->allows('view', $this->alphaCase))->toBeTrue()
         ->and(Gate::forUser($user)->allows('view', $this->northCase))->toBeFalse()
         ->and(Gate::forUser($user)->inspect('view', $this->northCase)->denied())->toBeTrue();
 });
 
 it('lets all_governorates view a case of any governorate', function () {
-    $user = sectionUser(['external_cases.view', 'external_cases.all_governorates'], $this->gaza);
+    $user = sectionUser(['external_cases.view', 'external_cases.all_governorates'], $this->alpha);
 
     expect(Gate::forUser($user)->allows('view', $this->northCase))->toBeTrue();
 });
@@ -92,7 +92,7 @@ it('refuses a user with no governorate every ability on a case', function (strin
         'external_cases.print',
     ]);
 
-    expect(Gate::forUser($user)->allows($ability, $this->gazaCase))->toBeFalse();
+    expect(Gate::forUser($user)->allows($ability, $this->alphaCase))->toBeFalse();
 })->with(['view', 'update', 'delete', 'review', 'print']);
 
 it('refuses a user with no governorate to create or export, and allows the list page to open empty', function () {
@@ -104,22 +104,22 @@ it('refuses a user with no governorate to create or export, and allows the list 
 });
 
 it('allows a scoped user with the permission to create and export', function () {
-    $user = sectionUser(['external_cases.create', 'external_cases.export'], $this->gaza);
+    $user = sectionUser(['external_cases.create', 'external_cases.export'], $this->alpha);
 
     expect(Gate::forUser($user)->allows('create', ExternalCase::class))->toBeTrue()
         ->and(Gate::forUser($user)->allows('export', ExternalCase::class))->toBeTrue();
 });
 
 it('needs the permission as well as the governorate', function (string $ability) {
-    $user = sectionUser(['external_cases.view'], $this->gaza);
+    $user = sectionUser(['external_cases.view'], $this->alpha);
 
-    expect(Gate::forUser($user)->allows($ability, $this->gazaCase))->toBeFalse();
+    expect(Gate::forUser($user)->allows($ability, $this->alphaCase))->toBeFalse();
 })->with(['update', 'delete', 'review', 'print']);
 
 it('grants each ability with its own permission inside the governorate', function (string $ability, string $permission) {
-    $user = sectionUser([$permission], $this->gaza);
+    $user = sectionUser([$permission], $this->alpha);
 
-    expect(Gate::forUser($user)->allows($ability, $this->gazaCase))->toBeTrue()
+    expect(Gate::forUser($user)->allows($ability, $this->alphaCase))->toBeTrue()
         ->and(Gate::forUser($user)->allows($ability, $this->northCase))->toBeFalse();
 })->with([
     ['update', 'external_cases.update'],
@@ -129,9 +129,9 @@ it('grants each ability with its own permission inside the governorate', functio
 ]);
 
 it('allows an update only while the request waits for the governorate', function (ExternalCaseStatus $status, bool $allowed) {
-    $user = sectionUser(['external_cases.update'], $this->gaza);
+    $user = sectionUser(['external_cases.update'], $this->alpha);
 
-    expect(Gate::forUser($user)->allows('update', caseIn($this->gaza, $status)))->toBe($allowed);
+    expect(Gate::forUser($user)->allows('update', caseIn($this->alpha, $status)))->toBe($allowed);
 })->with([
     [ExternalCaseStatus::PendingGovernorate, true],
     [ExternalCaseStatus::GovernorateApproved, false],
@@ -152,12 +152,12 @@ it('lets the super admin pass the gate, even on a non-pending request of another
 it('refuses a deactivated super admin', function () {
     $super = User::factory()->inactive()->create()->assignRole(Role::findOrCreate(RoleName::SuperAdmin->value, 'web'));
 
-    expect(Gate::forUser($super)->allows('view', $this->gazaCase))->toBeFalse();
+    expect(Gate::forUser($super)->allows('view', $this->alphaCase))->toBeFalse();
 });
 
 it('does not read the governorate relation: no lazy loading is needed to decide', function () {
-    $user = sectionUser(['external_cases.view'], $this->gaza);
-    $case = ExternalCase::query()->select(['id', 'governorate_id', 'status'])->findOrFail($this->gazaCase->id);
+    $user = sectionUser(['external_cases.view'], $this->alpha);
+    $case = ExternalCase::query()->select(['id', 'governorate_id', 'status'])->findOrFail($this->alphaCase->id);
 
     expect(Gate::forUser($user)->allows('view', $case))->toBeTrue();
 });

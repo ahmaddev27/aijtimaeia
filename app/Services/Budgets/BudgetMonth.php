@@ -6,7 +6,7 @@ use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
-/** One calendar month of the budget, read in the business zone (Asia/Gaza): its first day and its UTC bounds. */
+/** One calendar month of the budget, read in the business zone: its first day and its UTC bounds. */
 final readonly class BudgetMonth
 {
     public const NAMES = [
@@ -38,13 +38,13 @@ final readonly class BudgetMonth
         return sprintf('%04d-%02d-01', $this->year, $this->month);
     }
 
-    /** First instant of the month in Asia/Gaza, as UTC. */
+    /** First instant of the month in the business zone, as UTC. */
     public function startUtc(): CarbonImmutable
     {
         return CarbonImmutable::parse($this->startDate(), BusinessTime::zone())->startOfDay()->utc();
     }
 
-    /** Exclusive end: the first instant of the next month in Asia/Gaza, as UTC. */
+    /** Exclusive end: the first instant of the next month in the business zone, as UTC. */
     public function endUtc(): CarbonImmutable
     {
         return CarbonImmutable::parse($this->startDate(), BusinessTime::zone())->addMonthNoOverflow()->startOfMonth()->startOfDay()->utc();

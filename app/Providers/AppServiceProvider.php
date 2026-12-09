@@ -7,6 +7,7 @@ use App\Http\Routing\IntakeRoutes;
 use App\Listeners\AuditAuthSubscriber;
 use App\Listeners\ThrottleTwoFactorFailures;
 use App\Models\User;
+use App\Support\BusinessTime;
 use App\Support\ClientSource;
 use App\Support\SlowQueryLogger;
 use Carbon\CarbonImmutable;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->assertBusinessTimeZone();
         $this->configureDefaults();
         $this->configureMonitoring();
         $this->configureGates();
@@ -43,6 +45,14 @@ class AppServiceProvider extends ServiceProvider
         // Registered here, before the route files are loaded (they load once all providers booted): the application's "/"
         // has no host and would otherwise answer on the public host. Nothing is registered while INTAKE_DOMAIN is empty.
         IntakeRoutes::register($this->app->make(Router::class), (string) config('intake.domain'));
+    }
+
+    /** The testing environment takes the zone from phpunit.xml; everywhere else a missing zone stops the boot. */
+    protected function assertBusinessTimeZone(): void
+    {
+        if (! $this->app->environment('testing')) {
+            BusinessTime::assertConfigured();
+        }
     }
 
     /**

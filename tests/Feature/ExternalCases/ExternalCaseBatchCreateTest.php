@@ -18,10 +18,10 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     FakeViteManifest::install();
-    $this->gaza = Governorate::factory()->create();
+    $this->alpha = Governorate::factory()->create();
     $this->north = Governorate::factory()->create();
-    $this->batcher = Ext::user(['external_cases.view', 'external_cases.batch'], $this->gaza);
-    $this->approved = fn (?Governorate $governorate = null) => ExternalCase::factory()->governorateApproved()->create(['governorate_id' => ($governorate ?? $this->gaza)->id]);
+    $this->batcher = Ext::user(['external_cases.view', 'external_cases.batch'], $this->alpha);
+    $this->approved = fn (?Governorate $governorate = null) => ExternalCase::factory()->governorateApproved()->create(['governorate_id' => ($governorate ?? $this->alpha)->id]);
 });
 
 afterEach(fn () => FakeViteManifest::remove());
@@ -33,7 +33,7 @@ it('creates a numbered batch from approved requests and moves them to in-batch',
 
     $batch = ExternalCaseBatch::query()->sole();
     $response->assertRedirect(route('external-case-batches.show', $batch));
-    expect($batch->batch_number)->toBe(1)->and($batch->governorate_id)->toBe($this->gaza->id)->and($batch->created_by)->toBe($this->batcher->id);
+    expect($batch->batch_number)->toBe(1)->and($batch->governorate_id)->toBe($this->alpha->id)->and($batch->created_by)->toBe($this->batcher->id);
     foreach ($cases as $case) {
         expect($case->fresh())->status->toBe(ExternalCaseStatus::InBatch)->batch_id->toBe($batch->id);
     }
@@ -53,22 +53,22 @@ it('numbers batches in their own series that never touches the case-study or ext
 
 it('refuses a request that is not approved, already batched, or of another governorate, and creates nothing', function (string $kind) {
     $other = match ($kind) {
-        'pending' => ExternalCase::factory()->create(['governorate_id' => $this->gaza->id]),
-        'declined' => ExternalCase::factory()->governorateDeclined()->create(['governorate_id' => $this->gaza->id]),
-        'batched' => ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->gaza->id, 'batch_id' => ExternalCaseBatch::factory()->create()->id]),
+        'pending' => ExternalCase::factory()->create(['governorate_id' => $this->alpha->id]),
+        'declined' => ExternalCase::factory()->governorateDeclined()->create(['governorate_id' => $this->alpha->id]),
+        'batched' => ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->alpha->id, 'batch_id' => ExternalCaseBatch::factory()->create()->id]),
         'foreign' => ($this->approved)($this->north),
     };
 
     $this->actingAs($this->batcher)->post(route('external-case-batches.store'), ['case_ids' => [($this->approved)()->id, $other->id]])
         ->assertSessionHasErrors(['case_ids' => __('external_cases.batch.unavailable')]);
 
-    expect(ExternalCaseBatch::query()->where('governorate_id', $this->gaza->id)->count())->toBe(0)
+    expect(ExternalCaseBatch::query()->where('governorate_id', $this->alpha->id)->count())->toBe(0)
         ->and(DB::table('document_sequences')->where('name', OutgoingNumberService::EXTERNAL_BATCH_SEQUENCE)->value('last_number'))->toBeNull();
 })->with(['pending', 'declined', 'batched', 'foreign']);
 
 it('does not let a second batch take a request the first one already took', function () {
     $case = ($this->approved)();
-    $rival = Ext::user(['external_cases.view', 'external_cases.batch'], $this->gaza);
+    $rival = Ext::user(['external_cases.view', 'external_cases.batch'], $this->alpha);
 
     $this->actingAs($this->batcher)->post(route('external-case-batches.store'), ['case_ids' => [$case->id]])->assertRedirect();
     $this->actingAs($rival)->post(route('external-case-batches.store'), ['case_ids' => [$case->id]])->assertSessionHasErrors('case_ids');
@@ -122,8 +122,8 @@ it('audits the batch and each request in the same transaction and bumps the data
 it('offers only the own governorate approved requests that are in no batch', function () {
     $mine = ($this->approved)();
     ($this->approved)($this->north);
-    ExternalCase::factory()->create(['governorate_id' => $this->gaza->id]);
-    ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->gaza->id, 'batch_id' => ExternalCaseBatch::factory()->create()->id]);
+    ExternalCase::factory()->create(['governorate_id' => $this->alpha->id]);
+    ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->alpha->id, 'batch_id' => ExternalCaseBatch::factory()->create()->id]);
 
     $this->actingAs($this->batcher)->get(route('external-case-batches.create'))->assertInertia(fn ($page) => $page
         ->component('external-cases/batches/create')
@@ -139,6 +139,6 @@ it('shows an empty list to a user with no governorate', function () {
 });
 
 it('refuses a user without the batch permission', function () {
-    $this->actingAs(Ext::user(['external_cases.view'], $this->gaza))->post(route('external-case-batches.store'), ['case_ids' => [($this->approved)()->id]])->assertForbidden();
-    $this->actingAs(Ext::user(['external_cases.view'], $this->gaza))->get(route('external-case-batches.create'))->assertForbidden();
+    $this->actingAs(Ext::user(['external_cases.view'], $this->alpha))->post(route('external-case-batches.store'), ['case_ids' => [($this->approved)()->id]])->assertForbidden();
+    $this->actingAs(Ext::user(['external_cases.view'], $this->alpha))->get(route('external-case-batches.create'))->assertForbidden();
 });

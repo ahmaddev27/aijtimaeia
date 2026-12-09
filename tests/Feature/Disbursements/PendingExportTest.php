@@ -78,12 +78,12 @@ it('streams the filtered queue, oldest first, one row per study', function () {
 });
 
 it('applies the screen filters to the export', function () {
-    [$gazaGov, $otherGov] = Governorate::factory()->count(2)->create();
+    [$alphaGov, $otherGov] = Governorate::factory()->count(2)->create();
     CaseStudy::factory()->create(['governorate_id' => $otherGov->id]);
-    CaseStudy::factory()->count(2)->create(['governorate_id' => $gazaGov->id]);
+    CaseStudy::factory()->count(2)->create(['governorate_id' => $alphaGov->id]);
 
     $response = $this->actingAs(pendingExporter('disbursements.view', 'case_studies.export'))
-        ->get(route('exports.download', ['type' => PendingCaseStudiesExport::KEY, 'governorate_id' => $gazaGov->id]));
+        ->get(route('exports.download', ['type' => PendingCaseStudiesExport::KEY, 'governorate_id' => $alphaGov->id]));
 
     expect(array_slice(pendingSheetRows($response->streamedContent()), 1))->toHaveCount(2);
 });

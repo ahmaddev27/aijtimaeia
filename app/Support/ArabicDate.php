@@ -6,7 +6,7 @@ use Carbon\CarbonInterface;
 
 /**
  * Arabic day names and the dd-mm-yyyy date of the letter, in the business
- * time zone (Asia/Gaza). A moment in UTC is converted first, so 22:30 UTC in
+ * time zone. A moment in UTC is converted first, so 22:30 UTC in
  * winter already reads as the next day.
  */
 final class ArabicDate

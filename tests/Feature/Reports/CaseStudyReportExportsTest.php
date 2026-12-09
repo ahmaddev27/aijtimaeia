@@ -44,10 +44,10 @@ function exportingReporter()
 }
 
 it('exports the case-study report to Excel with one total row per currency', function () {
-    $gaza = Governorate::factory()->create();
-    disbursedStudyOn('2026-03-10', ['governorate_id' => $gaza->id, 'amount' => 100, 'currency' => Currency::Usd]);
-    disbursedStudyOn('2026-03-11', ['governorate_id' => $gaza->id, 'amount' => 50, 'currency' => Currency::Usd]);
-    disbursedStudyOn('2026-03-12', ['governorate_id' => $gaza->id, 'amount' => 30, 'currency' => Currency::Ils]);
+    $alpha = Governorate::factory()->create();
+    disbursedStudyOn('2026-03-10', ['governorate_id' => $alpha->id, 'amount' => 100, 'currency' => Currency::Usd]);
+    disbursedStudyOn('2026-03-11', ['governorate_id' => $alpha->id, 'amount' => 50, 'currency' => Currency::Usd]);
+    disbursedStudyOn('2026-03-12', ['governorate_id' => $alpha->id, 'amount' => 30, 'currency' => Currency::Ils]);
 
     $response = $this->actingAs(exportingReporter())->get(route('exports.download', [
         'type' => 'report_case_studies', 'from' => '2026-03-01', 'to' => '2026-03-31',
@@ -56,22 +56,22 @@ it('exports the case-study report to Excel with one total row per currency', fun
 
     $response->assertOk();
     expect($rows)->toHaveCount(4)
-        ->and($rows[0])->toBe([$gaza->name, 'تم الصرف', '2', '150.00', 'دولار'])
-        ->and($rows[1])->toBe([$gaza->name, 'تم الصرف', '1', '30.00', 'شيكل'])
+        ->and($rows[0])->toBe([$alpha->name, 'تم الصرف', '2', '150.00', 'دولار'])
+        ->and($rows[1])->toBe([$alpha->name, 'تم الصرف', '1', '30.00', 'شيكل'])
         ->and($rows[2])->toBe(['الإجمالي', '', '2', '150.00', 'دولار'])
         ->and($rows[3])->toBe(['الإجمالي', '', '1', '30.00', 'شيكل']);
 });
 
 it('exports the disbursement report to Excel with the same totals as the page', function () {
-    $gaza = Governorate::factory()->create();
-    disbursedAt('2026-02-10 09:00:00', ['governorate_id' => $gaza->id, 'amount' => 75, 'currency' => Currency::Ils]);
+    $alpha = Governorate::factory()->create();
+    disbursedAt('2026-02-10 09:00:00', ['governorate_id' => $alpha->id, 'amount' => 75, 'currency' => Currency::Ils]);
 
     $rows = reportSheetRows($this->actingAs(exportingReporter())->get(route('exports.download', [
         'type' => 'report_disbursements', 'from' => '2026-02-01', 'to' => '2026-02-28',
     ]))->streamedContent());
 
     expect($rows)->toBe([
-        [$gaza->name, '1', '75.00', 'شيكل'],
+        [$alpha->name, '1', '75.00', 'شيكل'],
         ['الإجمالي', '0', '0.00', 'دولار'],
         ['الإجمالي', '1', '75.00', 'شيكل'],
     ]);

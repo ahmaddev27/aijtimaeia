@@ -41,7 +41,7 @@ Read before working on any issue:
 - **Environments:**
   - Development: Laragon on Windows (PHP 8.4, MySQL 8.4, Redis). Run `php artisan queue:work` instead of Horizon, which needs Linux.
   - Dev commands:
-    - Setup once: `composer install`, `npm ci`, copy `.env.example` to `.env`, `php artisan key:generate`, `php artisan migrate`, `php artisan wayfinder:generate` (the generated `resources/js/{routes,actions}` are gitignored; `npm run types` and `npm run lint` fail without them).
+    - Setup once: `composer install`, `npm ci`, copy `.env.example` to `.env` and set `APP_BUSINESS_TIMEZONE` (the organization's IANA zone, required: the app refuses to boot without it; tests use a stand-in from `phpunit.xml`, and no real zone is ever written in the repository), `php artisan key:generate`, `php artisan migrate`, `php artisan wayfinder:generate` (the generated `resources/js/{routes,actions}` are gitignored; `npm run types` and `npm run lint` fail without them).
     - Server: `php artisan serve` (or `composer dev`, which also runs `queue:listen`, `pail` and Vite); front-end only: `npm run dev`.
     - Queue worker: `php artisan queue:work --queue=critical,default,low` (the three queues in priority order).
     - Local Redis uses the predis client: `REDIS_CLIENT=predis` (the local PHP has no `redis` extension).
