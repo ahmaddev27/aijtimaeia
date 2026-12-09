@@ -15,7 +15,7 @@ use App\Services\Lookups\LookupMapCache;
  * disabled, the letters the study is already in, and, for a pending study, the data of the disbursement dialog.
  * It only decides what is shown; the routes and the services check everything again.
  */
-class StudyCorrespondencePanel
+class StudyCorrespondenceService
 {
     public const MODE_CREATE = 'create';
 

@@ -4,13 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CaseStudies\ShowCaseStudyRequest;
 use App\Services\CaseStudies\CaseStudyPageService;
-use App\Services\Correspondences\StudyCorrespondencePanel;
+use App\Services\Correspondences\StudyCorrespondenceService;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class CaseStudyShowController extends Controller
 {
-    public function show(ShowCaseStudyRequest $request, CaseStudyPageService $pages, StudyCorrespondencePanel $panel, int $caseStudy): Response
+    public function show(ShowCaseStudyRequest $request, CaseStudyPageService $pages, StudyCorrespondenceService $panel, int $caseStudy): Response
     {
         $study = $pages->find($caseStudy) ?? abort(404);
 
