@@ -41,7 +41,8 @@ class GovernorateCaseReviews
 
         foreach ($rows as $planned) {
             $person = $planned->person;
-            if ($person === null) {
+            // A person who takes the file's values is updated by the import itself: nothing is left to review.
+            if ($person === null || $planned->useFile) {
                 continue;
             }
             foreach ($this->guard->compare($person, $planned->row->person)['differing'] as $field) {

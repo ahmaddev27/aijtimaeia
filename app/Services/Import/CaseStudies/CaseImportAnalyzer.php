@@ -6,6 +6,8 @@ use App\Enums\IdStatus;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyImportRepository;
 use App\Services\CaseStudies\FilledFieldGuard;
+use App\Services\Import\Diff\ImportDiffDescriber;
+use App\Services\Import\Diff\ImportDiffRow;
 
 /**
  * Checks every row of the file against the registry (issue #253) and decides what each row does to its person.
@@ -20,6 +22,7 @@ class CaseImportAnalyzer
         private readonly CaseStudyImportRepository $repository,
         private readonly FilledFieldGuard $guard,
         private readonly CaseImportLookups $lookups,
+        private readonly ImportDiffDescriber $differences,
     ) {}
 
     public function analyze(CaseImportSheet $sheet, bool $canCreatePeople): CaseImportPlan
@@ -107,7 +110,7 @@ class CaseImportAnalyzer
         $errors = [...$errors, ...$this->hierarchy($row, $row->person)];
         $warnings = [new CaseImportIssue($row->number, null, (string) __('case_study_import.warnings.new_person')), ...$this->idWarnings($row)];
 
-        return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, null, $this->guard->submitted($row->person))];
+        return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, null, $this->guard->submitted($row->person), $this->differences->missing($row, $canCreate))];
     }
 
     /**
@@ -122,9 +125,35 @@ class CaseImportAnalyzer
 
         $compared = $this->guard->compare($person, $row->person);
         $errors = [...$this->missingForPerson($row, $person), ...$this->hierarchy($row, $this->effective($person, $compared['blanks']))];
-        $warnings = [...$this->differing($row, $compared['differing']), ...$this->history($row, $counts[$person->id] ?? null)];
+        $warnings = $this->history($row, $counts[$person->id] ?? null);
 
-        return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, $person, $compared['blanks'])];
+        return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, $person, $compared['blanks'], $this->difference($row, $person, $compared))];
+    }
+
+    /**
+     * @param  array{blanks: array<string, mixed>, differing: list<string>}  $compared
+     */
+    private function difference(CaseImportRow $row, Person $person, array $compared): ?ImportDiffRow
+    {
+        if ($compared['differing'] === []) {
+            return null;
+        }
+
+        return $this->differences->differing($row, $person, $compared['differing'], $this->fileKeepsHierarchy($row, $person, $compared));
+    }
+
+    /**
+     * @param  array{blanks: array<string, mixed>, differing: list<string>}  $compared
+     * @return bool whether the place stays consistent when the file's values replace the registry's
+     */
+    private function fileKeepsHierarchy(CaseImportRow $row, Person $person, array $compared): bool
+    {
+        $place = $this->effective($person, $compared['blanks']);
+        foreach (array_intersect(array_keys(self::COLUMN_OF_FIELD), $compared['differing']) as $field) {
+            $place[$field] = $row->person[$field];
+        }
+
+        return $this->lookups->consistent($this->id($place, 'governorate_id'), $this->id($place, 'sector_id'), $this->id($place, 'region_id'));
     }
 
     /** @return list<CaseImportIssue> gender and marital status are required only when the person has no value */
@@ -169,17 +198,6 @@ class CaseImportAnalyzer
     private function id(array $place, string $field): ?int
     {
         return isset($place[$field]) ? (int) $place[$field] : null;
-    }
-
-    /**
-     * @param  list<string>  $fields
-     * @return list<CaseImportIssue>
-     */
-    private function differing(CaseImportRow $row, array $fields): array
-    {
-        return array_map(fn (string $field): CaseImportIssue => CaseImportIssue::forColumn(
-            $row->number, self::COLUMN_OF_FIELD[$field] ?? $field, (string) __('case_study_import.warnings.differs_from_registry'),
-        ), $fields);
     }
 
     /**

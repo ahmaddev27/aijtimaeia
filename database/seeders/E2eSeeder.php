@@ -72,6 +72,7 @@ class E2eSeeder extends Seeder
         $this->seedLetterRecipient();
         $this->seedMemberRequests($governorates);
         $this->seedBudgets($governorates['a'], $admin);
+        $this->seedImportDiffPeople($governorates['a']);
         $this->writeState();
     }
 
@@ -484,6 +485,15 @@ class E2eSeeder extends Seeder
         ]);
 
         return ['id' => $case->id, 'number' => $case->outgoing_number];
+    }
+
+    /** Two registry members of A for the import specs of #264: the file will carry another name for each of them. */
+    private function seedImportDiffPeople(Governorate $governorate): void
+    {
+        foreach (['committee' => 'نادر السادس التجريبي', 'portal' => 'هدى السابعة التجريبية'] as $key => $name) {
+            $person = $this->createPerson($name, $governorate);
+            $this->state['import_diff'][$key] = ['name' => $name, 'national_id' => $person->national_id];
+        }
     }
 
     private function writeState(): void

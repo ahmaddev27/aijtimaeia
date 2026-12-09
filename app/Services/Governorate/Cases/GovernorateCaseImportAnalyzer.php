@@ -13,6 +13,8 @@ use App\Services\Import\CaseStudies\CaseImportPlanRow;
 use App\Services\Import\CaseStudies\CaseImportRow;
 use App\Services\Import\CaseStudies\CaseImportRowParser;
 use App\Services\Import\CaseStudies\CaseImportSheet;
+use App\Services\Import\Diff\ImportDiffDescriber;
+use App\Services\Import\Diff\ImportDiffRow;
 
 /**
  * Checks every row of the governorate's file against the registry (#263). The people and their open requests are read
@@ -26,7 +28,7 @@ class GovernorateCaseImportAnalyzer
         private readonly MemberRequestRepository $requests,
         private readonly FilledFieldGuard $guard,
         private readonly GovernorateCaseAttributes $attributes,
-        private readonly GovernorateCaseReviews $reviews,
+        private readonly ImportDiffDescriber $differences,
     ) {}
 
     public function analyze(CaseImportSheet $sheet, int $governorateId): CaseImportPlan
@@ -101,7 +103,8 @@ class GovernorateCaseImportAnalyzer
             return ['errors' => [], 'warnings' => [], 'planned' => null];
         }
         if ($person === null) {
-            return $this->refused(CaseImportIssue::forColumn($row->number, 'national_id', (string) __('governorate_cases.errors.not_in_governorate')));
+            // An id outside the governorate's people is shown for a skip: the case stays with the committee.
+            return ['errors' => [], 'warnings' => [], 'planned' => new CaseImportPlanRow($row, null, [], $this->differences->missing($row, false))];
         }
         if (isset($open[(int) $person->getKey()])) {
             return $this->refused(CaseImportIssue::forColumn($row->number, 'national_id', (string) __('governorate_cases.errors.open_request')));
@@ -109,7 +112,7 @@ class GovernorateCaseImportAnalyzer
 
         $errors = $this->missing($row, $person);
 
-        return ['errors' => $errors, 'warnings' => $this->differing($row, $person), 'planned' => new CaseImportPlanRow($row, $person, [])];
+        return ['errors' => $errors, 'warnings' => [], 'planned' => new CaseImportPlanRow($row, $person, [], $this->difference($row, $person))];
     }
 
     /** @return array{errors: list<CaseImportIssue>, warnings: list<CaseImportIssue>, planned: null} */
@@ -127,14 +130,11 @@ class GovernorateCaseImportAnalyzer
         );
     }
 
-    /** @return list<CaseImportIssue> */
-    private function differing(CaseImportRow $row, Person $person): array
+    private function difference(CaseImportRow $row, Person $person): ?ImportDiffRow
     {
-        return array_map(fn (string $field): CaseImportIssue => CaseImportIssue::forColumn(
-            $row->number,
-            $field,
-            (string) ($this->reviews->records($field) ? __('governorate_cases.warnings.differs_recorded') : __('case_study_import.warnings.differs_from_registry')),
-        ), $this->guard->compare($person, $row->person)['differing']);
+        $differing = $this->guard->compare($person, $row->person)['differing'];
+
+        return $differing === [] ? null : $this->differences->differing($row, $person, $differing, true);
     }
 
     /**

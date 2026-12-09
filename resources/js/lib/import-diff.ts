@@ -1,0 +1,107 @@
+export type ImportChoice = 'ours' | 'file' | 'skip';
+
+export type DiffKind = 'missing' | 'name' | 'other';
+
+export type DiffField = {
+    field: string;
+    label: string;
+    ours: string | null;
+    file: string | null;
+};
+
+/** One Excel row that differs from the registry, as the check reports it. */
+export type DiffRow = {
+    row: number;
+    kind: DiffKind;
+    allowed: ImportChoice[];
+    fields: DiffField[];
+};
+
+export type ImportDiffs = {
+    counts: Record<DiffKind, number>;
+    rows: DiffRow[];
+};
+
+/** Excel row number => the user's choice. Held in the page only: the server never keeps it between the check and the save. */
+export type Choices = Record<number, ImportChoice>;
+
+export const KIND_LABELS: Record<DiffKind, string> = {
+    missing: 'هوية غير موجودة في الهيكل',
+    name: 'اسم مختلف',
+    other: 'حقول أخرى مختلفة',
+};
+
+/** The words of a choice; an id outside the registry is «added» (committee) rather than taking «the file's data». */
+export function choiceLabel(kind: DiffKind, choice: ImportChoice): string {
+    if (choice === 'skip') {
+        return 'تخطي الصف';
+    }
+
+    if (choice === 'ours') {
+        return 'بياناتنا';
+    }
+
+    return kind === 'missing' ? 'إضافة كشخص جديد' : 'بيانات الملف';
+}
+
+/**
+ * What the page picks before the user does: an id outside the registry is added as a new person when the import may
+ * add it (the committee's behaviour since #253) and skipped otherwise; a row that differs waits for the user.
+ */
+export function defaultChoices(rows: DiffRow[]): Choices {
+    return Object.fromEntries(
+        rows
+            .filter((row) => row.kind === 'missing')
+            .map((row) => [
+                row.row,
+                row.allowed.includes('file') ? 'file' : 'skip',
+            ]),
+    );
+}
+
+/**
+ * «بياناتنا للكل» keeps the registry as it is: the rows that differ take ours, and an unknown id keeps its default.
+ * «تخطي الكل» skips every row.
+ */
+export function bulkChoices(
+    rows: DiffRow[],
+    choice: 'ours' | 'skip',
+): Choices {
+    const fallback = defaultChoices(rows);
+
+    return Object.fromEntries(
+        rows.map((row) => [
+            row.row,
+            choice === 'ours' ? (fallback[row.row] ?? 'ours') : 'skip',
+        ]),
+    );
+}
+
+/** How many differing rows still wait for a choice; the save stays disabled until this is zero. */
+export function unchosen(rows: DiffRow[], choices: Choices): number {
+    return rows.filter((row) => {
+        const choice = choices[row.row];
+
+        return choice === undefined || !row.allowed.includes(choice);
+    }).length;
+}
+
+/** How many of the file's rows are saved once the skipped ones are left out. */
+export function savedRows(
+    total: number,
+    rows: DiffRow[],
+    choices: Choices,
+): number {
+    return total - rows.filter((row) => choices[row.row] === 'skip').length;
+}
+
+/** The choices of the rows that differ, keyed so a multipart request carries them as `choices[row]`. */
+export function choicesPayload(rows: DiffRow[], choices: Choices): Choices {
+    return Object.fromEntries(
+        rows.flatMap((row) =>
+            choices[row.row] === undefined
+                ? []
+                : [[row.row, choices[row.row]]],
+        ),
+    );
+}

@@ -3,6 +3,7 @@
 namespace App\Services\Import\CaseStudies;
 
 use App\Models\Person;
+use App\Services\Import\Diff\ImportDiffRow;
 
 /** A row that passed the checks, with what the commit must do about its person. */
 final readonly class CaseImportPlanRow
@@ -10,10 +11,19 @@ final readonly class CaseImportPlanRow
     /**
      * @param  Person|null  $person  the registry person, null when the row adds a new one
      * @param  array<string, mixed>  $personFields  a new person: every field of the row; a registry person: only the fields that were empty
+     * @param  ImportDiffRow|null  $diff  how the row differs from the registry, when it does (#264)
+     * @param  bool  $useFile  the user chose the file's values: the differing fields of the registry person are overwritten
      */
     public function __construct(
         public CaseImportRow $row,
         public ?Person $person,
         public array $personFields,
+        public ?ImportDiffRow $diff = null,
+        public bool $useFile = false,
     ) {}
+
+    public function withFile(): self
+    {
+        return new self($this->row, $this->person, $this->personFields, $this->diff, true);
+    }
 }

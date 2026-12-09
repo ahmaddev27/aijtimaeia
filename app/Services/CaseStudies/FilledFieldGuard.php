@@ -72,6 +72,17 @@ class FilledFieldGuard
         return ['blanks' => $blanks, 'differing' => $differing];
     }
 
+    /**
+     * The file's values for the fields the registry holds with a different value: what «بيانات الملف» overwrites (#264).
+     *
+     * @param  array<string, mixed>  $submitted
+     * @return array<string, mixed>
+     */
+    public function overwrites(Person $person, array $submitted): array
+    {
+        return array_intersect_key($this->submitted($submitted), array_flip($this->compare($person, $submitted)['differing']));
+    }
+
     private function stored(Person $person, string $field): mixed
     {
         $value = $person->getAttributes()[$field] ?? null;

@@ -4,6 +4,7 @@ import type { ChangeEvent } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { DownloadButton } from '@/components/download-button';
 import { FormActions, FormField, FormSection } from '@/components/form-field';
+import { ImportDiffChoices } from '@/components/import-diff-choices';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,13 @@ import {
     previewFailureMessage,
 } from '@/lib/case-study-import';
 import type { ImportPreview } from '@/lib/case-study-import';
+import {
+    choicesPayload,
+    defaultChoices,
+    savedRows,
+    unchosen,
+} from '@/lib/import-diff';
+import type { Choices } from '@/lib/import-diff';
 import { previewCaseImport } from '@/lib/governorate-cases';
 import type { CaseImportResult } from '@/lib/governorate-cases';
 import { ImportPreviewPanel } from '@/pages/case-studies/import-preview';
@@ -35,6 +43,7 @@ const okMessage = (rows: number) =>
 export default function ImportGovernorateCases({ max_rows, result }: Props) {
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<ImportPreview | null>(null);
+    const [choices, setChoices] = useState<Choices>({});
     const [inputKey, setInputKey] = useState(0);
     const [checking, setChecking] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -44,10 +53,15 @@ export default function ImportGovernorateCases({ max_rows, result }: Props) {
         file_sha256: '',
     });
     const errors = { ...form.errors, ...checkErrors };
+    const waiting = preview ? unchosen(preview.diffs.rows, choices) : 0;
+    const saved = preview
+        ? savedRows(preview.summary.rows, preview.diffs.rows, choices)
+        : 0;
 
     // A new file makes the last check stale: the import needs a check of exactly what it sends.
     const stale = () => {
         setPreview(null);
+        setChoices({});
         setProblem(null);
         setCheckErrors({});
         form.clearErrors();
@@ -75,7 +89,10 @@ export default function ImportGovernorateCases({ max_rows, result }: Props) {
         setChecking(true);
 
         try {
-            setPreview(await previewCaseImport(file));
+            const checked = await previewCaseImport(file);
+
+            setPreview(checked);
+            setChoices(defaultChoices(checked.diffs.rows));
         } catch (error) {
             const refused = error instanceof PreviewError ? error : null;
 
@@ -95,13 +112,18 @@ export default function ImportGovernorateCases({ max_rows, result }: Props) {
             return;
         }
 
-        form.transform(() => ({ file, file_sha256: preview.file_sha256 }));
+        form.transform(() => ({
+            file,
+            file_sha256: preview.file_sha256,
+            choices: choicesPayload(preview.diffs.rows, choices),
+        }));
         form.post(store.url(), {
             forceFormData: true,
             onSuccess: () => {
                 // The file is imported: a new key empties the file input, so the old check and button cannot be reused.
                 setFile(null);
                 setPreview(null);
+                setChoices({});
                 setInputKey((key) => key + 1);
             },
         });
@@ -138,7 +160,7 @@ export default function ImportGovernorateCases({ max_rows, result }: Props) {
                         label="ملف إكسل (xlsx)"
                         htmlFor="import-file"
                         error={errors.file}
-                        hint={`حتى 2 ميغابايت و${max_rows} صف. لا يُحفظ الملف على الخادم. فروقات الاسم والجوال والجنس عن الهيكل لا تغيّر الهيكل، وتُسجَّل للمراجعة عند اللجنة.`}
+                        hint={`حتى 2 ميغابايت و${max_rows} صف. لا يُحفظ الملف على الخادم. الصف المختلف عن الهيكل تختار له: بياناتنا، أو بيانات الملف، أو التخطي.`}
                         required
                     >
                         <Input
@@ -156,6 +178,13 @@ export default function ImportGovernorateCases({ max_rows, result }: Props) {
                     <ImportPreviewPanel
                         preview={preview}
                         okMessage={okMessage}
+                    />
+                )}
+                {preview?.ok && (
+                    <ImportDiffChoices
+                        diffs={preview.diffs}
+                        choices={choices}
+                        onChange={setChoices}
                     />
                 )}
 
@@ -177,10 +206,10 @@ export default function ImportGovernorateCases({ max_rows, result }: Props) {
                             className="min-h-11"
                             icon={actionIcons.upload}
                             loading={form.processing}
-                            disabled={checking}
+                            disabled={checking || waiting > 0 || saved === 0}
                             onClick={run}
                         >
-                            حفظ {preview.summary.rows} حالة
+                            حفظ {saved} حالة
                         </Button>
                     )}
                 </FormActions>
