@@ -219,6 +219,7 @@ it('writes a created entry per study and a related entry per request with the st
     $account = Kit::account();
     $one = sameAsRegistry($account->governorate_id);
     $two = sameAsRegistry($account->governorate_id);
+    $this->actingAs($account);
 
     app(GovernorateLetterService::class)->send($account, [$one->id, $two->id], null);
 
