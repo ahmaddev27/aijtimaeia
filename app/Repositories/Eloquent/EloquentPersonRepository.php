@@ -63,6 +63,17 @@ class EloquentPersonRepository implements PersonRepository
             ->find($id);
     }
 
+    public function labelsByIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return Person::withTrashed()->whereKey($ids)->get(['id', 'full_name', 'national_id'])
+            ->mapWithKeys(fn (Person $person): array => [$person->id => ['name' => (string) $person->full_name, 'national_id' => $person->national_id]])
+            ->all();
+    }
+
     public function findActive(int $id): ?Person
     {
         return Person::query()->find($id);

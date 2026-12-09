@@ -156,6 +156,7 @@ class IntakeVerificationService
         }
 
         $locked->failed_attempts++;
+        $locked->last_failed_at = CarbonImmutable::now();
         $revoke = $locked->failed_attempts >= (int) config('intake.max_failed_attempts');
         $revoke && $locked->forceFill(['status' => IntakeTicketStatus::Revoked, 'active_code_hmac' => null, 'revoked_at' => CarbonImmutable::now()]);
         $this->tickets->save($locked);

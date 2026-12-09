@@ -7,6 +7,7 @@ use App\Enums\BudgetEntryKind;
 use App\Enums\Currency;
 use App\Enums\ExternalCaseStatus;
 use App\Enums\Gender;
+use App\Enums\IntakeTicketStatus;
 use App\Enums\MaritalStatus;
 use App\Enums\MemberRequestStatus;
 use App\Enums\Permission;
@@ -21,6 +22,7 @@ use App\Models\Governorate;
 use App\Models\GovernorateBudgetEntry;
 use App\Models\GovernorateLetter;
 use App\Models\IntakeTicket;
+use App\Models\IntakeTicketBatch;
 use App\Models\MemberRequest;
 use App\Models\Person;
 use App\Models\User;
@@ -72,6 +74,7 @@ class E2eSeeder extends Seeder
         $this->seedLetterRecipient();
         $this->seedMemberRequests($governorates);
         $this->seedBudgets($governorates['a'], $admin);
+        $this->seedTicketHistory($governorates['a'], $admin);
         $this->writeState();
     }
 
@@ -484,6 +487,29 @@ class E2eSeeder extends Seeder
         ]);
 
         return ['id' => $case->id, 'number' => $case->outgoing_number];
+    }
+
+    /**
+     * Tickets with a history for the ticket-log specs (#230), all of governorate A in the current month: one generated
+     * in a batch by the super admin and used by a member with a request, and one revoked after failed attempts.
+     */
+    private function seedTicketHistory(Governorate $governorate, User $admin): void
+    {
+        $member = $this->createPerson('عضو سجل التذاكر التجريبي', $governorate);
+        $period = now(config('app.business_timezone'))->startOfMonth()->toDateString();
+        $batch = IntakeTicketBatch::query()->create(['governorate_id' => $governorate->id, 'period' => $period, 'ticket_count' => 2, 'created_by' => $admin->id]);
+        $base = ['governorate_id' => $governorate->id, 'period' => $period, 'batch_id' => $batch->id, 'created_by' => $admin->id];
+        $used = IntakeTicket::factory()->create($base + ['status' => IntakeTicketStatus::Used, 'used_at' => now(), 'used_person_id' => $member->id]);
+        $request = MemberRequest::factory()->create(['governorate_id' => $governorate->id, 'person_id' => $member->id, 'ticket_id' => $used->id, 'full_name' => $member->full_name]);
+        $used->forceFill(['used_request_id' => $request->id])->save();
+        IntakeTicket::factory()->create($base + ['status' => IntakeTicketStatus::Revoked, 'revoked_at' => now(), 'failed_attempts' => 3, 'last_failed_at' => now(), 'note' => 'ملاحظة سجل التذاكر']);
+
+        $this->state['ticket_history'] = [
+            'governorate_id' => $governorate->id,
+            'used_ticket_id' => $used->id,
+            'request_id' => $request->id,
+            'person' => ['name' => $member->full_name, 'national_id' => $member->national_id],
+        ];
     }
 
     private function writeState(): void

@@ -2,7 +2,12 @@ import { Head, router } from '@inertiajs/react';
 import { useId, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DownloadButton } from '@/components/download-button';
-import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
+import {
+    DateRangeFilter,
+    FilterBar,
+    FilterField,
+    FilterSelect,
+} from '@/components/filter-bar';
 import { OptionSelect } from '@/components/option-select';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
@@ -23,12 +28,14 @@ import { GenerateDialog } from './generate-dialog';
 import { History } from './history';
 import { Summary } from './summary';
 import { TicketTable } from './ticket-table';
+import { TimelinePanel } from './timeline-panel';
 import type {
     BatchRow,
     Option,
     OverviewRow,
     TicketFilters,
     TicketPage,
+    TimelineItem,
 } from './types';
 
 type Props = {
@@ -41,6 +48,9 @@ type Props = {
     tickets: TicketPage | null;
     maxPerRequest: number;
     codeDigits: number;
+    canFilterByPerson: boolean;
+    ticketId: number | null;
+    timeline?: TimelineItem[] | null;
 };
 
 type Query = Record<string, string | number>;
@@ -67,6 +77,9 @@ export default function IntakeTicketsIndex(props: Props) {
         statuses,
         tickets,
         codeDigits,
+        canFilterByPerson,
+        ticketId,
+        timeline,
     } = props;
     const [viewKey, setViewKey] = useState<string | null>(null);
     const ticketsRef = useRef<HTMLElement>(null);
@@ -75,6 +88,8 @@ export default function IntakeTicketsIndex(props: Props) {
     const generateExit = useDialogExit(generateFor);
     const [code, setCode] = useSyncedState(filters.code ?? '');
     const codeId = useId();
+    const personId = useId();
+    const [person, setPerson] = useSyncedState(filters.person ?? '');
     const { busy, handlers } = useBusy();
     const revoking = useBusy();
     const selected = overview.find((row) => row.id === filters.governorate_id);
@@ -95,6 +110,40 @@ export default function IntakeTicketsIndex(props: Props) {
         status: filters.status,
         code: filters.code,
         batch_id: filters.batch_id,
+        person: filters.person,
+        created_by: filters.created_by,
+        used_from: filters.used_from,
+        used_to: filters.used_to,
+    });
+
+    // The people who generated in this month and governorate: the list a generator is picked from.
+    const creators: Option[] = Array.from(
+        new Map(
+            batches
+                .filter(
+                    (batch) =>
+                        batch.created_by_id !== null && batch.created_by,
+                )
+                .map((batch) => [
+                    String(batch.created_by_id),
+                    batch.created_by as string,
+                ]),
+        ),
+        ([value, label]) => ({ value, label }),
+    );
+
+    const exportQuery = (selectedId: number) => ({
+        governorate_id: selectedId,
+        period,
+        ...compact({
+            status: filters.status,
+            batch_id: filters.batch_id,
+            person: filters.person,
+            created_by: filters.created_by,
+            used_from: filters.used_from,
+            used_to: filters.used_to,
+            code: filters.code,
+        }),
     });
 
     const scrollToTickets = () =>
@@ -215,6 +264,16 @@ export default function IntakeTicketsIndex(props: Props) {
                                     >
                                         تصدير Excel
                                     </DownloadButton>
+                                    <DownloadButton
+                                        variant="outline"
+                                        icon={actionIcons.history}
+                                        href={download.url(
+                                            { type: 'intake_ticket_log' },
+                                            { query: exportQuery(selected.id) },
+                                        )}
+                                    >
+                                        تصدير السجل Excel
+                                    </DownloadButton>
                                     <Button
                                         type="button"
                                         variant="soft-destructive"
@@ -255,10 +314,15 @@ export default function IntakeTicketsIndex(props: Props) {
                         <FilterBar
                             activeCount={
                                 Number(filters.status !== null) +
-                                Number(filters.code !== null)
+                                Number(filters.code !== null) +
+                                Number(filters.person !== null) +
+                                Number(filters.created_by !== null) +
+                                Number(filters.used_from !== null) +
+                                Number(filters.used_to !== null)
                             }
                             onClear={() => {
                                 setCode('');
+                                setPerson('');
                                 visit({ governorate_id: selected.id });
                             }}
                             compact
@@ -292,6 +356,51 @@ export default function IntakeTicketsIndex(props: Props) {
                                     visit({ ...scope(selected.id), status })
                                 }
                             />
+                            <FilterSelect
+                                label="ولّدها"
+                                value={filters.created_by ?? undefined}
+                                options={creators}
+                                onChange={(createdBy) =>
+                                    visit({
+                                        ...scope(selected.id),
+                                        created_by: createdBy,
+                                    })
+                                }
+                            />
+                            {canFilterByPerson && (
+                                <FilterField
+                                    label="هوية أو اسم من استعملها"
+                                    htmlFor={personId}
+                                >
+                                    <Input
+                                        id={personId}
+                                        value={person}
+                                        placeholder="اكتب ثم Enter"
+                                        className="min-h-11"
+                                        onChange={(event) =>
+                                            setPerson(event.target.value)
+                                        }
+                                        onKeyDown={(event) =>
+                                            event.key === 'Enter' &&
+                                            visit({
+                                                ...scope(selected.id),
+                                                person: person.trim(),
+                                            })
+                                        }
+                                    />
+                                </FilterField>
+                            )}
+                            <DateRangeFilter
+                                from={filters.used_from ?? undefined}
+                                to={filters.used_to ?? undefined}
+                                onChange={({ from, to }) =>
+                                    visit({
+                                        ...scope(selected.id),
+                                        used_from: from,
+                                        used_to: to,
+                                    })
+                                }
+                            />
                         </FilterBar>
 
                         <TicketTable
@@ -299,12 +408,28 @@ export default function IntakeTicketsIndex(props: Props) {
                             busy={busy}
                             emptyFiltered={
                                 filters.status !== null ||
-                                filters.code !== null
+                                filters.code !== null ||
+                                filters.person !== null ||
+                                filters.created_by !== null ||
+                                filters.used_from !== null ||
+                                filters.used_to !== null
+                            }
+                            onOpenTimeline={(id) =>
+                                visit({
+                                    ...scope(selected.id),
+                                    ticket_id: id,
+                                })
                             }
                         />
                     </section>
                 )}
             </PageContainer>
+
+            <TimelinePanel
+                open={ticketId !== null}
+                timeline={timeline ?? null}
+                onClose={() => visit({ ...scope(filters.governorate_id) })}
+            />
 
             {generateExit.value && (
                 <GenerateDialog

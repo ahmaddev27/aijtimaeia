@@ -10,6 +10,7 @@ use App\Enums\DataReviewType;
 use App\Enums\ExternalCaseStatus;
 use App\Enums\Gender;
 use App\Enums\IdStatus;
+use App\Enums\IntakeTicketDisplayStatus;
 use App\Enums\PersonSource;
 use App\Enums\SearchType;
 use App\Models\User;
@@ -29,6 +30,7 @@ use App\Services\Export\Definitions\DataReviewsExport;
 use App\Services\Export\Definitions\DisbursementReportExport;
 use App\Services\Export\Definitions\ExternalCaseBatchExport;
 use App\Services\Export\Definitions\ExternalCasesExport;
+use App\Services\Export\Definitions\IntakeTicketLogExport;
 use App\Services\Export\Definitions\IntakeTicketsExport;
 use App\Services\Export\Definitions\PendingCaseStudiesExport;
 use App\Services\Export\Definitions\PersonsExport;
@@ -38,6 +40,7 @@ use App\Services\Export\WorkbookDefinition;
 use App\Services\ExternalCases\ExternalCaseExportQuery;
 use App\Services\ExternalCases\ExternalCaseListFilters;
 use App\Services\Intake\IntakeTicketExportFilters;
+use App\Services\Intake\IntakeTicketFilters;
 use App\Services\Reports\CaseStudyReportFilters;
 use App\Services\Reports\PersonReportFilters;
 use App\Services\Search\PersonSearchCriteria;
@@ -151,6 +154,7 @@ function fullCriteria(string $class): ExportCriteria
         DataReviewsExport::class => new DataReviewFilters(DataReviewStatus::Open, $first(DataReviewType::class), 'phone', 10, 1),
         PendingCaseStudiesExport::class => new PendingQueueFilters(1, 1, '2026-01-01', '2026-01-02'),
         IntakeTicketsExport::class => new IntakeTicketExportFilters(1, $day),
+        IntakeTicketLogExport::class => new IntakeTicketFilters($day, 1, IntakeTicketDisplayStatus::Used, '12345678', 1, new SearchQuery(SearchType::Name, 'x'), 1, '2026-01-01', '2026-01-02'),
         PersonsExport::class => new PersonSearchCriteria(
             new SearchQuery($first(SearchType::class), 'x'),
             new PersonSearchFilters(1, 1, 1, 1, 1, true, true, $first(IdStatus::class), true, $first(Gender::class), $first(PersonSource::class), $first(CaseStudyStatus::class)),

@@ -17,6 +17,8 @@ interface IntakeTicketBatchRepository
      */
     public function recent(string $period, array $governorateIds, int $limit): array;
 
+    public function find(int $id): ?IntakeTicketBatch;
+
     /**
      * @param  list<int>  $userIds
      * @return array<int, string> name by user id

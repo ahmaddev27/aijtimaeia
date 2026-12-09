@@ -32,9 +32,64 @@ const BADGE: Record<
     revoked: 'danger',
 };
 
-type Props = { tickets: TicketPage; busy: boolean; emptyFiltered: boolean };
+type Props = {
+    tickets: TicketPage;
+    busy: boolean;
+    emptyFiltered: boolean;
+    onOpenTimeline: (id: number) => void;
+};
 
-export function TicketTable({ tickets, busy, emptyFiltered }: Props) {
+/** A name or time with a second muted line, or one dash when there is nothing. */
+function Stamp({ name, at }: { name?: string | null; at?: string | null }) {
+    if (!name && !at) {
+        return <span className="text-muted-foreground">—</span>;
+    }
+
+    return (
+        <span className="grid gap-0.5">
+            {name && <span>{name}</span>}
+            <DateTimeText
+                value={at}
+                className="text-xs text-muted-foreground"
+            />
+        </span>
+    );
+}
+
+function UsedBy({ ticket }: { ticket: Ticket }) {
+    const used = ticket.used;
+
+    if (!used) {
+        return <span className="text-muted-foreground">—</span>;
+    }
+
+    return (
+        <span className="grid gap-0.5">
+            <span>{used.person?.name ?? '—'}</span>
+            {used.person?.national_id && (
+                <bdi dir="ltr" className="text-xs tabular-nums">
+                    {used.person.national_id}
+                </bdi>
+            )}
+            {used.request_id !== null && (
+                <span className="text-xs text-muted-foreground">
+                    طلب رقم {used.request_id}
+                </span>
+            )}
+            <DateTimeText
+                value={used.at}
+                className="text-xs text-muted-foreground"
+            />
+        </span>
+    );
+}
+
+export function TicketTable({
+    tickets,
+    busy,
+    emptyFiltered,
+    onOpenTimeline,
+}: Props) {
     const [revealed, setRevealed] = useState<Record<number, string>>({});
     const [loadingId, setLoadingId] = useState<number | null>(null);
     const [editing, setEditing] = useState<Ticket | null>(null);
@@ -140,9 +195,51 @@ export function TicketTable({ tickets, busy, emptyFiltered }: Props) {
             ),
         },
         {
-            header: 'استُعملت في',
-            id: 'used_at',
-            cell: ({ row }) => <DateTimeText value={row.original.used_at} />,
+            header: 'ولّدها',
+            id: 'generated',
+            cell: ({ row }) => (
+                <Stamp
+                    name={row.original.generated.by}
+                    at={row.original.generated.at}
+                />
+            ),
+        },
+        {
+            header: 'استعملها',
+            id: 'used',
+            cell: ({ row }) => <UsedBy ticket={row.original} />,
+        },
+        {
+            header: 'ألغاها',
+            id: 'revoked',
+            cell: ({ row }) => (
+                <Stamp
+                    name={
+                        row.original.revoked && !row.original.revoked.by
+                            ? 'تلقائياً'
+                            : row.original.revoked?.by
+                    }
+                    at={row.original.revoked?.at}
+                />
+            ),
+        },
+        {
+            header: 'المحاولات الفاشلة',
+            id: 'failed',
+            cell: ({ row }) =>
+                row.original.failed_attempts > 0 ? (
+                    <span className="grid gap-0.5">
+                        <span className="tabular-nums">
+                            {row.original.failed_attempts}
+                        </span>
+                        <DateTimeText
+                            value={row.original.last_failed_at}
+                            className="text-xs text-muted-foreground"
+                        />
+                    </span>
+                ) : (
+                    <span className="text-muted-foreground">—</span>
+                ),
         },
         {
             header: 'ملاحظة',
@@ -154,6 +251,14 @@ export function TicketTable({ tickets, busy, emptyFiltered }: Props) {
             id: 'actions',
             cell: ({ row }) => (
                 <span className="inline-flex gap-2">
+                    <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        icon={actionIcons.history}
+                        aria-label="سجل التذكرة"
+                        onClick={() => onOpenTimeline(row.original.id)}
+                    />
                     <Button
                         type="button"
                         size="icon"

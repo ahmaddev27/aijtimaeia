@@ -38,6 +38,15 @@ interface PersonRepository
      */
     public function findForIntakePrefill(int $id): ?Person;
 
+    /**
+     * Name and national id of the people, one query; soft-deleted people are included, because a record that was
+     * made for them still shows who it was for.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, array{name: string, national_id: string|null}> by person id
+     */
+    public function labelsByIds(array $ids): array;
+
     /** A person who is not soft-deleted; null when none. */
     public function findActive(int $id): ?Person;
 

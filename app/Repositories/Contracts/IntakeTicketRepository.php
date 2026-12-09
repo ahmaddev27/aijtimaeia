@@ -33,6 +33,16 @@ interface IntakeTicketRepository
     /** @return LengthAwarePaginator<int, IntakeTicket> */
     public function paginate(IntakeTicketFilters $filters, CarbonInterface $now, ?string $codeHash): LengthAwarePaginator;
 
+    /**
+     * The log export: the tickets of the filters, in id order, read lazily by primary key so memory stays flat.
+     *
+     * @return iterable<int, IntakeTicket>
+     */
+    public function logForExport(IntakeTicketFilters $filters, CarbonInterface $now, ?string $codeHash): iterable;
+
+    /** One ticket with the columns the timeline shows; null when it does not exist. */
+    public function findForTimeline(int $id): ?IntakeTicket;
+
     /** A plain read by primary key, no lock: the page that opens the form judges the ticket again with it. */
     public function findById(int $id): ?IntakeTicket;
 
