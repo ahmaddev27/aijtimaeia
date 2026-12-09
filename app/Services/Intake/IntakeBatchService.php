@@ -46,6 +46,7 @@ class IntakeBatchService
                 'count' => $batch['ticket_count'],
                 'used' => $counts['used'],
                 'remaining' => $counts['active'],
+                'created_by_id' => $batch['created_by'],
                 'created_by' => $batch['created_by'] === null ? null : ($creators[$batch['created_by']] ?? null),
                 'created_at' => BusinessTime::fromUtc($batch['created_at'])->format('d-m-Y H:i'),
             ];
