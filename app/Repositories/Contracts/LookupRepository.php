@@ -39,6 +39,12 @@ interface LookupRepository
 
     public function hasChildren(LookupType $type, int $id): bool;
 
+    /** A governorate that has a portal account which is still active. */
+    public function hasActiveAccount(LookupType $type, int $id): bool;
+
+    /** A governorate that any record (study, budget, quota, ticket, request, letter, humanitarian case) points at. */
+    public function usedByRecords(LookupType $type, int $id): bool;
+
     /** A governorate still holding a user (its governorate account or a staff member) cannot be deleted. */
     public function usedByAccounts(LookupType $type, int $id): bool;
 }

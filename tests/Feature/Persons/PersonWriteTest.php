@@ -2,9 +2,11 @@
 
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
+use App\Enums\MemberRequestStatus;
 use App\Enums\PersonSource;
 use App\Models\CaseStudy;
 use App\Models\Governorate;
+use App\Models\MemberRequest;
 use App\Models\Person;
 use App\Models\Region;
 use App\Models\Sector;
@@ -22,6 +24,7 @@ use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\FakeNationalId;
 use Tests\Support\FakeViteManifest;
+use Tests\Support\IntakeTestKit;
 
 uses(RefreshDatabase::class);
 
@@ -213,6 +216,19 @@ it('refuses to delete a person who has a live case study', function () {
     $this->actingAs(writer('persons.delete'))->deleteJson(route('persons.destroy', $person))
         ->assertUnprocessable()
         ->assertJsonPath('errors.person.0', __('person_update.delete_has_case_study'));
+
+    expect($person->fresh())->not->toBeNull()->and(DataVersion::current())->toBe($before);
+});
+
+it('refuses to delete a person who has a member request in any status, with an Arabic message', function () {
+    IntakeTestKit::useKey();
+    $person = Person::factory()->create();
+    MemberRequest::factory()->create(['person_id' => $person->id, 'status' => MemberRequestStatus::Rejected, 'active_person_id' => null]);
+    $before = DataVersion::current();
+
+    $this->actingAs(writer('persons.delete'))->deleteJson(route('persons.destroy', $person))
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.person.0', __('person_update.delete_has_member_request'));
 
     expect($person->fresh())->not->toBeNull()->and(DataVersion::current())->toBe($before);
 });

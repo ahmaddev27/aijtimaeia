@@ -6,6 +6,7 @@ use App\Enums\IntakeTicketDisplayStatus;
 use App\Services\Intake\IntakeTicketFilters;
 use App\Services\Intake\TicketCodeCodec;
 use App\Support\IntakePeriod;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -19,10 +20,20 @@ class IndexIntakeTicketsRequest extends FormRequest
             'period' => ['nullable', 'date_format:Y-m'],
             'governorate_id' => ['nullable', 'integer', 'exists:governorates,id'],
             'status' => ['nullable', Rule::enum(IntakeTicketDisplayStatus::class)],
-            'code' => ['nullable', 'digits:'.app(TicketCodeCodec::class)->digits()],
+            'code' => ['nullable', $this->codeRule(...)],
             'batch_id' => ['nullable', 'integer', 'min:1'],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
+    }
+
+    /** The same rule as the public check: 8 digits up to the configured length, so an issued 8-digit ticket is still found. */
+    private function codeRule(string $attribute, mixed $value, Closure $fail): void
+    {
+        $codec = app(TicketCodeCodec::class);
+
+        if (! is_string($value) || ! $codec->isWellFormed($value)) {
+            $fail('validation.digits_between')->translate(['min' => TicketCodeCodec::MIN_DIGITS, 'max' => $codec->digits()]);
+        }
     }
 
     /** @return array<string, string> */

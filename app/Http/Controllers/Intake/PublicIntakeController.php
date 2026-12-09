@@ -16,6 +16,7 @@ use App\Services\Intake\MemberPrefillService;
 use App\Services\Intake\MemberRequestService;
 use App\Services\Intake\PublicLetterheadService;
 use App\Services\Intake\TicketCodeCodec;
+use App\Support\ClientSource;
 use App\Support\VerifiedIntakeSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,7 +44,7 @@ class PublicIntakeController extends Controller
 
     public function verify(VerifyIntakeRequest $request, IntakeVerificationService $verification): RedirectResponse
     {
-        $result = $verification->verify($request->code(), $request->nationalId());
+        $result = $verification->verify($request->code(), $request->nationalId(), ClientSource::key($request));
 
         if (! $result->isVerified()) {
             return back()->withErrors(['verification' => $result->outcome->label()]);

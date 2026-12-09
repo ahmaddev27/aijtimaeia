@@ -96,7 +96,7 @@ describe('the check page', () => {
         render(<IntakeStart {...props} code_digits={10} />);
 
         expect(field(/رقم التذكرة/).maxLength).toBe(10);
-        expect(screen.getByText('رقم من 10 خانات')).toBeTruthy();
+        expect(screen.getByText('رقم من 8 إلى 10 خانات')).toBeTruthy();
     });
 
     it('hints that the id is a number of 9 digits', () => {

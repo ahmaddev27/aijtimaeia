@@ -132,6 +132,13 @@ return [
 
     'two_factor_required' => (bool) env('TWO_FACTOR_REQUIRED', false),
 
+    /*
+    | Hours an administrator's temporary password stays usable. After that the login refuses it and the user asks
+    | the administrator for a reset.
+    */
+
+    'temporary_password_hours' => (int) env('AUTH_TEMPORARY_PASSWORD_HOURS', 72),
+
     'dev_seed' => [
         'username' => env('DEV_SEED_USERNAME'),
         'password' => env('DEV_SEED_PASSWORD'),

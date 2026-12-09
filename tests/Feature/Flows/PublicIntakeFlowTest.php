@@ -71,6 +71,22 @@ it('keeps a member out of the form once the ticket is spent, even with the old s
     expect(MemberRequest::query()->count())->toBe(1);
 });
 
+it('does not let junk numbers lock a member out, and still opens a ticket issued with 8 digits', function () {
+    ['person' => $person] = Kit::make();
+
+    // Someone who knows the member's id tries random numbers: they count against the sender, not against the id.
+    foreach (range(1, 8) as $n) {
+        $this->post(Kit::url('verify'), ['code' => '9999990'.$n, 'national_id' => $person->national_id])
+            ->assertSessionHasErrors(['verification' => Kit::FAILED]);
+    }
+
+    // The member with the real ticket (8 digits, issued before numbers grew to 10) is not locked out, from another address.
+    expect(config('intake.code_digits'))->toBe(10);
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.77'])
+        ->post(Kit::url('verify'), ['code' => Kit::CODE, 'national_id' => $person->national_id])
+        ->assertRedirect(Kit::url('request'));
+});
+
 it('keeps a rejected member out of the link for good, with any new ticket', function () {
     $this->seed(RolesAndPermissionsSeeder::class);
     ['governorate' => $governorate, 'person' => $person, 'ticket' => $ticket] = Kit::make();

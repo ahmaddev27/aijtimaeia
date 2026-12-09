@@ -7,6 +7,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { pwaOptions } from './pwa.config';
 
 const VENDOR_CHUNKS: [string, string[]][] = [
+    // Before 'vendor', which would otherwise take the popover with the other Radix packages
+    // into the initial JS. Only the pages with a date field load this chunk.
+    [
+        'calendar',
+        ['/react-day-picker/', '/date-fns/', '/@radix-ui/react-popover/'],
+    ],
     [
         'vendor',
         [

@@ -681,6 +681,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | is_active | TINYINT(1) | لا | 1 | المعطّل لا يستطيع الدخول |
 | two_factor_exempt | TINYINT(1) | لا | 0 | إعفاء من 2FA بقرار السوبر أدمن |
 | must_change_password | TINYINT(1) | لا | 0 | 1 عند إنشاء المستخدم أو إعادة تعيين كلمة مروره من الأدمن، ويُصفَّر عند تغييرها بنفسه. السوبر أدمن المُنشأ بـ artisan لا يُجبَر |
+| temporary_password_set_at | TIMESTAMP | نعم | NULL | لحظة وضع الأدمن كلمة المرور المؤقتة (إنشاء الحساب أو إعادة التعيين)؛ يرفضها الدخول بعد `auth.temporary_password_hours` (72 ساعة افتراضياً). يُصفَّر عند تغيير المستخدم لها. الحسابات التي تنتظر التغيير وقت الترحيل بدأت مدتها منه (#269) |
 | ui_preferences | JSON | نعم | NULL | تفضيلات الواجهة (مفاتيح الأعمدة المعروضة من قائمة مسموحة). لا تُدقَّق ولا ترفع `data_version` |
 | last_login_at | DATETIME | نعم | NULL | |
 | governorate_id | SMALLINT UNSIGNED | نعم | NULL | FK → governorates (`SET NULL`). المحافظة التي يعمل لها المستخدم، وتحدّد ما يراه في قسم الحالات الإنسانية |
@@ -1654,7 +1655,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `settings:letter_header_image` | data URI لصورة الترويسة (يُقرأ عند توليد PDF فقط) | دائم | تعديل صورة الترويسة |
 | `spatie.permission.cache` | (الحزمة) | دائم | تعديل الأدوار/الصلاحيات |
 | `stats:dashboard` | أعداد: الأشخاص (ومن يحتاج مراجعة ولكل محافظة)، قيد الانتظار وأقدمها، الدراسات حسب الحالة، المصروف والمرفوض هذا الشهر، الدراسات المنشأة والمبالغ المصروفة لكل عملة في آخر 12 شهراً، المراجعات المفتوحة حسب النوع، ومفتاح `external` للحالات الإنسانية: أعداد كل مرحلة، المصروف هذا الشهر لكل عملة، والمرفوض هذا الشهر (لا تُجمع العملتان، ويُعرض لمن يملك `external_cases.all_governorates` فقط) | دائم (يُستبدل بالـ Job) | `RefreshDashboardStatsJob` بعد أي تغيير |
-| `stats:dashboard:meta` | `{computed_at, data_version}` | دائم | مع المفتاح السابق |
+| `stats:dashboard:meta` | `{computed_at, data_version, month}`؛ `month` شهر العمل (`Y-m` بتوقيت Asia/Gaza) الذي حُسبت له أرقام «هذا الشهر»، وعند اختلافه عن الشهر الحالي تُعاد الحسابات عند أول قراءة | دائم | مع المفتاح السابق |
 | `stats:report:{name}:{v}:{hash}` | نتيجة تقرير مجمّعة (أعداد ومجاميع لكل عملة) | 900 ثانية | بتغيّر `v` |
 | `lock:persons-import` | قفل | حتى الانتهاء | |
 | `lock:export:user:{id}` | قفل | حتى انتهاء التصدير (حد أقصى 10 دقائق) | |

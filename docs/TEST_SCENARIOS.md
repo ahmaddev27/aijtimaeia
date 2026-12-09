@@ -34,7 +34,12 @@
 | تسجيل الخروج ينهي الجلسة | إيجابي | أي مستخدم | Playwright: `auth.spec.ts` |
 | زائر غير مسجل يُحوَّل إلى صفحة الدخول | سلبي | زائر | Playwright: `auth.spec.ts` |
 | قفل الحساب بعد 5 محاولات فاشلة | سلبي | أي مستخدم | Pest: `tests/Feature/Auth` |
+| كلمة المرور المؤقتة تعمل 72 ساعة ثم يُرفض الدخول برسالة عربية تطلب إعادة التعيين من المدير مع قيد تدقيق بمعرّف داخلي، وكلمة خاطئة تأخذ الرسالة العامة، وإعادة التعيين تبدأ مدة جديدة وتغيير المستخدم لها يُنهيها (#269) | سلبي | مستخدم بكلمة مؤقتة | Pest: `Auth/LoginTest.php` + `Flows/GovernorateStaffFlowTest.php` |
 | التحقق بخطوتين | إيجابي/سلبي | أي مستخدم | Pest: `tests/Feature/Auth` + يدوي (UAT) |
+| تحدي 2FA: 5 رموز خاطئة (تطبيق أو استرداد) تقفل التحدي 15 دقيقة مع قيد قفل بالمعرّف الداخلي، والقفل يرفض حتى الرمز الصحيح ويبقى بعد خطوة كلمة المرور، وحد 10 بالساعة (#268) | سلبي | مستخدم بتحقق بخطوتين | Pest: `tests/Feature/Auth/TwoFactorLockoutTest.php` |
+| 4 رموز خاطئة لا تقفل ورمز الاسترداد الصحيح يدخل بعدها، ويُفتح التحدي بعد 15 دقيقة (#268) | إيجابي | مستخدم بتحقق بخطوتين | Pest: `tests/Feature/Auth/TwoFactorLockoutTest.php` |
+| قفل اسم المستخدم 15 دقيقة بعد 30 فشل خلال ساعة من عناوين مختلفة، بلا حساسية لحالة الأحرف، ولا يمس غيره، وقيد القفل بلا النص المكتوب (#268) | سلبي | أي مستخدم | Pest: `tests/Feature/Auth/UsernameThrottleTest.php` |
+| الجلسة مشفرة افتراضياً ومحتواها المخزن غير مقروء، ولا تعود هوية أو اسم أو جوال كمدخلات قديمة بعد فشل تحقق (#268) | إيجابي | كل الأدوار | Pest: `tests/Feature/Auth/SessionEncryptionTest.php` |
 
 ## 2. الهيكل (الأشخاص)
 
@@ -100,6 +105,8 @@
 | تصدير الهيكل Excel بنوع xlsx | إيجابي | مدير النظام | Playwright: `exports.spec.ts` + Pest: `tests/Feature/Export` |
 | زر التصدير غير ظاهر بلا `persons.export` | سلبي | معتمد صرف | Playwright: `exports.spec.ts` |
 | حدود التصدير المتزامن والساعي | سلبي | أي مستخدم | Pest: `tests/Feature/Export` |
+| قيد تدقيق التصدير يُكتب بعدد الصفوف الفعلية ولو انقطع البث بعد خروج بيانات، ولا قيد إن لم يخرج صف، وتجاهل انقطاع العميل أثناء البث (#268) | إيجابي/سلبي | مدير النظام | Pest: `tests/Feature/Export/ExportManagerTest.php` |
+| فشل إرسال Job عرض الشخص لا يحجز مفتاح منع التكرار، فيُدقَّق العرض التالي، والعرض المكرر بعد نجاح الإرسال يُدقَّق مرة واحدة (#268) | سلبي/إيجابي | باحث | Pest: `tests/Feature/Persons/PersonViewDedupeTest.php` |
 
 ## 7. حالات خارج الهيكل (حالات إنسانية)
 
@@ -133,6 +140,9 @@
 | صفحة الفورم تحمل بيانات الشخص المتحقق منه وحده بأعمدة صريحة، `no-store`، ولا يتغير سجل الشخص (#241) | إيجابي | عضو (زائر) | Pest: `PublicIntakeSubmitTest.php` |
 | الفورم يعرض قيم التعبئة وتبقى قابلة للتعديل، وبعد خطأ تحقق تبقى القيم المكتوبة لا قيم التعبئة (#241) | إيجابي | عضو (زائر) | Vitest: `pages/intake/form.test.tsx` |
 | حقل الهوية: تلميح «رقم من 9 خانات» ورفض أي رقم غير 9 خانات في المتصفح بخطأ مضمّن قبل الإرسال (#241) | سلبي | عضو (زائر) | Playwright: `intake.spec.ts` + Vitest: `pages/intake/start.test.tsx` |
+| فشل بأرقام تذكرة غير موجودة لا يُحسب على الهوية فلا يقفل العضو، والتذكرة الصحيحة تنجح بعدها من عنوان آخر (#269) | سلبي | عضو (زائر) | Pest: `PublicIntakeVerifyTest.php` + `Flows/PublicIntakeFlowTest.php` |
+| فرملة المصدر: بعد 20 فشلاً في الساعة (أي هوية) يفشل كل تحقق من المصدر، ولا يتأثر مصدر آخر، وعناوين /64 لـ IPv6 تُحسب معاً (#269) | سلبي | عضو (زائر) | Pest: `PublicIntakeVerifyTest.php` |
+| أرقام التذاكر الجديدة 10 خانات، والتذكرة الصادرة بـ 8 خانات ما زالت تنجح، والواجهة تقبل 8 إلى 10 (#269) | إيجابي | عضو (زائر) | Pest: `TicketCodeCodecTest.php`، `PublicIntakeVerifyTest.php` + Vitest: `intake-codes.test.ts`، `start.test.tsx` |
 | مسارات النظام الداخلي 404 على النطاق العام، والمسارات العامة 404 على النطاق الرئيسي (#213) | سلبي | زائر | Playwright: `intake.spec.ts` + Pest: `PublicIntakeHostTest.php` |
 | رسالة الإغلاق بعد صحة التذكرة فقط، والحدود، والترويسات و`no-store` (#213) | سلبي | عضو (زائر) | Pest: `PublicIntakeVerifyTest.php` + `PublicIntakeHostTest.php` |
 | مراجعة المحافظة والمقارنة والاعتماد (#211) | إيجابي/سلبي | موظف محافظة | قيد التنفيذ |
@@ -169,7 +179,9 @@
 | قبول الطلب أو رفضه بسبب إجباري، مرة واحدة، ولطلب لم يُرسل فقط، مع التدقيق، و404 لمحافظة أخرى (#255) | إيجابي/سلبي | حساب محافظة | Pest: `Governorate/MemberRequestReviewTest.php` + Playwright: `governorate-letters.spec.ts` |
 | إرسال الكتاب: رقم المحافظة والسنة، ربط الطلبات، نسخة الأسماء لا تتغير، طلب مرفوض أو مرسل أو من محافظة أخرى لا يدخل، وإرسالان لطلب واحد ينجح أحدهما (#255) | إيجابي/سلبي | حساب محافظة | Pest: `Governorate/GovernorateLetterTest.php` + `Flows/GovernorateLetterFlowTest.php` |
 | قائمة الكتب المرسلة وصفحة الكتاب وطباعة PDF بـ `no-store` والتدقيق، و404 لكتاب محافظة أخرى و403 بلا الصلاحية (#255) | إيجابي/سلبي | حساب محافظة | Pest: `Governorate/GovernorateLetterTest.php` + Playwright: `governorate-letters.spec.ts` |
+| شاشة اختيار طلبات الكتاب: 25 في الصفحة، بحث بالاسم بقواعد البحث بالاسم، لا تظهر المرسلة ولا غير المقبولة ولا طلبات محافظة أخرى، واختيار من الصفحة الثانية يبقى عند الرجوع ويُرسل (#269) | إيجابي | حساب محافظة | Playwright: `governorate-letters.spec.ts` + Pest: `Governorate/LetterSelectionTest.php` |
 | الكتب الواردة: الفلاتر والحالة المحسوبة وفتح أول مرة مرة واحدة والعدّاد وصفحة الطلب والطباعة، و403 بلا الصلاحيات (#255) | إيجابي/سلبي | مدير النظام | Pest: `Governorate/IncomingLettersTest.php` + Playwright: `governorate-letters.spec.ts` |
+| خطة استعلام صفحة الاختيار وعدّها وبحثها بالاسم لا تمسح الجدول (#269) | إيجابي | النظام | Pest: `Explain/MemberRequestExplainTest.php` |
 | خطط الاستعلام لقوائم الكتب وعدّاد الجديد وطلبات المحافظة المقبولة غير المرسلة (#255) | أداء | النظام | Pest: `Explain/GovernorateLetterExplainTest.php` + `Explain/GovernorateAccountExplainTest.php` |
 | تسجيل تخصيص وتصحيح في دفتر موازنة محافظة، ورفض الصفر والتصحيح بلا ملاحظة، وقيد التدقيق، وأن الدفتر للإضافة فقط (#248) | إيجابي/سلبي | مدير النظام | Pest: `Budgets/GovernorateBudgetTest.php` + Playwright: `budgets.spec.ts` |
 | تقرير الموازنات: مخصص ومصروف دراسات ومصروف إنساني ومتبقٍ لكل محافظة وعملة، وإجمالي لكل عملة بلا جمع عملات، تراكمي وبفترة (#248) | إيجابي | مدير النظام | Pest: `Budgets/BudgetReportTest.php` + `Unit/Budgets/BudgetCalculatorTest.php` + Playwright: `budgets.spec.ts` |
@@ -204,3 +216,16 @@
 | التفريغ يعطي 403 لمدير النظام ولو يملك `audit.view`، ولا زر له، ويُمنع بلا كلمة مرور حديثة أو بكلمة تأكيد خاطئة، وحدّه 3 في الساعة | سلبي | مدير النظام + مستخدم عادي | Playwright: `audit-wipe.spec.ts` + Pest: `tests/Feature/Audit/AuditWipeTest.php` |
 | عرض كل شاشة على الموبايل (360 و768) | إيجابي | كل الأدوار | `.github/workflows/mobile.yml` + يدوي (UAT) |
 | صحة الكتاب المطبوع شكلاً ولغةً | إيجابي | باحث | يدوي (UAT) |
+| حذف شخص له طلب محافظة بأي حالة يُرفض برسالة عربية، وبناء لقطة الكتاب لا ينهار إن غاب الشخص (#267) | سلبي | مدير النظام | Pest: `Persons/PersonWriteTest.php` + `Governorate/LetterSnapshotBuilderTest.php` |
+| تعديل دراسة قيد الانتظار يحدّث محافظتها من الشخص مع اللقطة، ودراسة مصروفة لا تتغير (#267) | إيجابي | مدخل الدراسات | Pest: `CaseStudies/EditTest.php` |
+| حذف محافظة يشير إليها أي سجل (دراسة، موازنة، حصة، تذكرة، طلب، كتاب، حالة إنسانية، دفعة) يُرفض برسالة «مستخدمة»، ومحافظة بلا مراجع تُحذف (#267) | سلبي | مدير الجداول المرجعية | Pest: `Admin/GovernorateGuardsTest.php` + `Explain/GovernorateGuardIndexesTest.php` |
+| تعطيل محافظة لها حساب فعّال يُرفض برسالة عربية، ويُسمح بعد تعطيل الحساب (#267) | سلبي | مدير الجداول المرجعية | Pest: `Admin/GovernorateGuardsTest.php` |
+| بطاقة الصرف تعرض كل دراسات الشخص الأخرى ولو كانت أحدث، وكتاب الـ PDF يبقى بالأقدم فقط (#267) | إيجابي | موظف الصرف | Pest: `Disbursements/DisbursementLookupTest.php` + `Explain/CaseStudyPreviousLettersExplainTest.php` |
+| أرقام «هذا الشهر» في اللوحة تُعاد حسابها عند أول قراءة في شهر جديد دون كتابة ودون مجدول (#267) | إيجابي | من يملك التقارير | Pest: `Dashboard/StatsRefreshHookTest.php` |
+| إنشاء حالة إنسانية متزامنة لهوية جديدة لا يعطي 500 بل يحدّث الشخص الذي سبق (#267) | سلبي | موظف المحافظة | Pest: `ExternalCases/ExternalPersonRaceTest.php` |
+| تعديل حالة إنسانية بلا تغيير لا يكتب قيد تدقيق (#267) | سلبي | موظف المحافظة | Pest: `ExternalCases/ExternalCaseShowEditTest.php` |
+| روابط الكتب الواردة بلا `prefetch` فلا يعلّمها مرور الماوس مقروءة (#267) | سلبي | مدير النظام | Vitest: `incoming-letters/no-prefetch.test.ts` |
+| `DatePicker`: كتابة `يوم-شهر-سنة` أو اختيار يوم من التقويم (عربي RTL، أرقام إنجليزية، الأسبوع يبدأ السبت)، والقيمة المخفية `Y-m-d` بنفس اسم الحقل، وعودة التركيز للحقل بعد الاختيار أو Esc (#272) | إيجابي | كل الأدوار | Vitest: `date-picker.interaction.test.tsx` و`date-picker.test.ts` + Playwright: `date-picker.spec.ts` و`budgets.spec.ts` |
+| `DatePicker`: رسالة الخطأ لتاريخ غير موجود، وتعطيل الأيام بعد اليوم لتاريخ الميلاد فقط، وأزرار «اليوم» و«مسح»، وقوائم الشهر والسنة (#272) | سلبي/إيجابي | كل الأدوار | Vitest: `date-picker.interaction.test.tsx` + `date-input.test.ts` |
+| `DateRangePicker`: الاختصارات (اليوم، آخر 7 أيام، هذا الشهر، الشهر الماضي، هذه السنة) تطبّق الفترة فوراً وتغلق النافذة بلا «تطبيق»، واختيار الفترة من التقويم أو بالكتابة، و«تطبيق» لما يُختار من التقويم أو يُكتب و«مسح»، ورفض بداية بعد النهاية، وشهر واحد على الموبايل وشهران من md (#272) | إيجابي/سلبي | كل الأدوار | Vitest: `date-range-picker.interaction.test.tsx` و`date-calendar.test.ts` |
+| فلتر الفترة باختصار (يُطبَّق بنقرة واحدة) يضع `date_from`/`date_to` في الرابط كما قبل، وبقية الشاشات تبعث نفس المعاملات (#272) | إيجابي | مدير النظام | Playwright: `date-picker.spec.ts` و`dashboard-links.spec.ts` + Vitest: `filter-bar.test.ts`. لا اختبار Pest جديد لأنه لا تغيير في الـ backend ولا في العقد مع السيرفر (`Y-m-d` بنفس الأسماء) |

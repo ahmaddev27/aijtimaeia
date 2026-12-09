@@ -51,7 +51,7 @@ export type SeedData = {
         external: SeededCase;
     };
     member_requests: Record<
-        'a1' | 'a2' | 'a3' | 'b' | 'approved_1' | 'approved_2',
+        'a1' | 'a2' | 'a3' | 'b' | 'approved_1' | 'approved_2' | 'paged_last',
         SeededRequest
     >;
     /** A spare ticket of governorate A that no member has used. */

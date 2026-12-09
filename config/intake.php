@@ -16,8 +16,11 @@ return [
      */
     'domain' => env('INTAKE_DOMAIN'),
 
-    /** Digits of a ticket number (8 by default, never fewer). Every page and export takes the length from the server. */
-    'code_digits' => (int) env('INTAKE_CODE_DIGITS', 8),
+    /**
+     * Digits of a ticket number of a new ticket (10 by default, never fewer than 8). Tickets issued with 8 digits keep
+     * verifying. Every page and export takes the length from the server.
+     */
+    'code_digits' => (int) env('INTAKE_CODE_DIGITS', 10),
 
     /** Wrong identities a ticket survives; the next one revokes it. */
     'max_failed_attempts' => (int) env('INTAKE_MAX_FAILED_ATTEMPTS', 3),
@@ -28,6 +31,8 @@ return [
     'limits' => [
         /** Failed verifications per national id per hour, whatever the address; over it every check of that id fails. */
         'failed_per_id_hour' => (int) env('INTAKE_FAILED_PER_ID_HOUR', 5),
+        /** Failed verifications per client address (per /64 for IPv6) per hour, whatever the id; over it every check from that source fails. */
+        'failed_per_source_hour' => (int) env('INTAKE_FAILED_PER_SOURCE_HOUR', 20),
         /** Failed verifications of the whole link in an hour that make a warning in the log (counts only). */
         'failed_alert_per_hour' => (int) env('INTAKE_FAILED_ALERT_PER_HOUR', 50),
         /** Verification attempts per client address per minute. */

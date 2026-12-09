@@ -11,6 +11,7 @@ class PasswordService
         $user->forceFill([
             'password' => $newPassword,
             'must_change_password' => false,
+            'temporary_password_set_at' => null,
         ])->save();
     }
 }

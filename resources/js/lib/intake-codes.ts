@@ -1,10 +1,17 @@
 /** How long a revealed number stays on screen before it is hidden again. */
 export const REVEAL_MS = 30_000;
 
-/** A ticket number is exactly `digits` long: the server sends the length, nothing here assumes it. */
+/** The shortest number ever issued: tickets made before the length grew keep this length. */
+export const MIN_CODE_DIGITS = 8;
+
+/** A ticket number is 8 digits up to `digits` long: the server sends the longest, nothing here assumes it. */
 /** The search box only asks the server for a complete number, so typing never fires a request per digit. */
 export function isCompleteCode(value: string, digits: number): boolean {
-    return value.length === digits && /^\d+$/.test(value);
+    return (
+        value.length >= MIN_CODE_DIGITS &&
+        value.length <= digits &&
+        /^\d+$/.test(value)
+    );
 }
 
 /** What a search box may send: a complete number, or nothing. */

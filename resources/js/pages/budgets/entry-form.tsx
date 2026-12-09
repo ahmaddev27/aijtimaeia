@@ -1,6 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { DateField } from '@/components/date-field';
+import { DatePicker } from '@/components/date-picker';
 import { FormField } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
 import { OptionSelect } from '@/components/option-select';
@@ -117,7 +117,7 @@ export function EntryForm({ line, currencies }: Props) {
                 error={errors.entry_date}
                 required
             >
-                <DateField
+                <DatePicker
                     id="budget-date"
                     notAfterToday
                     value={date}

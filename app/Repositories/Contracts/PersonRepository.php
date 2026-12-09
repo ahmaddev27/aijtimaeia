@@ -36,6 +36,9 @@ interface PersonRepository
     /** Whether the person has a case study that is not soft-deleted. */
     public function hasLiveCaseStudy(Person $person): bool;
 
+    /** Whether any member request (in any status) points at the person. */
+    public function hasMemberRequest(Person $person): bool;
+
     public function softDelete(Person $person): void;
 
     public function restore(Person $person): void;

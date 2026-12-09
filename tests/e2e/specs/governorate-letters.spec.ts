@@ -133,6 +133,48 @@ test.describe('governorate letters (governorate A account)', () => {
         ).toHaveCount(0);
     });
 
+    test('finds a request by name', async ({ page }) => {
+        const last = data.member_requests.paged_last.name;
+
+        await page.goto('/governorate/letters/create');
+        await page.getByLabel('بحث بالاسم').fill('الأخير');
+
+        await expect(page.getByLabel(`تحديد ${last}`).first()).toBeVisible();
+        await expect(
+            page.getByLabel(`تحديد ${data.member_requests.a3.name}`),
+        ).toHaveCount(0);
+    });
+
+    test('picks a request from page two, keeps it, and sends', async ({
+        page,
+    }) => {
+        const last = data.member_requests.paged_last.name;
+
+        await page.goto('/governorate/letters/create');
+        await expect(page.getByLabel(`تحديد ${last}`)).toHaveCount(0);
+
+        await page.getByRole('button', { name: 'التالي', exact: true }).click();
+        await page.getByLabel(`تحديد ${last}`).first().check();
+
+        await page.getByRole('button', { name: 'السابق', exact: true }).click();
+        await page
+            .getByLabel(`تحديد ${data.member_requests.a3.name}`)
+            .first()
+            .check();
+
+        await expect(
+            page.getByRole('region', { name: 'الطلبات المختارة' }),
+        ).toContainText(last);
+        await page.getByRole('button', { name: /^إرسال للجنة \(2\)/ }).click();
+        await page
+            .getByRole('alertdialog')
+            .getByRole('button', { name: 'إرسال للجنة', exact: true })
+            .click();
+
+        await expect(page).not.toHaveURL(/\/create$/);
+        await expect(page.getByText(last).first()).toBeVisible();
+    });
+
     test("another governorate's letter answers 404", async ({ page }) => {
         const response = await page.goto(
             `/governorate/letters/${data.other_letter.id}`,

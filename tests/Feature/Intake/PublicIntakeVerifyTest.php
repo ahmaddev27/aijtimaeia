@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FakeNationalId;
 use Tests\Support\FakeViteManifest;
+use Tests\Support\IntakeTestKit;
 use Tests\Support\PublicIntakeKit as Kit;
 
 uses(RefreshDatabase::class);
@@ -296,16 +297,77 @@ it('keeps the number and the id out of the audit trail of a revocation', functio
     expect($entries)->not->toContain(Kit::CODE)->not->toContain($this->person->national_id)->and(IntakeTicket::query()->count())->toBe(1);
 });
 
-describe('the brake per national id', function () {
-    it('fails the right pair too once the id failed five times in the hour, whatever ticket it came with', function () {
-        $id = $this->person->national_id;
+describe('the brake per source', function () {
+    it('fails every check of a source once it failed the limit in the hour, whatever the id', function () {
+        config(['intake.limits.failed_per_source_hour' => 3, 'intake.limits.verify_per_ip' => 100]);
 
-        foreach (range(1, 5) as $_) {
-            ($this->check)('99999900', $id)->assertSessionHasErrors(['verification' => Kit::FAILED]);
+        foreach (range(1, 3) as $_) {
+            ($this->check)('99999900', FakeNationalId::withChecksum())->assertSessionHasErrors('verification');
+        }
+
+        ($this->check)()->assertSessionHasErrors(['verification' => Kit::FAILED]);
+        expect(session('intake.verified'))->toBeNull();
+    });
+
+    it('does not slow another source down', function () {
+        config(['intake.limits.failed_per_source_hour' => 3, 'intake.limits.verify_per_ip' => 100]);
+
+        foreach (range(1, 4) as $_) {
+            ($this->check)('99999900', FakeNationalId::withChecksum());
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.9'])->post(Kit::url('verify'), ['code' => Kit::CODE, 'national_id' => $this->person->national_id])
+            ->assertRedirect(Kit::url('request'));
+    });
+
+    it('counts the addresses of one IPv6 /64 together', function () {
+        config(['intake.limits.failed_per_source_hour' => 2, 'intake.limits.verify_per_ip' => 100]);
+        $from = fn (string $ip, string $code) => $this->withServerVariables(['REMOTE_ADDR' => $ip])
+            ->post(Kit::url('verify'), ['code' => $code, 'national_id' => $this->person->national_id]);
+
+        $from('2001:db8:1:2::1', '99999900');
+        $from('2001:db8:1:2::2', '99999900');
+
+        $from('2001:db8:1:2::3', Kit::CODE)->assertSessionHasErrors(['verification' => Kit::FAILED]);
+    });
+
+    it('counts a failure of an unknown number on the source', function () {
+        ($this->check)('99999900', $this->person->national_id);
+
+        expect(RateLimiter::attempts('intake-failed-source:127.0.0.1'))->toBe(1);
+    });
+
+    it('still verifies a ticket issued with 8 digits while new numbers have 10', function () {
+        expect(config('intake.code_digits'))->toBe(10)->and(strlen(Kit::CODE))->toBe(8);
+
+        ($this->check)()->assertRedirect(Kit::url('request'));
+    });
+});
+
+describe('the brake per national id', function () {
+    it('fails the right pair too once the id failed five times on real tickets in the hour', function () {
+        $id = $this->person->national_id;
+        $other = Governorate::factory()->create(['intake_open' => true]);
+
+        foreach (range(1, 5) as $n) {
+            IntakeTestKit::ticket($other, [], '7000000'.$n);
+            ($this->check)('7000000'.$n, $id)->assertSessionHasErrors(['verification' => Kit::FAILED]);
         }
 
         ($this->check)(Kit::CODE, $id)->assertSessionHasErrors(['verification' => Kit::FAILED]);
         expect(session('intake.verified'))->toBeNull();
+    });
+
+    it('does not count an id when the number is unknown, so a stranger cannot lock a member out', function () {
+        $id = $this->person->national_id;
+
+        foreach (range(1, 8) as $_) {
+            ($this->check)('99999900', $id)->assertSessionHasErrors(['verification' => Kit::FAILED]);
+        }
+
+        $key = 'intake-failed-id:'.app(TicketCodeCodec::class)->hashIdentity($id);
+        expect(RateLimiter::attempts($key))->toBe(0);
+        ($this->check)()->assertRedirect(Kit::url('request'));
     });
 
     it('does not slow another id down', function () {
@@ -317,7 +379,9 @@ describe('the brake per national id', function () {
     });
 
     it('keeps the id out of the key, which holds a keyed hash', function () {
-        ($this->check)('99999900');
+        $other = Governorate::factory()->create(['intake_open' => true]);
+        IntakeTestKit::ticket($other, [], '70000099');
+        ($this->check)('70000099', $this->person->national_id);
 
         $key = 'intake-failed-id:'.app(TicketCodeCodec::class)->hashIdentity($this->person->national_id);
 
@@ -355,10 +419,10 @@ describe('what the form of the check accepts', function () {
     ]);
 
     it('follows the configured number length', function () {
-        config(['intake.code_digits' => 10]);
+        config(['intake.code_digits' => 12]);
         $codec = app(TicketCodeCodec::class);
 
-        expect($codec->generate())->toMatch('/^\d{10}$/')->and($codec->isWellFormed('1234567890'))->toBeTrue()->and($codec->isWellFormed('12345678'))->toBeFalse();
+        expect($codec->generate())->toMatch('/^\d{12}$/')->and($codec->isWellFormed('123456789012'))->toBeTrue()->and($codec->isWellFormed('1234567'))->toBeFalse();
     });
 });
 

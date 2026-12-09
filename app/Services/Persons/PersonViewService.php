@@ -5,6 +5,7 @@ namespace App\Services\Persons;
 use App\Jobs\RecordPersonView;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 /**
  * The one way a person view reaches the audit log (FR-AUD-01). A user who opens the same person again within
@@ -22,7 +23,14 @@ class PersonViewService
             return;
         }
 
-        RecordPersonView::dispatch($personId, $userId, CarbonImmutable::now());
+        try {
+            RecordPersonView::dispatch($personId, $userId, CarbonImmutable::now());
+        } catch (Throwable $e) {
+            // The view was not queued, so the next open must be able to audit it instead of waiting out the window.
+            Cache::forget($this->key($personId, $userId));
+
+            throw $e;
+        }
     }
 
     private function key(int $personId, ?int $userId): string

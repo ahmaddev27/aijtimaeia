@@ -9,6 +9,7 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Pdf\ReportPdfRenderer;
 use App\Services\SettingsService;
 use Carbon\CarbonImmutable;
+use Generator;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\RecordNotFoundException;
 use Illuminate\Validation\ValidationException;
@@ -69,7 +70,7 @@ class ExportManager
         try {
             $stream = $this->guard->guarded(
                 $actor->id,
-                fn (): int => $this->write($definition, $format, $criteria, 'php://output'),
+                fn (): int => $this->writeToClient($definition, $format, $criteria),
             );
         } catch (ExportLimitReached $refused) {
             $this->refused($definition, $format, $criteria, $refused->reason);
@@ -78,6 +79,17 @@ class ExportManager
         }
 
         return new PreparedExport($this->fileName($definition, $format), $format->contentType(), $stream);
+    }
+
+    /**
+     * The streaming write. A client that disconnects must not stop the script before the audit entry is written,
+     * so the abort is ignored for this request; the output to the closed connection is simply dropped.
+     */
+    private function writeToClient(ExportDefinition $definition, ExportFormat $format, ExportCriteria $criteria): int
+    {
+        ignore_user_abort(true);
+
+        return $this->write($definition, $format, $criteria, 'php://output');
     }
 
     /**
@@ -91,43 +103,81 @@ class ExportManager
             return $this->writeWorkbook($definition, $criteria, $output);
         }
 
-        $rows = $format === ExportFormat::Pdf
-            ? $this->writePdf($definition, $criteria, $output)
-            : $this->writeXlsx($definition, $criteria, $output);
+        $written = 0;
+        $completed = false;
 
-        // Logged after the stream so the entry is not part of its own file and `rows` matches it.
-        $this->audit->exported($definition->key(), $definition->auditFilters($criteria), $rows, $this->details($definition, $format, $criteria));
+        try {
+            $rows = $format === ExportFormat::Pdf
+                ? $this->writePdf($definition, $criteria, $output, $written)
+                : $this->writeXlsx($definition, $criteria, $output, $written);
+            $completed = true;
 
-        return $rows;
+            return $rows;
+        } finally {
+            // Logged after the stream so the entry is not part of its own file, and also when the stream breaks
+            // after data went out, with the rows that did: data that left the system is never unaudited.
+            if ($completed || $written > 0) {
+                $this->audit->exported($definition->key(), $definition->auditFilters($criteria), $written, $this->details($definition, $format, $criteria));
+            }
+        }
     }
 
-    /** A workbook is audited with its counts and no filters or columns; `rows` is the total of every sheet. */
+    /** A workbook is audited with its counts and no filters or columns; `rows` is the total of every sheet written. */
     private function writeWorkbook(WorkbookDefinition $definition, ExportCriteria $criteria, string $output): int
     {
-        $counts = $this->writer->writeSheets($output, $definition->sheets($criteria));
-        $rows = array_sum($counts);
+        $counts = [];
+        $sheets = [];
+        foreach ($definition->sheets($criteria) as $sheet) {
+            $counts[$sheet->key] = 0;
+            $sheets[] = new ExportSheet($sheet->key, $sheet->name, $sheet->columns, $sheet->columnKeys, $this->counting($sheet->rows, $counts[$sheet->key]), $sheet->textColumns);
+        }
 
-        $this->audit->exported($definition->key(), [], $rows, $definition->auditDetails($counts));
+        $completed = false;
 
-        return $rows;
+        try {
+            $this->writer->writeSheets($output, $sheets);
+            $completed = true;
+        } finally {
+            if ($completed || array_sum($counts) > 0) {
+                $this->audit->exported($definition->key(), [], array_sum($counts), $definition->auditDetails($counts));
+            }
+        }
+
+        return array_sum($counts);
     }
 
-    private function writeXlsx(ExportDefinition $definition, ExportCriteria $criteria, string $output): int
+    /**
+     * Passes the rows through and counts each one as it is pulled by the writer.
+     *
+     * @param  iterable<list<scalar|null>>  $rows
+     * @return Generator<int, list<scalar|null>>
+     */
+    private function counting(iterable $rows, int &$count): Generator
+    {
+        foreach ($rows as $row) {
+            $count++;
+
+            yield $row;
+        }
+    }
+
+    private function writeXlsx(ExportDefinition $definition, ExportCriteria $criteria, string $output, int &$written): int
     {
         $totals = $definition instanceof TotalsInWorkbook ? $definition->totalRows($criteria) : [];
+        $rows = $totals === [] ? $definition->rows($criteria) : [...$definition->rows($criteria), ...$totals];
 
         return $this->writer->write(
             $output,
             $definition->columns($criteria),
             $definition->columnKeys($criteria),
-            $totals === [] ? $definition->rows($criteria) : [...$definition->rows($criteria), ...$totals],
+            $this->counting($rows, $written),
             $definition->textColumns($criteria),
             $definition instanceof HasTableStyle ? $definition->tableStyle($criteria) : null,
             count($totals),
         );
     }
 
-    private function writePdf(ExportDefinition $definition, ExportCriteria $criteria, string $output): int
+    private function writePdf(ExportDefinition $definition, ExportCriteria $criteria, string $output, int &$written): int
     {
         $rows = [...$definition->rows($criteria)];
         $totals = $definition instanceof ProvidesTotals ? $definition->totalRows($criteria) : [];
@@ -142,8 +192,9 @@ class ExportManager
             $definition instanceof HasTableStyle ? $definition->tableStyle($criteria) : null,
             $dateLine,
         ));
+        $written = count($rows);
 
-        return count($rows);
+        return $written;
     }
 
     /** @throws AuthorizationException */

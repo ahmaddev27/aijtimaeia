@@ -18,6 +18,8 @@ return new class extends Migration
         Role::query()
             ->where('guard_name', 'web')
             ->whereHas('permissions', fn ($query) => $query->where('name', 'case_studies.print'))
+            // givePermissionTo() reads the role's current permissions; loading them up front avoids a lazy load per role.
+            ->with('permissions')
             ->get()
             ->each(fn (Role $role) => $role->givePermissionTo(self::names()));
 
