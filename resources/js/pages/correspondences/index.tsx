@@ -14,7 +14,7 @@ import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { create, index, pdf } from '@/routes/correspondences';
 import type { BreadcrumbItem } from '@/types';
-import { useAutoDownload } from './auto-download';
+import { LetterDownload } from './letter-download';
 import type { CorrespondenceRow, Paging } from './types';
 
 type Props = {
@@ -73,7 +73,6 @@ export default function CorrespondencesIndex({
     status,
     print,
 }: Props) {
-    useAutoDownload(print);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -95,6 +94,7 @@ export default function CorrespondencesIndex({
                 />
 
                 {status && <AppAlert tone="success">{status}</AppAlert>}
+                <LetterDownload id={print} />
 
                 {correspondences.data.length === 0 ? (
                     <EmptyState kind="none" title="لا توجد مراسلات بعد" />

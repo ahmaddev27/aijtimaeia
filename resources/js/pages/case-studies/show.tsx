@@ -29,7 +29,7 @@ import { dashboard } from '@/routes';
 import { destroy, edit, letter, show } from '@/routes/case-studies';
 import { show as showPerson } from '@/routes/persons';
 import type { BreadcrumbItem } from '@/types';
-import { useAutoDownload } from '../correspondences/auto-download';
+import { LetterDownload } from '../correspondences/letter-download';
 import { CorrespondenceButton, StudyLetters } from './correspondence-button';
 import type { StudyCorrespondence } from './correspondence-button';
 
@@ -278,7 +278,6 @@ export default function CaseStudyShow({
     const [confirmDelete, setConfirmDelete] = useState(false);
     const removal = useBusy();
 
-    useAutoDownload(print);
     const pending = study.status === 'pending';
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الرئيسية', href: dashboard() },
@@ -291,6 +290,7 @@ export default function CaseStudyShow({
 
             <PageContainer>
                 {status && <AppAlert tone="success">{status}</AppAlert>}
+                <LetterDownload id={print} />
 
                 <div
                     data-slot="study-header"
