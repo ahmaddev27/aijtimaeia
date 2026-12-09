@@ -6,11 +6,19 @@ use App\Enums\CaseStudyStatus;
 use App\Models\CaseStudy;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyRepository;
+use Illuminate\Database\Eloquent\Casts\Json;
 use Illuminate\Support\Collection;
 
 class EloquentCaseStudyRepository implements CaseStudyRepository
 {
     private const LIST_COLUMNS = ['id', 'person_id', 'outgoing_number', 'outgoing_year', 'person_snapshot', 'amount', 'currency', 'status', 'letter_date'];
+
+    private const INSERT_CHUNK = 1000;
+
+    private const AUDIT_COLUMNS = [
+        'id', 'person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'family_size', 'housing_type',
+        'rent_amount', 'rent_currency', 'status', 'sender_type', 'sender_name',
+    ];
 
     private const SHOW_COLUMNS = [
         'id', 'person_id', 'outgoing_number', 'outgoing_year', 'letter_date',
@@ -64,6 +72,28 @@ class EloquentCaseStudyRepository implements CaseStudyRepository
     public function insert(array $attributes): CaseStudy
     {
         return CaseStudy::query()->create($attributes);
+    }
+
+    public function insertMany(array $rows): void
+    {
+        $now = now()->toDateTimeString();
+
+        foreach (array_chunk($rows, self::INSERT_CHUNK) as $chunk) {
+            CaseStudy::query()->insert(array_map(
+                fn (array $row): array => [...$row, 'person_snapshot' => Json::encode($row['person_snapshot']), 'created_at' => $now, 'updated_at' => $now],
+                $chunk,
+            ));
+        }
+    }
+
+    public function ofNumberBlock(int $year, int $first, int $last): Collection
+    {
+        return CaseStudy::query()
+            ->select(self::AUDIT_COLUMNS)
+            ->where('outgoing_year', $year)
+            ->whereBetween('outgoing_number', [$first, $last])
+            ->orderBy('outgoing_number')
+            ->get();
     }
 
     public function findForShow(int $id): ?CaseStudy

@@ -233,7 +233,7 @@ test.describe('incoming letters (system manager)', () => {
 
         await filter.scrollIntoViewIfNeeded();
         await filter.click();
-        await page.getByRole('option', { name: 'قيد المعالجة' }).click();
+        await page.getByRole('option', { name: 'منتهي' }).click();
 
         await expect(page.getByText(letter.number).first()).toBeVisible();
 
@@ -243,6 +243,25 @@ test.describe('incoming letters (system manager)', () => {
 
         await expect(page.getByText(data.other_letter.number).first()).toBeVisible();
         await expect(page.getByText(letter.number)).toHaveCount(0);
+    });
+
+    test('shows every name of the sent letter as processed, since its study was made at once', async ({
+        page,
+    }) => {
+        await page.goto(`/incoming-letters/${letter.id}`);
+
+        await expect(page.getByText('بانتظار المعالجة')).toHaveCount(0);
+        await expect(page.getByText('تمت المعالجة').first()).toBeVisible();
+    });
+
+    test('the names of the letter wait in the pending studies list', async ({
+        page,
+    }) => {
+        await page.goto('/disbursements/pending');
+
+        await expect(
+            page.getByText(data.member_requests.approved_1.name).first(),
+        ).toBeVisible();
     });
 
     test('prints the letter PDF', async ({ page }) => {

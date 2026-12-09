@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property MemberRequestSource $source
  * @property MemberRequestStatus $status
  * @property int|null $letter_id the letter that carries it to the committee; a request is in at most one
+ * @property int|null $case_study_id the pending study made from it when its letter was sent (#211)
  * @property Gender $gender
  * @property Carbon|null $birth_date
  * @property MaritalStatus $marital_status
@@ -39,7 +40,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'governorate_id', 'person_id', 'active_person_id', 'ticket_id', 'status', 'source',
     'full_name', 'gender', 'birth_date', 'marital_status', 'address', 'phone_primary',
     'task_title', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description',
-    'reviewed_by', 'reviewed_at', 'rejection_reason', 'letter_id', 'processed_at',
+    'reviewed_by', 'reviewed_at', 'rejection_reason', 'letter_id', 'case_study_id', 'processed_at',
 ])]
 #[ObservedBy(MemberRequestObserver::class)]
 class MemberRequest extends Model
@@ -77,6 +78,12 @@ class MemberRequest extends Model
     public function letter(): BelongsTo
     {
         return $this->belongsTo(GovernorateLetter::class, 'letter_id');
+    }
+
+    /** @return BelongsTo<CaseStudy, $this> */
+    public function caseStudy(): BelongsTo
+    {
+        return $this->belongsTo(CaseStudy::class);
     }
 
     /** @return BelongsTo<Governorate, $this> */

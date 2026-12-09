@@ -41,6 +41,15 @@ interface PersonRepository
     /** A person who is not soft-deleted; null when none. */
     public function findActive(int $id): ?Person;
 
+    /**
+     * The people who are not soft-deleted, read in one query under a row lock (inside a transaction), with the columns
+     * a case study and its printed snapshot are built from. A gone or deleted person is simply absent.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, Person> keyed by id
+     */
+    public function lockActiveByIds(array $ids): Collection;
+
     /** @param  array<string, mixed>  $attributes */
     public function create(array $attributes): Person;
 

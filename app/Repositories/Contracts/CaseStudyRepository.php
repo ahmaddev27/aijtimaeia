@@ -35,6 +35,21 @@ interface CaseStudyRepository
     /** @param  array<string, mixed>  $attributes */
     public function insert(array $attributes): CaseStudy;
 
+    /**
+     * Saves many studies in chunks. Every row carries the same keys; `person_snapshot` is an array here.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    public function insertMany(array $rows): void;
+
+    /**
+     * The studies of one year whose outgoing numbers lie in a block, by the unique (number, year) key, with the
+     * columns the created audit entry records.
+     *
+     * @return Collection<int, CaseStudy>
+     */
+    public function ofNumberBlock(int $year, int $first, int $last): Collection;
+
     /** The study with the names of the users who created, disbursed or rejected it; null when missing or deleted. */
     public function findForShow(int $id): ?CaseStudy;
 

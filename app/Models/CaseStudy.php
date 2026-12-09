@@ -23,8 +23,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CaseStudySenderType|null $sender_type
  * @property int|null $sender_committee_id
  * @property string|null $sender_name
+ * @property int|null $sender_governorate_id the governorate whose letter made this study (#211)
  */
-#[Fillable(['person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'governorate_id', 'task_title', 'sender_type', 'sender_committee_id', 'sender_name', 'import_id', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description', 'amount', 'currency', 'status', 'disbursed_at', 'disbursed_by', 'budget_fund_id', 'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'updated_by'])]
+#[Fillable(['person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'governorate_id', 'task_title', 'sender_type', 'sender_committee_id', 'sender_name', 'sender_governorate_id', 'import_id', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description', 'amount', 'currency', 'status', 'disbursed_at', 'disbursed_by', 'budget_fund_id', 'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'updated_by'])]
 class CaseStudy extends Model
 {
     /** @use HasFactory<CaseStudyFactory> */
@@ -58,6 +59,12 @@ class CaseStudy extends Model
     public function governorate(): BelongsTo
     {
         return $this->belongsTo(Governorate::class);
+    }
+
+    /** @return BelongsTo<Governorate, $this> */
+    public function senderGovernorate(): BelongsTo
+    {
+        return $this->belongsTo(Governorate::class, 'sender_governorate_id');
     }
 
     /** @return BelongsTo<User, $this> */

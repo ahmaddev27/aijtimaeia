@@ -556,6 +556,7 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | sender_type | VARCHAR(20) | نعم | NULL | `CaseStudySenderType`: `committee` (لجنة) أو `other` (أخرى). الدراسات القديمة NULL |
 | sender_committee_id | SMALLINT UNSIGNED | نعم | NULL | FK → committees (مع `sender_type = committee`) |
 | sender_name | VARCHAR(150) | نعم | NULL | «الجهة المرسلة» في صفحة الدراسة والقائمة والتصدير (لا تُطبع في الكتاب): نسخة لحظة الحفظ من اسم اللجنة أو الاسم المكتوب، فلا تتأثر بإعادة تسمية اللجنة |
+| sender_governorate_id | SMALLINT UNSIGNED | نعم | NULL | FK → governorates (`RESTRICT`)، فهرس (`sender_governorate_id`, `status`): المحافظة التي أرسلت كتاب الدراسة (#211)، وتُعدّ دراساتها في لوحة المحافظة (#281)؛ مع `sender_type = other` و`sender_name` = اسم المحافظة وقت الإرسال |
 | family_size | SMALLINT UNSIGNED | لا | | عدد أفراد الأسرة (1..99) |
 | housing_type | VARCHAR(20) | لا | | `HousingType` |
 | housing_condition | VARCHAR(255) | نعم | NULL | وصف حالة السكن |
@@ -865,7 +866,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 الفهارس: `uq_governorate_letters_number` (`governorate_id`, `letter_year`, `letter_number`)، و`idx_governorate_letters_gov_created` لقائمة المحافظة، و`idx_governorate_letters_created` لقائمة اللجنة، و`idx_governorate_letters_opened` لعدّاد الجديد.
 
-على `member_requests` عمودان: `letter_id` (FK `RESTRICT`، فارغ حتى يُرسل الطلب بكتاب، وطلب واحد في كتاب واحد على الأكثر) و`processed_at` (تملؤه معالجة اللجنة في #211)، بفهرس (`letter_id`, `processed_at`) لحساب حالة الكتاب.
+على `member_requests` عمودان: `letter_id` (FK `RESTRICT`، فارغ حتى يُرسل الطلب بكتاب، وطلب واحد في كتاب واحد على الأكثر) و`processed_at` (يملؤه إرسال الكتاب نفسه في #211)، بفهرس (`letter_id`, `processed_at`) لحساب حالة الكتاب. وعمود ثالث `case_study_id` (FK `RESTRICT`، فريد `uq_member_requests_case_study`: طلب واحد يصنع دراسة واحدة) يربط الطلب بدراسته «قيد الانتظار» التي تُنشأ لحظة الإرسال في الـ transaction نفسها (#211).
 
 ---
 
