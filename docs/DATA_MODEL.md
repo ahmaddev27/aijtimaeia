@@ -794,12 +794,15 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | `governorate_id` | FK `RESTRICT` | محافظة التذكرة والشخص |
 | `person_id` | FK `RESTRICT` إلى `persons` | |
 | `active_person_id` | `unsigned bigint` null، **فريد** | يساوي `person_id` لكل طلب جديد ولا يُمسح أبداً (قرار 2026-12-08، #265): الرفض لا يفرّغه، فيبقى القيد الفريد حارساً لطلبين متزامنين لهوية واحدة. فحص «طلب سابق» لا يعتمد عليه بل على `person_id`، فيشمل أي طلب قديم فرغ فيه |
-| `ticket_id` | FK `RESTRICT` إلى `intake_tickets`، **فريد** | تذكرة واحدة لطلب واحد |
+| `ticket_id` | FK `RESTRICT` إلى `intake_tickets`، **فريد**، **null** (#263) | تذكرة واحدة لطلب واحد؛ فارغ للحالة التي تضيفها المحافظة (بلا تذكرة) |
+| `source` | `string(10)` افتراضه `link` | `MemberRequestSource`: `link` رابط الطلب، `manual` إضافة يدوية، `import` استيراد إكسل (#263). المضاف من المحافظة يُحفظ `approved` مباشرة و`active_person_id` فيه null فلا يحجز القيد الفريد |
 | `status` | `string(10)` افتراضه `pending` | `MemberRequestStatus`: `pending` قيد المراجعة، `approved` معتمد، `rejected` مرفوض |
 | `full_name`, `gender`, `birth_date`, `marital_status`, `address`, `phone_primary` | | ما كتبه العضو عن نفسه (`gender` و`marital_status` من `Gender` و`MaritalStatus`) |
 | `task_title`, `family_size`, `housing_type`, `housing_condition`, `rent_amount`, `rent_currency`, `case_description` | | حقول دراسة الحالة (`housing_type` من `HousingType`، `rent_currency` من `Currency`) |
 | `search_name` | `string(190)` | الاسم بعد `ArabicNormalizer::forSearch` (يحدّثه `MemberRequestObserver`) للبحث بالاسم في بوابة المحافظة، بفهرس FULLTEXT `ft_member_requests_search_name` |
 | `reviewed_by`, `reviewed_at`, `rejection_reason` | null | تُملأ في مراجعة المحافظة (PR المراجعة)؛ `reviewed_by` FK إلى `users` بـ `SET NULL` |
+
+فهرس (`person_id`, `source`) باسم `idx_member_requests_person_source` يحل محل `idx_member_requests_person` (#263): فحص «لا طلب مفتوح» للإضافة وفحص رابط الطلب (`source = link` فقط). صلاحية `member_requests.add` لحساب المحافظة ومدير النظام (migration بيانات قابل للعكس).
 
 الفهارس: (`governorate_id`, `created_at`) باسم `idx_member_requests_gov_created` لقائمة البوابة بفلتر الفترة، و`active_person_id` الفريد (حارس السباق عند الحفظ)، و`ticket_id` الفريد، و(`governorate_id`, `status`, `created_at`) لقائمة مراجعة محافظة واحدة، و(`status`, `created_at`) للقائمة عبر المحافظات، و`person_id` باسم `idx_member_requests_person` (فحص «أي طلب سابق للهوية» عند التحقق والحفظ، بأي حالة)، و`reviewed_by`.
 

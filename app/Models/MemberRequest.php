@@ -6,6 +6,7 @@ use App\Enums\Currency;
 use App\Enums\Gender;
 use App\Enums\HousingType;
 use App\Enums\MaritalStatus;
+use App\Enums\MemberRequestSource;
 use App\Enums\MemberRequestStatus;
 use App\Observers\MemberRequestObserver;
 use Carbon\Carbon;
@@ -23,7 +24,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $governorate_id
  * @property int $person_id
  * @property int|null $active_person_id
- * @property int $ticket_id
+ * @property int|null $ticket_id empty for a case the governorate added itself (#263)
+ * @property MemberRequestSource $source
  * @property MemberRequestStatus $status
  * @property int|null $letter_id the letter that carries it to the committee; a request is in at most one
  * @property Gender $gender
@@ -34,7 +36,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property Carbon|null $reviewed_at
  */
 #[Fillable([
-    'governorate_id', 'person_id', 'active_person_id', 'ticket_id', 'status',
+    'governorate_id', 'person_id', 'active_person_id', 'ticket_id', 'status', 'source',
     'full_name', 'gender', 'birth_date', 'marital_status', 'address', 'phone_primary',
     'task_title', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description',
     'reviewed_by', 'reviewed_at', 'rejection_reason', 'letter_id', 'processed_at',
@@ -53,6 +55,7 @@ class MemberRequest extends Model
     {
         return [
             'status' => MemberRequestStatus::class,
+            'source' => MemberRequestSource::class,
             'gender' => Gender::class,
             'marital_status' => MaritalStatus::class,
             'housing_type' => HousingType::class,

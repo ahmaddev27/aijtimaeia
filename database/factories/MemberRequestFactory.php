@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enums\Gender;
 use App\Enums\HousingType;
 use App\Enums\MaritalStatus;
+use App\Enums\MemberRequestSource;
 use App\Enums\MemberRequestStatus;
 use App\Models\Governorate;
 use App\Models\IntakeTicket;
@@ -37,6 +38,19 @@ class MemberRequestFactory extends Factory
     {
         return $this->afterMaking(function (MemberRequest $request): void {
             $request->active_person_id ??= $request->person_id;
+        });
+    }
+
+    /** A case the governorate added itself (#263): accepted at once, no ticket, and no hold on the unique person key. */
+    public function added(MemberRequestSource $source = MemberRequestSource::Manual): static
+    {
+        return $this->state(fn (): array => [
+            'ticket_id' => null,
+            'active_person_id' => null,
+            'status' => MemberRequestStatus::Approved,
+            'source' => $source,
+        ])->afterMaking(function (MemberRequest $request): void {
+            $request->active_person_id = null;
         });
     }
 }

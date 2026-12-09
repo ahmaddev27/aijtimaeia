@@ -1,5 +1,7 @@
-import { Inbox, Send, UserCog } from 'lucide-react';
+import { FileSpreadsheet, Inbox, Send, UserCog, UserPlus } from 'lucide-react';
 import type { PermissionNavItem } from '@/lib/navigation';
+import { create as casesCreate } from '@/routes/governorate/cases';
+import { create as casesImport } from '@/routes/governorate/cases/import';
 import { index as lettersIndex } from '@/routes/governorate/letters';
 import { index as memberRequestsIndex } from '@/routes/governorate/member-requests';
 import { edit as profileEdit } from '@/routes/profile';
@@ -12,6 +14,18 @@ export const portalNavigationItems: PermissionNavItem[] = [
         href: memberRequestsIndex(),
         icon: Inbox,
         permission: null,
+    },
+    {
+        title: 'إضافة حالة',
+        href: casesCreate(),
+        icon: UserPlus,
+        permission: 'member_requests.add',
+    },
+    {
+        title: 'استيراد حالات',
+        href: casesImport(),
+        icon: FileSpreadsheet,
+        permission: 'member_requests.add',
     },
     {
         title: 'الكتب المرسلة',

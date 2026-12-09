@@ -9,6 +9,7 @@ use App\Models\Region;
 use App\Models\Sector;
 use App\Repositories\Contracts\PersonRepository;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 class EloquentPersonRepository implements PersonRepository
@@ -39,6 +40,15 @@ class EloquentPersonRepository implements PersonRepository
             ->value('id');
 
         return $id === null ? null : (int) $id;
+    }
+
+    public function activeInGovernorateByNationalIds(array $nationalIds, int $governorateId): Collection
+    {
+        return Person::query()
+            ->select(['id', 'national_id', 'full_name', 'gender', 'birth_date', 'marital_status', 'address', 'phone_primary', 'governorate_id', 'sector_id', 'region_id', 'org_task_id'])
+            ->whereIn('national_id', $nationalIds)
+            ->where('governorate_id', $governorateId)
+            ->get();
     }
 
     public function isActiveInGovernorate(int $personId, int $governorateId): bool

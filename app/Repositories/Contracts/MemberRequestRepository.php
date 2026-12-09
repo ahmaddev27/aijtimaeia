@@ -10,8 +10,28 @@ use Illuminate\Database\UniqueConstraintViolationException;
 
 interface MemberRequestRepository
 {
-    /** Whether the person has any request, in any status: the link takes one request per member, forever. */
+    /**
+     * Whether the person has a request that came through the public link, in any status: the link takes one request
+     * per member, forever (#265). A case the governorate added itself (#263) does not count.
+     */
     public function existsForPerson(int $personId): bool;
+
+    /**
+     * Of the people, those with an open request: pending, or accepted and in no letter yet. Such a person cannot be
+     * added again by the governorate.
+     *
+     * @param  list<int>  $personIds
+     * @return list<int>
+     */
+    public function personIdsWithOpenRequest(array $personIds): array;
+
+    /**
+     * Saves the cases a governorate added in chunks of 1000, one statement each. `search_name` and the timestamps are
+     * filled here, because a bulk insert skips the model observer.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    public function insertAdded(array $rows): void;
 
     /**
      * @param  array<string, mixed>  $attributes

@@ -52,11 +52,29 @@ it('checks whether an identity already made a request as a constant read of the 
     $this->assertAccessPath($sql, 'member_requests', 'uq_member_requests_active_person', ['const'], [$this->probe->person_id]);
 });
 
-it('checks whether an identity has any request through the person index', function () {
-    $sql = 'select 1 from member_requests where person_id = ? limit 1';
+it('checks whether an identity has a link request through the person and source index', function () {
+    $sql = 'select 1 from member_requests where person_id = ? and source = ? limit 1';
+    $bindings = [$this->probe->person_id, 'link'];
 
-    $this->assertNoFullScan($sql, [$this->probe->person_id]);
-    $this->assertUsesIndex($sql, 'idx_member_requests_person', [$this->probe->person_id]);
+    $this->assertNoFullScan($sql, $bindings);
+    $this->assertUsesIndex($sql, 'idx_member_requests_person_source', $bindings);
+});
+
+it('finds the people of a file with an open request through the person index, one read for the whole file (#263)', function () {
+    $ids = DB::table('member_requests')->orderBy('id')->limit(3)->pluck('person_id')->all();
+    $sql = 'select person_id from member_requests where person_id in (?, ?, ?) and (status = ? or (status = ? and letter_id is null))';
+    $bindings = [...$ids, 'pending', 'approved'];
+
+    $this->assertNoFullScan($sql, $bindings);
+    $this->assertUsesIndex($sql, 'idx_member_requests_person_source', $bindings);
+});
+
+it('finds the people of a file inside the governorate through the unique national id index, one read for the whole file (#263)', function () {
+    $sql = 'select id from persons where national_id in (?, ?) and governorate_id = ? and deleted_at is null';
+    $bindings = [$this->nationalId, strrev($this->nationalId), $this->probe->governorate_id];
+
+    $this->assertNoFullScan($sql, $bindings);
+    $this->assertUsesIndex($sql, 'uq_persons_national_id', $bindings);
 });
 
 it('finds the request of a ticket through the unique ticket index', function () {

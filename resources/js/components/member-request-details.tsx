@@ -29,6 +29,7 @@ function PersonBlock({ row }: { row: MemberRequestDetail }) {
                 />
                 <DetailField label="العنوان" value={row.address} />
                 <DetailField label="المهمة" value={row.task_title} />
+                <DetailField label="مصدر الطلب" value={row.source_label} />
             </DetailGrid>
         </DetailSection>
     );

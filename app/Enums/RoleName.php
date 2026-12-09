@@ -68,8 +68,8 @@ enum RoleName: string implements HasArabicLabel
                 Permission::DisbursementsView, Permission::DisbursementsApprove, Permission::DisbursementsReject,
             ],
             self::ReportsViewer => [Permission::ReportsView, Permission::ReportsExport],
-            // The portal account of a governorate: it follows the member requests of its governorate, decides them and sends the letter, and nothing else.
-            self::GovernorateStaff => [Permission::MemberRequestsView, Permission::MemberRequestsReview, Permission::MemberRequestsSendLetter],
+            // The portal account of a governorate: it follows the member requests of its governorate, decides them, adds cases itself (#263) and sends the letter, and nothing else.
+            self::GovernorateStaff => [Permission::MemberRequestsView, Permission::MemberRequestsReview, Permission::MemberRequestsSendLetter, Permission::MemberRequestsAdd],
         };
 
         return array_map(fn (Permission $permission): string => $permission->value, $permissions);

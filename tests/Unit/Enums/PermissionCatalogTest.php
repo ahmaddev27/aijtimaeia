@@ -4,9 +4,9 @@ use App\Enums\Permission;
 use App\Enums\PermissionGroup;
 use App\Enums\RoleName;
 
-it('holds the 48 permissions of the SRS catalog with unique keys', function () {
-    expect(Permission::cases())->toHaveCount(48)
-        ->and(array_unique(Permission::values()))->toHaveCount(48);
+it('holds the 49 permissions of the SRS catalog with unique keys', function () {
+    expect(Permission::cases())->toHaveCount(49)
+        ->and(array_unique(Permission::values()))->toHaveCount(49);
 });
 
 it('gives every permission an Arabic label and a group', function () {
@@ -23,7 +23,7 @@ it('groups the catalog as the SRS does', function (PermissionGroup $group, int $
     [PermissionGroup::CaseStudies, 9],
     [PermissionGroup::Disbursements, 4],
     [PermissionGroup::ExternalCases, 9],
-    [PermissionGroup::MemberRequests, 9],
+    [PermissionGroup::MemberRequests, 10],
     [PermissionGroup::Reports, 2],
     [PermissionGroup::Administration, 9],
 ]);
@@ -92,7 +92,7 @@ it('gives the external-cases permissions to the system manager only', function (
 it('holds the member-requests permissions in their own group and gives them to the system manager and the governorate staff only', function () {
     expect(array_map(fn (Permission $p): string => $p->value, Permission::inGroup(PermissionGroup::MemberRequests)))->toBe([
         'member_requests.view', 'member_requests.all_governorates', 'member_requests.review',
-        'member_requests.toggle_intake', 'member_requests.send_letter', 'governorate_letters.view', 'governorate_letters.print',
+        'member_requests.toggle_intake', 'member_requests.send_letter', 'member_requests.add', 'governorate_letters.view', 'governorate_letters.print',
         'intake_tickets.manage', 'intake_tickets.set_quota',
     ])->and(PermissionGroup::MemberRequests->label())->toBe('طلبات الأعضاء');
 

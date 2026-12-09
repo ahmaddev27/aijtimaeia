@@ -54,6 +54,8 @@ export type SeedData = {
         'a1' | 'a2' | 'a3' | 'b' | 'approved_1' | 'approved_2' | 'paged_last',
         SeededRequest
     >;
+    /** A registry member of governorate A with no request, for the add-case spec. */
+    addable_case: { name: string; national_id: string };
     /** A spare ticket of governorate A that no member has used. */
     fresh_ticket_code: string;
     /** A letter of governorate B: governorate A's account must get 404 for it. */

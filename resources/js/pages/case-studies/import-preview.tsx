@@ -69,7 +69,14 @@ function IssueList({ title, tone, issues, total }: IssuesProps) {
 }
 
 /** What the check found, from the server's answer only: the file itself is not shown or kept. */
-export function ImportPreviewPanel({ preview }: { preview: ImportPreview }) {
+export function ImportPreviewPanel({
+    preview,
+    okMessage,
+}: {
+    preview: ImportPreview;
+    /** The sentence of a sound file; the case-study import's own when left out. */
+    okMessage?: (rows: number, newPeople: number) => string;
+}) {
     return (
         <div className="space-y-4">
             {preview.file_errors.length > 0 && (
@@ -84,7 +91,11 @@ export function ImportPreviewPanel({ preview }: { preview: ImportPreview }) {
             {preview.file_errors.length === 0 && (
                 <AppAlert tone={preview.ok ? 'success' : 'error'}>
                     {preview.ok
-                        ? `الملف سليم: ${preview.summary.rows} دراسة، منها ${preview.summary.new_people} لأفراد جدد.`
+                        ? (okMessage?.(
+                              preview.summary.rows,
+                              preview.summary.new_people,
+                          ) ??
+                          `الملف سليم: ${preview.summary.rows} دراسة، منها ${preview.summary.new_people} لأفراد جدد.`)
                         : 'الملف فيه أخطاء، ولا يُستورد شيء حتى تُصلح كلها.'}
                 </AppAlert>
             )}

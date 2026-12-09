@@ -48,6 +48,7 @@ enum Permission: string implements HasArabicLabel
     case MemberRequestsReview = 'member_requests.review';
     case MemberRequestsToggleIntake = 'member_requests.toggle_intake';
     case MemberRequestsSendLetter = 'member_requests.send_letter';
+    case MemberRequestsAdd = 'member_requests.add';
     case GovernorateLettersView = 'governorate_letters.view';
     case GovernorateLettersPrint = 'governorate_letters.print';
     case IntakeTicketsManage = 'intake_tickets.manage';
@@ -103,6 +104,7 @@ enum Permission: string implements HasArabicLabel
             self::MemberRequestsReview => 'مراجعة طلبات الأعضاء واعتمادها',
             self::MemberRequestsToggleIntake => 'إيقاف استقبال الطلبات وتشغيله',
             self::MemberRequestsSendLetter => 'إرسال كتاب للجنة بالطلبات المقبولة',
+            self::MemberRequestsAdd => 'إضافة حالات للمحافظة بالهوية أو بملف إكسل',
             self::GovernorateLettersView => 'عرض الكتب الواردة من المحافظات',
             self::GovernorateLettersPrint => 'طباعة الكتب الواردة من المحافظات',
             self::IntakeTicketsManage => 'إدارة تذاكر الطلبات',

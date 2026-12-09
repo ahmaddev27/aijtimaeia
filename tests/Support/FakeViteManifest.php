@@ -20,6 +20,7 @@ final class FakeViteManifest
             'resources/js/pages/correspondences/index.tsx', 'resources/js/pages/correspondences/create.tsx',
             'resources/js/pages/governorate/member-requests/index.tsx', 'resources/js/pages/governorate/member-requests/show.tsx', 'resources/js/pages/admin/governorate-accounts/index.tsx',
             'resources/js/pages/governorate/letters/index.tsx', 'resources/js/pages/governorate/letters/create.tsx', 'resources/js/pages/governorate/letters/show.tsx',
+            'resources/js/pages/governorate/cases/create.tsx', 'resources/js/pages/governorate/cases/import.tsx',
             'resources/js/pages/incoming-letters/index.tsx', 'resources/js/pages/incoming-letters/show.tsx', 'resources/js/pages/incoming-letters/request.tsx',
             'resources/js/pages/settings/appearance.tsx', 'resources/js/pages/settings/profile.tsx', 'resources/js/pages/settings/security.tsx',
             'resources/js/pages/budgets/index.tsx', 'resources/js/pages/budgets/governorate.tsx', 'resources/js/pages/budgets/monthly.tsx', 'resources/js/pages/budgets/funds.tsx',

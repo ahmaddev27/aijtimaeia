@@ -360,7 +360,15 @@ class E2eSeeder extends Seeder
         }
 
         $this->seedFreshTicket($governorates['a']);
+        $this->seedAddableCase($governorates['a']);
         $this->seedLetterData($governorates);
+    }
+
+    /** A registry member of A with no request: the add-case spec looks them up by national id (#263). */
+    private function seedAddableCase(Governorate $governorate): void
+    {
+        $person = $this->createPerson('خالد الخامس التجريبي', $governorate);
+        $this->state['addable_case'] = ['name' => $person->full_name, 'national_id' => $person->national_id];
     }
 
     /** A spare ticket of A: the spec that rejects a request tries it for the same member and must be refused (#265). */

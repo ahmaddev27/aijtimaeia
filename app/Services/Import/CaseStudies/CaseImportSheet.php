@@ -13,4 +13,23 @@ final readonly class CaseImportSheet
         public array $header,
         public array $rows,
     ) {}
+
+    /**
+     * The rows with their cells keyed by column key, in file order.
+     *
+     * @param  array<int, string>  $map  column index => key
+     * @return array<int, array<string, mixed>> Excel row number => key => cell
+     */
+    public function keyed(array $map): array
+    {
+        $keyed = [];
+
+        foreach ($this->rows as $number => $cells) {
+            foreach ($map as $index => $key) {
+                $keyed[$number][$key] = $cells[$index] ?? null;
+            }
+        }
+
+        return $keyed;
+    }
 }

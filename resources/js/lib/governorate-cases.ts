@@ -1,0 +1,71 @@
+import { xsrfToken } from '@/lib/case-study';
+import type { ImportPreview } from '@/lib/case-study-import';
+import { firstMessages, PreviewError } from '@/lib/case-study-import';
+import { lookup } from '@/routes/governorate/cases';
+import { preview as previewRoute } from '@/routes/governorate/cases/import';
+
+/** What the registry holds of the person, shown read-only on the add-case form. */
+export type CaseLookup = {
+    full_name: string;
+    gender: string | null;
+    birth_date: string | null;
+    marital_status: string | null;
+    address: string | null;
+    phone_primary: string | null;
+    task_title: string | null;
+    /** The registry lacks these, so the form asks for them. */
+    missing: ('gender' | 'marital_status')[];
+};
+
+export type CaseImportResult = { count: number };
+
+const JSON_HEADERS = {
+    Accept: 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
+};
+
+async function refusal(response: Response): Promise<PreviewError> {
+    const fields =
+        response.status === 422 ? firstMessages(await response.json()) : {};
+
+    return new PreviewError(response.status, fields);
+}
+
+/** The id travels in the body so it never reaches a URL or an access log. */
+export async function lookupCase(nationalId: string): Promise<CaseLookup> {
+    const response = await fetch(lookup.url(), {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            ...JSON_HEADERS,
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': xsrfToken(),
+        },
+        body: JSON.stringify({ national_id: nationalId }),
+    });
+
+    if (!response.ok) {
+        throw await refusal(response);
+    }
+
+    return response.json();
+}
+
+/** Sends the file to be checked. Nothing is stored by the server, and the answer is never cached. */
+export async function previewCaseImport(file: File): Promise<ImportPreview> {
+    const body = new FormData();
+    body.append('file', file);
+
+    const response = await fetch(previewRoute.url(), {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { ...JSON_HEADERS, 'X-XSRF-TOKEN': xsrfToken() },
+        body,
+    });
+
+    if (!response.ok) {
+        throw await refusal(response);
+    }
+
+    return response.json();
+}

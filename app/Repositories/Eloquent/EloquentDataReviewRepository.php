@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\DataReviewStatus;
 use App\Models\DataReview;
 use App\Repositories\Contracts\DataReviewRepository;
 use App\Services\DataReview\DataReviewFilters;
@@ -14,6 +15,20 @@ class EloquentDataReviewRepository implements DataReviewRepository
         'id', 'type', 'status', 'person_id', 'field', 'existing_value', 'incoming_value',
         'existing_source', 'incoming_source', 'resolution', 'resolution_note', 'resolved_at',
     ];
+
+    public function insertOpen(array $rows): void
+    {
+        $now = now();
+
+        foreach (array_chunk($rows, 1000) as $chunk) {
+            DataReview::query()->insertOrIgnore(array_map(fn (array $row): array => [
+                ...$row,
+                'status' => DataReviewStatus::Open->value,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], $chunk));
+        }
+    }
 
     /** @return LengthAwarePaginator<int, DataReview> */
     public function paginate(DataReviewFilters $filters): LengthAwarePaginator

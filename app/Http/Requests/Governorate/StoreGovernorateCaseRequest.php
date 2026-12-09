@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Requests\Governorate;
+
+use App\Enums\Gender;
+use App\Enums\MaritalStatus;
+use App\Services\CaseStudies\CaseStudyFieldRules;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+/**
+ * The manual add (#263): the national id and the case fields. Gender and marital status are asked only when the
+ * registry lacks them. The person's other data is never read from the request.
+ */
+class StoreGovernorateCaseRequest extends FormRequest
+{
+    private const NUMERIC_FIELDS = ['family_size', 'rent_amount'];
+
+    public function authorize(): bool
+    {
+        return $this->user()?->can('member_requests.add') === true;
+    }
+
+    /** @return array<string, ValidationRule|array<mixed>|string> */
+    public function rules(): array
+    {
+        return [
+            'national_id' => ['required', 'string', 'max:30'],
+            'gender' => ['nullable', Rule::enum(Gender::class)],
+            'marital_status' => ['nullable', Rule::enum(MaritalStatus::class)],
+            ...CaseStudyFieldRules::studyRules(),
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return [...CaseStudyFieldRules::attributes(), ...(array) __('governorate_cases.attributes')];
+    }
+
+    /** @return array<string, mixed> */
+    public function caseInput(): array
+    {
+        return $this->validated();
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $merge = [];
+        foreach (self::NUMERIC_FIELDS as $field) {
+            is_string($this->input($field)) && $merge[$field] = CaseStudyFieldRules::plainNumber($this->input($field));
+        }
+
+        $this->merge($merge);
+    }
+}
