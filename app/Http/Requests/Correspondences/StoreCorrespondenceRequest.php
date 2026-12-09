@@ -16,6 +16,8 @@ use Illuminate\Validation\Rule;
  */
 class StoreCorrespondenceRequest extends FormRequest
 {
+    public const RETURN_BACK = 'back';
+
     public function authorize(): bool
     {
         return $this->user()?->can(Permission::CorrespondencesCreate->value) ?? false;
@@ -40,6 +42,8 @@ class StoreCorrespondenceRequest extends FormRequest
             'reason' => ['nullable', 'string', 'max:'.CorrespondenceService::REASON_MAX, 'regex:/^[^<>\p{C}]*$/u'],
             'governorate_id' => ['nullable', 'integer', 'min:1'],
             'currency' => ['nullable', Rule::enum(Currency::class)],
+            // The list and the study page ask to land where they came from (with the print flash), not on the letters list.
+            'return' => ['nullable', Rule::in([self::RETURN_BACK])],
         ];
     }
 
@@ -58,6 +62,11 @@ class StoreCorrespondenceRequest extends FormRequest
     public function attributes(): array
     {
         return (array) __('correspondences.attributes');
+    }
+
+    public function returnsToCaller(): bool
+    {
+        return $this->validated('return') === self::RETURN_BACK;
     }
 
     public function newCorrespondence(): NewCorrespondence

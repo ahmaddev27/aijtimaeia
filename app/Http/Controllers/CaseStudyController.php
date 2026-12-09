@@ -26,8 +26,10 @@ class CaseStudyController extends Controller
         $sort = $request->sortColumn();
         $direction = $request->sortDirection();
 
+        $canCorrespond = (bool) $request->user()?->can(Permission::CorrespondencesCreate->value);
+
         return Inertia::render('case-studies/index', [
-            'studies' => $list->page($filters, $sort, $direction, $request->perPage()),
+            'studies' => $list->page($filters, $sort, $direction, $request->perPage(), $canCorrespond),
             'filters' => $filters->used(),
             'sort' => $sort,
             'dir' => $direction,
@@ -36,7 +38,11 @@ class CaseStudyController extends Controller
                 'create' => (bool) $request->user()?->can('case_studies.create'),
                 'import' => (bool) $request->user()?->can(Permission::CaseStudiesImport->value),
                 'export' => (bool) $request->user()?->can('case_studies.export'),
+                'correspond' => $canCorrespond,
             ],
+            'status' => $request->session()->get('status'),
+            // The id of a letter that was just created from the list: the page downloads its PDF once.
+            'print' => $request->session()->get('print'),
         ]);
     }
 

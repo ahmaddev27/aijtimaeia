@@ -60,6 +60,11 @@ export type SeedData = {
     fresh_ticket_code: string;
     /** A letter of governorate B: governorate A's account must get 404 for it. */
     other_letter: { id: number; number: string };
+    /** Studies for the field-correspondence specs (#280). */
+    field_correspondence: Record<
+        'a1' | 'a2' | 'b' | 'pending' | 'pending_ro',
+        SeededCase
+    >;
 };
 
 function load(): SeedData {

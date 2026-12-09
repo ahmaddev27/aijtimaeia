@@ -83,6 +83,14 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
         return $numbers;
     }
 
+    public function lettersOfStudy(int $studyId): array
+    {
+        return $this->numbersQuery([$studyId])->get()
+            ->map(fn (object $row): array => ['id' => (int) $row->id, 'number' => $row->outgoing_number.'/'.$row->outgoing_year])
+            ->values()
+            ->all();
+    }
+
     /**
      * @param  list<int>  $studyIds
      */
@@ -92,6 +100,6 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
             ->join('correspondences as letter', 'letter.id', '=', 'pivot.correspondence_id')
             ->whereIn('pivot.case_study_id', $studyIds)
             ->orderBy('pivot.id')
-            ->select(['pivot.case_study_id', 'letter.outgoing_number', 'letter.outgoing_year']);
+            ->select(['pivot.case_study_id', 'letter.id', 'letter.outgoing_number', 'letter.outgoing_year']);
     }
 }

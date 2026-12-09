@@ -155,7 +155,7 @@ it('rejects a group with two currencies', function () {
         ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.mixed_currencies')]);
 });
 
-it('rejects a rejected study and a study with no amount', function (array $state) {
+it('rejects a study that is not disbursed, rejected or without an amount', function (array $state) {
     $governorate = Governorate::factory()->create();
     $eligible = Corr::study($governorate);
     $refused = Corr::study($governorate, state: $state);
@@ -164,6 +164,7 @@ it('rejects a rejected study and a study with no amount', function (array $state
         ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.unavailable')]);
     expect(Correspondence::query()->count())->toBe(0);
 })->with([
+    'pending' => [['status' => CaseStudyStatus::Pending, 'disbursed_at' => null]],
     'rejected' => [['status' => CaseStudyStatus::Rejected]],
     'no amount' => [['amount' => null, 'currency' => null]],
 ]);
