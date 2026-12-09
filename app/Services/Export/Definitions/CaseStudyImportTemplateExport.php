@@ -21,15 +21,15 @@ use App\Services\Lookups\LookupMapCache;
  * column, and the allowed values. It holds no personal data. It is a workbook with its own route, so the shared
  * `exports/{type}` route answers 404 for it, like the registry copy.
  */
-final class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements DedicatedRouteExport, WorkbookDefinition
+class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements DedicatedRouteExport, WorkbookDefinition
 {
     public const KEY = 'case_study_import_template';
 
-    private const INSTRUCTION_KEYS = ['column', 'required', 'format', 'allowed', 'example'];
+    protected const INSTRUCTION_KEYS = ['column', 'required', 'format', 'allowed', 'example'];
 
-    private const ALLOWED_KEYS = ['governorate', 'housing_type', 'marital_status', 'gender', 'currency'];
+    protected const ALLOWED_KEYS = ['governorate', 'housing_type', 'marital_status', 'gender', 'currency'];
 
-    public function __construct(private readonly LookupMapCache $lookups) {}
+    public function __construct(protected readonly LookupMapCache $lookups) {}
 
     public function key(): string
     {
@@ -63,17 +63,17 @@ final class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements
 
     public function columns(ExportCriteria $criteria): array
     {
-        return array_values(CaseImportColumns::HEADERS);
+        return array_values($this->headers());
     }
 
     public function columnKeys(ExportCriteria $criteria): array
     {
-        return array_keys(CaseImportColumns::HEADERS);
+        return array_keys($this->headers());
     }
 
     public function columnHeadings(): array
     {
-        return CaseImportColumns::HEADERS;
+        return $this->headers();
     }
 
     public function filterLabels(): array
@@ -83,7 +83,10 @@ final class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements
 
     public function textColumns(ExportCriteria $criteria): array
     {
-        return [0, 5];
+        return array_values(array_filter([
+            array_search('national_id', $this->columnKeys($criteria), true),
+            array_search('phone_primary', $this->columnKeys($criteria), true),
+        ], 'is_int'));
     }
 
     public function auditFilters(ExportCriteria $criteria): array
@@ -101,7 +104,7 @@ final class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements
         return [
             new ExportSheet('cases', $this->sheetName('cases'), $this->columns($criteria), $this->columnKeys($criteria), [], $this->textColumns($criteria)),
             new ExportSheet('instructions', $this->sheetName('instructions'), $this->headings('instruction_columns', self::INSTRUCTION_KEYS), self::INSTRUCTION_KEYS, $this->instructionRows()),
-            new ExportSheet('allowed', $this->sheetName('allowed'), $this->headings('allowed_columns', self::ALLOWED_KEYS), self::ALLOWED_KEYS, $this->allowedRows()),
+            new ExportSheet('allowed', $this->sheetName('allowed'), $this->headings('allowed_columns', $this->allowedKeys()), $this->allowedKeys(), $this->allowedRows()),
         ];
     }
 
@@ -110,12 +113,24 @@ final class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements
         return ['type' => self::KEY, 'format' => 'xlsx'];
     }
 
+    /** @return array<string, string> column key => header, in the order of the template */
+    protected function headers(): array
+    {
+        return CaseImportColumns::HEADERS;
+    }
+
+    /** @return list<string> the lists of the "allowed values" sheet */
+    protected function allowedKeys(): array
+    {
+        return self::ALLOWED_KEYS;
+    }
+
     /** @return list<list<string>> */
     private function instructionRows(): array
     {
         $rows = [];
 
-        foreach (CaseImportColumns::HEADERS as $key => $header) {
+        foreach ($this->headers() as $key => $header) {
             $text = (array) __("case_study_import.template.instructions.$key");
             $rows[] = [$header, (string) __('case_study_import.template.required.'.$text['required']), $text['format'], $text['allowed'], $text['example']];
         }
@@ -126,13 +141,13 @@ final class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements
     /** @return list<list<string|null>> the lists side by side, one value per row */
     private function allowedRows(): array
     {
-        $lists = [
-            array_values($this->lookups->governorates()),
-            array_map(fn (HousingType $case): string => $case->label(), HousingType::cases()),
-            array_map(fn (MaritalStatus $case): string => $case->label(), MaritalStatus::cases()),
-            array_map(fn (Gender $case): string => $case->label(), Gender::cases()),
-            array_map(fn (Currency $case): string => $case->label(), Currency::cases()),
-        ];
+        $lists = array_values(array_intersect_key([
+            'governorate' => array_values($this->lookups->governorates()),
+            'housing_type' => array_map(fn (HousingType $case): string => $case->label(), HousingType::cases()),
+            'marital_status' => array_map(fn (MaritalStatus $case): string => $case->label(), MaritalStatus::cases()),
+            'gender' => array_map(fn (Gender $case): string => $case->label(), Gender::cases()),
+            'currency' => array_map(fn (Currency $case): string => $case->label(), Currency::cases()),
+        ], array_flip($this->allowedKeys())));
         $height = max(array_map('count', $lists));
 
         return array_map(fn (int $line): array => array_map(fn (array $list): ?string => $list[$line] ?? null, $lists), range(0, $height - 1));

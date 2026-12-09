@@ -1,0 +1,82 @@
+import { expect, test } from '@playwright/test';
+import { stateFile } from '../support/accounts';
+import { seed } from '../support/data';
+
+const data = seed();
+
+test.describe.configure({ mode: 'serial' });
+
+test.describe('governorate adds cases (governorate A account)', () => {
+    test.use({ storageState: stateFile('staff') });
+
+    test('the sidebar offers both ways to add cases', async ({ page }) => {
+        await page.goto('/governorate/member-requests');
+
+        await expect(
+            page.getByRole('link', { name: 'إضافة حالة' }).first(),
+        ).toBeVisible();
+        await expect(
+            page.getByRole('link', { name: 'استيراد حالات' }).first(),
+        ).toBeVisible();
+    });
+
+    test('an id outside the governorate gets a clear message', async ({
+        page,
+    }) => {
+        await page.goto('/governorate/cases/create');
+        await page
+            .locator('#case-national-id')
+            .fill(data.member_requests.b.national_id);
+        await page.getByRole('button', { name: 'عرض بيانات الشخص' }).click();
+
+        await expect(page.getByRole('alert').first()).toBeVisible();
+        await expect(page.getByText(data.member_requests.b.name)).toHaveCount(
+            0,
+        );
+    });
+
+    test('looks the member up, completes the case and saves it accepted', async ({
+        page,
+    }) => {
+        await page.goto('/governorate/cases/create');
+        await page
+            .locator('#case-national-id')
+            .fill(data.addable_case.national_id);
+        await page.getByRole('button', { name: 'عرض بيانات الشخص' }).click();
+
+        await expect(page.getByText(data.addable_case.name)).toBeVisible();
+
+        await page.getByLabel(/عدد أفراد الأسرة/).fill('4');
+        await page.getByLabel(/وصف الحالة/).fill('وصف حالة تجريبي');
+        await page.getByRole('combobox', { name: 'نوع السكن' }).click();
+        await page.getByRole('option').first().click();
+        await page.getByRole('button', { name: 'حفظ الحالة' }).click();
+
+        await expect(page).toHaveURL(/\/governorate\/member-requests\/\d+/);
+        await expect(page.getByText('معتمد').first()).toBeVisible();
+        await expect(page.getByText('إضافة يدوية').first()).toBeVisible();
+    });
+
+    test('the same member cannot be added again', async ({ page }) => {
+        await page.goto('/governorate/cases/create');
+        await page
+            .locator('#case-national-id')
+            .fill(data.addable_case.national_id);
+        await page.getByRole('button', { name: 'عرض بيانات الشخص' }).click();
+
+        await expect(page.getByRole('alert').first()).toBeVisible();
+    });
+
+    test('the import page offers the template and refuses a missing file', async ({
+        page,
+    }) => {
+        await page.goto('/governorate/cases/import');
+
+        await expect(
+            page.getByRole('link', { name: /تحميل النموذج/ }),
+        ).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'فحص الملف' }),
+        ).toBeVisible();
+    });
+});

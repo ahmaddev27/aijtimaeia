@@ -7,6 +7,9 @@ export type MemberRequestRow = {
     family_size: number;
     status: RequestStatus;
     status_label: string;
+    /** Where it came from: the public link, added by hand, or imported. */
+    source?: 'link' | 'manual' | 'import';
+    source_label?: string;
     /** Already carried to the committee in a letter: the decision is final. */
     sent: boolean;
     created_at: string;

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Governorate\CaseController;
+use App\Http\Controllers\Governorate\CaseImportController;
 use App\Http\Controllers\Governorate\LetterController;
 use App\Http\Controllers\Governorate\LetterPdfController;
 use App\Http\Controllers\Governorate\MemberRequestController;
@@ -25,6 +27,18 @@ Route::middleware(['auth', 'governorate.portal', 'throttle:governorate-portal'])
                 ->whereNumber('memberRequest')->name('member-requests.approve');
             Route::post('member-requests/{memberRequest}/reject', [MemberRequestReviewController::class, 'reject'])
                 ->whereNumber('memberRequest')->name('member-requests.reject');
+        });
+
+        // Cases the governorate adds itself (#263), by national id or from Excel: accepted at once, no ticket. The file is
+        // read and checked in full on every call, so the whole group shares one tight limit.
+        Route::middleware(['permission:member_requests.add', 'throttle:governorate-cases'])->prefix('cases')->name('cases.')->group(function () {
+            Route::get('create', [CaseController::class, 'create'])->name('create');
+            Route::post('lookup', [CaseController::class, 'lookup'])->name('lookup');
+            Route::post('/', [CaseController::class, 'store'])->name('store');
+            Route::get('import', [CaseImportController::class, 'create'])->name('import.create');
+            Route::get('import/template', [CaseImportController::class, 'template'])->name('import.template');
+            Route::post('import/preview', [CaseImportController::class, 'preview'])->name('import.preview');
+            Route::post('import', [CaseImportController::class, 'store'])->name('import.store');
         });
 
         // The letters to the committee (#255) hold names and id numbers, so they sit behind their own permission and limit.

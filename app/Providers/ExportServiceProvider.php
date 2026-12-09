@@ -13,6 +13,7 @@ use App\Services\Export\Definitions\DataReviewsExport;
 use App\Services\Export\Definitions\DisbursementReportExport;
 use App\Services\Export\Definitions\ExternalCaseBatchExport;
 use App\Services\Export\Definitions\ExternalCasesExport;
+use App\Services\Export\Definitions\GovernorateCaseImportTemplateExport;
 use App\Services\Export\Definitions\IntakeTicketsExport;
 use App\Services\Export\Definitions\ListReportExport;
 use App\Services\Export\Definitions\PendingCaseStudiesExport;
@@ -42,6 +43,7 @@ class ExportServiceProvider extends ServiceProvider
         PendingCaseStudiesExport::class,
         DataCopyExport::class,
         CaseStudyImportTemplateExport::class,
+        GovernorateCaseImportTemplateExport::class,
         ExternalCaseBatchExport::class,
         ExternalCasesExport::class,
         IntakeTicketsExport::class,

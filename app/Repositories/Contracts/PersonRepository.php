@@ -3,6 +3,7 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\Person;
+use Illuminate\Database\Eloquent\Collection;
 
 interface PersonRepository
 {
@@ -17,6 +18,16 @@ interface PersonRepository
 
     /** The id of the person with this national id when not soft-deleted and in the governorate; one indexed read. */
     public function activeIdInGovernorateByNationalId(string $nationalId, int $governorateId): ?int;
+
+    /**
+     * The people with these national ids who are not soft-deleted and sit in the governorate, one query on the unique
+     * national id index, with only the columns a governorate case is built from. An id of another governorate or
+     * outside the registry is simply absent.
+     *
+     * @param  list<string>  $nationalIds
+     * @return Collection<int, Person>
+     */
+    public function activeInGovernorateByNationalIds(array $nationalIds, int $governorateId): Collection;
 
     /** Whether the person is not soft-deleted and sits in the governorate. */
     public function isActiveInGovernorate(int $personId, int $governorateId): bool;

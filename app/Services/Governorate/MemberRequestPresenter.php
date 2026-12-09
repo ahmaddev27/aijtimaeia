@@ -21,6 +21,8 @@ final class MemberRequestPresenter
             'family_size' => $request->family_size,
             'status' => $request->status->value,
             'status_label' => $request->status->label(),
+            'source' => $request->source->value,
+            'source_label' => $request->source->label(),
             'sent' => $request->letter_id !== null,
             'created_at' => $request->created_at?->toIso8601String(),
         ];

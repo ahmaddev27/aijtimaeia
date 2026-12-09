@@ -92,7 +92,7 @@ it('gives the external-cases permissions to the system manager only', function (
 it('holds the member-requests permissions in their own group and gives them to the system manager and the governorate staff only', function () {
     expect(array_map(fn (Permission $p): string => $p->value, Permission::inGroup(PermissionGroup::MemberRequests)))->toBe([
         'member_requests.view', 'member_requests.all_governorates', 'member_requests.review',
-        'member_requests.toggle_intake', 'member_requests.send_letter', 'governorate_letters.view', 'governorate_letters.print',
+        'member_requests.toggle_intake', 'member_requests.send_letter', 'member_requests.add', 'governorate_letters.view', 'governorate_letters.print',
         'intake_tickets.manage', 'intake_tickets.set_quota',
     ])->and(PermissionGroup::MemberRequests->label())->toBe('طلبات الأعضاء');
 

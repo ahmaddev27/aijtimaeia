@@ -1,0 +1,46 @@
+<?php
+
+use App\Enums\Gender;
+use App\Enums\MaritalStatus;
+use App\Enums\MemberRequestSource;
+use App\Enums\MemberRequestStatus;
+use App\Models\GovernorateLetter;
+use App\Models\MemberRequest;
+use App\Models\Person;
+use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\FakeViteManifest;
+
+uses(RefreshDatabase::class);
+
+beforeEach(fn () => FakeViteManifest::install());
+afterEach(fn () => FakeViteManifest::remove());
+
+it('walks a case added by the governorate from the registry to the letter, with no ticket', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+    $account = User::factory()->governorateAccount()->create()->assignRole('governorate_staff');
+    $person = Person::factory()->create(['governorate_id' => $account->governorate_id, 'gender' => Gender::Male, 'marital_status' => MaritalStatus::Married]);
+    $this->actingAs($account);
+
+    // The ID fills the registry data back, then the account completes the case.
+    $this->postJson(route('governorate.cases.lookup'), ['national_id' => $person->national_id])->assertOk()->assertJsonPath('full_name', $person->full_name);
+    $this->post(route('governorate.cases.store'), [
+        'national_id' => $person->national_id, 'family_size' => 4, 'housing_type' => 'owned', 'case_description' => 'وصف حالة تجريبي',
+    ])->assertSessionHasNoErrors();
+
+    $case = MemberRequest::query()->sole();
+    expect($case->status)->toBe(MemberRequestStatus::Approved)
+        ->and($case->source)->toBe(MemberRequestSource::Manual)
+        ->and($case->ticket_id)->toBeNull();
+
+    // The same member cannot be added twice while the case is open.
+    $this->post(route('governorate.cases.store'), [
+        'national_id' => $person->national_id, 'family_size' => 4, 'housing_type' => 'owned', 'case_description' => 'وصف حالة تجريبي',
+    ])->assertSessionHasErrors('national_id');
+
+    // It is picked for a letter like any accepted request.
+    $this->get(route('governorate.letters.create'))->assertInertia(fn ($page) => $page->where('requests.total', 1));
+    $this->post(route('governorate.letters.store'), ['request_ids' => [$case->id]])->assertSessionHasNoErrors();
+    expect(GovernorateLetter::query()->count())->toBe(1)->and($case->fresh()->letter_id)->not->toBeNull();
+});

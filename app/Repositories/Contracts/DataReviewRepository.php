@@ -22,6 +22,14 @@ interface DataReviewRepository
     /** Reads the item with a row lock; call inside a transaction. Fails with a 404 when it does not exist. */
     public function lockById(int $id): DataReview;
 
+    /**
+     * Opens review items in chunks of 1000. An item whose `review_key` exists already is skipped, so writing the same
+     * difference twice leaves one item.
+     *
+     * @param  list<array<string, mixed>>  $rows  type, person_id, field, existing_value, incoming_value, incoming_source, review_key
+     */
+    public function insertOpen(array $rows): void;
+
     /** @param  array<string, mixed>  $attributes */
     public function update(DataReview $review, array $attributes): DataReview;
 }

@@ -2,11 +2,13 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\MemberRequestSource;
 use App\Enums\MemberRequestStatus;
 use App\Models\MemberRequest;
 use App\Repositories\Contracts\MemberRequestRepository;
 use App\Services\Governorate\MemberRequestFilters;
 use App\Services\Search\NameSearchTerms;
+use App\Support\ArabicNormalizer;
 use App\Support\BusinessTime;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +18,38 @@ class EloquentMemberRequestRepository implements MemberRequestRepository
 {
     public function existsForPerson(int $personId): bool
     {
-        return MemberRequest::query()->where('person_id', $personId)->exists();
+        return MemberRequest::query()
+            ->where('person_id', $personId)
+            ->where('source', MemberRequestSource::Link->value)
+            ->exists();
+    }
+
+    public function personIdsWithOpenRequest(array $personIds): array
+    {
+        return MemberRequest::query()
+            ->whereIn('person_id', $personIds)
+            ->where(fn (Builder $query) => $query
+                ->where('status', MemberRequestStatus::Pending->value)
+                ->orWhere(fn (Builder $approved) => $approved->where('status', MemberRequestStatus::Approved->value)->whereNull('letter_id')))
+            ->pluck('person_id')
+            ->map(fn (mixed $id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    public function insertAdded(array $rows): void
+    {
+        $now = now();
+
+        foreach (array_chunk($rows, 1000) as $chunk) {
+            MemberRequest::query()->insert(array_map(fn (array $row): array => [
+                ...$row,
+                'search_name' => ArabicNormalizer::forSearch((string) $row['full_name']),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], $chunk));
+        }
     }
 
     public function create(array $attributes): MemberRequest
@@ -27,7 +60,7 @@ class EloquentMemberRequestRepository implements MemberRequestRepository
     public function paginateForGovernorate(int $governorateId, MemberRequestFilters $filters, int $perPage): LengthAwarePaginator
     {
         return MemberRequest::query()
-            ->select(['id', 'governorate_id', 'full_name', 'phone_primary', 'family_size', 'status', 'letter_id', 'created_at'])
+            ->select(['id', 'governorate_id', 'full_name', 'phone_primary', 'family_size', 'status', 'source', 'letter_id', 'created_at'])
             ->where('governorate_id', $governorateId)
             ->when($filters->status !== null, fn (Builder $query) => $query->where('status', $filters->status?->value))
             ->when($filters->dateFrom !== null, fn (Builder $query) => $query->where('created_at', '>=', BusinessTime::startOfDayUtc((string) $filters->dateFrom)->format('Y-m-d H:i:s')))

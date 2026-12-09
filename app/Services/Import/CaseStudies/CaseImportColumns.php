@@ -45,11 +45,14 @@ final class CaseImportColumns
      * Matches the header row to the keys.
      *
      * @param  list<mixed>  $cells  the header row
+     * @param  list<string>|null  $keys  the columns the template has; every column when null (the governorate's own template has fewer, #263)
+     * @param  list<string>|null  $required  the columns that must be present; the usual ones when null
      * @return array{map: array<int, string>, errors: list<string>} column index => key, and the file-level errors (no cell text is echoed)
      */
-    public static function resolve(array $cells): array
+    public static function resolve(array $cells, ?array $keys = null, ?array $required = null): array
     {
-        $byHeader = array_flip(array_map(fn (string $header): string => ArabicNormalizer::forSearch($header), self::HEADERS));
+        $headers = $keys === null ? self::HEADERS : array_intersect_key(self::HEADERS, array_flip($keys));
+        $byHeader = array_flip(array_map(fn (string $header): string => ArabicNormalizer::forSearch($header), $headers));
         $map = [];
         $errors = [];
 
@@ -64,16 +67,17 @@ final class CaseImportColumns
             $key !== null && $map[$index] = $key;
         }
 
-        return ['map' => $map, 'errors' => [...$errors, ...self::missing($map)]];
+        return ['map' => $map, 'errors' => [...$errors, ...self::missing($map, $required ?? self::REQUIRED)]];
     }
 
     /**
      * @param  array<int, string>  $map
+     * @param  list<string>  $required
      * @return list<string>
      */
-    private static function missing(array $map): array
+    private static function missing(array $map, array $required): array
     {
-        $missing = array_diff(self::REQUIRED, $map);
+        $missing = array_diff($required, $map);
 
         return array_values(array_map(fn (string $key): string => __('case_study_import.errors.missing_column', ['column' => self::HEADERS[$key]]), $missing));
     }

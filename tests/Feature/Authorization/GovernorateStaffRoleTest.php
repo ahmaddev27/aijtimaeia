@@ -18,8 +18,8 @@ const GOVERNORATE_STAFF_PERMISSIONS = [
     'member_requests.review', 'member_requests.view',
 ];
 
-// What the role holds today: the member requests of its governorate (#254) and the letter to the committee (#255).
-const GOVERNORATE_STAFF_DEFAULTS = ['member_requests.review', 'member_requests.send_letter', 'member_requests.view'];
+// What the role holds today: the member requests of its governorate (#254) the letter to the committee (#255) and the cases it adds itself (#263).
+const GOVERNORATE_STAFF_DEFAULTS = ['member_requests.add', 'member_requests.review', 'member_requests.send_letter', 'member_requests.view'];
 
 function governorateStaffMigration(): object
 {
