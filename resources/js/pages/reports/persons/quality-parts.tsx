@@ -125,7 +125,7 @@ export function CountBadge({ row }: { row: CountRow }) {
     }
 
     const className = cn(
-        'border-transparent text-sm tabular-nums max-md:min-h-11 max-md:min-w-11',
+        'border-transparent text-sm tabular-nums max-lg:min-h-11 max-lg:min-w-11',
         TONE_SOFT[STATUS_TONE[row.value] ?? 'neutral'],
     );
 

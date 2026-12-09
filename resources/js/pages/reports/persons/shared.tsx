@@ -71,7 +71,7 @@ export function Count({ total, href }: { total: number; href: string | null }) {
     return href ? (
         <Link
             href={href}
-            className="inline-flex min-w-10 items-center justify-center rounded-md bg-primary/10 px-2.5 py-0.5 font-bold text-primary tabular-nums transition-colors hover:bg-primary/20 max-md:min-h-11 max-md:min-w-11"
+            className="inline-flex min-w-10 items-center justify-center rounded-md bg-primary/10 px-2.5 py-0.5 font-bold text-primary tabular-nums transition-colors hover:bg-primary/20 max-lg:min-h-11 max-lg:min-w-11"
         >
             {text}
         </Link>
