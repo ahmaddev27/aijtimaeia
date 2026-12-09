@@ -23,10 +23,13 @@ test.describe('governorate adds cases (governorate A account)', () => {
     test('an id outside the governorate gets a clear message', async ({
         page,
     }) => {
+        const outsideId = data.member_requests.b.national_id;
+        if (!outsideId) {
+            throw new Error('request b of the seed has no national id');
+        }
+
         await page.goto('/governorate/cases/create');
-        await page
-            .locator('#case-national-id')
-            .fill(data.member_requests.b.national_id);
+        await page.locator('#case-national-id').fill(outsideId);
         await page.getByRole('button', { name: 'عرض بيانات الشخص' }).click();
 
         await expect(page.getByRole('alert').first()).toBeVisible();

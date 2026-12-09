@@ -31,6 +31,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        // `ticket_id` stays nullable: rows added by a governorate have no ticket, so NOT NULL could not come back.
         Schema::table('member_requests', function (Blueprint $table): void {
             $table->index('person_id', 'idx_member_requests_person');
         });

@@ -10,6 +10,7 @@ use App\Models\GovernorateLetter;
 use App\Models\MemberRequest;
 use App\Models\Person;
 use App\Models\User;
+use App\Repositories\Contracts\MemberRequestRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
@@ -235,7 +236,7 @@ it('does not count a case the governorate added as the one link request of the m
     $account = Kit::account();
     $person = structurePerson($account);
     $this->actingAs($account)->post(route('governorate.cases.store'), caseForm($person))->assertSessionHasNoErrors();
-    $repository = app(App\Repositories\Contracts\MemberRequestRepository::class);
+    $repository = app(MemberRequestRepository::class);
 
     expect($repository->existsForPerson($person->id))->toBeFalse();
 
