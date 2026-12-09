@@ -16,6 +16,7 @@ enum DataReviewType: string implements HasArabicLabel
     case InvalidId = 'invalid_id';
     case MissingId = 'missing_id';
     case LookupUnresolved = 'lookup_unresolved';
+    case ManualEditKept = 'manual_edit_kept';
 
     public function label(): string
     {
@@ -30,6 +31,7 @@ enum DataReviewType: string implements HasArabicLabel
             self::InvalidId => 'هوية غير صالحة',
             self::MissingId => 'هوية مفقودة',
             self::LookupUnresolved => 'قيمة غير معروفة',
+            self::ManualEditKept => 'تعديل يدوي محفوظ',
         };
     }
 }
