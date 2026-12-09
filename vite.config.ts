@@ -83,12 +83,7 @@ export default defineConfig(({ isSsrBuild }) => ({
     },
     build: {
         rollupOptions: {
-            output: {
-                manualChunks: isSsrBuild ? undefined : vendorChunk,
-                // Tiny shared chunks cost a request each (6 at a time over HTTP/1.1), so they are folded
-                // into a neighbour that loads with them.
-                experimentalMinChunkSize: isSsrBuild ? undefined : 10_000,
-            },
+            output: { manualChunks: isSsrBuild ? undefined : vendorChunk },
         },
     },
 }));
