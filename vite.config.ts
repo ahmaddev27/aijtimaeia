@@ -7,6 +7,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { pwaOptions } from './pwa.config';
 
 const VENDOR_CHUNKS: [string, string[]][] = [
+    // Before 'vendor' as well: only the lazily loaded menus (account, columns, more) use them, so
+    // they must not ride along in the initial JS with the other Radix packages.
+    ['menus', ['/@radix-ui/react-dropdown-menu/', '/@radix-ui/react-menu/']],
     // Before 'vendor', which would otherwise take the popover with the other Radix packages
     // into the initial JS. Only the pages with a date field load this chunk.
     [
