@@ -1,40 +1,48 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { DownloadButton } from '@/components/download-button';
 import { EmptyState } from '@/components/empty-state';
 import { ExportGroup } from '@/components/export-group';
-import { DateRangeFilter, FilterBar } from '@/components/filter-bar';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
 import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
-import { countActiveFilters } from '@/lib/filters';
 import { index } from '@/routes/budgets';
-import { show } from '@/routes/budgets/governorates';
+import { index as fundsIndex } from '@/routes/budgets/funds';
+import { edit as monthlyEdit } from '@/routes/budgets/monthly';
 import { download } from '@/routes/exports';
 import type { BreadcrumbItem } from '@/types';
-import { BudgetFigures } from './budget-figures';
-import type { BudgetReport } from './types';
-
-type Filters = { from?: string; to?: string };
+import { PeriodSelect } from './period-select';
+import type { PeriodQuery } from './period-select';
+import { reportTitle } from './report-style';
+import { ReportTable } from './report-table';
+import type { BudgetPeriod, BudgetReport, PeriodOptions } from './types';
 
 type Props = {
     report: BudgetReport;
-    governorates: { id: number; name: string }[];
-    filters: Filters;
+    period: BudgetPeriod;
+    options: PeriodOptions;
     canExport: boolean;
+    canManage: boolean;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'موازنات المحافظات', href: index() },
 ];
 
-function ExportButtons({ filters }: { filters: Filters }) {
+const query = (period: BudgetPeriod): PeriodQuery => ({
+    year: period.year,
+    month: period.month,
+    currency: period.currency,
+});
+
+function ExportButtons({ period }: { period: BudgetPeriod }) {
     const link = (format: 'xlsx' | 'pdf') =>
         download.url(
             { type: 'budget_report' },
-            { query: { ...filters, format } },
+            { query: { ...query(period), format } },
         );
 
     return (
@@ -57,72 +65,46 @@ function ExportButtons({ filters }: { filters: Filters }) {
     );
 }
 
-function PeriodFilter({ filters }: { filters: Filters }) {
+function ManageButtons({ period }: { period: BudgetPeriod }) {
+    const monthly = monthlyEdit.url({ query: query(period) });
+
+    return (
+        <>
+            <Button asChild variant="outline" className="min-h-11">
+                <Link href={monthly}>
+                    <ActionIcon name="edit" />
+                    موازنة شهر
+                </Link>
+            </Button>
+            <Button asChild variant="outline" className="min-h-11">
+                <Link href={fundsIndex.url()}>
+                    <ActionIcon name="lookups" />
+                    الصناديق
+                </Link>
+            </Button>
+        </>
+    );
+}
+
+function Actions({ props }: { props: Props }) {
+    if (!props.canExport && !props.canManage) {
+        return null;
+    }
+
+    return (
+        <div className="flex flex-wrap gap-2">
+            {props.canManage && <ManageButtons period={props.period} />}
+            {props.canExport && <ExportButtons period={props.period} />}
+        </div>
+    );
+}
+
+export default function BudgetsIndex(props: Props) {
+    const { report, period, options } = props;
     const { busy, handlers } = useBusy();
-    const [draft, setDraft] = useState<Filters>(filters);
 
-    const go = (query: Filters) =>
-        router.get(index.url(), query, { preserveState: true, ...handlers });
-
-    const apply = () =>
-        go(
-            Object.fromEntries(
-                Object.entries(draft).filter(([, value]) => value),
-            ),
-        );
-
-    const clear = () => {
-        setDraft({});
-        go({});
-    };
-
-    return (
-        <FilterBar
-            activeCount={countActiveFilters(filters)}
-            onClear={clear}
-            onApply={apply}
-            applying={busy}
-        >
-            <DateRangeFilter
-                from={draft.from}
-                to={draft.to}
-                onChange={({ from, to }) => setDraft({ from, to })}
-            />
-        </FilterBar>
-    );
-}
-
-function GovernorateLinks({
-    governorates,
-}: {
-    governorates: Props['governorates'];
-}) {
-    return (
-        <section aria-label="سجل المحافظة" className="space-y-2">
-            <h2 className="text-base font-bold">سجل حركات محافظة</h2>
-            <ul className="flex flex-wrap gap-2">
-                {governorates.map((governorate) => (
-                    <li key={governorate.id}>
-                        <Link
-                            href={show.url({ governorate: governorate.id })}
-                            className="inline-flex min-h-11 items-center rounded-md border px-3 text-sm hover:bg-muted"
-                        >
-                            {governorate.name}
-                        </Link>
-                    </li>
-                ))}
-            </ul>
-        </section>
-    );
-}
-
-export default function BudgetsIndex({
-    report,
-    governorates,
-    filters,
-    canExport,
-}: Props) {
-    const period = Boolean(filters.from || filters.to);
+    const visit = (next: PeriodQuery) =>
+        router.get(index.url(), next, { preserveState: true, ...handlers });
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -130,25 +112,28 @@ export default function BudgetsIndex({
             <PageContainer>
                 <PageHeader
                     title="موازنات المحافظات"
-                    description={
-                        period
-                            ? 'المخصص والمصروف ضمن الفترة المحددة، كل عملة على حدة.'
-                            : 'المخصص والمصروف التراكمي حتى اليوم، كل عملة على حدة. المصروف يُحسب من الكتب المصروفة.'
-                    }
-                    actions={
-                        canExport ? <ExportButtons filters={filters} /> : null
-                    }
+                    description="موازنة الشهر لكل محافظة وصندوق، كل عملة على حدة. المصروف يُحسب من الكتب المصروفة."
+                    actions={<Actions props={props} />}
                 />
-                <PeriodFilter filters={filters} />
+                <PeriodSelect
+                    idPrefix="report"
+                    period={period}
+                    options={options}
+                    disabled={busy}
+                    onChange={visit}
+                />
+                <h2 className="text-base font-bold">
+                    {reportTitle(
+                        period.currency_label,
+                        period.month_name,
+                        period.year,
+                    )}
+                </h2>
                 {report.rows.length === 0 ? (
-                    <EmptyState
-                        kind={period ? 'filtered' : 'none'}
-                        title="لا توجد موازنات"
-                    />
+                    <EmptyState title="لا توجد موازنات" />
                 ) : (
-                    <BudgetFigures rows={report.rows} totals={report.totals} />
+                    <ReportTable report={report} />
                 )}
-                <GovernorateLinks governorates={governorates} />
             </PageContainer>
         </AppLayout>
     );

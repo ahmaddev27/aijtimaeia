@@ -22,6 +22,7 @@ vi.mock('@/routes/disbursements', () => ({
 }));
 
 vi.mock('@/routes/external-disbursements', () => ({
+    approve: { url: (id: number) => `/external-disbursements/${id}/approve` },
     reject: { url: (id: number) => `/external-disbursements/${id}/reject` },
     revert: { url: (id: number) => `/external-disbursements/${id}/revert` },
 }));
@@ -187,6 +188,41 @@ describe('ApproveDialog', () => {
 
         return onOpenChange;
     };
+    const budget = {
+        remaining: [
+            { currency: 'USD', label: 'دولار', remaining: '200.00' },
+            { currency: 'ILS', label: 'شيكل', remaining: '0.00' },
+        ],
+        funds: [
+            {
+                id: 3,
+                name: 'صندوق تجريبي',
+                remaining: [
+                    { currency: 'USD', label: 'دولار', remaining: '20.00' },
+                ],
+            },
+        ],
+        warning: null,
+    };
+    const openWithBudget = () =>
+        render(
+            <ApproveDialog
+                studyId={7}
+                outgoingNumber="12/2026"
+                amount={null}
+                currency="USD"
+                currencies={currencies}
+                budget={budget}
+                governorate="محافظة تجريبية"
+                open
+                onOpenChange={vi.fn()}
+            />,
+        );
+    const chooseFund = (name: string) => {
+        fireEvent.click(screen.getByLabelText('البند'));
+        fireEvent.click(screen.getByRole('option', { name }));
+    };
+
     const amountField = () => screen.getByLabelText(/المبلغ/) as HTMLInputElement;
     const submit = () =>
         fireEvent.click(screen.getByRole('button', { name: 'تأكيد الصرف' }));
@@ -215,7 +251,7 @@ describe('ApproveDialog', () => {
 
         expect(inertia.router.post).toHaveBeenCalledWith(
             '/disbursements/7/approve',
-            { amount: '150.5', currency: 'USD' },
+            { amount: '150.5', currency: 'USD', budget_fund_id: null },
             expect.objectContaining({ preserveScroll: true }),
         );
     });
@@ -230,31 +266,11 @@ describe('ApproveDialog', () => {
         expect(inertia.router.post.mock.calls[0][1]).toEqual({
             amount: '150',
             currency: 'ILS',
+            budget_fund_id: null,
         });
     });
 
     describe('budget warning', () => {
-        const budget = {
-            remaining: [
-                { currency: 'USD', label: 'دولار', remaining: '200.00' },
-                { currency: 'ILS', label: 'شيكل', remaining: '0.00' },
-            ],
-            warning: null,
-        };
-        const openWithBudget = () =>
-            render(
-                <ApproveDialog
-                    studyId={7}
-                    outgoingNumber="12/2026"
-                    amount={null}
-                    currency="USD"
-                    currencies={currencies}
-                    budget={budget}
-                    open
-                    onOpenChange={vi.fn()}
-                />,
-            );
-
         it('warns while the typed amount is more than what is left in its currency, and still allows the disbursement', () => {
             openWithBudget();
 
@@ -266,7 +282,7 @@ describe('ApproveDialog', () => {
             submit();
             expect(inertia.router.post).toHaveBeenCalledWith(
                 '/disbursements/7/approve',
-                { amount: '250', currency: 'USD' },
+                { amount: '250', currency: 'USD', budget_fund_id: null },
                 expect.objectContaining({ preserveScroll: true }),
             );
         });
@@ -278,6 +294,92 @@ describe('ApproveDialog', () => {
                 fireEvent.change(amountField(), { target: { value } });
                 expect(screen.queryByRole('alert')).toBeNull();
             }
+        });
+    });
+
+    describe('budget line', () => {
+        it('defaults to the governorate and posts no fund', () => {
+            openWithBudget();
+            fireEvent.change(amountField(), { target: { value: '5' } });
+
+            expect(screen.getByLabelText('البند').textContent).toContain(
+                'محافظة تجريبية',
+            );
+            submit();
+            expect(inertia.router.post.mock.calls[0][1]).toEqual({
+                amount: '5',
+                currency: 'USD',
+                budget_fund_id: null,
+            });
+        });
+
+        it('posts the id of the chosen fund', () => {
+            openWithBudget();
+            fireEvent.change(amountField(), { target: { value: '5' } });
+
+            chooseFund('صندوق تجريبي');
+            submit();
+
+            expect(inertia.router.post.mock.calls[0][1]).toEqual({
+                amount: '5',
+                currency: 'USD',
+                budget_fund_id: 3,
+            });
+        });
+
+        it('warns against what is left of the chosen line', () => {
+            openWithBudget();
+            fireEvent.change(amountField(), { target: { value: '50' } });
+            expect(screen.queryByRole('alert')).toBeNull();
+
+            chooseFund('صندوق تجريبي');
+
+            expect(screen.getByRole('alert').textContent).toContain(
+                'موازنة البند',
+            );
+        });
+
+        it('hides the select with no governorate and no funds to offer', () => {
+            render(
+                <ApproveDialog
+                    studyId={7}
+                    outgoingNumber="12/2026"
+                    amount={null}
+                    currency="USD"
+                    currencies={currencies}
+                    budget={null}
+                    governorate={null}
+                    open
+                    onOpenChange={vi.fn()}
+                />,
+            );
+
+            expect(screen.queryByLabelText('البند')).toBeNull();
+        });
+
+        it('offers the funds and a note when there is no governorate', () => {
+            render(
+                <ApproveDialog
+                    studyId={7}
+                    outgoingNumber="12/2026"
+                    amount={null}
+                    currency="USD"
+                    currencies={currencies}
+                    budget={{
+                        remaining: [],
+                        warning: null,
+                        funds: [{ id: 3, name: 'صندوق تجريبي', remaining: [] }],
+                    }}
+                    governorate={null}
+                    open
+                    onOpenChange={vi.fn()}
+                />,
+            );
+
+            expect(screen.getByLabelText('البند')).toBeTruthy();
+            expect(screen.getByRole('note').textContent).toContain(
+                'لا توجد محافظة',
+            );
         });
     });
 
@@ -335,5 +437,56 @@ describe('ApproveDialog', () => {
         fireEvent.click(screen.getByRole('button', { name: 'إلغاء' }));
 
         expect(onOpenChange).not.toHaveBeenCalled();
+    });
+});
+
+describe('ApproveDialog for a humanitarian case', () => {
+    const budget = {
+        remaining: [],
+        funds: [{ id: 4, name: 'صندوق تجريبي', remaining: [] }],
+        warning: null,
+    };
+    const open = () =>
+        render(
+            <ApproveDialog
+                studyId={9}
+                section="external"
+                outgoingNumber="5/2026"
+                amount="150.00"
+                currency="USD"
+                currencies={[]}
+                summary="150 دولار"
+                budget={budget}
+                governorate="محافظة تجريبية"
+                open
+                onOpenChange={vi.fn()}
+            />,
+        );
+
+    it('shows the amount read-only and posts the chosen fund', () => {
+        open();
+
+        expect(screen.queryByLabelText(/المبلغ/)).toBeNull();
+        expect(screen.getAllByText(/150 دولار/).length).toBeGreaterThan(0);
+
+        fireEvent.click(screen.getByLabelText('البند'));
+        fireEvent.click(screen.getByRole('option', { name: 'صندوق تجريبي' }));
+        fireEvent.click(screen.getByRole('button', { name: 'تأكيد الصرف' }));
+
+        expect(inertia.router.post).toHaveBeenCalledWith(
+            '/external-disbursements/9/approve',
+            { budget_fund_id: 4 },
+            expect.objectContaining({ preserveScroll: true }),
+        );
+    });
+
+    it('posts a null fund while the governorate stays chosen', () => {
+        open();
+
+        fireEvent.click(screen.getByRole('button', { name: 'تأكيد الصرف' }));
+
+        expect(inertia.router.post.mock.calls[0][1]).toEqual({
+            budget_fund_id: null,
+        });
     });
 });

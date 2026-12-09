@@ -83,6 +83,24 @@ describe('DatePicker calendar', () => {
         await waitFor(() => expect(document.activeElement).toBe(field()));
     });
 
+    it('leaves the focus on a control the user moved to while the calendar was closing', async () => {
+        render(
+            <>
+                <DatePicker name="d" />
+                <textarea aria-label="ملاحظة" />
+            </>,
+        );
+
+        openCalendar();
+        fireEvent.click(day('25 نوفمبر 2026'));
+        const note = screen.getByRole('textbox', { name: 'ملاحظة' });
+        note.focus();
+
+        // The calendar hands the focus back after it unmounts, on a timer.
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        expect(document.activeElement).toBe(note);
+    });
+
     it('closes on Escape and returns the focus to the field', async () => {
         render(<DatePicker name="d" />);
 

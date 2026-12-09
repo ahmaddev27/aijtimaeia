@@ -2,70 +2,79 @@
 
 namespace App\Services\Budgets;
 
-use App\Enums\Currency;
 use App\Support\MinorUnits;
 
 /**
- * Puts the three grouped sums together: what was allocated, what the case studies spent and what the humanitarian
- * cases spent. Pure arithmetic on whole minor units, one line per governorate and currency; two currencies are never
- * added, so a total is always the total of one currency.
+ * Puts the grouped sums of one currency together, line by line, as pure arithmetic on whole minor units. The carry-over
+ * of a line is everything its ledger got before the month minus everything charged to it before the month, so it may be
+ * negative, and no month is ever walked one by one.
  *
- * @phpstan-type Group array{governorate_id: int, currency: string, total: string}
+ * @phpstan-type EntryGroup array{governorate_id: int|null, budget_fund_id: int|null, carried: string, monthly: string, extra: string}
+ * @phpstan-type SpendGroup array{governorate_id: int|null, budget_fund_id: int|null, before: string, month: string}
  */
 class BudgetCalculator
 {
     /**
-     * @param  list<Group>  $allocated
-     * @param  list<Group>  $studies
-     * @param  list<Group>  $external
-     * @return list<BudgetLine> ordered by governorate id, then by currency in the enum's order
+     * @param  list<EntryGroup>  $entries
+     * @param  list<SpendGroup>  $studies
+     * @param  list<SpendGroup>  $external
+     * @return array<string, array{ref: BudgetLineRef, spent: int, monthly: int, carried: int, extra: int}> by line key
      */
-    public function lines(array $allocated, array $studies, array $external): array
+    public function figures(array $entries, array $studies, array $external): array
     {
         $figures = [];
-        foreach (['allocated' => $allocated, 'studies' => $studies, 'external' => $external] as $kind => $groups) {
-            foreach ($groups as $group) {
-                $key = $group['governorate_id'].'|'.$group['currency'];
-                $figures[$key] ??= ['governorate_id' => $group['governorate_id'], 'currency' => $group['currency'], 'allocated' => 0, 'studies' => 0, 'external' => 0];
-                $figures[$key][$kind] += MinorUnits::fromDecimal($group['total']);
+        foreach ($entries as $group) {
+            $ref = BudgetLineRef::charged($group['governorate_id'], $group['budget_fund_id']);
+            if ($ref !== null) {
+                $figures = $this->add(
+                    $figures,
+                    $ref,
+                    carried: MinorUnits::fromDecimal($group['carried']),
+                    monthly: MinorUnits::fromDecimal($group['monthly']),
+                    extra: MinorUnits::fromDecimal($group['extra']),
+                );
             }
         }
 
-        $lines = array_map(fn (array $figure): BudgetLine => new BudgetLine(
-            $figure['governorate_id'], Currency::from($figure['currency']), $figure['allocated'], $figure['studies'], $figure['external'],
-        ), array_values($figures));
+        foreach ([...$studies, ...$external] as $group) {
+            $ref = BudgetLineRef::charged($group['governorate_id'], $group['budget_fund_id']);
+            if ($ref !== null) {
+                $figures = $this->add(
+                    $figures,
+                    $ref,
+                    carried: -MinorUnits::fromDecimal($group['before']),
+                    spent: MinorUnits::fromDecimal($group['month']),
+                );
+            }
+        }
 
-        usort($lines, fn (BudgetLine $a, BudgetLine $b): int => [$a->governorateId, $this->rank($a->currency)] <=> [$b->governorateId, $this->rank($b->currency)]);
-
-        return $lines;
+        return $figures;
     }
 
     /**
-     * One total line for every currency that has a line, in the enum's order.
+     * Adds minor units to one line, starting it at zero the first time it is seen.
      *
-     * @param  list<BudgetLine>  $lines
-     * @return list<BudgetLine>
+     * @param  array<string, array{ref: BudgetLineRef, spent: int, monthly: int, carried: int, extra: int}>  $figures
+     * @return array<string, array{ref: BudgetLineRef, spent: int, monthly: int, carried: int, extra: int}>
      */
-    public function totals(array $lines): array
-    {
-        $used = array_map(fn (BudgetLine $line): Currency => $line->currency, $lines);
-        $present = array_filter(Currency::cases(), fn (Currency $currency): bool => in_array($currency, $used, true));
+    private function add(
+        array $figures,
+        BudgetLineRef $ref,
+        int $spent = 0,
+        int $monthly = 0,
+        int $carried = 0,
+        int $extra = 0,
+    ): array {
+        $line = $figures[$ref->key()] ?? ['ref' => $ref, 'spent' => 0, 'monthly' => 0, 'carried' => 0, 'extra' => 0];
 
-        return array_values(array_map(function (Currency $currency) use ($lines): BudgetLine {
-            $own = array_filter($lines, fn (BudgetLine $line): bool => $line->currency === $currency);
+        $figures[$ref->key()] = [
+            'ref' => $ref,
+            'spent' => $line['spent'] + $spent,
+            'monthly' => $line['monthly'] + $monthly,
+            'carried' => $line['carried'] + $carried,
+            'extra' => $line['extra'] + $extra,
+        ];
 
-            return new BudgetLine(
-                null,
-                $currency,
-                array_sum(array_map(fn (BudgetLine $line): int => $line->allocated, $own)),
-                array_sum(array_map(fn (BudgetLine $line): int => $line->studies, $own)),
-                array_sum(array_map(fn (BudgetLine $line): int => $line->external, $own)),
-            );
-        }, $present));
-    }
-
-    private function rank(Currency $currency): int
-    {
-        return (int) array_search($currency, Currency::cases(), true);
+        return $figures;
     }
 }

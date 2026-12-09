@@ -62,7 +62,7 @@ Controllers → Services → Repositories → Models.
   - `app/Services/*Service.php`, `app/Repositories/Contracts/*Repository.php` (interfaces), `app/Repositories/Eloquent/*Repository.php` (implementations), `app/Enums`, `app/Support`, `app/Models`, `app/Http/Controllers`, `app/Http/Requests`.
   - Every new repository: add one `Contract::class => Implementation::class` line to `RepositoryServiceProvider::BINDINGS` (`app/Providers/RepositoryServiceProvider.php`).
   - Every enum implements `App\Enums\Contracts\HasArabicLabel` (`label()` returns Arabic).
-- **Exports:** every export is an `ExportDefinition` registered in `ExportServiceProvider::DEFINITIONS` and run by `ExportManager`; no controller or service streams a file itself.
+- **Exports:** every export is an `ExportDefinition` registered in `ExportServiceProvider::DEFINITIONS` and run by `ExportManager`; no controller or service streams a file itself. Optional look and heading come from `HasTableStyle` and `ProvidesReportHeading`.
 - **Architecture tests** (`tests/Arch`, Pest `arch()`) fail the build when:
   - a controller uses `DB`, an Eloquent builder, a model or a repository;
   - a model uses a service, a repository or HTTP classes;
@@ -154,7 +154,8 @@ Controllers → Services → Repositories → Models.
     - thin black borders on every table cell, header and data (`export.excel.border_color`);
     - column widths per column: wide for names and free text, narrow for dates, numbers, status and currency (`export.excel.column_kinds`, keyed by the definition's column keys);
     - national ID and phone columns written as text (the `$textColumns` argument), so the leading zero stays.
-  - Report PDFs show only the report title and a fully bordered table, no filters, exporter or time block.
+    - coloured cells are allowed ONLY through the definition-level opt-in `HasTableStyle`/`TableStyle` (`app/Services/Export`); the shared look above stays the default. The monthly budget report uses it to match the committee's sheet.
+  - Report PDFs show only the report title and a fully bordered table, no filters, exporter or time block. Exception (owner decision): the monthly budget report keeps a print-time line `التاريخ : dd-mm-yyyy  h:mm ص/م` above its title (via `ProvidesReportHeading`), and may be coloured through `HasTableStyle`.
   - PDFs are RTL (`dir="rtl"`) and embed an Arabic font with correct letter joining (mPDF `autoArabic`/OTL). Never commit a font without an open licence. A licensed font such as Sakkal Majalla may be used only from a server path set in config, never committed.
 - **Layout:** use logical utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `text-start`), never left/right.
 - **Fonts:** a self-hosted Arabic font with an open license. PDFs embed an Arabic font so letters shape correctly.
