@@ -3,14 +3,18 @@
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\IntakeTicketStatus;
+use App\Enums\SearchType;
 use App\Models\Governorate;
 use App\Models\IntakeTicket;
 use App\Models\IntakeTicketBatch;
 use App\Models\MemberRequest;
 use App\Models\Person;
 use App\Models\User;
+use App\Repositories\Contracts\IntakeTicketAuditRepository;
+use App\Repositories\Contracts\PersonSearchRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\Intake\IntakeTicketTimelineService;
+use App\Services\Search\SearchQuery;
 use App\Support\IntakePeriod;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -185,4 +189,42 @@ it('reads the names of a whole page with one query for staff and one for persons
     $named = fn (string $table) => count(array_filter($queries, fn (string $sql): bool => str_contains($sql, 'from `'.$table.'`') && ! str_contains($sql, 'permission')));
     expect($named('persons'))->toBe(1);
     expect(count(array_filter($queries, fn (string $sql): bool => str_contains($sql, 'from `users` where `id` in'))))->toBe(2); // the ticket rows, and the batch history beside them
+});
+
+it('still finds the ticket of a person deleted later, in this filter only', function () {
+    $used = usedTicket($this);
+    $this->person->delete();
+
+    ($this->page)($this->viewer, ['person' => $this->person->national_id])
+        ->assertInertia(fn (Assert $page) => $page->has('tickets.data', 1)->where('tickets.data.0.id', $used->id));
+
+    $search = app(PersonSearchRepository::class);
+    $query = new SearchQuery(SearchType::NationalId, $this->person->national_id);
+
+    expect($search->personIdsQuery($query)->count())->toBe(0)
+        ->and($search->personIdsQuery($query, withTrashed: true)->count())->toBe(1);
+});
+
+it('reads the newest hundred audit entries of a ticket, not the oldest', function () {
+    $ticket = ($this->make)();
+    $base = now()->subDays(2)->startOfMinute();
+    $rows = [];
+
+    foreach (range(1, 105) as $minute) {
+        $rows[] = [
+            'log_name' => AuditLogName::Intake->value, 'description' => 'viewed', 'event' => AuditEvent::Viewed->value,
+            'subject_type' => $ticket->getMorphClass(), 'subject_id' => $ticket->id,
+            'created_at' => $base->copy()->addMinutes($minute), 'updated_at' => $base->copy()->addMinutes($minute),
+        ];
+    }
+    DB::table('activity_log')->insert($rows);
+
+    $entries = app(IntakeTicketAuditRepository::class)->entriesOf($ticket->id, 100);
+    $times = array_map(fn (array $entry): string => $entry['created_at']->toDateTimeString(), $entries);
+
+    expect($entries)->toHaveCount(100)
+        ->and($times)->toContain($base->copy()->addMinutes(105)->toDateTimeString())
+        ->and($times)->not->toContain($base->copy()->addMinutes(1)->toDateTimeString())
+        ->and($times)->not->toContain($base->copy()->addMinutes(5)->toDateTimeString())
+        ->and($times)->toContain($base->copy()->addMinutes(6)->toDateTimeString());
 });

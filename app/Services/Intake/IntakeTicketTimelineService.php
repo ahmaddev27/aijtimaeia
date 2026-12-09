@@ -20,7 +20,7 @@ use Illuminate\Auth\Access\AuthorizationException;
  */
 class IntakeTicketTimelineService
 {
-    /** A ticket is revealed a handful of times; the newest entries beyond this are not needed to read its story. */
+    /** A ticket is revealed a handful of times; only the newest entries are read, the older ones beyond this are not needed to read its story. */
     private const AUDIT_LIMIT = 100;
 
     public function __construct(

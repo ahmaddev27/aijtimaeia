@@ -273,45 +273,53 @@ export default function CaseStudiesIndex({
 
         posting.current = true;
 
-        const confirmed = await confirm({
-            title: `إنشاء مراسلة جماعية لعدد ${chosen.length}؟`,
-            description:
-                'يُحجز رقم الصادر ولا يمكن إعادة استخدامه، وتُحفظ المبالغ كما هي الآن.',
-            confirmLabel: 'إنشاء وتنزيل',
-            confirmIcon: actionIcons.confirm,
-            tone: 'warning',
-        });
+        // Only a started post keeps the guard (its onFinish clears it); a cancelled or thrown confirm releases it.
+        let started = false;
 
-        if (!confirmed) {
-            posting.current = false;
+        try {
+            const confirmed = await confirm({
+                title: `إنشاء مراسلة جماعية لعدد ${chosen.length}؟`,
+                description:
+                    'يُحجز رقم الصادر ولا يمكن إعادة استخدامه، وتُحفظ المبالغ كما هي الآن.',
+                confirmLabel: 'إنشاء وتنزيل',
+                confirmIcon: actionIcons.confirm,
+                tone: 'warning',
+            });
 
-            return;
+            if (!confirmed) {
+                return;
+            }
+
+            router.post(
+                storeCorrespondence.url(),
+                {
+                    kind: 'group',
+                    study_ids: chosen.map((row) => row.id),
+                    governorate_id: first.governorate_id,
+                    currency: first.currency,
+                    return: 'back',
+                },
+                {
+                    preserveScroll: true,
+                    onStart: () => {
+                        setSending(true);
+                        setProblem(null);
+                    },
+                    onFinish: () => {
+                        posting.current = false;
+                        setSending(false);
+                    },
+                    onError: (errors) =>
+                        setProblem(Object.values(errors)[0] ?? null),
+                    onSuccess: () => setChosen([]),
+                },
+            );
+            started = true;
+        } finally {
+            if (!started) {
+                posting.current = false;
+            }
         }
-
-        router.post(
-            storeCorrespondence.url(),
-            {
-                kind: 'group',
-                study_ids: chosen.map((row) => row.id),
-                governorate_id: first.governorate_id,
-                currency: first.currency,
-                return: 'back',
-            },
-            {
-                preserveScroll: true,
-                onStart: () => {
-                    setSending(true);
-                    setProblem(null);
-                },
-                onFinish: () => {
-                    posting.current = false;
-                    setSending(false);
-                },
-                onError: (errors) =>
-                    setProblem(Object.values(errors)[0] ?? null),
-                onSuccess: () => setChosen([]),
-            },
-        );
     };
 
     useLastPageRedirect(
