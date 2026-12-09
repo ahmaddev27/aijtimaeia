@@ -38,26 +38,29 @@ function keptReviews(): int
 it('keeps a cleared flag and a deleted role removed when the import runs again, and tells the reviewers', function () {
     importAgain($this->scenario);
     $person = Person::query()->where('national_id', $this->scenario->idA)->firstOrFail();
-    $role = PersonRole::query()->where('person_id', $person->id)->where('source', 'leadership')->firstOrFail();
-    expect($person->is_leadership)->toBeTrue();
+    $roles = PersonRole::query()->where('person_id', $person->id)->where('source', 'leadership')->get();
+    expect($person->is_leadership)->toBeTrue()->and($roles)->not->toBeEmpty();
 
     Permission::findOrCreate('persons.update', 'web');
     $user = User::factory()->create()->givePermissionTo('persons.update');
     $this->actingAs($user)->put(route('persons.update', $person), ['is_leadership' => false])->assertRedirect();
-    $this->actingAs($user)->delete(route('persons.roles.destroy', [$person, $role]))->assertRedirect();
+    foreach ($roles as $role) {
+        $this->actingAs($user)->delete(route('persons.roles.destroy', [$person, $role]))->assertRedirect();
+    }
 
-    expect(PersonImportExclusion::query()->where('person_id', $person->id)->pluck('kind')->map(fn ($kind) => $kind->value)->sort()->values()->all())
-        ->toBe([ImportExclusionKind::LeadershipFlag->value, ImportExclusionKind::Role->value]);
+    expect(PersonImportExclusion::query()->where('person_id', $person->id)->where('kind', ImportExclusionKind::Role->value)->count())->toBe($roles->count())
+        ->and(PersonImportExclusion::query()->where('person_id', $person->id)->where('kind', ImportExclusionKind::LeadershipFlag->value)->count())->toBe(1);
 
     $reviewsBefore = keptReviews();
+    $kept = $roles->count() + 1;
     importAgain($this->scenario);
 
     expect($person->fresh()->is_leadership)->toBeFalse()
         ->and(PersonRole::query()->where('person_id', $person->id)->where('source', 'leadership')->exists())->toBeFalse()
-        ->and(keptReviews())->toBe($reviewsBefore + 2);
+        ->and(keptReviews())->toBe($reviewsBefore + $kept);
 
     importAgain($this->scenario);
-    expect(keptReviews())->toBe($reviewsBefore + 2);
+    expect(keptReviews())->toBe($reviewsBefore + $kept);
 
     $this->actingAs($user)->put(route('persons.update', $person), ['is_leadership' => true])->assertRedirect();
     expect(PersonImportExclusion::query()->where('person_id', $person->id)->where('kind', ImportExclusionKind::LeadershipFlag->value)->exists())->toBeFalse();
