@@ -95,7 +95,7 @@ final class ImportCommandService
 
         return new MergeEngine(
             $state, $lookups, $report, new RowResolver($lookups, $report), new PersonMatcher($state, $report),
-            new PersonMerger($lookups, $reviews), new RoleBuilder($state), $reviews,
+            new PersonMerger($lookups, $reviews, $state), new RoleBuilder($state, $reviews), $reviews,
         );
     }
 

@@ -539,6 +539,20 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | idx_data_reviews_source_record | source_record_id | INDEX | FK |
 | idx_data_reviews_resolved_by | resolved_by | INDEX | FK |
 
+### 3.7a `person_import_exclusions` (ما أزاله مستخدم يدوياً، #198)
+
+الغرض: لا يعيد `persons:import` علامة «هيئة القيادة» أو «كشف النثرية» مسحها مستخدم، ولا دوراً مستورَداً حذفه مستخدم. يُسجَّل المسح في معاملة التعديل نفسها (`PersonService::update` و`PersonRoleService::remove`)، وتشغيل الاستيراد يتخطاه ويفتح مراجعة من النوع `manual_edit_kept`. إعادة تفعيل العلامة يدوياً تمسح السجل. الإضافة فقط (جدول جديد).
+
+| العمود | النوع | الوصف |
+|---|---|---|
+| person_id | BIGINT UNSIGNED | FK إلى `persons`، `CASCADE` |
+| kind | VARCHAR(12) | `ImportExclusionKind`: `leadership` أو `allowance` أو `role` |
+| source | VARCHAR(12) | مصدر الدور (فارغ للعلامة) |
+| title_normalized | VARCHAR(190) bin | عنوان الدور المطبَّع (فارغ للعلامة) |
+| committee_key | SMALLINT UNSIGNED | رقم اللجنة، 0 بلا لجنة |
+
+الفهرس: `uq_person_import_exclusions` UNIQUE على (person_id, kind, source, title_normalized, committee_key).
+
 ### 3.8 `case_studies` (دراسات الحالة)
 
 الغرض: كتاب دراسة الحالة وحالته (انتظار، صرف، رفض). لا تُحفظ ملفات PDF؛ الكتاب يُعاد توليده من هذا السجل ومن `person_snapshot`.

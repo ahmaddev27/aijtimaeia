@@ -28,6 +28,9 @@ final class ImportState
     /** @var array<string, true> "person ref|source|title_normalized|committee id" */
     public array $existingRoles = [];
 
+    /** @var array<string, true> "person id|kind|source|title_normalized|committee id": what a user removed by hand (#198) */
+    public array $exclusions = [];
+
     /** @var array<string, true> */
     public array $existingReviewKeys = [];
 
@@ -55,6 +58,11 @@ final class ImportState
     public static function phoneKey(string $searchName, ?string $phone): ?string
     {
         return $searchName === '' || $phone === null || $phone === '' ? null : $searchName.'|'.$phone;
+    }
+
+    public static function exclusionKey(int $personRef, string $kind, string $source = '', string $titleNormalized = '', ?int $committeeId = null): string
+    {
+        return $personRef.'|'.$kind.'|'.$source.'|'.$titleNormalized.'|'.($committeeId ?? 0);
     }
 
     public static function roleKey(int $personRef, string $source, string $titleNormalized, ?int $committeeId): string
