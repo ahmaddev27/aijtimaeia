@@ -78,7 +78,7 @@ test.describe('governorate adds cases (governorate A account)', () => {
         await page.goto('/governorate/cases/import');
 
         await expect(
-            page.getByRole('link', { name: /تحميل النموذج/ }),
+            page.getByRole('button', { name: /تحميل النموذج/ }),
         ).toBeVisible();
         await expect(
             page.getByRole('button', { name: 'فحص الملف' }),
