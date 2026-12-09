@@ -159,7 +159,7 @@ jobs:
           rm -f cookie.txt
           # The report echoes the request headers, which hold the throw-away session cookie: drop them first.
           [ -f lighthouse.json ] && node -e "const fs=require('fs');const r=JSON.parse(fs.readFileSync('lighthouse.json','utf8'));if(r.configSettings)delete r.configSettings.extraHeaders;fs.writeFileSync('mobile-out/lighthouse.json',JSON.stringify(r))" || true
-          [ -f mobile-out/checklist.md ] && { echo '### Screen checklist (Chromium, 360px and 768px)'; echo; cat mobile-out/checklist.md; echo; } >> "$GITHUB_STEP_SUMMARY" || true
+          [ -f mobile-out/checklist.md ] && { echo '### Screen checklist (Chromium)'; echo; cat mobile-out/checklist.md; echo; } >> "$GITHUB_STEP_SUMMARY" || true
           [ -f mobile-out/report.md ] && cat mobile-out/report.md >> "$GITHUB_STEP_SUMMARY" || true
           [ -f serve.log ] && tail -n 30 serve.log || true
           tail -n 40 storage/logs/laravel.log 2>/dev/null | cut -c1-300 || true

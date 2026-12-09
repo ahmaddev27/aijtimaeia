@@ -12,6 +12,7 @@ const COMPRESSIBLE = /text\/|javascript|json|xml|svg|font\/(ttf|otf)/i;
 function respond(res, upstream, body) {
     const headers = { ...upstream.headers };
     delete headers['content-length'];
+    delete headers['transfer-encoding'];
 
     if (/^\/build\/assets\//.test(res.req.url ?? '')) {
         headers['cache-control'] = 'public, max-age=31536000, immutable';

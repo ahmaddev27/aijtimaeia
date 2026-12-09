@@ -265,26 +265,25 @@
 }
 
 /*
- * A tablet (768-1023px) shows the desktop layout, whose controls are 32-36px tall, and most tablets are touch screens
- * (the pointer media query cannot tell them apart in the emulated browser of the mobile job). This band therefore keeps
- * the 44px targets of a phone (issue #47); a window of 1024px or more keeps the compact desktop sizes.
+ * A tablet (768-1023px) shows the desktop layout, whose controls are 32-36px tall. A touch screen there keeps the 44px
+ * targets of a phone (issue #47). It is keyed on a coarse pointer, so a mouse in a narrow window keeps the compact
+ * sizes, and it sits in the components layer on the shared UI components only, so any utility (min-h-0, a fixed size)
+ * on a single element still overrides it.
  */
-@media (min-width: 48rem) and (max-width: 63.99rem) {
-    button:not(:disabled, [role='checkbox'], [role='switch']),
-    [role='button'],
-    [role='tab'] {
-        min-width: 2.75rem;
-        min-height: 2.75rem;
-    }
+@layer components {
+    @media (pointer: coarse) and (min-width: 48rem) and (max-width: 63.99rem) {
+        [data-slot='button'] {
+            min-width: 2.75rem;
+            min-height: 2.75rem;
+        }
 
-    select,
-    textarea,
-    [role='combobox'],
-    [role='menuitem'],
-    [data-sidebar='menu-button'],
-    [data-sidebar='menu-sub-button'],
-    input:not([type='hidden'], [type='checkbox'], [type='radio'], [type='file']),
-    a[href][class*='flex'] {
-        min-height: 2.75rem;
+        [data-slot='input']:not([type='checkbox'], [type='radio'], [type='file']),
+        [data-slot='textarea'],
+        [data-slot='select-trigger'],
+        [data-slot='dropdown-menu-item'],
+        [data-sidebar='menu-button'],
+        [data-sidebar='menu-sub-button'] {
+            min-height: 2.75rem;
+        }
     }
 }

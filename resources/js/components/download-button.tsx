@@ -9,12 +9,14 @@ import { fetchDownload, saveBlob } from '@/lib/download';
  * fallback period. That blocks double clicks without a stuck state. */
 export const DOWNLOAD_BUSY_MS = 4000;
 
-/** A phone or tablet: iOS Safari and an installed web app block or lose a blank tab, so the file is saved in place there. */
-function isTouchDevice(): boolean {
+/**
+ * A phone or tablet with no fine pointer: iOS Safari and an installed web app block or lose a blank tab, so the file is
+ * saved in place there. A laptop with a touch screen and a mouse or trackpad has a fine pointer and keeps the new tab.
+ */
+export function isTouchDevice(): boolean {
     return (
-        navigator.maxTouchPoints > 0 ||
-        (typeof window.matchMedia === 'function' &&
-            window.matchMedia('(pointer: coarse)').matches)
+        typeof window.matchMedia === 'function' &&
+        !window.matchMedia('(any-pointer: fine)').matches
     );
 }
 

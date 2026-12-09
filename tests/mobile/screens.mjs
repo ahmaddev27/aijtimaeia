@@ -12,7 +12,9 @@ const PUBLIC_BASE = process.env.INTAKE_URL ?? 'http://localhost:8000';
 const OUT = process.env.OUT_DIR ?? 'mobile-out';
 const PASSWORD = process.env.MOBILE_REVIEW_PASSWORD;
 const STATE_FILE = process.env.E2E_STATE_FILE ?? '/work/tests/e2e/.state/data.json';
-const WIDTHS = [360, 768];
+// 1000px is the top of the tablet band (768-1023px) that keeps 44px targets on a touch screen; WebKit is advisory and skips it.
+const WIDTHS = [360, 768, 1000];
+const widthsFor = (engine) => (engine === 'chromium' ? WIDTHS : WIDTHS.slice(0, 2));
 const MIN_TARGET = 44;
 const TOLERANCE = 0.5;
 
@@ -125,18 +127,6 @@ function inspectPage({ minTarget, tolerance }) {
     const describe = (el) =>
         `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}[${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}]`;
 
-    // A small control may enlarge its tap area with an absolutely positioned ::after (checkbox, switch, close button).
-    const hitArea = (el) => {
-        const box = el.getBoundingClientRect();
-        const after = getComputedStyle(el, '::after');
-        const grown = after.content !== 'none' && after.position === 'absolute';
-
-        return {
-            width: Math.max(box.width, grown ? parseFloat(after.width) || 0 : 0),
-            height: Math.max(box.height, grown ? parseFloat(after.height) || 0 : 0),
-        };
-    };
-
     const wide = [...document.querySelectorAll('body *')]
         .filter((el) => visible(el) && el.getBoundingClientRect().right > window.innerWidth + 1)
         .slice(0, 5)
@@ -155,11 +145,27 @@ function inspectPage({ minTarget, tolerance }) {
     const small = [...document.querySelectorAll(selector)]
         .filter((el) => visible(el) && !el.disabled && !el.closest('[aria-hidden=true]') && getComputedStyle(el).pointerEvents !== 'none')
         .filter((el) => !(el.tagName === 'A' && getComputedStyle(el).display === 'inline'))
-        .map((el) => ({ el, rect: hitArea(el.closest('label') ?? el) }))
+        .map((el) => ({ el, rect: (el.closest('label') ?? el).getBoundingClientRect() }))
         .filter(({ rect }) => rect.width < minTarget - tolerance || rect.height < minTarget - tolerance)
         .map(({ el, rect }) => `${describe(el)} ${Math.round(rect.width)}x${Math.round(rect.height)}`);
 
+    // A control whose centre is answered by another control cannot be tapped: a neighbour's enlarged tap area steals it.
+    const covered = [...document.querySelectorAll(selector)]
+        .filter((el) => visible(el) && !el.disabled && !el.closest('[aria-hidden=true]') && getComputedStyle(el).pointerEvents !== 'none')
+        .slice(0, 400)
+        .filter((el) => {
+            el.scrollIntoView({ block: 'center', inline: 'center' });
+            const box = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+            const sameLabel = hit?.closest('label') && hit.closest('label') === el.closest('label');
+
+            return hit && !el.contains(hit) && !hit.contains(el) && !sameLabel && !el.closest('[data-state=closed]');
+        })
+        .map((el) => describe(el));
+    window.scrollTo(0, 0);
+
     return {
+        covered,
         scrollWidth: root.scrollWidth,
         innerWidth: window.innerWidth,
         wide,
@@ -183,6 +189,10 @@ function problemsOf(result) {
         if (NUMERIC_FIELD.test(field.label) && field.inputmode !== 'numeric' && !isPersonsSearch) {
             problems.push(`numeric field without inputmode=numeric: ${field.what}`);
         }
+    }
+
+    for (const what of result.covered) {
+        problems.push(`covered by another element at its centre: ${what}`);
     }
 
     for (const target of result.small) {
@@ -223,6 +233,10 @@ async function inspectCurrent(page, name, width, engine, results, { status = 200
     const inspected = await page.evaluate(inspectPage, { minTarget: MIN_TARGET, tolerance: TOLERANCE });
     const problems = problemsOf(inspected);
 
+    if (engine === 'chromium' && !inspected.coarse) {
+        problems.push('the emulated browser does not report a coarse pointer');
+    }
+
     if (status !== expect) {
         problems.unshift(`HTTP ${status}, expected ${expect}`);
     }
@@ -244,12 +258,28 @@ const viewport = (width, engine) => ({
     locale: 'ar',
 });
 
+/**
+ * A page of a touch context. Chromium's device emulation reports a coarse pointer only when it is told to emit touch
+ * events, and the 44px rules of the app are keyed on a coarse pointer, as a real phone or tablet reports it.
+ */
+async function openPage(context, engine) {
+    const page = await context.newPage();
+
+    if (engine === 'chromium') {
+        const session = await context.newCDPSession(page);
+        await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+        await session.send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' });
+    }
+
+    return page;
+}
+
 async function reviewScreens(type, engine, session, screens, results) {
     const browser = await type.launch();
 
-    for (const width of WIDTHS) {
+    for (const width of widthsFor(engine)) {
         const context = await browser.newContext({ ...viewport(width, engine), storageState: session });
-        const page = await context.newPage();
+        const page = await openPage(context, engine);
 
         for (const [name, path] of screens) {
             await visit(page, name, path, width, engine, results);
@@ -275,7 +305,7 @@ async function reviewPublicScreens(browser, results) {
 
     for (const width of WIDTHS) {
         const anonymous = await browser.newContext(viewport(width, 'chromium'));
-        const page = await anonymous.newPage();
+        const page = await openPage(anonymous, 'chromium');
         await visit(page, 'login', '/login', width, 'chromium', results);
         await visit(page, 'error-404', '/no-such-page-for-review', width, 'chromium', results, 404);
         await visit(page, 'offline', '/offline.html', width, 'chromium', results);
@@ -286,7 +316,7 @@ async function reviewPublicScreens(browser, results) {
         }
 
         const secured = await browser.newContext(viewport(width, 'chromium'));
-        const twoFactor = await secured.newPage();
+        const twoFactor = await openPage(secured, 'chromium');
         await submitLogin(twoFactor, process.env.TWO_FACTOR_USERNAME);
         await twoFactor.waitForURL(/two-factor-challenge/);
         await visit(twoFactor, 'two-factor-challenge', '/two-factor-challenge', width, 'chromium', results);
@@ -296,7 +326,7 @@ async function reviewPublicScreens(browser, results) {
 
 async function reviewIntake(browser, intake, width, results) {
     const context = await browser.newContext({ ...viewport(width, 'chromium'), baseURL: PUBLIC_BASE });
-    const page = await context.newPage();
+    const page = await openPage(context, 'chromium');
     await visit(page, 'intake-start', '/', width, 'chromium', results);
     await page.locator('#national-id').fill(intake.member.national_id);
     await page.locator('#ticket-code').fill(intake.codes.flow);
@@ -348,7 +378,7 @@ async function checkTouchDownload(browser, session, batchPath, results) {
     }
 
     const context = await browser.newContext({ ...viewport(360, 'chromium'), storageState: session, acceptDownloads: true });
-    const page = await context.newPage();
+    const page = await openPage(context, 'chromium');
     await page.addInitScript(() => {
         window.__opened = 0;
         const original = window.open.bind(window);
@@ -423,10 +453,10 @@ function checklist(results) {
         rows.set(r.name, row);
     }
 
-    const lines = ['| screen | 360 | 768 |', '|---|---|---|'];
+    const lines = ['| screen | 360 | 768 | 1000 |', '|---|---|---|---|'];
 
     for (const [name, row] of rows) {
-        lines.push(`| ${name} | ${row[360] ?? '-'} | ${row[768] ?? '-'} |`);
+        lines.push(`| ${name} | ${row[360] ?? '-'} | ${row[768] ?? '-'} | ${row[1000] ?? '-'} |`);
     }
 
     return lines.join('\n');
@@ -485,7 +515,7 @@ async function main() {
 async function reviewForbidden(browser, session, results) {
     for (const width of WIDTHS) {
         const context = await browser.newContext({ ...viewport(width, 'chromium'), storageState: session });
-        await visit(await context.newPage(), 'error-403', '/admin/users', width, 'chromium', results, 403);
+        await visit(await openPage(context, 'chromium'), 'error-403', '/admin/users', width, 'chromium', results, 403);
         await context.close();
     }
 }
