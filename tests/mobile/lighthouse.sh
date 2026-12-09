@@ -31,9 +31,12 @@ SCORE="$(node -e "console.log(Math.round(require('${WORK}/lighthouse.json').cate
   node -e "
 const r = require('${WORK}/lighthouse.json');
 const a = r.audits;
-const m = ['first-contentful-paint','largest-contentful-paint','total-blocking-time','cumulative-layout-shift','speed-index'];
+const m = ['first-contentful-paint','largest-contentful-paint','total-blocking-time','cumulative-layout-shift','speed-index','interactive'];
 console.log('');
 console.log(m.map((k) => '- ' + k + ': ' + a[k].displayValue).join('\n'));
+const net = (a['network-requests'].details?.items ?? []);
+const js = net.filter((x) => x.resourceType === 'Script');
+console.log('- requests: ' + net.length + ', scripts: ' + js.length + ', script transfer: ' + Math.round(js.reduce((n, x) => n + x.transferSize, 0) / 1024) + ' KiB, total transfer: ' + Math.round(net.reduce((n, x) => n + x.transferSize, 0) / 1024) + ' KiB');
 console.log('');
 console.log('Opportunities and diagnostics with a saving:');
 Object.values(a)

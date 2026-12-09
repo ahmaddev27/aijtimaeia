@@ -1,13 +1,13 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
-import { useId, useState } from 'react';
+import { CalendarRange, ChevronDown, ChevronUp } from 'lucide-react';
+import { lazy, Suspense, useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Combobox } from '@/components/combobox';
-import { DateRangePicker } from '@/components/date-range-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { actionIcons } from '@/lib/action-icons';
+import { rangeLabel } from '@/lib/date-input';
 import { fromSelectValue, toSelectValue } from '@/lib/select-value';
 import { cn } from '@/lib/utils';
 
@@ -111,6 +111,14 @@ export function FilterText({
     );
 }
 
+// The calendar library is only needed once a list shows its period button, and most lists
+// (the person search first) never do, so it stays out of the first load.
+const DateRangePicker = lazy(() =>
+    import('@/components/date-range-picker').then((module) => ({
+        default: module.DateRangePicker,
+    })),
+);
+
 type RangeProps = {
     from: string | undefined;
     to: string | undefined;
@@ -127,12 +135,27 @@ export function DateRangeFilter({ from, to, onChange }: RangeProps) {
     return (
         <div className="md:col-span-2">
             <FilterField label="الفترة" htmlFor={id}>
-                <DateRangePicker
-                    id={id}
-                    from={from}
-                    to={to}
-                    onChange={onChange}
-                />
+                <Suspense
+                    fallback={
+                        <Button
+                            id={id}
+                            type="button"
+                            variant="outline"
+                            icon={CalendarRange}
+                            disabled
+                            className="min-h-11 w-full justify-start font-normal"
+                        >
+                            <span>{rangeLabel(from ?? '', to ?? '')}</span>
+                        </Button>
+                    }
+                >
+                    <DateRangePicker
+                        id={id}
+                        from={from}
+                        to={to}
+                        onChange={onChange}
+                    />
+                </Suspense>
             </FilterField>
         </div>
     );

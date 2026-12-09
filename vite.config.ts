@@ -21,6 +21,19 @@ const VENDOR_CHUNKS: [string, string[]][] = [
             '/scheduler/',
             '/@inertiajs/',
             '/@radix-ui/',
+            // Runtime helpers of Radix, Inertia and its HTTP client. Left alone, each one became its own
+            // file of about 1 KB that the phone had to request separately before the first paint.
+            '/@floating-ui/',
+            '/aria-hidden/',
+            '/get-nonce/',
+            '/react-remove-scroll/',
+            '/react-remove-scroll-bar/',
+            '/react-style-singleton/',
+            '/use-callback-ref/',
+            '/use-sidecar/',
+            '/tslib/',
+            '/axios/',
+            '/lodash-es/',
         ],
     ],
     ['icons', ['/lucide-react/']],
@@ -70,7 +83,12 @@ export default defineConfig(({ isSsrBuild }) => ({
     },
     build: {
         rollupOptions: {
-            output: { manualChunks: isSsrBuild ? undefined : vendorChunk },
+            output: {
+                manualChunks: isSsrBuild ? undefined : vendorChunk,
+                // Tiny shared chunks cost a request each (6 at a time over HTTP/1.1), so they are folded
+                // into a neighbour that loads with them.
+                experimentalMinChunkSize: isSsrBuild ? undefined : 10_000,
+            },
         },
     },
 }));

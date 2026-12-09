@@ -18,7 +18,7 @@ import {
     rangePresets,
     todayDate,
 } from '@/lib/date-calendar';
-import { formatIsoDate } from '@/lib/date-input';
+import { rangeLabel } from '@/lib/date-input';
 import { isInvertedRange } from '@/lib/list-rules';
 import { cn } from '@/lib/utils';
 
@@ -34,21 +34,7 @@ type Props = {
     className?: string;
 };
 
-/** What the trigger button shows: both ends, one end, or the placeholder. */
-export function rangeLabel(from: string, to: string): string {
-    const start = formatIsoDate(from);
-    const end = formatIsoDate(to);
-
-    if (start && end) {
-        return `${start} ← ${end}`;
-    }
-
-    if (start) {
-        return `من ${start}`;
-    }
-
-    return end ? `حتى ${end}` : 'اختر الفترة';
-}
+export { rangeLabel };
 
 type PanelProps = {
     initial: DateRangeValue;
