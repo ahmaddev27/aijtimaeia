@@ -45,7 +45,7 @@ afterEach(function () {
 
 function importer(array $extra = []): User
 {
-    return Form::user(['case_studies.import', 'case_studies.view', 'persons.create', ...$extra]);
+    return Form::user(['case_studies.import', 'case_studies.view', 'persons.create', 'persons.update', ...$extra]);
 }
 
 /** @return array<string, string> */
@@ -71,10 +71,12 @@ function checkFile(User $user, UploadedFile $file, ?array $sender = null): TestR
         ->post(route('case-studies.import.preview'), ['file' => $file, ...($sender ?? importSender())]);
 }
 
-function sendFile(User $user, UploadedFile $file, ?string $hash = null, ?array $sender = null): TestResponse
+/** @param  array<int, string>|null  $choices  Excel row number => ours, file or skip */
+function sendFile(User $user, UploadedFile $file, ?string $hash = null, ?array $sender = null, ?array $choices = null): TestResponse
 {
     return test()->actingAs($user)->post(route('case-studies.import.store'), [
         'file' => $file, 'file_sha256' => $hash ?? importHash($file), ...($sender ?? importSender()),
+        ...($choices === null ? [] : ['choices' => $choices]),
     ]);
 }
 
@@ -127,7 +129,7 @@ it('reports a duplicate id on the later row only', function () {
         ->and($errors->first()['column'])->toBe('رقم الهوية');
 });
 
-it('warns about a pending study, previous letters, a value that differs and a new person', function () {
+it('warns about a pending study, previous letters and a new person, and lists a value that differs', function () {
     $person = filledPerson(['full_name' => 'اسم مسجل في السجل']);
     CaseStudy::factory()->create(['person_id' => $person->id]);
     CaseStudy::factory()->disbursed()->create(['person_id' => $person->id]);
@@ -140,9 +142,12 @@ it('warns about a pending study, previous letters, a value that differs and a ne
     $warnings = collect($json['warnings']);
 
     expect($warnings->where('row', 2)->pluck('message')->implode('|'))
-        ->toContain('قيد الانتظار')->toContain('كتب سابقة')->toContain('تختلف عن السجل')
-        ->and($warnings->where('row', 2)->pluck('column')->all())->toContain('الاسم الرباعي')
-        ->and($warnings->where('row', 3)->pluck('message')->implode('|'))->toContain('غير موجود في السجل');
+        ->toContain('قيد الانتظار')->toContain('كتب سابقة')
+        ->and($warnings->where('row', 3)->pluck('message')->implode('|'))->toContain('غير موجود في السجل')
+        ->and($json['diffs']['counts'])->toBe(['missing' => 1, 'name' => 1, 'other' => 0])
+        ->and($json['diffs']['rows'][0])->toMatchArray(['row' => 2, 'kind' => 'name', 'allowed' => ['ours', 'file', 'skip']])
+        ->and($json['diffs']['rows'][0]['fields'])->toBe([['field' => 'full_name', 'label' => 'الاسم الرباعي', 'ours' => 'اسم مسجل في السجل', 'file' => 'اسم مختلف في الملف']])
+        ->and($json['diffs']['rows'][1])->toMatchArray(['row' => 3, 'kind' => 'missing', 'allowed' => ['file', 'skip'], 'fields' => []]);
 });
 
 it('turns a missing required column into a file level error', function () {
@@ -171,7 +176,7 @@ it('imports every row in one go with consecutive numbers, one sender and a snaps
     $user = importer();
     $version = DataVersion::current();
 
-    sendFile($user, $file)->assertRedirect(route('case-studies.import.create'))
+    sendFile($user, $file, choices: [2 => 'ours'])->assertRedirect(route('case-studies.import.create'))
         ->assertSessionHas('import_result.count', 2);
 
     $import = CaseStudyImport::query()->firstOrFail();
@@ -290,14 +295,28 @@ it('refuses a sector of another governorate and a name that is not in the lists'
         ->and($errors->where('row', 3)->pluck('column')->all())->toContain('المحافظة');
 });
 
-it('needs the permission to add people for a row of a new person only', function () {
+it('lets a user without the permission to add people only skip an unknown id, and does not block the save', function () {
     $user = Form::user(['case_studies.import']);
     $known = filledPerson();
     $file = importFile([Book::newPerson(['national_id' => $known->national_id]), Book::newPerson()]);
 
-    $errors = collect(checkFile($user, $file)->json('errors'));
+    $json = checkFile($user, $file)->assertJsonPath('ok', true)->json();
 
-    expect($errors->pluck('row')->all())->toBe([3]);
+    $unknown = collect($json['diffs']['rows'])->firstWhere('kind', 'missing');
+
+    expect($json['errors'])->toBe([])
+        ->and($unknown['row'])->toBe(3)
+        ->and($unknown['allowed'])->toBe(['skip']);
+});
+
+it('refuses a forged file choice on an unknown id for a user without the permission to add people', function () {
+    $user = Form::user(['case_studies.import']);
+    $file = importFile([Book::newPerson()]);
+
+    sendFile($user, $file, choices: [2 => 'file'])->assertInvalid(['file']);
+
+    expect(Person::query()->count())->toBe(0)
+        ->and(CaseStudy::query()->count())->toBe(0);
 });
 
 it('requires gender and marital status only when the registry has none', function () {
@@ -327,7 +346,7 @@ it('never overwrites a field someone filled after the check', function () {
         }
     });
 
-    sendFile(importer(), $file)->assertSessionHasNoErrors();
+    sendFile(importer(), $file, choices: [2 => 'ours'])->assertSessionHasNoErrors();
 
     expect($filled)->toBeTrue()
         ->and($blank->fresh()->gender)->toBe(Gender::Female);

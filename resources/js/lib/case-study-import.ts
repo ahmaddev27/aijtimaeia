@@ -1,4 +1,5 @@
 import { xsrfToken } from '@/lib/case-study';
+import type { ImportDiffs } from '@/lib/import-diff';
 import { preview as previewRoute } from '@/routes/case-studies/import';
 
 export type ImportIssue = {
@@ -15,6 +16,7 @@ export type ImportPreview = {
     warnings: ImportIssue[];
     warnings_total: number;
     summary: { rows: number; new_people: number; known_people: number };
+    diffs: ImportDiffs;
     file_sha256: string;
 };
 

@@ -6,6 +6,8 @@ use App\Enums\IdStatus;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyImportRepository;
 use App\Services\CaseStudies\FilledFieldGuard;
+use App\Services\Import\Diff\ImportDiffDescriber;
+use App\Services\Import\Diff\ImportDiffRow;
 
 /**
  * Checks every row of the file against the registry (issue #253) and decides what each row does to its person.
@@ -20,9 +22,10 @@ class CaseImportAnalyzer
         private readonly CaseStudyImportRepository $repository,
         private readonly FilledFieldGuard $guard,
         private readonly CaseImportLookups $lookups,
+        private readonly ImportDiffDescriber $differences,
     ) {}
 
-    public function analyze(CaseImportSheet $sheet, bool $canCreatePeople): CaseImportPlan
+    public function analyze(CaseImportSheet $sheet, bool $canCreatePeople, bool $canUpdatePeople = false): CaseImportPlan
     {
         $columns = CaseImportColumns::resolve($sheet->header);
         if ($columns['errors'] !== []) {
@@ -40,7 +43,7 @@ class CaseImportAnalyzer
             $key = $row->id->normalized ?? $row->id->raw;
             $rowErrors = [...$row->issues, ...$this->duplicate($row, $key, $seen)];
             $person = $row->id->normalized === null ? null : ($people[$row->id->normalized] ?? null);
-            $plan = $person === null ? $this->newPerson($row, $canCreatePeople) : $this->knownPerson($row, $person, $counts);
+            $plan = $person === null ? $this->newPerson($row, $canCreatePeople) : $this->knownPerson($row, $person, $counts, $canUpdatePeople);
 
             $errors = [...$errors, ...$rowErrors, ...$plan['errors']];
             $warnings = [...$warnings, ...$plan['warnings']];
@@ -99,22 +102,26 @@ class CaseImportAnalyzer
     /** @return array{errors: list<CaseImportIssue>, warnings: list<CaseImportIssue>, planned: CaseImportPlanRow|null} */
     private function newPerson(CaseImportRow $row, bool $canCreate): array
     {
+        if (! $canCreate) {
+            // Without the permission the row can only be skipped, so it never blocks the save (#264).
+            return ['errors' => [], 'warnings' => [], 'planned' => new CaseImportPlanRow($row, null, [], $this->differences->missing($row, false))];
+        }
+
         $errors = [];
-        $canCreate || $errors[] = new CaseImportIssue($row->number, null, (string) __('case_study_import.errors.create_person_forbidden'));
         foreach (['full_name', 'gender', 'marital_status'] as $key) {
             isset($row->person[$key]) || $this->hasIssue($row, $key) || $errors[] = CaseImportIssue::forColumn($row->number, $key, (string) __('case_study_import.errors.required_new_person'));
         }
         $errors = [...$errors, ...$this->hierarchy($row, $row->person)];
         $warnings = [new CaseImportIssue($row->number, null, (string) __('case_study_import.warnings.new_person')), ...$this->idWarnings($row)];
 
-        return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, null, $this->guard->submitted($row->person))];
+        return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, null, $this->guard->submitted($row->person), $this->differences->missing($row, $canCreate))];
     }
 
     /**
      * @param  array<int, array{pending: int, previous: int}>  $counts
      * @return array{errors: list<CaseImportIssue>, warnings: list<CaseImportIssue>, planned: CaseImportPlanRow|null}
      */
-    private function knownPerson(CaseImportRow $row, Person $person, array $counts): array
+    private function knownPerson(CaseImportRow $row, Person $person, array $counts, bool $canUpdate): array
     {
         if ($person->trashed()) {
             return ['errors' => [new CaseImportIssue($row->number, null, (string) __('case_study_import.errors.person_deleted'))], 'warnings' => [], 'planned' => null];
@@ -122,9 +129,35 @@ class CaseImportAnalyzer
 
         $compared = $this->guard->compare($person, $row->person);
         $errors = [...$this->missingForPerson($row, $person), ...$this->hierarchy($row, $this->effective($person, $compared['blanks']))];
-        $warnings = [...$this->differing($row, $compared['differing']), ...$this->history($row, $counts[$person->id] ?? null)];
+        $warnings = $this->history($row, $counts[$person->id] ?? null);
 
-        return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, $person, $compared['blanks'])];
+        return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, $person, $compared['blanks'], $this->difference($row, $person, $compared, $canUpdate))];
+    }
+
+    /**
+     * @param  array{blanks: array<string, mixed>, differing: list<string>}  $compared
+     */
+    private function difference(CaseImportRow $row, Person $person, array $compared, bool $canUpdate): ?ImportDiffRow
+    {
+        if ($compared['differing'] === []) {
+            return null;
+        }
+
+        return $this->differences->differing($row, $person, $compared['differing'], $canUpdate && $this->fileKeepsHierarchy($row, $person, $compared));
+    }
+
+    /**
+     * @param  array{blanks: array<string, mixed>, differing: list<string>}  $compared
+     * @return bool whether the place stays consistent when the file's values replace the registry's
+     */
+    private function fileKeepsHierarchy(CaseImportRow $row, Person $person, array $compared): bool
+    {
+        $place = $this->effective($person, $compared['blanks']);
+        foreach (array_intersect(array_keys(self::COLUMN_OF_FIELD), $compared['differing']) as $field) {
+            $place[$field] = $row->person[$field];
+        }
+
+        return $this->lookups->consistent($this->id($place, 'governorate_id'), $this->id($place, 'sector_id'), $this->id($place, 'region_id'));
     }
 
     /** @return list<CaseImportIssue> gender and marital status are required only when the person has no value */
@@ -169,17 +202,6 @@ class CaseImportAnalyzer
     private function id(array $place, string $field): ?int
     {
         return isset($place[$field]) ? (int) $place[$field] : null;
-    }
-
-    /**
-     * @param  list<string>  $fields
-     * @return list<CaseImportIssue>
-     */
-    private function differing(CaseImportRow $row, array $fields): array
-    {
-        return array_map(fn (string $field): CaseImportIssue => CaseImportIssue::forColumn(
-            $row->number, self::COLUMN_OF_FIELD[$field] ?? $field, (string) __('case_study_import.warnings.differs_from_registry'),
-        ), $fields);
     }
 
     /**

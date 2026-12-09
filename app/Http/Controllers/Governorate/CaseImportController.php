@@ -52,7 +52,7 @@ class CaseImportController extends Controller
 
     public function store(StoreGovernorateCaseImportRequest $request, GovernorateCaseImportService $service): RedirectResponse
     {
-        $count = $service->import($request->user(), $request->filePath(), $request->fileHash());
+        $count = $service->import($request->user(), $request->filePath(), $request->fileHash(), $request->choices());
 
         return to_route('governorate.cases.import.create')->with('import_result', ['count' => $count])->header('Cache-Control', 'no-store');
     }

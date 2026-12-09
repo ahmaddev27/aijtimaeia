@@ -40,7 +40,7 @@ class EloquentCaseStudyImportRepository implements CaseStudyImportRepository
 
     public function personsByNationalIds(array $nationalIds, bool $lock = false): Collection
     {
-        return $nationalIds === [] ? new Collection : $this->personsQuery($nationalIds)->when($lock, fn (Builder $query) => $query->lockForUpdate())->get();
+        return $nationalIds === [] ? new Collection : $this->personsQuery($nationalIds)->when($lock, fn (Builder $query) => $query->orderBy('id')->lockForUpdate())->get();
     }
 
     /**

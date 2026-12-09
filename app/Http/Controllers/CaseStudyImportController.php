@@ -51,7 +51,7 @@ class CaseStudyImportController extends Controller
 
     public function store(StoreCaseImportRequest $request, CaseStudyImportService $service): RedirectResponse
     {
-        $result = $service->import($request->filePath(), $request->fileHash(), $request->sender());
+        $result = $service->import($request->filePath(), $request->fileHash(), $request->sender(), $request->choices());
 
         return redirect()->route('case-studies.import.create')->with('import_result', $result->toArray())->header('Cache-Control', 'no-store');
     }

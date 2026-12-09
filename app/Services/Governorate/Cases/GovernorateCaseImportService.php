@@ -5,6 +5,7 @@ namespace App\Services\Governorate\Cases;
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\MemberRequestSource;
+use App\Models\Person;
 use App\Models\User;
 use App\Repositories\Contracts\DataReviewRepository;
 use App\Repositories\Contracts\MemberRequestRepository;
@@ -13,13 +14,16 @@ use App\Services\Import\CaseStudies\CaseImportFileException;
 use App\Services\Import\CaseStudies\CaseImportPlan;
 use App\Services\Import\CaseStudies\CaseImportPlanRow;
 use App\Services\Import\CaseStudies\CaseImportReader;
+use App\Services\Import\Diff\ImportDiffChoices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
  * The Excel import of a governorate's own cases (#263). The file is read from the path of the upload and never stored.
  * `preview()` only reads and checks. `import()` reads and checks the same file again and writes every row, accepted at
- * once, in one transaction, or nothing. Differences from the registry never change it: they open review items.
+ * once, in one transaction, or nothing. A row that differs from the registry needs the user's choice (#264): the
+ * registry's data (a difference in the name, phone or gender then opens a review item) or a skip. The portal never
+ * changes the registry: the file's data is not offered.
  */
 class GovernorateCaseImportService
 {
@@ -32,6 +36,7 @@ class GovernorateCaseImportService
         private readonly MemberRequestRepository $requests,
         private readonly DataReviewRepository $dataReviews,
         private readonly AuditLogger $audit,
+        private readonly ImportDiffChoices $choices,
     ) {}
 
     /**
@@ -43,29 +48,33 @@ class GovernorateCaseImportService
     }
 
     /**
+     * @param  array<int|string, mixed>  $choices  Excel row number => choice for each row that differs from the registry
      * @return int how many cases were added
      *
-     * @throws ValidationException when the file changed since the preview, has an error, or another add of the governorate is running
+     * @throws ValidationException when the file changed since the preview, has an error, a differing row has no choice, or another add of the governorate is running
      */
-    public function import(User $account, string $path, string $expectedHash): int
+    public function import(User $account, string $path, string $expectedHash, array $choices = []): int
     {
         $governorateId = $account->portalGovernorateId();
 
-        return $this->lock->run($governorateId, 'file', function () use ($account, $governorateId, $path, $expectedHash): int {
+        return $this->lock->run($governorateId, 'file', function () use ($account, $governorateId, $path, $expectedHash, $choices): int {
             $hash = $this->hash($path);
             hash_equals($expectedHash, $hash) || throw $this->fileError(__('case_study_import.errors.hash_mismatch'));
 
-            return DB::transaction(fn (): int => $this->write($account, $governorateId, $this->analyze($path, $governorateId), $hash));
+            return DB::transaction(fn (): int => $this->write($account, $governorateId, $this->analyze($path, $governorateId), $hash, $choices));
         });
     }
 
-    private function write(User $account, int $governorateId, CaseImportPlan $plan, string $hash): int
+    /** @param  array<int|string, mixed>  $choices */
+    private function write(User $account, int $governorateId, CaseImportPlan $checked, string $hash, array $choices): int
     {
-        $plan->ok() || throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
+        $checked->ok() || throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
+        $plan = $this->choices->resolve($checked, $choices);
+        $plan->rows !== [] || throw $this->fileError(__('case_study_import.errors.all_skipped'));
         $accountId = (int) $account->getKey();
 
         $this->requests->insertAdded(array_map(fn (CaseImportPlanRow $planned): array => $this->attributes->row(
-            $planned->person ?? throw $this->fileError(__('case_study_import.errors.not_valid_anymore')),
+            $this->person($planned),
             $planned->row->person,
             $planned->row->study,
             $governorateId,
@@ -78,9 +87,15 @@ class GovernorateCaseImportService
         $this->audit->event(AuditLogName::Intake, AuditEvent::Imported, null, [
             'governorate_id' => $governorateId, 'user_id' => $accountId, 'rows' => count($plan->rows),
             'reviews' => count($items), 'file_sha256' => $hash, 'source' => MemberRequestSource::Import->value,
+            'skipped_rows' => count($checked->rows) - count($plan->rows),
         ]);
 
         return count($plan->rows);
+    }
+
+    private function person(CaseImportPlanRow $planned): Person
+    {
+        return $planned->person ?? throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
     }
 
     private function analyze(string $path, int $governorateId): CaseImportPlan

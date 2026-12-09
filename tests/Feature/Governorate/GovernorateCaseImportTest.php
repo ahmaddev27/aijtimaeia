@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AuditEvent;
+use App\Enums\AuditLogName;
 use App\Enums\DataReviewStatus;
 use App\Enums\DataReviewType;
 use App\Enums\Gender;
@@ -17,6 +18,7 @@ use App\Models\User;
 use App\Services\Export\Definitions\GovernorateCaseImportTemplateExport;
 use App\Services\Governorate\Cases\GovernorateCaseColumns;
 use App\Services\Import\CaseStudies\CaseImportColumns;
+use App\Support\DataVersion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
@@ -80,10 +82,12 @@ function gcCheck(User $account, UploadedFile $file): TestResponse
     return test()->actingAs($account)->withHeader('Accept', 'application/json')->post(route('governorate.cases.import.preview'), ['file' => $file]);
 }
 
-function gcSend(User $account, UploadedFile $file, ?string $hash = null): TestResponse
+/** @param  array<int, string>|null  $choices  Excel row number => ours, file or skip */
+function gcSend(User $account, UploadedFile $file, ?string $hash = null, ?array $choices = null): TestResponse
 {
     return test()->actingAs($account)->post(route('governorate.cases.import.store'), [
         'file' => $file, 'file_sha256' => $hash ?? (string) hash_file('sha256', $file->getRealPath()),
+        ...($choices === null ? [] : ['choices' => $choices]),
     ]);
 }
 
@@ -139,7 +143,7 @@ it('refuses a file whose columns are not the template', function () {
         ->assertJsonPath('ok', false)->assertJsonPath('file_errors.0', __('case_study_import.errors.unknown_column', ['column' => 'M']));
 });
 
-it('names the row of an id outside the governorate, an unknown id, a duplicate and an open request', function () {
+it('names the row of a duplicate and an open request, and lists an id outside the governorate to skip', function () {
     $account = Kit::account();
     $other = Person::factory()->create(['governorate_id' => Governorate::factory()]);
     $open = gcPerson($account);
@@ -152,10 +156,11 @@ it('names the row of an id outside the governorate, an unknown id, a duplicate a
     ]))->assertOk()->assertJsonPath('ok', false);
 
     $messages = collect($response->json('errors'))->mapWithKeys(fn (array $issue): array => [$issue['row'] => $issue['message']]);
-    expect($messages[3])->toBe(__('governorate_cases.errors.not_in_governorate'))
-        ->and($messages[4])->toBe(__('governorate_cases.errors.not_in_governorate'))
+    expect($messages->keys()->all())->toBe([5, 6])
         ->and($messages[5])->toBe(__('governorate_cases.errors.open_request'))
-        ->and($messages[6])->toBe(__('case_study_import.errors.duplicate_id', ['row' => 2]));
+        ->and($messages[6])->toBe(__('case_study_import.errors.duplicate_id', ['row' => 2]))
+        ->and($response->json('diffs.counts'))->toBe(['missing' => 2, 'name' => 0, 'other' => 0])
+        ->and($response->json('diffs.rows.0'))->toBe(['row' => 3, 'kind' => 'missing', 'allowed' => ['skip'], 'fields' => []]);
 });
 
 it('asks for the gender the registry lacks, from the file', function () {
@@ -245,9 +250,10 @@ it('records a difference in the name, phone or gender for review and keeps the r
     $file = gcFile([gcRow($person, ['full_name' => 'اسم مختلف تماما', 'phone_primary' => FakePhone::local(), 'gender' => Gender::Female->label(), 'marital_status' => MaritalStatus::Single->label()])]);
 
     $preview = gcCheck($account, $file)->assertOk()->assertJsonPath('ok', true);
-    expect($preview->json('warnings_total'))->toBe(4);
+    expect($preview->json('diffs.counts'))->toBe(['missing' => 0, 'name' => 1, 'other' => 0])
+        ->and(array_column($preview->json('diffs.rows.0.fields'), 'field'))->toBe(['full_name', 'gender', 'marital_status', 'phone_primary']);
 
-    gcSend($account, $file)->assertSessionHasNoErrors();
+    gcSend($account, $file, choices: [2 => 'ours'])->assertSessionHasNoErrors();
 
     $items = DataReview::query()->orderBy('field')->get();
     expect($items->pluck('field')->all())->toBe(['full_name', 'gender', 'phone_primary'])
@@ -265,6 +271,77 @@ it('records a difference in the name, phone or gender for review and keeps the r
         ->and(MemberRequest::query()->sole()->full_name)->toBe($person->full_name);
 });
 
+it('never offers the file data to the portal, refuses a forged choice and leaves the registry unchanged', function () {
+    $account = Kit::account();
+    $person = gcPerson($account, ['phone_primary' => FakePhone::local()]);
+    $file = gcFile([gcRow($person, ['full_name' => 'اسم محدث من الملف'])]);
+    $version = DataVersion::current();
+
+    expect(gcCheck($account, $file)->assertOk()->json('diffs.rows.0.allowed'))->toBe(['ours', 'skip']);
+
+    gcSend($account, $file, choices: [2 => 'file'])->assertInvalid(['file']);
+
+    expect($person->fresh()->full_name)->toBe($person->full_name)
+        ->and(MemberRequest::query()->count())->toBe(0)
+        ->and(DataReview::query()->count())->toBe(0)
+        ->and(Activity::query()->where('log_name', AuditLogName::Person->value)->count())->toBe(0)
+        ->and(DataVersion::current())->toBe($version);
+});
+
+it('opens each review item once and adds none when the same differences come in a second import', function () {
+    $account = Kit::account();
+    $person = gcPerson($account);
+    $file = gcFile([gcRow($person, ['full_name' => 'اسم آخر في الملف'])]);
+
+    gcSend($account, $file, choices: [2 => 'ours'])->assertSessionHasNoErrors();
+    expect(DataReview::query()->count())->toBe(1);
+
+    MemberRequest::query()->delete();
+    gcSend($account, gcFile([gcRow($person, ['full_name' => 'اسم آخر في الملف'])]), choices: [2 => 'ours'])->assertSessionHasNoErrors();
+
+    expect(DataReview::query()->count())->toBe(1);
+});
+
+it('skips an id outside the governorate, by default and by choice, and never lets the file choice reach another governorate', function () {
+    $account = Kit::account();
+    $other = Person::factory()->create(['governorate_id' => Governorate::factory(), 'gender' => Gender::Male, 'marital_status' => MaritalStatus::Single]);
+    $good = gcPerson($account);
+    $file = gcFile([gcRow($good), gcRow($other, ['full_name' => 'اسم لا يجب أن يصل'])]);
+
+    gcSend($account, $file, choices: [3 => 'file'])->assertSessionHasErrors('file');
+    expect(MemberRequest::query()->count())->toBe(0);
+
+    gcSend($account, $file)->assertSessionHasNoErrors();
+
+    expect(MemberRequest::query()->sole()->person_id)->toBe($good->id)
+        ->and($other->fresh()->full_name)->toBe($other->full_name);
+});
+
+it('refuses the save while a differing row has no choice, and writes nothing', function () {
+    $account = Kit::account();
+    $person = gcPerson($account);
+    $file = gcFile([gcRow($person, ['full_name' => 'اسم آخر في الملف'])]);
+
+    gcSend($account, $file)->assertSessionHasErrors('file');
+    gcSend($account, $file, choices: [2 => 'merge'])->assertSessionHasErrors('choices.2');
+
+    expect(MemberRequest::query()->count())->toBe(0)
+        ->and($person->fresh()->full_name)->toBe($person->full_name);
+});
+
+it('skips a differing row without touching the registry or opening a review item', function () {
+    $account = Kit::account();
+    $person = gcPerson($account);
+    $kept = gcPerson($account);
+
+    gcSend($account, gcFile([gcRow($person, ['full_name' => 'اسم آخر في الملف']), gcRow($kept)]), choices: [2 => 'skip'])->assertSessionHasNoErrors();
+
+    expect(MemberRequest::query()->sole()->person_id)->toBe($kept->id)
+        ->and(DataReview::query()->count())->toBe(0)
+        ->and($person->fresh()->full_name)->toBe($person->full_name)
+        ->and(Activity::query()->where('event', AuditEvent::Imported->value)->sole()->properties['skipped_rows'])->toBe(1);
+});
+
 it('opens no review item for values that match the registry', function () {
     $account = Kit::account();
     $person = gcPerson($account);
@@ -279,7 +356,7 @@ it('audits the import with counts and the file fingerprint, and no personal data
     $person = gcPerson($account);
     $file = gcFile([gcRow($person, ['full_name' => 'اسم لا يجب أن يظهر'])]);
 
-    gcSend($account, $file)->assertSessionHasNoErrors();
+    gcSend($account, $file, choices: [2 => 'ours'])->assertSessionHasNoErrors();
 
     $entry = Activity::query()->where('event', AuditEvent::Imported->value)->sole();
     $text = json_encode($entry->getAttributes(), JSON_UNESCAPED_UNICODE);
