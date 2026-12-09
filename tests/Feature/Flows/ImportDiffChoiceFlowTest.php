@@ -83,12 +83,13 @@ it('walks the governorate import from the check, through the choices, to the acc
     $this->post(route('governorate.cases.import.store'), ['file' => $file, 'file_sha256' => $hash])->assertInvalid('file');
     expect(MemberRequest::query()->count())->toBe(0);
 
-    $this->post(route('governorate.cases.import.store'), ['file' => $file, 'file_sha256' => $hash, 'choices' => [2 => 'ours', 3 => 'file', 4 => 'skip']])
+    $this->post(route('governorate.cases.import.store'), ['file' => $file, 'file_sha256' => $hash, 'choices' => [2 => 'ours', 3 => 'ours', 4 => 'skip']])
         ->assertSessionHasNoErrors()->assertRedirect(route('governorate.cases.import.create'));
 
     expect(MemberRequest::query()->count())->toBe(2)
         ->and($ours->fresh()->full_name)->toBe($ours->full_name)
-        ->and($theirs->fresh()->full_name)->toBe('اسم الملف الثاني')
-        ->and(MemberRequest::query()->where('person_id', $theirs->id)->sole()->full_name)->toBe('اسم الملف الثاني')
+        ->and($theirs->fresh()->full_name)->toBe($theirs->full_name)
+        ->and(MemberRequest::query()->where('person_id', $theirs->id)->sole()->full_name)->toBe($theirs->full_name)
+        ->and(DataReview::query()->count())->toBe(2)
         ->and(MemberRequest::query()->where('person_id', $outside->id)->exists())->toBeFalse();
 });

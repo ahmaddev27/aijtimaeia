@@ -279,7 +279,7 @@ it('never offers the file data to the portal, refuses a forged choice and leaves
 
     expect(gcCheck($account, $file)->assertOk()->json('diffs.rows.0.allowed'))->toBe(['ours', 'skip']);
 
-    gcSend($account, $file, choices: [2 => 'file'])->assertSessionHasErrors('file');
+    gcSend($account, $file, choices: [2 => 'file'])->assertInvalid(['file']);
 
     expect($person->fresh()->full_name)->toBe($person->full_name)
         ->and(MemberRequest::query()->count())->toBe(0)
