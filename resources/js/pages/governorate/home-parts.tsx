@@ -60,9 +60,11 @@ export function Money({ amount, label }: { amount: string; label: string }) {
 
 export function Section({
     title,
+    note,
     children,
 }: {
     title: string;
+    note?: string;
     children: ReactNode;
 }) {
     const id = useId();
@@ -72,6 +74,7 @@ export function Section({
             <h2 id={id} className="text-base font-bold">
                 {title}
             </h2>
+            {note && <p className="text-sm text-muted-foreground">{note}</p>}
             {children}
         </section>
     );
@@ -87,7 +90,7 @@ const FIGURES: { key: keyof HomeBudgetLine; title: string }[] = [
     { key: 'monthly', title: 'المخصص الشهري' },
     { key: 'carried', title: 'المرحّل' },
     { key: 'extra', title: 'الإضافي' },
-    { key: 'spent', title: 'المصروف' },
+    { key: 'spent', title: 'المصروف (بتاريخ الصرف)' },
     { key: 'remaining', title: 'المتبقي' },
 ];
 

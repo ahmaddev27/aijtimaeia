@@ -30,23 +30,26 @@ interface GovernorateBudgetRepository
      * The ledger up to the end of the month: everything before it (the carried part) and the month's own monthly and
      * extra amounts, by the budget month of each entry.
      *
+     * @param  BudgetLineRef|null  $line  only this line's groups (the home page of one governorate); null for the whole sheet
      * @return list<EntryGroup>
      */
-    public function entrySums(BudgetPeriod $period): array;
+    public function entrySums(BudgetPeriod $period, ?BudgetLineRef $line = null): array;
 
     /**
      * Disbursed case studies up to the end of the month (business days in Gaza): what was spent before it and in it.
      *
+     * @param  BudgetLineRef|null  $line  as `entrySums()`
      * @return list<SpendGroup>
      */
-    public function studySpend(BudgetPeriod $period): array;
+    public function studySpend(BudgetPeriod $period, ?BudgetLineRef $line = null): array;
 
     /**
      * Disbursed humanitarian cases, as `studySpend()`.
      *
+     * @param  BudgetLineRef|null  $line  as `entrySums()`
      * @return list<SpendGroup>
      */
-    public function externalSpend(BudgetPeriod $period): array;
+    public function externalSpend(BudgetPeriod $period, ?BudgetLineRef $line = null): array;
 
     /** @return list<int> the active governorates in their order */
     public function activeGovernorateIds(): array;

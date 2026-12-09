@@ -49,4 +49,6 @@ export type HomeProps = {
     budget: HomeBudgetLine[];
     options: HomeOptions;
     links: HomeLinks;
+    /** Short hints from the server, so the wording lives in the language file. */
+    notes: { committee: string };
 };

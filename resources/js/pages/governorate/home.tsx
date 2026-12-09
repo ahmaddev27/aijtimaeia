@@ -148,7 +148,7 @@ function CommitteeSection({ props }: { props: HomeProps }) {
     const { committee } = props;
 
     return (
-        <Section title="عند اللجنة">
+        <Section title="عند اللجنة" note={props.notes.committee}>
             <Grid>
                 <Stat
                     title="قيد الانتظار"
@@ -166,7 +166,7 @@ function CommitteeSection({ props }: { props: HomeProps }) {
                 {committee.disbursed_amounts.map((paid) => (
                     <Stat
                         key={paid.currency}
-                        title={`المصروف بال${paid.label}`}
+                        title={`المصروف بال${paid.label} من كتب هذا الشهر`}
                         value={
                             <Money amount={paid.amount} label={paid.label} />
                         }

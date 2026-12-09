@@ -8,6 +8,11 @@ use App\Models\Governorate;
 use App\Models\GovernorateLetter;
 use App\Models\MemberRequest;
 use App\Models\User;
+use App\Repositories\Contracts\GovernorateBudgetRepository;
+use App\Services\Budgets\BudgetMonth;
+use App\Services\Budgets\BudgetPeriod;
+use App\Services\Budgets\BudgetReportService;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -62,7 +67,7 @@ it('counts the link requests of the month by status and the cases added by hand 
     homeRequest($this->gov, $inMarch, MemberRequestStatus::Rejected);
     MemberRequest::factory()->added()->count(2)->create(['governorate_id' => $this->gov, 'created_at' => $inMarch]);
     MemberRequest::factory()->added(MemberRequestSource::Import)->create(['governorate_id' => $this->gov, 'created_at' => $inMarch]);
-    // Outside the month: the last minute of February in Gaza, and a request of another governorate in March.
+    // Outside the month: the last minute of February in business time, and a request of another governorate in March.
     homeRequest($this->gov, '2026-02-28 21:30:00');
     homeRequest($this->other, $inMarch);
 
@@ -73,7 +78,7 @@ it('counts the link requests of the month by status and the cases added by hand 
     ]);
 });
 
-it('starts the month at midnight of Gaza, not of UTC', function () {
+it('starts the month at midnight of business time, not of UTC', function () {
     homeRequest($this->gov, '2026-02-28 22:30:00');
 
     expect(homeProps($this->account)['requests']['link']['total'])->toBe(1);
@@ -232,4 +237,94 @@ it('asks the database a fixed number of questions however many rows there are', 
     CaseStudy::factory()->disbursed()->count(5)->create(['sender_governorate_id' => $this->gov, 'created_at' => '2026-03-06 09:00:00']);
 
     expect($count())->toBe($few);
+});
+
+it('shows exactly the line of the budget report for the same governorate, month and currency, with other lines around it', function () {
+    $mine = Budget::governorateLine($this->gov);
+    $otherLine = Budget::governorateLine($this->other);
+    $fund = Budget::fund(Budget::CENTRAL);
+    foreach ([Currency::Ils, Currency::Usd] as $currency) {
+        $unit = $currency === Currency::Ils ? 1 : 3;
+        Budget::monthly($mine, $currency, (string) (800 * $unit).'.00', '2026-02');
+        Budget::monthly($mine, $currency, (string) (1000 * $unit).'.00', '2026-03');
+        Budget::extra($mine, $currency, (string) (25 * $unit).'.50', '2026-03');
+        Budget::study($this->gov, $currency, (string) (300 * $unit).'.00', '2026-02-10 09:00:00');
+        Budget::study($this->gov, $currency, (string) (120 * $unit).'.00', '2026-03-10 09:00:00');
+        Budget::external($this->gov, $currency, (string) (15 * $unit).'.25', '2026-03-11 09:00:00');
+        // Not this line: another governorate's ledger and spending, and spending charged to a fund of the same governorate.
+        Budget::monthly($otherLine, $currency, '7777.00', '2026-03');
+        Budget::study($this->other, $currency, '555.00', '2026-03-10 09:00:00');
+        Budget::study($this->gov, $currency, '999.00', '2026-03-12 09:00:00', $fund->id);
+        Budget::monthly(Budget::fundLine(Budget::CENTRAL), $currency, '4444.00', '2026-03');
+    }
+    $homeBudget = collect(homeProps($this->account)['budget'])->keyBy('currency');
+
+    foreach ([Currency::Ils, Currency::Usd] as $currency) {
+        $report = app(BudgetReportService::class)->report(new BudgetPeriod(new BudgetMonth(2026, 3), $currency));
+        $row = collect($report['rows'])->firstWhere('key', 'g'.$this->gov);
+
+        expect($homeBudget[$currency->value])->toMatchArray([
+            'monthly' => $row['monthly'], 'carried' => $row['carried'], 'extra' => $row['extra'], 'spent' => $row['spent'], 'remaining' => $row['remaining'],
+        ])->and($row['spent'])->not->toBe('0.00');
+    }
+});
+
+it('reads only the groups of the line from the budget repository when it is given one', function () {
+    $mine = Budget::governorateLine($this->gov);
+    Budget::monthly($mine, Currency::Ils, '10.00', '2026-03');
+    Budget::monthly(Budget::governorateLine($this->other), Currency::Ils, '20.00', '2026-03');
+    Budget::study($this->gov, Currency::Ils, '5.00', '2026-03-10 09:00:00');
+    Budget::study($this->other, Currency::Ils, '6.00', '2026-03-10 09:00:00');
+    Budget::external($this->other, Currency::Ils, '7.00', '2026-03-10 09:00:00');
+    $period = new BudgetPeriod(new BudgetMonth(2026, 3), Currency::Ils);
+    $repository = app(GovernorateBudgetRepository::class);
+
+    expect($repository->entrySums($period))->toHaveCount(2)
+        ->and($repository->entrySums($period, $mine))->toHaveCount(1)
+        ->and($repository->studySpend($period))->toHaveCount(2)
+        ->and($repository->studySpend($period, $mine))->toHaveCount(1)
+        ->and($repository->externalSpend($period))->toHaveCount(1)
+        ->and($repository->externalSpend($period, $mine))->toBe([]);
+});
+
+it('ends the month at the business-time midnight, and a UTC evening that is already the next day belongs to the next month', function () {
+    $zone = config('app.business_timezone');
+    $endOfMarch = CarbonImmutable::parse('2026-04-01 00:00:00', $zone)->utc();
+    $startOfMarch = CarbonImmutable::parse('2026-03-01 00:00:00', $zone)->utc();
+    homeRequest($this->gov, $startOfMarch->subMinute()->format('Y-m-d H:i:s'));
+    homeRequest($this->gov, $startOfMarch->format('Y-m-d H:i:s'));
+    homeRequest($this->gov, $endOfMarch->subMinute()->format('Y-m-d H:i:s'));
+    homeRequest($this->gov, $endOfMarch->format('Y-m-d H:i:s'));
+    // Late in UTC on the 31st, but already April in business time.
+    $utcEvening = CarbonImmutable::parse('2026-03-31 23:30:00', 'UTC');
+    expect($utcEvening->setTimezone($zone)->month)->toBe(4);
+    homeRequest($this->gov, $utcEvening->format('Y-m-d H:i:s'));
+    GovernorateLetter::factory()->create(['governorate_id' => $this->gov, 'requests_count' => 1, 'created_at' => $endOfMarch->subMinute()->format('Y-m-d H:i:s')]);
+    GovernorateLetter::factory()->create(['governorate_id' => $this->gov, 'requests_count' => 1, 'created_at' => $endOfMarch->format('Y-m-d H:i:s')]);
+
+    $march = homeProps($this->account, ['year' => 2026, 'month' => 3]);
+    $april = homeProps($this->account, ['year' => 2026, 'month' => 4]);
+
+    expect($march['requests']['link']['total'])->toBe(2)->and($march['letters']['letters'])->toBe(1)
+        ->and($april['requests']['link']['total'])->toBe(2)->and($april['letters']['letters'])->toBe(1);
+});
+
+it('counts a study in the month its letter was sent, even when it is disbursed in the next month, while the budget spends it when disbursed', function () {
+    CaseStudy::factory()->disbursed()->create([
+        'sender_governorate_id' => $this->gov, 'governorate_id' => $this->gov, 'currency' => Currency::Ils, 'amount' => '80.00',
+        'created_at' => '2026-03-06 09:00:00', 'disbursed_at' => '2026-04-08 09:00:00',
+    ]);
+
+    $march = homeProps($this->account, ['year' => 2026, 'month' => 3]);
+    $april = homeProps($this->account, ['year' => 2026, 'month' => 4]);
+    $spent = fn (array $props): string => collect($props['budget'])->firstWhere('currency', 'ILS')['spent'];
+
+    expect($march['committee']['disbursed'])->toBe(1)->and($march['committee']['disbursed_amounts'][1]['amount'])->toBe('80.00')
+        ->and($spent($march))->toBe('0.00')
+        ->and($april['committee']['disbursed'])->toBe(0)->and($april['committee']['disbursed_amounts'][1]['amount'])->toBe('0.00')
+        ->and($spent($april))->toBe('80.00');
+});
+
+it('says in its own words that the committee numbers follow the sending month', function () {
+    expect(homeProps($this->account)['notes']['committee'])->toBe(__('governorate_portal.home.committee_note'))->not->toBe('');
 });

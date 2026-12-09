@@ -68,16 +68,14 @@ class GovernorateHomeService
     /** @return Requests */
     private function requests(int $governorateId, BudgetMonth $month): array
     {
-        $by = ['link' => array_fill_keys(array_column(MemberRequestStatus::cases(), 'value'), 0), 'manual' => 0, 'import' => 0];
+        // Every source and status of the enums starts at zero, so a new case can never raise an undefined key.
+        $zeroStatuses = array_fill_keys(array_column(MemberRequestStatus::cases(), 'value'), 0);
+        $by = array_fill_keys(array_column(MemberRequestSource::cases(), 'value'), $zeroStatuses);
         foreach ($this->counts->requestGroups($governorateId, $month) as $group) {
-            if ($group['source'] === MemberRequestSource::Link->value) {
-                $by['link'][$group['status']] += $group['total'];
-            } else {
-                $by[$group['source']] += $group['total'];
-            }
+            $by[$group['source']][$group['status']] = ($by[$group['source']][$group['status']] ?? 0) + $group['total'];
         }
 
-        $link = $by['link'];
+        $link = $by[MemberRequestSource::Link->value];
 
         return [
             'link' => [
@@ -86,8 +84,8 @@ class GovernorateHomeService
                 'approved' => $link[MemberRequestStatus::Approved->value],
                 'rejected' => $link[MemberRequestStatus::Rejected->value],
             ],
-            'manual' => $by['manual'],
-            'import' => $by['import'],
+            'manual' => array_sum($by[MemberRequestSource::Manual->value]),
+            'import' => array_sum($by[MemberRequestSource::Import->value]),
         ];
     }
 
@@ -97,9 +95,9 @@ class GovernorateHomeService
         $statuses = array_fill_keys(array_column(CaseStudyStatus::cases(), 'value'), 0);
         $paid = array_fill_keys(array_column(Currency::cases(), 'value'), 0);
         foreach ($this->counts->studyGroups($governorateId, $month) as $group) {
-            $statuses[$group['status']] += $group['total'];
+            $statuses[$group['status']] = ($statuses[$group['status']] ?? 0) + $group['total'];
             if ($group['status'] === CaseStudyStatus::Disbursed->value && $group['currency'] !== null) {
-                $paid[$group['currency']] += MinorUnits::fromDecimal($group['amount']);
+                $paid[$group['currency']] = ($paid[$group['currency']] ?? 0) + MinorUnits::fromDecimal($group['amount']);
             }
         }
 

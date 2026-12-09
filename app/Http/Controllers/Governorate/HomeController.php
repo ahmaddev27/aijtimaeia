@@ -19,6 +19,7 @@ class HomeController extends Controller
         return Inertia::render('governorate/home', [
             ...$home->overview($user, $request->month()),
             'options' => $home->options(),
+            'notes' => ['committee' => __('governorate_portal.home.committee_note')],
             'links' => [
                 'requests' => $user->can(Permission::MemberRequestsView->value),
                 'letters' => $user->can(Permission::MemberRequestsSendLetter->value),

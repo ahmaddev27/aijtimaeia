@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\MemberRequestSource;
+use App\Models\Governorate;
 use App\Models\MemberRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -34,4 +35,15 @@ it('narrows the list by where the request came from and offers the three sources
 
 it('refuses an unknown source', function () {
     $this->actingAs(Kit::account())->get(route('governorate.member-requests.index', ['source' => 'nope']))->assertSessionHasErrors('source');
+});
+
+it('never lists a request of another governorate that has the same source', function () {
+    $account = Kit::account();
+    $mine = MemberRequest::factory()->create(['governorate_id' => $account->governorate_id]);
+    MemberRequest::factory()->create(['governorate_id' => Governorate::factory()->create()->id]);
+    MemberRequest::factory()->added()->create(['governorate_id' => Governorate::factory()->create()->id]);
+    $this->actingAs($account);
+
+    $this->get(route('governorate.member-requests.index', ['source' => 'link']))
+        ->assertInertia(fn (Assert $page) => $page->where('requests.total', 1)->where('requests.data.0.id', $mine->id));
 });

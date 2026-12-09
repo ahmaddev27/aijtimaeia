@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Governorate;
+use App\Repositories\Contracts\GovernorateHomeRepository;
+use App\Services\Budgets\BudgetMonth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\ExplainAssertions;
@@ -51,4 +53,13 @@ it('counts the unopened letters through the opened index', function () {
 
     $this->assertNoFullScan($sql);
     $this->assertUsesIndex($sql, 'idx_governorate_letters_opened');
+});
+
+it('explains the home page letter totals as the repository sends them, through the governorate and creation index', function () {
+    $month = new BudgetMonth(now()->year, now()->month);
+    $sent = $this->sentQueries(fn () => app(GovernorateHomeRepository::class)->letterTotals($this->governorateId, $month));
+
+    expect($sent)->toHaveCount(1);
+    $this->assertNoFullScan($sent[0]['query'], $sent[0]['bindings']);
+    $this->assertUsesIndex($sent[0]['query'], 'idx_governorate_letters_gov_created', $sent[0]['bindings']);
 });
