@@ -111,6 +111,17 @@ type PopoverProps = PanelProps & {
     field: RefObject<HTMLInputElement | null>;
 };
 
+/** True while the focus is still in the closing calendar, or nowhere. */
+function focusStayed(calendar: HTMLElement | null): boolean {
+    const active = document.activeElement;
+
+    return (
+        active === null ||
+        active === document.body ||
+        (calendar?.contains(active) ?? false)
+    );
+}
+
 /** The calendar button and its popover. */
 function CalendarPopover({
     open,
@@ -146,7 +157,12 @@ function CalendarPopover({
                 }}
                 onCloseAutoFocus={(event) => {
                     event.preventDefault();
-                    field.current?.focus();
+
+                    // Back to the field, unless the user already moved on while the calendar was closing:
+                    // what they type next must never land in the date.
+                    if (focusStayed(content.current)) {
+                        field.current?.focus();
+                    }
                 }}
             >
                 <DatePanel {...panel} />
