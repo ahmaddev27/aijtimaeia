@@ -8,6 +8,7 @@ use App\Models\PersonImportExclusion;
 use App\Models\PersonRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\ImportFixtures\ImportScenario;
@@ -25,8 +26,10 @@ afterEach(function () {
     FakeViteManifest::remove();
 });
 
-function importAgain(ImportScenario $scenario): void
+/** The import skips rows whose content did not change; forgetting the person's source rows makes them count as changed. */
+function importAgain(ImportScenario $scenario, ?int $personId = null): void
 {
+    $personId === null || DB::table('source_records')->where('person_id', $personId)->delete();
     expect(Artisan::call('persons:import', $scenario->options()))->toBe(0);
 }
 
@@ -53,18 +56,18 @@ it('keeps a cleared flag and a deleted role removed when the import runs again, 
 
     $reviewsBefore = keptReviews();
     $kept = $roles->count() + 1;
-    importAgain($this->scenario);
+    importAgain($this->scenario, $person->id);
 
     expect($person->fresh()->is_leadership)->toBeFalse()
         ->and(PersonRole::query()->where('person_id', $person->id)->where('source', 'leadership')->exists())->toBeFalse()
         ->and(keptReviews())->toBe($reviewsBefore + $kept);
 
-    importAgain($this->scenario);
+    importAgain($this->scenario, $person->id);
     expect(keptReviews())->toBe($reviewsBefore + $kept);
 
     $this->actingAs($user)->put(route('persons.update', $person), ['is_leadership' => true])->assertRedirect();
     expect(PersonImportExclusion::query()->where('person_id', $person->id)->where('kind', ImportExclusionKind::LeadershipFlag->value)->exists())->toBeFalse();
 
-    importAgain($this->scenario);
+    importAgain($this->scenario, $person->id);
     expect($person->fresh()->is_leadership)->toBeTrue();
 });
