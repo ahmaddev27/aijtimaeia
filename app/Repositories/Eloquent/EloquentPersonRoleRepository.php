@@ -46,7 +46,7 @@ class EloquentPersonRoleRepository implements PersonRoleRepository
     public function ofPerson(int $personId, int $roleId): Builder
     {
         return PersonRole::query()
-            ->select(['id', 'person_id', 'source', 'title', 'org_task_id', 'committee_id'])
+            ->select(['id', 'person_id', 'source', 'title', 'title_normalized', 'org_task_id', 'committee_id'])
             ->where('person_id', $personId)
             ->whereKey($roleId);
     }

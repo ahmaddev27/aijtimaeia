@@ -76,7 +76,7 @@ it('does not add a role to a deleted person', function () {
 });
 
 it('removes a role of the person and audits its old values', function () {
-    $role = (new PersonRole)->forceFill(['title' => 'عضو', 'source' => RoleSource::Leadership, 'committee_id' => 4, 'org_task_id' => null]);
+    $role = (new PersonRole)->forceFill(['title' => 'عضو', 'title_normalized' => 'عضو', 'source' => RoleSource::Leadership, 'committee_id' => 4, 'org_task_id' => null]);
     $roles = Mockery::mock(PersonRoleRepository::class);
     $roles->shouldReceive('findOfPerson')->once()->with(7, 9)->andReturn($role);
     $roles->shouldReceive('delete')->once()->with($role);
