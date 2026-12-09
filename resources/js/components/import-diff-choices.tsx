@@ -126,7 +126,7 @@ export function ImportDiffChoices({ diffs, choices, onChange }: Props) {
                     icon={actionIcons.confirm}
                     onClick={() => onChange(bulkChoices(diffs.rows, 'ours'))}
                 >
-                    بياناتنا للكل
+                    بياناتنا للصفوف المختلفة
                 </Button>
                 <Button
                     type="button"
@@ -138,6 +138,13 @@ export function ImportDiffChoices({ diffs, choices, onChange }: Props) {
                     تخطي الكل
                 </Button>
             </div>
+            {diffs.counts.missing > 0 && (
+                <p className="text-sm text-muted-foreground">
+                    الهويات غير الموجودة في الهيكل ({diffs.counts.missing})
+                    تبقى على اختيارها الظاهر في بطاقتها، ولا يغيّره «بياناتنا
+                    للصفوف المختلفة».
+                </p>
+            )}
             <ul className="space-y-3">
                 {diffs.rows.map((row) => (
                     <DiffCard

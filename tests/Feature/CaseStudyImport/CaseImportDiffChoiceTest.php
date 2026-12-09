@@ -89,13 +89,13 @@ it('counts the differing rows by kind and shows ours against the file for the di
 it('offers no file choice to a user who may not update people, and refuses a forged one', function () {
     $user = Form::user(['case_studies.import', 'case_studies.view', 'persons.create']);
     $person = dcPerson();
-    $file = dcFile([Book::newPerson(['national_id' => $person->national_id, 'full_name' => 'ÇÓã ÂÎÑ Ýí ÇáãáÝ'])]);
+    $file = dcFile([Book::newPerson(['national_id' => $person->national_id, 'full_name' => 'Ø§Ø³Ù… Ø¢Ø®Ø± ÙÙŠ Ø§Ù„Ù…Ù„Ù'])]);
 
     expect(dcCheck($user, $file)->assertOk()->json('diffs.rows.0.allowed'))->toBe(['ours', 'skip']);
 
     dcSave($user, $file, [2 => 'file'])->assertInvalid(['file']);
 
-    expect($person->fresh()->full_name)->toBe('ÇÓã ãÓÌá Ýí ÇáÓÌá')
+    expect($person->fresh()->full_name)->toBe('Ø§Ø³Ù… Ù…Ø³Ø¬Ù„ ÙÙŠ Ø§Ù„Ø³Ø¬Ù„')
         ->and(CaseStudy::query()->count())->toBe(0);
 });
 

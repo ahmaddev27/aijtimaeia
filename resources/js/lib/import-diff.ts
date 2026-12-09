@@ -60,7 +60,7 @@ export function defaultChoices(rows: DiffRow[]): Choices {
 }
 
 /**
- * «بياناتنا للكل» keeps the registry as it is: the rows that differ take ours, and an unknown id keeps its default.
+ * «بياناتنا للصفوف المختلفة» keeps the registry as it is: the rows that differ take ours, and an unknown id keeps its default.
  * «تخطي الكل» skips every row.
  */
 export function bulkChoices(

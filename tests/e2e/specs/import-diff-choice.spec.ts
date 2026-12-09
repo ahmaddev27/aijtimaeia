@@ -96,7 +96,7 @@ test.describe('governorate import: a choice for every differing row', () => {
             page.getByRole('button', { name: 'حفظ 1 حالة' }),
         ).toBeDisabled();
 
-        await page.getByRole('button', { name: 'بياناتنا للكل' }).click();
+        await page.getByRole('button', { name: 'بياناتنا للصفوف المختلفة' }).click();
         await expect(
             page.getByRole('button', { name: 'حفظ 1 حالة' }),
         ).toBeEnabled();
