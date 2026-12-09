@@ -55,11 +55,13 @@ it('counts the unopened letters through the opened index', function () {
     $this->assertUsesIndex($sql, 'idx_governorate_letters_opened');
 });
 
-it('explains the home page letter totals as the repository sends them, through the governorate and creation index', function () {
+it('explains the home page letter totals as the repository sends them, through an index that starts with the governorate', function () {
     $month = new BudgetMonth(now()->year, now()->month);
     $sent = $this->sentQueries(fn () => app(GovernorateHomeRepository::class)->letterTotals($this->governorateId, $month));
 
     expect($sent)->toHaveCount(1);
     $this->assertNoFullScan($sent[0]['query'], $sent[0]['bindings']);
-    $this->assertUsesIndex($sent[0]['query'], 'idx_governorate_letters_gov_created', $sent[0]['bindings']);
+    // The month here holds every letter of the table, so the optimizer may also take the unique (governorate, number) key; both lead with the governorate.
+    $keys = array_map(fn (object $row): ?string => $row->key ?? null, $this->explainRows($sent[0]['query'], $sent[0]['bindings']));
+    expect(array_intersect($keys, ['idx_governorate_letters_gov_created', 'uq_governorate_letters_number']))->not->toBe([]);
 });
