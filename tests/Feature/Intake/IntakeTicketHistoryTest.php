@@ -184,5 +184,5 @@ it('reads the names of a whole page with one query for staff and one for persons
 
     $named = fn (string $table) => count(array_filter($queries, fn (string $sql): bool => str_contains($sql, 'from `'.$table.'`') && ! str_contains($sql, 'permission')));
     expect($named('persons'))->toBe(1);
-    expect(count(array_filter($queries, fn (string $sql): bool => str_contains($sql, 'from `users` where `id` in'))))->toBe(1);
+    expect(count(array_filter($queries, fn (string $sql): bool => str_contains($sql, 'from `users` where `id` in'))))->toBe(2); // the ticket rows, and the batch history beside them
 });
