@@ -5,18 +5,16 @@ import { actionIcons } from '@/lib/action-icons';
 import { blockedReason, isDisbursed } from './selection';
 import type { SelectableRow } from './selection';
 
-type Toggle = (row: SelectableRow, checked: boolean) => void;
-
 /** The tick box of a disbursed row; a row that cannot be ticked now is disabled and its reason sits beside it. */
-export function RowCheckbox({
+export function RowCheckbox<T extends SelectableRow>({
     row,
     chosen,
     onToggle,
     className,
 }: {
-    row: SelectableRow;
-    chosen: SelectableRow[];
-    onToggle: Toggle;
+    row: T;
+    chosen: T[];
+    onToggle: (row: T, checked: boolean) => void;
     className?: string;
 }) {
     if (!isDisbursed(row)) {

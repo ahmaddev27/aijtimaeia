@@ -63,10 +63,7 @@ function contains(list: SelectableRow[], id: number): boolean {
 }
 
 /** The ticked rows, or else the first row that could be ticked: what the others must match. */
-function scopeOf(
-    rows: SelectableRow[],
-    chosen: SelectableRow[],
-): SelectableRow[] {
+function scopeOf<T extends SelectableRow>(rows: T[], chosen: T[]): T[] {
     if (chosen.length > 0) {
         return chosen;
     }
@@ -77,10 +74,10 @@ function scopeOf(
 }
 
 /** The rows of a page that «تحديد الكل» would tick: disbursed, matching the scope, in the room that is left. */
-export function pickablePageRows(
-    rows: SelectableRow[],
-    chosen: SelectableRow[],
-): SelectableRow[] {
+export function pickablePageRows<T extends SelectableRow>(
+    rows: T[],
+    chosen: T[],
+): T[] {
     const scope = scopeOf(rows, chosen);
 
     return rows
@@ -94,11 +91,11 @@ export function pickablePageRows(
 }
 
 /** The ticked rows after «تحديد الكل» is switched on or off for this page. */
-export function togglePageSelection(
-    rows: SelectableRow[],
-    chosen: SelectableRow[],
+export function togglePageSelection<T extends SelectableRow>(
+    rows: T[],
+    chosen: T[],
     checked: boolean,
-): SelectableRow[] {
+): T[] {
     if (!checked) {
         return chosen.filter((other) => !contains(rows, other.id));
     }
