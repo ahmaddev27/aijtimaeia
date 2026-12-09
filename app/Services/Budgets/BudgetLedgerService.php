@@ -43,7 +43,7 @@ class BudgetLedgerService
     public function name(BudgetLineRef $line): string
     {
         if ($line->isFund()) {
-            return $this->funds->find((int) $line->fundId)?->name ?? throw (new ModelNotFoundException)->setModel(BudgetFund::class, [$line->fundId]);
+            return $this->funds->find((int) $line->fundId)->name ?? throw (new ModelNotFoundException)->setModel(BudgetFund::class, [$line->fundId]);
         }
 
         return $this->lookups->governorates()[(int) $line->governorateId] ?? throw (new ModelNotFoundException)->setModel(Governorate::class, [$line->governorateId]);

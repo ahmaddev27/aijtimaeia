@@ -464,7 +464,11 @@ class E2eSeeder extends Seeder
         return ['id' => $study->id, 'number' => $study->outgoing_number];
     }
 
-    /** A humanitarian case in the seeded batch, waiting for the committee to confirm its disbursement. @return array{id: int, number: int} */
+    /**
+     * A humanitarian case in the seeded batch, waiting for the committee to confirm its disbursement.
+     *
+     * @return array{id: int, number: int}
+     */
     private function pendingBudgetExternal(Governorate $governorate, User $admin): array
     {
         $case = $this->externalCase($governorate, 11, $admin, [

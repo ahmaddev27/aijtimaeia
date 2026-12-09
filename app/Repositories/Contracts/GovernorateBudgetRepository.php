@@ -19,7 +19,11 @@ interface GovernorateBudgetRepository
     /** @param  array<string, mixed>  $attributes */
     public function addEntry(array $attributes): GovernorateBudgetEntry;
 
-    /** One insert for a whole grid of lines. @param  list<array<string, mixed>>  $rows */
+    /**
+     * One insert for a whole grid of lines.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
     public function addEntries(array $rows): void;
 
     /**

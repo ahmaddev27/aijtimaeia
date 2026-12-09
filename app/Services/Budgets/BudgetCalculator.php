@@ -26,17 +26,25 @@ class BudgetCalculator
         foreach ($entries as $group) {
             $ref = BudgetLineRef::charged($group['governorate_id'], $group['budget_fund_id']);
             if ($ref !== null) {
-                $this->add($figures, $ref, 'carried', MinorUnits::fromDecimal($group['carried']));
-                $this->add($figures, $ref, 'monthly', MinorUnits::fromDecimal($group['monthly']));
-                $this->add($figures, $ref, 'extra', MinorUnits::fromDecimal($group['extra']));
+                $figures = $this->add(
+                    $figures,
+                    $ref,
+                    carried: MinorUnits::fromDecimal($group['carried']),
+                    monthly: MinorUnits::fromDecimal($group['monthly']),
+                    extra: MinorUnits::fromDecimal($group['extra']),
+                );
             }
         }
 
         foreach ([...$studies, ...$external] as $group) {
             $ref = BudgetLineRef::charged($group['governorate_id'], $group['budget_fund_id']);
             if ($ref !== null) {
-                $this->add($figures, $ref, 'carried', -MinorUnits::fromDecimal($group['before']));
-                $this->add($figures, $ref, 'spent', MinorUnits::fromDecimal($group['month']));
+                $figures = $this->add(
+                    $figures,
+                    $ref,
+                    carried: -MinorUnits::fromDecimal($group['before']),
+                    spent: MinorUnits::fromDecimal($group['month']),
+                );
             }
         }
 
@@ -44,11 +52,29 @@ class BudgetCalculator
     }
 
     /**
+     * Adds minor units to one line, starting it at zero the first time it is seen.
+     *
      * @param  array<string, array{ref: BudgetLineRef, spent: int, monthly: int, carried: int, extra: int}>  $figures
+     * @return array<string, array{ref: BudgetLineRef, spent: int, monthly: int, carried: int, extra: int}>
      */
-    private function add(array &$figures, BudgetLineRef $ref, string $part, int $minor): void
-    {
-        $figures[$ref->key()] ??= ['ref' => $ref, 'spent' => 0, 'monthly' => 0, 'carried' => 0, 'extra' => 0];
-        $figures[$ref->key()][$part] += $minor;
+    private function add(
+        array $figures,
+        BudgetLineRef $ref,
+        int $spent = 0,
+        int $monthly = 0,
+        int $carried = 0,
+        int $extra = 0,
+    ): array {
+        $line = $figures[$ref->key()] ?? ['ref' => $ref, 'spent' => 0, 'monthly' => 0, 'carried' => 0, 'extra' => 0];
+
+        $figures[$ref->key()] = [
+            'ref' => $ref,
+            'spent' => $line['spent'] + $spent,
+            'monthly' => $line['monthly'] + $monthly,
+            'carried' => $line['carried'] + $carried,
+            'extra' => $line['extra'] + $extra,
+        ];
+
+        return $figures;
     }
 }

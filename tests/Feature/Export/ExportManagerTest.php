@@ -10,6 +10,7 @@ use App\Services\Export\ExportCriteria;
 use App\Services\Export\ExportFormat;
 use App\Services\Export\ExportManager;
 use App\Services\Export\ExportRegistry;
+use App\Services\Export\TableStyle;
 use App\Services\Pdf\ReportPdfRenderer;
 use App\Services\SettingsService;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -226,7 +227,7 @@ it('keeps numbers and ordinary text untouched', function () {
 it('audits an export that breaks halfway with the rows that were written', function () {
     $broken = new class extends ExcelStreamWriter
     {
-        public function write(string $output, array $columns, array $columnKeys, iterable $rows, array $textColumns = []): int
+        public function write(string $output, array $columns, array $columnKeys, iterable $rows, array $textColumns = [], ?TableStyle $style = null, int $totalRows = 0): int
         {
             foreach ($rows as $index => $row) {
                 if ($index === 2) {
