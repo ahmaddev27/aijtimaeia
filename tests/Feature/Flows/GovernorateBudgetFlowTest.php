@@ -55,7 +55,16 @@ function flowMonth(int $month): array
 
 it('walks the monthly budget from a new fund and the month grid, through disbursements, the report and its carry-over, a correction and a revert, to the Excel', function () {
     $this->travelTo('2026-03-15 10:00:00');
+    // Suites that truncate leave their rows behind, and every active line or old payment joins the sheet. Inside this
+    // test's transaction the leftovers are switched off, their entries cleared and their payments moved past this
+    // story, so the sheet holds exactly this story.
+    Governorate::query()->update(['is_active' => false]);
+    GovernorateBudgetEntry::query()->delete();
+    CaseStudy::query()->whereNotNull('disbursed_at')->update(['disbursed_at' => '2099-01-01 00:00:00']);
+    ExternalCase::query()->whereNotNull('disbursed_at')->update(['disbursed_at' => '2099-01-01 00:00:00']);
     Kit::seedFunds();
+    BudgetFund::query()->whereNotIn('name', [Kit::CENTRAL, Kit::EMERGENCY])->update(['is_active' => false]);
+    BudgetFund::query()->whereIn('name', [Kit::CENTRAL, Kit::EMERGENCY])->update(['is_active' => true]);
     $a = Governorate::factory()->create();
     $b = Governorate::factory()->create();
     $user = Ext::user([
