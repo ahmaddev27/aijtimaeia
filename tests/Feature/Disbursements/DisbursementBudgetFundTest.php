@@ -158,7 +158,7 @@ it('reports the spending of a fund-charged record under the fund and not under i
 
 it('gives the card the remaining of every active fund, and of the own governorate', function () {
     $this->travelTo('2026-03-15 10:00:00');
-    $entry = fn (int|null $governorate, ?int $fund, string $amount) => GovernorateBudgetEntry::query()->create([
+    $entry = fn (?int $governorate, ?int $fund, string $amount) => GovernorateBudgetEntry::query()->create([
         'governorate_id' => $governorate, 'budget_fund_id' => $fund, 'currency' => 'ILS', 'kind' => BudgetEntryKind::Monthly,
         'budget_month' => '2026-03-01', 'amount' => $amount, 'entry_date' => '2026-03-01',
     ]);

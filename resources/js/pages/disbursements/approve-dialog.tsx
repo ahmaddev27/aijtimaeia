@@ -27,7 +27,7 @@ type Props = {
     /** The record's governorate: the first «البند» option. Without it the select is hidden. */
     governorate?: string | null;
     /** A humanitarian case: its amount and currency are fixed, only the «البند» is chosen. */
-    section?: 'study' | 'external';
+    section?: 'structure' | 'external';
     /** The case's amount with its currency, shown read-only in the external mode. */
     summary?: string;
     open: boolean;
@@ -100,7 +100,7 @@ function ApproveForm({
     currencies,
     budget,
     governorate,
-    section = 'study',
+    section = 'structure',
     summary,
     open,
     onOpenChange,
