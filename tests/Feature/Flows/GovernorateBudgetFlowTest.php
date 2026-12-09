@@ -6,6 +6,7 @@ use App\Models\BudgetFund;
 use App\Models\CaseStudy;
 use App\Models\ExternalCase;
 use App\Models\ExternalCaseBatch;
+use App\Models\ExternalPerson;
 use App\Models\Governorate;
 use App\Models\GovernorateBudgetEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -92,7 +93,9 @@ it('walks the monthly budget from a new fund and the month grid, through disburs
     $this->post(route('disbursements.approve', $study), ['amount' => '120.00', 'currency' => 'ILS', 'budget_fund_id' => $fund->id])
         ->assertSessionHasNoErrors();
     $batch = ExternalCaseBatch::factory()->create(['governorate_id' => $a->id]);
+    // The person's factory would open a governorate of its own, and every active governorate is a row of the sheet.
     $case = ExternalCase::factory()->create([
+        'external_person_id' => ExternalPerson::factory()->state(['governorate_id' => $a->id]),
         'governorate_id' => $a->id, 'batch_id' => $batch->id, 'status' => ExternalCaseStatus::InBatch, 'amount' => '40.00', 'currency' => Currency::Ils,
     ]);
     $this->post(route('external-disbursements.approve', $case))->assertSessionHasNoErrors();
