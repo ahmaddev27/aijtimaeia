@@ -2,6 +2,7 @@
 
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
+use App\Enums\MaritalStatus;
 use App\Models\CaseStudy;
 use App\Models\CaseStudyImport;
 use App\Models\Governorate;
@@ -70,7 +71,7 @@ it('counts the differing rows by kind and shows ours against the file for the di
     $same = dcPerson();
     $file = dcFile([
         Book::newPerson(['national_id' => $named->national_id, 'full_name' => 'اسم آخر في الملف']),
-        Book::newPerson(['national_id' => $phoned->national_id, 'full_name' => 'اسم ثابت', 'phone_primary' => $phone, 'marital_status' => 'أعزب']),
+        Book::newPerson(['national_id' => $phoned->national_id, 'full_name' => 'اسم ثابت', 'phone_primary' => $phone, 'marital_status' => MaritalStatus::Single->label()]),
         Book::newPerson(['national_id' => $same->national_id, 'full_name' => $same->full_name]),
         Book::newPerson(),
     ]);
@@ -81,7 +82,7 @@ it('counts the differing rows by kind and shows ours against the file for the di
         ->and(array_column($json['rows'], 'row'))->toBe([2, 3, 5])
         ->and($json['rows'][0]['fields'])->toBe([['field' => 'full_name', 'label' => 'الاسم الرباعي', 'ours' => 'اسم مسجل في السجل', 'file' => 'اسم آخر في الملف']])
         ->and(array_column($json['rows'][1]['fields'], 'label'))->toBe(['الحالة الاجتماعية', 'رقم الجوال'])
-        ->and($json['rows'][1]['fields'][0])->toMatchArray(['ours' => 'متزوج', 'file' => 'أعزب'])
+        ->and($json['rows'][1]['fields'][0])->toMatchArray(['ours' => MaritalStatus::Married->label(), 'file' => MaritalStatus::Single->label()])
         ->and($json['rows'][2]['allowed'])->toBe(['file', 'skip']);
 });
 
@@ -109,8 +110,8 @@ it('overwrites the differing fields with the file, audits each change and moves 
     expect($fresh->full_name)->toBe('اسم جديد من الملف')
         ->and($fresh->phone_primary)->toBe(PhoneNormalizer::normalize($phone))
         ->and($fresh->marital_status->value)->toBe('married')
-        ->and($entry->properties['old']['full_name'])->toBe('اسم مسجل في السجل')
-        ->and($entry->properties['attributes']['full_name'])->toBe('اسم جديد من الملف')
+        ->and($entry->attribute_changes['old']['full_name'])->toBe('اسم مسجل في السجل')
+        ->and($entry->attribute_changes['attributes']['full_name'])->toBe('اسم جديد من الملف')
         ->and(CaseStudy::query()->sole()->person_snapshot['full_name'])->toBe('اسم جديد من الملف')
         ->and(DataVersion::current())->toBeGreaterThan($version);
 });
@@ -149,8 +150,8 @@ it('refuses the save while a differing row has no choice, and writes nothing', f
     $person = dcPerson();
     $file = dcFile([Book::newPerson(), Book::newPerson(['national_id' => $person->national_id, 'full_name' => 'اسم آخر في الملف'])]);
 
-    dcSave(dcUser(), $file)->assertSessionHasErrors('file');
-    dcSave(dcUser(), $file, [9 => 'file'])->assertSessionHasErrors('file');
+    dcSave(dcUser(), $file)->assertInvalid('file');
+    dcSave(dcUser(), $file, [9 => 'file'])->assertInvalid('file');
 
     expect(CaseStudy::query()->count())->toBe(0)
         ->and(Person::query()->count())->toBe(1)
@@ -161,9 +162,9 @@ it('refuses a choice the row does not allow, an invalid one, and a file where ev
     $person = dcPerson();
     $file = dcFile([Book::newPerson(), Book::newPerson(['national_id' => $person->national_id, 'full_name' => 'اسم آخر في الملف'])]);
 
-    dcSave(dcUser(), $file, [2 => 'ours', 3 => 'ours'])->assertSessionHasErrors('file');
-    dcSave(dcUser(), $file, [2 => 'file', 3 => 'merge'])->assertSessionHasErrors('choices.3');
-    dcSave(dcUser(), $file, [2 => 'skip', 3 => 'skip'])->assertSessionHasErrors('file');
+    dcSave(dcUser(), $file, [2 => 'ours', 3 => 'ours'])->assertInvalid('file');
+    dcSave(dcUser(), $file, [2 => 'file', 3 => 'merge'])->assertInvalid('choices.3');
+    dcSave(dcUser(), $file, [2 => 'skip', 3 => 'skip'])->assertInvalid('file');
 
     expect(CaseStudy::query()->count())->toBe(0);
 });
@@ -190,7 +191,7 @@ it('does not offer the file for a place that would break the hierarchy', functio
 
     expect($row['allowed'])->toBe(['ours', 'skip'])
         ->and($row['fields'][0])->toMatchArray(['label' => 'المحافظة', 'ours' => $governorate->name, 'file' => $other->name]);
-    dcSave(dcUser(), $file, [2 => 'file'])->assertSessionHasErrors('file');
+    dcSave(dcUser(), $file, [2 => 'file'])->assertInvalid('file');
 });
 
 it('audits the import with counts of skipped and overwritten rows and no person data', function () {

@@ -50,7 +50,7 @@ it('walks the committee import from the check, through the choice per differing 
     $hash = $preview->json('file_sha256');
 
     // Saving without a choice for every differing row is refused and writes nothing.
-    $this->post(route('case-studies.import.store'), ['file' => $file, 'file_sha256' => $hash, ...$sender, 'choices' => [2 => 'ours']])->assertSessionHasErrors('file');
+    $this->post(route('case-studies.import.store'), ['file' => $file, 'file_sha256' => $hash, ...$sender, 'choices' => [2 => 'ours']])->assertInvalid('file');
     expect(CaseStudy::query()->count())->toBe(0);
 
     $this->post(route('case-studies.import.store'), ['file' => $file, 'file_sha256' => $hash, ...$sender, 'choices' => [2 => 'ours', 3 => 'file', 4 => 'skip', 5 => 'file']])
@@ -80,7 +80,7 @@ it('walks the governorate import from the check, through the choices, to the acc
         ->assertOk()->assertJsonPath('ok', true)->assertJsonPath('diffs.counts.name', 2)->assertJsonPath('diffs.counts.missing', 1);
     $hash = $preview->json('file_sha256');
 
-    $this->post(route('governorate.cases.import.store'), ['file' => $file, 'file_sha256' => $hash])->assertSessionHasErrors('file');
+    $this->post(route('governorate.cases.import.store'), ['file' => $file, 'file_sha256' => $hash])->assertInvalid('file');
     expect(MemberRequest::query()->count())->toBe(0);
 
     $this->post(route('governorate.cases.import.store'), ['file' => $file, 'file_sha256' => $hash, 'choices' => [2 => 'ours', 3 => 'file', 4 => 'skip']])

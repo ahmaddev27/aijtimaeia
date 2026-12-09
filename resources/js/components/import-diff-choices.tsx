@@ -1,5 +1,6 @@
 import { AppAlert } from '@/components/app-alert';
 import { Button } from '@/components/ui/button';
+import { actionIcons } from '@/lib/action-icons';
 import {
     bulkChoices,
     choiceLabel,
@@ -122,6 +123,7 @@ export function ImportDiffChoices({ diffs, choices, onChange }: Props) {
                     type="button"
                     variant="outline"
                     className="min-h-11"
+                    icon={actionIcons.confirm}
                     onClick={() => onChange(bulkChoices(diffs.rows, 'ours'))}
                 >
                     بياناتنا للكل
@@ -130,6 +132,7 @@ export function ImportDiffChoices({ diffs, choices, onChange }: Props) {
                     type="button"
                     variant="outline"
                     className="min-h-11"
+                    icon={actionIcons.cancel}
                     onClick={() => onChange(bulkChoices(diffs.rows, 'skip'))}
                 >
                     تخطي الكل

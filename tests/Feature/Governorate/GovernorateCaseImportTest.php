@@ -285,7 +285,7 @@ it('updates the person with the file data when chosen, audits it, and builds the
     expect($person->fresh()->full_name)->toBe('اسم محدث من الملف')
         ->and($person->fresh()->phone_primary)->toBe(PhoneNormalizer::normalize($phone))
         ->and($person->fresh()->gender)->toBe(Gender::Male)
-        ->and($entry->properties['old']['full_name'])->toBe($person->full_name)
+        ->and($entry->attribute_changes['old']['full_name'])->toBe($person->full_name)
         ->and(MemberRequest::query()->sole()->full_name)->toBe('اسم محدث من الملف')
         ->and(DataReview::query()->count())->toBe(0)
         ->and(Activity::query()->where('event', AuditEvent::Imported->value)->sole()->properties['overwritten_people'])->toBe(1)
