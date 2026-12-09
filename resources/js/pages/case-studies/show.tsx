@@ -29,7 +29,9 @@ import { dashboard } from '@/routes';
 import { destroy, edit, letter, show } from '@/routes/case-studies';
 import { show as showPerson } from '@/routes/persons';
 import type { BreadcrumbItem } from '@/types';
-import { CorrespondenceButton } from './correspondence-button';
+import { useAutoDownload } from '../correspondences/auto-download';
+import { CorrespondenceButton, StudyLetters } from './correspondence-button';
+import type { StudyCorrespondence } from './correspondence-button';
 
 type Money = {
     amount: string | null;
@@ -52,6 +54,7 @@ type Study = {
     number: string;
     date: string | null;
     amount: string | null;
+    currency: string | null;
     currency_label: string | null;
     status: string;
     status_label: string;
@@ -79,7 +82,8 @@ type Study = {
 type Props = {
     study: Study;
     can_print: boolean;
-    can_correspond: boolean;
+    correspondence: StudyCorrespondence | null;
+    print?: number | null;
     can_update: boolean;
     can_delete: boolean;
     status: string | null;
@@ -265,13 +269,16 @@ function PreviousLetters({ letters }: { letters: PreviousLetter[] }) {
 export default function CaseStudyShow({
     study,
     can_print,
-    can_correspond,
+    correspondence,
+    print,
     can_update,
     can_delete,
     status,
 }: Props) {
     const [confirmDelete, setConfirmDelete] = useState(false);
     const removal = useBusy();
+
+    useAutoDownload(print);
     const pending = study.status === 'pending';
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الرئيسية', href: dashboard() },
@@ -312,8 +319,11 @@ export default function CaseStudyShow({
                                 تحميل الكتاب PDF
                             </DownloadButton>
                         )}
-                        {can_correspond && (
-                            <CorrespondenceButton studyId={study.id} />
+                        {correspondence && (
+                            <CorrespondenceButton
+                                study={study}
+                                correspondence={correspondence}
+                            />
                         )}
                         {pending && can_update && (
                             <Button
@@ -339,6 +349,10 @@ export default function CaseStudyShow({
                         )}
                     </div>
                 </div>
+
+                {correspondence && (
+                    <StudyLetters letters={correspondence.letters} />
+                )}
 
                 <div className="grid gap-4 lg:grid-cols-2">
                     <PersonSection study={study} />

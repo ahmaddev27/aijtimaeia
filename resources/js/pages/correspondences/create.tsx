@@ -39,7 +39,7 @@ type Props = {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'الرئيسية', href: dashboard() },
-    { title: 'المراسلات', href: index() },
+    { title: 'مراسلات الساحة', href: index() },
     { title: 'مراسلة جماعية جديدة', href: create() },
 ];
 
@@ -143,7 +143,7 @@ export default function CorrespondenceCreate({
             <PageContainer>
                 <PageHeader
                     title="مراسلة جماعية جديدة"
-                    description="اختر المحافظة والعملة، ثم الدراسات التي لها مبلغ ولم تُرفض. كل الدراسات في المراسلة من محافظة واحدة وبعملة واحدة."
+                    description="اختر المحافظة والعملة، ثم الدراسات «تم الصرف». كل الدراسات في المراسلة من محافظة واحدة وبعملة واحدة."
                 />
 
                 {error && <AppAlert tone="error">{error}</AppAlert>}
@@ -187,7 +187,7 @@ export default function CorrespondenceCreate({
                         title="اختر المحافظة والعملة لعرض الدراسات"
                     />
                 ) : rows.length === 0 && !busy ? (
-                    <EmptyState kind="none" title="لا توجد دراسات مؤهلة" />
+                    <EmptyState kind="none" title="لا توجد دراسات «تم الصرف» مؤهلة" />
                 ) : (
                     <form onSubmit={submit} className="flex flex-col gap-4">
                         <ListTable>

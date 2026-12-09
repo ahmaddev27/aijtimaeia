@@ -42,7 +42,11 @@ class CorrespondenceController extends Controller
     {
         $letter = $service->create($request->newCorrespondence(), $request->user());
 
-        return to_route('correspondences.index')
+        $redirect = $request->returnsToCaller()
+            ? redirect()->back(fallback: route('correspondences.index'))
+            : to_route('correspondences.index');
+
+        return $redirect
             ->with('status', __('correspondences.created', ['number' => $letter->outgoing_number.'/'.$letter->outgoing_year]))
             ->with('print', $letter->getKey());
     }

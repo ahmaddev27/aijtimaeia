@@ -1,0 +1,170 @@
+import fs from 'node:fs';
+import { expect, test } from '@playwright/test';
+import type { Download, Page, Response } from '@playwright/test';
+import { stateFile } from '../support/accounts';
+import { seed } from '../support/data';
+
+const data = seed();
+const field = data.field_correspondence;
+
+const isCreate = (r: Response) =>
+    r.request().method() === 'POST' &&
+    new URL(r.url()).pathname === '/correspondences';
+
+/** The tick box of a study on the list, found by its number (the aria-label is «تحديد 9060/2026»). */
+const box = (page: Page, number: number) =>
+    page.getByRole('checkbox', { name: new RegExp(`^تحديد ${number}/`) });
+
+function expectPdf(download: Download, path: string) {
+    expect(download.suggestedFilename()).toMatch(
+        /^correspondence-\d+-\d+\.pdf$/,
+    );
+    expect(fs.readFileSync(path).subarray(0, 4).toString('latin1')).toBe(
+        '%PDF',
+    );
+}
+
+test.describe('field correspondence from the list (researcher)', () => {
+    test.describe.configure({ mode: 'serial' });
+    test.use({ storageState: stateFile('researcher') });
+
+    test('locks the selection to one governorate, then clears it when a filter changes', async ({
+        page,
+    }) => {
+        await page.goto('/case-studies?status=disbursed');
+        await box(page, field.a1.number).check();
+
+        await expect(box(page, field.b.number)).toBeDisabled();
+        await expect(page.getByText('محافظة غير').first()).toBeVisible();
+        await expect(box(page, field.a2.number)).toBeEnabled();
+        await expect(
+            page.getByRole('button', { name: 'إرسال مراسلة (1)' }),
+        ).toBeVisible();
+
+        await page.getByRole('combobox', { name: 'الحالة' }).click();
+        await page.getByRole('option', { name: 'قيد الانتظار' }).click();
+
+        await expect(
+            page.getByRole('button', { name: /^إرسال مراسلة \(/ }),
+        ).toHaveCount(0);
+    });
+
+    test('a pending study has no tick box', async ({ page }) => {
+        await page.goto('/case-studies?status=pending');
+
+        await expect(
+            page.getByRole('checkbox', { name: /^تحديد \d+\// }),
+        ).toHaveCount(0);
+    });
+
+    test('sends a group correspondence for two selected studies and downloads its PDF', async ({
+        page,
+    }) => {
+        await page.goto('/case-studies?status=disbursed');
+        await box(page, field.a1.number).check();
+        await box(page, field.a2.number).check();
+        await page.getByRole('button', { name: 'إرسال مراسلة (2)' }).click();
+        await expect(
+            page.getByRole('button', { name: 'إنشاء وتنزيل' }),
+            'confirm dialog',
+        ).toBeVisible();
+
+        const created = page.waitForResponse(isCreate);
+        const pdfResponse = page.waitForResponse((r) =>
+            /\/correspondences\/\d+\/pdf$/.test(new URL(r.url()).pathname),
+        );
+        const downloaded = page.waitForEvent('download');
+
+        await page.getByRole('button', { name: 'إنشاء وتنزيل' }).click();
+
+        expect((await created).status(), 'create request').toBeLessThan(400);
+        expect((await pdfResponse).status(), 'PDF request').toBe(200);
+
+        const download = await downloaded;
+
+        expectPdf(download, await download.path());
+        await expect(page).toHaveURL(/\/case-studies\?/);
+        await expect(
+            page.getByText('تم إنشاء المراسلة رقم').first(),
+        ).toBeVisible();
+        await expect(box(page, field.a1.number)).not.toBeChecked();
+        await expect(
+            page.getByText('سبق إدراجها في مراسلة رقم').first(),
+        ).toBeVisible();
+    });
+
+    test('the sidebar and the page call it «مراسلات الساحة»', async ({
+        page,
+    }) => {
+        await page.goto('/correspondences');
+
+        await expect(
+            page.getByRole('heading', { name: 'مراسلات الساحة' }),
+        ).toBeVisible();
+    });
+});
+
+test.describe('field correspondence from the study page', () => {
+    test.describe.configure({ mode: 'serial' });
+
+    test.describe('approver', () => {
+        test.use({ storageState: stateFile('approver') });
+
+        test('disburses a pending study and then sends its letter', async ({
+            page,
+        }) => {
+            await page.goto(`/case-studies/${field.pending.id}`);
+            await page
+                .getByRole('button', { name: 'إرسال مراسلة', exact: true })
+                .click();
+
+            await page.locator('#disburse-amount').fill('75');
+            await page.locator('#disburse-currency').click();
+            await page.getByRole('option', { name: 'دولار' }).click();
+            await page
+                .getByRole('button', { name: 'تأكيد الصرف', exact: true })
+                .click();
+
+            await expect(page.locator('#correspondence-reason')).toBeVisible();
+            await expect(page).toHaveURL(/\/case-studies\/\d+$/);
+
+            const created = page.waitForResponse(isCreate);
+            const pdfResponse = page.waitForResponse((r) =>
+                /\/correspondences\/\d+\/pdf$/.test(new URL(r.url()).pathname),
+            );
+            const downloaded = page.waitForEvent('download');
+
+            await page.getByRole('button', { name: 'إنشاء وتنزيل' }).click();
+
+            expect((await created).status(), 'create request').toBeLessThan(
+                400,
+            );
+            expect((await pdfResponse).status(), 'PDF request').toBe(200);
+
+            const download = await downloaded;
+
+            expectPdf(download, await download.path());
+            await expect(page).toHaveURL(/\/case-studies\/\d+$/);
+            await expect(page.getByText('أُدرجت في مراسلة رقم')).toBeVisible();
+        });
+    });
+
+    test.describe('researcher', () => {
+        test.use({ storageState: stateFile('researcher') });
+
+        test('cannot disburse from here, so the button is off with the reason', async ({
+            page,
+        }) => {
+            await page.goto(`/case-studies/${field.pending_ro.id}`);
+
+            await expect(
+                page.getByRole('button', { name: 'إرسال مراسلة', exact: true }),
+            ).toBeDisabled();
+            await expect(
+                page
+                    .getByText('الصرف من هنا يحتاج صلاحية اعتماد الصرف')
+                    .first(),
+            ).toBeVisible();
+        });
+    });
+});

@@ -23,7 +23,9 @@ test.describe('correspondences (researcher)', () => {
         page,
     }) => {
         await page.goto(`/case-studies/${data.case_studies.corr_one.id}`);
-        await page.getByRole('button', { name: 'طباعة مراسلة' }).click();
+        await page
+            .getByRole('button', { name: 'إرسال مراسلة', exact: true })
+            .click();
         await page.locator('#correspondence-reason').fill('سبب تجريبي للمتصفح');
 
         // Each step is awaited on its own, so a failure names the step (the create, the PDF request or the save).
@@ -46,7 +48,7 @@ test.describe('correspondences (researcher)', () => {
         const download = await downloaded;
 
         expectPdf(download, await download.path());
-        await expect(page).toHaveURL(/\/correspondences$/);
+        await expect(page).toHaveURL(/\/case-studies\/\d+$/);
         await expect(
             page.getByText('تم إنشاء المراسلة رقم').first(),
         ).toBeVisible();
