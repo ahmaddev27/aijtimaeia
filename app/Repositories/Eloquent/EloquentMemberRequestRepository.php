@@ -10,9 +10,11 @@ use App\Services\Governorate\MemberRequestFilters;
 use App\Services\Search\NameSearchTerms;
 use App\Support\ArabicNormalizer;
 use App\Support\BusinessTime;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Expression;
 
 class EloquentMemberRequestRepository implements MemberRequestRepository
 {
@@ -117,6 +119,25 @@ class EloquentMemberRequestRepository implements MemberRequestRepository
     public function assignToLetter(array $ids, int $letterId): int
     {
         return MemberRequest::query()->whereKey($ids)->update(['letter_id' => $letterId]);
+    }
+
+    public function linkStudies(array $studyByRequest, CarbonInterface $processedAt): int
+    {
+        $cases = '';
+        foreach ($studyByRequest as $requestId => $studyId) {
+            $cases .= ' WHEN '.(int) $requestId.' THEN '.(int) $studyId;
+        }
+
+        // Only integers built from our own ids are written into the statement, never request input.
+        return MemberRequest::query()
+            ->whereKey(array_keys($studyByRequest))
+            ->whereNull('case_study_id')
+            ->toBase()
+            ->update([
+                'case_study_id' => new Expression('CASE id'.$cases.' END'),
+                'processed_at' => $processedAt,
+                'updated_at' => $processedAt,
+            ]);
     }
 
     public function update(MemberRequest $request, array $attributes): MemberRequest

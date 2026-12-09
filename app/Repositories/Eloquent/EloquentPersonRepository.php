@@ -19,6 +19,17 @@ class EloquentPersonRepository implements PersonRepository
         return Person::withTrashed()->lockForUpdate()->findOrFail($id);
     }
 
+    public function lockActiveByIds(array $ids): Collection
+    {
+        return Person::query()
+            ->select(['id', 'national_id', 'national_id_raw', 'id_status', 'full_name', 'gender', 'birth_date', 'marital_status', 'address', 'phone_primary', 'governorate_id', 'sector_id', 'region_id'])
+            ->whereKey($ids)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+    }
+
     public function nationalIdTakenByOther(string $nationalId, int $exceptPersonId): bool
     {
         return Person::withTrashed()
