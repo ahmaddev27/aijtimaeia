@@ -24,11 +24,11 @@ afterEach(fn () => FakeViteManifest::remove());
 afterAll(fn () => CommittedData::purge());
 
 it('searches by name and by national id inside the scope', function () {
-    $gaza = Governorate::factory()->create();
-    $person = ExternalPerson::factory()->create(['governorate_id' => $gaza->id, 'full_name' => 'سامر خليل منصور', 'search_name' => 'سامر خليل منصور']);
-    $target = ExternalCase::factory()->create(['external_person_id' => $person->id, 'governorate_id' => $gaza->id]);
-    ExternalCase::factory()->create(['governorate_id' => $gaza->id]);
-    $this->actingAs(Ext::clerk($gaza));
+    $alpha = Governorate::factory()->create();
+    $person = ExternalPerson::factory()->create(['governorate_id' => $alpha->id, 'full_name' => 'سامر خليل منصور', 'search_name' => 'سامر خليل منصور']);
+    $target = ExternalCase::factory()->create(['external_person_id' => $person->id, 'governorate_id' => $alpha->id]);
+    ExternalCase::factory()->create(['governorate_id' => $alpha->id]);
+    $this->actingAs(Ext::clerk($alpha));
 
     $idsOf = fn ($response): array => collect($response->viewData('page')['props']['cases']['data'])->pluck('id')->all();
 

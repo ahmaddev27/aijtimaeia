@@ -34,6 +34,7 @@ sudo chown deploy:deploy /opt/aijtimaeia
 
 | المتغير | ملاحظة |
 |---|---|
+| `APP_BUSINESS_TIMEZONE` | **إلزامي.** المنطقة الزمنية IANA للمؤسسة (بصيغة `Region/City`)، وعليها يُحسب «اليوم» و«الشهر» وسنة رقم الصادر وموعد النسخ الاحتياطي. لا قيمة افتراضية في المستودع: يرفض `deploy.sh` النشر إذا كانت فارغة، ويرفض التطبيق الإقلاع (استثناء عند التشغيل) إذا غابت أو لم تكن معرّفاً صالحاً. اطلب القيمة من المالك ولا تُكتب في المستودع |
 | `APP_KEY` | `php artisan key:generate --show` من أي نسخة محلية؛ يُحفظ نسخة منه خارج الخادم |
 | `SESSION_ENCRYPT` | `true` في الإنتاج (الافتراضي في `.env.example` وفي `docker/compose.prod.yml`)؛ تُشفَّر بيانات الجلسة في Redis بمفتاح `APP_KEY`، وتغيير المفتاح يُنهي الجلسات القائمة |
 | `AUTH_REMEMBER_MINUTES` | مدة cookie «تذكرني» بالدقائق (الافتراضي `10080` أي أسبوع). مهلة الخمول للجلسة (`SESSION_LIFETIME`) لا تتأثر؛ والـ cookie تعيد المستخدم بلا كلمة مرور، ثم تُطلب كلمة المرور مرة قبل أي تصدير أو طباعة أو إدارة |
@@ -49,7 +50,7 @@ sudo chown deploy:deploy /opt/aijtimaeia
 | `INTAKE_MAX_FAILED_ATTEMPTS`, `INTAKE_VERIFIED_MINUTES` | اختياري: عدد الهويات الخاطئة قبل إلغاء التذكرة (3)، وعمر حالة التحقق في الجلسة بالدقائق (30) |
 | `INTAKE_VERIFY_PER_IP`, `INTAKE_VERIFY_GLOBAL`, `INTAKE_REQUESTS_PER_IP`, `INTAKE_REQUESTS_GLOBAL` | اختياري: حدود الدقيقة للتحقق والطلبات العامة لكل IP وللنظام كله (10 و60 و60 و300 بالترتيب المذكور) |
 
-يرفض `deploy.sh` النشر إذا كان `APP_KEY` أو `DB_PASSWORD` أو `REDIS_PASSWORD` فارغاً أو `null` أو احتوت كلمة مرور Redis على رموز غير مسموحة، ولا يطبع القيم. مستوى السجل في الإنتاج `warning` دائماً (`PROD_LOG_LEVEL` لتغييره)؛ قيمة `LOG_LEVEL` في `.env` تُتجاهل.
+يرفض `deploy.sh` النشر إذا كان `APP_KEY` أو `DB_PASSWORD` أو `REDIS_PASSWORD` أو `APP_BUSINESS_TIMEZONE` فارغاً أو `null` أو احتوت كلمة مرور Redis على رموز غير مسموحة، ولا يطبع القيم. مستوى السجل في الإنتاج `warning` دائماً (`PROD_LOG_LEVEL` لتغييره)؛ قيمة `LOG_LEVEL` في `.env` تُتجاهل.
 
 #### حدود الذاكرة وعدد العمّال (خادم 4 GB)
 كل خدمة لها `mem_limit` في `docker/compose.prod.yml` وتُضبط من `.env`: `MYSQL_MEM_LIMIT` (1536m، و`innodb_buffer_pool_size` 896M في `docker/mysql/my.cnf`)، `REDIS_MEM_LIMIT` (256m)، `APP_MEM_LIMIT` (1g)، `HORIZON_MEM_LIMIT` (512m)، `SCHEDULER_MEM_LIMIT` (256m)، `PULSE_MEM_LIMIT` (256m)، `CADDY_MEM_LIMIT` (128m). عدد عمّال PHP-FPM `FPM_MAX_CHILDREN` (الافتراضي 10، نحو 100 MB لكل عامل)، ولرابط الأعضاء العام مجمّع مستقل صغير `FPM_INTAKE_CHILDREN` (الافتراضي 3، المنفذ 9001) كي لا يستهلك فيضان عليه عمّال النظام. يحدّ Redis ذاكرته بـ `REDIS_MAXMEMORY` (الافتراضي 160mb تحت `REDIS_MEM_LIMIT` لتبقى مساحة لنسخ AOF) بسياسة `volatile-lru`: تُطرد عند الامتلاء المفاتيح ذات المدة فقط (الجلسات وعدّادات الحدود وكاشات TTL)، أما قوائم الطوابير والمفاتيح الدائمة فلا مدة لها فلا تُطرد. على خادم أكبر ارفع `FPM_MAX_CHILDREN` و`APP_MEM_LIMIT` معاً، وقِس بـ `docker stats` و`ps --no-headers -o rss -C php-fpm` داخل حاوية `app`. التصدير والـ PDF يبقيان بثّاً مع مهلات طويلة، لذلك لا تخفّض `APP_MEM_LIMIT` تحت 1g.
@@ -122,7 +123,7 @@ cd /opt/aijtimaeia && docker/server/deploy.sh <الوسم> ghcr.io/<المالك
 ## 7. النسخ الاحتياطي والاستعادة
 
 ### 7.1 كيف يعمل
-- مهمة `BackupDatabaseJob` (طابور `critical`) تُجدول يومياً الساعة 02:30 بتوقيت `Asia/Gaza` (يغيّرها `BACKUP_SCHEDULE_AT`) عبر `backup:run`، وتنفّذ في سلسلة واحدة: `mysqldump --single-transaction` ثم `gzip` ثم `age` ثم `rclone rcat`. لا يُكتب شيء غير مشفّر على القرص أبداً (لا ملف مؤقت ولا `tee`)، وفشل أي مرحلة يُفشل المهمة فتظهر Job فاشلة في Horizon بعد 3 محاولات.
+- مهمة `BackupDatabaseJob` (طابور `critical`) تُجدول يومياً الساعة 02:30 بتوقيت العمل (يغيّرها `BACKUP_SCHEDULE_AT`) عبر `backup:run`، وتنفّذ في سلسلة واحدة: `mysqldump --single-transaction` ثم `gzip` ثم `age` ثم `rclone rcat`. لا يُكتب شيء غير مشفّر على القرص أبداً (لا ملف مؤقت ولا `tee`)، وفشل أي مرحلة يُفشل المهمة فتظهر Job فاشلة في Horizon بعد 3 محاولات.
 - اسم الكائن `aijtimaeia-<UTC>.sql.gz.age`. يُحتفظ بأحدث 30 كائناً (`BACKUP_RETENTION`، لا أقل من 30)، ولا يُحذف القديم إلا بعد نجاح رفع الجديد. كائن ناقص من نسخة فاشلة يُحذف.
 - مهمة `queue:prune-failed --hours=720` مجدولة يومياً الساعة 03:30.
 - تشغيل يدوي: `docker compose ... exec scheduler php artisan backup:run` (يضعها في الطابور) أو `--sync` (فوراً، لتجربة الاستعادة).

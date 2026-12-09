@@ -41,8 +41,15 @@ function target(name: string): URL {
     return new URL(href, 'http://localhost');
 }
 
-beforeEach(() => resetInertia());
-afterEach(cleanup);
+beforeEach(() => {
+    resetInertia();
+    document.head.innerHTML =
+        '<meta name="business-timezone" content="Europe/Bucharest">';
+});
+afterEach(() => {
+    cleanup();
+    document.head.innerHTML = '';
+});
 
 describe('StatsCards links', () => {
     it('opens every list with the filters its card counts by', () => {

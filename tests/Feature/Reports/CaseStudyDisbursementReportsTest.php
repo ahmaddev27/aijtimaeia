@@ -38,8 +38,8 @@ it('totals what was disbursed per currency and keeps the currencies apart', func
         ]);
 });
 
-it('counts a study by its disbursed_at in Asia/Gaza, not in UTC', function () {
-    // 22:30 UTC on 9 February is 00:30 on 10 February in Gaza (UTC+2 in winter).
+it('counts a study by its disbursed_at in the business zone, not in UTC', function () {
+    // 22:30 UTC on 9 February is 00:30 on 10 February in business time (UTC+2 in winter).
     disbursedAt('2026-02-09 22:30:00', ['amount' => 10]);
     $service = app(DisbursementReportService::class);
 
@@ -61,13 +61,13 @@ it('does not count a rejected or a pending study, nor a soft-deleted one', funct
 });
 
 it('filters by governorate and currency and ignores a status filter', function () {
-    $gaza = Governorate::factory()->create();
-    disbursedAt('2026-02-10 09:00:00', ['governorate_id' => $gaza->id, 'amount' => 10, 'currency' => Currency::Usd]);
-    disbursedAt('2026-02-10 09:00:00', ['governorate_id' => $gaza->id, 'amount' => 20, 'currency' => Currency::Ils]);
+    $alpha = Governorate::factory()->create();
+    disbursedAt('2026-02-10 09:00:00', ['governorate_id' => $alpha->id, 'amount' => 10, 'currency' => Currency::Usd]);
+    disbursedAt('2026-02-10 09:00:00', ['governorate_id' => $alpha->id, 'amount' => 20, 'currency' => Currency::Ils]);
     disbursedAt('2026-02-10 09:00:00', ['amount' => 30, 'currency' => Currency::Usd]);
 
     $report = app(DisbursementReportService::class)->report(
-        new CaseStudyReportFilters('2026-02-01', '2026-02-28', $gaza->id, CaseStudyStatus::Pending, Currency::Ils),
+        new CaseStudyReportFilters('2026-02-01', '2026-02-28', $alpha->id, CaseStudyStatus::Pending, Currency::Ils),
     );
 
     expect($report['totals']['count'])->toBe(1)

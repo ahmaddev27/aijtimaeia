@@ -2,7 +2,7 @@
 
 use App\Services\CaseStudies\PendingQueueFilters;
 
-beforeEach(fn () => config(['app.business_timezone' => 'Asia/Gaza']));
+beforeEach(fn () => config(['app.business_timezone' => 'Europe/Bucharest']));
 
 it('builds the filters from validated input, ignoring blanks', function () {
     $filters = PendingQueueFilters::fromInput(['governorate_id' => '3', 'created_by' => '', 'from' => '2026-03-01']);

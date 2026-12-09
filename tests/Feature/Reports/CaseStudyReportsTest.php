@@ -58,10 +58,10 @@ it('leaves out the money an old pending or rejected study still holds', function
 });
 
 it('breaks the studies down by status and by governorate, each with its own currency totals', function () {
-    $gaza = Governorate::factory()->create();
+    $alpha = Governorate::factory()->create();
     $north = Governorate::factory()->create();
-    disbursedStudyOn('2026-03-10', ['governorate_id' => $gaza->id, 'amount' => 10, 'currency' => Currency::Usd]);
-    disbursedStudyOn('2026-03-10', ['governorate_id' => $gaza->id, 'amount' => 20, 'currency' => Currency::Ils]);
+    disbursedStudyOn('2026-03-10', ['governorate_id' => $alpha->id, 'amount' => 10, 'currency' => Currency::Usd]);
+    disbursedStudyOn('2026-03-10', ['governorate_id' => $alpha->id, 'amount' => 20, 'currency' => Currency::Ils]);
     studyOn('2026-03-10', ['governorate_id' => $north->id, 'status' => CaseStudyStatus::Rejected]);
     studyOn('2026-03-10', ['governorate_id' => null]);
 
@@ -69,30 +69,30 @@ it('breaks the studies down by status and by governorate, each with its own curr
 
     $byStatus = collect($report['by_status'])->keyBy('status');
     $byGovernorate = collect($report['by_governorate']);
-    $gazaRow = $byGovernorate->firstWhere('governorate_id', $gaza->id);
+    $alphaRow = $byGovernorate->firstWhere('governorate_id', $alpha->id);
     $unassigned = $byGovernorate->first(fn (array $row): bool => $row['governorate_id'] === null);
 
     expect($byStatus['pending']['count'])->toBe(1)
         ->and($byStatus['rejected']['count'])->toBe(1)
         ->and($byStatus['disbursed']['count'])->toBe(2)
-        ->and(currencyTotals($gazaRow['currencies']))->toBe(['USD' => ['count' => 1, 'total' => '10.00'], 'ILS' => ['count' => 1, 'total' => '20.00']])
+        ->and(currencyTotals($alphaRow['currencies']))->toBe(['USD' => ['count' => 1, 'total' => '10.00'], 'ILS' => ['count' => 1, 'total' => '20.00']])
         ->and($byGovernorate->firstWhere('governorate_id', $north->id)['name'])->toBe($north->name)
         ->and($unassigned['name'])->toBe(__('reports_cases.no_governorate'));
 });
 
 it('applies the period, the governorate, the status and the currency', function () {
-    $gaza = Governorate::factory()->create();
-    disbursedStudyOn('2026-03-10', ['governorate_id' => $gaza->id, 'amount' => 10, 'currency' => Currency::Usd]);
-    disbursedStudyOn('2026-03-10', ['governorate_id' => $gaza->id, 'amount' => 10, 'currency' => Currency::Ils]);
-    studyOn('2026-03-10', ['governorate_id' => $gaza->id, 'status' => CaseStudyStatus::Rejected]);
+    $alpha = Governorate::factory()->create();
+    disbursedStudyOn('2026-03-10', ['governorate_id' => $alpha->id, 'amount' => 10, 'currency' => Currency::Usd]);
+    disbursedStudyOn('2026-03-10', ['governorate_id' => $alpha->id, 'amount' => 10, 'currency' => Currency::Ils]);
+    studyOn('2026-03-10', ['governorate_id' => $alpha->id, 'status' => CaseStudyStatus::Rejected]);
     disbursedStudyOn('2026-03-10', ['amount' => 10, 'currency' => Currency::Usd]);
-    disbursedStudyOn('2026-04-01', ['governorate_id' => $gaza->id, 'amount' => 10, 'currency' => Currency::Usd]);
+    disbursedStudyOn('2026-04-01', ['governorate_id' => $alpha->id, 'amount' => 10, 'currency' => Currency::Usd]);
     $service = app(CaseStudyReportService::class);
 
     $period = $service->report(new CaseStudyReportFilters('2026-03-10', '2026-03-10'));
-    $narrow = $service->report(new CaseStudyReportFilters('2026-03-01', '2026-03-31', $gaza->id, CaseStudyStatus::Disbursed, Currency::Usd));
-    $rejected = $service->report(new CaseStudyReportFilters('2026-03-01', '2026-03-31', $gaza->id, CaseStudyStatus::Rejected));
-    $pendingInUsd = $service->report(new CaseStudyReportFilters('2026-03-01', '2026-03-31', $gaza->id, CaseStudyStatus::Pending, Currency::Usd));
+    $narrow = $service->report(new CaseStudyReportFilters('2026-03-01', '2026-03-31', $alpha->id, CaseStudyStatus::Disbursed, Currency::Usd));
+    $rejected = $service->report(new CaseStudyReportFilters('2026-03-01', '2026-03-31', $alpha->id, CaseStudyStatus::Rejected));
+    $pendingInUsd = $service->report(new CaseStudyReportFilters('2026-03-01', '2026-03-31', $alpha->id, CaseStudyStatus::Pending, Currency::Usd));
 
     expect($period['totals']['count'])->toBe(4)
         ->and($rejected['totals']['count'])->toBe(1)
@@ -110,7 +110,7 @@ it('leaves out a soft-deleted study', function () {
     expect($report['totals']['count'])->toBe(1);
 });
 
-it('defaults to the current month in Asia/Gaza when no period is given', function () {
+it('defaults to the current month in the business zone when no period is given', function () {
     $today = BusinessTime::today();
     studyOn($today->toDateString(), ['amount' => 10]);
     studyOn($today->subMonths(2)->toDateString(), ['amount' => 10]);
@@ -173,14 +173,14 @@ it('refreshes the cached report after a data version bump and not before', funct
 });
 
 it('matches the case-study list: the same filters give the same count and the same total per currency', function (array $listInput) {
-    $gaza = Governorate::factory()->create();
+    $alpha = Governorate::factory()->create();
     $north = Governorate::factory()->create();
-    foreach ([[$gaza, 'USD', 10.10, 'disbursed'], [$gaza, 'ILS', 20.20, 'disbursed'], [$gaza, null, null, 'rejected'], [$north, 'USD', 40.40, 'disbursed'], [null, null, null, 'pending']] as [$governorate, $currency, $amount, $status]) {
+    foreach ([[$alpha, 'USD', 10.10, 'disbursed'], [$alpha, 'ILS', 20.20, 'disbursed'], [$alpha, null, null, 'rejected'], [$north, 'USD', 40.40, 'disbursed'], [null, null, null, 'pending']] as [$governorate, $currency, $amount, $status]) {
         studyOn('2026-03-10', ['governorate_id' => $governorate?->id, 'currency' => $currency === null ? null : Currency::from($currency), 'amount' => $amount, 'status' => CaseStudyStatus::from($status)]);
     }
-    studyOn('2026-04-10', ['governorate_id' => $gaza->id, 'amount' => 99]);
-    studyOn('2026-03-11', ['governorate_id' => $gaza->id, 'amount' => 99])->delete();
-    $input = ['date_from' => '2026-03-01', 'date_to' => '2026-03-31', ...array_map(fn ($value) => $value === 'gaza' ? $gaza->id : $value, $listInput)];
+    studyOn('2026-04-10', ['governorate_id' => $alpha->id, 'amount' => 99]);
+    studyOn('2026-03-11', ['governorate_id' => $alpha->id, 'amount' => 99])->delete();
+    $input = ['date_from' => '2026-03-01', 'date_to' => '2026-03-31', ...array_map(fn ($value) => $value === 'alpha' ? $alpha->id : $value, $listInput)];
 
     $listFilters = CaseStudyListFilters::fromInput($input);
     $list = app(CaseStudyListRepository::class);
@@ -200,8 +200,8 @@ it('matches the case-study list: the same filters give the same count and the sa
     }
 })->with([
     'period only' => [[]],
-    'governorate' => [['governorate_id' => 'gaza']],
+    'governorate' => [['governorate_id' => 'alpha']],
     'status' => [['status' => 'pending']],
     'status disbursed' => [['status' => 'disbursed']],
-    'governorate, status and currency' => [['governorate_id' => 'gaza', 'status' => 'disbursed', 'currency' => 'USD']],
+    'governorate, status and currency' => [['governorate_id' => 'alpha', 'status' => 'disbursed', 'currency' => 'USD']],
 ]);

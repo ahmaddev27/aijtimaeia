@@ -14,11 +14,11 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     FakeViteManifest::install();
-    $this->gaza = Governorate::factory()->create();
+    $this->alpha = Governorate::factory()->create();
     $this->north = Governorate::factory()->create();
-    $this->batch = ExternalCaseBatch::factory()->create(['governorate_id' => $this->gaza->id, 'batch_number' => 7, 'batch_year' => 2026]);
+    $this->batch = ExternalCaseBatch::factory()->create(['governorate_id' => $this->alpha->id, 'batch_number' => 7, 'batch_year' => 2026]);
     $this->foreign = ExternalCaseBatch::factory()->create(['governorate_id' => $this->north->id, 'batch_number' => 8, 'batch_year' => 2026]);
-    $this->viewer = Ext::user(['external_cases.view'], $this->gaza);
+    $this->viewer = Ext::user(['external_cases.view'], $this->alpha);
 });
 
 afterEach(fn () => FakeViteManifest::remove());
@@ -78,13 +78,13 @@ it('shows a batch with its requests from the frozen data, numbered', function ()
 });
 
 it('offers print and export only with their permissions', function () {
-    $user = Ext::user(['external_cases.view', 'external_cases.print', 'external_cases.export'], $this->gaza);
+    $user = Ext::user(['external_cases.view', 'external_cases.print', 'external_cases.export'], $this->alpha);
 
     $this->actingAs($user)->get(route('external-case-batches.show', $this->batch))->assertInertia(fn ($page) => $page->where('can.print', true)->where('can.export', true));
 });
 
 it('answers 403 for the batch of another governorate by direct url on every batch route', function () {
-    $user = Ext::user(['external_cases.view', 'external_cases.print', 'external_cases.export'], $this->gaza);
+    $user = Ext::user(['external_cases.view', 'external_cases.print', 'external_cases.export'], $this->alpha);
 
     foreach (['external-case-batches.show', 'external-case-batches.pdf', 'external-case-batches.excel'] as $name) {
         $this->actingAs($user)->get(route($name, $this->foreign))->assertForbidden();
@@ -92,7 +92,7 @@ it('answers 403 for the batch of another governorate by direct url on every batc
 });
 
 it('answers 403 without the route permission and 404 for an unknown batch', function () {
-    $none = Ext::user([], $this->gaza);
+    $none = Ext::user([], $this->alpha);
 
     foreach (['external-case-batches.index' => [], 'external-case-batches.show' => [$this->batch], 'external-case-batches.pdf' => [$this->batch], 'external-case-batches.excel' => [$this->batch]] as $name => $params) {
         $this->actingAs($none)->get(route($name, $params))->assertForbidden();

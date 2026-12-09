@@ -45,13 +45,13 @@ final readonly class PendingQueueFilters
         );
     }
 
-    /** First instant of the "from" day in Gaza, as UTC; null without a lower bound. */
+    /** First instant of the "from" day in business time, as UTC; null without a lower bound. */
     public function createdFrom(): ?CarbonImmutable
     {
         return $this->from === null ? null : CarbonImmutable::parse($this->from, BusinessTime::zone())->startOfDay()->utc();
     }
 
-    /** First instant after the "to" day in Gaza, as UTC (exclusive); null without an upper bound. */
+    /** First instant after the "to" day in business time, as UTC (exclusive); null without an upper bound. */
     public function createdBefore(): ?CarbonImmutable
     {
         return $this->to === null ? null : CarbonImmutable::parse($this->to, BusinessTime::zone())->addDay()->startOfDay()->utc();

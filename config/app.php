@@ -74,10 +74,13 @@ return [
     |
     | Storage is always UTC (see "timezone"). "Today", the month and the year
     | shown to users and used in letter numbering are computed in this zone.
+    | There is no default on purpose: the organization's IANA zone must come from
+    | the environment, and the application refuses to boot without a valid one
+    | (App\Support\BusinessTime::assertConfigured(), outside the testing environment).
     |
     */
 
-    'business_timezone' => env('APP_BUSINESS_TIMEZONE', 'Asia/Gaza'),
+    'business_timezone' => env('APP_BUSINESS_TIMEZONE'),
 
     /*
     |--------------------------------------------------------------------------

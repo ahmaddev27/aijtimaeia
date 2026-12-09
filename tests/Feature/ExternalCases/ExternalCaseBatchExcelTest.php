@@ -40,18 +40,18 @@ function batchXlsxRows(string $xlsx): array
 
 beforeEach(function () {
     RateLimiter::clear('export');
-    $this->gaza = Governorate::factory()->create();
-    $this->batch = ExternalCaseBatch::factory()->create(['governorate_id' => $this->gaza->id, 'batch_number' => 7, 'batch_year' => 2026]);
+    $this->alpha = Governorate::factory()->create();
+    $this->batch = ExternalCaseBatch::factory()->create(['governorate_id' => $this->alpha->id, 'batch_number' => 7, 'batch_year' => 2026]);
     // A leading zero is what proves the id is written as text.
     $this->ids = ['0'.substr(FakeNationalId::withChecksum(), 1), '0'.substr(FakeNationalId::withChecksum(), 1)];
     foreach ([['100.50', Currency::Usd, $this->ids[0]], ['300', Currency::Ils, $this->ids[1]]] as [$amount, $currency, $id]) {
         ExternalCase::factory()->create([
-            'governorate_id' => $this->gaza->id, 'batch_id' => $this->batch->id, 'status' => ExternalCaseStatus::InBatch,
+            'governorate_id' => $this->alpha->id, 'batch_id' => $this->batch->id, 'status' => ExternalCaseStatus::InBatch,
             'amount' => $amount, 'currency' => $currency, 'family_size' => 4,
             'person_snapshot' => ['full_name' => 'اسم تجريبي', 'national_id' => $id],
         ]);
     }
-    $this->exporter = Ext::user(['external_cases.view', 'external_cases.export'], $this->gaza);
+    $this->exporter = Ext::user(['external_cases.view', 'external_cases.export'], $this->alpha);
 });
 
 it('is registered as a dedicated-route export and the shared route does not serve it', function () {
@@ -107,5 +107,5 @@ it('answers 429 to the 11th export of a user within an hour', function () {
 });
 
 it('refuses without the export permission', function () {
-    $this->actingAs(Ext::user(['external_cases.view', 'external_cases.print'], $this->gaza))->get(route('external-case-batches.excel', $this->batch))->assertForbidden();
+    $this->actingAs(Ext::user(['external_cases.view', 'external_cases.print'], $this->alpha))->get(route('external-case-batches.excel', $this->batch))->assertForbidden();
 });

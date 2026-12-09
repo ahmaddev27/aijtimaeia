@@ -22,9 +22,9 @@ beforeEach(function () {
     Cache::flush();
     FakeViteManifest::install();
     Kit::seedFunds();
-    $this->gaza = Governorate::factory()->create();
+    $this->alpha = Governorate::factory()->create();
     $this->north = Governorate::factory()->create();
-    $this->gazaLine = Kit::governorateLine($this->gaza->id);
+    $this->alphaLine = Kit::governorateLine($this->alpha->id);
     $this->northLine = Kit::governorateLine($this->north->id);
 });
 
@@ -51,70 +51,70 @@ function budgetFigures(array $row): array
 }
 
 it('has no carry-over in the first month and adds both kinds of disbursed letters', function () {
-    Kit::monthly($this->gazaLine, Currency::Ils, '1000.00', '2026-03');
-    Kit::study($this->gaza->id, Currency::Ils, '250.10', '2026-03-10 09:00:00');
-    Kit::external($this->gaza->id, Currency::Ils, '49.90', '2026-03-11 09:00:00');
+    Kit::monthly($this->alphaLine, Currency::Ils, '1000.00', '2026-03');
+    Kit::study($this->alpha->id, Currency::Ils, '250.10', '2026-03-10 09:00:00');
+    Kit::external($this->alpha->id, Currency::Ils, '49.90', '2026-03-11 09:00:00');
 
-    expect(budgetFigures(budgetRow($this->gazaLine->key())))->toBe([
+    expect(budgetFigures(budgetRow($this->alphaLine->key())))->toBe([
         'spent' => '300.00', 'monthly' => '1000.00', 'carried' => '0.00', 'available' => '1000.00', 'extra' => '0.00', 'remaining' => '700.00',
     ]);
 });
 
 it('carries a positive balance of earlier months, extra balances included', function () {
     // Carried: 500 + 400 + 200 extra - 120 spent in February = 980.
-    Kit::monthly($this->gazaLine, Currency::Ils, '500.00', '2026-01');
-    Kit::monthly($this->gazaLine, Currency::Ils, '400.00', '2026-02');
-    Kit::extra($this->gazaLine, Currency::Ils, '200.00', '2026-02');
-    Kit::study($this->gaza->id, Currency::Ils, '120.00', '2026-02-10 09:00:00');
-    Kit::monthly($this->gazaLine, Currency::Ils, '1000.00', '2026-03');
-    Kit::study($this->gaza->id, Currency::Ils, '300.00', '2026-03-10 09:00:00');
+    Kit::monthly($this->alphaLine, Currency::Ils, '500.00', '2026-01');
+    Kit::monthly($this->alphaLine, Currency::Ils, '400.00', '2026-02');
+    Kit::extra($this->alphaLine, Currency::Ils, '200.00', '2026-02');
+    Kit::study($this->alpha->id, Currency::Ils, '120.00', '2026-02-10 09:00:00');
+    Kit::monthly($this->alphaLine, Currency::Ils, '1000.00', '2026-03');
+    Kit::study($this->alpha->id, Currency::Ils, '300.00', '2026-03-10 09:00:00');
 
-    expect(budgetFigures(budgetRow($this->gazaLine->key())))->toBe([
+    expect(budgetFigures(budgetRow($this->alphaLine->key())))->toBe([
         'spent' => '300.00', 'monthly' => '1000.00', 'carried' => '980.00', 'available' => '1980.00', 'extra' => '0.00', 'remaining' => '1680.00',
     ]);
 });
 
 it('carries a negative balance when more was spent than was available', function () {
-    Kit::monthly($this->gazaLine, Currency::Ils, '100.00', '2026-01');
-    Kit::study($this->gaza->id, Currency::Ils, '200.00', '2026-01-10 09:00:00');
-    Kit::external($this->gaza->id, Currency::Ils, '50.00', '2026-01-12 09:00:00');
-    Kit::monthly($this->gazaLine, Currency::Ils, '1000.00', '2026-02');
+    Kit::monthly($this->alphaLine, Currency::Ils, '100.00', '2026-01');
+    Kit::study($this->alpha->id, Currency::Ils, '200.00', '2026-01-10 09:00:00');
+    Kit::external($this->alpha->id, Currency::Ils, '50.00', '2026-01-12 09:00:00');
+    Kit::monthly($this->alphaLine, Currency::Ils, '1000.00', '2026-02');
 
-    expect(budgetFigures(budgetRow($this->gazaLine->key(), '2026-02')))->toBe([
+    expect(budgetFigures(budgetRow($this->alphaLine->key(), '2026-02')))->toBe([
         'spent' => '0.00', 'monthly' => '1000.00', 'carried' => '-150.00', 'available' => '850.00', 'extra' => '0.00', 'remaining' => '850.00',
-    ])->and(budgetRow($this->gazaLine->key(), '2026-01')['remaining'])->toBe('-150.00');
+    ])->and(budgetRow($this->alphaLine->key(), '2026-01')['remaining'])->toBe('-150.00');
 });
 
 it('adds the extra balance of the month on top of what is available', function () {
-    Kit::monthly($this->gazaLine, Currency::Ils, '1000.00', '2026-03');
-    Kit::extra($this->gazaLine, Currency::Ils, '200.00', '2026-03');
-    Kit::study($this->gaza->id, Currency::Ils, '300.00', '2026-03-10 09:00:00');
+    Kit::monthly($this->alphaLine, Currency::Ils, '1000.00', '2026-03');
+    Kit::extra($this->alphaLine, Currency::Ils, '200.00', '2026-03');
+    Kit::study($this->alpha->id, Currency::Ils, '300.00', '2026-03-10 09:00:00');
 
-    expect(budgetFigures(budgetRow($this->gazaLine->key())))->toBe([
+    expect(budgetFigures(budgetRow($this->alphaLine->key())))->toBe([
         'spent' => '300.00', 'monthly' => '1000.00', 'carried' => '0.00', 'available' => '1000.00', 'extra' => '200.00', 'remaining' => '900.00',
     ]);
 });
 
 it('applies a monthly difference line and an extra correction', function () {
-    Kit::monthly($this->gazaLine, Currency::Ils, '1000.00', '2026-03');
-    Kit::monthly($this->gazaLine, Currency::Ils, '-100.00', '2026-03');
-    Kit::extra($this->gazaLine, Currency::Ils, '200.00', '2026-03');
-    Kit::extra($this->gazaLine, Currency::Ils, '-80.00', '2026-03', 'تصحيح');
+    Kit::monthly($this->alphaLine, Currency::Ils, '1000.00', '2026-03');
+    Kit::monthly($this->alphaLine, Currency::Ils, '-100.00', '2026-03');
+    Kit::extra($this->alphaLine, Currency::Ils, '200.00', '2026-03');
+    Kit::extra($this->alphaLine, Currency::Ils, '-80.00', '2026-03', 'تصحيح');
 
-    expect(budgetFigures(budgetRow($this->gazaLine->key())))->toBe([
+    expect(budgetFigures(budgetRow($this->alphaLine->key())))->toBe([
         'spent' => '0.00', 'monthly' => '900.00', 'carried' => '0.00', 'available' => '900.00', 'extra' => '120.00', 'remaining' => '1020.00',
     ]);
 });
 
 it('charges a disbursement to its fund and leaves its governorate untouched', function () {
     $central = Kit::fund(Kit::CENTRAL);
-    Kit::monthly($this->gazaLine, Currency::Ils, '100.00', '2026-03');
+    Kit::monthly($this->alphaLine, Currency::Ils, '100.00', '2026-03');
     Kit::monthly(Kit::fundLine(Kit::CENTRAL), Currency::Ils, '300.00', '2026-03');
-    Kit::study($this->gaza->id, Currency::Ils, '40.00', '2026-03-10 09:00:00', $central->id);
-    Kit::external($this->gaza->id, Currency::Ils, '10.00', '2026-03-11 09:00:00', $central->id);
+    Kit::study($this->alpha->id, Currency::Ils, '40.00', '2026-03-10 09:00:00', $central->id);
+    Kit::external($this->alpha->id, Currency::Ils, '10.00', '2026-03-11 09:00:00', $central->id);
 
     expect(budgetFigures(budgetRow('f'.$central->id)))->toMatchArray(['spent' => '50.00', 'remaining' => '250.00'])
-        ->and(budgetFigures(budgetRow($this->gazaLine->key())))->toMatchArray(['spent' => '0.00', 'remaining' => '100.00']);
+        ->and(budgetFigures(budgetRow($this->alphaLine->key())))->toMatchArray(['spent' => '0.00', 'remaining' => '100.00']);
 });
 
 it('follows a disbursement through reject and revert to the cent', function () {
@@ -122,11 +122,11 @@ it('follows a disbursement through reject and revert to the cent', function () {
     $service = app(DisbursementService::class);
     $now = BusinessTime::now();
     $month = $now->format('Y-m');
-    Kit::monthly($this->gazaLine, Currency::Usd, '1000.00', $month);
-    $first = Kit::pendingStudy($this->gaza->id);
-    $second = Kit::pendingStudy($this->gaza->id);
-    $rejected = Kit::pendingStudy($this->gaza->id);
-    $remaining = fn (): string => budgetRow($this->gazaLine->key(), $month, Currency::Usd)['remaining'];
+    Kit::monthly($this->alphaLine, Currency::Usd, '1000.00', $month);
+    $first = Kit::pendingStudy($this->alpha->id);
+    $second = Kit::pendingStudy($this->alpha->id);
+    $rejected = Kit::pendingStudy($this->alpha->id);
+    $remaining = fn (): string => budgetRow($this->alphaLine->key(), $month, Currency::Usd)['remaining'];
 
     $service->approve($first->id, $admin, '100.50', 'USD');
     $service->approve($second->id, $admin, '0.10', 'USD');
@@ -141,34 +141,34 @@ it('follows a disbursement through reject and revert to the cent', function () {
 
 it('drops a reverted humanitarian disbursement out of the spent figure', function () {
     $month = BusinessTime::now()->format('Y-m');
-    $case = Kit::batched($this->gaza->id, Currency::Ils, '75.25');
-    Kit::monthly($this->gazaLine, Currency::Ils, '100.00', $month);
+    $case = Kit::batched($this->alpha->id, Currency::Ils, '75.25');
+    Kit::monthly($this->alphaLine, Currency::Ils, '100.00', $month);
 
     $this->actingAs(AuthorizationHelpers::superAdmin())->post(route('external-disbursements.approve', $case))->assertRedirect();
-    expect(budgetRow($this->gazaLine->key(), $month)['spent'])->toBe('75.25');
+    expect(budgetRow($this->alphaLine->key(), $month)['spent'])->toBe('75.25');
 
     $this->post(route('external-disbursements.revert', $case), ['reason' => 'تصحيح خطأ'])->assertRedirect();
-    expect(budgetRow($this->gazaLine->key(), $month))->toMatchArray(['spent' => '0.00', 'remaining' => '100.00']);
+    expect(budgetRow($this->alphaLine->key(), $month))->toMatchArray(['spent' => '0.00', 'remaining' => '100.00']);
 });
 
 it('never adds two currencies together, in a row or in the total', function () {
-    Kit::monthly($this->gazaLine, Currency::Usd, '100.00', '2026-03');
-    Kit::monthly($this->gazaLine, Currency::Ils, '400.00', '2026-03');
+    Kit::monthly($this->alphaLine, Currency::Usd, '100.00', '2026-03');
+    Kit::monthly($this->alphaLine, Currency::Ils, '400.00', '2026-03');
     Kit::monthly($this->northLine, Currency::Usd, '50.00', '2026-03');
-    Kit::study($this->gaza->id, Currency::Ils, '30.00', '2026-03-10 09:00:00');
+    Kit::study($this->alpha->id, Currency::Ils, '30.00', '2026-03-10 09:00:00');
 
     expect(budgetReport('2026-03', Currency::Usd)['total'])->toMatchArray(['monthly' => '150.00', 'spent' => '0.00', 'remaining' => '150.00'])
         ->and(budgetReport('2026-03', Currency::Ils)['total'])->toMatchArray(['monthly' => '400.00', 'spent' => '30.00', 'remaining' => '370.00']);
 });
 
-it('puts a disbursement of 21:59 UTC in the last Gaza day of January and 22:00 UTC in February', function () {
-    expect(config('app.business_timezone'))->toBe('Asia/Gaza');
-    Kit::monthly($this->gazaLine, Currency::Ils, '1000.00', '2026-01');
-    Kit::study($this->gaza->id, Currency::Ils, '7.00', '2026-01-31 21:59:59');
-    Kit::study($this->gaza->id, Currency::Ils, '900.00', '2026-01-31 22:00:00');
+it('puts a disbursement of 21:59 UTC in the last business day of January and 22:00 UTC in February', function () {
+    expect(config('app.business_timezone'))->toBe('Europe/Bucharest');
+    Kit::monthly($this->alphaLine, Currency::Ils, '1000.00', '2026-01');
+    Kit::study($this->alpha->id, Currency::Ils, '7.00', '2026-01-31 21:59:59');
+    Kit::study($this->alpha->id, Currency::Ils, '900.00', '2026-01-31 22:00:00');
 
-    expect(budgetFigures(budgetRow($this->gazaLine->key(), '2026-01')))->toMatchArray(['spent' => '7.00', 'remaining' => '993.00'])
-        ->and(budgetFigures(budgetRow($this->gazaLine->key(), '2026-02')))->toMatchArray(['spent' => '900.00', 'carried' => '993.00', 'remaining' => '93.00']);
+    expect(budgetFigures(budgetRow($this->alphaLine->key(), '2026-01')))->toMatchArray(['spent' => '7.00', 'remaining' => '993.00'])
+        ->and(budgetFigures(budgetRow($this->alphaLine->key(), '2026-02')))->toMatchArray(['spent' => '900.00', 'carried' => '993.00', 'remaining' => '93.00']);
 });
 
 it('reads the carry-over in a constant number of queries however many months the ledger spans', function () {
@@ -180,31 +180,31 @@ it('reads the carry-over in a constant number of queries however many months the
 
         return count(DB::getQueryLog());
     };
-    Kit::monthly($this->gazaLine, Currency::Ils, '10.00', '2026-12');
+    Kit::monthly($this->alphaLine, Currency::Ils, '10.00', '2026-12');
     budgetReport('2026-12');
     $few = $countQueries();
 
     foreach (range(1, 11) as $month) {
         $key = sprintf('2026-%02d', $month);
-        Kit::monthly($this->gazaLine, Currency::Ils, '10.00', $key);
+        Kit::monthly($this->alphaLine, Currency::Ils, '10.00', $key);
         Kit::monthly($this->northLine, Currency::Ils, '20.00', $key);
-        Kit::study($this->gaza->id, Currency::Ils, '3.00', $key.'-10 09:00:00');
+        Kit::study($this->alpha->id, Currency::Ils, '3.00', $key.'-10 09:00:00');
         Kit::external($this->north->id, Currency::Ils, '4.00', $key.'-11 09:00:00');
     }
     $many = $countQueries();
 
     expect($many)->toBe($few)->and($many)->toBeLessThanOrEqual(6)
-        ->and(budgetRow($this->gazaLine->key(), '2026-12')['carried'])->toBe('77.00');
+        ->and(budgetRow($this->alphaLine->key(), '2026-12')['carried'])->toBe('77.00');
 });
 
 it('lists the active governorates by id, then the funds, then the total', function () {
-    Kit::monthly($this->gazaLine, Currency::Ils, '100.00', '2026-03');
+    Kit::monthly($this->alphaLine, Currency::Ils, '100.00', '2026-03');
     Kit::monthly($this->northLine, Currency::Ils, '50.00', '2026-03');
     Kit::monthly(Kit::fundLine(Kit::CENTRAL), Currency::Ils, '25.00', '2026-03');
 
     $report = budgetReport();
 
-    expect(array_column($report['rows'], 'name'))->toBe([$this->gaza->name, $this->north->name, Kit::CENTRAL, Kit::EMERGENCY])
+    expect(array_column($report['rows'], 'name'))->toBe([$this->alpha->name, $this->north->name, Kit::CENTRAL, Kit::EMERGENCY])
         ->and(array_column($report['rows'], 'number'))->toBe([1, 2, 3, 4])
         ->and($report['total'])->toMatchArray(['number' => null, 'key' => null, 'name' => 'المجموع الكلي', 'monthly' => '175.00', 'remaining' => '175.00']);
 });
@@ -218,7 +218,7 @@ it('hides an inactive governorate or fund unless it has figures', function () {
     $names = array_column(budgetReport()['rows'], 'name');
 
     expect($names)->not->toContain($off->name)->and($names)->not->toContain(Kit::EMERGENCY)
-        ->and($names)->toBe([$this->gaza->name, $this->north->name, Kit::CENTRAL, $offWithFigures->name]);
+        ->and($names)->toBe([$this->alpha->name, $this->north->name, Kit::CENTRAL, $offWithFigures->name]);
 
     Kit::monthly(Kit::fundLine(Kit::EMERGENCY), Currency::Ils, '5.00', '2026-03');
     expect(array_column(budgetReport()['rows'], 'name'))->toContain(Kit::EMERGENCY);
@@ -232,16 +232,16 @@ it('shows a governorate that spent with no budget as a negative remaining and co
 });
 
 it('leaves out letters that are not disbursed and soft-deleted ones', function () {
-    Kit::pendingStudy($this->gaza->id);
-    Kit::rejectedStudy($this->gaza->id);
-    $study = Kit::study($this->gaza->id, Currency::Ils, '40.00', '2026-03-10 09:00:00');
-    $case = Kit::external($this->gaza->id, Currency::Ils, '60.00', '2026-03-11 09:00:00');
-    expect(budgetRow($this->gazaLine->key())['spent'])->toBe('100.00');
+    Kit::pendingStudy($this->alpha->id);
+    Kit::rejectedStudy($this->alpha->id);
+    $study = Kit::study($this->alpha->id, Currency::Ils, '40.00', '2026-03-10 09:00:00');
+    $case = Kit::external($this->alpha->id, Currency::Ils, '60.00', '2026-03-11 09:00:00');
+    expect(budgetRow($this->alphaLine->key())['spent'])->toBe('100.00');
 
     $study->delete();
     $case->delete();
 
-    expect(budgetRow($this->gazaLine->key())['spent'])->toBe('0.00')
+    expect(budgetRow($this->alphaLine->key())['spent'])->toBe('0.00')
         ->and(CaseStudy::query()->count())->toBe(2);
 });
 
@@ -253,12 +253,12 @@ function budgetPageProps(object $test, array $query = []): array
 }
 
 it('serves the report page with the rows, the total, the period and the options', function () {
-    Kit::monthly($this->gazaLine, Currency::Usd, '100.00', '2026-02');
+    Kit::monthly($this->alphaLine, Currency::Usd, '100.00', '2026-02');
 
     $props = budgetPageProps($this->actingAs(Kit::user('budgets.view', 'reports.export')), ['year' => 2026, 'month' => 2, 'currency' => 'USD']);
 
     expect($props['period'])->toMatchArray(['year' => 2026, 'month' => 2, 'currency' => 'USD', 'month_name' => 'فبراير', 'currency_label' => 'دولار'])
-        ->and($props['report']['rows'][0])->toMatchArray(['key' => $this->gazaLine->key(), 'name' => $this->gaza->name, 'monthly' => '100.00'])
+        ->and($props['report']['rows'][0])->toMatchArray(['key' => $this->alphaLine->key(), 'name' => $this->alpha->name, 'monthly' => '100.00'])
         ->and($props['report']['total']['monthly'])->toBe('100.00')
         ->and($props['options']['months'])->toHaveCount(12)
         ->and(array_column($props['options']['currencies'], 'value'))->toBe(['USD', 'ILS'])

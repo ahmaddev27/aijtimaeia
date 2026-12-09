@@ -44,19 +44,19 @@ it('does not count a reverted study as disbursed', function () {
     expect($stats['disbursed_month'])->toBe(['USD' => '0.00', 'ILS' => '0.00'])->and($stats['pending'])->toBe(1);
 });
 
-it('draws month limits in Asia/Gaza: 23:30 UTC on 31 December already belongs to January', function () {
+it('draws month limits in the business zone: 23:30 UTC on 31 December already belongs to January', function () {
     $this->travelTo('2026-01-15 12:00:00');
     disbursedStudy('USD', '10.00', '2025-12-31 23:30:00');
-    disbursedStudy('USD', '1.00', '2025-12-31 21:59:59'); // 23:59:59 in Gaza: December
-    disbursedStudy('USD', '100.00', '2026-01-31 21:59:59'); // last second of January in Gaza
-    disbursedStudy('USD', '1000.00', '2026-01-31 22:00:00'); // 00:00 on 1 February in Gaza
+    disbursedStudy('USD', '1.00', '2025-12-31 21:59:59'); // 23:59:59 in business time: December
+    disbursedStudy('USD', '100.00', '2026-01-31 21:59:59'); // last second of January in business time
+    disbursedStudy('USD', '1000.00', '2026-01-31 22:00:00'); // 00:00 on 1 February in business time
 
     expect(app(DashboardStatsCalculator::class)->compute()['disbursed_month']['USD'])->toBe('110.00');
 });
 
 it('uses the summer offset for the month limits too', function () {
     $this->travelTo('2026-07-15 12:00:00');
-    disbursedStudy('ILS', '5.00', '2026-06-30 21:00:00'); // 00:00 on 1 July in Gaza (+3)
+    disbursedStudy('ILS', '5.00', '2026-06-30 21:00:00'); // 00:00 on 1 July in business time (+3)
     disbursedStudy('ILS', '70.00', '2026-06-30 20:59:59'); // June
 
     expect(app(DashboardStatsCalculator::class)->compute()['disbursed_month']['ILS'])->toBe('5.00');
@@ -65,8 +65,8 @@ it('uses the summer offset for the month limits too', function () {
 it('counts the studies created and the amounts disbursed in each of the last 12 months, oldest first', function () {
     $this->travelTo('2026-03-15 10:00:00');
     CaseStudy::factory()->count(2)->create(['created_at' => '2026-03-02 09:00:00']);
-    CaseStudy::factory()->create(['created_at' => '2026-02-28 21:59:59']); // 23:59:59 in Gaza: February
-    CaseStudy::factory()->create(['created_at' => '2026-02-28 22:00:00']); // 00:00 on 1 March in Gaza
+    CaseStudy::factory()->create(['created_at' => '2026-02-28 21:59:59']); // 23:59:59 in business time: February
+    CaseStudy::factory()->create(['created_at' => '2026-02-28 22:00:00']); // 00:00 on 1 March in business time
     CaseStudy::factory()->create(['created_at' => '2025-04-10 09:00:00']); // the oldest month shown
     CaseStudy::factory()->create(['created_at' => '2025-03-10 09:00:00']); // 13 months back: not shown
     disbursedStudy('USD', '10.00', '2026-03-02 09:00:00');

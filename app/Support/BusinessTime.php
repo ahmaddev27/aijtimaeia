@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use DateTimeZone;
 use InvalidArgumentException;
 
 /**
@@ -11,13 +12,28 @@ use InvalidArgumentException;
  *
  * Storage stays in UTC; "today", the month and the year of letters and reports
  * are computed here so a record created at 22:30 UTC already belongs to the
- * next day in Gaza.
+ * next day in the business zone.
  */
 final class BusinessTime
 {
     public static function zone(): string
     {
         return config('app.business_timezone');
+    }
+
+    /**
+     * Fails loudly when the zone is missing or is not an IANA identifier, so a misconfigured server never falls back to
+     * another zone and shifts every "today", month and letter year. The message never names a zone.
+     *
+     * @throws InvalidArgumentException
+     */
+    public static function assertConfigured(): void
+    {
+        $zone = config('app.business_timezone');
+
+        if (! is_string($zone) || $zone === '' || ! in_array($zone, DateTimeZone::listIdentifiers(), true)) {
+            throw new InvalidArgumentException('APP_BUSINESS_TIMEZONE must be set to a valid IANA time zone identifier.');
+        }
     }
 
     public static function now(): CarbonImmutable

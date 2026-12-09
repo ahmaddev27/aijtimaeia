@@ -11,7 +11,7 @@ use Tests\Support\FakeNationalId;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->gaza = Governorate::factory()->create();
+    $this->alpha = Governorate::factory()->create();
 });
 
 it('puts the matching limiter on every external-case and batch route that needs one', function (string $route, string $limiter) {
@@ -41,7 +41,7 @@ it('names every batch route, the list, the create screen, the pdf and the excel 
 });
 
 it('answers 429 to the 121st letter request of a user within a minute', function () {
-    $this->actingAs(Ext::user(['external_cases.print'], $this->gaza));
+    $this->actingAs(Ext::user(['external_cases.print'], $this->alpha));
 
     foreach (range(1, 120) as $_) {
         $this->get(route('external-cases.letter', 999999))->assertNotFound();
@@ -51,7 +51,7 @@ it('answers 429 to the 121st letter request of a user within a minute', function
 });
 
 it('answers 429 to the 121st details request, a prefetch included', function () {
-    $this->actingAs(Ext::user(['external_cases.view'], $this->gaza));
+    $this->actingAs(Ext::user(['external_cases.view'], $this->alpha));
 
     foreach (range(1, 120) as $_) {
         $this->withHeaders(['Purpose' => 'prefetch'])->get(route('external-cases.show', 999999))->assertNotFound();
@@ -61,7 +61,7 @@ it('answers 429 to the 121st details request, a prefetch included', function () 
 });
 
 it('answers 429 to the 61st national-id lookup of a user within a minute', function () {
-    $this->actingAs(Ext::user(['external_cases.create'], $this->gaza));
+    $this->actingAs(Ext::user(['external_cases.create'], $this->alpha));
 
     foreach (range(1, 60) as $_) {
         $this->postJson(route('external-cases.lookup-person'), ['national_id' => FakeNationalId::withChecksum()])->assertSuccessful();

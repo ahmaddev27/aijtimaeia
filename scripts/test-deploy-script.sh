@@ -37,7 +37,7 @@ prepare_install() {
     mkdir -p "$install_dir/docker/server"
     cp "$repo_root"/docker/server/deploy.sh "$repo_root"/docker/server/rotate-slow-log.sh "$install_dir/docker/server/"
     touch "$install_dir/docker/compose.prod.yml"
-    printf 'APP_KEY=base64:fake\nDB_PASSWORD=fake-db\nREDIS_PASSWORD=fake-redis\nINTAKE_TICKET_KEY=fake-intake-key-0123456789abcdef0123456789\n' > "$install_dir/.env"
+    printf 'APP_KEY=base64:fake\nDB_PASSWORD=fake-db\nREDIS_PASSWORD=fake-redis\nINTAKE_TICKET_KEY=fake-intake-key-0123456789abcdef0123456789\nAPP_BUSINESS_TIMEZONE=Europe/Bucharest\n' > "$install_dir/.env"
     : > "$calls"
 }
 
@@ -81,7 +81,7 @@ test_failed_up_keeps_state() {
 
 test_empty_secrets_refused() {
     local bad
-    for bad in 'APP_KEY=' 'DB_PASSWORD=null' 'REDIS_PASSWORD="NULL"' 'REDIS_PASSWORD=  ' 'INTAKE_TICKET_KEY=' 'INTAKE_TICKET_KEY=null' 'INTAKE_TICKET_KEY=too-short-key'; do
+    for bad in 'APP_KEY=' 'DB_PASSWORD=null' 'REDIS_PASSWORD="NULL"' 'REDIS_PASSWORD=  ' 'INTAKE_TICKET_KEY=' 'INTAKE_TICKET_KEY=null' 'INTAKE_TICKET_KEY=too-short-key' 'APP_BUSINESS_TIMEZONE='; do
         prepare_install
         printf '%s\n' "$bad" >> "$install_dir/.env"
         if deploy tag-a example.invalid/app > "$work/out.log" 2>&1; then

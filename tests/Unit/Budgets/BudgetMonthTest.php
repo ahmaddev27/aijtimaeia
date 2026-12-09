@@ -14,7 +14,7 @@ it('reads the month of a date', function () {
     expect(BudgetMonth::ofDate('2026-02-28')->startDate())->toBe('2026-02-01');
 });
 
-it('starts and ends in the Gaza zone, as UTC (winter: two hours ahead)', function () {
+it('starts and ends in the business zone, as UTC (winter: two hours ahead)', function () {
     $january = new BudgetMonth(2026, 1);
 
     expect($january->startUtc()->format('Y-m-d H:i:s'))->toBe('2025-12-31 22:00:00')

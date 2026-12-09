@@ -12,7 +12,7 @@ declare(strict_types=1);
  * Matched values are never printed, so the check itself cannot leak data into logs.
  * A line that deliberately holds fake test data opts out with the marker "@fake-pii".
  *
- * Real place names (governorates, sectors, regions, cities, camps) are blocked too. The list holds only SHA-256 hashes
+ * Real place names (governorates, sectors, regions, cities, camps; Arabic and English spellings) are blocked too. The list holds only SHA-256 hashes
  * of normalized forms (no tatweel or diacritics; alef forms, ta marbuta and ya unified; the leading article and one
  * prefix letter dropped), compared with every single word and every two-word window of a line, so this file never
  * spells a name. Words that are also common (a direction, "middle") are listed only inside their place phrase.
@@ -31,6 +31,18 @@ const REAL_PLACE_NAME_HASHES = [
     'e6a237d0a335d9646ada6e4fd97e84baa7a366b8dca1d80929c60003b81b4fc9',
     '7b38895a3a5415f7f061b4d670b187b7113d27d6ff5495693e1fb3f27735a94a',
     '2c4d8bc1f90fd077ef80150d8ad7e502d3f3e11e8668ee723af19ad1322b88b3',
+    // English spellings, lowercase, camelCase and snake_case split into words.
+    '4d7a59061bf78add2ec5598a00a86ae2fa554d99c20e7cbfde6c1ab7025027a4',
+    '46ea1f6b6d1061ab0548b01a77b3448f54aa41bbb5b11364586e341dfeba4f16',
+    'eb502131647b7348274e4d77beb993a060df710a069ce256b4535f21d4f63202',
+    'a4454d586042bc99aa9ee324d4c4e0155536305b15ebc88125bac48fd3c5dc9d',
+    '877046726f7f5ee8f75a490aa6493c27010fc24183d423b2d8c3edc3c7f7afe7',
+    '31837fcdf86c7ccf0e7e65630f9b426662c692e6620834ccd53ce7f748a35706',
+    'bb8b2611f31dd259cb8f02e41bf3ef5af966a3c376fe5be4502217223d594319',
+    '13788f008a57fc9ce20e9efb8020b8ea941630b78b15429181cbe26628060852',
+    '35cc0e9dcbd1546df80555a002409e2d7868e8e144df39a53fb1392e9a642846',
+    'be8480ed6d6a907246934140bad4a0c82acc87bf274dd5f2fd05823e5a8cf68a',
+    '3a50c03d36ea3a956fa8c14b6bc50d684d1873f8779a214fbedda9627f82ccea',
 ];
 
 const MAX_SCANNED_BYTES = 5 * 1024 * 1024;
@@ -250,12 +262,17 @@ function containsPhoneNumber(string $line): bool
 
 function containsRealPlaceName(string $line): bool
 {
-    if (str_contains($line, FAKE_PLACE_MARKER) || preg_match('/\p{Arabic}/u', $line) !== 1) {
+    if (str_contains($line, FAKE_PLACE_MARKER)) {
         return false;
     }
 
-    $words = array_map(placeWordForms(...), placeWords($line));
+    return hasPlaceHashInWords(array_map(placeWordForms(...), englishPlaceWords($line)))
+        || (preg_match('/\p{Arabic}/u', $line) === 1 && hasPlaceHashInWords(array_map(placeWordForms(...), placeWords($line))));
+}
 
+/** @param  list<list<string>>  $words  the forms of each word of a line */
+function hasPlaceHashInWords(array $words): bool
+{
     foreach ($words as $index => $forms) {
         $window = isset($words[$index + 1]) ? joinForms($forms, $words[$index + 1]) : [];
 
@@ -265,6 +282,14 @@ function containsRealPlaceName(string $line): bool
     }
 
     return false;
+}
+
+/** @return list<string> lowercase Latin words; camelCase, snake_case and kebab-case split into words */
+function englishPlaceWords(string $line): array
+{
+    $spaced = preg_replace('/(?<=[a-z])(?=[A-Z])/', ' ', $line) ?? '';
+
+    return preg_split('/[^a-z]+/', strtolower($spaced), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 }
 
 /** @return list<string> */

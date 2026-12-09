@@ -36,6 +36,11 @@ require_secrets() {
             missing=1
         fi
     done
+    value="$(env_value APP_BUSINESS_TIMEZONE)"
+    if [[ -z "$value" ]]; then
+        echo "APP_BUSINESS_TIMEZONE in $install_dir/.env is empty: set the organization's IANA time zone before deploying" >&2
+        missing=1
+    fi
     [[ "$missing" -eq 0 ]] || exit 78
     intake_key="$(env_value INTAKE_TICKET_KEY)"
     # A short key would make the six-digit ticket numbers guessable offline from their stored HMACs.

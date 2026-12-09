@@ -32,16 +32,16 @@ function batchCase(Governorate $governorate, ExternalCaseStatus $status = Extern
 
 beforeEach(function () {
     FakeViteManifest::install();
-    $this->gaza = Governorate::factory()->create();
+    $this->alpha = Governorate::factory()->create();
     $this->north = Governorate::factory()->create();
-    $this->committee = Ext::user(ALL_DISBURSEMENT, $this->gaza);
-    $this->admin = Ext::user([...ALL_DISBURSEMENT, 'disbursements.revert'], $this->gaza);
+    $this->committee = Ext::user(ALL_DISBURSEMENT, $this->alpha);
+    $this->admin = Ext::user([...ALL_DISBURSEMENT, 'disbursements.revert'], $this->alpha);
 });
 
 afterEach(fn () => FakeViteManifest::remove());
 
 it('disburses a case in a batch, stamps who and when, audits it and bumps the data version', function () {
-    $case = batchCase($this->gaza);
+    $case = batchCase($this->alpha);
     $before = DataVersion::current();
 
     $this->actingAs($this->committee)->post(route('external-disbursements.approve', $case))
@@ -61,7 +61,7 @@ it('disburses a case in a batch, stamps who and when, audits it and bumps the da
 });
 
 it('rejects with a mandatory reason and keeps the reason', function () {
-    $case = batchCase($this->gaza);
+    $case = batchCase($this->alpha);
 
     $this->actingAs($this->committee)->postJson(route('external-disbursements.reject', $case), [])->assertUnprocessable()->assertJsonValidationErrors('reason');
     $this->actingAs($this->committee)->postJson(route('external-disbursements.reject', $case), ['reason' => '   '])->assertUnprocessable()->assertJsonValidationErrors('reason');
@@ -78,7 +78,7 @@ it('rejects with a mandatory reason and keeps the reason', function () {
 });
 
 it('lets only the admin revert, with a reason, back into the batch', function (ExternalCaseStatus $from) {
-    $case = batchCase($this->gaza, $from, $from === ExternalCaseStatus::Disbursed
+    $case = batchCase($this->alpha, $from, $from === ExternalCaseStatus::Disbursed
         ? ['disbursed_at' => now(), 'disbursed_by' => $this->committee->id]
         : ['rejected_at' => now(), 'rejected_by' => $this->committee->id, 'rejection_reason' => 'سبب']);
 
@@ -98,7 +98,7 @@ it('lets only the admin revert, with a reason, back into the batch', function (E
 
 it('refuses a case outside a batch, even one marked in_batch', function (ExternalCaseStatus $status) {
     $case = ExternalCase::factory()->create([
-        'governorate_id' => $this->gaza->id, 'status' => $status, 'batch_id' => null, 'amount' => 10, 'currency' => Currency::Usd,
+        'governorate_id' => $this->alpha->id, 'status' => $status, 'batch_id' => null, 'amount' => 10, 'currency' => Currency::Usd,
     ]);
     $before = DataVersion::current();
 
@@ -112,7 +112,7 @@ it('refuses a case outside a batch, even one marked in_batch', function (Externa
 })->with([ExternalCaseStatus::GovernorateApproved, ExternalCaseStatus::InBatch]);
 
 it('refuses a move the status table does not allow', function (ExternalCaseStatus $status, string $route, array $body) {
-    $case = batchCase($this->gaza, $status);
+    $case = batchCase($this->alpha, $status);
 
     $this->actingAs($this->admin)->postJson(route($route, $case), $body)->assertUnprocessable()->assertJsonValidationErrors('status');
 
@@ -126,14 +126,14 @@ it('refuses a move the status table does not allow', function (ExternalCaseStatu
 ]);
 
 it('refuses to disburse a case that has no amount and currency', function () {
-    $case = batchCase($this->gaza, override: ['amount' => null, 'currency' => null]);
+    $case = batchCase($this->alpha, override: ['amount' => null, 'currency' => null]);
 
     $this->actingAs($this->committee)->postJson(route('external-disbursements.approve', $case))
         ->assertUnprocessable()->assertJsonValidationErrors(['status' => __('external_cases.disbursement.no_amount')]);
 });
 
 it('answers 403 for another governorate, and for a user with no governorate, on every route', function () {
-    $case = batchCase($this->gaza);
+    $case = batchCase($this->alpha);
     $north = Ext::user([...ALL_DISBURSEMENT, 'disbursements.revert'], $this->north);
     $nowhere = Ext::user([...ALL_DISBURSEMENT, 'disbursements.revert']);
 
@@ -164,7 +164,7 @@ it('re-checks the governorate inside the service, on the locked row', function (
 });
 
 it('refuses the second of two identical requests under the row lock and audits once', function () {
-    $case = batchCase($this->gaza);
+    $case = batchCase($this->alpha);
     $service = app(ExternalCaseDisbursementService::class);
 
     $service->disburse($case->id, $this->committee);
@@ -175,10 +175,10 @@ it('refuses the second of two identical requests under the row lock and audits o
 });
 
 it('answers 403 to each route without its permission', function (string $route, string $permission, array $body) {
-    $case = batchCase($this->gaza);
+    $case = batchCase($this->alpha);
     $others = array_values(array_diff([...ALL_DISBURSEMENT, 'disbursements.revert'], [$permission]));
 
-    $this->actingAs(Ext::user($others, $this->gaza));
+    $this->actingAs(Ext::user($others, $this->alpha));
     $response = str_ends_with($route, 'show') ? $this->get(route($route, $case)) : $this->postJson(route($route, $case), $body);
 
     $response->assertForbidden();
@@ -196,7 +196,7 @@ it('answers 404 for a case that does not exist and for a non-numeric id', functi
 });
 
 it('draws only the buttons the user may press in the card', function () {
-    $case = batchCase($this->gaza);
+    $case = batchCase($this->alpha);
 
     $page = fn (User $user) => $this->actingAs($user)->get(route('external-disbursements.show', $case))->assertOk()
         ->viewData('page')['props']['card'];
@@ -212,7 +212,7 @@ it('draws only the buttons the user may press in the card', function () {
 });
 
 it('explains why a case outside a batch has no buttons', function () {
-    $case = ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->gaza->id]);
+    $case = ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->alpha->id]);
 
     $card = $this->actingAs($this->committee)->get(route('external-disbursements.show', $case))->assertOk()->viewData('page')['props']['card'];
 

@@ -30,6 +30,7 @@ prepare() {
 APP_NAME=smoke
 APP_KEY=${app_key}
 APP_URL=https://localhost
+APP_BUSINESS_TIMEZONE=Europe/Bucharest
 APP_DOMAIN=localhost
 CADDY_DATA_DIR=${work}/caddy
 DB_DATABASE=smoke

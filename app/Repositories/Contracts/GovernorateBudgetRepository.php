@@ -36,7 +36,7 @@ interface GovernorateBudgetRepository
     public function entrySums(BudgetPeriod $period, ?BudgetLineRef $line = null): array;
 
     /**
-     * Disbursed case studies up to the end of the month (business days in Gaza): what was spent before it and in it.
+     * Disbursed case studies up to the end of the month (business days): what was spent before it and in it.
      *
      * @param  BudgetLineRef|null  $line  as `entrySums()`
      * @return list<SpendGroup>

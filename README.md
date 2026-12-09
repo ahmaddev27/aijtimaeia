@@ -53,4 +53,4 @@ git config core.hooksPath .githooks
    وللبناء الإنتاجي: `npm run build`.
 5. الاختبارات (تستخدم MySQL `aijtimaeia_testing`): `composer test`.
 
-الوقت: التخزين بتوقيت UTC (`APP_TIMEZONE`)، و«اليوم» و«الشهر» و«السنة» تُحسب بتوقيت `Asia/Gaza` (`APP_BUSINESS_TIMEZONE`) عبر `App\Support\BusinessTime`.
+الوقت: التخزين بتوقيت UTC (`APP_TIMEZONE`)، و«اليوم» و«الشهر» و«السنة» تُحسب بتوقيت العمل (`APP_BUSINESS_TIMEZONE`) عبر `App\Support\BusinessTime`.

@@ -40,12 +40,12 @@ function listXlsxRows(string $xlsx): array
 beforeEach(function () {
     FakeViteManifest::install();
     RateLimiter::clear('export');
-    $this->gaza = Governorate::factory()->create();
+    $this->alpha = Governorate::factory()->create();
     $this->north = Governorate::factory()->create();
-    ExternalCase::factory()->count(2)->create(['governorate_id' => $this->gaza->id, 'amount' => '120.50', 'currency' => Currency::Usd]);
-    ExternalCase::factory()->disbursed()->create(['governorate_id' => $this->gaza->id, 'amount' => '300', 'currency' => Currency::Ils]);
+    ExternalCase::factory()->count(2)->create(['governorate_id' => $this->alpha->id, 'amount' => '120.50', 'currency' => Currency::Usd]);
+    ExternalCase::factory()->disbursed()->create(['governorate_id' => $this->alpha->id, 'amount' => '300', 'currency' => Currency::Ils]);
     ExternalCase::factory()->create(['governorate_id' => $this->north->id]);
-    $this->exporter = Ext::user(['external_cases.view', 'external_cases.export'], $this->gaza);
+    $this->exporter = Ext::user(['external_cases.view', 'external_cases.export'], $this->alpha);
 });
 afterEach(fn () => FakeViteManifest::remove());
 
@@ -102,7 +102,7 @@ it('refuses a concurrent export with a 429 and audits the refusal', function () 
 });
 
 it('refuses without the export permission, and a user with no governorate', function () {
-    $this->actingAs(Ext::user(['external_cases.view'], $this->gaza))->get(route('external-cases.export'))->assertForbidden();
+    $this->actingAs(Ext::user(['external_cases.view'], $this->alpha))->get(route('external-cases.export'))->assertForbidden();
     $this->actingAs(Ext::user(['external_cases.view', 'external_cases.export']))->get(route('external-cases.export'))->assertForbidden();
 });
 
@@ -114,5 +114,5 @@ it('shows the export button only to a user who may export', function () {
     $page = fn ($user) => $this->actingAs($user)->get(route('external-cases.index'))->assertOk()->viewData('page')['props']['can'];
 
     expect($page($this->exporter)['export'])->toBeTrue()
-        ->and($page(Ext::user(['external_cases.view'], $this->gaza))['export'])->toBeFalse();
+        ->and($page(Ext::user(['external_cases.view'], $this->alpha))['export'])->toBeFalse();
 });

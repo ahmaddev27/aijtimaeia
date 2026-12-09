@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
- * Runs the aggregate queries. "This month" starts at 00:00 on the 1st in Asia/Gaza and is converted to UTC
+ * Runs the aggregate queries. "This month" starts at 00:00 on the 1st in the business zone and is converted to UTC
  * before it reaches the query, so a study disbursed at 23:30 UTC on 31 December already counts for January.
  */
 class DashboardStatsCalculator
@@ -71,7 +71,7 @@ class DashboardStatsCalculator
     }
 
     /**
-     * The last 12 months, oldest first, as UTC ranges drawn at Asia/Gaza midnight.
+     * The last 12 months, oldest first, as UTC ranges drawn at the business zone midnight.
      *
      * @return list<array{from: CarbonInterface, to: CarbonInterface}>
      */

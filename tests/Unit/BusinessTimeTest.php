@@ -10,10 +10,24 @@ function freezeUtc(string $utc): void
     CarbonImmutable::setTestNow(CarbonImmutable::parse($utc, 'UTC'));
 }
 
-it('stores in UTC and uses Asia/Gaza for business dates', function () {
+it('stores in UTC and uses the configured business zone for business dates', function () {
     expect(config('app.timezone'))->toBe('UTC')
-        ->and(BusinessTime::zone())->toBe('Asia/Gaza');
+        ->and(BusinessTime::zone())->toBe(config('app.business_timezone'))
+        ->and(BusinessTime::zone())->not->toBe('UTC');
 });
+
+it('accepts a valid IANA zone', function () {
+    BusinessTime::assertConfigured();
+
+    expect(true)->toBeTrue();
+});
+
+it('refuses a missing or invalid zone and never names a zone in the message', function (mixed $zone) {
+    config(['app.business_timezone' => $zone]);
+
+    expect(fn () => BusinessTime::assertConfigured())
+        ->toThrow(InvalidArgumentException::class, 'APP_BUSINESS_TIMEZONE must be set to a valid IANA time zone identifier.');
+})->with([[null], [''], ['Not/AZone'], [3]]);
 
 it('is already the next day in winter at 22:30 UTC', function () {
     freezeUtc('2025-01-10 22:30:00');
@@ -68,10 +82,20 @@ it('rolls the day at the DST start in spring', function () {
     expect(BusinessTime::today()->toDateString())->toBe('2025-04-12');
 });
 
-it('rolls the day at the DST end in autumn', function () {
+it('rolls the day in the last summer days before the DST end', function () {
     freezeUtc('2025-10-24 21:30:00');
 
     expect(BusinessTime::today()->toDateString())->toBe('2025-10-25');
+});
+
+it('rolls the day at 22:00 UTC once winter time is back', function () {
+    freezeUtc('2025-10-27 21:30:00');
+
+    expect(BusinessTime::today()->toDateString())->toBe('2025-10-27');
+
+    freezeUtc('2025-10-27 22:30:00');
+
+    expect(BusinessTime::today()->toDateString())->toBe('2025-10-28');
 });
 
 it('converts a stored UTC moment in summer', function () {

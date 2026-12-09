@@ -201,7 +201,7 @@ erDiagram
 | البند | القرار |
 |---|---|
 | `created_at` / `updated_at` | `TIMESTAMP NULL` على كل الجداول، ما عدا `activity_log` (حسب الحزمة). |
-| المنطقة الزمنية | التخزين UTC، والعرض `Asia/Gaza`. لذلك `APP_TIMEZONE=UTC` ويُضاف إعداد عرض `Asia/Gaza` تستعمله `ArabicDate` وأدوات التنسيق. كل مفهوم «اليوم» و«السنة الحالية» و«هذا الشهر» (تاريخ الكتاب، سنة رقم الصادر، لوحة الأرقام، فترات التقارير) يُحسب بتوقيت `Asia/Gaza` ثم يُحوَّل حدّا الفترة إلى UTC قبل الاستعلام على أعمدة `DATETIME`. |
+| المنطقة الزمنية | التخزين UTC، والعرض `APP_BUSINESS_TIMEZONE`. لذلك `APP_TIMEZONE=UTC` ويُضاف إعداد عرض `APP_BUSINESS_TIMEZONE` تستعمله `ArabicDate` وأدوات التنسيق. كل مفهوم «اليوم» و«السنة الحالية» و«هذا الشهر» (تاريخ الكتاب، سنة رقم الصادر، لوحة الأرقام، فترات التقارير) يُحسب بتوقيت العمل ثم يُحوَّل حدّا الفترة إلى UTC قبل الاستعلام على أعمدة `DATETIME`. |
 | `deleted_at` (soft delete) | على `persons`، `case_studies`، `users` فقط. |
 | بدون soft delete | الجداول المرجعية (تُعطَّل بـ `is_active`)، `person_roles`، `source_records`، `data_reviews`، `import_runs`، `document_sequences`، `settings`. |
 | أوقات الأحداث (`disbursed_at`، `rejected_at`، `last_login_at`، `resolved_at`) | `DATETIME` (بدون تحويل ضمني، ويتجنّب حد 2038). |
@@ -564,8 +564,8 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | id | BIGINT UNSIGNED AI (PK) | لا | | |
 | person_id | BIGINT UNSIGNED | لا | | FK → persons |
 | outgoing_number | INT UNSIGNED | لا | | رقم الصادر (تسلسلي سنوي). يُعرض دائماً بالشكل `رقم/سنة` (مثل `15/2026`) في الواجهة والكتاب والتصدير |
-| outgoing_year | SMALLINT UNSIGNED | لا | | سنة الصادر (ميلادية) = سنة `letter_date` بتوقيت `Asia/Gaza` |
-| letter_date | DATE | لا | | تاريخ الكتاب = تاريخ إنشاء الدراسة بتوقيت `Asia/Gaza`، ولا يُعدَّل يدوياً (افتراض 25 في SRS) |
+| outgoing_year | SMALLINT UNSIGNED | لا | | سنة الصادر (ميلادية) = سنة `letter_date` بتوقيت العمل |
+| letter_date | DATE | لا | | تاريخ الكتاب = تاريخ إنشاء الدراسة بتوقيت العمل، ولا يُعدَّل يدوياً (افتراض 25 في SRS) |
 | person_snapshot | JSON | لا | | بيانات الشخص كما انطبعت (القسم 9.5) |
 | governorate_id | SMALLINT UNSIGNED | نعم | NULL | FK: للتقارير (محافظة الشخص وقت الإنشاء) |
 | task_title | VARCHAR(255) | نعم | NULL | «المهمة» المطبوعة (معبّأة من الأدوار وقابلة للتعديل) |
@@ -651,7 +651,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 الفهرس: `uq_document_sequences_name_year` UNIQUE `(name, year)`.
 
 خوارزمية `OutgoingNumberService::next()` داخل **نفس transaction** حفظ الدراسة:
-1. `INSERT IGNORE (name, year, last_number=0)` (ينشئ سنة جديدة). السنة = سنة `letter_date` بتوقيت `Asia/Gaza`.
+1. `INSERT IGNORE (name, year, last_number=0)` (ينشئ سنة جديدة). السنة = سنة `letter_date` بتوقيت العمل.
 2. `SELECT id, last_number FROM document_sequences WHERE name=? AND year=? FOR UPDATE`.
 3. `UPDATE ... SET last_number = last_number + 1` وإرجاع القيمة.
 4. إدخال الدراسة بالرقم. عند الفشل يتراجع كل شيء فلا تنشأ فجوات.
@@ -1677,7 +1677,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `settings:letter_header_image` | data URI لصورة الترويسة (يُقرأ عند توليد PDF فقط) | دائم | تعديل صورة الترويسة |
 | `spatie.permission.cache` | (الحزمة) | دائم | تعديل الأدوار/الصلاحيات |
 | `stats:dashboard` | أعداد: الأشخاص (ومن يحتاج مراجعة ولكل محافظة)، قيد الانتظار وأقدمها، الدراسات حسب الحالة، المصروف والمرفوض هذا الشهر، الدراسات المنشأة والمبالغ المصروفة لكل عملة في آخر 12 شهراً، المراجعات المفتوحة حسب النوع، ومفتاح `external` للحالات الإنسانية: أعداد كل مرحلة، المصروف هذا الشهر لكل عملة، والمرفوض هذا الشهر (لا تُجمع العملتان، ويُعرض لمن يملك `external_cases.all_governorates` فقط) | دائم (يُستبدل بالـ Job) | `RefreshDashboardStatsJob` بعد أي تغيير |
-| `stats:dashboard:meta` | `{computed_at, data_version, month}`؛ `month` شهر العمل (`Y-m` بتوقيت Asia/Gaza) الذي حُسبت له أرقام «هذا الشهر»، وعند اختلافه عن الشهر الحالي تُعاد الحسابات عند أول قراءة | دائم | مع المفتاح السابق |
+| `stats:dashboard:meta` | `{computed_at, data_version, month}`؛ `month` شهر العمل (`Y-m` بتوقيت العمل) الذي حُسبت له أرقام «هذا الشهر»، وعند اختلافه عن الشهر الحالي تُعاد الحسابات عند أول قراءة | دائم | مع المفتاح السابق |
 | `stats:report:{name}:{v}:{hash}` | نتيجة تقرير مجمّعة (أعداد ومجاميع لكل عملة) | 900 ثانية | بتغيّر `v` |
 | `lock:persons-import` | قفل | حتى الانتهاء | |
 | `lock:export:user:{id}` | قفل | حتى انتهاء التصدير (حد أقصى 10 دقائق) | |
@@ -1836,7 +1836,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 53. **فشل Redis لا يكسر الطلب:** الكاش تحسين وليس شرطاً.
 54. **اختبارات EXPLAIN تقبل `type=index` بحالتين محددتين فقط (ترتيب بالاسم، وتجميع مغطى):** حتى لا يفشل CI على استعلامات سليمة.
 55. **فلاتر `is_verified` و`gender` و`source` ثانوية فقط، وحدها 422:** عدّها مسح كامل ولا مبرر لفهرس بانتقائية منخفضة.
-56. **`APP_TIMEZONE=UTC` مع توقيت عرض `Asia/Gaza`:** التخزين الموحد أسلم، و«اليوم/الشهر/السنة» تُحسب بتوقيت العمل ثم تُحوَّل حدودها لـ UTC.
+56. **`APP_TIMEZONE=UTC` مع توقيت عرض `APP_BUSINESS_TIMEZONE`:** التخزين الموحد أسلم، و«اليوم/الشهر/السنة» تُحسب بتوقيت العمل ثم تُحوَّل حدودها لـ UTC.
 57. **`letter_date` = تاريخ الإنشاء بتوقيت العمل وغير قابل للتعديل، و`outgoing_year` من سنته:** يمنع تضارب السنة والرقم (SRS افتراض 25).
 58. **رقم الصادر يُحجز في آخر خطوة بالـ transaction، و«التالي» يُدخله الأدمن N ويُخزَّن `last_number = N-1`:** قفل أقصر وسلوك مفهوم للأدمن؛ لا إنقاص ولا إعادة استخدام لرقم محذوف.
 59. **بحث رقم الصادر بلا سنة = السنة الحالية:** `const` دائماً بدل `ref` عبر كل السنوات.
@@ -1874,6 +1874,6 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | 16 | إعداد `Pulse` يضيف جداول MySQL غير مذكورة بالخطة | مدرجة (3.13) |
 | 17 | لا ذكر لإجبار تغيير كلمة المرور ولا لحفظ تفضيلات الأعمدة | `users.must_change_password` و`users.ui_preferences` (القرار 62) |
 | 18 | الخطة لا تحدد ترتيب قائمة قيد الانتظار والـ DM كان الأحدث أولاً بينما SRS الأقدم أولاً | الأقدم أولاً (القرار 66) |
-| 19 | الخطة تفترض توقيت `Asia/Gaza` للتطبيق بينما التخزين UTC | `APP_TIMEZONE=UTC` وعرض بتوقيت العمل (القرار 56) |
+| 19 | الخطة تفترض توقيت `APP_BUSINESS_TIMEZONE` للتطبيق بينما التخزين UTC | `APP_TIMEZONE=UTC` وعرض بتوقيت العمل (القرار 56) |
 | 20 | فلاتر `is_verified`/`gender`/`source` لا فهرس يخدمها وحدها، وعددها مسح كامل | ثانوية فقط، وحدها 422 (القرار 55). يُسأل المنتج إن كانت مطلوبة وحدها |
 | 21 | الخطة لا تحدد حدّ كلمة المرور ولا أرقام الصادر المحذوفة | SRS افتراضات 30 و25؛ المحذوف لا يُعاد (القرار 58) |

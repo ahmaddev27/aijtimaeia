@@ -124,9 +124,9 @@ it('schedules the backup and the failed-job pruning daily in the business timezo
 
     expect($backup)->not->toBeNull()
         ->and($backup->expression)->toBe('30 2 * * *')
-        ->and($backup->timezone)->toBe('Asia/Gaza')
+        ->and($backup->timezone)->toBe('Europe/Bucharest')
         ->and($prune)->not->toBeNull()
-        ->and($prune->timezone)->toBe('Asia/Gaza');
+        ->and($prune->timezone)->toBe('Europe/Bucharest');
 });
 
 it('counts only the deletes that succeeded and warns without the object name', function () {

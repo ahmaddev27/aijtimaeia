@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { monthPeriod } from './dashboard-links';
+import { monthPeriod as periodIn } from './dashboard-links';
+
+const monthPeriod = (instant: string) =>
+    periodIn(instant, 'Europe/Bucharest');
 
 describe('monthPeriod', () => {
     it('returns the first and last day of the month in the business zone', () => {

@@ -10,7 +10,8 @@ import type { LucideIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { dashboardLinks, DISPLAY_TIME_ZONE } from '@/lib/dashboard-links';
+import { businessTimeZone } from '@/lib/business-time-zone';
+import { dashboardLinks } from '@/lib/dashboard-links';
 import type { DashboardLinks } from '@/lib/dashboard-links';
 import { ageInDays } from '@/lib/dashboard-stats';
 import type { DashboardStats } from '@/lib/dashboard-stats';
@@ -318,7 +319,7 @@ export function StatsCards({ snapshot }: { snapshot: StatsSnapshot }) {
             <p className="text-sm text-muted-foreground">
                 آخر تحديث:{' '}
                 <bdi dir="ltr">
-                    {formatDateTime(meta.computed_at, DISPLAY_TIME_ZONE)}
+                    {formatDateTime(meta.computed_at, businessTimeZone())}
                 </bdi>
             </p>
         </section>

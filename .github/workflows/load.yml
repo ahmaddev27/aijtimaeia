@@ -123,6 +123,7 @@ jobs:
             echo "APP_NAME=load"
             echo "APP_KEY=base64:$(openssl rand -base64 32)"
             echo "APP_URL=https://localhost"
+            echo "APP_BUSINESS_TIMEZONE=Europe/Bucharest"
             echo "APP_DOMAIN=localhost"
             echo "CADDY_DATA_DIR=$work/caddy"
             echo "DB_DATABASE=load"
@@ -158,7 +159,7 @@ jobs:
           set +a
           seed() {
             docker run --rm --network aijtimaeia_backend \
-              -e APP_ENV=testing -e APP_KEY="$APP_KEY" \
+              -e APP_ENV=testing -e APP_KEY="$APP_KEY" -e APP_BUSINESS_TIMEZONE=Europe/Bucharest \
               -e DB_CONNECTION=mysql -e DB_HOST=mysql -e DB_PORT=3306 \
               -e DB_DATABASE="$DB_DATABASE" -e DB_USERNAME="$DB_USERNAME" -e DB_PASSWORD="$DB_PASSWORD" \
               -e CACHE_STORE=array -e SESSION_DRIVER=array -e QUEUE_CONNECTION=sync \

@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
  * The filters of the audit screen. The period is always present, so every query is bounded by `created_at`
  * and can use an index (DATA_MODEL Q17).
  *
- * The user picks days of the business time zone (Asia/Gaza); `from` and `to` hold the matching UTC instants,
+ * The user picks days of the business time zone; `from` and `to` hold the matching UTC instants,
  * because `created_at` is stored in UTC.
  */
 final readonly class AuditFilters
