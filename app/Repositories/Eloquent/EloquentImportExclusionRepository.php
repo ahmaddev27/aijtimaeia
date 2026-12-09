@@ -17,7 +17,7 @@ class EloquentImportExclusionRepository implements ImportExclusionRepository
         PersonImportExclusion::query()->insertOrIgnore([[
             'person_id' => $personId,
             'kind' => $kind->value,
-            'source' => $source?->value ?? '',
+            'source' => $source->value ?? '',
             'title_normalized' => $titleNormalized,
             'committee_key' => $committeeId ?? 0,
             'created_at' => $now,
