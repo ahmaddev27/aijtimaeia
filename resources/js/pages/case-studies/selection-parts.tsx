@@ -10,25 +10,34 @@ export function RowCheckbox<T extends SelectableRow>({
     row,
     chosen,
     onToggle,
-    className,
+    touch = false,
 }: {
     row: T;
     chosen: T[];
     onToggle: (row: T, checked: boolean) => void;
-    className?: string;
+    /** On a card the box sits in a 44px label, the touch target; in a table row a label would open the row. */
+    touch?: boolean;
 }) {
     if (!isDisbursed(row)) {
         return null;
     }
 
-    return (
+    const box = (
         <Checkbox
-            className={className}
+            className={touch ? 'size-6' : undefined}
             aria-label={`تحديد ${row.number}`}
             checked={chosen.some((other) => other.id === row.id)}
             disabled={blockedReason(row, chosen) !== null}
             onCheckedChange={(value) => onToggle(row, value === true)}
         />
+    );
+
+    return touch ? (
+        <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+            {box}
+        </label>
+    ) : (
+        box
     );
 }
 

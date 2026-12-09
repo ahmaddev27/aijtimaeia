@@ -124,7 +124,7 @@ function RowCard({
             <div className="flex items-center justify-between gap-2">
                 {selection && (
                     <RowCheckbox
-                        className="size-6"
+                        touch
                         row={row}
                         chosen={selection.chosen}
                         onToggle={selection.onToggle}
