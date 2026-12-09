@@ -125,6 +125,18 @@ function inspectPage({ minTarget, tolerance }) {
     const describe = (el) =>
         `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}[${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}]`;
 
+    // A small control may enlarge its tap area with an absolutely positioned ::after (checkbox, switch, close button).
+    const hitArea = (el) => {
+        const box = el.getBoundingClientRect();
+        const after = getComputedStyle(el, '::after');
+        const grown = after.content !== 'none' && after.position === 'absolute';
+
+        return {
+            width: Math.max(box.width, grown ? parseFloat(after.width) || 0 : 0),
+            height: Math.max(box.height, grown ? parseFloat(after.height) || 0 : 0),
+        };
+    };
+
     const wide = [...document.querySelectorAll('body *')]
         .filter((el) => visible(el) && el.getBoundingClientRect().right > window.innerWidth + 1)
         .slice(0, 5)
@@ -143,7 +155,7 @@ function inspectPage({ minTarget, tolerance }) {
     const small = [...document.querySelectorAll(selector)]
         .filter((el) => visible(el) && !el.disabled && !el.closest('[aria-hidden=true]') && getComputedStyle(el).pointerEvents !== 'none')
         .filter((el) => !(el.tagName === 'A' && getComputedStyle(el).display === 'inline'))
-        .map((el) => ({ el, rect: (el.closest('label') ?? el).getBoundingClientRect() }))
+        .map((el) => ({ el, rect: hitArea(el.closest('label') ?? el) }))
         .filter(({ rect }) => rect.width < minTarget - tolerance || rect.height < minTarget - tolerance)
         .map(({ el, rect }) => `${describe(el)} ${Math.round(rect.width)}x${Math.round(rect.height)}`);
 
@@ -337,6 +349,15 @@ async function checkTouchDownload(browser, session, batchPath, results) {
 
     const context = await browser.newContext({ ...viewport(360, 'chromium'), storageState: session, acceptDownloads: true });
     const page = await context.newPage();
+    await page.addInitScript(() => {
+        window.__opened = 0;
+        const original = window.open.bind(window);
+        window.open = (...args) => {
+            window.__opened += 1;
+
+            return original(...args);
+        };
+    });
     await page.goto(batchPath);
     await page.waitForLoadState('networkidle');
 
@@ -349,6 +370,8 @@ async function checkTouchDownload(browser, session, batchPath, results) {
         if (!download) problems.push(`${label}: no file was saved`);
         if (context.pages().length !== pagesBefore) problems.push(`${label}: a new tab was opened`);
     }
+
+    if ((await page.evaluate(() => window.__opened)) > 0) problems.push('window.open was called by a download button');
 
     results.push({ engine: 'download', name: 'touch-download-batch', path: batchPath, width: 360, problems });
     await context.close();

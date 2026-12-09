@@ -12,8 +12,9 @@ export const DOWNLOAD_BUSY_MS = 4000;
 /** A phone or tablet: iOS Safari and an installed web app block or lose a blank tab, so the file is saved in place there. */
 function isTouchDevice(): boolean {
     return (
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(pointer: coarse)').matches
+        navigator.maxTouchPoints > 0 ||
+        (typeof window.matchMedia === 'function' &&
+            window.matchMedia('(pointer: coarse)').matches)
     );
 }
 

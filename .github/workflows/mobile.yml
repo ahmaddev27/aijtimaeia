@@ -140,15 +140,16 @@ jobs:
             bash -c "mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} && cp /work/tests/mobile/screens.mjs . && node screens.mjs"
 
       - name: Lighthouse mobile performance (persons search)
-        # Advisory: the stack here is php artisan serve (no compression, no HTTP/2), not the production Caddy.
+        # The stack is php artisan serve, so a small proxy (tests/mobile/compress-proxy.mjs) adds the gzip and the long asset
+        # cache that the production Caddy adds. Advisory until the target of 90 is reached on this stack.
         continue-on-error: true
         if: ${{ !cancelled() && hashFiles('cookie.txt') != '' }}
         run: |
           status=0
           docker run --rm --network host --ipc=host --user root \
-            -v "$PWD:/work" -e BASE_URL=http://127.0.0.1:8000 \
+            -v "$PWD:/work" -e BASE_URL=http://127.0.0.1:8001 \
             "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble@sha256:2f29369043d81d6d69a815ceb80760f55e85f5020371ad06a4d996f18503ad1c" \
-            bash -c "mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} lighthouse@${LIGHTHOUSE_VERSION} && bash /work/tests/mobile/lighthouse.sh" || status=$?
+            bash -c "mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} lighthouse@${LIGHTHOUSE_VERSION} && (node /work/tests/mobile/compress-proxy.mjs & sleep 1; bash /work/tests/mobile/lighthouse.sh)" || status=$?
           [ -f lighthouse.md ] && cat lighthouse.md >> "$GITHUB_STEP_SUMMARY" || true
           exit "$status"
 

@@ -265,14 +265,14 @@
 }
 
 /*
- * A tablet (768-1023px) shows the desktop layout, whose controls are 32-36px tall. A touch screen there keeps the same
- * 44px targets as a phone (issue #47); a mouse keeps the compact desktop sizes because it never matches `pointer: coarse`.
+ * A tablet (768-1023px) shows the desktop layout, whose controls are 32-36px tall, and most tablets are touch screens
+ * (the pointer media query cannot tell them apart in the emulated browser of the mobile job). This band therefore keeps
+ * the 44px targets of a phone (issue #47); a window of 1024px or more keeps the compact desktop sizes.
  */
-@media (pointer: coarse) and (min-width: 48rem) and (max-width: 63.99rem) {
-    button:not(:disabled),
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+    button:not(:disabled, [role='checkbox'], [role='switch']),
     [role='button'],
-    [role='tab'],
-    [role='switch'] {
+    [role='tab'] {
         min-width: 2.75rem;
         min-height: 2.75rem;
     }
@@ -281,6 +281,8 @@
     textarea,
     [role='combobox'],
     [role='menuitem'],
+    [data-sidebar='menu-button'],
+    [data-sidebar='menu-sub-button'],
     input:not([type='hidden'], [type='checkbox'], [type='radio'], [type='file']),
     a[href][class*='flex'] {
         min-height: 2.75rem;
