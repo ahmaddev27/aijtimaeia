@@ -16,7 +16,9 @@ calls="$work/calls.log"
 syslog="$work/syslog.log"
 conf="$work/ci-deploy.conf"
 sha="0123456789abcdef0123456789abcdef01234567"
-token="ghs_FakeTokenForTestsOnly0123456789"
+# Shaped like a GitHub job token since 2026: about 520 characters with dots between parts. Built here, so
+# no literal in this file looks like a real secret.
+token="FakeTokenForTestsOnly.$(printf 'x%.0s' {1..480}).sig_-0123456789"
 failures=0
 tarball="$work/source.tar.gz"
 out=""
@@ -132,6 +134,8 @@ test_refusals() {
     expect_refused "missing token" "deploy $sha" "octocat\n"
     expect_refused "empty stdin" "deploy $sha" ""
     expect_refused "token with a space" "deploy $sha" "octocat\nbad token value 0123456789\n"
+    expect_refused "token with a tab" "deploy $sha" "octocat\nbad\ttoken0123456789abcdef\n"
+    expect_refused "token over 4096 characters" "deploy $sha" "octocat\n$(printf 'y%.0s' {1..4097})\n"
 }
 
 test_accepts_valid_deploy() {
