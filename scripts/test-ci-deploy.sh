@@ -291,6 +291,34 @@ test_harden_inputs() {
     if harden_check CI_USER=ci-deploy; then fail "harden: a partial set was accepted"; fi
 }
 
+# Runs harden.sh's verify_ssh against a stub sshd. $1 is the forcecommand line the stub reports for the
+# admin user; the real sshd -T prints "forcecommand none" for an account without one.
+harden_verify() {
+    local sshd_dir="$work/sshd-stub"
+    local key="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFakeFakeFakeFakeFakeFakeFakeFake0123 ci@example"
+    mkdir -p "$sshd_dir"
+    cat > "$sshd_dir/sshd" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "passwordauthentication no" "permitrootlogin no" "kbdinteractiveauthentication no"
+case "$*" in
+    *user=ci-deploy,*) echo "forcecommand /usr/local/sbin/ci-deploy" ;;
+    *user=deploy,*) [[ -z "$ADMIN_FORCECOMMAND" ]] || echo "$ADMIN_FORCECOMMAND" ;;
+esac
+STUB
+    chmod +x "$sshd_dir/sshd"
+    env -i PATH="$sshd_dir:$PATH" ADMIN_FORCECOMMAND="$1" ADMIN_USER=deploy CI_USER=ci-deploy "CI_PUBKEY=$key" \
+        CI_IMAGE_REPO=ghcr.io/example-owner/example-repo CI_SOURCE_REPO=example-owner/example-repo \
+        bash -c 'source "$0"; verify_ssh' "$repo_root/docker/server/harden.sh" > /dev/null 2>&1
+}
+
+test_harden_verify_ssh() {
+    harden_verify "forcecommand none" || fail "harden: 'forcecommand none' for the admin was taken as a leak"
+    harden_verify "" || fail "harden: no forcecommand line for the admin was taken as a leak"
+    if harden_verify "forcecommand /usr/local/sbin/ci-deploy"; then
+        fail "harden: a forced command on the admin account was not caught"
+    fi
+}
+
 write_stubs
 write_tarball
 test_refusals
@@ -304,6 +332,7 @@ test_failed_deploy_restores_old_files
 test_test_overrides_need_the_flag
 test_run_script_refuses_bad_tag_directly
 test_harden_inputs
+test_harden_verify_ssh
 
 if [[ "$failures" -gt 0 ]]; then
     echo "$failures check(s) failed" >&2
