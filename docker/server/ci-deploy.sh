@@ -51,7 +51,10 @@ read_credentials() {
     IFS= read -r -t 10 actor || true
     IFS= read -r -t 10 token || true
     [[ "$actor" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}(\[bot\])?$ ]] || refuse "missing or invalid actor"
-    [[ "$token" =~ ^[A-Za-z0-9_.-]{20,255}$ ]] || refuse "missing or invalid token"
+    # GitHub job tokens are opaque and their length changes (about 520 characters since 2026), so only the
+    # bounds and the absence of spaces and control characters are checked. LC_ALL=C keeps [:graph:] to ASCII.
+    (( ${#token} >= 20 && ${#token} <= 4096 )) && [[ "$token" =~ ^[[:graph:]]+$ ]] \
+        || refuse "missing or invalid token"
     github_actor="$actor"
     github_token="$token"
 }
