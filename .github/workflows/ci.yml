@@ -351,6 +351,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run deploy.sh against a stub docker
         run: scripts/test-deploy-script.sh
+      - name: Run the GitHub deploy path (forced command) against stubs
+        run: scripts/test-ci-deploy.sh
 
   transfer-scripts:
     name: Transfer scripts (dump, encrypt, restore, compare)

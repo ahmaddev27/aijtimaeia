@@ -1,9 +1,10 @@
 name: Deploy
 
 # Manual only: nothing is built, published or deployed until someone runs this workflow.
-# SSH reaches the server only if its IP is in ADMIN_IPS (harden.sh): run this on a self-hosted runner whose
-# IP is allowed, or run docker/server/deploy.sh on the server instead (docs/DEPLOYMENT.md).
-# Needs the repository secrets listed in docs/DEPLOYMENT.md.
+# The deploy job connects over SSH as the `ci-deploy` user (docker/server/harden.sh), which can run exactly one
+# thing on the server: "deploy <commit sha>" (docker/server/ci-deploy.sh). The repository is public, so no
+# self-hosted runner is used.
+# Needs the secrets of the `production` environment listed in docs/DEPLOYMENT.md.
 # Rolling back = run it again with `rollback_tag` set to an older image tag (no build, no push).
 on:
   workflow_dispatch:
@@ -114,9 +115,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: production
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
       - name: Resolve image
         id: image
         env:
@@ -127,7 +129,8 @@ jobs:
           set -eu
           tag="${ROLLBACK_TAG:-$BUILT_TAG}"
           repo="${BUILT_REPO:-${REGISTRY}/${GITHUB_REPOSITORY,,}}"
-          echo "$tag" | grep -Eq '^[A-Za-z0-9_.-]{1,128}$' || { echo "invalid tag"; exit 1; }
+          # Same rule as docker/server/ci-deploy.sh: the full commit sha, nothing else.
+          echo "$tag" | grep -Eq '^[0-9a-f]{40}$' || { echo "invalid tag: use the full 40 character commit sha"; exit 1; }
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           echo "repo=${repo}" >> "$GITHUB_OUTPUT"
 
@@ -142,20 +145,21 @@ jobs:
           chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
-      - name: Copy the deployment files and deploy
+      - name: Deploy through the forced command
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
           IMAGE_TAG: ${{ steps.image.outputs.tag }}
-          IMAGE_REPO: ${{ steps.image.outputs.repo }}
+          GH_ACTOR: ${{ github.actor }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          path="${DEPLOY_PATH:-/opt/aijtimaeia}"
-          ssh_cmd=(ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "${DEPLOY_PORT:-22}" "${DEPLOY_USER}@${DEPLOY_HOST}")
-          tar -czf - docker | "${ssh_cmd[@]}" "mkdir -p '$path' && tar -xzf - -C '$path'"
-          "${ssh_cmd[@]}" "INSTALL_DIR='$path' '$path/docker/server/deploy.sh' '$IMAGE_TAG' '$IMAGE_REPO'"
+          # Actor and the job's short-lived token travel on stdin, never in arguments. The server pulls the
+          # image and fetches that commit's docker/ files with them. Image repo and path are fixed server-side.
+          printf '%s\n%s\n' "$GH_ACTOR" "$GH_TOKEN" | ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -p "${DEPLOY_PORT:-22}" \
+            "${DEPLOY_USER:-ci-deploy}@${DEPLOY_HOST}" "deploy $IMAGE_TAG"
 
       - name: Remove the SSH key
         if: ${{ always() }}
