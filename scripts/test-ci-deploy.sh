@@ -229,11 +229,12 @@ test_commit_must_be_on_main() {
         [[ "$code" -ne 0 ]] || fail "compare status $state: the deploy must be refused"
         [[ "$out" == *"not on main"* ]] || fail "compare status $state: no clear message ($out)"
         ! grep -q '/tarball/' "$calls" || fail "compare status $state: the archive was downloaded"
+        ! grep -q '^docker' "$calls" || fail "compare status $state: docker login or pull ran before the main check"
         ! grep -q '^deploy.sh' "$calls" || fail "compare status $state: deploy.sh ran"
     done
     STUB_COMPARE_STATUS=identical run_forced "deploy $sha" "$good_stdin"
     [[ "$code" -eq 0 ]] || fail "compare status identical must be accepted"
-    grep -q "^curl|auth_header=yes|.*/compare/${sha}...main$" "$calls" || fail "the main check is missing or has the wrong direction"
+    grep -q "^curl|auth_header=yes|.*/compare/${sha}...heads/main$" "$calls" || fail "the main check is missing or has the wrong direction"
 }
 
 test_failed_deploy_restores_old_files() {

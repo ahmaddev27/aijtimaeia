@@ -8,7 +8,8 @@
 set -euo pipefail
 export LC_ALL=C
 # A dropped connection must not interrupt the hand-off: the detached deploy finishes either way.
-trap '' HUP PIPE
+# Only HUP: an ignored SIGPIPE would be inherited by everything started below.
+trap '' HUP
 
 # Paths are fixed. Only the CI test (which sets CI_DEPLOY_TEST=1 itself) may move them.
 if [[ "${CI_DEPLOY_TEST:-}" == "1" ]]; then

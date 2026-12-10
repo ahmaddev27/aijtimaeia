@@ -213,10 +213,25 @@ previous_ci_user() {
 # kept in the logs); a later run with the same name re-enables it.
 retire_ci_account() {
     local name="$1"
+    if [[ "$name" == "$admin_user" || "$name" == "root" ]]; then
+        echo "warning: not retiring '${name}': it is the admin account or root" >&2
+        return 0
+    fi
     rm -f "/etc/ssh/authorized_keys.d/${name}"
     if id -u "$name" > /dev/null 2>&1; then
         usermod --lock --expiredate 1 --shell /usr/sbin/nologin "$name"
     fi
+}
+
+# No CI_USER was recorded (the conf is missing or from an older run): remove only the key files that carry
+# our forced command. Other key files are not touched.
+remove_unrecorded_ci_keys() {
+    local file
+    for file in /etc/ssh/authorized_keys.d/*; do
+        [[ -f "$file" ]] || continue
+        grep -qF 'command="/usr/local/sbin/ci-deploy"' "$file" && rm -f "$file"
+    done
+    return 0
 }
 
 # A rerun without CI (or with another CI_USER) must not leave the old way in.
@@ -227,7 +242,11 @@ retire_previous_ci() {
         [[ -z "$previous" || "$previous" == "$ci_user" ]] || retire_ci_account "$previous"
         return 0
     fi
-    [[ -z "$previous" ]] || retire_ci_account "$previous"
+    if [[ -n "$previous" ]]; then
+        retire_ci_account "$previous"
+    else
+        remove_unrecorded_ci_keys
+    fi
     rm -f /etc/sudoers.d/ci-deploy /usr/local/sbin/ci-deploy /usr/local/sbin/ci-deploy-run /etc/ci-deploy.conf
 }
 

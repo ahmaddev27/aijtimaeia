@@ -72,11 +72,11 @@ api_get() {
         --output "$2" "$1"
 }
 
-# compare/<tag>...main: "ahead" (main is past the commit) or "identical" means the commit is an ancestor of
+# compare/<tag>...heads/main (an explicit branch ref, never a tag named main): "ahead" (main is past the commit) or "identical" means the commit is an ancestor of
 # main. "behind" and "diverged" mean it is not, for example a commit that only lives on a pull request branch.
 require_commit_on_main() {
     local answer="$work/compare.json" state
-    api_get "$api_base/repos/$source_repo/compare/${tag}...main" "$answer"
+    api_get "$api_base/repos/$source_repo/compare/${tag}...heads/main" "$answer"
     state="$(jq -er '.status' "$answer")" || die "unreadable answer from GitHub for the main check" 65
     case "$state" in
         ahead | identical) ;;
@@ -134,9 +134,10 @@ perform() {
     trap 'rm -rf -- "$work" "$install_dir/.docker.new"' EXIT
     export DOCKER_CONFIG="$work/docker-config"
     mkdir -m 700 -- "$DOCKER_CONFIG"
+    # Before any login or pull: a commit that is not on main is refused outright.
+    require_commit_on_main
     registry_login
     docker pull "$image_repo:$tag" > /dev/null
-    require_commit_on_main
     fetch_docker_dir
     swap_docker_dir
     run_deploy
@@ -156,7 +157,10 @@ stream_new_output() {
 start_detached() {
     local log="$install_dir/.ci-deploy.log" pid alive status=0
     stream_offset=0
-    trap '' HUP PIPE
+    # Only HUP is ignored, and the detached process inherits that. PIPE must stay at its default: an ignored
+    # SIGPIPE would be inherited by deploy.sh, docker and compose, and bash cannot reset a signal that was
+    # ignored when it started.
+    trap '' HUP
     (umask 077 && : > "$log")
     # stdin (actor and token) goes straight to the detached process; fd 9 (the lock) is inherited.
     CI_DEPLOY_DETACHED=1 setsid --wait "$0" --perform "$tag" <&0 > "$log" 2>&1 &
