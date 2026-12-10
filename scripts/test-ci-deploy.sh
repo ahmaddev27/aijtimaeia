@@ -3,6 +3,8 @@
 # against stub sudo, docker, curl, flock and logger on PATH (no root, no Docker, no network, fake token).
 # Also checks the input validation of docker/server/harden.sh by sourcing it. Run by the "Deploy script" job
 # in .github/workflows/ci.yml.
+# The stubs are written with quoted heredocs and printf on purpose: nothing may expand while writing them.
+# shellcheck disable=SC2016
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -104,7 +106,7 @@ run_forced() {
 good_stdin="octocat\n${token}\n"
 
 expect_refused() {
-    local label="$1" command="$2" stdin="${3:-$good_stdin}"
+    local label="$1" command="$2" stdin="${3-$good_stdin}"
     run_forced "$command" "$stdin"
     [[ "$code" -eq 2 ]] || fail "$label: expected exit 2, got $code"
     ! grep -q '^docker\|^curl\|^sudo' "$calls" || fail "$label: reached sudo, docker or curl"

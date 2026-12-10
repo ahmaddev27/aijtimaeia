@@ -24,7 +24,6 @@ conf_value() {
 }
 
 load_conf() {
-    admin_user="$(conf_value ADMIN_USER)"
     install_dir="$(conf_value INSTALL_DIR)"
     image_repo="$(conf_value IMAGE_REPO)"
     source_repo="$(conf_value SOURCE_REPO)"
@@ -54,7 +53,7 @@ fetch_docker_dir() {
     rm -rf -- "$staging"
     mkdir -p -- "$staging"
     tar -xzf "$tarball" -C "$staging" --strip-components=1 --no-same-owner \
-        --wildcards '*/docker' '*/docker/*'
+        --wildcards '*/docker'
     [[ -z "$(find "$staging" -type l -print -quit)" ]] || die "the archive holds symbolic links" 65
     [[ -x "$staging/docker/server/deploy.sh" ]] || die "the archive has no docker/server/deploy.sh" 65
 }
