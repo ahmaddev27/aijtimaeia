@@ -14,6 +14,7 @@ if [[ "${AUTODEPLOY_TEST:-}" == "1" ]]; then
     lib="${AUTODEPLOY_LIB:-$lib}"
     api_base="${AUTODEPLOY_API:-$api_base}"
 fi
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=autodeploy-common.sh
 source "$lib"
 sha="${1:-}"

@@ -21,6 +21,7 @@ if [[ "${AUTODEPLOY_TEST:-}" == "1" ]]; then
     deploy_commit="${AUTODEPLOY_DEPLOY_COMMIT:-$deploy_commit}"
     git_base="${AUTODEPLOY_GIT_BASE:-$git_base}"
 fi
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=autodeploy-common.sh
 source "$lib"
 

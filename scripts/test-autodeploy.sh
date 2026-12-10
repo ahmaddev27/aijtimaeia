@@ -101,18 +101,25 @@ run_auto() {
 }
 
 state_file="$install_dir/.autodeploy.sha"
+state_before=""
 
 expect_idle() {
     local label="$1"
     [[ "$code" -eq 0 ]] || fail "$label: expected exit 0, got $code ($out)"
-    ! grep -q '^docker\|^curl\|^deploy.sh' "$calls" || fail "$label: it did something"
+    ! grep -q '^curl\|^deploy.sh' "$calls" || fail "$label: it downloaded or deployed"
+    # The anonymous image check is the only docker call an idle run may make.
+    if grep '^docker' "$calls" | grep -qv 'manifest inspect'; then fail "$label: it ran docker beyond the image check"; fi
+    [[ "$(cat "$state_file" 2> /dev/null || true)" == "$state_before" ]] || fail "$label: the handled sha changed"
 }
 
 test_unchanged_sha_is_a_noop() {
     reset_state
     echo "$sha" > "$state_file"
+    state_before="$sha"
     run_auto "$sha"
     expect_idle "unchanged sha"
+    [[ ! -s "$calls" || "$(cat "$calls")" == git\|* ]] || fail "unchanged sha: more than the git check ran"
+    [[ ! -e "$install_dir/.autodeploy.waiting" ]] || fail "unchanged sha: it touched the waiting file"
     grep -q "^git|ls-remote https://git.example.invalid/example-owner/example-repo refs/heads/main$" "$calls" \
         || fail "main's head was not read with git ls-remote"
 }
@@ -120,6 +127,7 @@ test_unchanged_sha_is_a_noop() {
 test_first_run_counts_the_running_tag() {
     reset_state
     printf 'APP_IMAGE_REPO=x\nIMAGE_TAG=%s\n' "$sha" > "$install_dir/.deploy.env"
+    state_before=""
     run_auto "$sha"
     expect_idle "first run on the tag that already runs"
 }
@@ -128,6 +136,7 @@ test_missing_image_is_a_noop() {
     reset_state
     echo "$old_sha" > "$state_file"
     STUB_NO_IMAGE=1 run_auto "$sha"
+    state_before="$old_sha"
     expect_idle "missing image"
     [[ "$(cat "$state_file")" == "$old_sha" ]] || fail "missing image: the sha was recorded, so it would never be retried"
     grep -q "^docker|DOCKER_CONFIG_set=yes|manifest inspect ghcr.io/example-owner/example-repo:$sha$" "$calls" \
@@ -152,8 +161,11 @@ test_new_sha_deploys() {
     [[ ! -e "$install_dir/docker/OLD_MARKER" ]] || fail "new sha: the old docker/ directory was not replaced"
     [[ ! -e "$install_dir/app" && ! -e "$install_dir/docker/app" ]] || fail "new sha: files outside docker/ were extracted"
     [[ ! -e "$install_dir/.docker.new" && ! -e "$install_dir/.docker.prev" ]] || fail "new sha: staging or previous copy left behind"
+    : > "$calls"
+    state_before="$sha"
     run_auto "$sha"
     expect_idle "the same sha a minute later"
+    [[ "$(cat "$calls")" == git\|* ]] || fail "the same sha a minute later: more than the git check ran"
 }
 
 test_failed_deploy_is_recorded_and_restored() {
@@ -167,6 +179,7 @@ test_failed_deploy_is_recorded_and_restored() {
     [[ ! -e "$install_dir/.docker.prev" ]] || fail "failed deploy: .docker.prev left behind"
     : > "$calls"
     STUB_DEPLOY_EXIT=3 run_auto "$sha"
+    state_before="$sha"
     expect_idle "retry of a failed sha"
 }
 
@@ -197,6 +210,7 @@ test_manual_rollback_is_left_alone() {
     echo "$sha" > "$state_file"
     printf 'APP_IMAGE_REPO=x\nIMAGE_TAG=%s\n' "$old_sha" > "$install_dir/.deploy.env"
     run_auto "$sha"
+    state_before="$sha"
     expect_idle "manual rollback"
 }
 
@@ -219,6 +233,7 @@ test_busy_lock_exits_quietly() {
     flock -n 8
     run_auto "$sha"
     exec 8>&-
+    state_before="$old_sha"
     expect_idle "busy lock"
     ! grep -q '^git' "$calls" || fail "busy lock: it still asked GitHub"
 }
