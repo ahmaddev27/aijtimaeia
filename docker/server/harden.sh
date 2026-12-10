@@ -139,7 +139,10 @@ verify_ssh() {
     grep -qix 'forcecommand /usr/local/sbin/ci-deploy' <<< "$effective" \
         || die "sshd does not force /usr/local/sbin/ci-deploy for ${ci_user}"
     effective="$(sshd -T -C "user=${admin_user},host=admin,addr=192.0.2.1")"
-    ! grep -qix 'forcecommand.*' <<< "$effective" || die "the forced command leaked to ${admin_user}"
+    # sshd -T reports "forcecommand none" for a user without one, so only another value is a leak.
+    if grep -qi '^forcecommand ' <<< "$effective" && ! grep -qix 'forcecommand none' <<< "$effective"; then
+        die "the forced command leaked to ${admin_user}"
+    fi
 }
 
 configure_ssh() {
