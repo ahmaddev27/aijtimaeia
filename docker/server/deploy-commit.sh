@@ -18,11 +18,13 @@ fi
 source "$lib"
 sha="${1:-}"
 
+# A failed request (network, GitHub 5xx, the anonymous rate limit) says nothing about the commit, so it exits
+# 75 (EX_TEMPFAIL): autodeploy.sh then tries the same commit again on its next run.
 api_get() {
     curl --fail --silent --show-error --location --connect-timeout 15 --max-time 120 \
         --proto '=https' --proto-redir '=https' \
         --header "Accept: application/vnd.github+json" \
-        --output "$2" "$1"
+        --output "$2" "$1" || die "GitHub request failed (network or rate limit): $1" 75
 }
 
 # compare/<sha>...heads/main (an explicit branch ref, never a tag named main): "ahead" (main is past the commit)
@@ -31,7 +33,7 @@ api_get() {
 require_commit_on_main() {
     local answer="$work/compare.json" state
     api_get "$api_base/repos/$SOURCE_REPO/compare/${sha}...heads/main" "$answer"
-    state="$(jq -er '.status' "$answer")" || die "unreadable answer from GitHub for the main check" 65
+    state="$(jq -er '.status' "$answer")" || die "unreadable answer from GitHub for the main check" 75
     case "$state" in
         ahead | identical) ;;
         *) die "commit $sha is not on main (compare status: $state): refusing to deploy it" 65 ;;

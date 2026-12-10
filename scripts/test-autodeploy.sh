@@ -56,6 +56,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 echo "curl|auth_header=$auth|$url" >> "$STUB_CALLS"
+[[ "${STUB_CURL_FAIL:-0}" != "1" ]] || exit 22
 if [[ "$url" == */compare/* ]]; then
     printf '{"status":"%s"}\n' "${STUB_COMPARE_STATUS:-ahead}" > "$output"
 else
@@ -93,7 +94,7 @@ run_auto() {
         AUTODEPLOY_GIT_BASE="https://git.example.invalid" \
         STUB_CALLS="$calls" STUB_TARBALL="$tarball" STUB_HEAD="$1" \
         STUB_NO_IMAGE="${STUB_NO_IMAGE:-0}" STUB_COMPARE_STATUS="${STUB_COMPARE_STATUS:-ahead}" \
-        STUB_DEPLOY_EXIT="${STUB_DEPLOY_EXIT:-0}" \
+        STUB_DEPLOY_EXIT="${STUB_DEPLOY_EXIT:-0}" STUB_CURL_FAIL="${STUB_CURL_FAIL:-0}" \
         bash "$server_dir/autodeploy.sh" 2>&1)"
     code=$?
     set -e
@@ -167,6 +168,28 @@ test_failed_deploy_is_recorded_and_restored() {
     : > "$calls"
     STUB_DEPLOY_EXIT=3 run_auto "$sha"
     expect_idle "retry of a failed sha"
+}
+
+test_transient_failure_is_not_recorded() {
+    reset_state
+    echo "$old_sha" > "$state_file"
+    STUB_CURL_FAIL=1 run_auto "$sha"
+    [[ "$code" -eq 0 ]] || fail "transient failure: expected exit 0, got $code ($out)"
+    [[ "$(cat "$state_file")" == "$old_sha" ]] || fail "transient failure: the sha was recorded, so the release would never be retried"
+    [[ "$out" == *"result=retry-later"* ]] || fail "transient failure: not logged ($out)"
+    ! grep -q '^deploy.sh' "$calls" || fail "transient failure: deploy.sh ran"
+    run_auto "$sha"
+    grep -q '^deploy.sh' "$calls" || fail "transient failure: the next run did not retry"
+    [[ "$(cat "$state_file")" == "$sha" ]] || fail "transient failure: the retry was not recorded"
+}
+
+test_waiting_is_logged_once() {
+    reset_state
+    echo "$old_sha" > "$state_file"
+    STUB_NO_IMAGE=1 run_auto "$sha"
+    [[ "$out" == *"sha=$sha result=waiting"* ]] || fail "waiting: not logged the first time ($out)"
+    STUB_NO_IMAGE=1 run_auto "$sha"
+    [[ "$out" != *"result=waiting"* ]] || fail "waiting: logged again for the same sha"
 }
 
 test_manual_rollback_is_left_alone() {
@@ -329,6 +352,42 @@ test_harden_admin_ips() {
     [[ "$err" != *"never be open"* ]] || fail "harden: the error text still says the admin must never be open"
 }
 
+# apply_ssh_config against a stub sshd. $1 = "fail-t" (sshd -t fails), "leak" (sshd -T shows a forced command
+# for the admin) or "ok". Prints nothing; the result is the exit code, and the files are left for the caller.
+apply_ssh_run() {
+    local root="$1" mode="$2" sshd_dir="$work/sshd-apply"
+    mkdir -p "$sshd_dir"
+    cat > "$sshd_dir/sshd" <<'STUB'
+#!/usr/bin/env bash
+if [[ "$1" == "-t" ]]; then [[ "$SSHD_MODE" != "fail-t" ]]; exit; fi
+printf '%s\n' "passwordauthentication no" "permitrootlogin no" "kbdinteractiveauthentication no"
+[[ "$SSHD_MODE" != "leak" ]] || echo "forcecommand /bin/evil"
+STUB
+    chmod +x "$sshd_dir/sshd"
+    env -i PATH="$sshd_dir:$PATH" SSHD_MODE="$mode" ADMIN_USER=deploy ADMIN_IPS="203.0.113.10" HARDEN_FS_ROOT="$root" \
+        bash -c 'source "$0"; apply_ssh_config' "$server_dir/harden.sh" > /dev/null 2>&1
+}
+
+test_harden_never_leaves_a_broken_sshd_config() {
+    local root="$work/ssh-root" dir mode
+    dir="$root/etc/ssh/sshd_config.d"
+    for mode in fail-t leak; do
+        rm -rf "$root"
+        mkdir -p "$dir"
+        printf 'OLD00\n' > "$dir/00-hardening.conf"
+        printf 'OLD99\n' > "$dir/99-hardening.conf"
+        if apply_ssh_run "$root" "$mode"; then fail "harden ($mode): a refused sshd config was accepted"; fi
+        [[ "$(cat "$dir/00-hardening.conf")" == "OLD00" ]] || fail "harden ($mode): 00-hardening.conf was not restored"
+        [[ "$(cat "$dir/99-hardening.conf")" == "OLD99" ]] || fail "harden ($mode): 99-hardening.conf was not restored"
+    done
+    rm -rf "$root"
+    mkdir -p "$dir"
+    if apply_ssh_run "$root" fail-t; then fail "harden: a refused config with no previous file was accepted"; fi
+    [[ ! -e "$dir/00-hardening.conf" ]] || fail "harden: a broken new file was left when there was no previous one"
+    apply_ssh_run "$root" ok || fail "harden: a good sshd config was refused"
+    grep -q '^AllowUsers deploy@203.0.113.10$' "$dir/00-hardening.conf" || fail "harden: the new config was not written"
+}
+
 # What an earlier run of the old SSH-based setup left behind.
 make_old_ci_tree() {
     local root="$1" user="${2:-ci-deploy}"
@@ -410,6 +469,8 @@ test_first_run_counts_the_running_tag
 test_missing_image_is_a_noop
 test_new_sha_deploys
 test_failed_deploy_is_recorded_and_restored
+test_transient_failure_is_not_recorded
+test_waiting_is_logged_once
 test_manual_rollback_is_left_alone
 test_malformed_sha_is_refused
 test_busy_lock_exits_quietly
@@ -422,6 +483,7 @@ test_harden_inputs
 test_harden_admin_ips
 test_harden_retires_old_ci
 test_harden_verify_ssh
+test_harden_never_leaves_a_broken_sshd_config
 
 if [[ "$failures" -gt 0 ]]; then
     echo "$failures check(s) failed" >&2

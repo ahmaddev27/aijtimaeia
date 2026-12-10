@@ -68,12 +68,21 @@ validate_admin_ips() {
     done
 }
 
+# The timer runs as the admin user, so it needs the install dir and the Docker socket.
+check_autodeploy_host() {
+    autodeploy_enabled || return 0
+    [[ -d "$install_dir" ]] || die "INSTALL_DIR $install_dir does not exist: create it first (docs/DEPLOYMENT.md 1.2)"
+    [[ " $(id -nG "$admin_user" 2> /dev/null || true) " == *" docker "* ]] \
+        || die "$admin_user is not in the docker group: install Docker and add the user first"
+}
+
 require_inputs() {
     [[ "$(id -u)" -eq 0 ]] || die "run as root"
     [[ -n "$admin_user" ]] || die "ADMIN_USER is required"
     [[ "$ssh_port" =~ ^[0-9]+$ ]] || die "SSH_PORT must be a number"
     validate_admin_ips
     validate_autodeploy_inputs
+    check_autodeploy_host
     local keys="/home/$admin_user/.ssh/authorized_keys"
     [[ -s "$keys" ]] || die "$keys is empty: add your public key before turning passwords off"
     if autodeploy_enabled; then
@@ -106,8 +115,8 @@ allow_users_line() {
 # sshd keeps the FIRST value it reads for a keyword and reads drop-ins in lexical order. Ubuntu cloud images
 # ship 50-cloud-init.conf with "PasswordAuthentication yes", so a 99- file would lose. 00- wins.
 write_hardening_conf() {
-    rm -f /etc/ssh/sshd_config.d/99-hardening.conf
-    cat > /etc/ssh/sshd_config.d/00-hardening.conf <<CONF
+    rm -f "$fs_root/etc/ssh/sshd_config.d/99-hardening.conf"
+    cat > "$fs_root/etc/ssh/sshd_config.d/00-hardening.conf" <<CONF
 Port ${ssh_port}
 PermitRootLogin no
 PasswordAuthentication no
@@ -135,9 +144,36 @@ verify_ssh() {
     fi
 }
 
-configure_ssh() {
+restore_ssh_files() {
+    local dir="$1" backup="$2" file
+    for file in 00-hardening.conf 99-hardening.conf; do
+        if [[ -f "$backup/$file" ]]; then
+            cp -p -- "$backup/$file" "$dir/$file"
+        else
+            rm -f -- "$dir/$file"
+        fi
+    done
+}
+
+# A broken sshd config on disk would lock the owner out at the next restart or reboot, so the old files come
+# back unless sshd accepts the new ones (sshd -t) and really reports the hardening (sshd -T), before any reload.
+apply_ssh_config() {
+    local dir="$fs_root/etc/ssh/sshd_config.d" backup file
+    backup="$(mktemp -d)"
+    for file in 00-hardening.conf 99-hardening.conf; do
+        [[ ! -f "$dir/$file" ]] || cp -p -- "$dir/$file" "$backup/$file"
+    done
     write_hardening_conf
-    sshd -t
+    if ! sshd -t || ! (verify_ssh); then
+        restore_ssh_files "$dir" "$backup"
+        rm -rf -- "$backup"
+        die "the new sshd configuration was refused; the previous files are back in place and sshd was not reloaded"
+    fi
+    rm -rf -- "$backup"
+}
+
+configure_ssh() {
+    apply_ssh_config
     systemctl reload ssh || systemctl reload sshd
     verify_ssh
 }

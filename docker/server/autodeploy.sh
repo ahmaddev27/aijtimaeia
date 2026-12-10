@@ -6,8 +6,10 @@
 # It does nothing (exit 0) when: another deploy holds the lock, main has not moved since the last attempt, or
 # the image is not there yet. A missing image means CI is still building, or its tests failed; a commit whose
 # tests failed has no image and is never deployed.
-# The commit is recorded after every attempt, successful or not, so a broken release is not retried every
-# minute, and a manual rollback (deploy.sh with an older tag) stays until main moves again.
+# The commit is recorded after every attempt that reached a verdict, successful or not, so a broken release is
+# not retried every minute, and a manual rollback (deploy.sh with an older tag) stays until main moves again.
+# Exit 75 from deploy-commit (a transient GitHub or network failure before deploy.sh ran) is not a verdict:
+# nothing is recorded and the next run tries again.
 set -euo pipefail
 export LC_ALL=C
 
@@ -65,9 +67,20 @@ deploy_and_record() {
     (umask 077 && : > "$output")
     "$deploy_commit" "$sha" > "$output" 2>&1 || status=$?
     cat "$output"
+    if [[ "$status" -eq 75 ]]; then
+        log "sha=$sha result=retry-later (temporary failure before the deploy started)"
+        return 0
+    fi
     record_handled "$sha"
     log "sha=$sha result=exit-$status"
     return "$status"
+}
+
+# Said once per commit, so a build that failed or a private package shows in the journal without a line a minute.
+note_waiting() {
+    [[ "$(cat "$INSTALL_DIR/.autodeploy.waiting" 2> /dev/null || true)" != "$1" ]] || return 0
+    printf '%s\n' "$1" > "$INSTALL_DIR/.autodeploy.waiting"
+    log "sha=$1 result=waiting (no image published for it: CI still running or failed, or the package is private)"
 }
 
 main() {
@@ -78,7 +91,10 @@ main() {
     flock -n 9 || exit 0
     head="$(main_head)"
     [[ "$head" != "$(last_handled)" ]] || exit 0
-    image_exists "$head" || exit 0
+    if ! image_exists "$head"; then
+        note_waiting "$head"
+        exit 0
+    fi
     log "sha=$head result=started"
     deploy_and_record "$head"
 }
