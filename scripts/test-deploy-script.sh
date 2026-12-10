@@ -24,6 +24,15 @@ write_stub() {
 set -euo pipefail
 args="$(IFS='|'; echo "$*")"
 echo "$args" >> "$STUB_CALLS"
+# Like the real compose, a missing --env-file is an error.
+previous=""
+for arg in "$@"; do
+    if [[ "$previous" == "--env-file" && ! -f "$arg" ]]; then
+        echo "couldn't find env file: $arg" >&2
+        exit 1
+    fi
+    previous="$arg"
+done
 case "$args" in
     *"|up|"*) [[ "${STUB_FAIL_UP:-0}" != "1" ]] || exit 1 ;;
     volume\|ls*) printf '%s\n' ${STUB_VOLUMES:-} ;;
@@ -55,6 +64,8 @@ test_arguments_are_separate() {
     local pattern="^compose\|--env-file\|$install_dir/\.env\|--env-file\|$install_dir/\.deploy\.env\.[A-Za-z0-9]+\|-f\|$install_dir/docker/compose\.prod\.yml\|"
     grep -Eq "${pattern}pull\|app\$" "$calls" || fail "pull did not get the env files and compose file as separate arguments"
     grep -Eq "${pattern}up\|-d\|--remove-orphans\|--wait\|--wait-timeout\|300\$" "$calls" || fail "up did not get them as separate arguments"
+    grep -Eq "^compose\|--env-file\|$install_dir/\.env\|--env-file\|$install_dir/\.deploy\.env\|-f\|$install_dir/docker/compose\.prod\.yml\|ps\$" "$calls" \
+        || fail "ps did not read the final state file"
     [[ "$(state_value IMAGE_TAG)" == "tag-a" ]] || fail "state file does not hold the new tag"
 }
 

@@ -10,7 +10,9 @@ compose=(docker compose --env-file "$install_dir/.env" --env-file "$install_dir/
 
 args=(php artisan migrate --force)
 if [[ "${1:-}" == "--pretend" ]]; then
-    args=(php artisan migrate --pretend)
+    # In production migrate asks "are you sure" even for a dry run, and exec -T has no terminal to answer it,
+    # so it printed "Command cancelled." and exited 1. --force only skips that prompt; --pretend still runs nothing.
+    args=(php artisan migrate --pretend --force)
 fi
 
 "${compose[@]}" exec -T app "${args[@]}"
