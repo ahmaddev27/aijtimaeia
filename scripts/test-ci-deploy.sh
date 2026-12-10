@@ -18,6 +18,7 @@ conf="$work/ci-deploy.conf"
 sha="0123456789abcdef0123456789abcdef01234567"
 token="ghs_FakeTokenForTestsOnly0123456789"
 failures=0
+tarball="$work/source.tar.gz"
 out=""
 code=0
 
@@ -54,7 +55,7 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --output) output="$2"; shift 2 ;;
         --header) [[ "$2" == @* ]] && header_file="${2#@}"; shift 2 ;;
-        --max-time) shift 2 ;;
+        --max-time | --proto | --proto-redir) shift 2 ;;
         --*) shift ;;
         *) url="$1"; shift ;;
     esac
@@ -62,7 +63,11 @@ done
 auth="no"
 [[ -n "$header_file" ]] && grep -q "^Authorization: Bearer ${STUB_TOKEN}$" "$header_file" && auth="yes"
 echo "curl|auth_header=$auth|$url" >> "$STUB_CALLS"
-cp "$STUB_TARBALL" "$output"
+if [[ "$url" == */compare/* ]]; then
+    printf '{"status":"%s"}\n' "${STUB_COMPARE_STATUS:-ahead}" > "$output"
+else
+    cp "$STUB_TARBALL" "$output"
+fi
 STUB
     printf '#!/usr/bin/env bash\necho "flock|$*" >> "$STUB_CALLS"\n' > "$stub_dir/flock"
     printf '#!/usr/bin/env bash\nshift 2\necho "$*" >> "$STUB_SYSLOG"\n' > "$stub_dir/logger"
@@ -94,9 +99,9 @@ run_forced() {
     reset_state
     set +e
     out="$(printf '%b' "$2" | env -i PATH="$stub_dir:$PATH" HOME="$work" \
-        SSH_ORIGINAL_COMMAND="$1" CI_DEPLOY_CONF="$conf" CI_DEPLOY_RUN="$repo_root/docker/server/ci-deploy-run.sh" \
+        CI_DEPLOY_TEST=1 SSH_ORIGINAL_COMMAND="$1" CI_DEPLOY_CONF="$conf" CI_DEPLOY_RUN="$repo_root/docker/server/ci-deploy-run.sh" \
         CI_DEPLOY_LOCK="$work/lock" CI_DEPLOY_API="https://api.example.invalid" \
-        STUB_CALLS="$calls" STUB_SYSLOG="$syslog" STUB_TOKEN="$token" STUB_TARBALL="$work/source.tar.gz" \
+        STUB_CALLS="$calls" STUB_SYSLOG="$syslog" STUB_TOKEN="$token" STUB_TARBALL="$tarball" STUB_COMPARE_STATUS="${STUB_COMPARE_STATUS:-ahead}" \
         STUB_PULL_FAIL="${STUB_PULL_FAIL:-0}" STUB_DEPLOY_EXIT="${STUB_DEPLOY_EXIT:-0}" \
         bash "$repo_root/docker/server/ci-deploy.sh" 2>&1)"
     code=$?
@@ -171,7 +176,7 @@ test_repo_and_path_only_from_conf() {
     reset_state
     set +e
     printf '%b' "$good_stdin" | env -i PATH="$stub_dir:$PATH" HOME="$work" \
-        SSH_ORIGINAL_COMMAND="deploy $sha" CI_DEPLOY_CONF="$conf" CI_DEPLOY_RUN="$repo_root/docker/server/ci-deploy-run.sh" \
+        CI_DEPLOY_TEST=1 SSH_ORIGINAL_COMMAND="deploy $sha" CI_DEPLOY_CONF="$conf" CI_DEPLOY_RUN="$repo_root/docker/server/ci-deploy-run.sh" \
         CI_DEPLOY_LOCK="$work/lock" CI_DEPLOY_API="https://api.example.invalid" \
         IMAGE_REPO="ghcr.io/attacker/evil" INSTALL_DIR="$work/elsewhere" SOURCE_REPO="attacker/evil" \
         STUB_CALLS="$calls" STUB_SYSLOG="$syslog" STUB_TOKEN="$token" STUB_TARBALL="$work/source.tar.gz" \
@@ -182,10 +187,77 @@ test_repo_and_path_only_from_conf() {
     grep -q "pull ghcr.io/example-owner/example-repo:$sha" "$calls" || fail "image repo not taken from the conf"
 }
 
+# Builds a tarball like GitHub's: one top-level directory, no "./" prefix. $1 = variant, $2 = output file.
+make_tarball() {
+    local variant="$1" out="$2" top="$work/tar-$1/owner-repo-${sha:0:7}" extra=()
+    rm -rf "$work/tar-$variant"
+    mkdir -p "$top/docker/server"
+    printf '#!/usr/bin/env bash\necho "deploy.sh|INSTALL_DIR=$INSTALL_DIR|$*" >> "$STUB_CALLS"\n' > "$top/docker/server/deploy.sh"
+    chmod +x "$top/docker/server/deploy.sh"
+    case "$variant" in
+        symlink) ln -s /etc/passwd "$top/docker/link" ;;
+        hardlink) ln "$top/docker/server/deploy.sh" "$top/docker/hard" ;;
+        nested) rm -rf "$top/docker"; mkdir -p "$top/a/b/docker/server"; echo x > "$top/a/b/docker/server/deploy.sh" ;;
+        dotdot) echo evil > "$top/docker/zz-evil"; extra=(--transform 's,/docker/zz-evil$,/docker/../../escape-marker,') ;;
+    esac
+    tar -czf "$out" "${extra[@]}" -C "$work/tar-$variant" "owner-repo-${sha:0:7}"
+}
+
+expect_bad_archive() {
+    local variant="$1"
+    tarball="$work/$variant.tar.gz"
+    make_tarball "$variant" "$tarball"
+    run_forced "deploy $sha" "$good_stdin"
+    tarball="$work/source.tar.gz"
+    [[ "$code" -ne 0 ]] || fail "$variant archive: the deploy must fail"
+    ! grep -q '^deploy.sh' "$calls" || fail "$variant archive: deploy.sh ran"
+    [[ -e "$install_dir/docker/OLD_MARKER" ]] || fail "$variant archive: the old docker/ directory was touched"
+    [[ ! -e "$install_dir/escape-marker" && ! -e "$work/escape-marker" ]] || fail "$variant archive: a file escaped the staging directory"
+}
+
+test_bad_archives() {
+    local variant
+    for variant in symlink hardlink nested dotdot; do
+        expect_bad_archive "$variant"
+    done
+}
+
+test_commit_must_be_on_main() {
+    local state
+    for state in diverged behind; do
+        STUB_COMPARE_STATUS="$state" run_forced "deploy $sha" "$good_stdin"
+        [[ "$code" -ne 0 ]] || fail "compare status $state: the deploy must be refused"
+        [[ "$out" == *"not on main"* ]] || fail "compare status $state: no clear message ($out)"
+        ! grep -q '/tarball/' "$calls" || fail "compare status $state: the archive was downloaded"
+        ! grep -q '^deploy.sh' "$calls" || fail "compare status $state: deploy.sh ran"
+    done
+    STUB_COMPARE_STATUS=identical run_forced "deploy $sha" "$good_stdin"
+    [[ "$code" -eq 0 ]] || fail "compare status identical must be accepted"
+    grep -q "^curl|auth_header=yes|.*/compare/${sha}...main$" "$calls" || fail "the main check is missing or has the wrong direction"
+}
+
+test_failed_deploy_restores_old_files() {
+    STUB_DEPLOY_EXIT=3 run_forced "deploy $sha" "$good_stdin"
+    [[ -e "$install_dir/docker/OLD_MARKER" ]] || fail "the previous docker/ directory was not restored after a failed deploy"
+    [[ ! -e "$install_dir/.docker.prev" ]] || fail ".docker.prev left behind after a restore"
+}
+
+test_test_overrides_need_the_flag() {
+    reset_state
+    set +e
+    printf '%b' "$good_stdin" | env -i PATH="$stub_dir:$PATH" HOME="$work" \
+        SSH_ORIGINAL_COMMAND="deploy $sha" CI_DEPLOY_CONF="$conf" CI_DEPLOY_RUN="$repo_root/docker/server/ci-deploy-run.sh" \
+        STUB_CALLS="$calls" STUB_SYSLOG="$syslog" bash "$repo_root/docker/server/ci-deploy.sh" > /dev/null 2>&1
+    code=$?
+    set -e
+    [[ "$code" -eq 2 ]] || fail "CI_DEPLOY_CONF was honoured without CI_DEPLOY_TEST=1 (exit $code)"
+    ! grep -q '^sudo' "$calls" || fail "the hand-off ran with a client-chosen configuration"
+}
+
 test_run_script_refuses_bad_tag_directly() {
     reset_state
     set +e
-    out="$(printf '%b' "$good_stdin" | env -i PATH="$stub_dir:$PATH" CI_DEPLOY_CONF="$conf" CI_DEPLOY_LOCK="$work/lock" \
+    out="$(printf '%b' "$good_stdin" | env -i PATH="$stub_dir:$PATH" CI_DEPLOY_TEST=1 CI_DEPLOY_CONF="$conf" CI_DEPLOY_LOCK="$work/lock" \
         STUB_CALLS="$calls" bash "$repo_root/docker/server/ci-deploy-run.sh" 'latest' 2>&1)"
     code=$?
     set -e
@@ -225,6 +297,10 @@ test_accepts_valid_deploy
 test_token_never_leaks
 test_logging_and_exit_code
 test_repo_and_path_only_from_conf
+test_bad_archives
+test_commit_must_be_on_main
+test_failed_deploy_restores_old_files
+test_test_overrides_need_the_flag
 test_run_script_refuses_bad_tag_directly
 test_harden_inputs
 

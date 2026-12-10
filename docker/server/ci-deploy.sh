@@ -6,9 +6,18 @@
 # stdin: line 1 = GitHub actor, line 2 = the job's short-lived GITHUB_TOKEN. Neither is printed or logged.
 # Exit codes: 2 = request refused, otherwise whatever ci-deploy-run returns.
 set -euo pipefail
+export LC_ALL=C
+# A dropped connection must not interrupt the hand-off: the detached deploy finishes either way.
+trap '' HUP PIPE
 
-conf="${CI_DEPLOY_CONF:-/etc/ci-deploy.conf}"
-run_script="${CI_DEPLOY_RUN:-/usr/local/sbin/ci-deploy-run}"
+# Paths are fixed. Only the CI test (which sets CI_DEPLOY_TEST=1 itself) may move them.
+if [[ "${CI_DEPLOY_TEST:-}" == "1" ]]; then
+    conf="${CI_DEPLOY_CONF:-/etc/ci-deploy.conf}"
+    run_script="${CI_DEPLOY_RUN:-/usr/local/sbin/ci-deploy-run}"
+else
+    conf="/etc/ci-deploy.conf"
+    run_script="/usr/local/sbin/ci-deploy-run"
+fi
 tag_pattern='^[0-9a-f]{40}$'
 
 log() {
@@ -38,8 +47,8 @@ parse_request() {
 
 read_credentials() {
     local actor="" token=""
-    IFS= read -r actor || true
-    IFS= read -r token || true
+    IFS= read -r -t 10 actor || true
+    IFS= read -r -t 10 token || true
     [[ "$actor" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}(\[bot\])?$ ]] || refuse "missing or invalid actor"
     [[ "$token" =~ ^[A-Za-z0-9_.-]{20,255}$ ]] || refuse "missing or invalid token"
     github_actor="$actor"

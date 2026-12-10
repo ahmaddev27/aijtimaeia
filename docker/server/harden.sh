@@ -78,7 +78,7 @@ require_inputs() {
 install_packages() {
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -y
-    apt-get install -y ufw fail2ban unattended-upgrades apt-listchanges
+    apt-get install -y ufw fail2ban unattended-upgrades apt-listchanges jq
 }
 
 allow_users_line() {
@@ -103,6 +103,7 @@ PubkeyAuthentication yes
 AllowUsers $(allow_users_line)
 MaxAuthTries 3
 LoginGraceTime 20
+MaxStartups 10:30:60
 X11Forwarding no
 CONF
 }
@@ -154,8 +155,13 @@ configure_ssh() {
 }
 
 create_ci_user() {
-    id -u "$ci_user" > /dev/null 2>&1 || useradd --system --create-home --home-dir "/var/lib/${ci_user}" \
-        --shell /bin/bash --comment "GitHub Actions deploy (forced command only)" "$ci_user"
+    if id -u "$ci_user" > /dev/null 2>&1; then
+        # Re-enabling after a run without CI: lift the expiry and give the shell back. The password stays locked.
+        usermod --expiredate "" --shell /bin/bash "$ci_user"
+    else
+        useradd --system --no-create-home --home-dir /nonexistent \
+            --shell /bin/bash --comment "GitHub Actions deploy (forced command only)" "$ci_user"
+    fi
     install -d -m 755 -o root -g root /etc/ssh/authorized_keys.d
     # Root-owned, so the CI user can never add a key or change the forced command.
     printf 'restrict,command="/usr/local/sbin/ci-deploy" %s\n' "$ci_pubkey" > "/etc/ssh/authorized_keys.d/${ci_user}"
@@ -168,11 +174,14 @@ install_ci_scripts() {
     install -m 755 -o root -g root "$script_dir/ci-deploy-run.sh" /usr/local/sbin/ci-deploy-run
     # The client picks only the tag. Repository and path are fixed here.
     cat > /etc/ci-deploy.conf <<CONF
+CI_USER=${ci_user}
 ADMIN_USER=${admin_user}
 INSTALL_DIR=${install_dir}
 IMAGE_REPO=${ci_image_repo}
 SOURCE_REPO=${ci_source_repo}
 CONF
+    # World-readable on purpose: ci-deploy (the CI user) and ci-deploy-run (the admin user) both read it, and it
+    # holds no secret. Only root can change it.
     chown root:root /etc/ci-deploy.conf
     chmod 644 /etc/ci-deploy.conf
 }
@@ -180,13 +189,50 @@ CONF
 configure_ci_sudoers() {
     local tmp
     tmp="$(mktemp)"
-    echo "${ci_user} ALL=(${admin_user}) NOPASSWD: /usr/local/sbin/ci-deploy-run" > "$tmp"
+    cat > "$tmp" <<CONF
+# Written by harden.sh. The CI account may run this one script as the admin user and nothing else; it cannot
+# pass environment variables to it.
+Defaults:${ci_user} !requiretty
+Defaults:${ci_user} !setenv
+${ci_user} ALL=(${admin_user}) NOPASSWD: /usr/local/sbin/ci-deploy-run
+CONF
     visudo -cf "$tmp" > /dev/null || { rm -f "$tmp"; die "generated sudoers file is invalid"; }
     install -m 440 -o root -g root "$tmp" /etc/sudoers.d/ci-deploy
     rm -f "$tmp"
 }
 
+# The CI account name a previous run recorded in /etc/ci-deploy.conf (empty when there was none).
+previous_ci_user() {
+    local name
+    name="$(grep -E '^CI_USER=' /etc/ci-deploy.conf 2> /dev/null | tail -n 1 | cut -d= -f2- || true)"
+    [[ "$name" =~ ^[a-z][a-z0-9-]{1,30}$ ]] && printf '%s' "$name"
+    return 0
+}
+
+# Takes the CI account out of service: no key, no login, no shell. The account itself stays (its name is
+# kept in the logs); a later run with the same name re-enables it.
+retire_ci_account() {
+    local name="$1"
+    rm -f "/etc/ssh/authorized_keys.d/${name}"
+    if id -u "$name" > /dev/null 2>&1; then
+        usermod --lock --expiredate 1 --shell /usr/sbin/nologin "$name"
+    fi
+}
+
+# A rerun without CI (or with another CI_USER) must not leave the old way in.
+retire_previous_ci() {
+    local previous
+    previous="$(previous_ci_user)"
+    if ci_enabled; then
+        [[ -z "$previous" || "$previous" == "$ci_user" ]] || retire_ci_account "$previous"
+        return 0
+    fi
+    [[ -z "$previous" ]] || retire_ci_account "$previous"
+    rm -f /etc/sudoers.d/ci-deploy /usr/local/sbin/ci-deploy /usr/local/sbin/ci-deploy-run /etc/ci-deploy.conf
+}
+
 configure_ci_deploy() {
+    retire_previous_ci
     ci_enabled || return 0
     create_ci_user
     install_ci_scripts
