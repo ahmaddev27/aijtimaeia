@@ -94,12 +94,17 @@ previous_tag="$(grep -E '^IMAGE_TAG=' "$state_file" 2>/dev/null | cut -d= -f2- |
 printf 'APP_IMAGE_REPO=%s\nIMAGE_TAG=%s\nPREVIOUS_IMAGE_TAG=%s\n' "$repo" "$tag" "$previous_tag" > "$new_state"
 chmod 600 "$new_state"
 
-compose=(docker compose --env-file "$install_dir/.env" --env-file "$new_state" -f "$install_dir/docker/compose.prod.yml")
+# Takes the state file to read, because the temp file is renamed to .deploy.env once the stack is up.
+compose_with() {
+    local state="$1"
+    shift
+    docker compose --env-file "$install_dir/.env" --env-file "$state" -f "$install_dir/docker/compose.prod.yml" "$@"
+}
 
-"${compose[@]}" pull app
-"${compose[@]}" up -d --remove-orphans --wait --wait-timeout 300
+compose_with "$new_state" pull app
+compose_with "$new_state" up -d --remove-orphans --wait --wait-timeout 300
 mv -f "$new_state" "$state_file"
 prune_public_volumes
 INSTALL_DIR="$install_dir" "$(dirname "${BASH_SOURCE[0]}")/rotate-slow-log.sh"
-"${compose[@]}" ps
+compose_with "$state_file" ps
 echo "deployed tag $tag (previous: ${previous_tag:-none})"
