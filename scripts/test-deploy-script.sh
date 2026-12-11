@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CI test of docker/server/deploy.sh against a stub `docker` on PATH (no Docker, no real server, fake secrets).
 # The stub records every call as one line (arguments joined by "|") and fakes `compose pull`, `up`, `ps`,
-# `exec`, `volume ls` and `volume rm`. Run by the "Deploy script" job in .github/workflows/ci.yml.
+# `exec`, `volume ls`, `volume rm`, `image ls` and `image rm`. Run by the "Deploy script" job in .github/workflows/ci.yml.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -36,6 +36,8 @@ done
 case "$args" in
     *"|up|"*) [[ "${STUB_FAIL_UP:-0}" != "1" ]] || exit 1 ;;
     volume\|ls*) printf '%s\n' ${STUB_VOLUMES:-} ;;
+    image\|ls*) printf '%s\n' ${STUB_IMAGES:-} ;;
+    image\|rm\|*) [[ "${STUB_IMAGE_IN_USE:-}" != "${args#image|rm|}" ]] || exit 1 ;;
 esac
 STUB
     chmod +x "$stub_dir/docker"
@@ -115,6 +117,38 @@ test_old_public_volumes_pruned() {
     return 0
 }
 
+test_old_images_pruned() {
+    prepare_install
+    deploy tag-a example.invalid/app > /dev/null
+    : > "$calls"
+    STUB_IMAGES="tag-a tag-old tag-b tag-older <none>" deploy tag-b > /dev/null
+    grep -Fxq "image|rm|example.invalid/app:tag-old" "$calls" || fail "the old image was not removed"
+    grep -Fxq "image|rm|example.invalid/app:tag-older" "$calls" || fail "the oldest image was not removed"
+    grep -Eq "^image\|rm\|example\.invalid/app:tag-(a|b)\$" "$calls" && fail "the current or previous image was removed"
+    grep -Fq "<none>" <(grep '^image|rm' "$calls") && fail "an untagged image was removed"
+    grep -Fxq "image|ls|example.invalid/app|--format|{{.Tag}}" "$calls" || fail "images were not listed by repository"
+    return 0
+}
+
+test_image_in_use_does_not_fail_deploy() {
+    prepare_install
+    deploy tag-a example.invalid/app > /dev/null
+    STUB_IMAGES="tag-a tag-old tag-b" STUB_IMAGE_IN_USE="example.invalid/app:tag-old" deploy tag-b > "$work/out.log" 2>&1 \
+        || fail "a busy old image failed the deploy"
+    grep -q "could not remove old image example.invalid/app:tag-old" "$work/out.log" || fail "a busy image was not reported"
+}
+
+test_redeploy_keeps_rollback_target() {
+    prepare_install
+    deploy tag-a example.invalid/app > /dev/null
+    deploy tag-b > /dev/null
+    : > "$calls"
+    STUB_IMAGES="tag-a tag-b" deploy tag-b > /dev/null
+    [[ "$(state_value PREVIOUS_IMAGE_TAG)" == "tag-a" ]] || fail "a redeploy of the running tag lost the rollback target"
+    grep -Fxq "image|rm|example.invalid/app:tag-a" "$calls" && fail "the rollback image was removed by a redeploy"
+    return 0
+}
+
 main() {
     write_stub
     test_arguments_are_separate
@@ -122,6 +156,9 @@ main() {
     test_failed_up_keeps_state
     test_empty_secrets_refused
     test_old_public_volumes_pruned
+    test_old_images_pruned
+    test_image_in_use_does_not_fail_deploy
+    test_redeploy_keeps_rollback_target
     [[ "$failures" -eq 0 ]] || { echo "$failures check(s) failed" >&2; exit 1; }
     echo "deploy script checks passed"
 }
