@@ -1,8 +1,8 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { ThrottleNotice } from '@/components/intake/throttle-notice';
 import { MemberPersonSection } from '@/components/intake/member-person-section';
 import type { MemberPersonFields } from '@/components/intake/member-person-section';
+import { ThrottleNotice } from '@/components/intake/throttle-notice';
 import { Button } from '@/components/ui/button';
 import IntakeLayout from '@/layouts/intake-layout';
 import { actionIcons } from '@/lib/action-icons';
