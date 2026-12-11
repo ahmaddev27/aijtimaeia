@@ -43,7 +43,7 @@ it('tunes OPcache for an immutable image with JIT and no preload', function () {
 it('sizes PHP-FPM workers and allows long streamed exports', function () {
     $pool = tuningDirectives('docker/php/fpm-pool.conf');
 
-    $default = 10;
+    $default = 16;
 
     expect($pool['pm.max_children'])->toBe('${FPM_MAX_CHILDREN}')
         ->and(tuningFile('docker/compose.prod.yml'))->toContain('FPM_MAX_CHILDREN: ${FPM_MAX_CHILDREN:-'.$default.'}')

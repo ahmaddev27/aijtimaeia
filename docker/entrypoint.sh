@@ -1,5 +1,5 @@
 #!/bin/sh
-# Container entrypoint. Usage: <image> [php-fpm | horizon | scheduler | pulse | <any command>]
+# Container entrypoint. Usage: <image> [php-fpm | horizon | scheduler | pulse | pulse-check | <any command>]
 # Caches are built here, at start, never at image build: they depend on the runtime .env.
 set -eu
 
@@ -30,6 +30,10 @@ case "$command" in
     pulse)
         optimize
         exec php artisan pulse:work
+        ;;
+    pulse-check)
+        optimize
+        exec php artisan pulse:check
         ;;
     *)
         exec "$@"

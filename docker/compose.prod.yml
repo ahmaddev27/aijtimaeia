@@ -5,11 +5,13 @@
 # Secrets come only from the server's .env (never from this file or the image). See docs/DEPLOYMENT.md.
 name: aijtimaeia
 
+# journald keeps the logs outside the container, so a deploy that recreates the containers does not lose
+# them. The tag is the container name (aijtimaeia-app-1, ...): journalctl CONTAINER_TAG=aijtimaeia-app-1.
+# Retention is capped by harden.sh (journald.conf.d). docs/DEPLOYMENT.md explains how to read them.
 x-logging: &logging
-  driver: json-file
+  driver: journald
   options:
-    max-size: "10m"
-    max-file: "5"
+    tag: "{{.Name}}"
 
 x-hardening: &hardening
   restart: unless-stopped
@@ -53,8 +55,9 @@ x-app: &app
     # request upserted the same hot rows (same bucket and key) in MySQL and concurrent requests queued on their locks.
     PULSE_INGEST_DRIVER: redis
     PULSE_REDIS_CONNECTION: queues
+    PULSE_SERVER_NAME: server
     # Read by php-fpm's pool file (docker/php/fpm-pool.conf); ignored by horizon, scheduler and pulse.
-    FPM_MAX_CHILDREN: ${FPM_MAX_CHILDREN:-10}
+    FPM_MAX_CHILDREN: ${FPM_MAX_CHILDREN:-16}
     FPM_INTAKE_CHILDREN: ${FPM_INTAKE_CHILDREN:-3}
   networks:
     - backend
@@ -72,6 +75,7 @@ services:
     # owned by this uid (created by docs/DEPLOYMENT.md step "install directories").
     user: "10001:10001"
     mem_limit: ${CADDY_MEM_LIMIT:-128m}
+    pids_limit: 256
     # Every path Caddy writes is a mounted volume (/data, /config) or the tmpfs below.
     read_only: true
     tmpfs:
@@ -120,6 +124,7 @@ services:
     restart: "no"
     command: ["true"]
     mem_limit: ${PUBLIC_INIT_MEM_LIMIT:-64m}
+    pids_limit: 32
     volumes:
       - public:/var/www/html/public
     networks:
@@ -128,7 +133,10 @@ services:
   app:
     <<: *app
     command: ["php-fpm"]
-    mem_limit: ${APP_MEM_LIMIT:-1g}
+    # 16 busy workers (about 100 MB) + 3 intake workers (about 50 MB) + master + OPcache, with room for an export peak
+    # (docs/DEPLOYMENT.md has the math).
+    mem_limit: ${APP_MEM_LIMIT:-2560m}
+    pids_limit: 512
     volumes:
       - public:/var/www/html/public:ro
     depends_on:
@@ -152,6 +160,12 @@ services:
     <<: *app
     command: ["horizon"]
     mem_limit: ${HORIZON_MEM_LIMIT:-512m}
+    pids_limit: 256
+    # The nightly backup job runs here (critical queue) and must reach the rclone remote, so horizon is the
+    # only app container that also joins the non-internal `egress` network. mysql and redis never do.
+    networks:
+      - backend
+      - egress
     # Horizon traps SIGTERM and finishes the running job before it exits.
     stop_grace_period: 60s
     healthcheck:
@@ -165,6 +179,7 @@ services:
     <<: *app
     command: ["scheduler"]
     mem_limit: ${SCHEDULER_MEM_LIMIT:-256m}
+    pids_limit: 128
     healthcheck:
       test: ["CMD-SHELL", "pgrep -f '[s]chedule:work' > /dev/null"]
       interval: 30s
@@ -178,9 +193,25 @@ services:
     <<: *app
     command: ["pulse"]
     mem_limit: ${PULSE_MEM_LIMIT:-256m}
+    pids_limit: 128
     stop_grace_period: 30s
     healthcheck:
       test: ["CMD-SHELL", "pgrep -f '[p]ulse:work' > /dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  # Feeds the Pulse "servers" card (CPU, memory, disk). Without a running pulse:check the card stays empty.
+  # PULSE_SERVER_NAME (set above) keeps one server entry across deploys; the container id would add a new one each time.
+  pulse-check:
+    <<: *app
+    command: ["pulse-check"]
+    mem_limit: ${PULSE_CHECK_MEM_LIMIT:-128m}
+    pids_limit: 64
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f '[p]ulse:check' > /dev/null"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -192,11 +223,16 @@ services:
     user: mysql
     # InnoDB buffer pool and connections are sized in docker/mysql/my.cnf to fit under this ceiling.
     mem_limit: ${MYSQL_MEM_LIMIT:-1536m}
+    # Threads count as pids: max_connections (150) plus the background threads.
+    pids_limit: 512
     # The app user owns only its own schema. Migrations need DDL there, which is the least that works;
     # it never receives global privileges. The root password is random and never stored: no application
     # or script can log in as root (docs/DEPLOYMENT.md explains the recovery path).
     environment:
       MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      # Root exists only for localhost inside the container, not for every host. Applies to a fresh data
+      # directory only; docs/DEPLOYMENT.md has the one-off SQL for an existing server.
+      MYSQL_ROOT_HOST: localhost
       MYSQL_DATABASE: ${DB_DATABASE:?DB_DATABASE is not set}
       MYSQL_USER: ${DB_USERNAME:?DB_USERNAME is not set}
       MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set}
@@ -217,6 +253,7 @@ services:
     image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     user: redis
     mem_limit: ${REDIS_MEM_LIMIT:-256m}
+    pids_limit: 128
     # maxmemory stays below mem_limit so the append-only rewrite (a fork) has room; at the limit only keys with a TTL
     # (sessions, limiter counters, caches) are evicted. Queue lists and permanent keys have none and stay.
     # Password required, append-only file on, sessions and queues survive a restart. The password goes into a
@@ -250,6 +287,9 @@ networks:
   # No route to the outside world and nothing published: MySQL and Redis live here.
   backend:
     internal: true
+  # Outbound only, nothing published: the container that runs the backup job (horizon) joins it to reach the
+  # rclone remote. Never attach mysql or redis here (ci-smoke.sh checks it).
+  egress: {}
 
 volumes:
   mysql_data: {}

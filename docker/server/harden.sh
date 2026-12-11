@@ -16,6 +16,9 @@
 #   AUTODEPLOY_SOURCE_REPO  <owner>/<repo>: where main is read and the docker/ files of a commit come from
 # Every run also retires the old GitHub-Actions SSH account (ci-deploy) if an earlier run created it.
 #
+# Also: merges /etc/docker/daemon.json (restarts docker only when it changed; SKIP_DOCKER_RESTART=1 leaves the
+# restart to you), keeps journald logs on disk, and installs the nightly MySQL slow-log rotation timer.
+#
 # Docker bypasses UFW for published ports. This script cannot fix that, so the stack publishes only 80
 # and 443 (docker/compose.prod.yml) and nothing else is ever added there.
 set -euo pipefail
@@ -127,6 +130,11 @@ MaxAuthTries 3
 LoginGraceTime 20
 MaxStartups 10:30:60
 X11Forwarding no
+AllowTcpForwarding no
+AllowAgentForwarding no
+ClientAliveInterval 300
+ClientAliveCountMax 2
+MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
 CONF
 }
 
@@ -287,6 +295,109 @@ install_autodeploy() {
     systemctl enable --now aijtimaeia-autodeploy.timer
 }
 
+# Writes $3 to $1 (mode $2) only when it differs. Returns 0 when the file changed, 1 when it was already right.
+write_if_changed() {
+    local file="$1" mode="$2" content="$3" tmp
+    if [[ -f "$file" && "$(cat "$file")" == "$content" ]]; then
+        return 1
+    fi
+    install -d -m 755 "$(dirname "$file")"
+    tmp="$(mktemp "$file.XXXXXX")"
+    printf '%s\n' "$content" > "$tmp"
+    chmod "$mode" "$tmp"
+    mv -f "$tmp" "$file"
+}
+
+# Keys are merged into whatever daemon.json already holds; nothing the owner set is removed. A json-file
+# log driver gets rotation; another driver already set by the owner is left alone, because json-file
+# options would stop dockerd from starting with it.
+merged_daemon_json() {
+    local current="$1"
+    jq -S '
+        . + {"live-restore": true, "no-new-privileges": true}
+        | if ((."log-driver" // "json-file") == "json-file")
+          then ."log-driver" = "json-file" | ."log-opts" = ((."log-opts" // {}) + {"max-size": "10m", "max-file": "5"})
+          else . end' <<< "$current"
+}
+
+# Returns 0 when daemon.json changed (docker must restart to read it), 1 when it was already right.
+configure_docker_daemon() {
+    local file="$fs_root/etc/docker/daemon.json" current="{}" merged
+    [[ ! -s "$file" ]] || current="$(cat "$file")"
+    jq -e 'type == "object"' <<< "$current" > /dev/null \
+        || die "$file is not a valid JSON object: fix it by hand, nothing was changed"
+    merged="$(merged_daemon_json "$current")"
+    [[ -n "$merged" ]] || die "could not merge $file: nothing was changed"
+    write_if_changed "$file" 644 "$merged"
+}
+
+# Docker reads daemon.json only at start. Restarting recreates nothing but briefly stops the containers
+# (restart: unless-stopped brings them back), so it is left to a quiet window when SKIP_DOCKER_RESTART=1.
+apply_docker_daemon() {
+    configure_docker_daemon || return 0
+    if [[ "${SKIP_DOCKER_RESTART:-0}" == "1" ]]; then
+        echo "warning: /etc/docker/daemon.json changed; docker was NOT restarted. Run 'systemctl restart docker' in a quiet window." >&2
+        return 0
+    fi
+    echo "warning: /etc/docker/daemon.json changed: restarting docker now, the containers stop for a short moment." >&2
+    systemctl restart docker
+}
+
+# Container logs go to journald (compose.prod.yml), so they outlive a recreated container. Keep them on
+# disk across reboots, capped in size and age.
+configure_journald() {
+    local conf
+    conf="[Journal]
+Storage=persistent
+SystemMaxUse=1G
+MaxRetentionSec=1month"
+    if write_if_changed "$fs_root/etc/systemd/journald.conf.d/aijtimaeia.conf" 644 "$conf"; then
+        systemctl restart systemd-journald
+    fi
+}
+
+# The slow log holds SQL text, so it is rotated every night (private, 7 generations). It runs as the admin
+# user, who owns the install directory and is in the docker group.
+install_slow_log_timer() {
+    install -m 755 -o root -g root "$script_dir/rotate-slow-log.sh" /usr/local/sbin/aijtimaeia-rotate-slow-log
+    cat > /etc/systemd/system/aijtimaeia-rotate-slow-log.service <<CONF
+[Unit]
+Description=Rotate the MySQL slow log of aijtimaeia
+After=docker.service
+
+[Service]
+Type=oneshot
+User=${admin_user}
+Environment=INSTALL_DIR=${install_dir}
+ExecStart=/usr/local/sbin/aijtimaeia-rotate-slow-log
+TimeoutStartSec=5min
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CONF
+    cat > /etc/systemd/system/aijtimaeia-rotate-slow-log.timer <<CONF
+[Unit]
+Description=Rotate the MySQL slow log of aijtimaeia every night
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+CONF
+    systemctl daemon-reload
+    systemctl enable --now aijtimaeia-rotate-slow-log.timer
+}
+
 configure_firewall() {
     ufw --force reset
     ufw default deny incoming
@@ -340,6 +451,9 @@ main() {
     configure_firewall
     configure_fail2ban
     configure_updates
+    configure_journald
+    install_slow_log_timer
+    apply_docker_daemon
     ufw status verbose
     if ssh_open_to_world; then
         echo "note: SSH accepts key-only logins from any address (ADMIN_IPS); fail2ban is on."
