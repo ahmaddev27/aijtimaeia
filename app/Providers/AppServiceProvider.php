@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Enums\RoleName;
 use App\Http\Routing\IntakeRoutes;
 use App\Listeners\AuditAuthSubscriber;
+use App\Listeners\RecordLastLogin;
 use App\Listeners\ThrottleTwoFactorFailures;
 use App\Models\User;
 use App\Support\BusinessTime;
@@ -42,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureGates();
         Event::subscribe(AuditAuthSubscriber::class);
         Event::subscribe(ThrottleTwoFactorFailures::class);
+        Event::subscribe(RecordLastLogin::class);
         $this->configureRateLimiting();
         // Registered here, before the route files are loaded (they load once all providers booted): the application's "/"
         // has no host and would otherwise answer on the public host. Nothing is registered while INTAKE_DOMAIN is empty.
@@ -175,6 +177,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('intake-ip', fn (Request $request): Limit => Limit::perMinute($limits('requests_per_ip'))->by(ClientSource::key($request))->response($answer));
         RateLimiter::for('intake-global', fn (Request $request): Limit => Limit::perMinute($limits('requests_global'))->by('all')->response($answer));
         RateLimiter::for('intake-verify-ip', fn (Request $request): Limit => Limit::perMinute($limits('verify_per_ip'))->by(ClientSource::key($request))->response($answer));
+        RateLimiter::for('intake-submit-ip', fn (Request $request): Limit => Limit::perMinute($limits('submit_per_ip'))->by(ClientSource::key($request))->response($answer));
         RateLimiter::for('intake-verify-global', fn (Request $request): Limit => Limit::perMinute($limits('verify_global'))->by('all')->response($answer));
     }
 

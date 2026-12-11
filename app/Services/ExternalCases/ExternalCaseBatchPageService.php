@@ -2,7 +2,6 @@
 
 namespace App\Services\ExternalCases;
 
-use App\Enums\Permission;
 use App\Models\ExternalCase;
 use App\Models\ExternalCaseBatch;
 use App\Models\User;
@@ -10,7 +9,6 @@ use App\Repositories\Contracts\ExternalCaseBatchRepository;
 use App\Repositories\Contracts\ExternalCaseRepository;
 use App\Repositories\Contracts\ExternalPersonRepository;
 use App\Services\Lookups\LookupMapCache;
-use App\Support\GovernorateAccess;
 use App\Support\Money;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -32,6 +30,7 @@ class ExternalCaseBatchPageService
         private readonly ExternalCaseBatchSummary $summary,
         private readonly ExternalCasePresenter $presenter,
         private readonly LookupMapCache $lookups,
+        private readonly ExternalCaseBatchGovernorateRules $governorates,
     ) {}
 
     /** @return array<string, mixed> a page of the batches the user may reach */
@@ -56,9 +55,7 @@ class ExternalCaseBatchPageService
     public function options(User $user): array
     {
         return [
-            'governorates' => GovernorateAccess::seesAll($user, Permission::ExternalCasesAllGovernorates)
-                ? collect($this->lookups->governorates())->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])->values()->all()
-                : [],
+            'governorates' => $this->batchGovernorates($user),
         ];
     }
 
@@ -75,19 +72,32 @@ class ExternalCaseBatchPageService
         ];
     }
 
-    /** @return array<string, mixed> one page of the governorate's approved requests that are in no batch */
-    public function candidates(User $user, int $perPage): array
+    /**
+     * The governorates a user may choose for a new batch; empty for a user locked to their own.
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    public function batchGovernorates(User $user): array
     {
-        $governorateId = $user->governorate_id;
+        return $this->governorates->canChoose($user)
+            ? collect($this->lookups->governorates())->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])->values()->all()
+            : [];
+    }
+
+    /** @return array<string, mixed> one page of the governorate's approved requests that are in no batch */
+    public function candidates(User $user, ?int $requestedGovernorate, int $perPage): array
+    {
+        $governorateId = $this->governorates->resolve($user, $requestedGovernorate);
         if ($governorateId === null) {
-            return ['data' => [], 'page' => 1, 'last_page' => 1, 'per_page' => $perPage, 'total' => 0, 'from' => null, 'to' => null];
+            return ['data' => [], 'page' => 1, 'last_page' => 1, 'per_page' => $perPage, 'total' => 0, 'from' => null, 'to' => null, 'governorate_id' => null];
         }
 
-        $page = $this->cases->approvedUnbatched((int) $governorateId, min($perPage, max(self::PER_PAGE_OPTIONS)));
+        $page = $this->cases->approvedUnbatched($governorateId, min($perPage, max(self::PER_PAGE_OPTIONS)));
         $names = $this->persons->namesByIds(array_values(array_unique(collect($page->items())->map(fn (ExternalCase $c): int => $c->external_person_id)->all())));
 
         return [
             ...$this->paging($page),
+            'governorate_id' => $governorateId,
             'data' => collect($page->items())->map(fn (ExternalCase $case): array => [
                 'id' => $case->id,
                 'number' => $this->presenter->number($case),

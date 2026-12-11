@@ -117,6 +117,7 @@
 | حالة محافظة أخرى وكتابها وتعديلها 403 بالرابط المباشر | سلبي | موظف محافظة ب | Playwright: `external-cases.spec.ts` + Pest: `Flows/ExternalCaseFlowTest.php` |
 | القائمة والإضافة 403 بلا الصلاحية | سلبي | مستعلم فقط | Playwright: `external-cases.spec.ts` |
 | إنشاء كشف بعد نافذة التأكيد، والإلغاء لا ينشئ شيئاً، ويظهر في القائمة (#206) | إيجابي | موظف محافظة أ | تم: Playwright: `external-case-batches.spec.ts` + Pest: `Flows/ExternalCaseBatchFlowTest.php` |
+| إنشاء كشف: مستخدم بصلاحية كل المحافظات يختار المحافظة، ومستخدم المحافظة مقيّد بمحافظته، ورفض محافظة غير مسموحة (#327) | إيجابي/سلبي | مدير النظام | تم: Playwright: `external-case-batches.spec.ts` + Pest: `ExternalCaseBatchCreateTest` و`Flows/ExternalCaseBatchFlowTest.php` |
 | صفحة الكشف وتنزيل PDF وExcel (حالة الرد ونوع المحتوى) (#206) | إيجابي | موظف محافظة أ | تم: Playwright: `external-case-batches.spec.ts` + Pest: `ExternalCaseBatchPdfTest` و`ExternalCaseBatchExcelTest` |
 | كشف محافظة أخرى وتنزيلاته، وقائمة الكشوف بلا صلاحية: 403 (#206) | سلبي | موظف محافظة ب، مستعلم فقط | تم: Playwright: `external-case-batches.spec.ts` + Pest: `ExternalCaseBatchPagesTest` |
 | اختيار «حالات إنسانية» والبحث برقم صادرها والصرف بتأكيد داخل التطبيق (#207) | إيجابي | مدير النظام | تم: Playwright: `external-case-batches.spec.ts` + Pest: `Flows/ExternalCaseDisbursementFlowTest.php` |

@@ -230,3 +230,34 @@ it('rejects a missing alias file', function () {
     expect($result['exit'])->toBe(1)->and($result['output'])->toContain('ملف الأسماء البديلة غير صالح')
         ->and(DB::table('import_runs')->count())->toBe(0);
 });
+
+function personRegion(string $label): ?string
+{
+    $person = Person::query()->where('national_id', lookupId($label))->firstOrFail();
+
+    return $person->region_id === null ? null : DB::table('regions')->where('id', $person->region_id)->value('name');
+}
+
+it('derives the sector from the region when the row leaves the sector empty', function () {
+    $main = [...twoGovernorates(), ['m3', 'ريمة', '', '']];
+    $allowance = [
+        ['n1', 'ريمة', '', 'حي الزهور'],
+        ['m3', 'نخلة', 'شمال نخلة', 'حي النور'],
+    ];
+    lookupFiles($this->dir, $this->factory, $main, $allowance);
+
+    runLookupImport($this->dir);
+
+    expect(personRegion('n1'))->toBe('حي الزهور')->and(personSector('n1'))->toBe('وسط ريمة');
+});
+
+it('never leaves a region without its sector, and keeps a region of another governorate off the person', function () {
+    $main = [...twoGovernorates(), ['m3', 'ريمة', '', '']];
+    $allowance = [['m3', 'نخلة', 'شمال نخلة', 'حي النور']];
+    lookupFiles($this->dir, $this->factory, $main, $allowance);
+
+    runLookupImport($this->dir);
+
+    expect(Person::query()->whereNotNull('region_id')->whereNull('sector_id')->count())->toBe(0)
+        ->and(personRegion('m3'))->toBeNull()->and(personSector('m3'))->toBeNull();
+});

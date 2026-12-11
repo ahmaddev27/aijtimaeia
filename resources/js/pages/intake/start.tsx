@@ -2,6 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { FormField } from '@/components/form-field';
+import { ThrottleNotice } from '@/components/intake/throttle-notice';
 import { NumericInput } from '@/components/numeric-input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -50,6 +51,7 @@ export default function IntakeStart({
                 <p className="text-center text-sm text-muted-foreground">
                     أدخل رقم الهوية ورقم التذكرة للمتابعة.
                 </p>
+                <ThrottleNotice />
                 {verification && (
                     <Alert variant="destructive" role="alert">
                         <AlertDescription>{verification}</AlertDescription>

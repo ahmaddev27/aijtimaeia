@@ -61,6 +61,7 @@ const paging = {
 };
 const candidates = {
     ...paging,
+    governorate_id: 3,
     data: [
         {
             id: 5,
@@ -78,7 +79,10 @@ const flush = () => act(async () => {});
 async function submitWithOneChosen() {
     render(
         <ConfirmProvider>
-            <ExternalCaseBatchCreate candidates={candidates} />
+            <ExternalCaseBatchCreate
+                candidates={candidates}
+                governorates={[]}
+            />
         </ConfirmProvider>,
     );
     fireEvent.click(screen.getAllByRole('checkbox', { name: 'تحديد 12/2026' })[0]);

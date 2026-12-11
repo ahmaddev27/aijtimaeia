@@ -1,5 +1,6 @@
 export const NETWORK_ERROR_MESSAGE =
     'تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم حاول مرة أخرى.';
+export const THROTTLED_MESSAGE = 'طلبات كثيرة في وقت قصير. حاول بعد قليل.';
 export const FORBIDDEN_MESSAGE = 'لا تملك صلاحية تنفيذ هذا الإجراء.';
 export const SERVER_ERROR_MESSAGE =
     'حدث خطأ غير متوقع. حاول مرة أخرى، وإن تكرر فأبلغ المسؤول.';

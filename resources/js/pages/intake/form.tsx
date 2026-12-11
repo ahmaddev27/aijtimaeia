@@ -2,6 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { MemberPersonSection } from '@/components/intake/member-person-section';
 import type { MemberPersonFields } from '@/components/intake/member-person-section';
+import { ThrottleNotice } from '@/components/intake/throttle-notice';
 import { Button } from '@/components/ui/button';
 import IntakeLayout from '@/layouts/intake-layout';
 import { actionIcons } from '@/lib/action-icons';
@@ -73,6 +74,7 @@ export default function IntakeForm({
         <IntakeLayout letterheadUrl={letterhead_url}>
             <Head title="طلب مساعدة" />
             <form onSubmit={submit} className="grid gap-6" noValidate>
+                <ThrottleNotice />
                 <MemberPersonSection
                     values={form.data}
                     errors={form.errors}

@@ -266,7 +266,7 @@ describe('the limits', function () {
     it('holds neither the number nor the id in its keys', function () {
         $request = Request::create(Kit::url('verify'), 'POST', ['code' => Kit::CODE, 'national_id' => $this->person->national_id]);
 
-        foreach (['intake-verify-ip', 'intake-verify-global', 'intake-ip', 'intake-global'] as $name) {
+        foreach (['intake-verify-ip', 'intake-submit-ip', 'intake-verify-global', 'intake-ip', 'intake-global'] as $name) {
             $limit = RateLimiter::limiter($name)($request);
             expect((string) $limit->key)->not->toContain(Kit::CODE)->not->toContain($this->person->national_id);
         }

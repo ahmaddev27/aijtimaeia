@@ -25,18 +25,21 @@ export const portalNavigationItems: PermissionNavItem[] = [
     },
     {
         title: 'طلبات المساعدة',
+        shortTitle: 'الطلبات',
         href: memberRequestsIndex(),
         icon: Inbox,
         permission: null,
     },
     {
         title: 'إضافة حالة',
+        shortTitle: 'إضافة',
         href: casesCreate(),
         icon: UserPlus,
         permission: 'member_requests.add',
     },
     {
         title: 'استيراد حالات',
+        shortTitle: 'استيراد',
         href: casesImport(),
         icon: FileSpreadsheet,
         permission: 'member_requests.add',

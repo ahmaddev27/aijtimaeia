@@ -5,6 +5,7 @@ namespace App\Repositories\Contracts;
 use App\Enums\AccountType;
 use App\Enums\RoleName;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -88,4 +89,9 @@ interface UserRepository
      * Sets one key of the user's UI preferences, keeping the others. Quiet: no model events.
      */
     public function saveUiPreference(User $user, string $key, mixed $value): void;
+
+    /**
+     * Stamps the time of a successful sign-in. Quiet: no model events and no `updated_at` bump.
+     */
+    public function recordLogin(User $user, CarbonInterface $at): void;
 }

@@ -7,6 +7,7 @@ use App\Models\Governorate;
 use App\Services\ExternalCases\ExternalCaseBatchService;
 use App\Services\OutgoingNumberService;
 use App\Support\DataVersion;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -96,13 +97,51 @@ it('rolls the number back with the batch when a request is no longer available',
     expect(DB::table('document_sequences')->where('name', OutgoingNumberService::EXTERNAL_BATCH_SEQUENCE)->count())->toBe(0);
 });
 
-it('refuses an empty choice, too many requests and a user with no governorate', function () {
+it('refuses an empty choice, too many requests and a user who reaches no governorate', function () {
     $this->actingAs($this->batcher)->post(route('external-case-batches.store'), ['case_ids' => []])->assertSessionHasErrors('case_ids');
     $this->actingAs($this->batcher)->post(route('external-case-batches.store'), ['case_ids' => range(1, ExternalCaseBatchService::MAX_CASES + 1)])->assertSessionHasErrors('case_ids');
 
-    $noGovernorate = Ext::user(['external_cases.view', 'external_cases.batch', 'external_cases.all_governorates']);
-    $this->actingAs($noGovernorate)->post(route('external-case-batches.store'), ['case_ids' => [($this->approved)()->id]])->assertForbidden();
-    expect(fn () => app(ExternalCaseBatchService::class)->create([($this->approved)()->id], $noGovernorate))->toThrow(ValidationException::class);
+    $nobody = Ext::user(['external_cases.view', 'external_cases.batch']);
+    $this->actingAs($nobody)->post(route('external-case-batches.store'), ['case_ids' => [($this->approved)()->id]])->assertForbidden();
+    expect(fn () => app(ExternalCaseBatchService::class)->create([($this->approved)()->id], $nobody))->toThrow(ValidationException::class);
+});
+
+it('lets a user with all governorates batch for the one they choose', function () {
+    $reader = Ext::user(['external_cases.view', 'external_cases.batch', 'external_cases.all_governorates']);
+    $case = ($this->approved)($this->north);
+    ($this->approved)();
+
+    $this->actingAs($reader)->post(route('external-case-batches.store'), ['governorate_id' => $this->north->id, 'case_ids' => [$case->id]])
+        ->assertRedirect();
+
+    $batch = ExternalCaseBatch::query()->sole();
+    expect($batch->governorate_id)->toBe($this->north->id)->and($case->fresh()->batch_id)->toBe($batch->id);
+});
+
+it('needs the governorate from a user with all governorates and never mixes governorates in one batch', function () {
+    $reader = Ext::user(['external_cases.view', 'external_cases.batch', 'external_cases.all_governorates']);
+    $mine = ($this->approved)();
+    $foreign = ($this->approved)($this->north);
+
+    $this->actingAs($reader)->post(route('external-case-batches.store'), ['case_ids' => [$mine->id]])->assertSessionHasErrors('governorate_id');
+    $this->actingAs($reader)->post(route('external-case-batches.store'), ['governorate_id' => $this->alpha->id, 'case_ids' => [$mine->id, $foreign->id]])
+        ->assertSessionHasErrors(['case_ids' => __('external_cases.batch.unavailable')]);
+
+    expect(ExternalCaseBatch::query()->count())->toBe(0);
+});
+
+it('refuses a governorate the user does not reach or that is inactive', function () {
+    $case = ($this->approved)($this->north);
+    $reader = Ext::user(['external_cases.view', 'external_cases.batch', 'external_cases.all_governorates']);
+    $closed = Governorate::factory()->create(['is_active' => false]);
+
+    $this->actingAs($this->batcher)->post(route('external-case-batches.store'), ['governorate_id' => $this->north->id, 'case_ids' => [$case->id]])
+        ->assertSessionHasErrors(['governorate_id' => __('external_cases.batch.governorate_forbidden')]);
+    $this->actingAs($reader)->post(route('external-case-batches.store'), ['governorate_id' => $closed->id, 'case_ids' => [$case->id]])
+        ->assertSessionHasErrors(['governorate_id' => __('external_cases.batch.governorate_invalid')]);
+    expect(fn () => app(ExternalCaseBatchService::class)->create([$case->id], $this->batcher, $this->north->id))->toThrow(AuthorizationException::class);
+
+    expect(ExternalCaseBatch::query()->count())->toBe(0);
 });
 
 it('audits the batch and each request in the same transaction and bumps the data version', function () {
@@ -131,11 +170,31 @@ it('offers only the own governorate approved requests that are in no batch', fun
         ->where('candidates.data.0.id', $mine->id));
 });
 
-it('shows an empty list to a user with no governorate', function () {
+it('shows an empty list to a user who reaches no governorate', function () {
     ($this->approved)();
 
     $this->actingAs(Ext::user(['external_cases.batch']))->get(route('external-case-batches.create'))
-        ->assertInertia(fn ($page) => $page->where('candidates.total', 0));
+        ->assertInertia(fn ($page) => $page->where('candidates.total', 0)->where('governorates', []));
+});
+
+it('offers a user with all governorates the list and only the chosen governorate requests', function () {
+    $reader = Ext::user(['external_cases.view', 'external_cases.batch', 'external_cases.all_governorates']);
+    ($this->approved)();
+    $north = ($this->approved)($this->north);
+
+    $this->actingAs($reader)->get(route('external-case-batches.create'))->assertInertia(fn ($page) => $page
+        ->where('candidates.total', 0)->where('candidates.governorate_id', null)
+        ->has('governorates', Governorate::query()->count()));
+    $this->actingAs($reader)->get(route('external-case-batches.create', ['governorate_id' => $this->north->id]))->assertInertia(fn ($page) => $page
+        ->has('candidates.data', 1)->where('candidates.data.0.id', $north->id)->where('candidates.governorate_id', $this->north->id));
+    $this->actingAs($reader)->get(route('external-case-batches.create', ['governorate_id' => 999999]))->assertSessionHasErrors('governorate_id');
+});
+
+it('keeps a governorate user on their own governorate and offers no choice', function () {
+    ($this->approved)($this->north);
+
+    $this->actingAs($this->batcher)->get(route('external-case-batches.create'))->assertInertia(fn ($page) => $page->where('governorates', [])->where('candidates.governorate_id', $this->alpha->id));
+    $this->actingAs($this->batcher)->get(route('external-case-batches.create', ['governorate_id' => $this->north->id]))->assertSessionHasErrors('governorate_id');
 });
 
 it('refuses a user without the batch permission', function () {

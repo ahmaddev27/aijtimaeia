@@ -75,6 +75,20 @@ test.describe('external case batches (governorate A user)', () => {
     });
 });
 
+test.describe('external case batches (all-governorates user)', () => {
+    test.use({ storageState: stateFile('manager') });
+
+    test('asks for the governorate before listing any case', async ({
+        page,
+    }) => {
+        await page.goto(CREATE_URL);
+
+        await expect(
+            page.getByText('اختر المحافظة لعرض طلباتها المعتمدة'),
+        ).toBeVisible();
+    });
+});
+
 test.describe('external case batches (governorate B user)', () => {
     test.use({ storageState: stateFile('gov_b') });
 

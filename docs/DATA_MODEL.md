@@ -595,6 +595,7 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | الاسم | الأعمدة | النوع | يخدم |
 |---|---|---|---|
 | uq_case_studies_outgoing | (outgoing_number, outgoing_year) | UNIQUE | البحث برقم الصادر بواجهة الاعتماد (يعمل أيضاً بالرقم وحده كبادئة) |
+| idx_case_studies_outgoing_year_number | (outgoing_year, outgoing_number) | INDEX | أعلى رقم صادر في سنة (`max(outgoing_number)`) لرقم الصادر التالي دون مسح المفتاح الفريد |
 | idx_case_studies_sender_committee | sender_committee_id | INDEX | فلتر «الجهة المرسلة» بلجنة محددة. يغطي FK |
 | idx_case_studies_sender_type | sender_type | INDEX | فلتر «الجهة المرسلة» بـ«أخرى» |
 | idx_case_studies_person_status | (person_id, status) | INDEX | تنبيه التكرار وجدول الكتب السابقة. يغطي FK `person_id` |
@@ -1634,6 +1635,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 - البحث بالاسم يحتاج **حرفين على الأقل بعد التطبيع** (`forSearch`)، وإلا 422 برسالة عربية، **سواء وُجدت فلاتر أم لا** (تحقق في `PersonSearchRequest`).
 - مسار «كل الكلمات قصيرة» (كل كلمة أقل من 3 أحرف) يعمل بـ LIKE مع **أي فلاتر مُعطاة، ولا يُشترط وجود فلتر** (الخطة 11.3 وSRS FR-QRY-02: «عز» يجب أن يعمل)، بشرط حد أدنى حرفين بعد التطبيع. أما فلتر ثانوي وحده (التحقق أو الجنس أو المصدر بلا فلتر آخر ولا استعلام) فيُرفض 422 (القرار 55). اختبار EXPLAIN يوثّق هذا المسار صراحة ويتحقق أنه الوحيد الذي يسمح بـ `ALL`. إن تجاوز قياس M9-01 لهذا المسار 300ms تُعاد دراسته (مثلاً اشتراط فلتر أو تقييد النتائج).
 - **الترتيب** مع FULLTEXT: `ORDER BY full_name, id` (لا ترتيب بالصلة). `Using filesort` على المطابقات فقط.
+- **سقف المطابقات (#327):** يُقطع حد المطابقات بالاسم عند `search.name_match_cap` (3000 افتراضياً، `SEARCH_NAME_MATCH_CAP`). يُجلب أول `cap + 1` معرّفاً من فهرس FULLTEXT، ثم تُرتَّب الصفحة بين هذه المعرّفات بالمفتاح الأساسي. العدد المعروض لا يتجاوز السقف، وإن زاد المطابق تظهر رسالة تطلب إضافة كلمة أو فلتر. لا ينطبق السقف على مسار «كل الكلمات قصيرة» ولا على التصدير.
 
 أمثلة:
 

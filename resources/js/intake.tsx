@@ -6,11 +6,10 @@ import { createRoot } from 'react-dom/client';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import '../css/app.css';
 import { toast } from '@/hooks/use-toast';
-import { NETWORK_ERROR_MESSAGE } from '@/lib/request-errors';
+import { NETWORK_ERROR_MESSAGE, THROTTLED_MESSAGE } from '@/lib/request-errors';
 
 // The public request link: its own entry, so it carries no navigation, no sign-in code, no service worker and no
 // internal route list. Only the pages of pages/intake can be resolved.
-const THROTTLED_MESSAGE = 'طلبات كثيرة في وقت قصير. حاول بعد قليل.';
 const FAILED_MESSAGE = 'حدث خطأ غير متوقع. حاول مرة أخرى.';
 
 const cspNonce = document

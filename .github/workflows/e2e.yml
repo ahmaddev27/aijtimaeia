@@ -83,6 +83,7 @@ jobs:
       AUTH_PASSWORD_BREACH_CHECK: false
       # Every spec comes from one address, so the per-address and whole-link limits are raised for this job only.
       INTAKE_VERIFY_PER_IP: 1000
+      INTAKE_SUBMIT_PER_IP: 1000
       INTAKE_VERIFY_GLOBAL: 1000
       INTAKE_REQUESTS_PER_IP: 1000
       INTAKE_REQUESTS_GLOBAL: 1000

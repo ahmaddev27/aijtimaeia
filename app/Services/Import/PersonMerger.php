@@ -69,11 +69,44 @@ final class PersonMerger
             DataReviewType::SectorConflict, 'sector', LookupResolver::SECTOR, PersonState::SECTOR,
         ], $resolved->sectorId, 'sectorId', $sectorFits);
 
-        $regionFits = $resolved->regionId === null || $person->sectorId === null
-            || $this->lookups->parentOf(LookupResolver::REGION, $resolved->regionId) === $person->sectorId;
+        $regionFits = $resolved->regionId === null || $this->regionFitsPerson($person, $resolved->regionId);
         $this->fillLookup($person, $input, $set, [
             DataReviewType::RegionConflict, 'region', LookupResolver::REGION, PersonState::REGION,
         ], $resolved->regionId, 'regionId', $regionFits);
+
+        $this->deriveSectorFromRegion($person, $input);
+    }
+
+    /**
+     * A region fits the person's own sector; a person with no sector yet accepts it only when its sector belongs to the
+     * person's governorate, so a region of another governorate never lands on a person without its sector (#327).
+     */
+    private function regionFitsPerson(PersonState $person, int $regionId): bool
+    {
+        $sector = $this->lookups->parentOf(LookupResolver::REGION, $regionId);
+
+        return $person->sectorId !== null ? $sector === $person->sectorId : $this->sectorFitsGovernorate($person, $sector);
+    }
+
+    private function sectorFitsGovernorate(PersonState $person, ?int $sector): bool
+    {
+        return $sector !== null
+            && ($person->governorateId === null || $this->lookups->parentOf(LookupResolver::SECTOR, $sector) === $person->governorateId);
+    }
+
+    /**
+     * A person who holds a region and no sector gets the region's own sector, so a sector plus region filter finds them (#327).
+     * Only when that sector belongs to the person's governorate: the region never moves a person to another governorate.
+     */
+    private function deriveSectorFromRegion(PersonState $person, RowInput $input): void
+    {
+        if ($person->sectorId !== null || $person->regionId === null) {
+            return;
+        }
+
+        $sector = $this->lookups->parentOf(LookupResolver::REGION, $person->regionId);
+
+        $this->sectorFitsGovernorate($person, $sector) && $this->assignLookup($person, 'sectorId', (int) $sector, PersonState::SECTOR, $input->row->source);
     }
 
     /**

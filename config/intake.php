@@ -37,6 +37,8 @@ return [
         'failed_alert_per_hour' => (int) env('INTAKE_FAILED_ALERT_PER_HOUR', 50),
         /** Verification attempts per client address per minute. */
         'verify_per_ip' => (int) env('INTAKE_VERIFY_PER_IP', 10),
+        /** Submissions of the request form per client address per minute; separate from the checks above (#327). */
+        'submit_per_ip' => (int) env('INTAKE_SUBMIT_PER_IP', 10),
         /** Every request of the public link, per client address per minute. */
         'requests_per_ip' => (int) env('INTAKE_REQUESTS_PER_IP', 60),
         /** Every request of the public link, whoever sends it, per minute. */

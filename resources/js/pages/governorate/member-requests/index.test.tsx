@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/test/dom';
+import { resetInertia, setPageProps } from '@/test/inertia';
 import type { MemberRequestRow, Paged } from './types';
 import MemberRequestsIndex from './index';
 
@@ -28,7 +29,10 @@ vi.mock('@/routes/governorate/member-requests', () => {
     };
 });
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    resetInertia();
+});
 
 const row: MemberRequestRow = {
     id: 5,
@@ -78,5 +82,16 @@ describe('MemberRequestsIndex', () => {
         renderPage([]);
 
         expect(screen.getByText('لا توجد طلبات بعد')).toBeTruthy();
+    });
+
+    it('shows the refused period as a message', () => {
+        setPageProps({
+            errors: { date_to: 'تاريخ النهاية قبل تاريخ البداية' },
+        });
+        renderPage([row]);
+
+        expect(screen.getByRole('alert').textContent).toContain(
+            'تاريخ النهاية قبل تاريخ البداية',
+        );
     });
 });

@@ -4,6 +4,7 @@ namespace App\Services\ExternalCases;
 
 use App\Enums\AuditLogName;
 use App\Enums\ExternalCaseStatus;
+use App\Enums\Permission;
 use App\Models\ExternalCase;
 use App\Models\ExternalCaseBatch;
 use App\Models\User;
@@ -12,7 +13,9 @@ use App\Repositories\Contracts\ExternalCaseRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\OutgoingNumberService;
 use App\Support\DataVersion;
+use App\Support\GovernorateAccess;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -34,17 +37,20 @@ class ExternalCaseBatchService
         private readonly ExternalCaseBatchRepository $batches,
         private readonly OutgoingNumberService $numbers,
         private readonly AuditLogger $audit,
+        private readonly ExternalCaseBatchGovernorateRules $governorates,
     ) {}
 
     /**
      * @param  list<int>  $caseIds
+     * @param  ?int  $requestedGovernorate  the governorate a user who reaches all of them chose; others are locked to their own
      *
      * @throws ValidationException no governorate, no request, too many, or one of them is no longer available
+     * @throws AuthorizationException the chosen governorate is not one the user reaches
      */
-    public function create(array $caseIds, User $user): ExternalCaseBatch
+    public function create(array $caseIds, User $user, ?int $requestedGovernorate = null): ExternalCaseBatch
     {
         $ids = array_values(array_unique(array_map('intval', $caseIds)));
-        $governorateId = $this->governorateOf($user);
+        $governorateId = $this->governorateOf($user, $requestedGovernorate);
         $this->assertSize($ids);
 
         return DB::transaction(function () use ($ids, $governorateId, $user): ExternalCaseBatch {
@@ -67,12 +73,13 @@ class ExternalCaseBatchService
         });
     }
 
-    /** A batch is for the user's own governorate only; a user with none (the all-governorates reader too) cannot create one. */
-    private function governorateOf(User $user): int
+    /** A batch is for one governorate the user reaches: their own, or the one a user with all governorates chose. */
+    private function governorateOf(User $user, ?int $requested): int
     {
-        return $user->governorate_id !== null
-            ? (int) $user->governorate_id
-            : throw ValidationException::withMessages(['case_ids' => __('external_cases.batch.no_governorate')]);
+        $requested === null || GovernorateAccess::permits($user, Permission::ExternalCasesAllGovernorates, $requested) || throw new AuthorizationException;
+
+        return $this->governorates->resolve($user, $requested)
+            ?? throw ValidationException::withMessages(['governorate_id' => __('external_cases.batch.no_governorate')]);
     }
 
     /** @param list<int> $ids */
