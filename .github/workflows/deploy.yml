@@ -1,24 +1,22 @@
 name: Deploy
 
-# Manual only: nothing is built, published or deployed until someone runs this workflow.
-# The deploy job connects over SSH as the `ci-deploy` user (docker/server/harden.sh), which can run exactly one
-# thing on the server: "deploy <commit sha>" (docker/server/ci-deploy.sh). The repository is public, so no
-# self-hosted runner is used.
-# Needs the secrets of the `production` environment listed in docs/DEPLOYMENT.md.
-# Rolling back = run it again with `rollback_tag` set to an older image tag (no build, no push).
+# Builds, tests and publishes the image for every commit on main (and on a manual run from main). It does not
+# deploy: the server pulls the newest main build by itself within a minute
+# (docker/server/autodeploy.sh, a systemd timer; see docs/DEPLOYMENT.md). A commit whose tests fail has no
+# image, so the server never deploys it. Hosted runners cannot reliably reach the server, which is why no
+# job connects to it.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      rollback_tag:
-        description: "Existing image tag to redeploy (skips build and push). Leave empty for a normal release."
-        required: false
-        default: ""
 
 permissions:
   contents: read
 
+# The same commit is never built twice at once (a push and a manual run, or a re-run), and a later push waits
+# instead of cancelling a build that is already publishing.
 concurrency:
-  group: deploy-production
+  group: publish-${{ github.sha }}
   cancel-in-progress: false
 
 env:
@@ -28,15 +26,12 @@ jobs:
   test-and-publish:
     name: Build, test and push the image
     # Only main may be built and published, even though workflow_dispatch can be started from any branch.
-    if: ${{ github.ref == 'refs/heads/main' && inputs.rollback_tag == '' }}
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
       packages: write
-    outputs:
-      tag: ${{ steps.meta.outputs.tag }}
-      repo: ${{ steps.meta.outputs.repo }}
     services:
       mysql:
         image: mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
@@ -105,90 +100,3 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.repo }}:${{ steps.meta.outputs.tag }}
           cache-from: type=gha,scope=docker-prod
-
-  deploy:
-    name: Pull and run on the server
-    needs: test-and-publish
-    # Runs after a release build, and for a rollback (when the build job is skipped).
-    # Same rule for a rollback: only a run started from main reaches the server.
-    if: ${{ always() && github.ref == 'refs/heads/main' && (needs.test-and-publish.result == 'success' || (inputs.rollback_tag != '' && needs.test-and-publish.result == 'skipped')) }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    environment: production
-    permissions:
-      contents: read
-      packages: read
-    steps:
-      - name: Resolve image
-        id: image
-        env:
-          ROLLBACK_TAG: ${{ inputs.rollback_tag }}
-          BUILT_TAG: ${{ needs.test-and-publish.outputs.tag }}
-          BUILT_REPO: ${{ needs.test-and-publish.outputs.repo }}
-        run: |
-          set -eu
-          tag="${ROLLBACK_TAG:-$BUILT_TAG}"
-          repo="${BUILT_REPO:-${REGISTRY}/${GITHUB_REPOSITORY,,}}"
-          # Same rule as docker/server/ci-deploy.sh: the full commit sha, nothing else.
-          echo "$tag" | grep -Eq '^[0-9a-f]{40}$' || { echo "invalid tag: use the full 40 character commit sha"; exit 1; }
-          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
-          echo "repo=${repo}" >> "$GITHUB_OUTPUT"
-
-      - name: Prepare SSH
-        env:
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-        run: |
-          set -eu
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-
-      # Two runners hosted on AWS timed out on the SSH port while runners hosted on Azure connected. Retrying
-      # the bare TCP connect first keeps the deploy command itself to a single run, and the closing check of
-      # port 443 tells a filter on the SSH port apart from a runner network that cannot reach the server at all.
-      - name: Wait for the server's SSH port
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-        run: |
-          set -u
-          reachable() {
-            timeout 10 bash -c 'exec 3<>"/dev/tcp/$1/$2"' _ "$DEPLOY_HOST" "$1" 2>/dev/null
-          }
-          port="${DEPLOY_PORT:-22}"
-          for attempt in $(seq 1 12); do
-            if reachable "$port"; then
-              echo "SSH port answered on attempt ${attempt}"
-              exit 0
-            fi
-            echo "attempt ${attempt}: no answer on the SSH port"
-            sleep 5
-          done
-          if reachable 443; then
-            echo "::error::port 443 answers but the SSH port does not: something filters the SSH port between this runner and the server"
-          else
-            echo "::error::the server answers neither the SSH port nor 443 from this runner's network"
-          fi
-          exit 1
-
-      - name: Deploy through the forced command
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-          IMAGE_TAG: ${{ steps.image.outputs.tag }}
-          GH_ACTOR: ${{ github.actor }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          # Actor and the job's short-lived token travel on stdin, never in arguments. The server pulls the
-          # image and fetches that commit's docker/ files with them. Image repo and path are fixed server-side.
-          printf '%s\n%s\n' "$GH_ACTOR" "$GH_TOKEN" | ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o BatchMode=yes \
-            -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ConnectionAttempts=3 -p "${DEPLOY_PORT:-22}" \
-            "${DEPLOY_USER:-ci-deploy}@${DEPLOY_HOST}" "deploy $IMAGE_TAG"
-
-      - name: Remove the SSH key
-        if: ${{ always() }}
-        run: rm -f ~/.ssh/id_deploy
