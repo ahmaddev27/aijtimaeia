@@ -97,9 +97,9 @@ export default function CorrespondencesIndex({
                             <Button
                                 type="button"
                                 className="min-h-11"
+                                icon={actionIcons.add}
                                 disabled
                             >
-                                <ActionIcon name="add" />
                                 مراسلة جماعية جديدة
                             </Button>
                         ))
