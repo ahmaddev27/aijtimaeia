@@ -49,7 +49,7 @@ class SharedPropsTest extends TestCase
                 'id' => $user->id,
                 'name' => $user->name,
                 'username' => $user->username,
-                'account_type' => $user->account_type->value,
+                'account_type' => 'staff',
             ])
             ->missing('auth.user.roles')
             ->missing('auth.user.permissions')

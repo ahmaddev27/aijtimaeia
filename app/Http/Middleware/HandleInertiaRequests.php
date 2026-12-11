@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\AccountType;
 use App\Models\User;
 use App\Repositories\Contracts\GovernorateLetterRepository;
 use App\Services\PermissionService;
@@ -89,7 +90,7 @@ class HandleInertiaRequests extends Middleware
             'id' => $user->id,
             'name' => $user->name,
             'username' => $user->username,
-            'account_type' => $user->account_type->value,
+            'account_type' => ($user->account_type ?? AccountType::Staff)->value,
         ];
     }
 
