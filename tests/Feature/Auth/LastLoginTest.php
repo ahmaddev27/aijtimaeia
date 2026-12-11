@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\AuditEvent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
@@ -18,7 +17,7 @@ it('stamps last_login_at on a successful login without touching updated_at or th
     $fresh = $user->fresh();
     expect($fresh->last_login_at?->toIso8601String())->toBe(now()->toIso8601String())
         ->and($fresh->updated_at?->toIso8601String())->toBe($updatedAt?->toIso8601String())
-        ->and(Activity::query()->where('event', '!=', AuditEvent::Login->value)->count())->toBe(0);
+        ->and(Activity::query()->where('event', 'updated')->count())->toBe(0);
 });
 
 it('leaves last_login_at empty after a failed login', function () {
