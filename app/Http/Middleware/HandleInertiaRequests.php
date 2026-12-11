@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\AccountType;
 use App\Models\User;
 use App\Repositories\Contracts\GovernorateLetterRepository;
 use App\Services\PermissionService;
@@ -61,7 +62,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $this->sharedUser($request->user()),
                 'permissions' => $this->permissions->namesFor($request->user()),
             ],
             'flash' => [
@@ -74,6 +75,22 @@ class HandleInertiaRequests extends Middleware
             // The sidebar counter of the letters nobody opened yet; only for those who may read them.
             'incomingLetters' => fn () => $this->unopenedLetters($request->user()),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * Only what the front end reads. The model is never shared whole: its roles relation would carry every
+     * permission object with ids, timestamps and pivot data into each page.
+     *
+     * @return array{id: int, name: string, username: string, account_type: string}|null
+     */
+    private function sharedUser(?User $user): ?array
+    {
+        return $user === null ? null : [
+            'id' => $user->id,
+            'name' => $user->name,
+            'username' => $user->username,
+            'account_type' => ($user->account_type ?? AccountType::Staff)->value,
         ];
     }
 

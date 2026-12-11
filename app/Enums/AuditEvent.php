@@ -22,6 +22,7 @@ enum AuditEvent: string implements HasArabicLabel
     case Deactivated = 'deactivated';
     case Activated = 'activated';
     case PasswordReset = 'password_reset';
+    case PasswordChanged = 'password_changed';
     case TwoFactorReset = 'two_factor_reset';
     case TwoFactorExempted = 'two_factor_exempted';
     case RolesChanged = 'roles_changed';
@@ -49,6 +50,7 @@ enum AuditEvent: string implements HasArabicLabel
             self::Deactivated => 'تعطيل',
             self::Activated => 'تفعيل',
             self::PasswordReset => 'إعادة كلمة المرور',
+            self::PasswordChanged => 'تغيير كلمة المرور',
             self::TwoFactorReset => 'إعادة المصادقة الثنائية',
             self::TwoFactorExempted => 'إعفاء من المصادقة الثنائية',
             self::RolesChanged => 'تغيير الأدوار',
