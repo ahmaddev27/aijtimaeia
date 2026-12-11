@@ -31,6 +31,10 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
 
     public function matchingIds(PersonSearchCriteria $criteria): PersonSearchIds
     {
+        if ($this->isBoundedNameSearch($criteria)) {
+            return $this->boundedNameIds($criteria);
+        }
+
         $total = $this->matching($criteria)->count();
 
         if ($total === 0 || $criteria->offset() >= $total) {
@@ -45,6 +49,39 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
             ->all();
 
         return new PersonSearchIds($ids, $total);
+    }
+
+    /** Only a name with a FULLTEXT word is bounded; an all-short-words name is the documented LIKE-only exception. */
+    private function isBoundedNameSearch(PersonSearchCriteria $criteria): bool
+    {
+        return $criteria->query->type === SearchType::Name
+            && NameSearchTerms::fromNormalized($criteria->query->value)->fulltext !== null;
+    }
+
+    /**
+     * The matches come from the FULLTEXT index, cut at the cap; the page is then ordered among those ids by primary key.
+     * Counting and ordering never see more than the cap.
+     */
+    private function boundedNameIds(PersonSearchCriteria $criteria): PersonSearchIds
+    {
+        $cap = max(1, (int) config('search.name_match_cap'));
+        $matched = $this->matching($criteria)->select('persons.id')->limit($cap + 1)
+            ->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+        $truncated = count($matched) > $cap;
+        $matched = array_slice($matched, 0, $cap);
+
+        if ($matched === [] || $criteria->offset() >= count($matched)) {
+            return new PersonSearchIds([], count($matched), $truncated);
+        }
+
+        $ids = $this->ordered(Person::query()->select('persons.id')->whereIn('persons.id', $matched), $criteria)
+            ->limit($criteria->perPage)
+            ->offset($criteria->offset())
+            ->pluck('id')
+            ->map(fn (mixed $id): int => (int) $id)
+            ->all();
+
+        return new PersonSearchIds($ids, count($matched), $truncated);
     }
 
     public function findByIds(array $ids): array

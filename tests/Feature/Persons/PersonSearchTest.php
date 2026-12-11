@@ -298,3 +298,26 @@ it('finds a name stored with hamza under alef by a query with a plain alef', fun
     'إ' => ['إسماعيل خالد', 'اسماعيل خالد'],
     'آ' => ['آمنة سالم', 'امنة سالم'],
 ]);
+
+it('keeps at most the cap of a very common name word, orders them, and asks to narrow', function () {
+    config(['search.name_match_cap' => 3]);
+    foreach (['علي اسم', 'علي بسم', 'علي جسم', 'علي دسم', 'علي هسم'] as $name) {
+        makePerson($name);
+    }
+
+    $results = searchResults(['q' => 'علي']);
+
+    expect($results['total'])->toBe(3)->and($results['data'])->toHaveCount(3)
+        ->and($results['hint'])->toContain('أضف كلمة');
+});
+
+it('shows every match and no hint while the matches fit the cap', function () {
+    config(['search.name_match_cap' => 3]);
+    foreach (['سامر أول', 'سامر ثان'] as $name) {
+        makePerson($name);
+    }
+
+    $results = searchResults(['q' => 'سامر']);
+
+    expect($results['total'])->toBe(2)->and($results['hint'])->toBeNull();
+});

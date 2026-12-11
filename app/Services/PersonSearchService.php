@@ -7,6 +7,7 @@ use App\Models\Person;
 use App\Repositories\Contracts\PersonSearchRepository;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\Search\PersonSearchCriteria;
+use App\Services\Search\PersonSearchIds;
 use App\Services\Search\PersonSearchResult;
 use App\Services\Search\SearchResultCache;
 
@@ -31,16 +32,18 @@ class PersonSearchService
             $matches->total,
             $criteria->page,
             $criteria->perPage,
-            $this->hint($criteria, $matches->total),
+            $this->hint($criteria, $matches),
         );
     }
 
-    /** A nine-digit search never falls back to phones, so tell the user how to search by phone. */
-    private function hint(PersonSearchCriteria $criteria, int $total): ?string
+    /** A nine-digit search never falls back to phones, so tell the user how to search by phone; a very common name asks to be narrowed. */
+    private function hint(PersonSearchCriteria $criteria, PersonSearchIds $matches): ?string
     {
-        return $total === 0 && $criteria->query->type === SearchType::NationalId
-            ? __('persons.hints.phone_full')
-            : null;
+        return match (true) {
+            $matches->truncated => __('persons.hints.too_many', ['max' => number_format($matches->total)]),
+            $matches->total === 0 && $criteria->query->type === SearchType::NationalId => __('persons.hints.phone_full'),
+            default => null,
+        };
     }
 
     /**

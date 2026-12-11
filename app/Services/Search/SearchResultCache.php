@@ -60,7 +60,9 @@ class SearchResultCache
 
     private static function encode(PersonSearchIds $result): string
     {
-        return json_encode(['ids' => $result->ids, 'total' => $result->total], JSON_THROW_ON_ERROR);
+        $payload = ['ids' => $result->ids, 'total' => $result->total];
+
+        return json_encode($result->truncated ? [...$payload, 'truncated' => true] : $payload, JSON_THROW_ON_ERROR);
     }
 
     private static function decode(mixed $raw): ?PersonSearchIds
@@ -82,7 +84,7 @@ class SearchResultCache
             return null;
         }
 
-        return new PersonSearchIds(array_values($ids), $total);
+        return new PersonSearchIds(array_values($ids), $total, ($data['truncated'] ?? false) === true);
     }
 
     /**

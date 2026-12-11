@@ -187,3 +187,18 @@ it('serves a far governorate page sorted by name from the governorate-name index
     expectNoFullScan($statements);
     expect(plans($statements))->toContain('idx_persons_gov_name');
 });
+
+// #327: one very common word must not sort and count every match; the match set is cut at the cap, still on the fulltext index.
+it('bounds a single-word name search with a limit on the fulltext index and a primary-key page', function () {
+    config(['search.name_match_cap' => 100]);
+    $statements = searchStatements(explode(' ', sample('search_name'))[0]);
+
+    expectNoFullScan($statements);
+    expect($statements)->toHaveCount(2)->and(plans($statements))->toContain('ft_persons_search_name');
+
+    [$probe, $page] = $statements;
+    expect(strtolower($probe[0]))->toContain('limit 101');
+    expect(json_encode(DB::select('EXPLAIN '.$probe[0], $probe[1])))->not->toContain('filesort');
+    $rows = collect(DB::select('EXPLAIN '.$page[0], $page[1]))->where('table', 'persons')->first();
+    expect($rows->key)->toBe('PRIMARY');
+});
