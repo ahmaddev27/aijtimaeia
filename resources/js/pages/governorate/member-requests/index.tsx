@@ -1,4 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { AppAlert } from '@/components/app-alert';
 import { EmptyState } from '@/components/empty-state';
 import {
     DateRangeFilter,
@@ -23,6 +24,7 @@ import { countActiveFilters } from '@/lib/filters';
 import { formatDate } from '@/lib/format';
 import { index, show } from '@/routes/governorate/member-requests';
 import type { BreadcrumbItem } from '@/types';
+import type { PageErrors } from '@/types/ui';
 import { RequestStatusBadge } from './request-status-badge';
 import { SentBadge } from './sent-badge';
 import type { MemberRequestRow, Paged, RequestFilters } from './types';
@@ -119,6 +121,8 @@ export default function MemberRequestsIndex({
 }: Props) {
     const { busy, typed, go } = useListVisit(index.url());
     const [search, setSearch] = useSyncedState(filters.q ?? '');
+    const { errors = {} } = usePage<{ errors?: PageErrors }>().props;
+    const periodError = errors.date_to ?? errors.date_from;
     const active = countActiveFilters(filters);
 
     const query = (patch: Query = {}) =>
@@ -149,6 +153,8 @@ export default function MemberRequestsIndex({
                     title={TITLE}
                     description="طلبات المساعدة الواردة من رابط محافظتك مع حالة كل طلب."
                 />
+
+                {periodError && <AppAlert tone="error">{periodError}</AppAlert>}
 
                 <FilterBar compact activeCount={active} onClear={clear}>
                     <FilterText

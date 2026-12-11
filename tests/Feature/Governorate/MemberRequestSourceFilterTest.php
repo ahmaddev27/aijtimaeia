@@ -37,6 +37,11 @@ it('refuses an unknown source', function () {
     $this->actingAs(Kit::account())->get(route('governorate.member-requests.index', ['source' => 'nope']))->assertSessionHasErrors('source');
 });
 
+it('refuses a period that ends before it starts with a message the page can show', function () {
+    $this->actingAs(Kit::account())->get(route('governorate.member-requests.index', ['date_from' => '2026-05-10', 'date_to' => '2026-05-01']))
+        ->assertSessionHasErrors(['date_to']);
+});
+
 it('never lists a request of another governorate that has the same source', function () {
     $account = Kit::account();
     $mine = MemberRequest::factory()->create(['governorate_id' => $account->governorate_id]);
