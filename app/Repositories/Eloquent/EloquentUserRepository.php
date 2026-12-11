@@ -6,6 +6,7 @@ use App\Enums\AccountType;
 use App\Enums\RoleName;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepository;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -155,5 +156,10 @@ class EloquentUserRepository implements UserRepository
     public function saveUiPreference(User $user, string $key, mixed $value): void
     {
         $user->forceFill(['ui_preferences' => [...($user->ui_preferences ?? []), $key => $value]])->saveQuietly();
+    }
+
+    public function recordLogin(int $userId, CarbonInterface $at): void
+    {
+        User::query()->whereKey($userId)->toBase()->update(['last_login_at' => $at]);
     }
 }
