@@ -92,6 +92,20 @@ check_public_read_only() {
     return 0
 }
 
+# The PWA needs the service worker at the site root, next to the offline page it precaches (issue 311).
+check_service_worker() {
+    local headers code
+    local path
+    for path in /sw.js /sw-offline.js /offline.html; do
+        code="$(curl -sk -o /dev/null -w '%{http_code}' "https://localhost$path")"
+        [[ "$code" == "200" ]] || fail "https $path answered $code, expected 200"
+    done
+    headers="$(curl -sk -D - -o /dev/null https://localhost/sw.js)"
+    grep -qiE '^content-type:.*javascript' <<< "$headers" || fail "/sw.js is not served as JavaScript"
+    grep -qiE '^cache-control:.*no-cache' <<< "$headers" || fail "/sw.js may be cached: browsers would miss service worker updates"
+    return 0
+}
+
 check_redis_password_not_in_argv() {
     local cmdline
     cmdline="$("${compose[@]}" exec -T redis sh -c 'cat /proc/1/cmdline | tr "\0" " "')"
@@ -177,6 +191,7 @@ main() {
     check_healthy
     check_https_redirect
     check_public_read_only
+    check_service_worker
     check_redis_password_not_in_argv
     check_memory_limits
     check_default_headers
