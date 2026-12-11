@@ -88,6 +88,7 @@ function open() {
                     paper_size: 'A4',
                     max_pdf_rows: 10,
                 }}
+                recipient_set
                 has_header_image={false}
                 next_number={{ year: 2026, next: 5 }}
             />
