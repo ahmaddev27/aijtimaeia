@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Persons\PersonExportRequest;
 use App\Services\Export\PersonExportService;
 use App\Services\Persons\ColumnPreferenceService;
-use Illuminate\Support\Carbon;
+use App\Support\BusinessTime;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PersonExportController extends Controller
@@ -23,7 +23,7 @@ class PersonExportController extends Controller
 
         return response()->streamDownload(
             $stream,
-            'persons-'.Carbon::now()->format('Ymd-His').'.xlsx',
+            'persons-'.BusinessTime::fileStamp().'.xlsx',
             ['Content-Type' => self::XLSX, 'Cache-Control' => 'no-store'],
         );
     }

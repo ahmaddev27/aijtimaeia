@@ -35,6 +35,7 @@ class LetterSettingsController extends Controller
                 'paper_size' => $letter->paperSize,
                 'max_pdf_rows' => (int) $this->settings->get(SettingsService::MAX_PDF_ROWS),
             ],
+            'recipient_set' => $letter->recipientIsSet(),
             'has_header_image' => $this->settings->headerImage() !== null,
             'next_number' => $this->nextNumber->current(),
         ]);

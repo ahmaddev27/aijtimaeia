@@ -2,6 +2,7 @@ import { Form, Head, router, usePage } from '@inertiajs/react';
 import { ImageIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentRef, ReactNode } from 'react';
+import { AppAlert } from '@/components/app-alert';
 import {
     FormActions,
     FormField,
@@ -49,6 +50,8 @@ type Props = {
         paper_size: 'A4' | 'A5';
         max_pdf_rows: number;
     };
+    /** False while the stored recipient is empty or still the default: no correspondence can be made. */
+    recipient_set: boolean;
     has_header_image: boolean;
     next_number: { year: number; next: number };
 };
@@ -138,6 +141,7 @@ function useLetterTab(errors: Errors, pageUrl: string) {
 
 export default function LetterSettings({
     settings,
+    recipient_set: recipientSet,
     has_header_image: hasHeaderImage,
     next_number: nextNumberInfo,
 }: Props) {
@@ -201,6 +205,16 @@ export default function LetterSettings({
                         title="المرسل إليه في المراسلة"
                         description="يُطبع في المراسلة فقط، ولا يظهر في كتاب دراسة الحالة."
                     >
+                        {!recipientSet && (
+                            <AppAlert
+                                tone="warning"
+                                title="المرسل إليه غير محدد بعد"
+                            >
+                                القيمة الظاهرة أدناه افتراضية وليست محفوظة. لا
+                                يمكن إنشاء أي مراسلة قبل كتابة اسم المرسل إليه
+                                وحفظه.
+                            </AppAlert>
+                        )}
                         <FormGrid>
                             <FormField
                                 label="اسم المرسل إليه في المراسلة"

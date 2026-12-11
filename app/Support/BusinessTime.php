@@ -41,6 +41,12 @@ final class BusinessTime
         return CarbonImmutable::now(self::zone());
     }
 
+    /** The stamp of a downloaded file's name (`20261224-103000`), in business time like every date the UI shows. */
+    public static function fileStamp(): string
+    {
+        return self::now()->format('Ymd-His');
+    }
+
     public static function today(): CarbonImmutable
     {
         return self::now()->startOfDay();

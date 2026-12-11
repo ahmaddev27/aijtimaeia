@@ -25,6 +25,7 @@ class StudyCorrespondenceService
         private readonly CorrespondenceRepository $letters,
         private readonly BudgetCardService $budgets,
         private readonly LookupMapCache $lookups,
+        private readonly CorrespondenceService $correspondences,
     ) {}
 
     /**
@@ -44,6 +45,7 @@ class StudyCorrespondenceService
         return [
             'mode' => $mode,
             'disabled_reason' => $mode === self::MODE_DISBURSE && ! $canDisburse ? __('correspondences.needs_approval') : null,
+            'recipient_set' => $this->correspondences->isRecipientSet(),
             'letters' => $viewer->can(Permission::CorrespondencesView->value) ? $this->letters->lettersOfStudy((int) $study['id']) : [],
             'disbursement' => $mode === self::MODE_DISBURSE && $canDisburse ? $this->disbursement($study) : null,
         ];

@@ -158,11 +158,13 @@ class CorrespondenceService
     /** The letter is addressed to someone: an empty or still-default recipient would print a placeholder. */
     private function assertRecipientSet(): void
     {
-        $name = trim($this->settings->letter()->recipientName);
+        $this->isRecipientSet() || throw $this->refused('recipient_unset');
+    }
 
-        if ($name === '' || $name === (string) config('letter.recipient_name')) {
-            throw $this->refused('recipient_unset');
-        }
+    /** The one rule the pages use to disable their buttons and the service uses to refuse. */
+    public function isRecipientSet(): bool
+    {
+        return $this->settings->letter()->recipientIsSet();
     }
 
     private function reasonFor(NewCorrespondence $input): ?string

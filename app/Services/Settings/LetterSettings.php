@@ -20,6 +20,14 @@ final readonly class LetterSettings
         public string $secondSignatoryTitle,
     ) {}
 
+    /** Empty, or still the config default: the recipient was never chosen, so no correspondence can be made. */
+    public function recipientIsSet(): bool
+    {
+        $name = trim($this->recipientName);
+
+        return $name !== '' && $name !== (string) config('letter.recipient_name');
+    }
+
     /** @param  array<string, mixed>  $values */
     public static function fromValues(array $values): self
     {

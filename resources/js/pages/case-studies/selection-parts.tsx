@@ -2,6 +2,7 @@ import { LtrText } from '@/components/ltr-text';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { actionIcons } from '@/lib/action-icons';
+import { RecipientHint } from '../correspondences/recipient-hint';
 import { blockedReason, isDisbursed } from './selection';
 import type { SelectableRow } from './selection';
 
@@ -78,11 +79,13 @@ export function RowNote({
 export function SelectionBar({
     count,
     busy,
+    recipientSet,
     onSend,
     onClear,
 }: {
     count: number;
     busy: boolean;
+    recipientSet: boolean;
     onSend: () => void;
     onClear: () => void;
 }) {
@@ -95,7 +98,7 @@ export function SelectionBar({
                 type="button"
                 className="min-h-11"
                 icon={actionIcons.print}
-                disabled={busy}
+                disabled={busy || !recipientSet}
                 onClick={onSend}
             >
                 إرسال مراسلة ({count})
@@ -110,6 +113,7 @@ export function SelectionBar({
             >
                 إلغاء التحديد
             </Button>
+            {!recipientSet && <RecipientHint />}
         </div>
     );
 }

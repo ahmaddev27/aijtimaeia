@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Pdf\ReportPdfRenderer;
 use App\Services\SettingsService;
-use Carbon\CarbonImmutable;
+use App\Support\BusinessTime;
 use Generator;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\RecordNotFoundException;
@@ -246,6 +246,6 @@ class ExportManager
 
     private function fileName(ExportDefinition $definition, ExportFormat $format): string
     {
-        return $definition->fileStem().'-'.CarbonImmutable::now()->format('Ymd-His').'.'.$format->value;
+        return $definition->fileStem().'-'.BusinessTime::fileStamp().'.'.$format->value;
     }
 }

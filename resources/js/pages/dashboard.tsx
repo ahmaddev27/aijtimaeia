@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { dashboard } from '@/routes';
 import { index as dataReviewsIndex } from '@/routes/admin/data-reviews';
@@ -11,6 +11,7 @@ import {
     StatusChart,
 } from './dashboard/charts';
 import { ExternalStatsSection } from './dashboard/external-stats';
+import { NoPermissions } from './dashboard/no-permissions';
 import { RecentPendingList } from './dashboard/recent-pending';
 import type { RecentPending } from './dashboard/recent-pending';
 import { Shortcuts } from './dashboard/shortcuts';
@@ -34,6 +35,9 @@ type Props = {
 };
 
 export default function Dashboard({ shortcuts, stats, recent_pending }: Props) {
+    const { auth } = usePage().props;
+    const hasNoPermissions = auth.permissions.length === 0;
+
     useStatsAutoRefresh(stats !== null);
 
     const reviewsHref = shortcuts.some((s) => s.key === 'data_review.manage')
@@ -44,6 +48,7 @@ export default function Dashboard({ shortcuts, stats, recent_pending }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="الرئيسية" />
             <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6">
+                {hasNoPermissions && <NoPermissions />}
                 {stats && <StatsCards snapshot={stats} />}
                 {stats?.stats.external && (
                     <ExternalStatsSection

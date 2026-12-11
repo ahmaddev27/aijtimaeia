@@ -96,6 +96,7 @@ type Props = {
         import: boolean;
         correspond: boolean;
     };
+    recipient_set: boolean;
     status?: string | null;
     print?: number | null;
 };
@@ -181,6 +182,7 @@ export default function CaseStudiesIndex({
     dir,
     options,
     can,
+    recipient_set: recipientSet,
     status,
     print,
 }: Props) {
@@ -614,6 +616,7 @@ export default function CaseStudiesIndex({
                     <SelectionBar
                         count={chosen.length}
                         busy={sending}
+                        recipientSet={recipientSet}
                         onSend={send}
                         onClear={() => setChosen([])}
                     />

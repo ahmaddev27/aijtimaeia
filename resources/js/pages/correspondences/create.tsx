@@ -22,6 +22,7 @@ import { toOptions } from '@/lib/select-value';
 import { dashboard } from '@/routes';
 import { create, index, store } from '@/routes/correspondences';
 import type { BreadcrumbItem } from '@/types';
+import { RecipientHint } from './recipient-hint';
 import type { Candidate, Option, Paging } from './types';
 
 type Props = {
@@ -35,6 +36,9 @@ type Props = {
         q: string;
     };
     candidates: (Paging & { data: Candidate[] }) | null;
+    recipient_set: boolean;
+    /** The fewest studies a group letter takes (CorrespondenceService::MIN_GROUP_STUDIES). */
+    min_group: number;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -66,6 +70,8 @@ export default function CorrespondenceCreate({
     options,
     filters,
     candidates,
+    recipient_set: recipientSet,
+    min_group: minGroup,
 }: Props) {
     const confirm = useConfirm();
     const { busy, typed, go } = useListVisit(create.url());
@@ -284,7 +290,9 @@ export default function CorrespondenceCreate({
                                 className="min-h-11"
                                 icon={actionIcons.confirm}
                                 disabled={
-                                    chosen.length === 0 || form.processing
+                                    !recipientSet ||
+                                    chosen.length < minGroup ||
+                                    form.processing
                                 }
                             >
                                 إنشاء المراسلة ({chosen.length})
@@ -300,6 +308,18 @@ export default function CorrespondenceCreate({
                                 </Link>
                             </Button>
                         </div>
+                        {!recipientSet && <RecipientHint />}
+                        {recipientSet && chosen.length < minGroup && (
+                            <p
+                                role="note"
+                                data-slot="group-min-hint"
+                                className="text-sm text-muted-foreground"
+                            >
+                                عدد الدراسات المطلوب للمراسلة الجماعية: {minGroup}
+                                على الأقل. اختر دراسة أخرى، أو أرسل مراسلة فردية
+                                من صفحة الدراسة.
+                            </p>
+                        )}
                     </form>
                 )}
 
