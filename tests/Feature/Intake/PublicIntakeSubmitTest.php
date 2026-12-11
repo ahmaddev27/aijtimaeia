@@ -18,6 +18,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FakeViteManifest;
@@ -33,7 +34,11 @@ beforeEach(function () {
         ->post(Kit::url('request'), Kit::form($body));
 });
 
-afterEach(fn () => FakeViteManifest::remove());
+afterEach(function () {
+    FakeViteManifest::remove();
+    RateLimiter::clear('intake-submit-ip');
+    RateLimiter::clear('intake-verify-ip');
+});
 
 it('saves the request and ends with a used ticket that holds no number', function () {
     ($this->submit)()->assertRedirect(Kit::url('done'));
@@ -358,4 +363,27 @@ describe('the prefilled form', function () {
         ($this->page)()->assertInertia(fn (AssertableInertia $page) => $page->where('prefill.gender', '')->where('prefill.birth_date', '')
             ->where('prefill.address', '')->where('prefill.phone_primary', '')->where('prefill.task_title', ''));
     });
+});
+
+it('answers 429 with the Arabic message once the address used its submissions, and saves nothing more', function () {
+    config(['intake.limits.submit_per_ip' => 2]);
+
+    foreach (range(1, 2) as $_) {
+        ($this->submit)(['full_name' => ''])->assertSessionHasErrors('full_name');
+    }
+
+    ($this->submit)()->assertStatus(429)->assertSee(__('intake_public.errors.throttled'));
+    expect(MemberRequest::query()->count())->toBe(0);
+});
+
+it('does not let ticket checks use up the submit allowance, nor the other way round', function () {
+    config(['intake.limits.submit_per_ip' => 1, 'intake.limits.verify_per_ip' => 2, 'intake.limits.verify_global' => 100]);
+
+    foreach (range(1, 2) as $_) {
+        $this->post(Kit::url('verify'), ['code' => '99999900', 'national_id' => '1'])->assertSessionHasErrors('verification');
+    }
+    $this->post(Kit::url('verify'), ['code' => '99999900', 'national_id' => '1'])->assertStatus(429);
+
+    ($this->submit)()->assertRedirect(Kit::url('done'));
+    ($this->submit)()->assertStatus(429);
 });

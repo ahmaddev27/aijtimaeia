@@ -13,6 +13,7 @@ export const inertia = {
         visit: vi.fn(),
         replace: vi.fn(),
         reload: vi.fn(),
+        on: vi.fn(() => () => {}),
     },
     page: { props: {} as Record<string, unknown>, url: '/' },
 };
@@ -36,6 +37,7 @@ export function setPageProps(props: Record<string, unknown>, url = '/'): void {
 /** Clear every spy and reset the page; call it from `beforeEach`. */
 export function resetInertia(): void {
     Object.values(inertia.router).forEach((spy) => spy.mockReset());
+    inertia.router.on.mockImplementation(() => () => {});
     inertia.page = { props: {}, url: '/' };
 }
 

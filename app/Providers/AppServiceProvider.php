@@ -175,6 +175,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('intake-ip', fn (Request $request): Limit => Limit::perMinute($limits('requests_per_ip'))->by(ClientSource::key($request))->response($answer));
         RateLimiter::for('intake-global', fn (Request $request): Limit => Limit::perMinute($limits('requests_global'))->by('all')->response($answer));
         RateLimiter::for('intake-verify-ip', fn (Request $request): Limit => Limit::perMinute($limits('verify_per_ip'))->by(ClientSource::key($request))->response($answer));
+        RateLimiter::for('intake-submit-ip', fn (Request $request): Limit => Limit::perMinute($limits('submit_per_ip'))->by(ClientSource::key($request))->response($answer));
         RateLimiter::for('intake-verify-global', fn (Request $request): Limit => Limit::perMinute($limits('verify_global'))->by('all')->response($answer));
     }
 

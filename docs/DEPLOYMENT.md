@@ -63,7 +63,7 @@ sudo chown deploy:deploy /opt/aijtimaeia
 | `INTAKE_TICKET_DAYS` | اختياري، 30 افتراضياً: عمر التذكرة بالأيام |
 | `INTAKE_DOMAIN` | اختياري، فارغ افتراضياً: اسم النطاق الثاني للرابط العام لطلبات الأعضاء (مثل `<اسم-النطاق-الثاني>` يشير سجل DNS له إلى الخادم نفسه). فارغ = الرابط العام مغلق ولا تُسجَّل مساره. يمرّره `compose.prod.yml` إلى Caddy الذي يطلب له شهادة تلقائياً. اترك `SESSION_DOMAIN` فارغاً حتى لا تُشارك الجلسة بين النطاقين |
 | `INTAKE_MAX_FAILED_ATTEMPTS`, `INTAKE_VERIFIED_MINUTES` | اختياري: عدد الهويات الخاطئة قبل إلغاء التذكرة (3)، وعمر حالة التحقق في الجلسة بالدقائق (30) |
-| `INTAKE_VERIFY_PER_IP`, `INTAKE_VERIFY_GLOBAL`, `INTAKE_REQUESTS_PER_IP`, `INTAKE_REQUESTS_GLOBAL` | اختياري: حدود الدقيقة للتحقق والطلبات العامة لكل IP وللنظام كله (10 و60 و60 و300 بالترتيب المذكور) |
+| `INTAKE_VERIFY_PER_IP`, `INTAKE_SUBMIT_PER_IP`, `INTAKE_VERIFY_GLOBAL`, `INTAKE_REQUESTS_PER_IP`, `INTAKE_REQUESTS_GLOBAL` | اختياري: حدود الدقيقة للتحقق والطلبات العامة لكل IP وللنظام كله (10 و60 و60 و300 بالترتيب المذكور) |
 
 يرفض `deploy.sh` النشر إذا كان `APP_KEY` أو `DB_PASSWORD` أو `REDIS_PASSWORD` أو `APP_BUSINESS_TIMEZONE` فارغاً أو `null` أو احتوت كلمة مرور Redis على رموز غير مسموحة، ولا يطبع القيم. مستوى السجل في الإنتاج `warning` دائماً (`PROD_LOG_LEVEL` لتغييره)؛ قيمة `LOG_LEVEL` في `.env` تُتجاهل.
 
