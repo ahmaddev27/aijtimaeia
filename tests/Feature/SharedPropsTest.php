@@ -40,8 +40,7 @@ class SharedPropsTest extends TestCase
 
     public function test_the_shared_user_holds_only_what_the_front_end_reads()
     {
-        $this->seed(RolesAndPermissionsSeeder::class);
-        $user = User::factory()->create()->assignRole(RoleName::SuperAdmin->value);
+        $user = AuthorizationHelpers::superAdmin();
         $this->actingAs($user);
 
         $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
@@ -60,8 +59,7 @@ class SharedPropsTest extends TestCase
 
     public function test_the_shared_props_carry_no_role_or_permission_objects()
     {
-        $this->seed(RolesAndPermissionsSeeder::class);
-        $this->actingAs(User::factory()->create()->assignRole(RoleName::SuperAdmin->value));
+        $this->actingAs(AuthorizationHelpers::superAdmin());
 
         $json = json_encode($this->get(route('dashboard'))->viewData('page')['props']['auth']);
 

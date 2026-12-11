@@ -62,7 +62,7 @@ it('keeps every trace of the password out of the entry', function () {
     $entry = passwordEntriesOf($user)[0];
     $stored = json_encode([$entry->properties, $entry->attribute_changes]);
 
-    expect($entry->properties->toArray())->toBe([])
+    expect($entry->properties)->toBeEmpty()
         ->and($stored)->not->toContain('brand-new-pass1')
         ->not->toContain($user->fresh()->password)
         ->and(Hash::check('brand-new-pass1', $user->fresh()->password))->toBeTrue();
