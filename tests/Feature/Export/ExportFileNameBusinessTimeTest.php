@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Governorate;
 use App\Models\User;
 use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
@@ -50,8 +51,8 @@ it('names the generic exports with the business time', function (Closure $url, s
 
     expect($name)->toBe($prefix.'-'.businessStamp().'.xlsx');
 })->with([
-    'persons (export manager)' => [fn () => route('exports.download', ['type' => 'persons']), 'persons.export', 'persons'],
-    'persons (legacy route)' => [fn () => route('persons.export'), 'persons.export', 'persons'],
+    'persons (export manager)' => [fn () => route('exports.download', ['type' => 'persons', 'governorate_id' => Governorate::factory()->create()->id]), 'persons.export', 'persons'],
+    'persons (legacy route)' => [fn () => route('persons.export', ['governorate_id' => Governorate::factory()->create()->id]), 'persons.export', 'persons'],
     'audit log' => [fn () => route('audit.export'), 'audit.view', 'audit-log'],
     'data reviews' => [fn () => route('admin.data-reviews.export'), 'data_review.manage', 'data-reviews'],
 ]);
