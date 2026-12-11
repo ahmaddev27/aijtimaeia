@@ -76,6 +76,7 @@ jobs:
       # The public request link answers on "localhost" while the app is reached as 127.0.0.1 (as in e2e.yml); the key is a
       # throw-away value for this job only.
       INTAKE_DOMAIN: localhost
+      AUTH_PASSWORD_BREACH_CHECK: false
       INTAKE_VERIFY_PER_IP: 1000
       INTAKE_VERIFY_GLOBAL: 1000
       INTAKE_REQUESTS_PER_IP: 1000

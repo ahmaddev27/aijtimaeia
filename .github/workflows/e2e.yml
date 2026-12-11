@@ -80,6 +80,7 @@ jobs:
       # The public request link answers on "localhost" while the app itself is reached as 127.0.0.1, so one server
       # shows both hosts. The key is a throw-away value for this job only (it protects fake tickets on a fake database).
       INTAKE_DOMAIN: localhost
+      AUTH_PASSWORD_BREACH_CHECK: false
       # Every spec comes from one address, so the per-address and whole-link limits are raised for this job only.
       INTAKE_VERIFY_PER_IP: 1000
       INTAKE_VERIFY_GLOBAL: 1000

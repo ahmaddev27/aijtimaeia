@@ -9,6 +9,7 @@ use App\Listeners\ThrottleTwoFactorFailures;
 use App\Models\User;
 use App\Support\BusinessTime;
 use App\Support\ClientSource;
+use App\Support\PasswordPolicy;
 use App\Support\SlowQueryLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -66,15 +67,7 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
-        );
+        Password::defaults(fn (): Password => PasswordPolicy::rule());
     }
 
     /** 120 searches and 120 detail pages a minute and 10 exports an hour per user (NFR-SEC-04, FR-EXP-04). */

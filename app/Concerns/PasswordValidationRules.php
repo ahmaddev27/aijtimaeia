@@ -7,13 +7,13 @@ use Illuminate\Validation\Rules\Password;
 trait PasswordValidationRules
 {
     /**
-     * SRS A30: at least 10 characters, with letters and digits.
+     * The one password policy (App\Support\PasswordPolicy, set as Password::defaults).
      *
      * @return array<int, mixed>
      */
     protected function passwordRules(): array
     {
-        return ['required', 'string', Password::min(10)->letters()->numbers(), 'confirmed'];
+        return ['required', 'string', Password::default(), 'confirmed'];
     }
 
     /**
