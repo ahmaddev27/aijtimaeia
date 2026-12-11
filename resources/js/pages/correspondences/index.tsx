@@ -15,11 +15,13 @@ import { actionIcons } from '@/lib/action-icons';
 import { create, index, pdf } from '@/routes/correspondences';
 import type { BreadcrumbItem } from '@/types';
 import { LetterDownload } from './letter-download';
+import { RecipientHint } from './recipient-hint';
 import type { CorrespondenceRow, Paging } from './types';
 
 type Props = {
     correspondences: Paging & { data: CorrespondenceRow[] };
     can: { create: boolean };
+    recipient_set: boolean;
     status?: string | null;
     print?: number | null;
 };
@@ -70,6 +72,7 @@ function LetterCard({ row }: { row: CorrespondenceRow }) {
 export default function CorrespondencesIndex({
     correspondences,
     can,
+    recipient_set: recipientSet,
     status,
     print,
 }: Props) {
@@ -82,17 +85,28 @@ export default function CorrespondencesIndex({
                     title={TITLE}
                     description="كتب طلب الصرف الفردية والجماعية. تُعاد طباعة كل مراسلة كما أُنشئت، حتى لو تغيّر المبلغ أو المرسل إليه بعدها."
                     actions={
-                        can.create && (
+                        can.create &&
+                        (recipientSet ? (
                             <Button asChild className="min-h-11">
                                 <Link href={create()}>
                                     <ActionIcon name="add" />
                                     مراسلة جماعية جديدة
                                 </Link>
                             </Button>
-                        )
+                        ) : (
+                            <Button
+                                type="button"
+                                className="min-h-11"
+                                disabled
+                            >
+                                <ActionIcon name="add" />
+                                مراسلة جماعية جديدة
+                            </Button>
+                        ))
                     }
                 />
 
+                {can.create && !recipientSet && <RecipientHint />}
                 {status && <AppAlert tone="success">{status}</AppAlert>}
                 <LetterDownload id={print} />
 

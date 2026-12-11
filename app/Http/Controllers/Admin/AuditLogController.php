@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Audit\AuditFilterRequest;
 use App\Services\Audit\AuditLogService;
-use Illuminate\Support\Carbon;
+use App\Support\BusinessTime;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -33,7 +33,7 @@ class AuditLogController extends Controller
 
         return response()->streamDownload(
             $stream,
-            'audit-log-'.Carbon::now()->format('Ymd-His').'.xlsx',
+            'audit-log-'.BusinessTime::fileStamp().'.xlsx',
             ['Content-Type' => self::XLSX, 'Cache-Control' => 'no-store'],
         );
     }

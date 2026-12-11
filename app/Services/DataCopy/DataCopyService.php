@@ -15,7 +15,7 @@ use App\Services\Export\ExportCriteria;
 use App\Services\Export\ExportFormat;
 use App\Services\Export\ExportManager;
 use App\Services\Export\PreparedExport;
-use Carbon\CarbonImmutable;
+use App\Support\BusinessTime;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Log;
 
@@ -108,6 +108,6 @@ class DataCopyService
     {
         $extension = $format === DataCopyFormat::Sql ? 'sql.gz' : $format->value;
 
-        return $this->definition->fileStem().'-'.CarbonImmutable::now()->format('Ymd-His').'.'.$extension;
+        return $this->definition->fileStem().'-'.BusinessTime::fileStamp().'.'.$extension;
     }
 }

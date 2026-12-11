@@ -5,6 +5,10 @@ import { Button } from '@/components/ui/button';
 import { actionIcons } from '@/lib/action-icons';
 import type { ComboboxOption } from '@/lib/combobox';
 import { pdf } from '@/routes/correspondences';
+import {
+    RECIPIENT_UNSET_MESSAGE,
+    RecipientHint,
+} from '../correspondences/recipient-hint';
 import { ApproveDialog } from '../disbursements/approve-dialog';
 import type { CardBudget } from '../disbursements/budget-warning';
 import { CorrespondenceReasonDialog } from './correspondence-reason-dialog';
@@ -14,6 +18,8 @@ export type StudyCorrespondence = {
     mode: 'create' | 'disburse';
     /** Why the button is disabled, or null. */
     disabled_reason: string | null;
+    /** False while the letter settings still hold no real recipient: the server refuses every letter then. */
+    recipient_set: boolean;
     /** The letters the study is already in (empty for someone who may not view them). */
     letters: { id: number; number: string }[];
     /** The disbursement dialog's data, only for a pending study the viewer may disburse. */
@@ -45,7 +51,11 @@ export function CorrespondenceButton({
 }) {
     const [approving, setApproving] = useState(false);
     const [asking, setAsking] = useState(false);
-    const { disabled_reason: disabledReason, disbursement } = correspondence;
+    const { disbursement } = correspondence;
+    const recipientUnset = !correspondence.recipient_set;
+    const disabledReason = recipientUnset
+        ? RECIPIENT_UNSET_MESSAGE
+        : correspondence.disabled_reason;
     // The disbursement dialog outlives the disbursement: the page stops sending its data once the study is paid.
     const [kept, setKept] = useState(disbursement);
 
@@ -70,7 +80,8 @@ export function CorrespondenceButton({
             >
                 إرسال مراسلة
             </Button>
-            {disabledReason !== null && (
+            {recipientUnset && <RecipientHint />}
+            {!recipientUnset && disabledReason !== null && (
                 <p
                     role="note"
                     className="w-full text-sm text-muted-foreground"

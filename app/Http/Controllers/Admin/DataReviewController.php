@@ -10,8 +10,8 @@ use App\Http\Requests\Admin\DataReviews\IndexDataReviewsRequest;
 use App\Http\Requests\Admin\DataReviews\ResolveDataReviewRequest;
 use App\Http\Resources\Admin\DataReviewResource;
 use App\Services\DataReviewService;
+use App\Support\BusinessTime;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -47,7 +47,7 @@ class DataReviewController extends Controller
 
         return response()->streamDownload(
             $this->reviews->guardedExport($filters, (int) $request->user()?->getAuthIdentifier()),
-            'data-reviews-'.Carbon::now()->format('Ymd-His').'.xlsx',
+            'data-reviews-'.BusinessTime::fileStamp().'.xlsx',
             ['Content-Type' => self::XLSX, 'Cache-Control' => 'no-store'],
         );
     }

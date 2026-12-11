@@ -8,6 +8,7 @@ use App\Http\Requests\CaseStudies\CaseStudyIndexRequest;
 use App\Http\Requests\CaseStudies\UpdateCaseStudyRequest;
 use App\Services\CaseStudyEditService;
 use App\Services\CaseStudyListService;
+use App\Services\Correspondences\CorrespondenceService;
 use App\Services\Export\Definitions\CaseStudiesExport;
 use App\Services\Export\ExportActor;
 use App\Services\Export\ExportFormat;
@@ -20,7 +21,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CaseStudyController extends Controller
 {
-    public function index(CaseStudyIndexRequest $request, CaseStudyListService $list): Response
+    public function index(CaseStudyIndexRequest $request, CaseStudyListService $list, CorrespondenceService $correspondences): Response
     {
         $filters = $request->filters();
         $sort = $request->sortColumn();
@@ -40,6 +41,7 @@ class CaseStudyController extends Controller
                 'export' => (bool) $request->user()?->can('case_studies.export'),
                 'correspond' => $canCorrespond,
             ],
+            'recipient_set' => $correspondences->isRecipientSet(),
             'status' => $request->session()->get('status'),
             // The id of a letter that was just created from the list: the page downloads its PDF once.
             'print' => $request->session()->get('print'),
