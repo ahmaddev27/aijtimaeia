@@ -11,7 +11,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmProvider } from '@/components/confirm-provider';
-import { resetInertia } from '@/test/inertia';
+import { resetInertia, setPageProps } from '@/test/inertia';
 import '@/test/dom';
 import ExternalCaseBatchCreate from './create';
 
@@ -122,5 +122,44 @@ describe('batch creation confirmation', () => {
 
         expect(post).toHaveBeenCalledTimes(1);
         expect(post).toHaveBeenCalledWith('/external-case-batches');
+    });
+});
+
+describe('refused governorate choice', () => {
+    beforeEach(resetInertia);
+    afterEach(cleanup);
+
+    it('shows the page error as an alert above the neutral prompt', () => {
+        setPageProps({
+            errors: { governorate_id: 'المحافظة المختارة غير صالحة.' },
+        });
+        render(
+            <ConfirmProvider>
+                <ExternalCaseBatchCreate
+                    candidates={{ ...candidates, governorate_id: null, data: [] }}
+                    governorates={[{ id: 1, name: 'محافظة أ' }]}
+                />
+            </ConfirmProvider>,
+        );
+
+        expect(screen.getByRole('alert').textContent).toContain(
+            'المحافظة المختارة غير صالحة.',
+        );
+        expect(
+            screen.getByText('اختر المحافظة لعرض طلباتها المعتمدة'),
+        ).toBeTruthy();
+    });
+
+    it('shows no alert when nothing was refused', () => {
+        render(
+            <ConfirmProvider>
+                <ExternalCaseBatchCreate
+                    candidates={candidates}
+                    governorates={[]}
+                />
+            </ConfirmProvider>,
+        );
+
+        expect(screen.queryByRole('alert')).toBeNull();
     });
 });

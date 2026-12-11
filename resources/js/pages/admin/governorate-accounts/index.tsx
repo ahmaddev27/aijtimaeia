@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { GeneratedPassword } from '@/components/generated-password';
+import { LastLogin } from '@/components/last-login';
 import { ListTable, Td, Th } from '@/components/list-table';
 import { LtrText } from '@/components/ltr-text';
 import { MobileList } from '@/components/mobile-list';
@@ -114,6 +115,13 @@ function GovernorateRowView(props: RowProps) {
             </Td>
             <Td>{twoFactorText(row)}</Td>
             <Td>
+                {row.account ? (
+                    <LastLogin value={row.account.last_login_at} />
+                ) : (
+                    '—'
+                )}
+            </Td>
+            <Td>
                 <div className="flex flex-wrap justify-end gap-2">
                     <AccountActions {...props} />
                 </div>
@@ -135,6 +143,9 @@ function GovernorateCard(props: RowProps) {
                 <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
                     <LtrText>{row.account.username}</LtrText>
                     <span>التحقق الثنائي: {twoFactorText(row)}</span>
+                    <span>
+                        آخر دخول: <LastLogin value={row.account.last_login_at} />
+                    </span>
                 </div>
             )}
             <div className="flex flex-wrap gap-2">
@@ -201,6 +212,7 @@ export default function GovernorateAccountsIndex({
                             <Th>الحالة</Th>
                             <Th>اسم المستخدم</Th>
                             <Th>التحقق الثنائي</Th>
+                            <Th>آخر دخول</Th>
                             <Th className="text-end">الإجراءات</Th>
                         </tr>
                     </thead>

@@ -3,6 +3,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useId } from 'react';
 import { DataTable } from '@/components/data-table';
 import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
+import { LastLogin } from '@/components/last-login';
 import { LinkPager } from '@/components/list-pager';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
@@ -89,6 +90,11 @@ const columns: ColumnDef<ManagedUser>[] = [
 
             return row.original.two_factor_enabled ? 'مفعّل' : 'غير مُعدّ';
         },
+    },
+    {
+        header: 'آخر دخول',
+        id: 'last_login_at',
+        cell: ({ row }) => <LastLogin value={row.original.last_login_at} />,
     },
 ];
 

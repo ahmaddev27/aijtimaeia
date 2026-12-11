@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { AppAlert } from '@/components/app-alert';
@@ -18,7 +18,7 @@ import { actionIcons } from '@/lib/action-icons';
 import { toOptions } from '@/lib/select-value';
 import { dashboard } from '@/routes';
 import { create, index, store } from '@/routes/external-case-batches';
-import type { BreadcrumbItem } from '@/types';
+import type { BreadcrumbItem, PageErrors } from '@/types';
 import type { NamedItem } from '../types';
 import type { Paging } from './types';
 
@@ -48,6 +48,7 @@ export default function ExternalCaseBatchCreate({
     governorates,
 }: Props) {
     const chooser = governorates.length > 0;
+    const { errors = {} } = usePage<{ errors?: PageErrors }>().props;
     const governorateQuery =
         candidates.governorate_id === null
             ? {}
@@ -88,7 +89,11 @@ export default function ExternalCaseBatchCreate({
         form.post(store.url());
     };
 
-    const error = form.errors.case_ids ?? Object.values(form.errors)[0];
+    // A refused governorate choice arrives as a page error of the GET, not as a form error.
+    const error =
+        errors.governorate_id ??
+        form.errors.case_ids ??
+        Object.values(form.errors)[0];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>

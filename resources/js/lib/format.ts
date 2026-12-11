@@ -84,13 +84,20 @@ export function formatMoney(
     return amount ? `${amount} ${currencyLabel ?? ''}`.trim() : '—';
 }
 
+/** «h:mm ص» / «h:mm م» from a 24-hour clock, the print-time style of the budget report. */
+function meridiemTime(hour: number, minute: string): string {
+    return `${hour % 12 || 12}:${minute} ${hour < 12 ? 'ص' : 'م'}`;
+}
+
 /**
  * Formats an instant as dd-mm-yyyy HH:mm (24 hours) in the given time zone, with Western digits.
+ * With `twelveHour` the time reads «h:mm ص/م» instead (dd-mm-yyyy h:mm ص).
  * Show the result inside `<bdi dir="ltr">` so the parts keep their order inside Arabic text.
  */
 export function formatDateTime(
     value: Date | string | null | undefined,
     timeZone?: string,
+    twelveHour = false,
 ): string {
     const date = value ? new Date(value) : null;
 
@@ -111,6 +118,10 @@ export function formatDateTime(
             .formatToParts(date)
             .map((part) => [part.type, part.value]),
     );
+
+    if (twelveHour) {
+        return `${parts.day}-${parts.month}-${parts.year} ${meridiemTime(Number(parts.hour), parts.minute)}`;
+    }
 
     return `${parts.day}-${parts.month}-${parts.year} ${parts.hour}:${parts.minute}`;
 }

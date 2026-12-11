@@ -190,6 +190,23 @@ it('offers a user with all governorates the list and only the chosen governorate
     $this->actingAs($reader)->get(route('external-case-batches.create', ['governorate_id' => 999999]))->assertSessionHasErrors('governorate_id');
 });
 
+it('sends a refused governorate choice back to the create page, with the message, whatever the referer', function () {
+    $reader = Ext::user(['external_cases.view', 'external_cases.batch', 'external_cases.all_governorates']);
+
+    foreach ([$reader, $this->batcher] as $user) {
+        $bad = $user === $reader ? 999999 : $this->north->id;
+
+        $this->actingAs($user)->from(route('external-case-batches.index'))
+            ->get(route('external-case-batches.create', ['governorate_id' => $bad]))
+            ->assertRedirect(route('external-case-batches.create'))
+            ->assertSessionHasErrors('governorate_id');
+    }
+
+    $this->actingAs($reader)->followingRedirects()->get(route('external-case-batches.create', ['governorate_id' => 999999]))
+        ->assertInertia(fn ($page) => $page->component('external-cases/batches/create')
+            ->where('errors.governorate_id', __('external_cases.batch.governorate_invalid')));
+});
+
 it('keeps a governorate user on their own governorate and offers no choice', function () {
     ($this->approved)($this->north);
 
