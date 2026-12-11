@@ -38,6 +38,39 @@ class SharedPropsTest extends TestCase
         );
     }
 
+    public function test_the_shared_user_holds_only_what_the_front_end_reads()
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $user = User::factory()->create()->assignRole(RoleName::SuperAdmin->value);
+        $this->actingAs($user);
+
+        $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+            ->where('auth.user', fn ($shared) => collect($shared)->all() === [
+                'id' => $user->id,
+                'name' => $user->name,
+                'username' => $user->username,
+                'account_type' => $user->account_type->value,
+            ])
+            ->missing('auth.user.roles')
+            ->missing('auth.user.permissions')
+            ->missing('auth.user.pivot')
+            ->missing('auth.user.created_at')
+            ->where('auth.permissions', Permission::values()));
+    }
+
+    public function test_the_shared_props_carry_no_role_or_permission_objects()
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $this->actingAs(User::factory()->create()->assignRole(RoleName::SuperAdmin->value));
+
+        $json = json_encode($this->get(route('dashboard'))->viewData('page')['props']['auth']);
+
+        $this->assertStringNotContainsString('pivot', $json);
+        $this->assertStringNotContainsString('created_at', $json);
+        $this->assertStringNotContainsString('guard_name', $json);
+        $this->assertStringNotContainsString('model_type', $json);
+    }
+
     public function test_the_super_admin_gets_every_permission_name()
     {
         $this->actingAs(AuthorizationHelpers::superAdmin());
