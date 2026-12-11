@@ -1,5 +1,6 @@
 <?php
 
+use App\Repositories\Contracts\DocumentSequenceRepository;
 use Tests\Support\Explain\ExplainDataset;
 use Tests\Support\ExplainAssertions;
 
@@ -23,6 +24,16 @@ it('finds a study by the outgoing number alone through the unique key prefix', f
     $sql = 'select id from case_studies where outgoing_number = ?';
 
     $this->assertAccessPath($sql, 'case_studies', 'uq_case_studies_outgoing', ['ref'], [$this->probe['case_study_number']]);
+});
+
+it('reads the highest outgoing number of a year from the end of the year and number index', function () {
+    $sent = $this->sentQueries(fn () => app(DocumentSequenceRepository::class)->maxOutgoingNumber(2026));
+    $query = collect($sent)->first(fn (array $q): bool => str_contains($q['query'], 'max(`outgoing_number`)'));
+    $plan = json_encode($this->explainRows($query['query'], $query['bindings']));
+
+    expect($plan)->not->toContain('uq_case_studies_outgoing')
+        ->and(str_contains($plan, 'optimized away') || str_contains($plan, 'idx_case_studies_outgoing_year_number'))->toBeTrue();
+    expect($plan)->not->toContain('filesort');
 });
 
 it('lists the studies of a person and status through the person and status index', function () {
