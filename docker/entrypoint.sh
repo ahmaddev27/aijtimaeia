@@ -33,6 +33,11 @@ case "$command" in
         ;;
     pulse-check)
         optimize
+        # On a fresh install the stack starts before the migration (a separate, deliberate step). Its first
+        # samples would crash `pulse:work` on the missing tables, so wait until they exist.
+        until php artisan db:table pulse_entries > /dev/null 2>&1; do
+            sleep 15
+        done
         exec php artisan pulse:check
         ;;
     *)

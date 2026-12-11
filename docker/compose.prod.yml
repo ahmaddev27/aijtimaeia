@@ -211,7 +211,8 @@ services:
     pids_limit: 64
     stop_grace_period: 15s
     healthcheck:
-      test: ["CMD-SHELL", "pgrep -f '[p]ulse:check' > /dev/null"]
+      # Also matches the entrypoint while it waits for the Pulse tables on a fresh install.
+      test: ["CMD-SHELL", "pgrep -f '[p]ulse[:-]check' > /dev/null"]
       interval: 30s
       timeout: 5s
       retries: 3
