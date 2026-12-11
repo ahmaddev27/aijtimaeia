@@ -17,6 +17,7 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ThrottleAuditWipe;
 use App\Http\Middleware\ThrottleConfirmPassword;
 use App\Http\Middleware\ThrottleIntake;
+use App\Support\TrustedHosts;
 use Illuminate\Contracts\Session\Middleware\AuthenticatesSessions;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -40,6 +41,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Only the host of APP_URL and the host of the public request link are served; any other Host header gets a 400
+        // (Laravel skips this check in the local environment and in tests).
+        $middleware->trustHosts(at: fn (): array => TrustedHosts::patterns(), subdomains: false);
+
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->alias([

@@ -146,7 +146,12 @@ return [
             ],
             'groups' => [
                 '/^job-exceptions:.*/' => 'job-exceptions:*',
-                // '/:\d+/' => ':*',
+                // Keys that carry an address, a user, a person or a hash of one are shown as a pattern, so Pulse never
+                // stores the value (#317). The first matching line wins. tests/Unit/PulseCacheGroupsTest.php covers it.
+                '/^(login-user|login-ip|two-factor-fail|two-factor-hour|two-factor-lock|intake-failed-id|intake-failed-source|person-view|lock:export:user|case-study-import:user):.*/' => '$1:*',
+                '/^(limiter|session|sessions|password-confirm):.*/' => '$1:*',
+                // The route throttles key their counters by a hash of the limiter name and the user or address.
+                '/^[a-f0-9]{32,64}(:timer)?$/' => 'limiter:*',
             ],
         ],
 

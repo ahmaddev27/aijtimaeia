@@ -1,7 +1,5 @@
 # Secrets and local state never enter the build context.
-.env
-.env.*
-!.env.example
+.env*
 .git
 .github
 .githooks
@@ -40,3 +38,15 @@ docs
 briefs
 *.md
 !README.md
+
+# Real data and local work files never enter the build context, whatever their folder (the build needs none of them).
+work/
+trial/
+*.sql
+*.sql.gz
+*.dump
+*.age
+*.xlsx
+*.xls
+*.docx
+*.pdf

@@ -144,4 +144,17 @@ return [
         'password' => env('DEV_SEED_PASSWORD'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Password breach check
+    |--------------------------------------------------------------------------
+    |
+    | The password policy rejects passwords found in known leaks (a k-anonymity
+    | range query: only the first 5 characters of the hash leave the server).
+    | Tests and the browser jobs switch it off so they never call the API.
+    |
+    */
+
+    'password_breach_check' => (bool) env('AUTH_PASSWORD_BREACH_CHECK', true),
+
 ];
