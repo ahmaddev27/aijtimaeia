@@ -61,9 +61,13 @@
 (app_site) {
 	import site_common
 	# Never serve dotfiles, and keep the app's own responses (including no-store on personal
-	# data) untouched: no Cache-Control is set on anything else.
+	# data) untouched: Cache-Control is set on nothing else except sw.js below.
 	@hidden path /.*
 	respond @hidden 404
+
+	# The browser checks the service worker script on every visit; a cached copy would delay updates.
+	@serviceworker path /sw.js
+	header @serviceworker Cache-Control "no-cache"
 
 	php_fastcgi {$PHP_UPSTREAM:app:9000} {
 		# Stream exports to the client as they are produced instead of buffering them.
