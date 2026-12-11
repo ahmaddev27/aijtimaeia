@@ -60,7 +60,7 @@ function countQueries(Closure $work): int
     DB::flushQueryLog();
     DB::enableQueryLog();
     $work();
-    $queries = array_filter(DB::getQueryLog(), fn (array $log): bool => str_contains($log['query'], 'count(*)'));
+    $queries = array_filter(DB::getQueryLog(), fn (array $log): bool => str_contains($log['query'], 'count(*)') || stripos($log['query'], 'match(persons.search_name)') !== false);
     DB::disableQueryLog();
 
     return count($queries);
@@ -71,7 +71,7 @@ function nameCriteria(string $name): PersonSearchCriteria
     return new PersonSearchCriteria(new SearchQuery(SearchType::Name, ArabicNormalizer::forSearch($name)), new PersonSearchFilters);
 }
 
-it('does not run the count query when the same search repeats', function () {
+it('does not run the match query when the same search repeats', function () {
     cachedPerson('خالد سالم');
     $user = cachedSearcher();
 

@@ -37,7 +37,7 @@ class ExternalCaseBatchService
         private readonly ExternalCaseBatchRepository $batches,
         private readonly OutgoingNumberService $numbers,
         private readonly AuditLogger $audit,
-        private readonly ExternalCaseBatchGovernorate $governorates,
+        private readonly ExternalCaseBatchGovernorateRules $governorates,
     ) {}
 
     /**
@@ -76,12 +76,10 @@ class ExternalCaseBatchService
     /** A batch is for one governorate the user reaches: their own, or the one a user with all governorates chose. */
     private function governorateOf(User $user, ?int $requested): int
     {
-        $governorateId = $this->governorates->resolve($user, $requested)
+        $requested === null || GovernorateAccess::permits($user, Permission::ExternalCasesAllGovernorates, $requested) || throw new AuthorizationException;
+
+        return $this->governorates->resolve($user, $requested)
             ?? throw ValidationException::withMessages(['governorate_id' => __('external_cases.batch.no_governorate')]);
-
-        GovernorateAccess::permits($user, Permission::ExternalCasesAllGovernorates, $governorateId) || throw new AuthorizationException;
-
-        return $governorateId;
     }
 
     /** @param list<int> $ids */

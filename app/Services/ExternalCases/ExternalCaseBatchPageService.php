@@ -30,7 +30,7 @@ class ExternalCaseBatchPageService
         private readonly ExternalCaseBatchSummary $summary,
         private readonly ExternalCasePresenter $presenter,
         private readonly LookupMapCache $lookups,
-        private readonly ExternalCaseBatchGovernorate $governorates,
+        private readonly ExternalCaseBatchGovernorateRules $governorates,
     ) {}
 
     /** @return array<string, mixed> a page of the batches the user may reach */

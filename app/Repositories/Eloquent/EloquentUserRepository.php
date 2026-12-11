@@ -158,8 +158,8 @@ class EloquentUserRepository implements UserRepository
         $user->forceFill(['ui_preferences' => [...($user->ui_preferences ?? []), $key => $value]])->saveQuietly();
     }
 
-    public function recordLogin(int $userId, CarbonInterface $at): void
+    public function recordLogin(User $user, CarbonInterface $at): void
     {
-        User::query()->whereKey($userId)->toBase()->update(['last_login_at' => $at]);
+        User::withoutTimestamps(fn (): bool => $user->forceFill(['last_login_at' => $at])->saveQuietly());
     }
 }

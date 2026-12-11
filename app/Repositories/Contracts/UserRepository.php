@@ -91,7 +91,7 @@ interface UserRepository
     public function saveUiPreference(User $user, string $key, mixed $value): void;
 
     /**
-     * Stamps the time of a successful sign-in. Quiet: one statement, no model events, no `updated_at` bump.
+     * Stamps the time of a successful sign-in. Quiet: no model events and no `updated_at` bump.
      */
-    public function recordLogin(int $userId, CarbonInterface $at): void;
+    public function recordLogin(User $user, CarbonInterface $at): void;
 }

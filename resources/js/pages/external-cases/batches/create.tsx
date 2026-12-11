@@ -104,7 +104,7 @@ export default function ExternalCaseBatchCreate({
                         <FilterSelect
                             label="المحافظة"
                             allLabel="اختر المحافظة"
-                            value={candidates.governorate_id}
+                            value={candidates.governorate_id ?? undefined}
                             options={toOptions(governorates)}
                             onChange={(value) =>
                                 router.get(

@@ -2,6 +2,7 @@
 
 namespace App\Listeners;
 
+use App\Models\User;
 use App\Repositories\Contracts\UserRepository;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Events\Dispatcher;
@@ -17,6 +18,6 @@ class RecordLastLogin
 
     public function subscribe(Dispatcher $events): void
     {
-        $events->listen(Login::class, fn (Login $event) => $this->users->recordLogin((int) $event->user->getAuthIdentifier(), now()));
+        $events->listen(Login::class, fn (Login $event) => $event->user instanceof User && $this->users->recordLogin($event->user, now()));
     }
 }

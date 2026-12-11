@@ -11,7 +11,7 @@ use App\Support\GovernorateAccess;
  * is locked to their own; a user who reaches all governorates (the super admin included) works on the one they name,
  * falling back to their own when they have one. A batch is always one governorate.
  */
-class ExternalCaseBatchGovernorate
+class ExternalCaseBatchGovernorateRules
 {
     public function resolve(User $user, ?int $requested): ?int
     {

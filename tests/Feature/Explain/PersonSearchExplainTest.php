@@ -194,9 +194,9 @@ it('bounds a single-word name search with a limit on the fulltext index and a pr
     $statements = searchStatements(explode(' ', sample('search_name'))[0]);
 
     expectNoFullScan($statements);
-    expect($statements)->toHaveCount(2)->and(plans($statements))->toContain('ft_persons_search_name');
+    expect($statements)->toHaveCount(3)->and(plans($statements))->toContain('ft_persons_search_name');
 
-    [$probe, $page] = $statements;
+    [$probe, $page] = $statements; // the third reads the page's rows by primary key
     expect(strtolower($probe[0]))->toContain('limit 101');
     expect(json_encode(DB::select('EXPLAIN '.$probe[0], $probe[1])))->not->toContain('filesort');
     $rows = collect(DB::select('EXPLAIN '.$page[0], $page[1]))->where('table', 'persons')->first();
