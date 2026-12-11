@@ -31,6 +31,12 @@ updates:
       prefix: "chore"
     labels:
       - "area:devops"
+    # Playwright moves by hand: its version must equal PLAYWRIGHT_VERSION and the pinned image digest in
+    # e2e.yml and mobile.yml, which Dependabot cannot update, so a bump of the package alone breaks the browser jobs.
+    ignore:
+      - dependency-name: "@playwright/test"
+      - dependency-name: "playwright"
+      - dependency-name: "playwright-core"
     groups:
       npm-minor-patch:
         update-types:
