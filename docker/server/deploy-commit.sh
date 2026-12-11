@@ -52,6 +52,9 @@ fetch_docker_dir() {
     [[ -z "$(find "$staging" -type l -print -quit)" ]] || die "the archive holds symbolic links" 65
     [[ -z "$(find "$staging" -type f -links +1 -print -quit)" ]] || die "the archive holds hard links" 65
     [[ -x "$staging/docker/server/deploy.sh" ]] || die "the archive has no docker/server/deploy.sh" 65
+    # The timer runs with UMask=0077, but the containers read these files as their own non-root users
+    # (Caddy cannot start without its Caddyfile). Nothing under docker/ is secret: .env lives outside it.
+    chmod -R u+rwX,go+rX,go-w -- "$staging/docker"
 }
 
 restore_previous() {
