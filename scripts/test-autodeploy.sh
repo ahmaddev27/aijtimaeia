@@ -475,6 +475,58 @@ test_harden_retires_old_ci() {
     ! grep -q '^usermod' "$calls" || fail "harden: the admin account was locked"
 }
 
+# Runs a harden.sh function against a scratch root with stub systemctl. Calls are recorded in $calls.
+daemon_run() {
+    local root="$1" func="$2"
+    shift 2
+    printf '#!/usr/bin/env bash\necho "systemctl|$*" >> "$STUB_CALLS"\n' > "$stub_dir/systemctl"
+    chmod +x "$stub_dir/systemctl"
+    env -i PATH="$stub_dir:$PATH" STUB_CALLS="$calls" HARDEN_FS_ROOT="$root" "$@" \
+        bash -c 'source "$0"; "$1"' "$server_dir/harden.sh" "$func" > /dev/null 2>&1
+}
+
+test_harden_merges_docker_daemon_json() {
+    local root="$work/docker-root" file rc=0
+    file="$root/etc/docker/daemon.json"
+    rm -rf "$root"
+    mkdir -p "$root/etc/docker"
+    printf '{"dns":["192.0.2.53"],"live-restore":false}\n' > "$file"
+    daemon_run "$root" configure_docker_daemon || fail "harden: the daemon.json merge failed"
+    jq -e '.dns == ["192.0.2.53"] and .["live-restore"] == true and .["no-new-privileges"] == true
+        and .["log-driver"] == "json-file" and .["log-opts"]["max-size"] == "10m"' "$file" > /dev/null \
+        || fail "harden: daemon.json lost a key or lacks a new one"
+    daemon_run "$root" configure_docker_daemon || rc=$?
+    [[ "$rc" -eq 1 ]] || fail "harden: an unchanged daemon.json was reported as changed (rc=$rc)"
+
+    # A log driver the owner chose is kept, and json-file options are not forced onto it.
+    printf '{"log-driver":"local"}\n' > "$file"
+    daemon_run "$root" configure_docker_daemon || fail "harden: the daemon.json merge failed for another log driver"
+    jq -e '.["log-driver"] == "local" and (has("log-opts") | not)' "$file" > /dev/null \
+        || fail "harden: another log driver was overwritten or got json-file options"
+
+    # A file that is not valid JSON is never touched.
+    printf '{broken' > "$file"
+    if daemon_run "$root" configure_docker_daemon; then fail "harden: an invalid daemon.json was accepted"; fi
+    [[ "$(cat "$file")" == "{broken" ]] || fail "harden: an invalid daemon.json was rewritten"
+}
+
+test_harden_restarts_docker_only_when_changed() {
+    local root="$work/docker-restart"
+    rm -rf "$root"
+    mkdir -p "$root"
+    : > "$calls"
+    daemon_run "$root" apply_docker_daemon || fail "harden: apply_docker_daemon failed on a new file"
+    grep -Fxq "systemctl|restart docker" "$calls" || fail "harden: docker was not restarted after the file changed"
+    : > "$calls"
+    daemon_run "$root" apply_docker_daemon || fail "harden: apply_docker_daemon failed on an unchanged file"
+    ! grep -q "restart docker" "$calls" || fail "harden: docker was restarted although the file did not change"
+    rm -rf "$root"
+    mkdir -p "$root"
+    : > "$calls"
+    daemon_run "$root" apply_docker_daemon SKIP_DOCKER_RESTART=1 || fail "harden: apply_docker_daemon failed with SKIP_DOCKER_RESTART"
+    ! grep -q "restart docker" "$calls" || fail "harden: docker was restarted although SKIP_DOCKER_RESTART=1"
+}
+
 # Runs harden.sh's verify_ssh against a stub sshd. $1 is the forcecommand line the stub reports for the
 # admin user; the real sshd -T prints "forcecommand none" for an account without one.
 harden_verify() {
@@ -522,6 +574,8 @@ test_harden_inputs
 test_harden_admin_ips
 test_harden_retires_old_ci
 test_harden_verify_ssh
+test_harden_merges_docker_daemon_json
+test_harden_restarts_docker_only_when_changed
 test_harden_never_leaves_a_broken_sshd_config
 
 if [[ "$failures" -gt 0 ]]; then

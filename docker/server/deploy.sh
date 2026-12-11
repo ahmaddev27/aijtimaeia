@@ -67,6 +67,17 @@ prune_public_volumes() {
     done < <(docker volume ls --quiet --filter "name=${public_volume_prefix}")
 }
 
+# Old app images pile up, one per release. Only the running tag and the one to roll back to stay; the rest
+# are removed without --force, so docker refuses any image a container still uses and it is only reported.
+prune_old_images() {
+    local image_tag
+    while IFS= read -r image_tag; do
+        [[ -n "$image_tag" && "$image_tag" != "<none>" ]] || continue
+        [[ "$image_tag" == "$tag" || "$image_tag" == "$previous_tag" ]] && continue
+        docker image rm "${repo}:${image_tag}" > /dev/null || echo "could not remove old image ${repo}:${image_tag} (still in use?)" >&2
+    done < <(docker image ls "$repo" --format '{{.Tag}}')
+}
+
 if [[ ! "$tag" =~ ^[A-Za-z0-9_.-]{1,128}$ ]]; then
     echo "usage: $0 <image-tag> [image-repo]   (tag: letters, digits, _ . -)" >&2
     exit 64
@@ -91,6 +102,10 @@ require_secrets
 new_state="$(mktemp "$install_dir/.deploy.env.XXXXXX")"
 trap 'rm -f "$new_state"' EXIT
 previous_tag="$(grep -E '^IMAGE_TAG=' "$state_file" 2>/dev/null | cut -d= -f2- || true)"
+# Deploying the running tag again must not make it its own rollback target: keep the one recorded before.
+if [[ "$previous_tag" == "$tag" ]]; then
+    previous_tag="$(grep -E '^PREVIOUS_IMAGE_TAG=' "$state_file" | cut -d= -f2- || true)"
+fi
 printf 'APP_IMAGE_REPO=%s\nIMAGE_TAG=%s\nPREVIOUS_IMAGE_TAG=%s\n' "$repo" "$tag" "$previous_tag" > "$new_state"
 chmod 600 "$new_state"
 
@@ -105,6 +120,7 @@ compose_with "$new_state" pull app
 compose_with "$new_state" up -d --remove-orphans --wait --wait-timeout 300
 mv -f "$new_state" "$state_file"
 prune_public_volumes
+prune_old_images
 INSTALL_DIR="$install_dir" "$(dirname "${BASH_SOURCE[0]}")/rotate-slow-log.sh"
 compose_with "$state_file" ps
 echo "deployed tag $tag (previous: ${previous_tag:-none})"

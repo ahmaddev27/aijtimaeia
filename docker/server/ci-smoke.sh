@@ -13,6 +13,7 @@ redis_password="$(openssl rand -hex 16)"
 app_key="base64:$(openssl rand -base64 32)"
 failures=0
 compose=()
+services=(caddy app horizon scheduler pulse pulse-check mysql redis)
 
 # shellcheck source=docker/server/ci-backup-drill.sh
 source "$repo_root/docker/server/ci-backup-drill.sh"
@@ -60,7 +61,7 @@ check_published_ports() {
 
 check_non_root() {
     local service uid
-    for service in caddy app horizon scheduler pulse mysql redis; do
+    for service in "${services[@]}"; do
         uid="$("${compose[@]}" exec -T "$service" id -u)"
         [[ "$uid" != "0" ]] || fail "$service runs as root"
     done
@@ -68,7 +69,7 @@ check_non_root() {
 
 check_healthy() {
     local service status
-    for service in caddy app horizon scheduler pulse mysql redis; do
+    for service in "${services[@]}"; do
         status="$(docker inspect -f '{{.State.Health.Status}}' "$("${compose[@]}" ps -q "$service")")"
         [[ "$status" == "healthy" ]] || fail "$service health is $status"
     done
@@ -117,9 +118,41 @@ check_redis_password_not_in_argv() {
 
 check_memory_limits() {
     local service limit
-    for service in caddy app horizon scheduler pulse mysql redis; do
+    for service in "${services[@]}"; do
         limit="$(docker inspect -f '{{.HostConfig.Memory}}' "$("${compose[@]}" ps -q "$service")")"
         [[ "$limit" -gt 0 ]] || fail "$service has no memory limit"
+    done
+}
+
+# One line per network the service joined: "<name> <true|false>" (true = internal-only).
+service_networks() {
+    local service="$1" id network
+    id="$("${compose[@]}" ps -q "$service")"
+    # shellcheck disable=SC2016  # the braces are a docker template, not shell expansions
+    for network in $(docker inspect -f '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}' "$id"); do
+        printf '%s %s\n' "$network" "$(docker network inspect -f '{{.Internal}}' "$network")"
+    done
+}
+
+# mysql and redis have no route out; horizon runs the backup job and needs one (#326).
+check_network_isolation() {
+    local service networks
+    for service in mysql redis; do
+        networks="$(service_networks "$service")"
+        [[ "$networks" != *" false"* ]] || fail "$service is on a network with a route to the outside"
+        [[ "$networks" == *" true"* ]] || fail "$service is not on an internal network"
+    done
+    networks="$(service_networks horizon)"
+    [[ "$networks" == *" false"* ]] || fail "horizon runs the backup job but has no network with outbound access"
+}
+
+# shellcheck disable=SC2016  # the braces are a docker template, not shell expansions
+check_pids_and_logging() {
+    local service id
+    for service in "${services[@]}"; do
+        id="$("${compose[@]}" ps -q "$service")"
+        [[ "$(docker inspect -f '{{.HostConfig.PidsLimit}}' "$id")" -gt 0 ]] || fail "$service has no pids limit"
+        [[ "$(docker inspect -f '{{.HostConfig.LogConfig.Type}}' "$id")" == "journald" ]] || fail "$service does not log to journald"
     done
 }
 
@@ -194,6 +227,8 @@ main() {
     check_service_worker
     check_redis_password_not_in_argv
     check_memory_limits
+    check_network_isolation
+    check_pids_and_logging
     check_default_headers
     check_slow_log_private
     check_image_has_no_secrets

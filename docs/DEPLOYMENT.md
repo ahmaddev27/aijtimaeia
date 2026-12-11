@@ -19,9 +19,9 @@
    ```bash
    sudo ADMIN_USER=deploy ADMIN_IPS="203.0.113.10 203.0.113.11" docker/server/harden.sh
    ```
-   يضبط: SSH بمفتاح فقط ودون root، وUFW (يسمح بـ 80 و443 للجميع، وSSH لعناوين الإدارة، أو لكل العناوين بمفتاح فقط عند `ADMIN_IPS="0.0.0.0/0 ::/0"`)، وfail2ban، والتحديثات الأمنية التلقائية. أبقِ الجلسة مفتوحة وجرّب دخولاً جديداً قبل إغلاقها.
+   يضبط: SSH بمفتاح فقط ودون root، وUFW (يسمح بـ 80 و443 للجميع، وSSH لعناوين الإدارة، أو لكل العناوين بمفتاح فقط عند `ADMIN_IPS="0.0.0.0/0 ::/0"`)، وfail2ban، والتحديثات الأمنية التلقائية، وتشديد sshd (بلا تمرير منافذ أو وكيل أو X11، وفصل الجلسات الخاملة بـ `ClientAliveInterval 300`/`ClientAliveCountMax 2`، وخوارزميات MAC من نوع etm فقط)، ودمج `/etc/docker/daemon.json`، وإعداد journald، ومؤقّت تدوير سجل MySQL البطيء. أبقِ الجلسة مفتوحة وجرّب دخولاً جديداً قبل إغلاقها.
 
-   يكتب السكربت إعدادات SSH في `/etc/ssh/sshd_config.d/00-hardening.conf` (وليس `99-`)، ويحذف `99-hardening.conf` القديم إن وُجد. السبب: sshd يعتمد **أول** قيمة يقرؤها لكل خيار، والملفات تُقرأ بترتيب الاسم، وصور Ubuntu السحابية تأتي بـ `50-cloud-init.conf` فيه `PasswordAuthentication yes`، فكان ملف `99-` يخسر وتبقى كلمة المرور مفعّلة. بعد إعادة التحميل يتحقق السكربت من الإعداد الفعلي عبر `sshd -T` (كلمة المرور وroot وkbd-interactive كلها `no`) ويتوقف برسالة واضحة إن لم يتحقق. السكربت آمن عند إعادة تشغيله.
+   يكتب السكربت إعدادات SSH في `/etc/ssh/sshd_config.d/00-hardening.conf` (وليس `99-`)، ويحذف `99-hardening.conf` القديم إن وُجد. السبب: sshd يعتمد **أول** قيمة يقرؤها لكل خيار، والملفات تُقرأ بترتيب الاسم، وصور Ubuntu السحابية تأتي بـ `50-cloud-init.conf` فيه `PasswordAuthentication yes`، فكان ملف `99-` يخسر وتبقى كلمة المرور مفعّلة. بعد إعادة التحميل يتحقق السكربت من الإعداد الفعلي عبر `sshd -T` (كلمة المرور وroot وkbd-interactive كلها `no`) ويتوقف برسالة واضحة إن لم يتحقق. يتحقق أيضاً بـ `sshd -t` قبل إعادة التحميل ويعيد الملفات القديمة إن رُفض الإعداد، وإعادة التحميل (reload) لا تقطع الجلسة الجارية. السكربت آمن عند إعادة تشغيله. ملاحظة: `AllowTcpForwarding no` يمنع أنفاق SSH (مثل ربط منفذ قاعدة البيانات)؛ استعمل `docker compose exec` بدلها.
 
    **النشر التلقائي (اختياري، يُنفَّذ بعد تثبيت Docker وإنشاء `.env`).** لا يتصل أي شيء بالخادم لينشر عليه: مؤقّت systemd على الخادم يسأل GitHub كل دقيقة عن رأس `main` ويسحب الصورة الجاهزة. المتغيران يُمرَّران معاً أو لا يُمرَّران، وإعادة تشغيل السكربت آمنة:
    ```bash
@@ -67,11 +67,29 @@ sudo chown deploy:deploy /opt/aijtimaeia
 
 يرفض `deploy.sh` النشر إذا كان `APP_KEY` أو `DB_PASSWORD` أو `REDIS_PASSWORD` أو `APP_BUSINESS_TIMEZONE` فارغاً أو `null` أو احتوت كلمة مرور Redis على رموز غير مسموحة، ولا يطبع القيم. مستوى السجل في الإنتاج `warning` دائماً (`PROD_LOG_LEVEL` لتغييره)؛ قيمة `LOG_LEVEL` في `.env` تُتجاهل.
 
-#### حدود الذاكرة وعدد العمّال (خادم 4 GB)
-كل خدمة لها `mem_limit` في `docker/compose.prod.yml` وتُضبط من `.env`: `MYSQL_MEM_LIMIT` (1536m، و`innodb_buffer_pool_size` 896M في `docker/mysql/my.cnf`)، `REDIS_MEM_LIMIT` (256m)، `APP_MEM_LIMIT` (1g)، `HORIZON_MEM_LIMIT` (512m)، `SCHEDULER_MEM_LIMIT` (256m)، `PULSE_MEM_LIMIT` (256m)، `CADDY_MEM_LIMIT` (128m). عدد عمّال PHP-FPM `FPM_MAX_CHILDREN` (الافتراضي 10، نحو 100 MB لكل عامل)، ولرابط الأعضاء العام مجمّع مستقل صغير `FPM_INTAKE_CHILDREN` (الافتراضي 3، المنفذ 9001) كي لا يستهلك فيضان عليه عمّال النظام. يحدّ Redis ذاكرته بـ `REDIS_MAXMEMORY` (الافتراضي 160mb تحت `REDIS_MEM_LIMIT` لتبقى مساحة لنسخ AOF) بسياسة `volatile-lru`: تُطرد عند الامتلاء المفاتيح ذات المدة فقط (الجلسات وعدّادات الحدود وكاشات TTL)، أما قوائم الطوابير والمفاتيح الدائمة فلا مدة لها فلا تُطرد. على خادم أكبر ارفع `FPM_MAX_CHILDREN` و`APP_MEM_LIMIT` معاً، وقِس بـ `docker stats` و`ps --no-headers -o rss -C php-fpm` داخل حاوية `app`. التصدير والـ PDF يبقيان بثّاً مع مهلات طويلة، لذلك لا تخفّض `APP_MEM_LIMIT` تحت 1g.
+#### حدود الذاكرة وعدد العمّال (خادم 8 GB)
+كل خدمة لها `mem_limit` في `docker/compose.prod.yml` وتُضبط من `.env`: `MYSQL_MEM_LIMIT` (1536m، و`innodb_buffer_pool_size` 896M في `docker/mysql/my.cnf`)، `REDIS_MEM_LIMIT` (256m)، `APP_MEM_LIMIT` (2560m)، `HORIZON_MEM_LIMIT` (512m)، `SCHEDULER_MEM_LIMIT` (256m)، `PULSE_MEM_LIMIT` (256m)، `PULSE_CHECK_MEM_LIMIT` (128m)، `CADDY_MEM_LIMIT` (128m). عدد عمّال PHP-FPM `FPM_MAX_CHILDREN` (الافتراضي 16، نحو 100 MB للعامل المشغول)، ولرابط الأعضاء العام مجمّع مستقل صغير `FPM_INTAKE_CHILDREN` (الافتراضي 3، المنفذ 9001) كي لا يستهلك فيضان عليه عمّال النظام. يحدّ Redis ذاكرته بـ `REDIS_MAXMEMORY` (الافتراضي 160mb تحت `REDIS_MEM_LIMIT` لتبقى مساحة لنسخ AOF) بسياسة `volatile-lru`: تُطرد عند الامتلاء المفاتيح ذات المدة فقط (الجلسات وعدّادات الحدود وكاشات TTL)، أما قوائم الطوابير والمفاتيح الدائمة فلا مدة لها فلا تُطرد. على خادم أكبر ارفع `FPM_MAX_CHILDREN` و`APP_MEM_LIMIT` معاً، وقِس بـ `docker stats` و`ps --no-headers -o rss -C php-fpm` داخل حاوية `app`. التصدير والـ PDF يبقيان بثّاً مع مهلات طويلة، لذلك لا تخفّض `APP_MEM_LIMIT` تحت 2g.
+
+**حساب الذاكرة (خادم 8 GB):**
+
+| البند | الحساب | الذاكرة |
+|---|---|---|
+| عمّال النظام | 16 × 100 MB (مشغول) | 1600 MB |
+| عمّال الرابط العام | 3 × 50 MB | 150 MB |
+| العامل الرئيسي وOPcache وJIT | | نحو 250 MB |
+| **ذروة حاوية `app`** | | نحو 2000 MB، وسقفها 2560m يترك نحو 500 MB لذروة تصدير أو PDF |
+| باقي الحاويات (سقوفها) | mysql 1536 + redis 256 + horizon 512 + scheduler 256 + pulse 256 + pulse-check 128 + caddy 128 | 3072 MB |
+| **مجموع السقوف** | 2560 + 3072 | 5632 MB (نحو 5.5 GB) |
+| المتبقي للنظام وذاكرة الملفات وdocker وsshd | 8192 − 5632 | نحو 2.5 GB |
+
+القيمة القديمة (`FPM_MAX_CHILDREN=20` مع سقف 2g) كانت تتجاوز السقف عند ذروة مشغولة (20 × 100 + 3 × 50 + 33 > 2048)، فيقتل النواة عامل FPM. إن كانت قيمتها ما تزال في `.env` على الخادم فاحذرها أو اضبطها على 16، وأزل `APP_MEM_LIMIT=2g` ليسري الافتراضي الجديد. لكل خدمة أيضاً `pids_limit` (caddy 256، app 512، horizon 256، scheduler 128، pulse 128، pulse-check 64، mysql 512، redis 128، public-init 32) يوقف تفرّع عمليات منفلت قبل أن يستهلك الخادم.
 
 كلمات المرور عشوائية وطويلة (`openssl rand -hex 24`). لا تُكتب في أي ملف داخل المستودع.
 مستخدم root في MySQL له كلمة مرور عشوائية لا تُحفظ؛ التطبيق لا يحتاجه. للصيانة الاستثنائية استخدم `docker compose exec mysql` مع إعادة تهيئة موثقة من MySQL.
+
+**كلمة root المولّدة في سجل الحاوية.** عند أول تشغيل على مجلد بيانات فارغ تطبع صورة MySQL كلمة root العشوائية في سجل الحاوية (`GENERATED ROOT PASSWORD`)، وبما أن السجلات تذهب إلى journald فقد تبقى هناك. بعد الإعداد الأول: (1) غيّر كلمة root إلى قيمة جديدة لا تُحفظ، أو اقفل الحساب: `ALTER USER 'root'@'localhost' PASSWORD EXPIRE;` من `docker compose exec mysql mysql -uroot -p`؛ (2) السطر القديم يبقى في journald حتى تنتهي مدة الاحتفاظ (شهر)، وتغيير الكلمة في الخطوة الأولى يُبطله؛ إن أردت مسحه فوراً فـ `sudo journalctl --rotate && sudo journalctl --vacuum-time=1s` يمسح كل السجلات المحفوظة (وليس هذه الحاوية وحدها)، ثم تأكد بـ `journalctl CONTAINER_TAG=aijtimaeia-mysql-1 | grep -i "ROOT PASSWORD"` أنه لا يُرجع شيئاً؛ (3) لا تضع كلمة root في `.env` ولا في أي ملف.
+
+**root من أي مضيف.** يضبط compose الآن `MYSQL_ROOT_HOST=localhost`، لكنه لا يسري إلا على مجلد بيانات جديد. على الخادم القائم يوجد `root@'%'` ويُحذف يدوياً بموافقة المالك، بعد نسخة احتياطية وبكلمة root الحالية: `DROP USER IF EXISTS 'root'@'%'; FLUSH PRIVILEGES;` ثم `SELECT user, host FROM mysql.user;` وتأكد أن `root` لا يظهر إلا مع `localhost`.
 
 ### 1.4 الدخول إلى GHCR
 لا حاجة له: صورة الإنتاج في GHCR قابلة للقراءة دون تسجيل دخول (المستودع عام)، والنشر التلقائي والنشر اليدوي يسحبانها بلا توكن. لا يُخزَّن أي توكن على الخادم.
@@ -141,10 +159,20 @@ cd /opt/aijtimaeia && docker/server/deploy.sh <الوسم> ghcr.io/<المالك
 
 ## 6. التشغيل اليومي
 - الحالة: `docker compose --env-file .env --env-file .deploy.env -f docker/compose.prod.yml ps`
-- اللوجات (مدوّرة 10MB × 5 لكل حاوية): نفس الأمر مع `logs --tail=100 app`.
-- سجل MySQL البطيء `slow.log` يحوي نص SQL (قد يتضمن أسماء أو هويات بحث)، فهو بصلاحية 600 لمستخدم `mysql` ويُدوَّر بـ `docker/server/rotate-slow-log.sh` (نسخ ثم تفريغ، 7 نسخ). يعمل بعد كل نشر، وأضف تشغيله يومياً: `0 3 * * * INSTALL_DIR=/opt/aijtimaeia /opt/aijtimaeia/docker/server/rotate-slow-log.sh`. لا يُرسل الملف خارج الخادم، ويفحصه `ci-smoke.sh`.
+- اللوجات تذهب إلى journald (برنامج التشغيل `journald` ووسم `CONTAINER_TAG` = اسم الحاوية)، فتبقى بعد كل نشر يعيد إنشاء الحاويات. القراءة: `journalctl CONTAINER_TAG=aijtimaeia-app-1 --since "1 hour ago"` (الأسماء: `aijtimaeia-<الخدمة>-1` لـ caddy وapp وhorizon وscheduler وpulse وpulse-check وmysql وredis)، ولا يزال `docker compose ... logs --tail=100 app` يعمل. يضبط `harden.sh` journald ليحفظ على القرص بسقف 1G ومدة شهر (`/etc/systemd/journald.conf.d/aijtimaeia.conf`). يحتاج المستخدم الإداري إلى مجموعة `systemd-journal` أو `sudo` لقراءة سجلات غيره.
+- مفاتيح Docker العامة في `/etc/docker/daemon.json` يدمجها `harden.sh` دون مسح ما فيه: `live-restore` وتدوير سجل json-file وno-new-privileges. لا يعيد تشغيل docker إلا إن تغيّر الملف فعلاً، ويطبع تحذيراً واضحاً؛ شغّله في وقت هادئ، أو مع `SKIP_DOCKER_RESTART=1` ثم أعد تشغيل docker يدوياً لاحقاً.
+- بطاقة الخوادم في Pulse تغذّيها خدمة `pulse-check` (`php artisan pulse:check`)، ولا تحتاج إعداداً.
+- بعد كل نشر ناجح يحذف `deploy.sh` صور التطبيق القديمة (`$APP_IMAGE_REPO:<tag>`) وأحجام `aijtimaeia_public_<tag>` القديمة ويُبقي الوسم الحالي والسابق فقط (للرجوع). لا يستعمل `--force`، فما تستعمله حاوية لا يُحذف ويُبلَّغ عنه فقط.
+- الشبكات: `backend` داخلية فقط (mysql وredis عليها وحدها)، و`edge` لـ caddy وapp، و`egress` شبكة خارجية للخروج فقط تنضم إليها حاوية `horizon` وحدها لأن مهمة النسخ الاحتياطي (طابور `critical`) تعمل فيها وترفع إلى وجهة rclone.
+- سجل MySQL البطيء `slow.log` يحوي نص SQL (قد يتضمن أسماء أو هويات بحث)، فهو بصلاحية 600 لمستخدم `mysql` ويُدوَّر بـ `docker/server/rotate-slow-log.sh` (نسخ ثم تفريغ، 7 نسخ). يعمل بعد كل نشر، ويثبّت `harden.sh` مؤقّت systemd يومياً الساعة 03:00 (`aijtimaeia-rotate-slow-log.timer`، شغّله بصفة المستخدم الإداري؛ تحقق بـ `systemctl list-timers aijtimaeia-rotate-slow-log.timer`). لا يُرسل الملف خارج الخادم، ويفحصه `ci-smoke.sh`.
 - كل الحاويات `restart: unless-stopped` وبلا root، ولكل خدمة healthcheck.
 - **Pulse عبر Redis:** يفرض ملف compose القيمتين `PULSE_INGEST_DRIVER=redis` و`PULSE_REDIS_CONNECTION=queues` لكل حاويات Laravel، فلا يلزم تعديل `.env` على الخادم. كل طلب يضيف قياساته إلى stream في قاعدة Redis الخاصة بالطوابير (رقم 3، لا يمسّها `cache:clear`)، وحاوية `pulse` (`php artisan pulse:work`، حد ذاكرة `PULSE_MEM_LIMIT`) تجمعها وتكتبها في `pulse_aggregates` دفعات: upsert واحد لكل (فترة، مفتاح) في الدفعة بدل واحد لكل طلب، فلا ينتظر المستخدمون أقفال الصفوف الساخنة (مثل `spatie.permission.cache` و`settings:version`). إن توقفت `pulse` لم يتأثر أي طلب، لكن اللوحة تتأخر ويكبر الـ stream حتى يقلّمه Pulse (`PULSE_INGEST_KEEP`، 7 أيام). عند النشر الأول يكفي `up -d` (يبني الحاوية الجديدة)، ولا خطوة يدوية. التطوير المحلي على Laragon يبقى على `PULSE_INGEST_DRIVER=storage` (الافتراضي) ولا يحتاج `pulse:work`.
+
+### 6.1 صيانة دورية
+- **تحديث حزم Docker شهرياً (يدوي).** التحديثات التلقائية لا تشمل حزم Docker Engine لأنها من مستودع خارجي. مرة كل شهر في وقت هادئ: `sudo apt-get update && apt list --upgradable 2>/dev/null | grep -i docker`، ثم `sudo apt-get install --only-upgrade docker-ce docker-ce-cli containerd.io docker-compose-plugin docker-buildx-plugin`. مع `live-restore` تبقى الحاويات تعمل أثناء تحديث المحرك؛ بعده `docker compose ... ps` وتأكد أن الكل `healthy`.
+- **سجل MySQL الثنائي (binlog).** مفعّل بصيغة ROW ويُحفظ 7 أيام (`binlog_expire_logs_seconds`)، وهو يحوي صفوفاً كاملة بما فيها بيانات شخصية، فهو جزء من البيانات الواجب حمايتها: لا يُنسخ ولا يُرسل ولا يُحمَّل خارج الخادم، ولا تُوسَّع مدة الاحتفاظ دون قرار، وأي تشفير للقرص يغطيه.
+- **فحص `queue:failed` أسبوعياً.** `docker compose ... exec scheduler php artisan queue:failed` (أو شاشة Horizon). الوظائف الفاشلة (خاصة النسخ الاحتياطي) تبقى 30 يوماً ثم تُقلَّم. لا توجد تنبيهات تلقائية على الفشل حتى يختار المالك قناة (بريد أو رسائل)، فالفحص اليدوي هو الضمان الوحيد حالياً.
+- **بعد تغيير `harden.sh`:** شغّله مرة أخرى (آمن عند التكرار)، وجرّب دخول SSH جديداً قبل إغلاق الجلسة الحالية.
 
 ## 7. النسخ الاحتياطي والاستعادة
 

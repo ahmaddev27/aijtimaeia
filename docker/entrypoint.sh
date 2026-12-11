@@ -1,5 +1,5 @@
 #!/bin/sh
-# Container entrypoint. Usage: <image> [php-fpm | horizon | scheduler | pulse | <any command>]
+# Container entrypoint. Usage: <image> [php-fpm | horizon | scheduler | pulse | pulse-check | <any command>]
 # Caches are built here, at start, never at image build: they depend on the runtime .env.
 set -eu
 
@@ -30,6 +30,15 @@ case "$command" in
     pulse)
         optimize
         exec php artisan pulse:work
+        ;;
+    pulse-check)
+        optimize
+        # On a fresh install the stack starts before the migration (a separate, deliberate step). Its first
+        # samples would crash `pulse:work` on the missing tables, so wait until they exist.
+        until php artisan db:table pulse_entries > /dev/null 2>&1; do
+            sleep 15
+        done
+        exec php artisan pulse:check
         ;;
     *)
         exec "$@"
