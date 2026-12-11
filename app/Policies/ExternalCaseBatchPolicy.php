@@ -9,7 +9,7 @@ use App\Support\GovernorateAccess;
 
 /**
  * A batch follows the same governorate restriction as its requests (GovernorateAccess); the super admin passes
- * through Gate::before. Creating needs the user's own governorate: a batch is always made for it, never for another.
+ * through Gate::before. Creating needs a governorate to work on: the user's own, or any one for a user who reaches all of them (#327).
  */
 class ExternalCaseBatchPolicy
 {
@@ -25,7 +25,7 @@ class ExternalCaseBatchPolicy
 
     public function create(User $user): bool
     {
-        return $user->can(Permission::ExternalCasesBatch->value) && $user->governorate_id !== null;
+        return $user->can(Permission::ExternalCasesBatch->value) && GovernorateAccess::hasAny($user, Permission::ExternalCasesAllGovernorates);
     }
 
     public function print(User $user, ExternalCaseBatch $batch): bool

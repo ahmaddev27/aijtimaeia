@@ -32,13 +32,14 @@ class ExternalCaseBatchController extends Controller
     public function create(ExternalCaseBatchCandidatesRequest $request, ExternalCaseBatchPageService $pages): Response
     {
         return Inertia::render('external-cases/batches/create', [
-            'candidates' => $pages->candidates($request->user(), $request->perPage()),
+            'candidates' => $pages->candidates($request->user(), $request->governorateId(), $request->perPage()),
+            'governorates' => $pages->batchGovernorates($request->user()),
         ]);
     }
 
     public function store(StoreExternalCaseBatchRequest $request, ExternalCaseBatchService $service): RedirectResponse
     {
-        $batch = $service->create($request->caseIds(), $request->user());
+        $batch = $service->create($request->caseIds(), $request->user(), $request->governorateId());
 
         return to_route('external-case-batches.show', $batch->id)
             ->with('status', __('external_cases.batch.created', ['number' => $batch->batch_number.'/'.$batch->batch_year]));

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { AppAlert } from '@/components/app-alert';
 import { EmptyState } from '@/components/empty-state';
+import { FilterSelect } from '@/components/filter-bar';
 import { ListPager } from '@/components/list-pager';
 import { ListTable, Td, Th } from '@/components/list-table';
 import { LtrText } from '@/components/ltr-text';
@@ -14,9 +15,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useConfirm } from '@/hooks/use-confirm';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
+import { toOptions } from '@/lib/select-value';
 import { dashboard } from '@/routes';
 import { create, index, store } from '@/routes/external-case-batches';
 import type { BreadcrumbItem } from '@/types';
+import type { NamedItem } from '../types';
 import type { Paging } from './types';
 
 type Candidate = {
@@ -28,7 +31,11 @@ type Candidate = {
     letter_date: string | null;
 };
 
-type Props = { candidates: Paging & { data: Candidate[] } };
+type Props = {
+    candidates: Paging & { data: Candidate[]; governorate_id: number | null };
+    /** The governorates a user who reaches all of them may batch for; empty for a user locked to their own. */
+    governorates: NamedItem[];
+};
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'الرئيسية', href: dashboard() },
@@ -36,7 +43,15 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'إنشاء كشف', href: create() },
 ];
 
-export default function ExternalCaseBatchCreate({ candidates }: Props) {
+export default function ExternalCaseBatchCreate({
+    candidates,
+    governorates,
+}: Props) {
+    const chooser = governorates.length > 0;
+    const governorateQuery =
+        candidates.governorate_id === null
+            ? {}
+            : { governorate_id: candidates.governorate_id };
     const confirm = useConfirm();
     const form = useForm<{ case_ids: number[] }>({ case_ids: [] });
     const onPage = candidates.data.map((row) => row.id);
@@ -65,7 +80,11 @@ export default function ExternalCaseBatchCreate({ candidates }: Props) {
             return;
         }
 
-        form.transform((data) => ({ ...data, case_ids: chosen }));
+        form.transform((data) => ({
+            ...data,
+            case_ids: chosen,
+            governorate_id: candidates.governorate_id,
+        }));
         form.post(store.url());
     };
 
@@ -80,12 +99,36 @@ export default function ExternalCaseBatchCreate({ candidates }: Props) {
                     description="اختر من الطلبات المعتمدة من المحافظة التي لم تدخل كشفاً بعد. تنتقل الطلبات المختارة إلى «بالكشف» ولا يتغيّر قرار المحافظة بعدها."
                 />
 
+                {chooser && (
+                    <div className="max-w-sm">
+                        <FilterSelect
+                            label="المحافظة"
+                            allLabel="اختر المحافظة"
+                            value={candidates.governorate_id}
+                            options={toOptions(governorates)}
+                            onChange={(value) =>
+                                router.get(
+                                    create.url({
+                                        query: value
+                                            ? { governorate_id: value }
+                                            : {},
+                                    }),
+                                )
+                            }
+                        />
+                    </div>
+                )}
+
                 {error && <AppAlert tone="error">{error}</AppAlert>}
 
                 {candidates.data.length === 0 ? (
                     <EmptyState
                         kind="none"
-                        title="لا توجد طلبات معتمدة بانتظار الكشف"
+                        title={
+                            chooser && candidates.governorate_id === null
+                                ? 'اختر المحافظة لعرض طلباتها المعتمدة'
+                                : 'لا توجد طلبات معتمدة بانتظار الكشف'
+                        }
                     />
                 ) : (
                     <form onSubmit={submit} className="flex flex-col gap-4">
@@ -208,7 +251,11 @@ export default function ExternalCaseBatchCreate({ candidates }: Props) {
                     lastPage={candidates.last_page}
                     onPage={(page) => {
                         form.setData('case_ids', []);
-                        router.get(create.url({ query: { page } }));
+                        router.get(
+                            create.url({
+                                query: { page, ...governorateQuery },
+                            }),
+                        );
                     }}
                 />
             </PageContainer>
