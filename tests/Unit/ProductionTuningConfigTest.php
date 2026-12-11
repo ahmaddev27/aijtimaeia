@@ -81,7 +81,8 @@ it('configures Caddy for h1/h2, compression, immutable assets and streaming', fu
         ->and($caddy)->toContain('?X-Content-Type-Options')
         ->and($caddy)->toContain('resp_headers>Location delete')
         ->and($caddy)->not->toContain('Content-Security-Policy')
-        ->and($caddy)->not->toMatch('/header\s+(?!@hashed)[^\n]*Cache-Control/');
+        ->and($caddy)->not->toMatch('/header\s+(?!@hashed|@serviceworker)[^\n]*Cache-Control/')
+        ->and($caddy)->toContain('header @serviceworker Cache-Control "no-cache"');
 });
 
 it('builds an authoritative classmap and runs artisan optimize at start', function () {

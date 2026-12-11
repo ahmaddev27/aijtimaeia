@@ -67,6 +67,8 @@ COPY --chown=www-data:www-data resources/fonts ./resources/fonts
 COPY --chown=www-data:www-data public ./public
 COPY --from=vendor --chown=www-data:www-data /var/www/html/vendor ./vendor
 COPY --from=assets --chown=www-data:www-data /var/www/html/public/build ./public/build
+# vite-plugin-pwa writes the service worker to public/sw.js (it must sit at the site root), not into public/build.
+COPY --from=assets --chown=www-data:www-data /var/www/html/public/sw.js ./public/sw.js
 
 # Package discovery only; config, route and view caches are built by the entrypoint.
 RUN mkdir -p storage/logs storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache \
