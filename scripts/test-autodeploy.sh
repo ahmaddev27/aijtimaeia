@@ -72,6 +72,10 @@ write_tarball() {
     mkdir -p "$top/docker/server" "$top/app"
     printf '#!/usr/bin/env bash\necho "deploy.sh|INSTALL_DIR=$INSTALL_DIR|DOCKER_CONFIG_set=$([[ -d "${DOCKER_CONFIG:-}" ]] && echo yes || echo no)|$*" >> "$STUB_CALLS"\nexit "${STUB_DEPLOY_EXIT:-0}"\n' > "$top/docker/server/deploy.sh"
     chmod +x "$top/docker/server/deploy.sh"
+    # A config file a container reads as its own non-root user (like the Caddyfile and the php ini files).
+    mkdir -p "$top/docker/php"
+    echo ':80' > "$top/docker/Caddyfile"
+    echo 'memory_limit=128M' > "$top/docker/php/zz-test.ini"
     echo "not part of docker/" > "$top/app/secret.txt"
     # Like GitHub: one top-level directory named owner-repo-sha, no "./" prefix.
     tar -czf "$work/source.tar.gz" -C "$work/tar-src" "owner-repo-${sha:0:7}"
@@ -166,6 +170,25 @@ test_new_sha_deploys() {
     run_auto "$sha"
     expect_idle "the same sha a minute later"
     [[ "$(cat "$calls")" == git\|* ]] || fail "the same sha a minute later: more than the git check ran"
+}
+
+# The timer unit runs with UMask=0077. The containers read docker/ files as their own non-root users
+# (Caddy could not open a 0600 Caddyfile and crashed), so the deployed tree must stay world-readable.
+test_docker_files_readable_under_strict_umask() {
+    reset_state
+    echo "$old_sha" > "$state_file"
+    local saved_umask
+    saved_umask="$(umask)"
+    umask 077
+    run_auto "$sha"
+    umask "$saved_umask"
+    [[ "$code" -eq 0 ]] || fail "strict umask: exit $code ($out)"
+    [[ -f "$install_dir/docker/Caddyfile" ]] || fail "strict umask: the Caddyfile was not deployed"
+    local unreadable
+    unreadable="$(find "$install_dir/docker" \( -type f ! -perm -o=r \) -o \( -type d ! -perm -o=rx \) | head -3)"
+    [[ -z "$unreadable" ]] || fail "strict umask: docker/ entries other users cannot read: $unreadable"
+    [[ -z "$(find "$install_dir/docker" -perm -o=w | head -1)" ]] || fail "strict umask: docker/ entries writable by others"
+    [[ -x "$install_dir/docker/server/deploy.sh" ]] || fail "strict umask: deploy.sh lost its execute bit"
 }
 
 test_failed_deploy_is_recorded_and_restored() {
@@ -483,6 +506,7 @@ test_unchanged_sha_is_a_noop
 test_first_run_counts_the_running_tag
 test_missing_image_is_a_noop
 test_new_sha_deploys
+test_docker_files_readable_under_strict_umask
 test_failed_deploy_is_recorded_and_restored
 test_transient_failure_is_not_recorded
 test_waiting_is_logged_once
