@@ -13,6 +13,9 @@ class ExternalCaseBatchCandidatesRequest extends FormRequest
 {
     use ChoosesBatchGovernorate;
 
+    /** A refused choice lands on the create page itself, which shows the error, never on the list (#335). */
+    protected $redirectRoute = 'external-case-batches.create';
+
     /**
      * The route's `external_cases.batch` permission is the gate. A user with no governorate sees an empty list:
      * the page offers nothing and the store route refuses them (ExternalCaseBatchPolicy::create).

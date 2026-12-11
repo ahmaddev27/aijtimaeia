@@ -46,6 +46,22 @@ it('lists a row for every active governorate with its account state', function (
             ->where('rows', fn ($rows) => collect($rows)->firstWhere('governorate_id', $with->id)['account']['id'] === $active->id));
 });
 
+it('sends the last login of each governorate account, empty when it never signed in', function () {
+    $this->freezeTime();
+    $seen = Governorate::factory()->create();
+    $fresh = Governorate::factory()->create();
+    Kit::account($seen, ['last_login_at' => now()->subDay()]);
+    Kit::account($fresh, ['last_login_at' => null]);
+
+    $this->actingAs(Kit::manager())->get(route('admin.governorate-accounts.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('rows', function ($rows) use ($seen, $fresh) {
+            $rows = collect($rows)->keyBy('governorate_id');
+
+            return $rows[$seen->id]['account']['last_login_at'] === now()->subDay()->toIso8601String()
+                && $rows[$fresh->id]['account']['last_login_at'] === null;
+        }));
+});
+
 it('creates the one account of a governorate with a one-time password and the portal role', function () {
     $governorate = Governorate::factory()->create();
     Kit::portalRole();

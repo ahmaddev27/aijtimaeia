@@ -83,6 +83,13 @@ describe('formatDateTime', () => {
         expect(formatDateTime('2026-01-02T00:05:00Z', 'UTC')).toBe('02-01-2026 00:05');
     });
 
+    it('reads h:mm ص/م in twelve-hour mode', () => {
+        expect(formatDateTime('2026-11-25T18:06:00Z', 'UTC', true)).toBe('25-11-2026 6:06 م');
+        expect(formatDateTime('2026-01-02T00:05:00Z', 'UTC', true)).toBe('02-01-2026 12:05 ص');
+        expect(formatDateTime('2026-01-02T12:00:00Z', 'UTC', true)).toBe('02-01-2026 12:00 م');
+        expect(formatDateTime('2026-01-02T09:30:00Z', 'UTC', true)).toBe('02-01-2026 9:30 ص');
+    });
+
     it('returns an empty string for missing or invalid input', () => {
         expect(formatDateTime(null)).toBe('');
         expect(formatDateTime('not a date')).toBe('');

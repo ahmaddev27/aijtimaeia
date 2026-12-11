@@ -57,7 +57,12 @@ const rows: GovernorateRow[] = [
         governorate_id: 3,
         governorate: 'محافظة ج',
         status: 'inactive',
-        account: { ...account, id: 8, username: 'gov.off' },
+        account: {
+            ...account,
+            id: 8,
+            username: 'gov.off',
+            last_login_at: '2026-11-25T09:05:00Z',
+        },
     },
 ];
 
@@ -80,6 +85,14 @@ describe('GovernorateAccountsIndex', () => {
         expect(screen.getAllByText('معطّل').length).toBeGreaterThan(0);
         expect(screen.getAllByText('بدون حساب').length).toBeGreaterThan(0);
         expect(screen.getAllByText('محافظة ب').length).toBeGreaterThan(0);
+    });
+
+    it('shows the last login, and says when the account never signed in', () => {
+        renderPage();
+
+        expect(screen.getAllByText('آخر دخول').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('25-11-2026 9:05 ص').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('لم يسجل دخول').length).toBeGreaterThan(0);
     });
 
     it('opens the create dialog for a governorate without an account', () => {

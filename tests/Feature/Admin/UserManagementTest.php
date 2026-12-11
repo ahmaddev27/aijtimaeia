@@ -109,6 +109,19 @@ it('never lists super admins, even to a super admin', function () {
     );
 });
 
+it('sends the last login of every listed user, empty for one who never signed in', function () {
+    $this->freezeTime();
+    $seen = User::factory()->create(['username' => 'seen.fake', 'last_login_at' => now()->subHour()]);
+    User::factory()->create(['username' => 'never.fake', 'last_login_at' => null]);
+
+    $this->actingAs(manager())->get(route('admin.users.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('users.data', function ($rows) use ($seen) {
+            $byName = collect($rows)->pluck('last_login_at', 'username');
+
+            return $byName['seen.fake'] === $seen->last_login_at->toIso8601String() && $byName['never.fake'] === null;
+        }));
+});
+
 it('never sends secrets in the list', function () {
     User::factory()->withTwoFactor()->create();
 
