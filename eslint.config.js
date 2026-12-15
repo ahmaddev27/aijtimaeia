@@ -1,8 +1,9 @@
 import js from '@eslint/js';
+import eslintReact from '@eslint-react/eslint-plugin';
 import stylistic from '@stylistic/eslint-plugin';
 import prettier from 'eslint-config-prettier/flat';
-import importPlugin from 'eslint-plugin-import';
-import react from 'eslint-plugin-react';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
+import { createNodeResolver, importX } from 'eslint-plugin-import-x';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import typescript from 'typescript-eslint';
@@ -30,36 +31,42 @@ export default [
     reactHooks.configs.flat['recommended-latest'],
     ...typescript.configs.recommended,
     {
-        ...react.configs.flat.recommended,
-        ...react.configs.flat['jsx-runtime'], // Required for React 17+
+        // Same guards the old eslint-plugin-react recommended set gave; React 19 removed the rest.
+        plugins: { '@eslint-react': eslintReact },
         languageOptions: {
             globals: {
                 ...globals.browser,
             },
         },
         rules: {
-            'react/react-in-jsx-scope': 'off',
-            'react/prop-types': 'off',
-            'react/no-unescaped-entities': 'off',
-        },
-        settings: {
-            react: {
-                version: 'detect',
-            },
+            '@eslint-react/no-missing-key': 'error',
+            '@eslint-react/no-missing-component-display-name': 'error',
+            '@eslint-react/no-direct-mutation-state': 'error',
+            '@eslint-react/no-unsafe-component-will-mount': 'error',
+            '@eslint-react/no-unsafe-component-will-receive-props': 'error',
+            '@eslint-react/no-unsafe-component-will-update': 'error',
+            '@eslint-react/jsx-no-comment-textnodes': 'error',
+            '@eslint-react/jsx-no-children-prop': 'error',
+            '@eslint-react/dom-no-dangerously-set-innerhtml-with-children':
+                'error',
+            '@eslint-react/dom-no-find-dom-node': 'error',
+            '@eslint-react/dom-no-render-return-value': 'error',
+            '@eslint-react/dom-no-unknown-property': 'error',
+            '@eslint-react/dom-no-unsafe-target-blank': 'error',
         },
     },
     {
         plugins: {
-            import: importPlugin,
+            'import-x': importX,
         },
         settings: {
-            'import/resolver': {
-                typescript: {
+            'import-x/resolver-next': [
+                createTypeScriptImportResolver({
                     alwaysTryTypes: true,
                     project: './tsconfig.json',
-                },
-                node: true,
-            },
+                }),
+                createNodeResolver(),
+            ],
         },
         rules: {
             // Native dialogs go through useConfirm(); scope analysis keeps the hook's own `confirm` allowed.
@@ -72,7 +79,7 @@ export default [
                     fixStyle: 'separate-type-imports',
                 },
             ],
-            'import/order': [
+            'import-x/order': [
                 'error',
                 {
                     groups: [
@@ -89,7 +96,7 @@ export default [
                     },
                 },
             ],
-            'import/consistent-type-specifier-style': [
+            'import-x/consistent-type-specifier-style': [
                 'error',
                 'prefer-top-level',
             ],
@@ -125,6 +132,11 @@ export default [
     {
         files: ['scripts/**/*.mjs', 'vitest.config.ts', 'tests/e2e/**/*.ts'],
         languageOptions: { globals: { ...globals.node } },
+    },
+    {
+        // The old plugin never looked at createElement props; tests pass `children` that way on purpose.
+        files: ['**/*.test.ts', '**/*.test.tsx'],
+        rules: { '@eslint-react/jsx-no-children-prop': 'off' },
     },
     prettier, // Turn off all rules that might conflict with Prettier
     {
