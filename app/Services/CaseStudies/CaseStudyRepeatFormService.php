@@ -17,7 +17,7 @@ class CaseStudyRepeatFormService
     public function __construct(
         private readonly CaseStudyRepository $studies,
         private readonly CasePersonLookupService $lookup,
-        private readonly RepeatedStudyFields $fields,
+        private readonly RepeatedStudy $fields,
         private readonly CaseStudyPresenter $presenter,
         private readonly LookupMapCache $lookups,
     ) {}

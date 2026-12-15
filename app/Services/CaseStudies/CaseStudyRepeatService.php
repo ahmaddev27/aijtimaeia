@@ -26,7 +26,7 @@ class CaseStudyRepeatService
         private readonly PersonRepository $persons,
         private readonly CaseStudyService $creation,
         private readonly DisbursementService $disbursements,
-        private readonly RepeatedStudyFields $fields,
+        private readonly RepeatedStudy $fields,
     ) {}
 
     /**

@@ -101,7 +101,7 @@ it('writes a created entry that names the repeated study and a disbursement entr
     $entries = Activity::query()->where('subject_type', $copy->getMorphClass())->where('subject_id', $copy->id)->get();
     $created = $entries->firstWhere('event', 'created');
     expect($entries)->toHaveCount(2)
-        ->and($created->properties['attributes']['repeats_case_study_id'])->toEqual($source->id)
+        ->and($created->attribute_changes['attributes']['repeats_case_study_id'])->toEqual($source->id)
         ->and(Activity::query()->where('subject_id', $source->id)->where('subject_type', $source->getMorphClass())->count())->toBe(0);
 });
 

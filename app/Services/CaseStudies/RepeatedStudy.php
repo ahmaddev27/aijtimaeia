@@ -11,7 +11,7 @@ use App\Models\CaseStudy;
  * number, date, snapshot, governorate or money. It also says whether the source has everything the create form
  * requires, so an imported study that lacks a field goes through the filled form instead.
  */
-class RepeatedStudyFields
+class RepeatedStudy
 {
     /** @return array<string, mixed> the columns of the study, in the form's own value types */
     public function study(CaseStudy $source): array

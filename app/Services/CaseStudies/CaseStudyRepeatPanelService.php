@@ -26,7 +26,7 @@ class CaseStudyRepeatPanelService
 
     public function __construct(
         private readonly CaseStudyRepository $studies,
-        private readonly RepeatedStudyFields $fields,
+        private readonly RepeatedStudy $fields,
         private readonly BudgetCardService $budgets,
         private readonly LookupMapCache $lookups,
         private readonly CaseStudyPresenter $presenter,
