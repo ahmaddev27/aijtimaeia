@@ -73,6 +73,7 @@ function setup(canUpdate: boolean) {
     render(
         <CreateCaseStudy
             prefill={prefill}
+            source={null}
             lookups={lookups}
             options={options}
             can_update_person={canUpdate}

@@ -27,6 +27,12 @@ class EloquentCaseStudyRepository implements CaseStudyRepository
         'rejection_reason', 'created_by', 'created_at', 'updated_at',
     ];
 
+    private const REPEAT_COLUMNS = [
+        'id', 'person_id', 'outgoing_number', 'outgoing_year', 'task_title', 'family_size', 'housing_type', 'housing_condition',
+        'rent_amount', 'rent_currency', 'case_description', 'sender_type', 'sender_committee_id', 'sender_name',
+        'amount', 'currency', 'budget_fund_id', 'status', 'disbursed_at',
+    ];
+
     private const PERSON_COLUMNS = [
         'id', 'national_id', 'national_id_raw', 'id_status', 'full_name', 'gender', 'birth_date', 'marital_status', 'address',
         'phone_primary', 'governorate_id', 'sector_id', 'region_id', 'org_task_id', 'deleted_at',
@@ -102,6 +108,23 @@ class EloquentCaseStudyRepository implements CaseStudyRepository
             ->select(self::SHOW_COLUMNS)
             ->with(['creator:id,name', 'disburser:id,name', 'rejecter:id,name'])
             ->find($id);
+    }
+
+    public function findForRepeat(int $id): ?CaseStudy
+    {
+        return CaseStudy::query()->select(self::REPEAT_COLUMNS)->find($id);
+    }
+
+    public function lockForRepeat(int $id): ?CaseStudy
+    {
+        return CaseStudy::query()->select(self::REPEAT_COLUMNS)->whereKey($id)->lockForUpdate()->first();
+    }
+
+    public function countDisbursedOfPerson(int $personId, bool $lock = false): int
+    {
+        $query = CaseStudy::query()->where('person_id', $personId)->where('status', CaseStudyStatus::Disbursed->value);
+
+        return ($lock ? $query->lockForUpdate() : $query)->count();
     }
 
     public function personByNationalId(string $nationalId): ?Person
