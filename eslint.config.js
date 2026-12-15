@@ -1,5 +1,5 @@
-import eslintReact from '@eslint-react/eslint-plugin';
 import js from '@eslint/js';
+import eslintReact from '@eslint-react/eslint-plugin';
 import stylistic from '@stylistic/eslint-plugin';
 import prettier from 'eslint-config-prettier/flat';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
@@ -132,6 +132,11 @@ export default [
     {
         files: ['scripts/**/*.mjs', 'vitest.config.ts', 'tests/e2e/**/*.ts'],
         languageOptions: { globals: { ...globals.node } },
+    },
+    {
+        // The old plugin never looked at createElement props; tests pass `children` that way on purpose.
+        files: ['**/*.test.ts', '**/*.test.tsx'],
+        rules: { '@eslint-react/jsx-no-children-prop': 'off' },
     },
     prettier, // Turn off all rules that might conflict with Prettier
     {
