@@ -46,6 +46,9 @@ type Props = {
     repeat: StudyRepeat;
     /** Loaded when the dialog opens: undefined until it arrives. */
     budget?: CardBudget | null;
+    /** The balance request failed (no answer, 403, 419, 429, 500…): the dialog offers «إعادة المحاولة». */
+    loadFailed?: boolean;
+    onRetry?: () => void;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 };
@@ -82,7 +85,46 @@ function otherError(errors: Errors): string | undefined {
     return key === undefined ? undefined : errors[key];
 }
 
-function RepeatForm({ studyId, repeat, budget, open, onOpenChange }: Props) {
+function BudgetLoadState({
+    failed,
+    onRetry,
+}: {
+    failed: boolean;
+    onRetry?: () => void;
+}) {
+    if (failed) {
+        return (
+            <AppAlert tone="error" title="تعذّر تحميل رصيد البند">
+                <p>لا يمكن تأكيد الصرف قبل تحميل الرصيد.</p>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-2 min-h-11"
+                    icon={actionIcons.apply}
+                    onClick={onRetry}
+                >
+                    إعادة المحاولة
+                </Button>
+            </AppAlert>
+        );
+    }
+
+    return (
+        <p role="status" className="text-sm text-muted-foreground">
+            جارٍ تحميل رصيد البند…
+        </p>
+    );
+}
+
+function RepeatForm({
+    studyId,
+    repeat,
+    budget,
+    loadFailed = false,
+    onRetry,
+    open,
+    onOpenChange,
+}: Props) {
     const { source } = repeat;
     const [amount, setAmount] = useState(plainAmount(source.amount));
     const [currency, setCurrency] = useState(source.currency ?? '');
@@ -147,9 +189,7 @@ function RepeatForm({ studyId, repeat, budget, open, onOpenChange }: Props) {
                 <AppAlert tone="error">{otherError(errors)}</AppAlert>
             )}
             {budget === undefined && (
-                <p role="status" className="text-sm text-muted-foreground">
-                    جارٍ تحميل رصيد البند…
-                </p>
+                <BudgetLoadState failed={loadFailed} onRetry={onRetry} />
             )}
             <AmountCurrencyFields
                 amount={amount}
@@ -206,6 +246,16 @@ export function RepeatButton({
 }) {
     const dialog = repeat.mode === 'dialog';
     const [open, setOpen] = useState(() => dialog && asked());
+    const [loadFailed, setLoadFailed] = useState(false);
+
+    // Opening again starts a fresh load, so an old failure is not shown.
+    const changeOpen = (next: boolean) => {
+        if (next) {
+            setLoadFailed(false);
+        }
+
+        setOpen(next);
+    };
 
     useEffect(() => {
         if (!dialog && asked()) {
@@ -215,10 +265,16 @@ export function RepeatButton({
 
     // The budget is built on demand: the first opening (also by ?repeat=1) asks for it.
     useEffect(() => {
-        if (open && budget === undefined) {
-            router.reload({ only: ['repeat_budget'] });
+        if (open && budget === undefined && !loadFailed) {
+            // Only these two callbacks run on a failed request (onError is for validation errors), and they run
+            // even though the global handlers cancel the event after their toast.
+            router.reload({
+                only: ['repeat_budget'],
+                onHttpException: () => setLoadFailed(true),
+                onNetworkError: () => setLoadFailed(true),
+            });
         }
-    }, [open, budget]);
+    }, [open, budget, loadFailed]);
 
     return (
         <>
@@ -228,7 +284,7 @@ export function RepeatButton({
                     variant="outline"
                     className="min-h-11"
                     icon={actionIcons.disburse}
-                    onClick={() => setOpen(true)}
+                    onClick={() => changeOpen(true)}
                 >
                     صرف جديد
                 </Button>
@@ -245,8 +301,10 @@ export function RepeatButton({
                     studyId={study.id}
                     repeat={repeat}
                     budget={budget}
+                    loadFailed={loadFailed}
+                    onRetry={() => setLoadFailed(false)}
                     open={open}
-                    onOpenChange={setOpen}
+                    onOpenChange={changeOpen}
                 />
             )}
         </>

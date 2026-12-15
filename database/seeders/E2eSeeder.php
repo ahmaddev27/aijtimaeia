@@ -52,6 +52,7 @@ class E2eSeeder extends Seeder
     private const PERSON_ROLE_NAMES = [
         'viewer' => 'e2e_persons_viewer',
         'clerk' => 'e2e_governorate_clerk',
+        'studies' => 'e2e_case_studies_viewer',
     ];
 
     /** @var array<string, mixed> */
@@ -132,6 +133,7 @@ class E2eSeeder extends Seeder
         $make('e2e.approver', 'معتمد صرف (تجريبي)', RoleName::DisbursementApprover->value);
         $make('e2e.reports', 'مشاهد تقارير (تجريبي)', RoleName::ReportsViewer->value);
         $make('e2e.viewer', 'مستعلم فقط (تجريبي)', self::PERSON_ROLE_NAMES['viewer']);
+        $make('e2e.studies', 'مشاهد دراسات (تجريبي)', self::PERSON_ROLE_NAMES['studies']);
         $make('e2e.logout', 'حساب خروج (تجريبي)', self::PERSON_ROLE_NAMES['viewer']);
         $make('e2e.gov_a', 'موظف المحافظة أ (تجريبي)', self::PERSON_ROLE_NAMES['clerk'], $governorates['a']);
         // The one real governorate account (portal only): its role holds exactly the role's default permissions.
@@ -144,6 +146,8 @@ class E2eSeeder extends Seeder
         Role::findOrCreate(RoleName::SuperAdmin->value, 'web');
         Role::findOrCreate(RoleName::GovernorateStaff->value, 'web')->syncPermissions(RoleName::GovernorateStaff->defaultPermissions());
         Role::findOrCreate(self::PERSON_ROLE_NAMES['viewer'], 'web')->syncPermissions([Permission::PersonsView->value]);
+        // Sees case studies but can neither create nor disburse: no seeded role does (#348).
+        Role::findOrCreate(self::PERSON_ROLE_NAMES['studies'], 'web')->syncPermissions([Permission::CaseStudiesView->value]);
         // Deliberately without external_cases.all_governorates: the scope is the user's own governorate.
         Role::findOrCreate(self::PERSON_ROLE_NAMES['clerk'], 'web')->syncPermissions([
             Permission::ExternalCasesView->value, Permission::ExternalCasesCreate->value,

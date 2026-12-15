@@ -230,7 +230,7 @@ it('refuses the same payload posted twice: only one new study is created', funct
     $again = $this->actingAs($user)->postJson(route('case-studies.repeat', $source), $body);
 
     $again->assertUnprocessable()->assertJsonValidationErrors('repeat');
-    expect($again->json('errors.repeat.0'))->toContain('سُجّل صرف')->and(CaseStudy::query()->count())->toBe(2);
+    expect($again->json('errors.repeat.0'))->toContain('تغيّرت دراسات')->and(CaseStudy::query()->count())->toBe(2);
 });
 
 it('refuses a stale dialog when the person was paid through another study, and accepts a fresh count', function () {
@@ -244,6 +244,22 @@ it('refuses a stale dialog when the person was paid through another study, and a
 
     $this->actingAs($user)->postJson(route('case-studies.repeat', $source), repeatBody($source))->assertRedirect();
     expect(CaseStudy::query()->count())->toBe(3);
+});
+
+it('refuses a dialog opened before a disbursed study of the person was deleted, with a sentence that fits', function () {
+    $source = disbursedSource();
+    $other = disbursedSource(person: $source->person);
+    $stale = repeatBody($source);
+    $other->delete();
+    $user = Form::user(REPEAT_PERMISSIONS);
+
+    $response = $this->actingAs($user)->postJson(route('case-studies.repeat', $source), $stale);
+
+    $response->assertUnprocessable()->assertJsonValidationErrors('repeat');
+    expect($response->json('errors.repeat.0'))->toContain('أعد تحميل الصفحة')->and($response->json('errors.repeat.0'))->toContain('حذف دراسة مصروفة')
+        ->and(CaseStudy::query()->count())->toBe(1);
+
+    $this->actingAs($user)->postJson(route('case-studies.repeat', $source), repeatBody($source))->assertRedirect();
 });
 
 it('requires the count the dialog saw', function () {

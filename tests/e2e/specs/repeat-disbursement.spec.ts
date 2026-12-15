@@ -63,6 +63,47 @@ test.describe('repeat a disbursement (manager)', () => {
     });
 });
 
+test.describe('repeat a disbursement (studies viewer without create or approve)', () => {
+    test.use({ storageState: stateFile('studies') });
+
+    test('sees the study but has no button, and the server refuses the post', async ({
+        page,
+    }) => {
+        const id = data.case_studies.repeat.id;
+        const response = await page.goto(`/case-studies/${id}`);
+
+        expect(response?.status()).toBe(200);
+        await expect(
+            page.getByText(String(data.case_studies.repeat.number)).first(),
+        ).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'صرف جديد' }),
+        ).toHaveCount(0);
+        await expect(
+            page.getByRole('link', { name: 'صرف جديد' }),
+        ).toHaveCount(0);
+
+        const refused = await page.request.post(`/case-studies/${id}/repeat`, {
+            headers: {
+                Accept: 'application/json',
+                'X-XSRF-TOKEN': decodeURIComponent(
+                    (await page.context().cookies()).find(
+                        (cookie) => cookie.name === 'XSRF-TOKEN',
+                    )?.value ?? '',
+                ),
+            },
+            data: {
+                amount: '10',
+                currency: 'ILS',
+                budget_fund_id: null,
+                seen_disbursements: 1,
+            },
+        });
+
+        expect(refused.status()).toBe(403);
+    });
+});
+
 test.describe('repeat a disbursement (viewer without create)', () => {
     test.use({ storageState: stateFile('viewer') });
 
