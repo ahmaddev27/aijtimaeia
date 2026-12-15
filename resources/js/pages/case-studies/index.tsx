@@ -376,10 +376,10 @@ export default function CaseStudiesIndex({
                                 {can.monthly_sheet && (
                                     <Button
                                         variant="outline"
+                                        icon={actionIcons.exportExcel}
                                         className="min-h-11"
                                         onClick={() => setSheetOpen(true)}
                                     >
-                                        <ActionIcon name="exportExcel" />
                                         كشف شهري
                                     </Button>
                                 )}
