@@ -13,8 +13,8 @@ use App\Services\CaseStudies\ContactSheetRows;
 use App\Services\Export\ExcelOnlyDefinition;
 use App\Services\Export\ExportCriteria;
 use App\Support\BusinessTime;
-use Illuminate\Support\Arr;
 use Generator;
+use Illuminate\Support\Arr;
 
 /**
  * The monthly contact sheet (#350): one row per study of a month with the name, national ID, phone and sender, and
