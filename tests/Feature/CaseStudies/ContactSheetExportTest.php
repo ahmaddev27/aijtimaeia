@@ -5,6 +5,7 @@ use App\Models\Committee;
 use App\Models\Governorate;
 use App\Models\Person;
 use App\Models\User;
+use App\Services\Export\ExportConcurrencyGuard;
 use App\Services\Lookups\LookupMapCache;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -206,7 +207,7 @@ it('audits the download with filter keys and the rows, and no personal data', fu
 
 it('refuses a second download of the same user while one runs', function () {
     $user = sheetUser();
-    $lease = app(App\Services\Export\ExportConcurrencyGuard::class)->lease($user->id);
+    $lease = app(ExportConcurrencyGuard::class)->lease($user->id);
 
     $this->actingAs($user)->get(route('exports.download', ['type' => 'case_study_contact_sheet', 'month' => '2025-01']))->assertStatus(429);
 

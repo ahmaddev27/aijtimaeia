@@ -59,7 +59,7 @@ final class CaseStudyContactSheetExport extends ExcelOnlyDefinition
     public function rules(): array
     {
         return [
-            'month' => ['required', 'bail', 'string', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/', $this->withinRange(...)],
+            'month' => ['required', 'bail', 'string', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/', self::monthInRange(...)],
             ...Arr::only(CaseStudyListFilters::exportRules(), ['status', 'governorate_id', 'sender']),
         ];
     }
@@ -123,7 +123,7 @@ final class CaseStudyContactSheetExport extends ExcelOnlyDefinition
     }
 
     /** @param  callable(string): mixed  $fail */
-    private function withinRange(string $attribute, mixed $value, callable $fail): void
+    private static function monthInRange(string $attribute, mixed $value, callable $fail): void
     {
         if ($value < self::EARLIEST_MONTH || $value > BusinessTime::now()->format('Y-m')) {
             $fail((string) __('case_studies.contact_sheet.month_out_of_range'));
