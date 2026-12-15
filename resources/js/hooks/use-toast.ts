@@ -59,32 +59,47 @@ export function startDismissTimer(
     return () => clearTimeout(timer);
 }
 
-type FlashLike = { status: string | null; error?: string | null };
+/**
+ * `id` is new on every response that flashes something. Inertia 3 keeps the old object for props that are deeply
+ * equal, so two equal messages in a row are told apart by their id, not by the object.
+ */
+type FlashLike = {
+    id?: string | null;
+    status: string | null;
+    error?: string | null;
+};
+
+const isNewFlash = (flash: FlashLike, lastShownId: string | null) =>
+    Boolean(flash.id) && flash.id !== lastShownId;
 
 /** The message to show for a response's flash, or null when it was already shown or is empty. */
 export function nextFlashMessage(
     flash: FlashLike | undefined,
-    lastShown: unknown,
+    lastShownId: string | null,
 ): string | null {
-    return flash?.status && flash !== lastShown ? flash.status : null;
+    return flash?.status && isNewFlash(flash, lastShownId)
+        ? flash.status
+        : null;
 }
 
 /** The error message to show for a response's flash, or null when it was already shown or is empty. */
 export function nextFlashError(
     flash: FlashLike | undefined,
-    lastShown: unknown,
+    lastShownId: string | null,
 ): string | null {
-    return flash?.error && flash !== lastShown ? flash.error : null;
+    return flash?.error && isNewFlash(flash, lastShownId)
+        ? flash.error
+        : null;
 }
 
 /** Shows the server's Arabic flash message once per response that carries it. */
 export function useFlashToast(): void {
     const { flash } = usePage().props;
-    const lastShown = useRef<unknown>(null);
+    const lastShownId = useRef<string | null>(null);
 
     useEffect(() => {
-        const message = nextFlashMessage(flash, lastShown.current);
-        const error = nextFlashError(flash, lastShown.current);
+        const message = nextFlashMessage(flash, lastShownId.current);
+        const error = nextFlashError(flash, lastShownId.current);
 
         if (message) {
             toast.success(message);
@@ -95,7 +110,7 @@ export function useFlashToast(): void {
         }
 
         if (message || error) {
-            lastShown.current = flash;
+            lastShownId.current = flash?.id ?? null;
         }
     }, [flash]);
 }
