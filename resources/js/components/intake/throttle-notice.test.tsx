@@ -20,7 +20,9 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 const respond = (status: number) =>
-    act(() => handlers.current.invalid({ detail: { response: { status } } }));
+    act(() =>
+        handlers.current.httpException({ detail: { response: { status } } }),
+    );
 
 describe('the throttle notice', () => {
     afterEach(cleanup);

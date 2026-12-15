@@ -11,7 +11,7 @@ export function ThrottleNotice() {
     const [throttled, setThrottled] = useState(false);
 
     useEffect(() => {
-        const stopInvalid = router.on('invalid', (event) => {
+        const stopInvalid = router.on('httpException', (event) => {
             setThrottled(event.detail.response.status === 429);
         });
         const stopStart = router.on('start', () => setThrottled(false));

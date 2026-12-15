@@ -15,7 +15,7 @@
             }
         </style>
 
-        <title inertia>طلب مساعدة</title>
+        <title data-inertia>طلب مساعدة</title>
 
         @viteReactRefresh
         @vite(['resources/js/intake.tsx', "resources/js/pages/{$page['component']}.tsx"])
