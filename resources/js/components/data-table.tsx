@@ -1,16 +1,14 @@
-import type { ColumnDef, Row } from '@tanstack/react-table';
-import {
-    flexRender,
-    getCoreRowModel,
-    useReactTable,
-} from '@tanstack/react-table';
+import type { Row } from '@tanstack/react-table';
+import { flexRender, useTable } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { ClickableRow, ListTable, Td, Th } from '@/components/list-table';
 import { TableSkeleton } from '@/components/skeletons';
+import type { AppColumnDef, AppTableFeatures } from '@/lib/table-features';
+import { appTableFeatures } from '@/lib/table-features';
 
-type Props<TData> = {
-    columns: ColumnDef<TData, unknown>[];
+type Props<TData extends Record<string, unknown>> = {
+    columns: AppColumnDef<TData>[];
     data: TData[];
     isLoading?: boolean;
     /** «filtered» when filters hide the rows, so the message is «no results», not «no data». */
@@ -22,7 +20,9 @@ type Props<TData> = {
     rowHref?: (row: TData) => string | null;
 };
 
-function columnTitle<TData>(column: ColumnDef<TData, unknown>): string {
+function columnTitle<TData extends Record<string, unknown>>(
+    column: AppColumnDef<TData>,
+): string {
     if (typeof column.header === 'string') {
         return column.header;
     }
@@ -30,10 +30,14 @@ function columnTitle<TData>(column: ColumnDef<TData, unknown>): string {
     return column.meta?.label ?? '';
 }
 
-function RowCard<TData>({ row }: { row: Row<TData> }) {
+function RowCard<TData extends Record<string, unknown>>({
+    row,
+}: {
+    row: Row<AppTableFeatures, TData>;
+}) {
     return (
         <div className="space-y-2 rounded-lg border p-4">
-            {row.getVisibleCells().map((cell) => (
+            {row.getAllCells().map((cell) => (
                 <div
                     key={cell.id}
                     className="flex items-start justify-between gap-3 text-sm"
@@ -55,9 +59,9 @@ function RowCard<TData>({ row }: { row: Row<TData> }) {
 
 /**
  * Presentational wrapper on TanStack Table. Sorting and paging are done on the
- * server, so only the core row model is used. A table from md up, cards below.
+ * server, so no optional table feature is registered. A table from md up, cards below.
  */
-export function DataTable<TData>({
+export function DataTable<TData extends Record<string, unknown>>({
     columns,
     data,
     isLoading = false,
@@ -67,12 +71,10 @@ export function DataTable<TData>({
     emptyAction,
     rowHref,
 }: Props<TData>) {
-    // TanStack's table object is not memo-safe, so the React compiler skips this component on purpose.
-    // eslint-disable-next-line react-hooks/incompatible-library
-    const table = useReactTable({
+    const table = useTable({
+        features: appTableFeatures,
         columns,
         data,
-        getCoreRowModel: getCoreRowModel(),
     });
 
     if (isLoading) {
@@ -117,7 +119,7 @@ export function DataTable<TData>({
                             key={row.id}
                             href={rowHref?.(row.original) ?? null}
                         >
-                            {row.getVisibleCells().map((cell) => (
+                            {row.getAllCells().map((cell) => (
                                 <Td key={cell.id}>
                                     {flexRender(
                                         cell.column.columnDef.cell,

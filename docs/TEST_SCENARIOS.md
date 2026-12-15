@@ -89,6 +89,10 @@
 | التراجع بسبب للمدير فقط | إيجابي | مدير النظام | Playwright: `approval.spec.ts` |
 | الباحث لا يدخل شاشة الاعتماد (403) | سلبي | باحث | Playwright: `approval.spec.ts` |
 | انتقالات الحالة والتزامن | سلبي | معتمد صرف | Pest: `tests/Feature/Disbursements` |
+| «صرف جديد» من صفحة الدراسة بمبلغ آخر، فتنشأ دراسة جديدة مصروفة والأصلية لا تتغير | إيجابي | مدير النظام | Playwright: `repeat-disbursement.spec.ts` + Pest: `CaseStudies/RepeatDisbursementTest.php` + `Flows/RepeatDisbursementFlowTest.php` |
+| «صرف جديد» لدراسة ناقصة يفتح النموذج المعبّأ `?from` بدل النافذة | إيجابي | مدير النظام | Playwright: `repeat-disbursement.spec.ts` |
+| «صرف جديد» من تبويب دراسات الحالة (موبايل) يفتح النافذة، وبدون صلاحية الإنشاء لا يظهر | إيجابي وسلبي | مدير النظام ومستعلم | Playwright: `repeat-disbursement.spec.ts` + Vitest: `repeat-button.test.tsx` |
+| رفض غير المصروفة والمحذوفة وشخص محذوف ومصدر ناقص، و403 لكل صلاحية ناقصة، والتراجع الكامل إن فشل الصرف | سلبي | معتمد صرف | Pest: `CaseStudies/RepeatDisbursementTest.php` |
 
 ## 5. إعدادات الكتاب
 

@@ -6,6 +6,7 @@ use App\Enums\CaseStudySenderType;
 use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
 use App\Enums\HousingType;
+use Carbon\CarbonInterface;
 use Database\Factories\CaseStudyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int|null $budget_fund_id
  * @property Currency|null $rent_currency
  * @property CaseStudyStatus $status
+ * @property CarbonInterface|null $disbursed_at
  * @property CaseStudySenderType|null $sender_type
  * @property int|null $sender_committee_id
  * @property string|null $sender_name

@@ -1,9 +1,4 @@
-import type { ColumnDef } from '@tanstack/react-table';
-import {
-    flexRender,
-    getCoreRowModel,
-    useReactTable,
-} from '@tanstack/react-table';
+import { flexRender, useTable } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { useMemo } from 'react';
 import { ClickableRow, ListTable, Td, Th } from '@/components/list-table';
@@ -11,6 +6,8 @@ import { cellValue, columnCell } from '@/components/persons/cell-value';
 import { PersonNameLink } from '@/components/persons/person-name-link';
 import type { ColumnOption, PersonRow } from '@/lib/persons';
 import { personLink } from '@/lib/persons';
+import type { AppColumnDef } from '@/lib/table-features';
+import { appTableFeatures } from '@/lib/table-features';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -52,7 +49,7 @@ export function ResultsTable({
     dir,
     onSort,
 }: Props) {
-    const defs = useMemo<ColumnDef<PersonRow>[]>(
+    const defs = useMemo<AppColumnDef<PersonRow>[]>(
         () =>
             columns.map((key) => ({
                 id: key,
@@ -70,12 +67,10 @@ export function ResultsTable({
             })),
         [columns, options],
     );
-    // TanStack's table object is not memo-safe, so the React compiler skips this component on purpose.
-    // eslint-disable-next-line react-hooks/incompatible-library
-    const table = useReactTable({
+    const table = useTable({
+        features: appTableFeatures,
         columns: defs,
         data: rows,
-        getCoreRowModel: getCoreRowModel(),
         getRowId: (row) => String(row.id),
     });
 
@@ -133,7 +128,7 @@ export function ResultsTable({
                         key={row.id}
                         href={personLink(row.original.id).href}
                     >
-                        {row.getVisibleCells().map((cell) => (
+                        {row.getAllCells().map((cell) => (
                             <Td
                                 key={cell.id}
                                 title={titleOf(cell.getValue())}
