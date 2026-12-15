@@ -103,7 +103,6 @@ class HandleInertiaRequests extends Middleware
         return $user?->can('governorate_letters.view') === true ? $this->letters->unopenedCount() : null;
     }
 
-    /** A Fortify status slug becomes its Arabic text; any other message is already text. */
     private function flashId(Request $request): ?string
     {
         $flashed = $request->session()->get('status') !== null || $request->session()->get('error') !== null;
@@ -111,6 +110,7 @@ class HandleInertiaRequests extends Middleware
         return $flashed ? (string) Str::uuid() : null;
     }
 
+    /** A Fortify status slug becomes its Arabic text; any other message is already text. */
     private function statusMessage(mixed $status): mixed
     {
         $key = 'auth.status.'.$status;
