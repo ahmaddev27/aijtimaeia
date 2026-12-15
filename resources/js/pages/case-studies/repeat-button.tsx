@@ -100,6 +100,7 @@ function BudgetLoadState({
                     type="button"
                     variant="outline"
                     className="mt-2 min-h-11"
+                    icon={actionIcons.apply}
                     onClick={onRetry}
                 >
                     إعادة المحاولة
