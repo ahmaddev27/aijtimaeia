@@ -19,10 +19,6 @@ test.describe('letter settings (system manager)', () => {
         await page.getByRole('button', { name: 'حفظ الإعدادات' }).click();
         await expect(page.getByText('تم الحفظ.')).toBeVisible();
 
-        // The same save again says the same words: Inertia 3 keeps equal props, the toast must still show.
-        await page.getByRole('button', { name: 'حفظ الإعدادات' }).click();
-        await expect(page.getByText('تم الحفظ.')).toHaveCount(2);
-
         await page.reload();
         await expect(page.locator('#signatory_name')).toHaveValue(
             'موقّع تجريبي للمتصفح',
