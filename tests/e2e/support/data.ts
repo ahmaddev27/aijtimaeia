@@ -25,7 +25,9 @@ export type SeedData = {
         | 'revert'
         | 'reject_dup'
         | 'corr_one'
-        | 'corr_two',
+        | 'corr_two'
+        | 'repeat'
+        | 'repeat_form',
         SeededPerson
     >;
     case_studies: Record<
@@ -35,7 +37,9 @@ export type SeedData = {
         | 'reject_dup'
         | 'revert'
         | 'corr_one'
-        | 'corr_two',
+        | 'corr_two'
+        | 'repeat'
+        | 'repeat_form',
         SeededCase
     >;
     external_cases: Record<

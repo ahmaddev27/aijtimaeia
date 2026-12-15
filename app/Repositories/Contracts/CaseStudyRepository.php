@@ -53,6 +53,20 @@ interface CaseStudyRepository
     /** The study with the names of the users who created, disbursed or rejected it; null when missing or deleted. */
     public function findForShow(int $id): ?CaseStudy;
 
+    /**
+     * The study a «صرف جديد» copies, with the columns it copies and the money of its disbursement; null when missing or deleted.
+     * The locked one is for the transaction that creates the copy: the source cannot change under it.
+     */
+    public function findForRepeat(int $id): ?CaseStudy;
+
+    public function lockForRepeat(int $id): ?CaseStudy;
+
+    /**
+     * How many live disbursed studies the person has. The locked read sees the last commit, not the transaction's old
+     * snapshot, so a «صرف جديد» can tell that another disbursement landed after its dialog was opened.
+     */
+    public function countDisbursedOfPerson(int $personId, bool $lock = false): int;
+
     /** The person who holds this normalized national id, a soft-deleted one included (the form must tell them apart). */
     public function personByNationalId(string $nationalId): ?Person;
 

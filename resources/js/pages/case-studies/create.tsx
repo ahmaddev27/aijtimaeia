@@ -48,8 +48,17 @@ import type { StudyFields } from './create-study-section';
 import { CreateStudySection } from './create-study-section';
 import { PersonSummary } from './person-summary';
 
+/** `?from=<id>` (#337): the fields and the sending party of an earlier study the form opens filled from. */
+type Source = {
+    id: number;
+    number: string;
+    study: StudyFields;
+    sender: SenderFields;
+};
+
 type Props = {
     prefill: LookupResult | null;
+    source: Source | null;
     lookups: Lookups;
     options: {
         genders: Option[];
@@ -99,6 +108,7 @@ const PERSON_FIELD = 'input:not([disabled]), [role="combobox"]:not([disabled])';
 
 export default function CreateCaseStudy({
     prefill,
+    source,
     lookups,
     options,
     can_update_person,
@@ -113,6 +123,7 @@ export default function CreateCaseStudy({
         ...EMPTY_STUDY,
         ...EMPTY_SENDER,
         task_title: found?.task_title ?? '',
+        ...(source ? { ...source.study, ...source.sender } : {}),
     });
     const [phase, setPhase] = useState<Phase>(initialPhase(prefill));
     const [stored, setStored] = useState<PersonFields | null>(storedAtStart);
@@ -278,6 +289,16 @@ export default function CreateCaseStudy({
                     title="إنشاء دراسة حالة"
                     description="ابحث برقم الهوية ثم أكمل بيانات الدراسة، أو أدخل شخصاً بلا هوية يدوياً."
                 />
+
+                {source && (
+                    <AppAlert tone="info">
+                        البيانات معبّأة من الدراسة{' '}
+                        <bdi dir="ltr" className="tabular-nums">
+                            {source.number}
+                        </bdi>
+                        . راجعها ثم احفظ لإنشاء دراسة جديدة.
+                    </AppAlert>
+                )}
 
                 <div className="grid items-start gap-6 xl:grid-cols-2">
                     <FormSection

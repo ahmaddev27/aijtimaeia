@@ -10,6 +10,7 @@ use App\Enums\Permission;
 use App\Http\Requests\CaseStudies\LookupCasePersonRequest;
 use App\Http\Requests\CaseStudies\StoreCaseStudyRequest;
 use App\Services\CaseStudies\CasePersonLookupService;
+use App\Services\CaseStudies\CaseStudyRepeatFormService;
 use App\Services\CaseStudies\CaseStudySenderService;
 use App\Services\CaseStudyService;
 use App\Support\OutgoingNumber;
@@ -21,20 +22,34 @@ use Inertia\Response;
 
 class CaseStudyCreationController extends Controller
 {
-    /** `?person=<id>` opens the form with that person filled in (the button on the person's page). */
-    public function create(Request $request, CasePersonLookupService $lookup, CaseStudySenderService $sender): Response
+    /**
+     * `?person=<id>` opens the form with that person filled in (the button on the person's page). `?from=<id>` opens
+     * it filled from an earlier study (#337), which needs case_studies.view as well; it wins over `person`.
+     */
+    public function create(Request $request, CasePersonLookupService $lookup, CaseStudySenderService $sender, CaseStudyRepeatFormService $repeat): Response
     {
-        $personId = $request->integer('person');
-        $prefill = $personId > 0 ? ($lookup->byPersonId($personId) ?? abort(404)) : null;
         $user = $request->user();
+        $fromId = $request->integer('from');
+        $from = $fromId > 0 ? $this->repeatSource($repeat, $fromId, $user->can(Permission::CaseStudiesView->value)) : null;
+        $personId = $request->integer('person');
+        $prefill = $from['prefill'] ?? ($personId > 0 ? ($lookup->byPersonId($personId) ?? abort(404)) : null);
 
         return Inertia::render('case-studies/create', [
             'prefill' => $prefill,
+            'source' => $from['source'] ?? null,
             'lookups' => $lookup->formLookups(),
             'options' => [...$this->options(), 'committees' => $sender->committeeOptions()],
             'can_update_person' => $user->can(Permission::PersonsUpdate->value),
             'can_create_person' => $user->can(Permission::PersonsCreate->value),
         ]);
+    }
+
+    /** @return array{prefill: array<string, mixed>, source: array<string, mixed>} */
+    private function repeatSource(CaseStudyRepeatFormService $repeat, int $id, bool $mayView): array
+    {
+        $mayView || abort(403);
+
+        return $repeat->build($id) ?? abort(404);
     }
 
     public function lookupPerson(LookupCasePersonRequest $request, CasePersonLookupService $lookup): JsonResponse

@@ -76,7 +76,7 @@ class CaseStudyService
 
             $study = $this->studies->insert([
                 ...$input->study,
-                ...$this->sender->resolve($input->study),
+                ...$this->sender->resolve($input->study, $input->repeatOf),
                 'person_id' => $person->getKey(),
                 'outgoing_number' => $number->number,
                 'outgoing_year' => $number->year,
@@ -87,7 +87,7 @@ class CaseStudyService
                 'created_by' => auth()->id(),
             ]);
 
-            $this->recordCreated($study);
+            $this->recordCreated($study, $input->repeatOf === null ? [] : ['repeats_case_study_id' => $input->repeatOf->getKey()]);
             DataVersion::bumpAfterCommit();
 
             return $study;
@@ -153,10 +153,14 @@ class CaseStudyService
         auth()->user()?->can($permission->value) || throw new AuthorizationException(__('case_study_create.errors.'.$message));
     }
 
-    /** The created audit entry of a study; the Excel import writes the same entry for each of its studies. */
-    public function recordCreated(CaseStudy $study): void
+    /**
+     * The created audit entry of a study; the Excel import writes the same entry for each of its studies.
+     *
+     * @param  array<string, mixed>  $extra  more attributes of the entry (the internal id of the study a repeat copies)
+     */
+    public function recordCreated(CaseStudy $study, array $extra = []): void
     {
-        $this->audit->created(AuditLogName::CaseStudy, $study, $this->auditedAttributes($study));
+        $this->audit->created(AuditLogName::CaseStudy, $study, $this->auditedAttributes($study) + $extra);
     }
 
     /**
