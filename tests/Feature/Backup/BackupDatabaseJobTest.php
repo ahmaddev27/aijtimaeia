@@ -129,6 +129,17 @@ it('schedules the backup and the failed-job pruning daily in the business timezo
         ->and($prune->timezone)->toBe('Europe/Bucharest');
 });
 
+it('runs the nightly backup only when a storage is configured', function (?string $remote, bool $runs) {
+    config(['backup.remote' => $remote]);
+    $backup = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains($e->command, 'backup:run'));
+
+    expect($backup->filtersPass(app()))->toBe($runs);
+})->with([
+    'configured' => ['offsite:backups/aijtimaeia', true],
+    'empty' => ['', false],
+    'missing' => [null, false],
+]);
+
 it('counts only the deletes that succeeded and warns without the object name', function () {
     Log::spy();
     Process::fake([
