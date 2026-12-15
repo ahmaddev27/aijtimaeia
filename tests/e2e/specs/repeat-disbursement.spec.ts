@@ -74,7 +74,7 @@ test.describe('repeat a disbursement (studies viewer without create or approve)'
 
         expect(response?.status()).toBe(200);
         await expect(
-            page.getByText(data.case_studies.repeat.number).first(),
+            page.getByText(String(data.case_studies.repeat.number)).first(),
         ).toBeVisible();
         await expect(
             page.getByRole('button', { name: 'صرف جديد' }),
