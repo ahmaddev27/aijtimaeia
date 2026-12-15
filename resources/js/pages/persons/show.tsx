@@ -414,7 +414,10 @@ export default function PersonShow({
                     )}
                     {tab === 'cases' && can_view_case_studies && (
                         <Deferred data="case_studies" fallback={loading}>
-                            <CaseStudiesTab caseStudies={case_studies} />
+                            <CaseStudiesTab
+                                caseStudies={case_studies}
+                                canRepeat={canCreateCaseStudy}
+                            />
                         </Deferred>
                     )}
                     {tab === 'history' && (

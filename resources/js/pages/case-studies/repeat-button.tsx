@@ -1,0 +1,216 @@
+import { Link, router } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { ActionIcon } from '@/components/action-icon';
+import { AppAlert } from '@/components/app-alert';
+import { FormDialog } from '@/components/form-dialog';
+import { LtrText } from '@/components/ltr-text';
+import { Button } from '@/components/ui/button';
+import { useDialogExit } from '@/hooks/use-dialog-exit';
+import { actionIcons } from '@/lib/action-icons';
+import type { ComboboxOption } from '@/lib/combobox';
+import { create, repeat as repeatRoute, show } from '@/routes/case-studies';
+import { LiveBudgetWarning } from '../disbursements/budget-warning';
+import type { CardBudget } from '../disbursements/budget-warning';
+import {
+    AmountCurrencyFields,
+    BudgetLineField,
+    missingFields,
+    plainAmount,
+} from '../disbursements/disbursement-fields';
+import type { Errors } from '../disbursements/disbursement-fields';
+
+/** What the study page sends for «صرف جديد» (null when the button must not show). */
+export type StudyRepeat = {
+    /** `dialog` asks for the money here; `form` opens the filled create form. */
+    mode: 'dialog' | 'form';
+    complete: boolean;
+    today: string;
+    source: {
+        number: string;
+        date: string | null;
+        amount: string | null;
+        currency: string | null;
+        currency_label: string | null;
+        budget_fund_id: number | null;
+    };
+    currencies: ComboboxOption[];
+    governorate: string | null;
+    budget: CardBudget | null;
+    pending: { id: number; number: string } | null;
+};
+
+type Props = {
+    studyId: number;
+    repeat: StudyRepeat;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+};
+
+function filledFormUrl(studyId: number): string {
+    return create({ query: { from: studyId } }).url;
+}
+
+function PendingWarning({ pending }: { pending: StudyRepeat['pending'] }) {
+    if (!pending) {
+        return null;
+    }
+
+    return (
+        <AppAlert tone="warning" title="لهذا الشخص دراسة قيد الانتظار">
+            <Link
+                href={show(pending.id)}
+                className="inline-flex min-h-11 items-center underline underline-offset-4"
+            >
+                فتح الدراسة&nbsp;<LtrText>{pending.number}</LtrText>
+            </Link>
+        </AppAlert>
+    );
+}
+
+function RepeatForm({ studyId, repeat, open, onOpenChange }: Props) {
+    const { source } = repeat;
+    const [amount, setAmount] = useState(plainAmount(source.amount));
+    const [currency, setCurrency] = useState(source.currency ?? '');
+    const [fundId, setFundId] = useState(
+        source.budget_fund_id === null ? '' : String(source.budget_fund_id),
+    );
+    const [errors, setErrors] = useState<Errors>({});
+    const [processing, setProcessing] = useState(false);
+
+    const submit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const missing = missingFields(amount, currency);
+
+        if (processing) {
+            return;
+        }
+
+        if (missing.amount || missing.currency) {
+            setErrors(missing);
+
+            return;
+        }
+
+        router.post(
+            repeatRoute.url(studyId),
+            {
+                amount,
+                currency,
+                budget_fund_id: fundId === '' ? null : Number(fundId),
+            },
+            {
+                onStart: () => setProcessing(true),
+                onError: (serverErrors) => setErrors(serverErrors),
+                onFinish: () => setProcessing(false),
+            },
+        );
+    };
+
+    return (
+        <FormDialog
+            open={open}
+            onOpenChange={(next) => !processing && onOpenChange(next)}
+            onSubmit={submit}
+            title="صرف جديد لنفس الشخص"
+            description={`آخر صرف: ${source.amount ? `${plainAmount(source.amount)} ${source.currency_label ?? ''}` : '—'} بتاريخ ${source.date ?? '—'} (الدراسة ${source.number}). تُنشأ دراسة جديدة بنفس بياناتها وتُصرف فوراً.`}
+            submitLabel="تأكيد الصرف"
+            submitIcon={actionIcons.disburse}
+            processing={processing}
+        >
+            <PendingWarning pending={repeat.pending} />
+            <p className="text-sm text-muted-foreground">
+                تاريخ الصرف الجديد: <LtrText>{repeat.today}</LtrText>
+            </p>
+            {errors.repeat && <AppAlert tone="error">{errors.repeat}</AppAlert>}
+            <AmountCurrencyFields
+                amount={amount}
+                currency={currency}
+                currencies={repeat.currencies}
+                errors={errors}
+                onAmountChange={setAmount}
+                onCurrencyChange={setCurrency}
+            />
+            <BudgetLineField
+                governorate={repeat.governorate}
+                budget={repeat.budget}
+                value={fundId}
+                onChange={setFundId}
+                error={errors.budget_fund_id}
+            />
+            <LiveBudgetWarning
+                budget={repeat.budget}
+                amount={amount}
+                currency={currency}
+                fundId={fundId}
+            />
+            <Link
+                href={filledFormUrl(studyId)}
+                className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline"
+            >
+                تعديل البيانات أولاً
+            </Link>
+        </FormDialog>
+    );
+}
+
+/** The form is mounted keyed by the opening, so each opening starts from the source study's money. */
+export function RepeatDialog(props: Props) {
+    const exit = useDialogExit(props.open ? true : null);
+
+    return <RepeatForm key={exit.session} {...props} />;
+}
+
+/** `?repeat=1` (the person page's link) opens the dialog at once, or the filled form in form mode. */
+function asked(): boolean {
+    return new URLSearchParams(window.location.search).get('repeat') === '1';
+}
+
+/** «صرف جديد»: the dialog for a complete study of a user who may disburse, the filled create form otherwise. */
+export function RepeatButton({
+    study,
+    repeat,
+}: {
+    study: { id: number };
+    repeat: StudyRepeat;
+}) {
+    const dialog = repeat.mode === 'dialog';
+    const [open, setOpen] = useState(() => dialog && asked());
+
+    useEffect(() => {
+        if (!dialog && asked()) {
+            router.visit(filledFormUrl(study.id), { replace: true });
+        }
+    }, [dialog, study.id]);
+
+    return (
+        <>
+            {dialog ? (
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11"
+                    icon={actionIcons.disburse}
+                    onClick={() => setOpen(true)}
+                >
+                    صرف جديد
+                </Button>
+            ) : (
+                <Button asChild variant="outline" className="min-h-11">
+                    <Link href={filledFormUrl(study.id)}>
+                        <ActionIcon name="disburse" />
+                        صرف جديد
+                    </Link>
+                </Button>
+            )}
+            {dialog && (
+                <RepeatDialog
+                    studyId={study.id}
+                    repeat={repeat}
+                    open={open}
+                    onOpenChange={setOpen}
+                />
+            )}
+        </>
+    );
+}

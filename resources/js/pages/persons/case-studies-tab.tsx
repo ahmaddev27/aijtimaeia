@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react';
+import { ActionIcon } from '@/components/action-icon';
 import { StatusBadge } from '@/components/status-badge';
 import { formatMoney } from '@/lib/format';
+import { Button } from '@/components/ui/button';
 import { show } from '@/routes/case-studies';
 
 export type PersonCaseStudy = {
@@ -15,8 +17,11 @@ export type PersonCaseStudy = {
 
 export function CaseStudiesTab({
     caseStudies,
+    canRepeat = false,
 }: {
     caseStudies?: PersonCaseStudy[];
+    /** «صرف جديد» (#337) needs case_studies.create; the study page checks the rest. */
+    canRepeat?: boolean;
 }) {
     if (!caseStudies) {
         return null;
@@ -53,6 +58,21 @@ export function CaseStudiesTab({
                         status={study.status.value}
                         label={study.status.label}
                     />
+                    {canRepeat && study.status.value === 'disbursed' && (
+                        <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="min-h-11 sm:ms-auto"
+                        >
+                            <Link
+                                href={show(study.id, { query: { repeat: 1 } })}
+                            >
+                                <ActionIcon name="disburse" />
+                                صرف جديد
+                            </Link>
+                        </Button>
+                    )}
                 </li>
             ))}
         </ul>

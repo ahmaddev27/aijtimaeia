@@ -2,18 +2,21 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { FormDialog } from '@/components/form-dialog';
-import { FormField } from '@/components/form-field';
 import { LtrText } from '@/components/ltr-text';
-import { NumericInput } from '@/components/numeric-input';
-import { OptionSelect } from '@/components/option-select';
 import { useDialogExit } from '@/hooks/use-dialog-exit';
 import { actionIcons } from '@/lib/action-icons';
 import type { ComboboxOption } from '@/lib/combobox';
-import { toOptions } from '@/lib/select-value';
 import { approve } from '@/routes/disbursements';
 import { approve as approveExternal } from '@/routes/external-disbursements';
 import { LiveBudgetWarning } from './budget-warning';
 import type { CardBudget } from './budget-warning';
+import {
+    AmountCurrencyFields,
+    BudgetLineField,
+    missingFields,
+    plainAmount,
+} from './disbursement-fields';
+import type { Errors } from './disbursement-fields';
 
 type Props = {
     studyId: number;
@@ -37,64 +40,6 @@ type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
 };
-
-type Errors = Record<string, string | undefined>;
-
-/** Cuts the trailing zeros MySQL adds to a decimal: «150.00» becomes «150». */
-function plainAmount(amount: string | null): string {
-    if (!amount) {
-        return '';
-    }
-
-    return amount.includes('.') ? amount.replace(/\.?0+$/, '') : amount;
-}
-
-function missingFields(amount: string, currency: string): Errors {
-    return {
-        amount: amount.trim() === '' ? 'المبلغ مطلوب.' : undefined,
-        currency: currency === '' ? 'العملة مطلوبة.' : undefined,
-    };
-}
-
-/** The «البند» the disbursement is charged to: the governorate (empty value) or one of the funds. */
-function BudgetLineField({
-    governorate,
-    budget,
-    value,
-    onChange,
-    error,
-}: {
-    governorate: string | null | undefined;
-    budget: CardBudget | null | undefined;
-    value: string;
-    onChange: (value: string) => void;
-    error?: string;
-}) {
-    const funds = budget?.funds ?? [];
-
-    if (!governorate && funds.length === 0) {
-        return null;
-    }
-
-    return (
-        <FormField label="البند" htmlFor="disburse-fund" error={error}>
-            <OptionSelect
-                id="disburse-fund"
-                label="البند"
-                value={value}
-                options={toOptions(funds)}
-                onValueChange={onChange}
-                emptyLabel={governorate ?? 'بدون بند'}
-            />
-            {!governorate && value === '' && (
-                <p role="note" className="mt-1 text-sm text-muted-foreground">
-                    لا توجد محافظة لهذا السجل، فلن يُحسب المبلغ على أي بند إلا
-                    إذا اخترت صندوقاً.
-                </p>
-            )}
-        </FormField>
-    );
-}
 
 function ApproveForm({
     studyId,
@@ -173,38 +118,14 @@ function ApproveForm({
                     المبلغ: <LtrText>{summary ?? '—'}</LtrText>
                 </p>
             ) : (
-                <>
-                <FormField
-                    label="المبلغ"
-                    htmlFor="disburse-amount"
-                    error={errors.amount ?? errors.status}
-                    required
-                >
-                    <NumericInput
-                        id="disburse-amount"
-                        decimal
-                        className="min-h-11"
-                        value={amount}
-                        onValueChange={setAmount}
-                    />
-                </FormField>
-                <FormField
-                    label="العملة"
-                    htmlFor="disburse-currency"
-                    error={errors.currency}
-                    required
-                >
-                    <OptionSelect
-                        id="disburse-currency"
-                        label="العملة"
-                        value={currency}
-                        options={currencies}
-                        onValueChange={setCurrency}
-                        emptyLabel={null}
-                        aria-invalid={!!errors.currency}
-                    />
-                </FormField>
-                </>
+                <AmountCurrencyFields
+                    amount={amount}
+                    currency={currency}
+                    currencies={currencies}
+                    errors={errors}
+                    onAmountChange={setAmount}
+                    onCurrencyChange={setCurrency}
+                />
             )}
             <BudgetLineField
                 governorate={governorate}
