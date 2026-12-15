@@ -21,6 +21,9 @@ class EloquentCaseStudyListRepository implements CaseStudyListRepository
         'amount', 'currency', 'status', 'created_by', 'created_at', 'sender_name',
     ];
 
+    /** The columns of the monthly contact sheet: nothing else of a person is read. */
+    public const CONTACT_COLUMNS = ['id', 'full_name', 'national_id', 'national_id_raw', 'phone_primary', 'phone_secondary'];
+
     public function paginate(CaseStudyListFilters $filters, string $sort, string $direction, int $perPage): LengthAwarePaginator
     {
         return $this->query($filters, $sort, $direction)->paginate($perPage)->withQueryString();
@@ -51,6 +54,16 @@ class EloquentCaseStudyListRepository implements CaseStudyListRepository
     public function personNames(array $ids): array
     {
         return $ids === [] ? [] : Person::withTrashed()->whereIn('id', $ids)->pluck('full_name', 'id')->all();
+    }
+
+    public function personContacts(array $ids): array
+    {
+        return $ids === [] ? [] : Person::withTrashed()
+            ->select(self::CONTACT_COLUMNS)
+            ->whereIn('id', $ids)
+            ->get()
+            ->keyBy('id')
+            ->all();
     }
 
     public function creatorOptions(): array

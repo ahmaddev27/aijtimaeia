@@ -3,6 +3,7 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\CaseStudy;
+use App\Models\Person;
 use App\Services\CaseStudies\CaseStudyListFilters;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\LazyCollection;
@@ -47,6 +48,14 @@ interface CaseStudyListRepository
      * @return array<int, string> person id => full name (soft-deleted people included), one query
      */
     public function personNames(array $ids): array;
+
+    /**
+     * The name, ID and phone columns of people (soft-deleted included), one query by primary key.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, Person> person id => person holding only id, full_name, national_id, national_id_raw, phone_primary, phone_secondary
+     */
+    public function personContacts(array $ids): array;
 
     /** @return list<array{id: int, name: string}> the users offered by the creator filter */
     public function creatorOptions(): array;

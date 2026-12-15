@@ -38,6 +38,12 @@ final readonly class BudgetMonth
         return sprintf('%04d-%02d-01', $this->year, $this->month);
     }
 
+    /** The last day, `Y-m-d`. */
+    public function endDate(): string
+    {
+        return CarbonImmutable::parse($this->startDate())->endOfMonth()->toDateString();
+    }
+
     /** First instant of the month in the business zone, as UTC. */
     public function startUtc(): CarbonImmutable
     {

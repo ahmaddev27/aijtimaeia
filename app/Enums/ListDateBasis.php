@@ -32,6 +32,19 @@ enum ListDateBasis: string implements HasArabicLabel
     }
 
     /**
+     * The date that decides the month of a study with this status in the monthly sheet: the moment it was disbursed,
+     * the moment it was rejected, otherwise the letter date. The page's sentence reads this same rule.
+     */
+    public static function forStatus(?CaseStudyStatus $status): self
+    {
+        return match ($status) {
+            CaseStudyStatus::Disbursed => self::DisbursedAt,
+            CaseStudyStatus::Rejected => self::RejectedAt,
+            default => self::LetterDate,
+        };
+    }
+
+    /**
      * The bases an external-case list offers: it has no creation filter on the dashboard.
      *
      * @return list<self>

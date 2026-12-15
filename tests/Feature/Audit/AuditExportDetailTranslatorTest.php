@@ -25,6 +25,7 @@ use App\Services\DataReview\DataReviewFilters;
 use App\Services\Export\Definitions\AuditLogExport;
 use App\Services\Export\Definitions\BudgetReportExport;
 use App\Services\Export\Definitions\CaseStudiesExport;
+use App\Services\Export\Definitions\CaseStudyContactSheetExport;
 use App\Services\Export\Definitions\CaseStudyReportExport;
 use App\Services\Export\Definitions\DataReviewsExport;
 use App\Services\Export\Definitions\DisbursementReportExport;
@@ -150,7 +151,7 @@ function fullCriteria(string $class): ExportCriteria
     $day = CarbonImmutable::parse('2026-01-01');
     $query = match ($class) {
         AuditLogExport::class => new AuditFilters($day, $day, $first(AuditLogName::class), $first(AuditEvent::class), 1, $first(AuditSubjectType::class)),
-        CaseStudiesExport::class => new CaseStudyListFilters($first(CaseStudyStatus::class), $day, $day, 1, 1, 1, 2026, $first(Currency::class)),
+        CaseStudiesExport::class, CaseStudyContactSheetExport::class => new CaseStudyListFilters($first(CaseStudyStatus::class), $day, $day, 1, 1, 1, 2026, $first(Currency::class)),
         DataReviewsExport::class => new DataReviewFilters(DataReviewStatus::Open, $first(DataReviewType::class), 'phone', 10, 1),
         PendingCaseStudiesExport::class => new PendingQueueFilters(1, 1, '2026-01-01', '2026-01-02'),
         IntakeTicketsExport::class => new IntakeTicketExportFilters(1, $day),
