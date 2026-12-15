@@ -1,5 +1,4 @@
 import { Head, router } from '@inertiajs/react';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useState } from 'react';
 import { DataTable } from '@/components/data-table';
 import { DownloadButton } from '@/components/download-button';
@@ -13,6 +12,7 @@ import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
+import type { AppColumnDef } from '@/lib/table-features';
 import { dashboard } from '@/routes';
 import { exportMethod, index } from '@/routes/admin/data-reviews';
 import type { BreadcrumbItem } from '@/types';
@@ -57,7 +57,7 @@ export default function DataReviewsIndex({ reviews, filters, options }: Props) {
         field: filters.field,
     });
 
-    const columns: ColumnDef<DataReviewItem>[] = [
+    const columns: AppColumnDef<DataReviewItem>[] = [
         {
             header: 'النوع',
             id: 'type',
