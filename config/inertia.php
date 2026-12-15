@@ -67,4 +67,22 @@ return [
 
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Developer tools
+    |--------------------------------------------------------------------------
+    |
+    | The tools record every request, props included, to storage for hours. Our
+    | props hold personal data, so they stay off in every environment (the
+    | package would turn them on in `local` when this is null) unless
+    | INERTIA_DEVTOOLS_ENABLED is set on purpose.
+    |
+    */
+
+    'devtools' => [
+
+        'enabled' => (bool) env('INERTIA_DEVTOOLS_ENABLED', false),
+
+    ],
+
 ];
