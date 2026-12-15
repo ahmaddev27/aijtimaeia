@@ -61,6 +61,12 @@ interface CaseStudyRepository
 
     public function lockForRepeat(int $id): ?CaseStudy;
 
+    /**
+     * How many live disbursed studies the person has. The locked read sees the last commit, not the transaction's old
+     * snapshot, so a «صرف جديد» can tell that another disbursement landed after its dialog was opened.
+     */
+    public function countDisbursedOfPerson(int $personId, bool $lock = false): int;
+
     /** The person who holds this normalized national id, a soft-deleted one included (the form must tell them apart). */
     public function personByNationalId(string $nationalId): ?Person;
 

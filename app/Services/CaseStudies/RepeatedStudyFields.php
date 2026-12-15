@@ -42,8 +42,7 @@ class RepeatedStudyFields
     /** True when the source passes the create form's required fields, so the dialog can save it as it is. */
     public function isComplete(CaseStudy $source): bool
     {
-        return $source->family_size !== null
-            && $source->family_size >= 1 && $source->family_size <= 99
+        return $source->family_size >= 1 && $source->family_size <= 99
             && filled($source->case_description)
             && $this->rentIsComplete($source)
             && $this->senderIsComplete($source);

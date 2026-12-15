@@ -26,7 +26,7 @@ test.describe('repeat a disbursement (manager)', () => {
         await dialog.getByRole('button', { name: 'تأكيد الصرف' }).click();
 
         await expect(
-            page.getByText('تم صرف دراسة جديدة برقم الصادر'),
+            page.getByText('تم صرف دراسة جديدة برقم الصادر').first(),
         ).toBeVisible();
         await expect(page).not.toHaveURL(
             new RegExp(`/case-studies/${data.case_studies.repeat.id}$`),

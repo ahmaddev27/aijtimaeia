@@ -19,6 +19,12 @@ class RepeatCaseStudyRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return CaseStudyFieldRules::disbursementRules();
+        // The number of disbursed studies the dialog saw: the service refuses a stale dialog (a double payment).
+        return CaseStudyFieldRules::disbursementRules() + ['seen_disbursements' => ['required', 'integer', 'min:0']];
+    }
+
+    public function seenDisbursements(): int
+    {
+        return (int) $this->validated('seen_disbursements');
     }
 }

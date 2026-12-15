@@ -23,9 +23,9 @@ it('walks a study from creation and disbursement to a repeat with another amount
     $this->postJson(route('disbursements.approve', $first), ['amount' => '150.00', 'currency' => 'USD'])->assertRedirect();
 
     $this->get(route('case-studies.show', $first))
-        ->assertInertia(fn ($page) => $page->where('repeat.mode', 'dialog')->where('repeat.source.amount', '150.00'));
+        ->assertInertia(fn ($page) => $page->where('repeat.mode', 'dialog')->where('repeat.source.amount', '150.00')->where('repeat.disbursed_count', 1));
 
-    $this->post(route('case-studies.repeat', $first), ['amount' => '90.00', 'currency' => 'ILS'])->assertSessionHasNoErrors();
+    $this->post(route('case-studies.repeat', $first), ['amount' => '90.00', 'currency' => 'ILS', 'seen_disbursements' => 1])->assertSessionHasNoErrors();
     $second = CaseStudy::query()->where('id', '!=', $first->id)->sole();
 
     expect($second->status)->toBe(CaseStudyStatus::Disbursed)

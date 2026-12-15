@@ -29,6 +29,7 @@ import { dashboard } from '@/routes';
 import { destroy, edit, letter, show } from '@/routes/case-studies';
 import { show as showPerson } from '@/routes/persons';
 import type { BreadcrumbItem } from '@/types';
+import type { CardBudget } from '../disbursements/budget-warning';
 import { LetterDownload } from '../correspondences/letter-download';
 import { CorrespondenceButton, StudyLetters } from './correspondence-button';
 import type { StudyCorrespondence } from './correspondence-button';
@@ -86,6 +87,7 @@ type Props = {
     can_print: boolean;
     correspondence: StudyCorrespondence | null;
     repeat: StudyRepeat | null;
+    repeat_budget?: CardBudget | null;
     print?: number | null;
     can_update: boolean;
     can_delete: boolean;
@@ -274,6 +276,7 @@ export default function CaseStudyShow({
     can_print,
     correspondence,
     repeat,
+    repeat_budget,
     print,
     can_update,
     can_delete,
@@ -329,7 +332,11 @@ export default function CaseStudyShow({
                                 correspondence={correspondence}
                             />
                         )}
-                        {repeat && <RepeatButton study={study} repeat={repeat} />}
+                        {repeat && <RepeatButton
+                                study={study}
+                                repeat={repeat}
+                                budget={repeat_budget}
+                            />}
                         {pending && can_update && (
                             <Button
                                 asChild

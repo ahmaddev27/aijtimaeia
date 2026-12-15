@@ -14,12 +14,15 @@ class CaseStudyShowController extends Controller
     public function show(ShowCaseStudyRequest $request, CaseStudyPageService $pages, StudyCorrespondenceService $panel, CaseStudyRepeatPanelService $repeat, int $caseStudy): Response
     {
         $study = $pages->find($caseStudy) ?? abort(404);
+        $user = $request->user() ?? abort(401);
 
         return Inertia::render('case-studies/show', [
             'study' => $study,
             'can_print' => $request->canPrint(),
-            'correspondence' => $panel->build($study, $request->user() ?? abort(401)),
-            'repeat' => $repeat->build($caseStudy, $request->user() ?? abort(401)),
+            'correspondence' => $panel->build($study, $user),
+            'repeat' => $repeat->build($caseStudy, $user),
+            // Loaded when the «صرف جديد» dialog opens, never on a plain view of the page.
+            'repeat_budget' => Inertia::optional(fn () => $repeat->budget($caseStudy, $user)),
             'can_update' => $request->canUpdate(),
             'can_delete' => $request->canDelete(),
             'status' => $request->session()->get('status'),

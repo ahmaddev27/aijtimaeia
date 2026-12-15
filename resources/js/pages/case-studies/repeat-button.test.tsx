@@ -40,12 +40,20 @@ const repeat: StudyRepeat = {
         { value: 'ILS', label: 'شيكل' },
     ],
     governorate: 'محافظة تجريبية',
-    budget: { remaining: [], funds: [], warning: null },
+    disbursed_count: 2,
     pending: null,
 };
 
-const openDialog = (value: StudyRepeat = repeat) => {
-    render(<RepeatButton study={{ id: 7 }} repeat={value} />);
+const budget = { remaining: [], funds: [], warning: null };
+
+const openDialog = (value: StudyRepeat = repeat, loaded = true) => {
+    render(
+        <RepeatButton
+            study={{ id: 7 }}
+            repeat={value}
+            budget={loaded ? budget : undefined}
+        />,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'صرف جديد' }));
 };
 const amountField = () => screen.getByLabelText(/المبلغ/) as HTMLInputElement;
@@ -79,7 +87,48 @@ describe('RepeatButton dialog', () => {
             amount: '90',
             currency: 'USD',
             budget_fund_id: null,
+            seen_disbursements: 2,
         });
+    });
+
+    it('asks for the budget when it opens and waits for it', () => {
+        openDialog(repeat, false);
+
+        expect(inertia.router.reload).toHaveBeenCalledWith({
+            only: ['repeat_budget'],
+        });
+        expect(screen.getByText('جارٍ تحميل رصيد البند…')).toBeTruthy();
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: 'تأكيد الصرف',
+                }) as HTMLButtonElement
+            ).disabled,
+        ).toBe(true);
+    });
+
+    it('shows a refusal under a key the dialog has no field for', () => {
+        openDialog();
+        submit();
+        act(() =>
+            inertia.router.post.mock.calls[0][2].onError({
+                person_id: 'الشخص المحدد محذوف من السجل.',
+            }),
+        );
+
+        expect(screen.getByText('الشخص المحدد محذوف من السجل.')).toBeTruthy();
+    });
+
+    it('shows the stale-dialog refusal', () => {
+        openDialog();
+        submit();
+        act(() =>
+            inertia.router.post.mock.calls[0][2].onError({
+                repeat: 'سُجّل صرف لهذا الشخص بعد فتح هذه الصفحة.',
+            }),
+        );
+
+        expect(screen.getByText(/سُجّل صرف لهذا الشخص/)).toBeTruthy();
     });
 
     it('sends nothing while the amount is empty', () => {

@@ -36,13 +36,16 @@ export type StudyRepeat = {
     };
     currencies: ComboboxOption[];
     governorate: string | null;
-    budget: CardBudget | null;
+    /** How many disbursed studies the person had when the page was built: posted back so a stale dialog is refused. */
+    disbursed_count: number;
     pending: { id: number; number: string } | null;
 };
 
 type Props = {
     studyId: number;
     repeat: StudyRepeat;
+    /** Loaded when the dialog opens: undefined until it arrives. */
+    budget?: CardBudget | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 };
@@ -68,13 +71,29 @@ function PendingWarning({ pending }: { pending: StudyRepeat['pending'] }) {
     );
 }
 
-function RepeatForm({ studyId, repeat, open, onOpenChange }: Props) {
+/** The keys the dialog shows beside their own field; any other error is shown in the alert. */
+const OWN_ERROR_KEYS = ['amount', 'currency', 'budget_fund_id', 'status'];
+
+function otherError(errors: Errors): string | undefined {
+    const key = Object.keys(errors).find(
+        (name) => !OWN_ERROR_KEYS.includes(name),
+    );
+
+    return key === undefined ? undefined : errors[key];
+}
+
+function RepeatForm({ studyId, repeat, budget, open, onOpenChange }: Props) {
     const { source } = repeat;
     const [amount, setAmount] = useState(plainAmount(source.amount));
     const [currency, setCurrency] = useState(source.currency ?? '');
-    const [fundId, setFundId] = useState(
-        source.budget_fund_id === null ? '' : String(source.budget_fund_id),
-    );
+    const [chosenFund, setChosenFund] = useState<string | null>(null);
+    // The source's line is offered again only while it is still an active fund.
+    const sourceFund = budget?.funds.some(
+        (fund) => fund.id === source.budget_fund_id,
+    )
+        ? String(source.budget_fund_id)
+        : '';
+    const fundId = chosenFund ?? sourceFund;
     const [errors, setErrors] = useState<Errors>({});
     const [processing, setProcessing] = useState(false);
 
@@ -98,6 +117,7 @@ function RepeatForm({ studyId, repeat, open, onOpenChange }: Props) {
                 amount,
                 currency,
                 budget_fund_id: fundId === '' ? null : Number(fundId),
+                seen_disbursements: repeat.disbursed_count,
             },
             {
                 onStart: () => setProcessing(true),
@@ -117,12 +137,20 @@ function RepeatForm({ studyId, repeat, open, onOpenChange }: Props) {
             submitLabel="تأكيد الصرف"
             submitIcon={actionIcons.disburse}
             processing={processing}
+            submitDisabled={budget === undefined}
         >
             <PendingWarning pending={repeat.pending} />
             <p className="text-sm text-muted-foreground">
                 تاريخ الصرف الجديد: <LtrText>{repeat.today}</LtrText>
             </p>
-            {errors.repeat && <AppAlert tone="error">{errors.repeat}</AppAlert>}
+            {otherError(errors) && (
+                <AppAlert tone="error">{otherError(errors)}</AppAlert>
+            )}
+            {budget === undefined && (
+                <p role="status" className="text-sm text-muted-foreground">
+                    جارٍ تحميل رصيد البند…
+                </p>
+            )}
             <AmountCurrencyFields
                 amount={amount}
                 currency={currency}
@@ -133,13 +161,13 @@ function RepeatForm({ studyId, repeat, open, onOpenChange }: Props) {
             />
             <BudgetLineField
                 governorate={repeat.governorate}
-                budget={repeat.budget}
+                budget={budget}
                 value={fundId}
-                onChange={setFundId}
+                onChange={setChosenFund}
                 error={errors.budget_fund_id}
             />
             <LiveBudgetWarning
-                budget={repeat.budget}
+                budget={budget}
                 amount={amount}
                 currency={currency}
                 fundId={fundId}
@@ -170,9 +198,11 @@ function asked(): boolean {
 export function RepeatButton({
     study,
     repeat,
+    budget,
 }: {
     study: { id: number };
     repeat: StudyRepeat;
+    budget?: CardBudget | null;
 }) {
     const dialog = repeat.mode === 'dialog';
     const [open, setOpen] = useState(() => dialog && asked());
@@ -182,6 +212,13 @@ export function RepeatButton({
             router.visit(filledFormUrl(study.id), { replace: true });
         }
     }, [dialog, study.id]);
+
+    // The budget is built on demand: the first opening (also by ?repeat=1) asks for it.
+    useEffect(() => {
+        if (open && budget === undefined) {
+            router.reload({ only: ['repeat_budget'] });
+        }
+    }, [open, budget]);
 
     return (
         <>
@@ -207,6 +244,7 @@ export function RepeatButton({
                 <RepeatDialog
                     studyId={study.id}
                     repeat={repeat}
+                    budget={budget}
                     open={open}
                     onOpenChange={setOpen}
                 />

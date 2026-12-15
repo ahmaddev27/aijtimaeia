@@ -120,6 +120,13 @@ class EloquentCaseStudyRepository implements CaseStudyRepository
         return CaseStudy::query()->select(self::REPEAT_COLUMNS)->whereKey($id)->lockForUpdate()->first();
     }
 
+    public function countDisbursedOfPerson(int $personId, bool $lock = false): int
+    {
+        $query = CaseStudy::query()->where('person_id', $personId)->where('status', CaseStudyStatus::Disbursed->value);
+
+        return ($lock ? $query->lockForUpdate() : $query)->count();
+    }
+
     public function personByNationalId(string $nationalId): ?Person
     {
         return Person::withTrashed()->select(self::PERSON_COLUMNS)->where('national_id', $nationalId)->first();

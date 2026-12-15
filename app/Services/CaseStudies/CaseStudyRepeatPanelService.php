@@ -49,40 +49,49 @@ class CaseStudyRepeatPanelService
         return $this->payload($source, $person, $viewer);
     }
 
+    /**
+     * The dialog's live budget, loaded when it opens: building it reads the whole month's report, which a normal view
+     * of the page must not pay for. It is for the person's CURRENT governorate and the source's amount and currency.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function budget(int $studyId, User $viewer): ?array
+    {
+        $source = $this->studies->findForRepeat($studyId);
+        $person = $source === null ? null : $this->studies->personById((int) $source->person_id);
+
+        if ($source === null || $person === null || ! $viewer->can(Permission::DisbursementsApprove->value)) {
+            return null;
+        }
+
+        $governorateId = $person->governorate_id === null ? null : (int) $person->governorate_id;
+
+        return $this->budgets->forCard($governorateId, $source->amount, $source->currency);
+    }
+
     /** @return array<string, mixed> */
     private function payload(CaseStudy $source, Person $person, User $viewer): array
     {
         $dialog = $viewer->can(Permission::DisbursementsApprove->value) && $this->fields->isComplete($source);
         $governorateId = $person->governorate_id === null ? null : (int) $person->governorate_id;
-        $budget = $this->budgets->forCard($governorateId, $source->amount, $source->currency);
 
         return [
             'mode' => $dialog ? self::MODE_DIALOG : self::MODE_FORM,
             'complete' => $this->fields->isComplete($source),
+            'today' => BusinessTime::today()->format('d-m-Y'),
             'source' => [
                 'number' => $this->presenter->number($source),
                 'date' => $source->disbursed_at === null ? null : $this->presenter->date(BusinessTime::fromUtc($source->disbursed_at)),
                 'amount' => $source->amount,
                 'currency' => $source->currency?->value,
                 'currency_label' => $source->currency?->label(),
-                'budget_fund_id' => $this->activeFundId($source->budget_fund_id, $budget),
+                'budget_fund_id' => $source->budget_fund_id,
             ],
-            'today' => BusinessTime::today()->format('d-m-Y'),
             'currencies' => array_map(fn (Currency $case): array => ['value' => $case->value, 'label' => $case->label()], Currency::cases()),
             'governorate' => $governorateId === null ? null : ($this->lookups->governorates()[$governorateId] ?? null),
-            'budget' => $budget,
+            'disbursed_count' => $this->studies->countDisbursedOfPerson((int) $person->getKey()),
             'pending' => $this->pending((int) $person->getKey()),
         ];
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $budget
-     */
-    private function activeFundId(?int $fundId, ?array $budget): ?int
-    {
-        $active = array_column($budget['funds'] ?? [], 'id');
-
-        return $fundId !== null && in_array($fundId, $active, true) ? $fundId : null;
     }
 
     /** @return array{id: int, number: string}|null the person's newest pending study: a warning, never a block */

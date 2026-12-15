@@ -12,7 +12,7 @@ class CaseStudyRepeatController extends Controller
 {
     public function store(RepeatCaseStudyRequest $request, CaseStudyRepeatService $service, int $caseStudy): RedirectResponse
     {
-        $copy = $service->repeat($caseStudy, $request->user(), $request->amount(), $request->currency(), $request->budgetFundId());
+        $copy = $service->repeat($caseStudy, $request->user(), $request->amount(), $request->currency(), $request->budgetFundId(), $request->seenDisbursements());
         $number = (new OutgoingNumber($copy->outgoing_number, $copy->outgoing_year))->display();
 
         return to_route('case-studies.show', $copy->getKey())->with('status', __('case_study_create.repeat.saved', ['number' => $number]));
