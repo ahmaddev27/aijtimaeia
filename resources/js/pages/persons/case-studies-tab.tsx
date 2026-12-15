@@ -1,8 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { ActionIcon } from '@/components/action-icon';
 import { StatusBadge } from '@/components/status-badge';
-import { formatMoney } from '@/lib/format';
 import { Button } from '@/components/ui/button';
+import { formatMoney } from '@/lib/format';
 import { show } from '@/routes/case-studies';
 
 export type PersonCaseStudy = {
