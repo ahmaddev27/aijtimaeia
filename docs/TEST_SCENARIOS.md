@@ -96,6 +96,9 @@
 | انتقالات الحالة والتزامن | سلبي | معتمد صرف | Pest: `tests/Feature/Disbursements` |
 | «صرف جديد» من صفحة الدراسة بمبلغ آخر، فتنشأ دراسة جديدة مصروفة والأصلية لا تتغير | إيجابي | مدير النظام | Playwright: `repeat-disbursement.spec.ts` + Pest: `CaseStudies/RepeatDisbursementTest.php` + `Flows/RepeatDisbursementFlowTest.php` |
 | «صرف جديد» لدراسة ناقصة يفتح النموذج المعبّأ `?from` بدل النافذة | إيجابي | مدير النظام | Playwright: `repeat-disbursement.spec.ts` |
+| فشل تحميل رصيد البند في نافذة «صرف جديد» يُظهر رسالة وزر «إعادة المحاولة» ويبقى التأكيد معطّلاً | سلبي | مدير النظام | Vitest: `repeat-button.test.tsx` |
+| مستخدم يملك `case_studies.view` فقط يرى الدراسة بلا زر «صرف جديد» والخادم يرد 403 على الطلب | سلبي | مشاهد دراسات | Playwright: `repeat-disbursement.spec.ts` |
+| رفض الصرف المكرر بعد إضافة صرف أو حذف دراسة مصروفة برسالة واحدة تطلب إعادة التحميل | سلبي | مدير النظام | Pest: `CaseStudies/RepeatDisbursementTest.php` |
 | «صرف جديد» من تبويب دراسات الحالة (موبايل) يفتح النافذة، وبدون صلاحية الإنشاء لا يظهر | إيجابي وسلبي | مدير النظام ومستعلم | Playwright: `repeat-disbursement.spec.ts` + Vitest: `repeat-button.test.tsx` |
 | رفض غير المصروفة والمحذوفة وشخص محذوف ومصدر ناقص، و403 لكل صلاحية ناقصة، والتراجع الكامل إن فشل الصرف | سلبي | معتمد صرف | Pest: `CaseStudies/RepeatDisbursementTest.php` |
 

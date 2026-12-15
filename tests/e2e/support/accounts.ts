@@ -9,6 +9,7 @@ export const ROLES = {
     approver: 'e2e.approver',
     reports: 'e2e.reports',
     viewer: 'e2e.viewer',
+    studies: 'e2e.studies',
     gov_a: 'e2e.gov_a',
     gov_b: 'e2e.gov_b',
     staff: 'e2e.staff',

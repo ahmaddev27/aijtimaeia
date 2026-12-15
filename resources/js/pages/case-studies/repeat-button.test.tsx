@@ -94,9 +94,9 @@ describe('RepeatButton dialog', () => {
     it('asks for the budget when it opens and waits for it', () => {
         openDialog(repeat, false);
 
-        expect(inertia.router.reload).toHaveBeenCalledWith({
-            only: ['repeat_budget'],
-        });
+        expect(inertia.router.reload).toHaveBeenCalledWith(
+            expect.objectContaining({ only: ['repeat_budget'] }),
+        );
         expect(screen.getByText('جارٍ تحميل رصيد البند…')).toBeTruthy();
         expect(
             (
@@ -106,6 +106,33 @@ describe('RepeatButton dialog', () => {
             ).disabled,
         ).toBe(true);
     });
+
+    it.each(['onHttpException', 'onNetworkError'])(
+        'shows an error and a retry button when the balance fails (%s), and loads again on retry',
+        (callback) => {
+            openDialog(repeat, false);
+            act(() => inertia.router.reload.mock.calls[0][0][callback]());
+
+            expect(screen.getByText('تعذّر تحميل رصيد البند')).toBeTruthy();
+            expect(screen.queryByText('جارٍ تحميل رصيد البند…')).toBeNull();
+            expect(
+                (
+                    screen.getByRole('button', {
+                        name: 'تأكيد الصرف',
+                    }) as HTMLButtonElement
+                ).disabled,
+            ).toBe(true);
+            expect(inertia.router.reload).toHaveBeenCalledTimes(1);
+
+            fireEvent.click(
+                screen.getByRole('button', { name: 'إعادة المحاولة' }),
+            );
+
+            expect(inertia.router.reload).toHaveBeenCalledTimes(2);
+            expect(screen.getByText('جارٍ تحميل رصيد البند…')).toBeTruthy();
+            expect(screen.queryByText('تعذّر تحميل رصيد البند')).toBeNull();
+        },
+    );
 
     it('shows a refusal under a key the dialog has no field for', () => {
         openDialog();
