@@ -1,0 +1,233 @@
+<?php
+
+use App\Models\CaseStudy;
+use App\Models\Committee;
+use App\Models\Governorate;
+use App\Models\Person;
+use App\Models\User;
+use App\Services\Export\ExportConcurrencyGuard;
+use App\Services\Lookups\LookupMapCache;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use OpenSpout\Reader\XLSX\Reader;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Permission\Models\Permission;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    app(LookupMapCache::class)->forgetAll();
+    RateLimiter::clear('export');
+});
+
+function sheetUser(array $permissions = ['case_studies.view', 'case_studies.export']): User
+{
+    $user = User::factory()->create();
+
+    foreach ($permissions as $permission) {
+        Permission::findOrCreate($permission, 'web');
+        $user->givePermissionTo($permission);
+    }
+
+    return $user;
+}
+
+/** @return list<list<mixed>> */
+function sheetRowsOf(string $xlsx): array
+{
+    $path = tempnam(sys_get_temp_dir(), 'cs');
+    file_put_contents($path, $xlsx);
+    $reader = new Reader;
+    $reader->open($path);
+    $rows = [];
+    foreach ($reader->getSheetIterator() as $sheet) {
+        foreach ($sheet->getRowIterator() as $row) {
+            $rows[] = $row->toArray();
+        }
+        break;
+    }
+    $reader->close();
+    unlink($path);
+
+    return $rows;
+}
+
+/** @return list<list<mixed>> the data rows of the sheet, header excluded */
+function sheetFor(User $user, array $query): array
+{
+    $response = test()->actingAs($user)->get(route('exports.download', ['type' => 'case_study_contact_sheet'] + $query));
+    $response->assertOk();
+
+    return array_slice(sheetRowsOf($response->streamedContent()), 1);
+}
+
+it('writes the four headings in order and nothing else, one row per study', function () {
+    $person = Person::factory()->create(['full_name' => 'اسم كشف تجريبي']);
+    CaseStudy::factory()->count(2)->create(['person_id' => $person->id, 'letter_date' => '2025-01-10', 'amount' => 98765, 'currency' => 'ILS', 'sender_name' => 'جهة الكشف']);
+    $user = sheetUser();
+
+    $response = $this->actingAs($user)->get(route('exports.download', ['type' => 'case_study_contact_sheet', 'month' => '2025-01']));
+    $rows = sheetRowsOf($response->streamedContent());
+
+    expect($rows[0])->toBe(['الاسم', 'رقم الهوية', 'رقم الجوال', 'الجهة المرسلة'])
+        ->and($rows)->toHaveCount(3)
+        ->and($rows[1])->toBe(['اسم كشف تجريبي', $person->national_id, $person->phone_primary, 'جهة الكشف'])
+        ->and($rows[1])->toHaveCount(4);
+    $response->assertHeader('Cache-Control', 'no-store, private');
+});
+
+it('keeps the leading zero of the ID and the phone as text', function () {
+    $person = Person::factory()->create(['national_id' => '012345678', 'phone_primary' => '0591234567']); // @fake-pii
+    CaseStudy::factory()->create(['person_id' => $person->id, 'letter_date' => '2025-01-10']);
+
+    $rows = sheetFor(sheetUser(), ['month' => '2025-01']);
+
+    expect($rows[0][1])->toBe('012345678')->and($rows[0][2])->toBe('0591234567'); // @fake-pii
+});
+
+it('falls back to the raw ID and the secondary phone', function () {
+    $person = Person::factory()->create(['national_id' => null, 'national_id_raw' => 'raw-77', 'phone_primary' => null, 'phone_secondary' => '0561112233']); // @fake-pii
+    CaseStudy::factory()->create(['person_id' => $person->id, 'letter_date' => '2025-01-10']);
+
+    $rows = sheetFor(sheetUser(), ['month' => '2025-01']);
+
+    expect($rows[0][1])->toBe('raw-77')->and($rows[0][2])->toBe('0561112233'); // @fake-pii
+});
+
+it('still lists the study of a deleted person', function () {
+    $person = Person::factory()->create(['full_name' => 'اسم محذوف تجريبي']);
+    CaseStudy::factory()->create(['person_id' => $person->id, 'letter_date' => '2025-01-10']);
+    $person->delete();
+
+    expect(sheetFor(sheetUser(), ['month' => '2025-01'])[0][0])->toBe('اسم محذوف تجريبي');
+});
+
+it('puts the letter date on the first and last day of the month in its month', function () {
+    foreach (['2024-12-31', '2025-01-01', '2025-01-31', '2025-02-01'] as $day) {
+        CaseStudy::factory()->create(['letter_date' => $day, 'sender_name' => $day]);
+    }
+
+    $senders = collect(sheetFor(sheetUser(), ['month' => '2025-01']))->pluck(3)->sort()->values()->all();
+
+    expect($senders)->toBe(['2025-01-01', '2025-01-31']);
+});
+
+it('cuts a disbursed month at business-day midnight', function () {
+    // The business zone is UTC+2 in January: 22:00 UTC is the first minute of the day after.
+    $moments = ['2024-12-31 21:59:59' => 'before', '2024-12-31 22:00:00' => 'first', '2025-01-31 21:59:59' => 'last', '2025-01-31 22:00:00' => 'after'];
+    foreach ($moments as $utc => $name) {
+        CaseStudy::factory()->disbursed()->create(['disbursed_at' => $utc, 'letter_date' => '2020-05-05', 'sender_name' => $name]);
+    }
+
+    $senders = collect(sheetFor(sheetUser(), ['month' => '2025-01', 'status' => 'disbursed']))->pluck(3)->sort()->values()->all();
+
+    expect($senders)->toBe(['first', 'last']);
+});
+
+it('reads the rejection date for a rejected month and ignores the letter date', function () {
+    CaseStudy::factory()->rejected()->create(['rejected_at' => '2025-01-15 10:00:00', 'letter_date' => '2020-05-05', 'sender_name' => 'in']);
+    CaseStudy::factory()->rejected()->create(['rejected_at' => '2025-03-15 10:00:00', 'letter_date' => '2025-01-15', 'sender_name' => 'out']);
+
+    expect(collect(sheetFor(sheetUser(), ['month' => '2025-01', 'status' => 'rejected']))->pluck(3)->all())->toBe(['in']);
+});
+
+it('reads the letter date for pending studies and for no status', function () {
+    CaseStudy::factory()->create(['letter_date' => '2025-01-15', 'sender_name' => 'pending-in']);
+    CaseStudy::factory()->disbursed()->create(['letter_date' => '2025-01-16', 'disbursed_at' => '2025-06-01 10:00:00', 'sender_name' => 'disbursed-by-letter']);
+
+    $pending = sheetFor(sheetUser(), ['month' => '2025-01', 'status' => 'pending']);
+    $all = sheetFor(sheetUser(), ['month' => '2025-01']);
+
+    expect(collect($pending)->pluck(3)->all())->toBe(['pending-in'])
+        ->and(collect($all)->pluck(3)->sort()->values()->all())->toBe(['disbursed-by-letter', 'pending-in']);
+});
+
+it('filters by governorate and by sender', function () {
+    $governorate = Governorate::factory()->create();
+    $committee = Committee::factory()->create();
+    CaseStudy::factory()->create(['letter_date' => '2025-01-10', 'governorate_id' => $governorate->id, 'sender_type' => 'committee', 'sender_committee_id' => $committee->id, 'sender_name' => 'match']);
+    CaseStudy::factory()->create(['letter_date' => '2025-01-10', 'governorate_id' => $governorate->id, 'sender_type' => 'other', 'sender_name' => 'other-sender']);
+    CaseStudy::factory()->create(['letter_date' => '2025-01-10', 'sender_name' => 'no-governorate']);
+
+    $byGovernorate = sheetFor(sheetUser(), ['month' => '2025-01', 'governorate_id' => $governorate->id]);
+    $byCommittee = sheetFor(sheetUser(), ['month' => '2025-01', 'sender' => (string) $committee->id]);
+    $byOther = sheetFor(sheetUser(), ['month' => '2025-01', 'sender' => 'other']);
+
+    expect($byGovernorate)->toHaveCount(2)
+        ->and(collect($byCommittee)->pluck(3)->all())->toBe(['match'])
+        ->and(collect($byOther)->pluck(3)->all())->toBe(['other-sender']);
+});
+
+it('answers 403 for a user missing either permission', function (array $permissions) {
+    $this->actingAs(sheetUser($permissions))
+        ->get(route('exports.download', ['type' => 'case_study_contact_sheet', 'month' => '2025-01']))
+        ->assertForbidden();
+})->with([
+    'no export' => [['case_studies.view']],
+    'no view' => [['case_studies.export']],
+]);
+
+it('answers 422 for a missing, malformed, too early or future month', function (?string $month) {
+    $query = ['type' => 'case_study_contact_sheet'] + ($month === null ? [] : ['month' => $month]);
+
+    $this->actingAs(sheetUser())->getJson(route('exports.download', $query))
+        ->assertStatus(422)->assertJsonValidationErrors('month');
+})->with([
+    'missing' => [null],
+    'malformed' => ['2025-1'],
+    'month 13' => ['2025-13'],
+    'before 2000' => ['1999-12'],
+    'future' => [fn () => now()->addMonths(2)->format('Y-m')],
+]);
+
+it('accepts the current business month', function () {
+    sheetFor(sheetUser(), ['month' => now(config('app.business_timezone'))->format('Y-m')]);
+});
+
+it('audits the download with filter keys and the rows, and no personal data', function () {
+    $person = Person::factory()->create(['full_name' => 'اسم لا يظهر في السجل']);
+    CaseStudy::factory()->create(['person_id' => $person->id, 'letter_date' => '2025-01-10', 'sender_name' => 'جهة لا تظهر']);
+    $user = sheetUser();
+
+    sheetFor($user, ['month' => '2025-01', 'status' => 'pending']);
+
+    $entry = Activity::query()->where('log_name', 'export')->latest('id')->firstOrFail();
+    $json = json_encode($entry->properties, JSON_UNESCAPED_UNICODE);
+
+    expect($entry->properties['table'])->toBe('case_study_contact_sheet')
+        ->and($entry->properties['rows'])->toBe(1)
+        ->and($entry->properties['filter_keys'])->toBe(['month', 'status'])
+        ->and($json)->not->toContain($person->full_name)
+        ->and($json)->not->toContain((string) $person->national_id)
+        ->and($json)->not->toContain((string) $person->phone_primary)
+        ->and($json)->not->toContain('جهة لا تظهر')
+        ->and($entry->properties['columns'])->toBe(['name', 'national_id', 'phone', 'sender']);
+});
+
+it('refuses a second download of the same user while one runs', function () {
+    $user = sheetUser();
+    $lease = app(ExportConcurrencyGuard::class)->lease($user->id);
+
+    $this->actingAs($user)->get(route('exports.download', ['type' => 'case_study_contact_sheet', 'month' => '2025-01']))->assertStatus(429);
+
+    $lease->release();
+});
+
+it('reads a chunk with a constant number of queries, whatever the studies', function () {
+    $count = function (int $studies): int {
+        CaseStudy::query()->delete();
+        CaseStudy::factory()->count($studies)->create(['letter_date' => '2025-01-10']);
+        $user = sheetUser();
+        RateLimiter::clear('export');
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        sheetFor($user, ['month' => '2025-01']);
+        $selects = collect(DB::getQueryLog())->filter(fn (array $q): bool => str_contains($q['query'], 'from `case_studies`') || str_contains($q['query'], 'from `persons`'))->count();
+        DB::disableQueryLog();
+
+        return $selects;
+    };
+
+    expect($count(2))->toBe($count(30))->and($count(2))->toBe(2);
+});

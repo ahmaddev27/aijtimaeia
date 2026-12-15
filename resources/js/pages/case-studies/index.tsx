@@ -40,6 +40,7 @@ import { store as storeCorrespondence } from '@/routes/correspondences';
 import type { BreadcrumbItem } from '@/types';
 import { LetterDownload } from '../correspondences/letter-download';
 import { CorrespondenceReasonDialog } from './correspondence-reason-dialog';
+import { MonthlySheetDialog } from './monthly-sheet-dialog';
 import {
     filterScopeKey,
     pageFullyChosen,
@@ -86,6 +87,7 @@ type Props = {
         statuses: Option[];
         currencies: Option[];
         date_bases: Option[];
+        sheet_bases: Record<string, string>;
         governorates: IdOption[];
         creators: IdOption[];
         committees: IdOption[];
@@ -95,6 +97,7 @@ type Props = {
         export: boolean;
         import: boolean;
         correspond: boolean;
+        monthly_sheet: boolean;
     };
     recipient_set: boolean;
     status?: string | null;
@@ -190,6 +193,7 @@ export default function CaseStudiesIndex({
     const confirm = useConfirm();
     const [chosen, setChosen] = useState<Row[]>([]);
     const [asking, setAsking] = useState(false);
+    const [sheetOpen, setSheetOpen] = useState(false);
     const [sending, setSending] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
     // A new filter starts a new selection; paging and sorting keep it, whole rows included.
@@ -338,7 +342,7 @@ export default function CaseStudiesIndex({
                     title="دراسات الحالة"
                     description="الدراسات المسجلة مع حالتها. كل مبلغ يظهر بعملته ولا تُجمع العملتان."
                     actions={
-                        (can.create || can.export || can.import) && (
+                        (can.create || can.export || can.import || can.monthly_sheet) && (
                             <>
                                 {can.create && (
                                     <Button asChild className="min-h-11">
@@ -368,6 +372,16 @@ export default function CaseStudiesIndex({
                                     >
                                         تصدير Excel
                                     </DownloadButton>
+                                )}
+                                {can.monthly_sheet && (
+                                    <Button
+                                        variant="outline"
+                                        icon={actionIcons.exportExcel}
+                                        className="min-h-11"
+                                        onClick={() => setSheetOpen(true)}
+                                    >
+                                        كشف شهري
+                                    </Button>
                                 )}
                             </>
                         )
@@ -636,6 +650,14 @@ export default function CaseStudiesIndex({
                     open={asking}
                     onOpenChange={setAsking}
                     onCreated={() => setChosen([])}
+                />
+            )}
+            {can.monthly_sheet && (
+                <MonthlySheetDialog
+                    open={sheetOpen}
+                    onOpenChange={setSheetOpen}
+                    options={options}
+                    filters={filters}
                 />
             )}
         </AppLayout>

@@ -40,6 +40,7 @@ class CaseStudyController extends Controller
                 'import' => (bool) $request->user()?->can(Permission::CaseStudiesImport->value),
                 'export' => (bool) $request->user()?->can('case_studies.export'),
                 'correspond' => $canCorrespond,
+                'monthly_sheet' => $request->user()->can(Permission::CaseStudiesView->value) && $request->user()->can(Permission::CaseStudiesExport->value),
             ],
             'recipient_set' => $correspondences->isRecipientSet(),
             'status' => $request->session()->get('status'),
