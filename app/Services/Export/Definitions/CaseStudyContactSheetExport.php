@@ -106,12 +106,9 @@ final class CaseStudyContactSheetExport extends ExcelOnlyDefinition
 
     public function auditFilters(ExportCriteria $criteria): array
     {
-        $filters = $this->filters($criteria);
+        $used = Arr::only($this->filters($criteria)->used(), ['status', 'governorate_id', 'sender']);
 
-        return ['month' => true] + array_map(
-            fn (): bool => true,
-            Arr::only($filters->used(), ['status', 'governorate_id', 'sender']),
-        );
+        return ['month' => true] + array_map(fn (): bool => true, $used);
     }
 
     /** @return Generator<int, list<string|null>> */
