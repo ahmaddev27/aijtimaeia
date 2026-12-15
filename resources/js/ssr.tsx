@@ -1,4 +1,5 @@
-import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
+import { createInertiaApp } from '@inertiajs/react';
+import type { ResolvedComponent } from '@inertiajs/react';
 import createServer from '@inertiajs/react/server';
 import { DirectionProvider } from '@radix-ui/react-direction';
 import ReactDOMServer from 'react-dom/server';

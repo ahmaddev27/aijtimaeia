@@ -1,8 +1,5 @@
-import {
-    createInertiaApp,
-    type ResolvedComponent,
-    router,
-} from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
+import type { ResolvedComponent } from '@inertiajs/react';
 import { DirectionProvider } from '@radix-ui/react-direction';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -13,11 +10,11 @@ import { initializeTheme } from '@/hooks/use-appearance';
 import { toast } from '@/hooks/use-toast';
 import { focusFirstErrorSoon } from '@/lib/form-errors';
 import { registerServiceWorker } from '@/lib/pwa';
-import { resolvePage } from '@/lib/resolve-page';
 import {
     NETWORK_ERROR_MESSAGE,
     responseErrorMessage,
 } from '@/lib/request-errors';
+import { resolvePage } from '@/lib/resolve-page';
 import { login } from '@/routes';
 
 // react-remove-scroll / react-style-singleton (Radix Dialog, Dropdown, Select) inject <style>
