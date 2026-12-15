@@ -1,5 +1,4 @@
 import { Head, Link, router } from '@inertiajs/react';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useId } from 'react';
 import { DataTable } from '@/components/data-table';
 import { FilterBar, FilterField, FilterSelect } from '@/components/filter-bar';
@@ -15,6 +14,7 @@ import { useSyncedState } from '@/hooks/use-synced-state';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
+import type { AppColumnDef } from '@/lib/table-features';
 import { dashboard } from '@/routes';
 import { create, index, show } from '@/routes/admin/users';
 import type { BreadcrumbItem } from '@/types';
@@ -47,7 +47,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'المستخدمون', href: index() },
 ];
 
-const columns: ColumnDef<ManagedUser>[] = [
+const columns: AppColumnDef<ManagedUser>[] = [
     {
         header: 'الاسم',
         accessorKey: 'name',
