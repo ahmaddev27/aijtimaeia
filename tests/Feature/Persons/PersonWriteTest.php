@@ -107,7 +107,7 @@ it('rejects an invalid id, a future birth date and a missing name on create', fu
         ->assertJsonPath('errors.national_id.0', __('person_update.national_id_invalid'));
 });
 
-it('stores an XSS name as text and renders it escaped', function () {
+it('stores an XSS name as text and keeps it inside the page data of the response', function () {
     $payload = '<script>alert(1)</script>';
     $user = writer('persons.create', 'persons.view');
 
@@ -117,7 +117,11 @@ it('stores an XSS name as text and renders it escaped', function () {
     expect($person->full_name)->toBe($payload);
 
     $html = $this->actingAs($user)->get(route('persons.show', $person))->assertOk()->getContent();
-    expect($html)->not->toContain($payload)->and($html)->toContain('&lt;script&gt;');
+    // Inertia 3 prints the page as JSON inside <script type="application/json">: every "<" and ">" must be
+    // a unicode escape, or the name could close that element and start a script of its own.
+    expect($html)->not->toContain($payload)
+        ->and($html)->not->toContain('<script>alert')
+        ->and($html)->toContain('\u003Cscript\u003Ealert(1)\u003C\/script\u003E');
 });
 
 it('edits a person and logs only the changed fields with old and new values', function () {

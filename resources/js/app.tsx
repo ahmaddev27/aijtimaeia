@@ -1,6 +1,9 @@
-import { createInertiaApp, router } from '@inertiajs/react';
+import {
+    createInertiaApp,
+    type ResolvedComponent,
+    router,
+} from '@inertiajs/react';
 import { DirectionProvider } from '@radix-ui/react-direction';
-import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ConfirmProvider } from '@/components/confirm-provider';
@@ -10,6 +13,7 @@ import { initializeTheme } from '@/hooks/use-appearance';
 import { toast } from '@/hooks/use-toast';
 import { focusFirstErrorSoon } from '@/lib/form-errors';
 import { registerServiceWorker } from '@/lib/pwa';
+import { resolvePage } from '@/lib/resolve-page';
 import {
     NETWORK_ERROR_MESSAGE,
     responseErrorMessage,
@@ -30,10 +34,14 @@ const appName = import.meta.env.VITE_APP_NAME || 'اللجنة الاجتماع�
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
+    nonce: cspNonce || undefined,
     resolve: (name) =>
-        resolvePageComponent(
-            `./pages/${name}.tsx`,
-            import.meta.glob(['./pages/**/*.tsx', '!./pages/**/*.test.tsx']),
+        resolvePage(
+            import.meta.glob<{ default: ResolvedComponent }>([
+                './pages/**/*.tsx',
+                '!./pages/**/*.test.tsx',
+            ]),
+            name,
         ),
     setup({ el, App, props }) {
         const root = createRoot(el);
@@ -63,7 +71,7 @@ registerServiceWorker();
 
 // A response Inertia cannot show as a page: 419 logs in again, anything else gets one Arabic notice
 // instead of the raw error page in a modal.
-router.on('invalid', (event) => {
+router.on('httpException', (event) => {
     const { status } = event.detail.response;
 
     event.preventDefault();
@@ -78,7 +86,7 @@ router.on('invalid', (event) => {
 });
 
 // The request never got an answer (network down, server unreachable).
-router.on('exception', (event) => {
+router.on('networkError', (event) => {
     event.preventDefault();
     toast.error(NETWORK_ERROR_MESSAGE);
 });
