@@ -1,5 +1,4 @@
 import { router, usePage } from '@inertiajs/react';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useEffect, useRef, useState } from 'react';
 import { DataTable } from '@/components/data-table';
 import { DateTimeText } from '@/components/date-time-text';
@@ -15,6 +14,7 @@ import { toast } from '@/hooks/use-toast';
 import { actionIcons } from '@/lib/action-icons';
 import { REVEAL_MS } from '@/lib/intake-codes';
 import { postJson, requestMessage } from '@/lib/intake-requests';
+import type { AppColumnDef } from '@/lib/table-features';
 import {
     note as noteRoute,
     reveal as revealRoute,
@@ -137,7 +137,7 @@ export function TicketTable({
         toast.error('تعذّر النسخ.');
     };
 
-    const columns: ColumnDef<Ticket>[] = [
+    const columns: AppColumnDef<Ticket>[] = [
         {
             header: 'رقم التذكرة',
             id: 'code',
