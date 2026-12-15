@@ -178,6 +178,7 @@ cd /opt/aijtimaeia && docker/server/deploy.sh <الوسم> ghcr.io/<المالك
 
 ### 7.1 كيف يعمل
 - مهمة `BackupDatabaseJob` (طابور `critical`) تُجدول يومياً الساعة 02:30 بتوقيت العمل (يغيّرها `BACKUP_SCHEDULE_AT`) عبر `backup:run`، وتنفّذ في سلسلة واحدة: `mysqldump --single-transaction` ثم `gzip` ثم `age` ثم `rclone rcat`. لا يُكتب شيء غير مشفّر على القرص أبداً (لا ملف مؤقت ولا `tee`)، وفشل أي مرحلة يُفشل المهمة فتظهر Job فاشلة في Horizon بعد 3 محاولات.
+- **لا تعمل المهمة الليلية ما دامت `BACKUP_RCLONE_REMOTE` فارغة** (النسخ التلقائي مؤجّل بقرار المالك، #52). تعبئتها تعيد تشغيلها من الليلة التالية. التشغيل اليدوي بلا وجهة يفشل كما كان.
 - اسم الكائن `aijtimaeia-<UTC>.sql.gz.age`. يُحتفظ بأحدث 30 كائناً (`BACKUP_RETENTION`، لا أقل من 30)، ولا يُحذف القديم إلا بعد نجاح رفع الجديد. كائن ناقص من نسخة فاشلة يُحذف.
 - مهمة `queue:prune-failed --hours=720` مجدولة يومياً الساعة 03:30.
 - تشغيل يدوي: `docker compose ... exec scheduler php artisan backup:run` (يضعها في الطابور) أو `--sync` (فوراً، لتجربة الاستعادة).
