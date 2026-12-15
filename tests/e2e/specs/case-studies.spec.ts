@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
+import { retryDownloadsOn429 } from '../support/downloads';
 import { fakeNationalId } from '../support/fake-id';
 import { pickOption } from '../support/select';
 
@@ -36,6 +37,8 @@ test.describe('case studies (researcher)', () => {
 
         await expect(page).toHaveURL(/\/case-studies\/\d+$/);
         await expect(page.getByText('قيد الانتظار').first()).toBeVisible();
+
+        await retryDownloadsOn429(page, /\/case-studies\/\d+\/letter/);
 
         const [response, download] = await Promise.all([
             page.waitForResponse((r) =>

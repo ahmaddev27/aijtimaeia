@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
+import { retryDownloadsOn429 } from '../support/downloads';
 
 const data = seed();
 const XLSX = 'spreadsheetml.sheet';
@@ -21,6 +22,8 @@ test.describe('persons export (system manager)', () => {
         await expect(
             page.getByRole('link', { name: data.persons.hamza.name }),
         ).toBeVisible();
+
+        await retryDownloadsOn429(page, /\/persons\/export/);
 
         const [download, response] = await Promise.all([
             page.waitForEvent('download'),

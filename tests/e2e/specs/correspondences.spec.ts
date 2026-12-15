@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import type { Download } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
+import { retryDownloadsOn429 } from '../support/downloads';
 
 const data = seed();
 
@@ -29,6 +30,8 @@ test.describe('correspondences (researcher)', () => {
         await page.locator('#correspondence-reason').fill('سبب تجريبي للمتصفح');
 
         // Each step is awaited on its own, so a failure names the step (the create, the PDF request or the save).
+        await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
+
         const created = page.waitForResponse(
             (r) =>
                 r.request().method() === 'POST' &&
@@ -76,6 +79,8 @@ test.describe('correspondences (researcher)', () => {
         ).toBeVisible();
 
         // Each step is awaited on its own, so a failure names the step (the create, the PDF request or the save).
+        await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
+
         const created = page.waitForResponse(
             (r) =>
                 r.request().method() === 'POST' &&

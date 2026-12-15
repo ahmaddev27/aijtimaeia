@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
+import { retryDownloadsOn429 } from '../support/downloads';
 
 const history = seed().ticket_history;
 const PAGE = `/admin/intake-tickets?governorate_id=${history.governorate_id}`;
@@ -63,6 +64,7 @@ test.describe('the history of intake tickets (super admin)', () => {
     test('downloads the log as an Excel file', async ({ page }) => {
         await page.goto(PAGE);
 
+        await retryDownloadsOn429(page, /\/exports\/intake_tickets/);
         const downloaded = page.waitForEvent('download');
 
         await page.getByRole('button', { name: 'تصدير السجل Excel' }).click();

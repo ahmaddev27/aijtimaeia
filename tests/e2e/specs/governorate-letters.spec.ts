@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
+import { getFile } from '../support/downloads';
 
 const data = seed();
 const NOTE = 'ملاحظة تجريبية للجنة';
@@ -16,7 +17,7 @@ const requestUrl = (key: keyof typeof data.member_requests) =>
     `/governorate/member-requests/${data.member_requests[key].id}`;
 
 async function expectPdf(page: Page, url: string) {
-    const response = await page.request.get(url);
+    const response = await getFile(page, url);
 
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('application/pdf');

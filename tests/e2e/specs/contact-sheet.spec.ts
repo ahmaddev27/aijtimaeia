@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { stateFile } from '../support/accounts';
+import { retryDownloadsOn429 } from '../support/downloads';
 
 const XLSX = 'spreadsheetml.sheet';
 
@@ -18,6 +19,8 @@ test.describe('monthly contact sheet (system manager)', () => {
         await expect(note).toContainText(
             'الاسم ورقم الهوية ورقم الجوال والجهة المرسلة فقط',
         );
+
+        await retryDownloadsOn429(page, /\/exports\/case_study_contact_sheet/);
 
         // Two downloads of one user at once answer 429, so this test downloads once.
         const [download, response] = await Promise.all([
