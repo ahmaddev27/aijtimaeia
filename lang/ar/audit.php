@@ -118,6 +118,7 @@ return [
         'case_study_ids' => 'أرقام الدراسات',
         'outgoing_year' => 'سنة الصادر',
         'letter_date' => 'تاريخ الكتاب',
+        'repeats_case_study_id' => 'تكرار الدراسة (الرقم الداخلي)',
         'family_size' => 'عدد أفراد الأسرة',
         'housing_type' => 'نوع السكن',
         'rent_amount' => 'قيمة الإيجار',

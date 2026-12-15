@@ -4,12 +4,18 @@ use App\Http\Controllers\CaseStudyController;
 use App\Http\Controllers\CaseStudyCreationController;
 use App\Http\Controllers\CaseStudyImportController;
 use App\Http\Controllers\CaseStudyLetterController;
+use App\Http\Controllers\CaseStudyRepeatController;
 use App\Http\Controllers\CaseStudyShowController;
 use Illuminate\Support\Facades\Route;
 
 // One letter is not an export: it has its own limiter and is outside the hourly export quota.
 Route::middleware(['auth', 'permission:case_studies.print', 'throttle:letter'])->group(function () {
     Route::get('case-studies/{caseStudy}/letter', CaseStudyLetterController::class)->name('case-studies.letter');
+});
+
+// Needs three permissions: separate entries mean AND. The study's state is checked again under a row lock by the service.
+Route::middleware(['auth', 'permission:case_studies.view', 'permission:case_studies.create', 'permission:disbursements.approve', 'throttle:disbursement-write'])->group(function () {
+    Route::post('case-studies/{caseStudy}/repeat', [CaseStudyRepeatController::class, 'store'])->whereNumber('caseStudy')->name('case-studies.repeat');
 });
 
 Route::middleware(['auth', 'permission:case_studies.view'])->group(function () {

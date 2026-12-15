@@ -182,6 +182,7 @@ final class AuthorizationHelpers
             'case-studies.store',
             'case-studies.lookup-person',
             'case-studies.store-with-update',
+            'case-studies.repeat',
             'external-cases.store',
             'external-cases.lookup-person',
             'external-case-batches.store',
