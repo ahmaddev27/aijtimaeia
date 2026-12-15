@@ -8,6 +8,7 @@ use App\Enums\Currency;
 use App\Enums\ListDateBasis;
 use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
+use Illuminate\Validation\Rule;
 
 /**
  * The filters of the case-study list, shared by the screen, the export and wave 13's pending list.
@@ -31,6 +32,27 @@ final readonly class CaseStudyListFilters
         public ListDateBasis $dateBasis = ListDateBasis::LetterDate,
         public ?int $importId = null,
     ) {}
+
+    /**
+     * The rules of the filter inputs the exports share with the screen.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function exportRules(): array
+    {
+        return [
+            'status' => ['nullable', Rule::enum(CaseStudyStatus::class)],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'date_basis' => ['nullable', Rule::enum(ListDateBasis::class)],
+            'governorate_id' => ['nullable', 'integer', 'min:1'],
+            'creator_id' => ['nullable', 'integer', 'min:1'],
+            'outgoing_number' => ['nullable', 'integer', 'min:1', 'max:99999999'],
+            'outgoing_year' => ['nullable', 'integer', 'between:2000,2100'],
+            'currency' => ['nullable', Rule::enum(Currency::class)],
+            'sender' => ['nullable', 'string', 'regex:/^(other|[1-9][0-9]{0,4})$/'],
+        ];
+    }
 
     /**
      * @param  array<string, mixed>  $input  validated request input

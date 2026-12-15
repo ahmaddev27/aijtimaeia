@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Services\Export\Definitions\AuditLogExport;
 use App\Services\Export\Definitions\BudgetReportExport;
 use App\Services\Export\Definitions\CaseStudiesExport;
+use App\Services\Export\Definitions\CaseStudyContactSheetExport;
 use App\Services\Export\Definitions\CaseStudyImportTemplateExport;
 use App\Services\Export\Definitions\CaseStudyReportExport;
 use App\Services\Export\Definitions\DataCopyExport;
@@ -33,6 +34,7 @@ class ExportServiceProvider extends ServiceProvider
     public const DEFINITIONS = [
         AuditLogExport::class,
         CaseStudiesExport::class,
+        CaseStudyContactSheetExport::class,
         DataReviewsExport::class,
         PersonsExport::class,
         StructureReportExport::class,
