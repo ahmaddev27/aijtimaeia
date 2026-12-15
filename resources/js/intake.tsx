@@ -1,12 +1,13 @@
 import { createInertiaApp, router } from '@inertiajs/react';
+import type { ResolvedComponent } from '@inertiajs/react';
 import { DirectionProvider } from '@radix-ui/react-direction';
-import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import '../css/app.css';
 import { toast } from '@/hooks/use-toast';
 import { NETWORK_ERROR_MESSAGE, THROTTLED_MESSAGE } from '@/lib/request-errors';
+import { resolvePage } from '@/lib/resolve-page';
 
 // The public request link: its own entry, so it carries no navigation, no sign-in code, no service worker and no
 // internal route list. Only the pages of pages/intake can be resolved.
@@ -22,13 +23,14 @@ if (cspNonce) {
 
 createInertiaApp({
     title: (title) => title || 'طلب مساعدة',
+    nonce: cspNonce || undefined,
     resolve: (name) =>
-        resolvePageComponent(
-            `./pages/${name}.tsx`,
-            import.meta.glob([
+        resolvePage(
+            import.meta.glob<{ default: ResolvedComponent }>([
                 './pages/intake/*.tsx',
                 '!./pages/intake/*.test.tsx',
             ]),
+            name,
         ),
     setup({ el, App, props }) {
         createRoot(el).render(
@@ -44,7 +46,7 @@ createInertiaApp({
     progress: false,
 });
 
-router.on('invalid', (event) => {
+router.on('httpException', (event) => {
     event.preventDefault();
     toast.error(
         event.detail.response.status === 429
@@ -53,7 +55,7 @@ router.on('invalid', (event) => {
     );
 });
 
-router.on('exception', (event) => {
+router.on('networkError', (event) => {
     event.preventDefault();
     toast.error(NETWORK_ERROR_MESSAGE);
 });

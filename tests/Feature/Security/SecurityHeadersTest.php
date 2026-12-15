@@ -48,10 +48,13 @@ it('puts the CSP nonce on every inline script and style', function () {
     expect($match[1] ?? '')->not->toBe('');
     preg_match_all('/<(script|style)\b[^>]*>/', $html, $tags);
     foreach ($tags[0] as $tag) {
-        if (! str_contains($tag, ' src=')) {
+        // Inertia 3 prints the page data as <script type="application/json">: a data block the browser never
+        // runs, so the CSP does not apply to it (its content cannot leave the element, see PersonWriteTest).
+        if (! str_contains($tag, ' src=') && ! str_contains($tag, 'type="application/json"')) {
             expect($tag)->toContain('nonce="'.$match[1].'"');
         }
     }
+    expect($html)->toContain('<script data-page="app" type="application/json">');
 });
 
 it('exposes the CSP nonce in a meta tag for runtime-injected styles', function () {

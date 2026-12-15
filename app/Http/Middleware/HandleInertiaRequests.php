@@ -9,6 +9,7 @@ use App\Services\PermissionService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Middleware;
 
@@ -66,6 +67,9 @@ class HandleInertiaRequests extends Middleware
                 'permissions' => $this->permissions->namesFor($request->user()),
             ],
             'flash' => [
+                // New on every response that flashes something, so two equal messages in a row still show:
+                // Inertia 3 keeps the old props object when the new one is deeply equal.
+                'id' => fn () => $this->flashId($request),
                 // Only the status message: one-time secrets such as the generated password are never shared here.
                 'status' => fn () => $this->statusMessage($request->session()->get('status')),
                 'error' => fn () => $request->session()->get('error'),
@@ -97,6 +101,13 @@ class HandleInertiaRequests extends Middleware
     private function unopenedLetters(?User $user): ?int
     {
         return $user?->can('governorate_letters.view') === true ? $this->letters->unopenedCount() : null;
+    }
+
+    private function flashId(Request $request): ?string
+    {
+        $flashed = $request->session()->get('status') !== null || $request->session()->get('error') !== null;
+
+        return $flashed ? (string) Str::uuid() : null;
     }
 
     /** A Fortify status slug becomes its Arabic text; any other message is already text. */

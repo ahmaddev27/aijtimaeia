@@ -69,36 +69,40 @@ describe('toast', () => {
 
 describe('nextFlashError', () => {
     it('returns the error of a flash that was not shown yet', () => {
-        expect(nextFlashError({ status: null, error: 'تعذر' }, null)).toBe('تعذر');
+        expect(nextFlashError({ id: 'a', status: null, error: 'تعذر' }, null)).toBe(
+            'تعذر',
+        );
     });
 
     it('ignores a flash without an error or one already shown', () => {
-        const flash = { status: null, error: 'تعذر' };
+        const flash = { id: 'a', status: null, error: 'تعذر' };
 
-        expect(nextFlashError({ status: 'تم', error: null }, null)).toBeNull();
-        expect(nextFlashError(flash, flash)).toBeNull();
+        expect(nextFlashError({ id: 'b', status: 'تم', error: null }, null)).toBeNull();
+        expect(nextFlashError(flash, 'a')).toBeNull();
+    });
+
+    it('shows an identical error again when the response carries a new id', () => {
+        expect(nextFlashError({ id: 'b', status: null, error: 'تعذر' }, 'a')).toBe(
+            'تعذر',
+        );
     });
 });
 
 describe('nextFlashMessage', () => {
     it('returns the status of a flash that was not shown yet', () => {
-        expect(nextFlashMessage({ status: 'تم' }, null)).toBe('تم');
+        expect(nextFlashMessage({ id: 'a', status: 'تم' }, null)).toBe('تم');
     });
 
-    it('does not repeat the same flash object', () => {
-        const flash = { status: 'تم' };
-
-        expect(nextFlashMessage(flash, flash)).toBeNull();
+    it('does not repeat the same flash id', () => {
+        expect(nextFlashMessage({ id: 'a', status: 'تم' }, 'a')).toBeNull();
     });
 
     it('shows an identical message again when a new response carries it', () => {
-        const first = { status: 'تم' };
-
-        expect(nextFlashMessage({ status: 'تم' }, first)).toBe('تم');
+        expect(nextFlashMessage({ id: 'b', status: 'تم' }, 'a')).toBe('تم');
     });
 
     it('ignores empty or missing flashes', () => {
-        expect(nextFlashMessage({ status: null }, null)).toBeNull();
+        expect(nextFlashMessage({ id: null, status: null }, null)).toBeNull();
         expect(nextFlashMessage(undefined, null)).toBeNull();
     });
 });

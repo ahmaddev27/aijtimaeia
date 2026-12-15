@@ -20,6 +20,8 @@ export type PageErrors = Record<string, string>;
 
 /** One-time server messages shared with every page; never carries secrets. */
 export type Flash = {
+    /** New on every response that carries a status or an error, null otherwise. */
+    id: string | null;
     status: string | null;
     error: string | null;
     resumeWipe?: boolean;

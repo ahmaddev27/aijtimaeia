@@ -107,4 +107,19 @@ class SharedPropsTest extends TestCase
             fn (Assert $page) => $page->where('flash.status', null)
         );
     }
+
+    public function test_every_response_with_a_flash_gets_its_own_id_and_one_without_gets_none()
+    {
+        $this->actingAs(User::factory()->create());
+        $flashId = fn (array $session): ?string => $this->flushSession()->withSession($session)
+            ->get(route('dashboard'))
+            ->viewData('page')['props']['flash']['id'];
+
+        $first = $flashId(['status' => 'تم الحفظ']);
+        $second = $flashId(['status' => 'تم الحفظ']);
+
+        expect($first)->toBeString()->and($second)->toBeString()->and($second)->not->toBe($first)
+            ->and($flashId(['error' => 'تعذر الإنجاز']))->toBeString()
+            ->and($flashId([]))->toBeNull();
+    }
 }

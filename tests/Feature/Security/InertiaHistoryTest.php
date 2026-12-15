@@ -21,7 +21,8 @@ it('encrypts the history of every page a signed-in user opens', function () {
 });
 
 it('does not encrypt the history of the login page', function () {
-    expect(inertiaPage('login')['encryptHistory'])->toBeFalse();
+    // Inertia 3 leaves the key out when it is false.
+    expect(inertiaPage('login'))->not->toHaveKey('encryptHistory');
 });
 
 it('marks the history for clearing when the user logs out', function () {
