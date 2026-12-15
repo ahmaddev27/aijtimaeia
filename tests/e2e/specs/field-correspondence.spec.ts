@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import type { Download, Page, Response } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
+import { retryDownloadsOn429 } from '../support/downloads';
 
 const data = seed();
 const field = data.field_correspondence;
@@ -69,6 +70,8 @@ test.describe('field correspondence from the list (researcher)', () => {
             'confirm dialog',
         ).toBeVisible();
 
+        await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
+
         const created = page.waitForResponse(isCreate);
         const pdfResponse = page.waitForResponse((r) =>
             /\/correspondences\/\d+\/pdf$/.test(new URL(r.url()).pathname),
@@ -127,6 +130,8 @@ test.describe('field correspondence from the study page', () => {
 
             await expect(page.locator('#correspondence-reason')).toBeVisible();
             await expect(page).toHaveURL(/\/case-studies\/\d+$/);
+
+            await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
 
             const created = page.waitForResponse(isCreate);
             const pdfResponse = page.waitForResponse((r) =>

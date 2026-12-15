@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
 import { findExternalByNumber } from '../support/disbursements';
+import { getFile } from '../support/downloads';
 
 const data = seed();
 const CREATE_URL = '/external-case-batches/create';
@@ -62,10 +63,8 @@ test.describe('external case batches (governorate A user)', () => {
     test('the batch page serves its PDF and Excel', async ({ page }) => {
         const id = data.external_batch.id;
         const shown = await page.goto(`/external-case-batches/${id}`);
-        const pdf = await page.request.get(`/external-case-batches/${id}/pdf`);
-        const excel = await page.request.get(
-            `/external-case-batches/${id}/excel`,
-        );
+        const pdf = await getFile(page, `/external-case-batches/${id}/pdf`);
+        const excel = await getFile(page, `/external-case-batches/${id}/excel`);
 
         expect(shown?.status()).toBe(200);
         expect(pdf.status()).toBe(200);

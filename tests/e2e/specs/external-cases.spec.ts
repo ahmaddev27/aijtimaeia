@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
+import { getFile } from '../support/downloads';
 import { fakeNationalId } from '../support/fake-id';
 
 const data = seed();
@@ -48,7 +49,7 @@ test.describe('external cases (governorate A user)', () => {
         const href = await page
             .getByRole('link', { name: 'طباعة الكتاب' })
             .getAttribute('href');
-        const response = await page.request.get(href ?? '');
+        const response = await getFile(page, href ?? '');
 
         expect(response.status()).toBe(200);
         expect(response.headers()['content-type']).toContain('application/pdf');
