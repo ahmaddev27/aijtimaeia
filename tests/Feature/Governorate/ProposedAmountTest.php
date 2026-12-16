@@ -318,5 +318,5 @@ it('never counts a proposal in the disbursement report', function () {
     $report = app(DisbursementReportService::class)->report(new CaseStudyReportFilters('2026-02-01', '2026-02-28'));
 
     expect($report['totals']['count'])->toBe(1)
-        ->and(collect($report['totals']['currencies'])->pluck('total', 'currency')->all())->toBe(['ILS' => '100.00']);
+        ->and(collect($report['totals']['currencies'])->pluck('total', 'currency')->all())->toBe(['USD' => '0.00', 'ILS' => '100.00']);
 });

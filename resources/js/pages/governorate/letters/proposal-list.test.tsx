@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import '@/test/dom';
 import { ProposalList } from './proposal-list';
 import type { ProposalMap } from './proposals';
@@ -33,7 +34,11 @@ const show = (
         ...extra,
     };
 
-    render(<ProposalList {...props} />);
+    render(
+        <TooltipProvider>
+            <ProposalList {...props} />
+        </TooltipProvider>,
+    );
 
     return props;
 };

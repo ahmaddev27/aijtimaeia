@@ -139,7 +139,7 @@ it('keeps in the study what the request says and the registry lacks, so its lett
         'gender' => Gender::Female, 'birth_date' => '1990-05-20', 'marital_status' => MaritalStatus::Widowed, 'address' => 'عنوان من الطلب', 'phone_primary' => $phone,
     ]);
 
-    app(GovernorateLetterService::class)->send($account, [$request->id], null);
+    app(GovernorateLetterService::class)->send($account, [$request->id], null, Kit::proposals(1));
 
     $study = CaseStudy::query()->sole();
     expect($study->person_snapshot)->toMatchArray(['gender' => 'female', 'birth_date' => '1990-05-20', 'marital_status' => 'widowed', 'address' => 'عنوان من الطلب', 'phone_primary' => $phone])
@@ -152,7 +152,7 @@ it('prints the registry value when the request says something else', function ()
     $account = Kit::account();
     $request = sameAsRegistry($account->governorate_id, ['gender' => Gender::Female]);
 
-    app(GovernorateLetterService::class)->send($account, [$request->id], null);
+    app(GovernorateLetterService::class)->send($account, [$request->id], null, Kit::proposals(1));
 
     expect(CaseStudy::query()->sole()->person_snapshot['gender'])->toBe(Gender::Male->value);
 });
