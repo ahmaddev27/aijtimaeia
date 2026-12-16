@@ -64,6 +64,27 @@ describe('PersonResults', () => {
         expect(screen.getAllByText('اسم تجريبي').length).toBeGreaterThan(0);
     });
 
+    it('shows the other spellings under the name, in the table and in the cards', () => {
+        render(
+            show({
+                results: {
+                    ...RESULTS,
+                    data: [
+                        {
+                            id: 1,
+                            full_name: 'اسم تجريبي',
+                            other_names: ['اسم آخر في ملف'],
+                        },
+                    ],
+                },
+            }),
+        );
+
+        expect(
+            screen.getAllByText('ورد أيضاً باسم: اسم آخر في ملف'),
+        ).toHaveLength(2);
+    });
+
     it('drops the previous results once the query is rejected', () => {
         const { rerender } = render(show());
 

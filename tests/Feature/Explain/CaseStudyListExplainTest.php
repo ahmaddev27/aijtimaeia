@@ -113,7 +113,7 @@ it('Q10g: a name search reads persons through the fulltext index, for the rows a
 
     foreach ([$this->repository->query($filters, 'letter_date', 'desc'), $this->repository->matching($filters)->select('id')] as $query) {
         $this->assertNoFullScan($query);
-        $this->assertUsesIndex($query, 'ft_persons_search_name');
+        $this->assertUsesIndex($query, 'ft_persons_names');
     }
 });
 

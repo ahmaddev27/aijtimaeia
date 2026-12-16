@@ -142,6 +142,14 @@ cd /opt/aijtimaeia && docker/server/deploy.sh <الوسم> ghcr.io/<المالك
 2. معاينة: `docker/server/migrate.sh --pretend`
 3. تنفيذ: `docker/server/migrate.sh` (يشغّل `php artisan migrate --force` داخل حاوية `app`).
 
+**الأسماء الأخرى (#385):** الـ migration `2026_12_24_200001_add_other_names_to_persons_table` يضيف عمودين فارغين ويستبدل فهرس FULLTEXT بآخر على العمودين في أمر ALTER واحد (بناء الفهرس على نحو 100 ألف شخص يحجب الكتابة على `persons` ثوانيَ معدودة). نفّذه فور نشر الكود الجديد مباشرة: الكود القديم يبحث بالاسم بفهرس لم يعد موجوداً، والجديد يحتاج العمودين. بعده شغّل أمر التعبئة، أولاً تجريبياً ثم فعلياً، داخل `app`:
+```bash
+docker/server/migrate.sh
+docker compose ... exec app php artisan persons:fill-other-names --dry-run
+docker compose ... exec app php artisan persons:fill-other-names
+```
+الأمر يطبع أرقاماً إجمالية فقط، ويُعاد بأمان، ويكتب قيد تدقيق واحداً ويرفع `data_version` فتنتهي نتائج البحث المخزّنة. ولا يُنفَّذ على الخادم إلا بموافقة المالك.
+
 ترتيب النشر عند حذف أعمدة: يُنشر الكود الجديد أولاً (يعمل مع وجود الأعمدة ودونها)، ثم يُنفَّذ الـ migration؛ مثل `2026_12_24_100004_drop_two_factor_columns_from_users`.
 
 ## 4. الرجوع إلى نسخة سابقة

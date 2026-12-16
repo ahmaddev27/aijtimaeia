@@ -12,6 +12,8 @@ enum SearchType: string implements HasArabicLabel
     case PhoneFull = 'phone_full';
     case PhonePrefix = 'phone_prefix';
     case Name = 'name';
+    case IdPrefix = 'id_prefix';
+    case NumberTooShort = 'number_too_short';
     case InvalidNumber = 'invalid_number';
     case NameTooShort = 'name_too_short';
 
@@ -23,6 +25,8 @@ enum SearchType: string implements HasArabicLabel
             self::PhoneFull => 'رقم الجوال',
             self::PhonePrefix => 'بداية رقم الجوال',
             self::Name => 'الاسم',
+            self::IdPrefix => 'بداية رقم الهوية',
+            self::NumberTooShort => 'أرقام قليلة',
             self::InvalidNumber => 'أرقام غير صالحة',
             self::NameTooShort => 'اسم قصير',
         };

@@ -148,10 +148,7 @@ it('answers a text that cannot be searched yet with a message and no results, no
 
     expectRefused($this->actingAs(searcher())->get(route('persons.index', $params)), $message);
 })->with([
-    'two digits' => [['q' => '12'], 'أدخل 9 أرقام للهوية أو رقم جوال.'],
-    'eight digits not 05' => [['q' => '12345678'], 'أدخل 9 أرقام للهوية أو رقم جوال.'],
-    'ten digits not 05' => [['q' => '1234567890'], 'أدخل 9 أرقام للهوية أو رقم جوال.'],
-    'eleven digits' => [['q' => '12345678901'], 'أدخل 9 أرقام للهوية أو رقم جوال.'],
+    'thirteen digits' => [['q' => '1234567890123'], 'عدد الأرقام أكبر من المسموح: اكتب حتى 12 رقماً لرقم الهوية، أو رقم جوال.'],
     'one letter' => [['q' => 'ع'], 'أدخل حرفين على الأقل للبحث بالاسم.'],
     'one letter with filter' => [['q' => 'ع', 'governorate_id' => 1], 'أدخل حرفين على الأقل للبحث بالاسم.'],
     'verified alone' => [['is_verified' => 1], 'لا يمكن الفلترة بالتحقق أو الجنس أو المصدر وحدها، أضف فلتراً آخر أو نص بحث.'],
@@ -166,12 +163,12 @@ it('keeps the typed text in the answer to a refused query', function () {
     expect($page['props']['query'])->toBe('1234');
 });
 
-it('shows the person for the full number right after a refused partial one, with no leftover error', function () {
+it('shows the person for the full number right after a refused too-long one, with no leftover error', function () {
     $nationalId = FakeNationalId::withChecksum();
     makePerson('خالد سالم', ['national_id' => $nationalId]);
     $user = searcher();
 
-    expectRefused($this->actingAs($user)->get(route('persons.index', ['q' => substr($nationalId, 0, 5)])), 'أدخل 9 أرقام للهوية أو رقم جوال.');
+    expectRefused($this->actingAs($user)->get(route('persons.index', ['q' => $nationalId.'1234'])), 'عدد الأرقام أكبر من المسموح: اكتب حتى 12 رقماً لرقم الهوية، أو رقم جوال.');
     $page = $this->actingAs($user)->get(route('persons.index', ['q' => $nationalId]))->assertOk()->assertSessionHasNoErrors()->viewData('page');
 
     expect($page['props']['searchError'])->toBeNull()

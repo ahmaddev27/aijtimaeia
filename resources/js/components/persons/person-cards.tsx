@@ -1,5 +1,6 @@
 import { MobileList } from '@/components/mobile-list';
 import { columnCell } from '@/components/persons/cell-value';
+import { OtherNamesLine } from '@/components/persons/other-names-line';
 import { PersonNameLink } from '@/components/persons/person-name-link';
 import type { PersonRow } from '@/lib/persons';
 
@@ -29,6 +30,7 @@ export function PersonCards({
                 >
                     <p className="text-base font-bold break-words">
                         <PersonNameLink id={row.id} name={row.full_name} />
+                        <OtherNamesLine names={row.other_names} />
                     </p>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                         {fields.map(([key, label]) => (

@@ -20,7 +20,7 @@ class EloquentCorrespondenceStudyRepository implements CorrespondenceStudyReposi
     ];
 
     /** The searches that point at persons; any other input (too short, a bad number) matches nothing. */
-    private const PERSON_SEARCHES = [SearchType::Name, SearchType::NationalId, SearchType::PhoneFull, SearchType::PhonePrefix];
+    private const PERSON_SEARCHES = [SearchType::Name, SearchType::NationalId, SearchType::IdPrefix, SearchType::PhoneFull, SearchType::PhonePrefix];
 
     public function __construct(private readonly PersonSearchRepository $persons) {}
 

@@ -60,7 +60,7 @@ function countQueries(Closure $work): int
     DB::flushQueryLog();
     DB::enableQueryLog();
     $work();
-    $queries = array_filter(DB::getQueryLog(), fn (array $log): bool => str_contains($log['query'], 'count(*)') || stripos($log['query'], 'match(persons.search_name)') !== false);
+    $queries = array_filter(DB::getQueryLog(), fn (array $log): bool => str_contains($log['query'], 'count(*)') || stripos($log['query'], 'match(persons.search_name') !== false);
     DB::disableQueryLog();
 
     return count($queries);

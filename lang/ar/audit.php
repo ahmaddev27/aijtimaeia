@@ -79,10 +79,14 @@ return [
         'sender_name' => 'الجهة المرسلة',
         'senders_count' => 'عدد الجهات المرسلة',
         'sender_names' => 'الجهات المرسلة',
+        'scanned' => 'أشخاص فُحصوا',
+        'with_other_names' => 'أشخاص لهم أسماء أخرى',
+        'changed' => 'أشخاص تغيّرت أسماؤهم الأخرى',
     ],
     'actions' => [
         'set' => 'تعيين',
         'removed' => 'إزالة',
+        'other_names_filled' => 'تعبئة الأسماء الأخرى من الملفات',
     ],
     'legacy' => [
         'external_case_statuses' => [

@@ -47,7 +47,7 @@ const FOUND: Results = {
 
 const NOTHING: Results = { ...FOUND, data: [], total: 0 };
 
-const MESSAGE = 'أدخل 9 أرقام للهوية أو رقم جوال.';
+const MESSAGE = 'عدد الأرقام أكبر من المسموح: اكتب حتى 12 رقماً لرقم الهوية، أو رقم جوال.';
 
 function show(
     searchError: string | null,

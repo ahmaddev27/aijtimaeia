@@ -22,6 +22,7 @@ class PersonDetailsPresenter
         return [
             'id' => $person->id,
             'full_name' => $person->full_name,
+            'other_names' => $person->other_names ?? [],
             'national_id' => $person->national_id,
             'national_id_raw' => $person->national_id === null ? $person->national_id_raw : null,
             'id_status' => ['value' => $person->id_status->value, 'label' => $person->id_status->label()],

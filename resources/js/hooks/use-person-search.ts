@@ -58,9 +58,14 @@ export function usePersonSearch() {
 
     return {
         loading,
-        /** Debounced: for the search box. */
-        typed: (state: SearchState) =>
-            scheduler.schedule({ state, replace: true }),
+        /**
+         * Debounced: for the search box. The skeleton shows at once, so the previous results never stay under
+         * a newer text while the pause runs.
+         */
+        typed: (state: SearchState) => {
+            setLoading(true);
+            scheduler.schedule({ state, replace: true });
+        },
         /** Immediate: for filters, sorting and paging. */
         go: (state: SearchState) => scheduler.flush({ state, replace: false }),
     };

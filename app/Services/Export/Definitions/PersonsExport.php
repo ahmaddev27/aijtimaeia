@@ -200,6 +200,7 @@ final class PersonsExport extends ExcelOnlyDefinition
 
         $message = match (true) {
             $type->isRejected() => __("persons.errors.{$type->value}"),
+            $type === SearchType::NumberTooShort => __('persons.hints.number_too_short', ['min' => SearchQueryClassifier::ID_PREFIX_MIN_LENGTH]),
             $filters->hasSecondaryFilter() && $type === SearchType::None && ! $filters->hasIndexedFilter() => __('persons.errors.secondary_filter_alone'),
             $search->isEmpty() => __('export.errors.nothing_to_export'),
             default => null,

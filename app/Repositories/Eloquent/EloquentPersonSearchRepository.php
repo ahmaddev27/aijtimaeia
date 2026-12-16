@@ -22,6 +22,9 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
         'persons.is_verified', 'persons.is_leadership', 'persons.in_allowance_list', 'persons.source',
     ];
 
+    /** The extra column the results page reads: the other spellings of the name, never part of an export. */
+    private const OTHER_NAMES_COLUMN = 'persons.other_names';
+
     /** Allow-listed sort keys mapped to their indexed column. */
     private const SORT_COLUMNS = [
         'full_name' => 'persons.full_name',
@@ -31,8 +34,8 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
 
     public function matchingIds(PersonSearchCriteria $criteria): PersonSearchIds
     {
-        if ($this->isBoundedNameSearch($criteria)) {
-            return $this->boundedNameIds($criteria);
+        if ($this->isBounded($criteria)) {
+            return $this->boundedIds($criteria);
         }
 
         $total = $this->matching($criteria)->count();
@@ -51,18 +54,24 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
         return new PersonSearchIds($ids, $total);
     }
 
-    /** Only a name with a FULLTEXT word is bounded; an all-short-words name is the documented LIKE-only exception. */
-    private function isBoundedNameSearch(PersonSearchCriteria $criteria): bool
+    /**
+     * An ID prefix is bounded too: a short one matches thousands of people. A name is bounded only with a FULLTEXT word;
+     * an all-short-words name is the documented LIKE-only exception.
+     */
+    private function isBounded(PersonSearchCriteria $criteria): bool
     {
-        return $criteria->query->type === SearchType::Name
-            && NameSearchTerms::fromNormalized($criteria->query->value)->fulltext !== null;
+        return match ($criteria->query->type) {
+            SearchType::IdPrefix => true,
+            SearchType::Name => NameSearchTerms::fromNormalized($criteria->query->value)->fulltext !== null,
+            default => false,
+        };
     }
 
     /**
-     * The matches come from the FULLTEXT index, cut at the cap; the page is then ordered among those ids by primary key.
+     * The matches come from the FULLTEXT index (or the national id range), cut at the cap; the page is then ordered among those ids by primary key.
      * Counting and ordering never see more than the cap.
      */
-    private function boundedNameIds(PersonSearchCriteria $criteria): PersonSearchIds
+    private function boundedIds(PersonSearchCriteria $criteria): PersonSearchIds
     {
         $cap = max(1, (int) config('search.name_match_cap'));
         $matched = $this->matching($criteria)->select('persons.id')->limit($cap + 1)
@@ -90,7 +99,7 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
             return [];
         }
 
-        $byId = Person::query()->select(self::COLUMNS)->whereIn('persons.id', $ids)->get()->keyBy('id');
+        $byId = Person::query()->select([...self::COLUMNS, self::OTHER_NAMES_COLUMN])->whereIn('persons.id', $ids)->get()->keyBy('id');
 
         return array_values(array_filter(array_map(fn (int $id): ?Person => $byId->get($id), $ids)));
     }
@@ -146,6 +155,7 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
             SearchType::NationalId => $query->where('persons.national_id', $search->value),
             SearchType::PhoneFull => $this->wherePhone($query, $search->value, '='),
             SearchType::PhonePrefix => $this->wherePhone($query, $search->value.'%', 'like'),
+            SearchType::IdPrefix => $query->where('persons.national_id', 'like', $search->value.'%'),
             SearchType::Name => $this->whereName($query, $search->value),
             default => null,
         };
@@ -159,20 +169,27 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
             ->orWhere('persons.phone_secondary', $operator, $value));
     }
 
-    /** @param  Builder<Person>  $query */
+    /**
+     * One MATCH over both name columns (the approved name and the other spellings) so the search stays on the single
+     * FULLTEXT index; a short word is a word-start LIKE on either column.
+     *
+     * @param  Builder<Person>  $query
+     */
     private function whereName(Builder $query, string $normalized): void
     {
         $terms = NameSearchTerms::fromNormalized($normalized);
 
         if ($terms->fulltext !== null) {
-            $query->whereRaw('MATCH(persons.search_name) AGAINST (? IN BOOLEAN MODE)', [$terms->fulltext]);
+            $query->whereRaw('MATCH(persons.search_name, persons.other_search_names) AGAINST (? IN BOOLEAN MODE)', [$terms->fulltext]);
         }
 
         foreach ($terms->likeWords as $word) {
             [$start, $inside] = NameSearchTerms::likePatterns($word);
             $query->where(fn (Builder $name) => $name
                 ->where('persons.search_name', 'like', $start)
-                ->orWhere('persons.search_name', 'like', $inside));
+                ->orWhere('persons.search_name', 'like', $inside)
+                ->orWhere('persons.other_search_names', 'like', $start)
+                ->orWhere('persons.other_search_names', 'like', $inside));
         }
     }
 

@@ -372,6 +372,8 @@ FK: `fk_lookup_aliases_created_by` → `users(id)` SET NULL.
 | id_status | VARCHAR(20) | لا | `missing` | `IdStatus` |
 | full_name | VARCHAR(190) | لا | | الاسم للعرض (`forDisplay`) |
 | search_name | VARCHAR(255) utf8mb4_0900_ai_ci | لا | | الاسم المطبّع (`forSearch`) |
+| other_names | JSON | نعم | NULL | الكتابات الأخرى للاسم في الملفات المستوردة، للعرض (#385) |
+| other_search_names | TEXT utf8mb4_0900_ai_ci | نعم | NULL | الكتابات نفسها مطبّعة ومفصولة بمسافة، للبحث (#385) |
 | gender | VARCHAR(10) | نعم | NULL | `Gender` |
 | birth_date | DATE | نعم | NULL | |
 | marital_status | VARCHAR(10) | نعم | NULL | `MaritalStatus` |
@@ -398,7 +400,7 @@ FK: `fk_lookup_aliases_created_by` → `users(id)` SET NULL.
 | الاسم | الأعمدة | النوع | الاستعلام الذي يخدمه |
 |---|---|---|---|
 | uq_persons_national_id | national_id | UNIQUE | البحث بالهوية، وupsert الاستيراد. قيم NULL المتعددة مسموحة |
-| ft_persons_search_name | search_name | FULLTEXT | البحث بالاسم بأي ترتيب للكلمات |
+| ft_persons_names | (search_name, other_search_names) | FULLTEXT | البحث بالاسم بأي ترتيب للكلمات، بالاسم المعتمد أو بأي كتابة أخرى في الملفات (#385): `MATCH` واحد على العمودين |
 | idx_persons_structure | (governorate_id, sector_id, region_id) | INDEX | فلاتر الهيكل: محافظة، أو مع قاطع، أو مع منطقة. يغطي FK `governorate_id` |
 | idx_persons_gov_name | (governorate_id, full_name, deleted_at) | INDEX | صفحة بعيدة لمحافظة مرتبة بالاسم (#48): يعيد الصفوف مرتبة فلا يفرز المحافظة كلها (قياس k6 على 100 ألف شخص: p95 للصفحات البعيدة 375ms قبل الفهرس) |
 | idx_persons_sector | sector_id | INDEX | FK (وفلتر قاطع بلا محافظة، نادر) |
@@ -419,6 +421,7 @@ FK: `fk_lookup_aliases_created_by` → `users(id)` SET NULL.
 - لا فهرس على `is_verified`، `gender`، `source` (انتقائية منخفضة). هذه الفلاتر الثلاثة **ثانوية فقط**: لا تُقبل وحدها، بل مع شرط مفهرس آخر (نص بحث، أو هيكل، أو مهمة، أو قائمة، أو حالة هوية، أو لجنة، أو «عنده دراسات»)، وإلا يُرفض الطلب 422 برسالة عربية، لأن عدّها وحدها مسح كامل (القسم 7.1، Q5f). يُضاف فهرس فقط إذا أثبت EXPLAIN الحاجة بعد قرار اللجنة (القسم 11، بند 20).
 - كل قيمة `search_name` تُحسب في `Person::saving` (observer) من `full_name` عبر `ArabicNormalizer::forSearch()`؛ ممنوع كتابتها يدوياً.
 - الكتابة بالجملة (`upsert` في 6.4) **لا تشغّل الـ observer**، لذا كل مسار جملة (الاستيراد، الـ seeder، `RecomputeSearchNamesJob`) يستدعي `ArabicNormalizer::forSearch(full_name)` صراحة عند بناء الصف. اختبار مطلوب: `search_name` لشخص مستورد يساوي `forSearch(full_name)`.
+- **الكتابات الأخرى للاسم (#385):** `other_names` (JSON، قائمة بالصيغة الأصلية للعرض، حتى 10) و`other_search_names` (TEXT، المطبَّعة بـ `forSearch` مفصولة بمسافة، `utf8mb4_0900_ai_ci`)، كلاهما `NULL` لمن لا كتابة أخرى له. تُحسب من `source_records.raw_data`: كل مفتاح يحوي «الاسم»، الأسماء المختلفة بعد التطبيع عن `search_name`. تحسبها `PersonOtherNamesService` لدفعة أشخاص بلا استعلام داخل حلقة (قراءة الأشخاص وقراءة الصفوف وupsert واحد)، وتستدعيها كتابة الاستيراد بالجملة وPersonObserver عند تغيّر `full_name`، والأمر `persons:fill-other-names` للبيانات الموجودة. لا تُعدَّل `updated_at` ولا أي حقل آخر. كلمات البحث قد تُطابَق من العمودين معاً (كلمة من الاسم المعتمد وأخرى من كتابة ثانية)، وهو حدّ معروف لـ FULLTEXT متعدد الأعمدة.
 - **`RecomputeSearchNamesJob`:** يعيد حساب `persons.search_name` بدفعات 1000 حسب `id` على طابور `low`. يُطلق **فقط** بأمر artisan `persons:recompute-search-names`، الذي يُشغَّل بعد أي تغيير في قواعد `ArabicNormalizer`. يرفع `data_version` مرة واحدة في النهاية، ولا يعتمد على القيم المرجعية ولا الأسماء البديلة.
 - لا تُخزَّن `birth_date` و`gender` و`address` و`marital_status` من الملفات (غير موجودة بها، ما عدا الجنس من ملف القيادة). تُعبّأ يدوياً عند أول دراسة حالة.
 
@@ -1570,7 +1573,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | Q1 | بالهوية | `SELECT <cols> FROM persons WHERE national_id = ?` | `uq_persons_national_id` | `type=const`, `rows=1` |
 | Q2a | بالجوال (كامل 10 أرقام) | `SELECT id FROM persons WHERE phone_primary = ? UNION SELECT id FROM persons WHERE phone_secondary = ?` | `idx_persons_phone_primary`، `idx_persons_phone_secondary` | `type=ref` لكل فرع |
 | Q2b | بالجوال (بادئة 3-8 أرقام تبدأ بـ 05) | نفس Q2a مع `LIKE '05912%'` (بادئة فقط، بلا `%` في أولها) | نفس الفهرسين | `type=range` |
-| Q3 | بالاسم | 7.3 | `ft_persons_search_name` | `type=fulltext`; `Using where` مقبول؛ `Using filesort` مقبول **فقط** على هذا المسار |
+| Q3 | بالاسم | 7.3 | `ft_persons_names` | `type=fulltext`; `Using where` مقبول؛ `Using filesort` مقبول **فقط** على هذا المسار |
 | Q4 | فلتر الهيكل | `WHERE governorate_id = ? [AND sector_id = ? [AND region_id = ?]]` | `idx_persons_structure` | `type=ref`، `key_len` يكبر بقدر الأعمدة المستخدمة |
 | Q5a | فلتر المهمة | `WHERE org_task_id = ?` | `idx_persons_org_task` | `type=ref` |
 | Q5b | فلتر القوائم | `WHERE is_leadership = 1` / `in_allowance_list = 1` | `idx_persons_is_leadership` / `idx_persons_in_allowance` | `type=ref` |
@@ -1623,8 +1626,8 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 
 | الحالة | الشرط المبني |
 |---|---|
-| كلمة أو أكثر طويلة، وبلا قصيرة | `MATCH(search_name) AGAINST('+كلمة1* +كلمة2*' IN BOOLEAN MODE)` |
-| طويلة وقصيرة | الشرط أعلاه **AND** لكل كلمة قصيرة: `(search_name LIKE 'عز%' OR search_name LIKE '% عز%')` |
+| كلمة أو أكثر طويلة، وبلا قصيرة | `MATCH(search_name, other_search_names) AGAINST('+كلمة1* +كلمة2*' IN BOOLEAN MODE)` |
+| طويلة وقصيرة | الشرط أعلاه **AND** لكل كلمة قصيرة: `(search_name LIKE 'عز%' OR search_name LIKE '% عز%' OR other_search_names LIKE 'عز%' OR other_search_names LIKE '% عز%')` |
 | **كلها قصيرة** | `LIKE` فقط لكل كلمة بنفس الصيغة، مع الفلاتر. **هذا هو الاستثناء الوحيد المسموح من منع المسح الكامل** |
 
 - الـ LIKE يستخدم **بادئة الكلمة** (`'عز%'` أو `'% عز%'`) وليس `%عز%`، ليتسق مع سلوك `*` (بدايات الكلمات). تُهرَّب `%` و`_` و`\` في الإدخال.

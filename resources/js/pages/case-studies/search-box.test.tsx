@@ -40,14 +40,14 @@ describe('CaseStudySearchBox', () => {
     it('says under the box why the text cannot be searched', () => {
         show({
             value: '1',
-            error: 'أدخل اسماً من حرفين على الأقل أو رقم هوية من 9 أرقام.',
+            error: 'أدخل اسماً من حرفين على الأقل أو 3 أرقام على الأقل من رقم الهوية (حتى 12 رقماً).',
             onChange: () => {},
         });
         const box = screen.getByLabelText('بحث بالاسم أو رقم الهوية');
 
         expect(
             screen.getByText(
-                'أدخل اسماً من حرفين على الأقل أو رقم هوية من 9 أرقام.',
+                'أدخل اسماً من حرفين على الأقل أو 3 أرقام على الأقل من رقم الهوية (حتى 12 رقماً).',
             ),
         ).toBeTruthy();
         expect(box.getAttribute('aria-invalid')).toBe('true');

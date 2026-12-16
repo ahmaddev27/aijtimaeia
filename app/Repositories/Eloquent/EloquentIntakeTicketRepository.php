@@ -28,7 +28,7 @@ class EloquentIntakeTicketRepository implements IntakeTicketRepository
     private const INSERT_CHUNK = 1000;
 
     /** The searches that point at persons; any other input (too short, a bad number) matches nothing. */
-    private const PERSON_SEARCHES = [SearchType::Name, SearchType::NationalId, SearchType::PhoneFull, SearchType::PhonePrefix];
+    private const PERSON_SEARCHES = [SearchType::Name, SearchType::NationalId, SearchType::IdPrefix, SearchType::PhoneFull, SearchType::PhonePrefix];
 
     public function countGenerated(int $governorateId, string $period): int
     {

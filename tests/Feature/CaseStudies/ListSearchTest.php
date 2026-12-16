@@ -142,10 +142,11 @@ it('answers 200 with a message and an empty list for text that cannot be searche
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('studies.total', 0)
-            ->where('searchError', 'أدخل اسماً من حرفين على الأقل أو رقم هوية من 9 أرقام.'));
+            ->where('searchError', 'أدخل اسماً من حرفين على الأقل أو 3 أرقام على الأقل من رقم الهوية (حتى 12 رقماً).'));
 })->with([
     'one letter' => 'ع',
-    'short number' => '12345',
+    'short number' => '12',
+    'too long number' => '1234567890123',
     'ten digits' => '0599123456', // @fake-pii
 ]);
 

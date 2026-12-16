@@ -15,6 +15,11 @@ final class SearchQueryClassifier
 
     private const PHONE_PREFIX_MIN_LENGTH = 3;
 
+    /** The fewest digits that search an ID prefix, and the width of `persons.national_id` as the most. */
+    public const ID_PREFIX_MIN_LENGTH = 3;
+
+    public const ID_PREFIX_MAX_LENGTH = 12;
+
     private const NAME_MIN_LETTERS = 2;
 
     public function classify(?string $input): SearchQuery
@@ -44,6 +49,8 @@ final class SearchQueryClassifier
             $length === self::NATIONAL_ID_LENGTH => new SearchQuery(SearchType::NationalId, $digits),
             $length === self::PHONE_LENGTH && $startsLikePhone => new SearchQuery(SearchType::PhoneFull, $digits),
             $length >= self::PHONE_PREFIX_MIN_LENGTH && $length < self::PHONE_LENGTH && $startsLikePhone => new SearchQuery(SearchType::PhonePrefix, $digits),
+            $length < self::ID_PREFIX_MIN_LENGTH => new SearchQuery(SearchType::NumberTooShort),
+            $length <= self::ID_PREFIX_MAX_LENGTH => new SearchQuery(SearchType::IdPrefix, $digits),
             default => new SearchQuery(SearchType::InvalidNumber),
         };
     }
