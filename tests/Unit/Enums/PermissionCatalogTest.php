@@ -4,9 +4,9 @@ use App\Enums\Permission;
 use App\Enums\PermissionGroup;
 use App\Enums\RoleName;
 
-it('holds the 49 permissions of the SRS catalog with unique keys', function () {
-    expect(Permission::cases())->toHaveCount(49)
-        ->and(array_unique(Permission::values()))->toHaveCount(49);
+it('holds the 48 permissions of the SRS catalog with unique keys', function () {
+    expect(Permission::cases())->toHaveCount(48)
+        ->and(array_unique(Permission::values()))->toHaveCount(48);
 });
 
 it('gives every permission an Arabic label and a group', function () {
@@ -22,7 +22,7 @@ it('groups the catalog as the SRS does', function (PermissionGroup $group, int $
     [PermissionGroup::Persons, 6],
     [PermissionGroup::CaseStudies, 9],
     [PermissionGroup::Disbursements, 4],
-    [PermissionGroup::ExternalCases, 9],
+    [PermissionGroup::ExternalCases, 8],
     [PermissionGroup::MemberRequests, 10],
     [PermissionGroup::Reports, 2],
     [PermissionGroup::Administration, 9],
@@ -73,10 +73,10 @@ it('only ever references catalog permissions in role defaults', function () {
     }
 });
 
-it('holds the nine external-cases permissions in their own group', function () {
+it('holds the eight external-cases permissions in their own group', function () {
     expect(array_map(fn (Permission $p): string => $p->value, Permission::inGroup(PermissionGroup::ExternalCases)))->toBe([
         'external_cases.view', 'external_cases.all_governorates', 'external_cases.create', 'external_cases.update',
-        'external_cases.delete', 'external_cases.review', 'external_cases.batch', 'external_cases.print',
+        'external_cases.delete', 'external_cases.batch', 'external_cases.print',
         'external_cases.export',
     ])->and(PermissionGroup::ExternalCases->label())->toBe('حالات إنسانية');
 });

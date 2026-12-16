@@ -2,13 +2,11 @@
 
 namespace App\Http\Requests\ExternalCases;
 
-use App\Enums\ExternalCaseStatus;
-
 class EditExternalCaseRequest extends ExternalCaseRequest
 {
-    public function isPending(): bool
+    public function isEditable(): bool
     {
-        return $this->externalCase()->status === ExternalCaseStatus::PendingGovernorate;
+        return $this->externalCase()->isEditable();
     }
 
     protected function ability(): string

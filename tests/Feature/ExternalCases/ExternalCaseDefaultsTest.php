@@ -12,7 +12,7 @@ use Spatie\Permission\Models\Permission;
 
 uses(RefreshDatabase::class);
 
-it('gives a case created without a status the pending status in memory, so the policy can update it', function () {
+it('gives a case created without a status the approved status in memory, so the policy can update it', function () {
     $governorate = Governorate::factory()->create();
     Permission::findOrCreate('external_cases.update', 'web');
     $user = User::factory()->create(['governorate_id' => $governorate->id])->givePermissionTo('external_cases.update');
@@ -22,7 +22,7 @@ it('gives a case created without a status the pending status in memory, so the p
 
     $case = app(ExternalCaseRepository::class)->create($attributes);
 
-    expect($case->status)->toBe(ExternalCaseStatus::PendingGovernorate)
+    expect($case->status)->toBe(ExternalCaseStatus::GovernorateApproved)
         ->and($user->can('update', $case))->toBeTrue();
 });
 

@@ -32,10 +32,10 @@ beforeEach(function () {
     DB::table('external_persons')->insert($persons);
     $personIds = DB::table('external_persons')->orderBy('id')->pluck('id')->all();
 
-    $statuses = ['pending_governorate', 'governorate_approved', 'governorate_declined', 'in_batch', 'disbursed', 'rejected'];
+    $statuses = ['governorate_approved', 'in_batch', 'disbursed', 'rejected'];
     foreach (array_chunk(range(1, 6000), 1000) as $chunk) {
         DB::table('external_cases')->insert(array_map(function (int $i) use ($personIds, $governorates, $statuses, $now): array {
-            $status = $statuses[$i % 6];
+            $status = $statuses[$i % 4];
             $moment = now()->subDays($i % 365)->toDateTimeString();
 
             return [

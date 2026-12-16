@@ -7,7 +7,7 @@ import { Figure, StatCard, useCan } from './stats-cards';
 
 /** The stages a humanitarian case waits in, in the order it goes through them. */
 const STAGES = [
-    { key: 'pending_governorate', title: 'حالات بانتظار المحافظة' },
+    { key: 'governorate_approved', title: 'حالات معتمدة لم تدخل كشفاً' },
     { key: 'in_batch', title: 'حالات داخل كشف' },
 ] as const;
 

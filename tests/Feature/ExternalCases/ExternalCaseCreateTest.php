@@ -19,7 +19,7 @@ beforeEach(function () {
     $this->north = Governorate::factory()->create();
 });
 
-it('creates the person and a pending request with a number from the external series', function () {
+it('creates the person and an approved case with a number from the external series', function () {
     $user = Ext::clerk($this->alpha);
     $payload = Ext::payload($this->alpha);
 
@@ -27,7 +27,7 @@ it('creates the person and a pending request with a number from the external ser
 
     $case = ExternalCase::query()->firstOrFail();
     $response->assertRedirect(route('external-cases.show', $case->id));
-    expect($case->status)->toBe(ExternalCaseStatus::PendingGovernorate)
+    expect($case->status)->toBe(ExternalCaseStatus::GovernorateApproved)
         ->and($case->governorate_id)->toBe($this->alpha->id)
         ->and($case->outgoing_number)->toBe(1)
         ->and($case->signatory_name)->toBe(app(SettingsService::class)->letter()->signatoryName)

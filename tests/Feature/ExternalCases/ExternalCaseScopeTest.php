@@ -24,7 +24,7 @@ function sectionUser(array $permissions, ?Governorate $governorate = null): User
     return User::factory()->create(['governorate_id' => $governorate?->id])->assignRole($role);
 }
 
-function caseIn(Governorate $governorate, ExternalCaseStatus $status = ExternalCaseStatus::PendingGovernorate): ExternalCase
+function caseIn(Governorate $governorate, ExternalCaseStatus $status = ExternalCaseStatus::GovernorateApproved): ExternalCase
 {
     return ExternalCase::factory()->status($status)->create(['governorate_id' => $governorate->id]);
 }
@@ -88,12 +88,12 @@ it('lets all_governorates view a case of any governorate', function () {
 
 it('refuses a user with no governorate every ability on a case', function (string $ability) {
     $user = sectionUser([
-        'external_cases.view', 'external_cases.update', 'external_cases.delete', 'external_cases.review',
+        'external_cases.view', 'external_cases.update', 'external_cases.delete',
         'external_cases.print',
     ]);
 
     expect(Gate::forUser($user)->allows($ability, $this->alphaCase))->toBeFalse();
-})->with(['view', 'update', 'delete', 'review', 'print']);
+})->with(['view', 'update', 'delete', 'print']);
 
 it('refuses a user with no governorate to create or export, and allows the list page to open empty', function () {
     $user = sectionUser(['external_cases.view', 'external_cases.create', 'external_cases.export']);
@@ -114,7 +114,7 @@ it('needs the permission as well as the governorate', function (string $ability)
     $user = sectionUser(['external_cases.view'], $this->alpha);
 
     expect(Gate::forUser($user)->allows($ability, $this->alphaCase))->toBeFalse();
-})->with(['update', 'delete', 'review', 'print']);
+})->with(['update', 'delete', 'print']);
 
 it('grants each ability with its own permission inside the governorate', function (string $ability, string $permission) {
     $user = sectionUser([$permission], $this->alpha);
@@ -124,18 +124,15 @@ it('grants each ability with its own permission inside the governorate', functio
 })->with([
     ['update', 'external_cases.update'],
     ['delete', 'external_cases.delete'],
-    ['review', 'external_cases.review'],
     ['print', 'external_cases.print'],
 ]);
 
-it('allows an update only while the request waits for the governorate', function (ExternalCaseStatus $status, bool $allowed) {
+it('allows an update only while the case is approved and in no batch', function (ExternalCaseStatus $status, bool $allowed) {
     $user = sectionUser(['external_cases.update'], $this->alpha);
 
     expect(Gate::forUser($user)->allows('update', caseIn($this->alpha, $status)))->toBe($allowed);
 })->with([
-    [ExternalCaseStatus::PendingGovernorate, true],
-    [ExternalCaseStatus::GovernorateApproved, false],
-    [ExternalCaseStatus::GovernorateDeclined, false],
+    [ExternalCaseStatus::GovernorateApproved, true],
     [ExternalCaseStatus::InBatch, false],
     [ExternalCaseStatus::Disbursed, false],
     [ExternalCaseStatus::Rejected, false],

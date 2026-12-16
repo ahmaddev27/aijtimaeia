@@ -159,7 +159,7 @@ it('opens the humanitarian stages and the month totals with the same counts as t
     $card = app(DashboardStatsCalculator::class)->compute()['external'];
     $total = fn (array $query) => openedPage('external-cases.index', $query, 'external_cases.view', 'external_cases.all_governorates')['cases']['total'];
 
-    expect($total(['status' => 'pending_governorate']))->toBe($card['by_status']['pending_governorate'])
+    expect($total(['status' => 'governorate_approved']))->toBe($card['by_status']['governorate_approved'])
         ->and($total(['status' => 'in_batch']))->toBe($card['by_status']['in_batch'])
         ->and($total(['status' => 'disbursed', 'date_basis' => 'disbursed_at', ...MONTH]))->toBe(1)
         ->and($total(['status' => 'rejected', 'date_basis' => 'rejected_at', ...MONTH]))->toBe($card['rejected_month'])

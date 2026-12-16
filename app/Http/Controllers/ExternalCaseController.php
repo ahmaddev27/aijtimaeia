@@ -43,19 +43,18 @@ class ExternalCaseController extends Controller
                 'update' => $request->canUpdate(),
                 'delete' => $request->canDelete(),
                 'print' => $request->canPrint(),
-                'review' => $request->canReview(),
             ],
             'status' => $request->session()->get('status'),
         ]);
     }
 
-    /** Only a pending request opens for editing; the policy refuses everyone but the super admin, who is sent back with the reason. */
+    /** Only a case in no batch opens for editing; the policy refuses everyone but the super admin, who is sent back with the reason. */
     public function edit(EditExternalCaseRequest $request, ExternalCasePresenter $presenter): Response|RedirectResponse
     {
         $case = $request->externalCase();
 
-        if (! $request->isPending()) {
-            return to_route('external-cases.show', $case->getKey())->with('status', __('external_cases.errors.not_pending_update'));
+        if (! $request->isEditable()) {
+            return to_route('external-cases.show', $case->getKey())->with('status', __('external_cases.errors.in_batch_update'));
         }
 
         return Inertia::render('external-cases/edit', $presenter->editForm($case));

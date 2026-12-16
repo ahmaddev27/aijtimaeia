@@ -16,9 +16,9 @@ uses(RefreshDatabase::class);
 beforeEach(fn () => FakeViteManifest::install());
 afterEach(fn () => FakeViteManifest::remove());
 
-it('walks a humanitarian case from entry and the governorate decision, through a batch, to the committee disbursement and its revert', function () {
+it('walks a humanitarian case from entry, through a batch, to the committee disbursement and its revert', function () {
     $governorate = Governorate::factory()->create();
-    $clerk = Ext::user(['external_cases.view', 'external_cases.create', 'external_cases.review', 'external_cases.batch'], $governorate);
+    $clerk = Ext::user(['external_cases.view', 'external_cases.create', 'external_cases.batch'], $governorate);
     $committee = Ext::user(['disbursements.view', 'disbursements.approve', 'disbursements.reject', 'disbursements.revert'], $governorate);
 
     $this->actingAs($clerk)->post(route('external-cases.store'), Ext::payload($governorate))->assertSessionHasNoErrors();
@@ -30,8 +30,8 @@ it('walks a humanitarian case from entry and the governorate decision, through a
         ->assertInertia(fn (Assert $page) => $page->where('card.id', $case->id)->where('card.actions.approve', false));
     $this->postJson(route('external-disbursements.approve', $case))->assertUnprocessable();
 
-    $this->actingAs($clerk)->post(route('external-cases.decision', $case), ['decision' => 'approved'])->assertSessionHasNoErrors();
-    $this->post(route('external-case-batches.store'), ['case_ids' => [$case->id]])->assertSessionHasNoErrors();
+    expect($case->status)->toBe(ExternalCaseStatus::GovernorateApproved);
+    $this->actingAs($clerk)->post(route('external-case-batches.store'), ['case_ids' => [$case->id]])->assertSessionHasNoErrors();
     expect($case->fresh()->status)->toBe(ExternalCaseStatus::InBatch);
 
     $before = DataVersion::current();
@@ -50,5 +50,5 @@ it('walks a humanitarian case from entry and the governorate decision, through a
 
     $events = Activity::query()->where('log_name', AuditLogName::ExternalCase->value)->where('event', 'status_changed')->orderBy('id')->get();
     expect($events->map(fn (Activity $row): string => $row->attribute_changes['attributes']['status'])->all())
-        ->toBe(['governorate_approved', 'in_batch', 'disbursed', 'in_batch']);
+        ->toBe(['in_batch', 'disbursed', 'in_batch']);
 });

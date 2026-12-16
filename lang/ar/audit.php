@@ -81,6 +81,15 @@ return [
         'set' => 'تعيين',
         'removed' => 'إزالة',
     ],
+    'legacy' => [
+        'external_case_statuses' => [
+            'pending_governorate' => 'بانتظار المحافظة',
+            'governorate_declined' => 'غير معتمد من المحافظة',
+        ],
+        'permissions' => [
+            'external_cases.review' => 'اعتماد المحافظة للحالة',
+        ],
+    ],
     'header_modes' => [
         'blank' => 'فراغ للورق المطبوع مسبقاً',
         'image' => 'صورة الترويسة',

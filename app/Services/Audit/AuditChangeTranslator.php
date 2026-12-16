@@ -80,7 +80,7 @@ class AuditChangeTranslator
 
         return match ($key) {
             'fields', 'filter_keys', 'columns' => $this->label($text),
-            'granted', 'revoked', 'permissions' => Permission::tryFrom($text)?->label() ?? $text,
+            'granted', 'revoked', 'permissions' => Permission::tryFrom($text)?->label() ?? $this->legacy('permissions', $text),
             'roles' => RoleName::tryFrom($text)?->label() ?? $text,
             default => $text,
         };
@@ -107,8 +107,17 @@ class AuditChangeTranslator
         return match ($subject) {
             AuditSubjectType::DataReview => DataReviewStatus::tryFrom($value)?->label(),
             AuditSubjectType::ImportRun => ImportRunStatus::tryFrom($value)?->label(),
-            AuditSubjectType::ExternalCase => ExternalCaseStatus::tryFrom($value)?->label(),
+            AuditSubjectType::ExternalCase => ExternalCaseStatus::tryFrom($value)?->label() ?? $this->legacy('external_case_statuses', $value, null),
             default => CaseStudyStatus::tryFrom($value)?->label(),
         };
+    }
+
+    /** Old entries keep values the system no longer has (#365): they read in Arabic, never as a raw key. */
+    private function legacy(string $group, string $value, ?string $fallback = ''): ?string
+    {
+        // Looked up as a whole array: a permission name holds a dot, which a nested key would read as a path.
+        $map = trans("audit.legacy.$group");
+
+        return is_array($map) && isset($map[$value]) ? (string) $map[$value] : ($fallback === '' ? $value : $fallback);
     }
 }

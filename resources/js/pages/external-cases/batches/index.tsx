@@ -135,7 +135,7 @@ export default function ExternalCaseBatchesIndex({
             <PageContainer>
                 <PageHeader
                     title={TITLE}
-                    description="كشوف الطلبات المعتمدة من المحافظة. كل مجموع يظهر بعملته ولا تُجمع العملتان."
+                    description="كشوف الطلبات المعتمدة. كل مجموع يظهر بعملته ولا تُجمع العملتان."
                     actions={
                         can.create && (
                             <Button asChild className="min-h-11">
