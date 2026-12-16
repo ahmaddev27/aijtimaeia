@@ -160,7 +160,7 @@ it('refuses a file that is not xlsx and no longer asks for a sender on the scree
     checkFile(importer(), importFile([Book::newPerson()]))->assertOk()->assertJsonPath('ok', true);
 });
 
-it('imports every row in one go with consecutive numbers, each row's sender and a snapshot', function () {
+it('imports every row in one go with consecutive numbers, the sender of each row and a snapshot', function () {
     $existing = Person::factory()->create(['gender' => null, 'marital_status' => null, 'full_name' => 'اسم مسجل سابقا']);
     $newId = FakeNationalId::withChecksum();
     $file = importFile([
