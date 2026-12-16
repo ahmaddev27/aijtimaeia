@@ -25,6 +25,7 @@ import { index } from '@/routes/disbursements';
 import { letter as externalLetter } from '@/routes/external-cases';
 import type { BreadcrumbItem } from '@/types';
 import { ApproveDialog } from './approve-dialog';
+import type { ProposedAmount } from './approve-dialog';
 import type { CardBudget } from './budget-warning';
 import { ReasonDialog } from './reason-dialog';
 import type { ReasonAction } from './reason-dialog';
@@ -39,6 +40,8 @@ export type StudyCard = {
     person: { name: string; national_id: string };
     amount: string | null;
     currency: Currency | null;
+    /** What the governorate proposed in its letter; null for a study made another way. */
+    proposed?: ProposedAmount | null;
     currencies: ComboboxOption[];
     description: string;
     task_title: string | null;
@@ -291,6 +294,12 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                         label="المبلغ"
                         value={money(card.amount, card.currency)}
                     />
+                    {card.proposed && (
+                        <DetailField
+                            label="المبلغ المقترح من المحافظة"
+                            value={`${card.proposed.amount} ${card.proposed.currency_label}`}
+                        />
+                    )}
                     <DetailField label="المحافظة" value={card.governorate} />
                     {external && (
                         <DetailField label="الكشف" value={card.batch ?? '—'} />
@@ -337,6 +346,7 @@ export function CaseStudyCard({ card }: { card: StudyCard }) {
                 outgoingNumber={card.outgoing_number}
                 amount={card.amount}
                 currency={card.currency}
+                proposed={card.proposed}
                 currencies={card.currencies}
                 budget={card.budget}
                 governorate={card.governorate}

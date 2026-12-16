@@ -20,7 +20,6 @@ import {
     deactivate,
     index,
     resetPassword,
-    resetTwoFactor,
 } from '@/routes/admin/governorate-accounts';
 import type { BreadcrumbItem } from '@/types';
 import { AccountActions } from './account-actions';
@@ -50,10 +49,6 @@ const CONFIRM_TEXT: Record<AccountAction, { title: string; body: string }> = {
         title: 'إعادة كلمة المرور',
         body: 'ستُنشأ كلمة مرور مؤقتة جديدة وتُلغى الحالية.',
     },
-    resetTwoFactor: {
-        title: 'إعادة التحقق الثنائي',
-        body: 'سيُمسح السر ورموز الاسترداد، ويُطلب من صاحب الحساب إعداده من جديد.',
-    },
     deactivate: {
         title: 'تعطيل الحساب',
         body: 'سيُخرج صاحب الحساب من النظام في طلبه التالي ولن يستطيع الدخول.',
@@ -66,7 +61,6 @@ const CONFIRM_TEXT: Record<AccountAction, { title: string; body: string }> = {
 
 const CONFIRM_ICON: Record<AccountAction, LucideIcon> = {
     resetPassword: actionIcons.resetPassword,
-    resetTwoFactor: actionIcons.reset2fa,
     deactivate: actionIcons.disableUser,
     activate: actionIcons.enableUser,
 };
@@ -74,7 +68,6 @@ const CONFIRM_ICON: Record<AccountAction, LucideIcon> = {
 const routeOf = (action: AccountAction, accountId: number) =>
     ({
         resetPassword: resetPassword(accountId),
-        resetTwoFactor: resetTwoFactor(accountId),
         deactivate: deactivate(accountId),
         activate: activate(accountId),
     })[action];
@@ -86,13 +79,6 @@ function StatusCell({ row }: { row: GovernorateRow }) {
         </Badge>
     );
 }
-
-const twoFactorText = (row: GovernorateRow) =>
-    row.account === null
-        ? '—'
-        : row.account.two_factor_enabled
-          ? 'مفعّل'
-          : 'غير مفعّل';
 
 type RowProps = {
     row: GovernorateRow;
@@ -113,7 +99,6 @@ function GovernorateRowView(props: RowProps) {
             <Td>
                 {row.account ? <LtrText>{row.account.username}</LtrText> : '—'}
             </Td>
-            <Td>{twoFactorText(row)}</Td>
             <Td>
                 {row.account ? (
                     <LastLogin value={row.account.last_login_at} />
@@ -142,7 +127,6 @@ function GovernorateCard(props: RowProps) {
             {row.account && (
                 <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
                     <LtrText>{row.account.username}</LtrText>
-                    <span>التحقق الثنائي: {twoFactorText(row)}</span>
                     <span>
                         آخر دخول: <LastLogin value={row.account.last_login_at} />
                     </span>
@@ -211,7 +195,6 @@ export default function GovernorateAccountsIndex({
                             <Th>المحافظة</Th>
                             <Th>الحالة</Th>
                             <Th>اسم المستخدم</Th>
-                            <Th>التحقق الثنائي</Th>
                             <Th>آخر دخول</Th>
                             <Th className="text-end">الإجراءات</Th>
                         </tr>

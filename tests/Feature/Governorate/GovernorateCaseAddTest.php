@@ -232,7 +232,7 @@ it('keeps a case of one governorate out of every page of another', function () {
     $this->actingAs($mine)->get(route('governorate.member-requests.index'))->assertInertia(fn (Assert $page) => $page->where('requests.total', 0));
     $this->get(route('governorate.member-requests.show', $case))->assertNotFound();
     $this->get(route('governorate.letters.create'))->assertInertia(fn (Assert $page) => $page->where('requests.total', 0));
-    $this->post(route('governorate.letters.store'), ['request_ids' => [$case->id]])->assertSessionHasErrors('request_ids');
+    $this->post(route('governorate.letters.store'), Kit::letterInput([$case->id]))->assertSessionHasErrors('request_ids');
     $this->post(route('governorate.cases.store'), caseForm($person))->assertSessionHasErrors('national_id');
 });
 

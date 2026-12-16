@@ -18,16 +18,23 @@ import { useListVisit } from '@/hooks/use-list-visit';
 import { useSyncedState } from '@/hooks/use-synced-state';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
+import type { ComboboxOption } from '@/lib/combobox';
 import { create, index, store } from '@/routes/governorate/letters';
 import type { BreadcrumbItem } from '@/types';
-import { ChosenList, SelectionList } from './selection-list';
+import { ProposalList } from './proposal-list';
+import { applyToEmpty, incompleteIds, proposalOf } from './proposals';
+import type { Proposal, ProposalMap } from './proposals';
+import { SelectionList } from './selection-list';
 import { MAX_LETTER_REQUESTS, NOTE_MAX } from './types';
 import type { Paged, SendableRequest } from './types';
 
 type Props = {
     requests: Paged<SendableRequest>;
     filters: { q?: string };
+    currencies: ComboboxOption[];
 };
+
+type Errors = Record<string, string | undefined>;
 
 type Query = Record<string, string | number>;
 
@@ -40,17 +47,31 @@ const breadcrumbs: BreadcrumbItem[] = [
 const compact = (query: Query): Query =>
     Object.fromEntries(Object.entries(query).filter(([, v]) => v !== ''));
 
-export default function GovernorateLettersCreate({ requests, filters }: Props) {
+export default function GovernorateLettersCreate({
+    requests,
+    filters,
+    currencies,
+}: Props) {
     const confirm = useConfirm();
     const { busy, typed, go } = useListVisit(create.url());
     const [search, setSearch] = useSyncedState(filters.q ?? '');
-    const form = useForm<{ request_ids: number[]; note: string }>({
+    const form = useForm<{
+        request_ids: number[];
+        proposals: Proposal[];
+        note: string;
+    }>({
         request_ids: [],
+        proposals: [],
         note: '',
     });
     // Whole rows, not ids: a choice made on another page or search stays visible and countable.
     const [chosen, setChosen] = useState<SendableRequest[]>([]);
-    const chosenIds = new Set(chosen.map((row) => row.id));
+    // What is typed for each chosen request, kept across pages and searches like the choice itself.
+    const [proposals, setProposals] = useState<ProposalMap>({});
+    const [showMissing, setShowMissing] = useState(false);
+    const orderedIds = chosen.map((row) => row.id);
+    const chosenIds = new Set(orderedIds);
+    const incomplete = incompleteIds(orderedIds, proposals).length;
     const overLimit = chosen.length > MAX_LETTER_REQUESTS;
     const searching = (filters.q ?? '') !== '';
 
@@ -79,6 +100,15 @@ export default function GovernorateLettersCreate({ requests, filters }: Props) {
     const remove = (id: number) =>
         setChosen((current) => current.filter((row) => row.id !== id));
 
+    const change = (id: number, patch: Partial<Proposal>) =>
+        setProposals((current) => ({
+            ...current,
+            [id]: { ...proposalOf(current, id), ...patch },
+        }));
+
+    const apply = (shared: Proposal) =>
+        setProposals((current) => applyToEmpty(orderedIds, current, shared));
+
     useLastPageRedirect(
         requests.page,
         requests.last_page,
@@ -88,6 +118,12 @@ export default function GovernorateLettersCreate({ requests, filters }: Props) {
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
+
+        if (incomplete > 0) {
+            setShowMissing(true);
+
+            return;
+        }
 
         const confirmed = await confirm({
             title: `إرسال كتاب بـ ${chosen.length} طلب إلى اللجنة؟`,
@@ -100,7 +136,8 @@ export default function GovernorateLettersCreate({ requests, filters }: Props) {
         if (confirmed) {
             form.transform((data) => ({
                 ...data,
-                request_ids: chosen.map((row) => row.id),
+                request_ids: orderedIds,
+                proposals: orderedIds.map((id) => proposalOf(proposals, id)),
             }));
             form.post(store.url());
         }
@@ -159,16 +196,32 @@ export default function GovernorateLettersCreate({ requests, filters }: Props) {
                             lastPage={requests.last_page}
                             onPage={(page) => go(query({ page }))}
                         />
-                        <ChosenList chosen={chosen} onRemove={remove} />
                     </>
                 )}
 
                 {(requests.total > 0 || chosen.length > 0) && (
                     <form onSubmit={submit} className="flex flex-col gap-4">
+                        <ProposalList
+                            chosen={chosen}
+                            proposals={proposals}
+                            currencies={currencies}
+                            errors={form.errors as Errors}
+                            showMissing={showMissing}
+                            onChange={change}
+                            onApply={apply}
+                            onRemove={remove}
+                        />
+
                         {(overLimit || form.errors.request_ids) && (
                             <AppAlert tone="error">
                                 {form.errors.request_ids ??
                                     `لا يمكن أن يزيد الكتاب عن ${MAX_LETTER_REQUESTS} طلب.`}
+                            </AppAlert>
+                        )}
+
+                        {showMissing && incomplete > 0 && (
+                            <AppAlert tone="error">
+                                اكتب المبلغ المقترح وعملته لكل طلب في الكتاب.
                             </AppAlert>
                         )}
 

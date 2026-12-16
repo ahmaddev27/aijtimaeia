@@ -9,8 +9,11 @@ class CaseImportRowParser
 {
     public function __construct(private readonly CaseImportLookups $lookups) {}
 
-    /** @param  array<string, mixed>  $cells */
-    public function parse(int $number, array $cells): CaseImportRow
+    /**
+     * @param  array<string, mixed>  $cells
+     * @param  bool  $withSender  the case-study import has a sender column; the governorate's file has none
+     */
+    public function parse(int $number, array $cells, bool $withSender = false): CaseImportRow
     {
         $issues = [];
         $id = CaseImportConverter::nationalId($cells['national_id'] ?? null);
@@ -19,7 +22,23 @@ class CaseImportRowParser
         $person = $this->person($number, $cells, $issues);
         $study = $this->study($number, $cells, $issues);
 
-        return new CaseImportRow($number, $id, $person, $study, $issues);
+        $sender = $withSender ? $this->sender($number, $cells, $issues) : null;
+
+        return new CaseImportRow($number, $id, $person, $study, $issues, $sender);
+    }
+
+    /**
+     * @param  array<string, mixed>  $cells
+     * @param  list<CaseImportIssue>  $issues
+     * @return array{sender_type: string, sender_committee_id: int|null, sender_name: string}|null
+     */
+    private function sender(int $number, array $cells, array &$issues): ?array
+    {
+        $text = $this->requireValue($number, 'sender', $this->take($number, 'sender', CaseImportConverter::sender($cells['sender'] ?? null), $issues), $issues);
+        $sender = $text === null ? null : $this->lookups->sender($text);
+        $text !== null && $sender === null && $issues[] = CaseImportIssue::forColumn($number, 'sender', (string) __('case_study_import.errors.sender_ambiguous'));
+
+        return $sender;
     }
 
     /**

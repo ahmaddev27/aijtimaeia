@@ -14,7 +14,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
-use Laravel\Fortify\TwoFactorAuthenticatable;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Traits\HasRoles;
@@ -26,12 +25,12 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Collection<int, Role> $roles
  * @property Collection<int, Permission> $permissions
  */
-#[Fillable(['name', 'username', 'email', 'password', 'is_active', 'two_factor_exempt', 'must_change_password', 'temporary_password_set_at', 'governorate_id', 'account_type'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'governorate_account_key'])]
+#[Fillable(['name', 'username', 'email', 'password', 'is_active', 'must_change_password', 'temporary_password_set_at', 'governorate_id', 'account_type'])]
+#[Hidden(['password', 'remember_token', 'governorate_account_key'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
+    use HasFactory, HasRoles, Notifiable, SoftDeletes;
 
     /**
      * Get the attributes that should be cast.
@@ -43,13 +42,11 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
             'is_active' => 'boolean',
-            'two_factor_exempt' => 'boolean',
             'must_change_password' => 'boolean',
             'temporary_password_set_at' => 'datetime',
             'account_type' => AccountType::class,
             'ui_preferences' => 'array',
             'last_login_at' => 'datetime',
-            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 

@@ -47,14 +47,6 @@ class GovernorateAccountController extends Controller
             ->with('generated_username', $user->username);
     }
 
-    public function resetTwoFactor(User $user): RedirectResponse
-    {
-        Gate::authorize('manageGovernorateAccount', $user);
-        $this->accounts->resetTwoFactor($user);
-
-        return back()->with('status', trans('users.two_factor_reset'));
-    }
-
     public function activate(User $user): RedirectResponse
     {
         Gate::authorize('manageGovernorateAccount', $user);

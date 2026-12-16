@@ -43,6 +43,7 @@ class DisbursementCardService
             'person' => ['name' => (string) ($snapshot['full_name'] ?? ''), 'national_id' => (string) ($snapshot['national_id'] ?? '')],
             'amount' => $study->amount,
             'currency' => $study->currency?->value,
+            'proposed' => $this->presenter->proposed($study),
             'currencies' => array_map(fn (Currency $currency): array => ['value' => $currency->value, 'label' => $currency->label()], Currency::cases()),
             'description' => $study->case_description,
             'task_title' => $study->task_title,

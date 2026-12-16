@@ -25,8 +25,6 @@ return [
     'default_except_attributes' => [
         'search_name',
         'password',
-        'two_factor_secret',
-        'two_factor_recovery_codes',
         'remember_token',
         'person_snapshot',
         'raw_data',

@@ -10,6 +10,7 @@ import {
     RecipientHint,
 } from '../correspondences/recipient-hint';
 import { ApproveDialog } from '../disbursements/approve-dialog';
+import type { ProposedAmount } from '../disbursements/approve-dialog';
 import type { CardBudget } from '../disbursements/budget-warning';
 import { CorrespondenceReasonDialog } from './correspondence-reason-dialog';
 
@@ -22,6 +23,8 @@ export type StudyCorrespondence = {
     recipient_set: boolean;
     /** The letters the study is already in (empty for someone who may not view them). */
     letters: { id: number; number: string }[];
+    /** The page was opened with `?send=1`; the server sets it only while the button is enabled and disburses first. */
+    open: boolean;
     /** The disbursement dialog's data, only for a pending study the viewer may disburse. */
     disbursement: {
         currencies: ComboboxOption[];
@@ -35,6 +38,8 @@ type StudyFacts = {
     number: string;
     amount: string | null;
     currency: string | null;
+    /** What the governorate proposed, shown in the approval dialog. */
+    proposed?: ProposedAmount | null;
 };
 
 /**
@@ -49,9 +54,12 @@ export function CorrespondenceButton({
     study: StudyFacts;
     correspondence: StudyCorrespondence;
 }) {
-    const [approving, setApproving] = useState(false);
-    const [asking, setAsking] = useState(false);
     const { disbursement } = correspondence;
+    // Asked to start open by the list's «إرسال مراسلة» on a pending study (#363); it only opens the dialog.
+    const [approving, setApproving] = useState(
+        correspondence.open && disbursement !== null,
+    );
+    const [asking, setAsking] = useState(false);
     const recipientUnset = !correspondence.recipient_set;
     const disabledReason = recipientUnset
         ? RECIPIENT_UNSET_MESSAGE
@@ -71,7 +79,7 @@ export function CorrespondenceButton({
                 type="button"
                 variant="outline"
                 className="min-h-11"
-                icon={actionIcons.print}
+                icon={actionIcons.sendCorrespondence}
                 disabled={disabledReason !== null}
                 title={disabledReason ?? undefined}
                 onClick={() =>
@@ -95,6 +103,7 @@ export function CorrespondenceButton({
                     outgoingNumber={study.number}
                     amount={study.amount}
                     currency={study.currency}
+                    proposed={study.proposed}
                     currencies={kept.currencies}
                     budget={kept.budget}
                     governorate={kept.governorate}

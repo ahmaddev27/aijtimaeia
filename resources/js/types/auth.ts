@@ -12,11 +12,3 @@ export type Auth = {
     user: User;
     permissions: string[];
 };
-
-export type TwoFactorSetupData = {
-    src: string;
-};
-
-export type TwoFactorSecretKey = {
-    secretKey: string;
-};

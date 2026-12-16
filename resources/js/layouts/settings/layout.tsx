@@ -7,11 +7,9 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
-import { edit as editSecurity } from '@/routes/security';
 
 const TABS: PageTab[] = [
     { key: 'profile', label: 'الملف الشخصي', href: toUrl(edit()) },
-    { key: 'security', label: 'الأمان', href: toUrl(editSecurity()) },
     { key: 'appearance', label: 'المظهر', href: toUrl(editAppearance()) },
 ];
 
@@ -20,7 +18,7 @@ type Props = PropsWithChildren<{
     notice?: ReactNode;
 }>;
 
-/** The title «الإعدادات» with the three pages as tabs, like the letter settings; each page is a column of FormSections. */
+/** The title «الإعدادات» with the two pages as tabs, like the letter settings; each page is a column of FormSections. */
 export default function SettingsLayout({ children, notice }: Props) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 

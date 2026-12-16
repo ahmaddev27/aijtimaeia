@@ -84,7 +84,7 @@ it('sends a letter with requests picked from different pages', function () {
     $first = approvedOf($account->governorate_id, ['created_at' => now()]);
     $last = approvedOf($account->governorate_id, ['created_at' => now()->subYear()]);
 
-    $this->actingAs($account)->post(route('governorate.letters.store'), ['request_ids' => [$first->id, $last->id]])->assertRedirect();
+    $this->actingAs($account)->post(route('governorate.letters.store'), Kit::letterInput([$first->id, $last->id]))->assertRedirect();
 
     expect($first->fresh()->letter_id)->not->toBeNull()->and($last->fresh()->letter_id)->toBe($first->fresh()->letter_id);
 });

@@ -10,7 +10,7 @@ use Spatie\Activitylog\Models\Activity;
 use Tests\Support\AuthorizationHelpers;
 use Tests\Support\FakeViteManifest;
 
-// Where Laravel's `password.confirm` still applies (the data copy downloads, the security page, the audit wipe), a
+// Where Laravel's `password.confirm` still applies (the data copy downloads, the audit wipe), a
 // confirmation that interrupts a call sends the user back to the page they came from. A session restored from the
 // «تذكرني» cookie is not asked at all (tests/Feature/Auth/RememberMeTest.php).
 

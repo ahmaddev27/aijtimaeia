@@ -32,7 +32,6 @@ class DatabaseSeeder extends Seeder
                 'name' => 'مستخدم التطوير',
                 'password' => $password,
                 'is_active' => true,
-                'two_factor_exempt' => true,
                 'must_change_password' => false,
             ],
         );

@@ -97,7 +97,7 @@ export function SelectionBar({
             <Button
                 type="button"
                 className="min-h-11"
-                icon={actionIcons.print}
+                icon={actionIcons.sendCorrespondence}
                 disabled={busy || !recipientSet}
                 onClick={onSend}
             >

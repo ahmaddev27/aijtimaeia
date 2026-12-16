@@ -35,7 +35,7 @@ it('writes nothing when nothing changed', function () {
 
 it('never stores the secret fields', function () {
     $subject = User::factory()->create();
-    $secrets = ['search_name' => 'x', 'password' => 'x', 'two_factor_secret' => 'x', 'two_factor_recovery_codes' => 'x',
+    $secrets = ['search_name' => 'x', 'password' => 'x',
         'remember_token' => 'x', 'person_snapshot' => 'x', 'raw_data' => 'x'];
 
     logger_()->created(AuditLogName::User, $subject, [...$secrets, 'name' => 'ظاهر']);

@@ -27,8 +27,6 @@ it('answers 403 to every account route aimed at a super admin by a manager witho
     'activate' => ['post', 'admin.users.activate'],
     'deactivate' => ['post', 'admin.users.deactivate'],
     'reset password' => ['post', 'admin.users.reset-password'],
-    'reset 2fa' => ['post', 'admin.users.reset-two-factor'],
-    'exemption' => ['put', 'admin.users.two-factor-exemption.update'],
 ]);
 
 it('does not let a signed-in user without permissions reach another account by id', function () {

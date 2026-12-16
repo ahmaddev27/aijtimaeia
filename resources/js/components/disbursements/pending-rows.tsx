@@ -35,6 +35,8 @@ export function PendingCards({ rows }: { rows: PendingRow[] }) {
                         <dd>
                             <LtrText>{row.number}</LtrText>
                         </dd>
+                        <dt className="text-muted-foreground">المبلغ المقترح</dt>
+                        <dd>{row.proposed ?? '—'}</dd>
                         <dt className="text-muted-foreground">المحافظة</dt>
                         <dd>{row.governorate ?? '—'}</dd>
                         <dt className="text-muted-foreground">المُنشئ</dt>
@@ -58,6 +60,7 @@ export function PendingTable({ rows }: { rows: PendingRow[] }) {
                 <tr>
                     <Th className="w-28">رقم الصادر</Th>
                     <Th className="min-w-56">الاسم</Th>
+                    <Th>المبلغ المقترح</Th>
                     <Th>المحافظة</Th>
                     <Th className="max-xl:hidden">المُنشئ</Th>
                     <Th>التاريخ</Th>
@@ -72,6 +75,7 @@ export function PendingTable({ rows }: { rows: PendingRow[] }) {
                         <Td>
                             <RowLink row={row}>{row.person_name}</RowLink>
                         </Td>
+                        <Td>{row.proposed ?? '—'}</Td>
                         <Td>{row.governorate ?? '—'}</Td>
                         <Td className="max-xl:hidden">{row.creator ?? '—'}</Td>
                         <Td>

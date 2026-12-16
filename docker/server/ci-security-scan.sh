@@ -146,7 +146,7 @@ check_no_high_alerts() {
 }
 
 # CI only, on this throw-away stack: the accounts are made by a plain PHP snippet run inside the container,
-# so nothing in the application code creates users or skips two-factor. Fake credentials, random per run.
+# so nothing in the application code creates users. Fake credentials, random per run.
 create_fake_accounts() {
     local password="$1"
     "${compose[@]}" exec -T app php artisan migrate --force > /dev/null
@@ -169,7 +169,6 @@ foreach (['zap-admin' => 'super_admin', 'zap-viewer' => 'reports_viewer'] as $us
         'username' => $username,
         'password' => getenv('ZAP_FAKE_PASSWORD'),
         'is_active' => true,
-        'two_factor_exempt' => true,
         'must_change_password' => false,
     ]);
     $user->assignRole($role);

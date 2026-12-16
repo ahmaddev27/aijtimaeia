@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     FileText,
     History,
@@ -11,7 +11,6 @@ import { useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { Amount } from '@/components/amount';
 import { AppAlert } from '@/components/app-alert';
-import { ConfirmDialog } from '@/components/confirm-dialog';
 import {
     DetailField,
     DetailGrid,
@@ -22,17 +21,17 @@ import { LtrText } from '@/components/ltr-text';
 import { PageContainer } from '@/components/page-container';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
-import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { dashboard } from '@/routes';
-import { destroy, edit, letter, show } from '@/routes/case-studies';
+import { edit, letter, show } from '@/routes/case-studies';
 import { show as showPerson } from '@/routes/persons';
 import type { BreadcrumbItem } from '@/types';
 import { LetterDownload } from '../correspondences/letter-download';
 import type { CardBudget } from '../disbursements/budget-warning';
 import { CorrespondenceButton, StudyLetters } from './correspondence-button';
 import type { StudyCorrespondence } from './correspondence-button';
+import { DeleteStudyDialog } from './delete-study-dialog';
 import { RepeatButton } from './repeat-button';
 import type { StudyRepeat } from './repeat-button';
 
@@ -59,6 +58,8 @@ type Study = {
     amount: string | null;
     currency: string | null;
     currency_label: string | null;
+    /** What the governorate proposed in its letter (#373); null when the study came without one. */
+    proposed: { amount: string; currency: string; currency_label: string } | null;
     status: string;
     status_label: string;
     person_id: number;
@@ -201,6 +202,17 @@ function AmountSection({ study }: { study: Study }) {
                         />
                     }
                 />
+                {study.proposed && (
+                    <DetailField
+                        label="المبلغ المقترح من المحافظة"
+                        value={
+                            <Amount
+                                amount={study.proposed.amount}
+                                currency={study.proposed.currency_label}
+                            />
+                        }
+                    />
+                )}
                 {outcome && (
                     <>
                         <DetailField
@@ -283,7 +295,6 @@ export default function CaseStudyShow({
     status,
 }: Props) {
     const [confirmDelete, setConfirmDelete] = useState(false);
-    const removal = useBusy();
 
     const pending = study.status === 'pending';
     const breadcrumbs: BreadcrumbItem[] = [
@@ -389,17 +400,10 @@ export default function CaseStudyShow({
                     </DetailSection>
                 </div>
             </PageContainer>
-            <ConfirmDialog
+            <DeleteStudyDialog
+                studyId={study.id}
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}
-                onConfirm={() =>
-                    router.delete(destroy.url(study.id), removal.handlers)
-                }
-                processing={removal.busy}
-                title="حذف دراسة الحالة"
-                description="ستُحذف الدراسة ويبقى رقم الصادر محجوزاً ولا يُعاد استخدامه."
-                confirmLabel="حذف"
-                destructive
             />
         </AppLayout>
     );

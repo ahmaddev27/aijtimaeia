@@ -162,7 +162,6 @@ erDiagram
         bigint id PK
         varchar username UK
         bool is_active
-        bool two_factor_exempt
         bool must_change_password
         json ui_preferences
         bigint created_by FK
@@ -581,6 +580,8 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | case_description | TEXT | لا | | وصف الحالة |
 | amount | DECIMAL(12,2) | نعم | NULL | المبلغ المصروف: يُدخل عند «تم الصرف» ويُمسح عند التراجع. لا يُطبع في كتاب هذه الدراسة، ويُطبع مع عملته في جدول «الكتب السابقة» لكتب الشخص اللاحقة (القسم 9.5) |
 | currency | VARCHAR(3) | نعم | NULL | `Currency`، مع المبلغ |
+| proposed_amount | DECIMAL(12,2) | نعم | NULL | المبلغ الذي اقترحته المحافظة لهذا الطلب في كتابها (#373). يُكتب مرة عند الإرسال ولا يُعدَّل، ولا يدخل أي تقرير أو موازنة (المصروف يُحسب من `amount` وحده) |
+| proposed_currency | VARCHAR(3) | نعم | NULL | `Currency`، مع المبلغ المقترح. الدراسات القديمة وغير القادمة من كتاب محافظة NULL |
 | status | VARCHAR(12) | لا | `pending` | `CaseStudyStatus` |
 | disbursed_at | DATETIME | نعم | NULL | |
 | disbursed_by | BIGINT UNSIGNED | نعم | NULL | FK → users |
@@ -691,14 +692,13 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 ### 3.11 `users` (إضافات على جدول Laravel)
 
-الغرض: المستخدمون الداخليون. يُنشئهم السوبر أدمن فقط، دون تسجيل عام. الأعمدة القياسية من Laravel/Fortify (`id`، `name`، `password`، `remember_token`، `two_factor_secret`، `two_factor_recovery_codes`، `two_factor_confirmed_at`، timestamps) تبقى. التعديلات:
+الغرض: المستخدمون الداخليون. يُنشئهم السوبر أدمن فقط، دون تسجيل عام. الأعمدة القياسية من Laravel/Fortify (`id`، `name`، `password`، `remember_token`، timestamps) تبقى. أعمدة التحقق الثنائي الأربعة (`two_factor_exempt` و`two_factor_secret` و`two_factor_recovery_codes` و`two_factor_confirmed_at`) أُسقطت بالترحيل `2026_12_24_100004_drop_two_factor_columns_from_users` بعد إلغاء الميزة (#380). التعديلات:
 
 | العمود | النوع | فارغ | افتراضي | الوصف |
 |---|---|---|---|---|
 | username | VARCHAR(50) ascii_bin | لا | | اسم الدخول (حروف لاتينية وأرقام و`._-`) UNIQUE |
 | email | VARCHAR(190) | نعم | NULL | **يصبح اختيارياً** (لا استرجاع بالإيميل) |
 | is_active | TINYINT(1) | لا | 1 | المعطّل لا يستطيع الدخول |
-| two_factor_exempt | TINYINT(1) | لا | 0 | إعفاء من 2FA بقرار السوبر أدمن |
 | must_change_password | TINYINT(1) | لا | 0 | 1 عند إنشاء المستخدم أو إعادة تعيين كلمة مروره من الأدمن، ويُصفَّر عند تغييرها بنفسه. السوبر أدمن المُنشأ بـ artisan لا يُجبَر |
 | temporary_password_set_at | TIMESTAMP | نعم | NULL | لحظة وضع الأدمن كلمة المرور المؤقتة (إنشاء الحساب أو إعادة التعيين)؛ يرفضها الدخول بعد `auth.temporary_password_hours` (72 ساعة افتراضياً). يُصفَّر عند تغيير المستخدم لها. الحسابات التي تنتظر التغيير وقت الترحيل بدأت مدتها منه (#269) |
 | ui_preferences | JSON | نعم | NULL | تفضيلات الواجهة (مفاتيح الأعمدة المعروضة من قائمة مسموحة). لا تُدقَّق ولا ترفع `data_version` |
@@ -881,7 +881,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | `governorate_name`, `account_name` | `string(100)` | نسخة من الاسمين وقت الإرسال |
 | `note` | `text` null | ملاحظة المحافظة |
 | `requests_count` | `unsigned smallint` | |
-| `snapshot` | `json` | صفوف `{request_id, name, national_id, phone, region, summary}` كما كانت وقت الإرسال، وهي ما يُطبع |
+| `snapshot` | `json` | صفوف `{request_id, name, national_id, phone, region, summary}` كما كانت وقت الإرسال، وهي ما يُطبع. مفتاحان اختياريان `proposed_amount` و`proposed_currency` (#373): الكتب القديمة بلا المفتاحين تُقرأ بلا مبلغ ولا عمود في الـ PDF |
 | `created_by`, `opened_by` | FK `SET NULL` | المرسِل ومن فتح الكتاب أولاً |
 | `opened_at` | `timestamp` null | أول فتح؛ منه تُحسب «جديد» |
 
@@ -1715,7 +1715,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `case_study` | إنشاء، تعديل، تغيير حالة (مع السبب)، حذف |
 | `export` | نوع التصدير، الصيغة، الأعمدة، عدد الصفوف، **مفاتيح الفلاتر فقط** (والنص الحر يُسجَّل كطول فقط) |
 | `auth` | دخول ناجح/فاشل (اسم المستخدم المحاول لا يُسجَّل إن لم يكن موجوداً)، خروج، قفل |
-| `user` | إنشاء، تعطيل، إعادة كلمة سر، إعادة 2FA، إعفاء 2FA، تغيير الأدوار والصلاحيات |
+| `user` | إنشاء، تعطيل، إعادة كلمة سر، تغيير الأدوار والصلاحيات |
 | `settings` | تعديل (بلا قيمة صورة الترويسة) |
 | `lookup` | تعديل قيم مرجعية |
 | `data_review` | حل مراجعة |
@@ -1724,7 +1724,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `budget` | `created`: حركة موازنة (مبلغ شهري أو رصيد إضافي أو تصحيح): البند والعملة ونوع الحركة وشهر الموازنة والمبلغ والتاريخ والملاحظة؛ وإنشاء صندوق وتعطيله وتفعيله (FR-BUD-02) |
 
 - التعديل والتغيير الحالة وسجلها **داخل نفس الـ transaction** (لا طابور).
-- حقول لا تُسجَّل أبداً: `search_name`، `password`، أسرار 2FA، `remember_token`، `person_snapshot`، `raw_data`، `updated_at`.
+- حقول لا تُسجَّل أبداً: `search_name`، `password`، `remember_token`، `person_snapshot`، `raw_data`، `updated_at`.
 - القيم القديمة والجديدة لحقول الشخص (اسم، جوال، هوية) تُخزَّن بالـ `properties` لأن الشاشة تعرضها؛ لذلك الجدول نفسه حساس ويُعرض بصلاحية `audit.view` فقط، وكل تبويب «سجل التعديلات» يتطلب `persons.view`.
 
 ### 9.3 ممنوع في الـ Logs والكاش والطوابير

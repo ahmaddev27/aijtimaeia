@@ -17,7 +17,4 @@ Route::middleware(['auth', 'permission:users.manage'])
         Route::post('{user}/deactivate', [UserController::class, 'deactivate'])->name('deactivate');
         Route::post('{user}/reset-password', [UserController::class, 'resetPassword'])
             ->middleware('throttle:10,1')->name('reset-password');
-        Route::post('{user}/reset-two-factor', [UserController::class, 'resetTwoFactor'])->name('reset-two-factor');
-        Route::put('{user}/two-factor-exemption', [UserController::class, 'updateTwoFactorExemption'])
-            ->name('two-factor-exemption.update');
     });

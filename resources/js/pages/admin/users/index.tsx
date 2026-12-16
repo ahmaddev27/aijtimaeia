@@ -81,17 +81,6 @@ const columns: AppColumnDef<ManagedUser>[] = [
         ),
     },
     {
-        header: 'التحقق الثنائي',
-        id: 'two_factor',
-        cell: ({ row }) => {
-            if (row.original.two_factor_exempt) {
-                return 'معفى';
-            }
-
-            return row.original.two_factor_enabled ? 'مفعّل' : 'غير مُعدّ';
-        },
-    },
-    {
         header: 'آخر دخول',
         id: 'last_login_at',
         cell: ({ row }) => <LastLogin value={row.original.last_login_at} />,

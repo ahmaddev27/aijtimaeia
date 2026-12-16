@@ -6,7 +6,6 @@ use App\Enums\RoleName;
 use App\Http\Routing\IntakeRoutes;
 use App\Listeners\AuditAuthSubscriber;
 use App\Listeners\RecordLastLogin;
-use App\Listeners\ThrottleTwoFactorFailures;
 use App\Models\User;
 use App\Support\BusinessTime;
 use App\Support\ClientSource;
@@ -42,7 +41,6 @@ class AppServiceProvider extends ServiceProvider
         $this->configureMonitoring();
         $this->configureGates();
         Event::subscribe(AuditAuthSubscriber::class);
-        Event::subscribe(ThrottleTwoFactorFailures::class);
         Event::subscribe(RecordLastLogin::class);
         $this->configureRateLimiting();
         // Registered here, before the route files are loaded (they load once all providers booted): the application's "/"

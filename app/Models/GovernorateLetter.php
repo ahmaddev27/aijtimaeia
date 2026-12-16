@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $account_name
  * @property string|null $note
  * @property int $requests_count
- * @property list<array{request_id: int, name: string, national_id: string, phone: string, region: string, summary: string}> $snapshot
+ * @property list<array{request_id: int, name: string, national_id: string, phone: string, region: string, summary: string, proposed_amount?: string, proposed_currency?: string}> $snapshot
  * @property CarbonImmutable|null $opened_at
  */
 #[Fillable([

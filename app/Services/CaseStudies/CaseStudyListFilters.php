@@ -6,6 +6,9 @@ use App\Enums\CaseStudySenderType;
 use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
 use App\Enums\ListDateBasis;
+use App\Enums\SearchType;
+use App\Services\Search\SearchQuery;
+use App\Services\Search\SearchQueryClassifier;
 use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
@@ -31,6 +34,7 @@ final readonly class CaseStudyListFilters
         public ?int $senderCommitteeId = null,
         public ListDateBasis $dateBasis = ListDateBasis::LetterDate,
         public ?int $importId = null,
+        public ?string $search = null,
     ) {}
 
     /**
@@ -51,6 +55,7 @@ final readonly class CaseStudyListFilters
             'outgoing_year' => ['nullable', 'integer', 'between:2000,2100'],
             'currency' => ['nullable', Rule::enum(Currency::class)],
             'sender' => ['nullable', 'string', 'regex:/^(other|[1-9][0-9]{0,4})$/'],
+            'search' => ['nullable', 'string', 'max:100'],
         ];
     }
 
@@ -72,6 +77,7 @@ final readonly class CaseStudyListFilters
             senderCommitteeId: self::senderOther($input) || ! filled($input['sender'] ?? null) ? null : (int) $input['sender'],
             dateBasis: ListDateBasis::tryFrom((string) ($input['date_basis'] ?? '')) ?? ListDateBasis::LetterDate,
             importId: filled($input['import_id'] ?? null) ? (int) $input['import_id'] : null,
+            search: filled($input['search'] ?? null) ? trim((string) $input['search']) : null,
         );
     }
 
@@ -89,6 +95,22 @@ final readonly class CaseStudyListFilters
     public function effectiveYear(): int
     {
         return $this->outgoingYear ?? BusinessTime::year();
+    }
+
+    /** What the search box means (a national id or a name), by the persons search rules; null when nothing usable was typed. */
+    public function person(): ?SearchQuery
+    {
+        $query = $this->search === null ? null : (new SearchQueryClassifier)->classify($this->search);
+
+        return $query?->type === SearchType::None ? null : $query;
+    }
+
+    /** Typed text that is neither a nine-digit id nor a name of two letters: the list answers it with a message. */
+    public function hasUnsearchableText(): bool
+    {
+        $type = $this->person()?->type;
+
+        return $type !== null && $type !== SearchType::Name && $type !== SearchType::NationalId;
     }
 
     public function hasOutgoingNumber(): bool
@@ -118,6 +140,7 @@ final readonly class CaseStudyListFilters
             'outgoing_year' => $this->outgoingNumber === null ? null : $this->effectiveYear(),
             'currency' => $this->currency?->value,
             'import_id' => $this->importId,
+            'search' => $this->search,
             'sender' => $this->senderType !== null ? $this->senderType->value : $this->senderCommitteeId,
             // The default basis is not a filter: it is what a period means when none is chosen.
             'date_basis' => $this->dateBasis === ListDateBasis::LetterDate ? null : $this->dateBasis->value,

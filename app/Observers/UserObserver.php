@@ -23,13 +23,12 @@ class UserObserver
         $this->cycleRememberTokenWhenAccessIsReset($user);
     }
 
-    // Whichever path changes the password, wipes the 2FA secret or disables the account, every remembered device is
-    // dropped: the old «تذكرني» cookies no longer match the token.
+    // Whichever path changes the password or disables the account, every remembered device is dropped: the old
+    // «تذكرني» cookies no longer match the token.
     private function cycleRememberTokenWhenAccessIsReset(User $user): void
     {
         $reset = $user->isDirty('password')
-            || ($user->isDirty('is_active') && ! $user->is_active)
-            || ($user->isDirty('two_factor_secret') && $user->two_factor_secret === null);
+            || ($user->isDirty('is_active') && ! $user->is_active);
 
         if ($reset && ! $user->isDirty('remember_token')) {
             $user->remember_token = Str::random(60);

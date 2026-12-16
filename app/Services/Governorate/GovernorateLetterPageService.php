@@ -2,9 +2,12 @@
 
 namespace App\Services\Governorate;
 
+use App\Enums\Currency;
+use App\Models\CaseStudy;
 use App\Models\GovernorateLetter;
 use App\Models\MemberRequest;
 use App\Models\User;
+use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Contracts\GovernorateLetterRepository;
 use App\Repositories\Contracts\MemberRequestRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -22,6 +25,8 @@ class GovernorateLetterPageService
         private readonly GovernorateLetterRepository $letters,
         private readonly MemberRequestRepository $requests,
         private readonly GovernorateLetterPresenter $presenter,
+        private readonly CaseStudyRepository $studies,
+        private readonly ProposalOutcomes $outcomes,
     ) {}
 
     /** @return array{data: list<array<string, mixed>>, page: int, last_page: int, per_page: int, total: int, from: int|null, to: int|null} */
@@ -51,6 +56,12 @@ class GovernorateLetterPageService
         return $this->paged($page, $rows);
     }
 
+    /** @return list<array{value: string, label: string}> the currencies a proposed amount may be written in */
+    public function currencies(): array
+    {
+        return array_map(fn (Currency $currency): array => ['value' => $currency->value, 'label' => $currency->label()], Currency::cases());
+    }
+
     /**
      * @param  LengthAwarePaginator<int, *>  $page
      * @param  list<array<string, mixed>>  $rows
@@ -76,7 +87,26 @@ class GovernorateLetterPageService
      */
     public function detail(User $account, int $id): array
     {
-        return $this->presenter->detail($this->find($account, $id));
+        $letter = $this->find($account, $id);
+
+        return $this->presenter->detail($letter, null, [], $this->results($letter));
+    }
+
+    /**
+     * The committee's answer to each proposed amount, from the studies of the letter (two keyed reads, whatever the
+     * length of the letter). A letter sent before proposals existed has none, so it costs no read.
+     *
+     * @return array<int, array{status: string, label: string}|null> request id => answer
+     */
+    private function results(GovernorateLetter $letter): array
+    {
+        if (array_filter($letter->snapshot, fn (array $row): bool => isset($row['proposed_amount'])) === []) {
+            return [];
+        }
+
+        return $this->studies->outcomesOfLetter((int) $letter->getKey())
+            ->mapWithKeys(fn (CaseStudy $study): array => [(int) $study->getAttribute('request_id') => $this->outcomes->present($study)])
+            ->all();
     }
 
     /** @throws ModelNotFoundException the letter does not exist or belongs to another governorate */

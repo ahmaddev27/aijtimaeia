@@ -9,7 +9,6 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandlePublicInertiaRequests;
 use App\Http\Middleware\KeepInternalRoutesOffIntakeHost;
-use App\Http\Middleware\LockTwoFactorChallenge;
 use App\Http\Middleware\NoStoreForAuthenticated;
 use App\Http\Middleware\NoStorePublicResponses;
 use App\Http\Middleware\ResumeAfterPasswordConfirmation;
@@ -87,7 +86,6 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureAccountIsActive::class,
             ResumeAfterPasswordConfirmation::class,
             ThrottleConfirmPassword::class,
-            LockTwoFactorChallenge::class,
             EnsureAccountSetupIsComplete::class,
             SecurityHeaders::class,
             NoStoreForAuthenticated::class,

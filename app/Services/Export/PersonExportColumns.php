@@ -21,10 +21,10 @@ final class PersonExportColumns
      */
     private function __construct(public readonly array $keys, private readonly array $maps) {}
 
-    /** @param  mixed  $requested  the user's saved visible columns; PersonColumns cleans them like the results table does */
+    /** @param  mixed  $requested  the user's saved visible columns; PersonColumns cleans them like the results table does and adds the organisational columns */
     public static function for(mixed $requested, LookupMapCache $lookups): self
     {
-        $keys = PersonColumns::resolve($requested);
+        $keys = PersonColumns::forExport($requested);
 
         return new self($keys, [
             'governorate' => $lookups->governorates(),

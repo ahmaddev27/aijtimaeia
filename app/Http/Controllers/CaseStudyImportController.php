@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CaseStudies\PreviewCaseImportRequest;
 use App\Http\Requests\CaseStudies\StoreCaseImportRequest;
-use App\Services\CaseStudies\CaseStudySenderService;
 use App\Services\CaseStudyImportService;
 use App\Services\Export\Definitions\CaseStudyImportTemplateExport;
 use App\Services\Export\ExportActor;
@@ -24,10 +23,9 @@ class CaseStudyImportController extends Controller
     private const NO_STORE = ['Cache-Control' => 'no-store'];
 
     /** The same page shows the result after an import: the counts and the number range come from the flash, never from the file. */
-    public function create(Request $request, CaseStudySenderService $sender): SymfonyResponse
+    public function create(Request $request): SymfonyResponse
     {
         $response = Inertia::render('case-studies/import', [
-            'committees' => $sender->committeeOptions(),
             'result' => $request->session()->get('import_result'),
         ])->toResponse($request);
         $response->headers->set('Cache-Control', 'no-store');
@@ -51,7 +49,7 @@ class CaseStudyImportController extends Controller
 
     public function store(StoreCaseImportRequest $request, CaseStudyImportService $service): RedirectResponse
     {
-        $result = $service->import($request->filePath(), $request->fileHash(), $request->sender(), $request->choices());
+        $result = $service->import($request->filePath(), $request->fileHash(), $request->choices());
 
         return redirect()->route('case-studies.import.create')->with('import_result', $result->toArray())->header('Cache-Control', 'no-store');
     }

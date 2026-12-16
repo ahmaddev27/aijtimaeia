@@ -26,9 +26,10 @@ use Illuminate\Validation\ValidationException;
 /**
  * Turns every request of a letter that was just sent into a pending case study (#211), in the transaction of the send.
  * The people are read once under a row lock and the outgoing numbers are one block of the case-study series, so the
- * cost does not grow with the letter. Amount and currency stay empty until the disbursement. The registry is never
- * written: a difference from the request opens a review item instead, and what the registry lacks (often the gender and
- * the marital status, without which no letter prints) goes from the request into the study's snapshot.
+ * cost does not grow with the letter. Amount and currency stay empty until the disbursement; the proposed amount and its
+ * currency of the letter are kept beside them (#373). The registry is never written: a difference from the request
+ * opens a review item instead, and what the registry lacks (often the gender and the marital status, without which no
+ * letter prints) goes from the request into the study's snapshot.
  *
  * The sequence row stays locked until the commit, so everything that does not need the numbers happens before the
  * block is reserved (the people, the checks, the review items), and what follows is a fixed handful of statements,
@@ -51,11 +52,12 @@ class LetterStudyService
     /**
      * @param  Collection<int, MemberRequest>  $locked  the letter's requests, locked, in the order that numbers them
      * @param  list<int>  $requestIds  the ids as the governorate chose them, to point an error at one of them
+     * @param  array<int, array{amount: string, currency: string}>  $proposals  request id => the proposed amount (#373)
      * @return array<int, int> request id => study id
      *
      * @throws ValidationException a person of the letter is no longer in the registry
      */
-    public function create(GovernorateLetter $letter, Collection $locked, array $requestIds, User $account, CarbonImmutable $moment): array
+    public function create(GovernorateLetter $letter, Collection $locked, array $requestIds, User $account, CarbonImmutable $moment, array $proposals): array
     {
         $requests = $locked->values();
         $people = $this->people->lockActiveByIds(array_values(array_unique($requests->map(fn (MemberRequest $request): int => (int) $request->person_id)->all())));
@@ -63,7 +65,7 @@ class LetterStudyService
         $this->dataReviews->insertOpen($this->differences->rows($letter, $requests, $people));
 
         $numbers = $this->numbers->nextBlock($moment, $requests->count());
-        $this->studies->insertMany($this->rows($letter, $requests, $people, $numbers, $account, $moment));
+        $this->studies->insertMany($this->rows($letter, $requests, $people, $numbers, $account, $moment, $proposals));
         $created = $this->studies->ofNumberBlock($numbers[0]->year, $numbers[0]->number, $numbers[count($numbers) - 1]->number);
         $studyByRequest = $this->pairs($requests, $numbers, $created->keyBy('outgoing_number'));
 
@@ -102,12 +104,13 @@ class LetterStudyService
      * @param  Collection<int, MemberRequest>  $requests
      * @param  Collection<int, Person>  $people
      * @param  list<OutgoingNumber>  $numbers
+     * @param  array<int, array{amount: string, currency: string}>  $proposals
      * @return list<array<string, mixed>>
      */
-    private function rows(GovernorateLetter $letter, Collection $requests, Collection $people, array $numbers, User $account, CarbonImmutable $moment): array
+    private function rows(GovernorateLetter $letter, Collection $requests, Collection $people, array $numbers, User $account, CarbonImmutable $moment, array $proposals): array
     {
         return $requests->map(fn (MemberRequest $request, int $index): array => $this->row(
-            $letter, $request, $people[$request->person_id], $numbers[$index], (int) $account->getKey(), $moment,
+            $letter, $request, $people[$request->person_id], $numbers[$index], (int) $account->getKey(), $moment, $proposals[(int) $request->getKey()],
         ))->all();
     }
 
@@ -115,9 +118,10 @@ class LetterStudyService
      * The study sits under the governorate that vouched for the request (the letter's), not under the governorate the
      * registry says the person is in today: a person who moved since the approval is flagged for review instead.
      *
+     * @param  array{amount: string, currency: string}  $proposal
      * @return array<string, mixed>
      */
-    private function row(GovernorateLetter $letter, MemberRequest $request, Person $person, OutgoingNumber $number, int $accountId, CarbonImmutable $moment): array
+    private function row(GovernorateLetter $letter, MemberRequest $request, Person $person, OutgoingNumber $number, int $accountId, CarbonImmutable $moment, array $proposal): array
     {
         return [
             'person_id' => $person->getKey(),
@@ -137,6 +141,8 @@ class LetterStudyService
             'rent_amount' => $request->rent_amount,
             'rent_currency' => $request->rent_currency?->value,
             'case_description' => $request->case_description,
+            'proposed_amount' => $proposal['amount'],
+            'proposed_currency' => $proposal['currency'],
             'status' => CaseStudyStatus::Pending->value,
             'created_by' => $accountId,
         ];

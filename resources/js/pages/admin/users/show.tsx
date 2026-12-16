@@ -19,11 +19,9 @@ import {
     deactivate,
     index,
     resetPassword,
-    resetTwoFactor,
     show,
 } from '@/routes/admin/users';
 import { update as updateAccess } from '@/routes/admin/users/access';
-import { update as updateExemption } from '@/routes/admin/users/two-factor-exemption';
 import type { BreadcrumbItem } from '@/types';
 import type {
     ManagedUser,
@@ -38,19 +36,12 @@ type Props = {
     assignedRoles: string[];
     permissionGroups: PermissionGroup[];
     rolePermissions: Record<string, string[]>;
-    canToggleExemption: boolean;
-    twoFactorRequired: boolean;
     isSelf: boolean;
     status: string | null;
     generatedPassword: string | null;
 };
 
-type ConfirmAction =
-    | 'deactivate'
-    | 'activate'
-    | 'resetPassword'
-    | 'resetTwoFactor'
-    | 'toggleExemption';
+type ConfirmAction = 'deactivate' | 'activate' | 'resetPassword';
 
 const CONFIRM_TEXT: Record<ConfirmAction, { title: string; body: string }> = {
     deactivate: {
@@ -61,26 +52,16 @@ const CONFIRM_TEXT: Record<ConfirmAction, { title: string; body: string }> = {
         title: 'تفعيل المستخدم',
         body: 'سيتمكن المستخدم من الدخول إلى النظام من جديد.',
     },
-    toggleExemption: {
-        title: 'تغيير الإعفاء من التحقق الثنائي',
-        body: 'سيتغير شرط التحقق الثنائي لهذا الحساب في دخوله التالي.',
-    },
     resetPassword: {
         title: 'إعادة كلمة المرور',
         body: 'ستُنشأ كلمة مرور مؤقتة جديدة وتُلغى الحالية.',
-    },
-    resetTwoFactor: {
-        title: 'إعادة التحقق الثنائي',
-        body: 'سيُمسح السر ورموز الاسترداد، ويُطلب من المستخدم إعداده من جديد.',
     },
 };
 
 const CONFIRM_ICON: Record<ConfirmAction, LucideIcon> = {
     deactivate: actionIcons.disableUser,
     activate: actionIcons.enableUser,
-    toggleExemption: actionIcons.exemptTwoFactor,
     resetPassword: actionIcons.resetPassword,
-    resetTwoFactor: actionIcons.reset2fa,
 };
 
 function toggle(list: string[], name: string, checked: boolean): string[] {
@@ -226,13 +207,7 @@ function AccessCard({
 }
 
 export default function ShowUser(props: Props) {
-    const {
-        user,
-        isSelf,
-        canToggleExemption,
-        twoFactorRequired,
-        generatedPassword,
-    } = props;
+    const { user, isSelf, generatedPassword } = props;
     const [editing, setEditing] = useState(false);
     const [confirming, setConfirming] = useState<ConfirmAction | null>(null);
     const editExit = useDialogExit(editing || null);
@@ -250,15 +225,9 @@ export default function ShowUser(props: Props) {
             deactivate: deactivate(user.id),
             activate: activate(user.id),
             resetPassword: resetPassword(user.id),
-            resetTwoFactor: resetTwoFactor(user.id),
-            toggleExemption: updateExemption(user.id),
         }[action];
 
         router.visit(target, {
-            data:
-                action === 'toggleExemption'
-                    ? { exempt: !user.two_factor_exempt }
-                    : undefined,
             preserveScroll: true,
             onStart: () => setProcessing(true),
             onFinish: () => {
@@ -328,36 +297,6 @@ export default function ShowUser(props: Props) {
                             >
                                 إعادة كلمة المرور
                             </Button>
-                            <Button
-                                variant="outline"
-                                icon={actionIcons.reset2fa}
-                                onClick={() => setConfirming('resetTwoFactor')}
-                            >
-                                إعادة التحقق الثنائي
-                            </Button>
-                            {canToggleExemption && (
-                                <Button
-                                    variant="outline"
-                                    icon={
-                                        user.two_factor_exempt
-                                            ? actionIcons.requireTwoFactor
-                                            : actionIcons.exemptTwoFactor
-                                    }
-                                    onClick={() =>
-                                        setConfirming('toggleExemption')
-                                    }
-                                >
-                                    {user.two_factor_exempt
-                                        ? 'إلغاء الإعفاء من التحقق الثنائي'
-                                        : 'إعفاء من التحقق الثنائي'}
-                                </Button>
-                            )}
-                            {canToggleExemption && !twoFactorRequired && (
-                                <p className="w-full text-sm text-muted-foreground">
-                                    التحقق الثنائي اختياري حالياً للجميع، ولا
-                                    يُفرض على أي مستخدم.
-                                </p>
-                            )}
                         </CardContent>
                     </Card>
 

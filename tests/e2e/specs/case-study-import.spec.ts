@@ -13,6 +13,7 @@ const HEADERS = [
     'عدد أفراد الأسرة',
     'نوع السكن',
     'وصف الحالة',
+    'الجهة المرسلة',
 ];
 
 function workbook(rows: string[][]) {
@@ -24,8 +25,21 @@ function workbook(rows: string[][]) {
     };
 }
 
-function fakeRow(nationalId: string, description: string): string[] {
-    return [nationalId, 'مستورد تجريبي', 'ذكر', 'أعزب', '3', 'ملك', description];
+function fakeRow(
+    nationalId: string,
+    description: string,
+    sender: string,
+): string[] {
+    return [
+        nationalId,
+        'مستورد تجريبي',
+        'ذكر',
+        'أعزب',
+        '3',
+        'ملك',
+        description,
+        sender,
+    ];
 }
 
 test.describe('case study import (super admin)', () => {
@@ -41,17 +55,35 @@ test.describe('case study import (super admin)', () => {
             .click();
         await expect(page).toHaveURL(/\/case-studies\/import$/);
 
-        await page.locator('#sender').click();
-        await page.getByRole('option', { name: data.committees.a }).click();
+        await expect(page.locator('#sender')).toHaveCount(0);
         await page
             .locator('#import-file')
             .setInputFiles(
                 workbook([
-                    fakeRow(fakeNationalId(), 'وصف استيراد أول'),
-                    fakeRow(fakeNationalId(), 'وصف استيراد ثان'),
+                    fakeRow(
+                        fakeNationalId(),
+                        'وصف استيراد أول',
+                        data.committees.a,
+                    ),
+                    fakeRow(
+                        fakeNationalId(),
+                        'وصف استيراد ثان',
+                        'جهة خارجية تجريبية',
+                    ),
                 ]),
             );
         await page.getByRole('button', { name: 'فحص الملف' }).click();
+
+        const senders = page.locator('section', {
+            hasText: 'كيف فُهمت',
+        });
+
+        await expect(
+            senders.getByRole('cell', { name: 'لجنة', exact: true }),
+        ).toBeVisible();
+        await expect(
+            senders.getByRole('cell', { name: 'جهة أخرى', exact: true }),
+        ).toBeVisible();
 
         const importButton = page.getByRole('button', {
             name: 'استيراد 2 دراسة',
@@ -71,11 +103,11 @@ test.describe('case study import (super admin)', () => {
         page,
     }) => {
         await page.goto('/case-studies/import');
-        await page.locator('#sender').click();
-        await page.getByRole('option', { name: data.committees.a }).click();
         await page
             .locator('#import-file')
-            .setInputFiles(workbook([fakeRow(fakeNationalId(), '')]));
+            .setInputFiles(
+                workbook([fakeRow(fakeNationalId(), '', data.committees.a)]),
+            );
         await page.getByRole('button', { name: 'فحص الملف' }).click();
 
         const errors = page.locator('section', {

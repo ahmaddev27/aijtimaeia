@@ -163,7 +163,6 @@ class E2eSeeder extends Seeder
             'username' => $username,
             'password' => $password,
             'is_active' => true,
-            'two_factor_exempt' => true,
             'must_change_password' => false,
             'governorate_id' => $governorate?->id,
             'account_type' => $type,
@@ -191,6 +190,7 @@ class E2eSeeder extends Seeder
             'corr_two' => ['دعاء فؤاد المفترضة', $governorates['a']],
             'repeat' => ['منير حاتم المكرَّر', $governorates['a']],
             'repeat_form' => ['سهى جابر الناقصة', $governorates['a']],
+            'list_delete' => ['فادي هشام العابر', $governorates['a']],
         ];
         $persons = [];
 
@@ -233,6 +233,8 @@ class E2eSeeder extends Seeder
                 'task_title' => 'مهمة التكرار', 'sender_type' => 'other', 'sender_name' => 'جهة التكرار التجريبية',
             ]),
             'repeat_form' => $this->study($persons['repeat_form'], 91, 'disbursed', $admin),
+            // A pending study the list's delete icon removes (#363).
+            'list_delete' => $this->study($persons['list_delete'], 92),
         ];
         $this->state['case_studies'] = array_map(fn (CaseStudy $study): array => [
             'id' => $study->id, 'number' => $study->outgoing_number,

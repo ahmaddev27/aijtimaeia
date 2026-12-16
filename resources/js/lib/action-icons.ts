@@ -19,6 +19,7 @@ import {
     KeyRound,
     LogIn,
     LogOut,
+    Mail,
     Moon,
     Pencil,
     Plus,
@@ -27,9 +28,6 @@ import {
     Save,
     Search,
     Settings,
-    ShieldCheck,
-    ShieldOff,
-    ShieldX,
     SlidersHorizontal,
     Sun,
     Table2,
@@ -56,6 +54,8 @@ export const actionIcons = {
     exportExcel: FileSpreadsheet,
     downloadPdf: FileDown,
     print: Printer,
+    // The same envelope as the «مراسلات الساحة» menu entry.
+    sendCorrespondence: Mail,
     // The app is always RTL, so "back" points right and "next" points left.
     back: ArrowRight,
     next: ArrowLeft,
@@ -66,7 +66,6 @@ export const actionIcons = {
     filters: SlidersHorizontal,
     clearFilters: FilterX,
     resetPassword: KeyRound,
-    reset2fa: ShieldX,
     disableUser: UserX,
     enableUser: UserCheck,
     view: Eye,
@@ -84,8 +83,6 @@ export const actionIcons = {
     settings: Settings,
     login: LogIn,
     logout: LogOut,
-    exemptTwoFactor: ShieldOff,
-    requireTwoFactor: ShieldCheck,
     darkMode: Moon,
     lightMode: Sun,
 } as const;

@@ -1,7 +1,5 @@
 <?php
 
-use Laravel\Fortify\Features;
-
 return [
 
     /*
@@ -117,7 +115,6 @@ return [
     'limiters' => [
         // null: Fortify's own login limiter runs (see App\Support\LoginThrottle), so a lockout is a validation error.
         'login' => null,
-        'two-factor' => 'two-factor',
     ],
 
     /*
@@ -144,12 +141,6 @@ return [
     |
     */
 
-    'features' => [
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-            // 'window' => 0
-        ]),
-    ],
+    'features' => [],
 
 ];

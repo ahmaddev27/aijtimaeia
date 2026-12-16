@@ -67,7 +67,7 @@ class CaseImportAnalyzer
             foreach ($map as $index => $key) {
                 $byKey[$key] = $cells[$index] ?? null;
             }
-            $parsed[] = $this->parser->parse($number, $byKey);
+            $parsed[] = $this->parser->parse($number, $byKey, withSender: true);
         }
 
         return $parsed;

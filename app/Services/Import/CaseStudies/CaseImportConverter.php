@@ -44,6 +44,16 @@ final class CaseImportConverter
             : CellResult::ok($text);
     }
 
+    /** The sender's text: one line of plain text, as long as the form allows (CaseStudyFieldRules::senderRules). */
+    public static function sender(mixed $cell): CellResult
+    {
+        $result = self::text($cell, 150);
+
+        return $result->value !== null && preg_match('/[<>\p{Cc}]/u', $result->value) === 1
+            ? CellResult::fail((string) __('case_study_create.errors.sender_name_invalid'))
+            : $result;
+    }
+
     /** A number typed into a text column comes back without the float noise, an id for example. */
     private static function plain(int|float|string $cell): string
     {

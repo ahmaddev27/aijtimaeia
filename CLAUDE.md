@@ -31,7 +31,7 @@ Read before working on any issue:
 - **Frontend:** Inertia 2 + React 19 + TypeScript, Tailwind CSS 4 (RTL), shadcn/ui, TanStack Table.
 - **Data:** MySQL 8.4 (utf8mb4). Redis with separate databases for cache, sessions and queues.
 - **Packages:**
-  - Fortify: username login, TOTP 2FA.
+  - Fortify: username login (no two-factor; removed 2026-12-16, #380).
   - `spatie/laravel-permission`, `spatie/laravel-activitylog`.
   - `openspout/openspout`: streaming Excel read and write.
   - `mpdf/mpdf`: Arabic PDF.
@@ -105,17 +105,16 @@ Controllers → Services → Repositories → Models.
 
 ## 6. Security
 - **Login and sessions:**
-  - Username login; TOTP 2FA is optional in the MVP (`TWO_FACTOR_REQUIRED`, default false); when true it is mandatory unless the super admin exempts a user.
+  - Username + password login only; there is no second factor (the owner removed 2FA on 2026-12-16, #380).
   - No public registration, no password reset by email.
   - A temporary password set by an admin (account creation or reset) works for `auth.temporary_password_hours` (`AUTH_TEMPORARY_PASSWORD_HOURS`, default 72) from `users.temporary_password_set_at`. After that a correct password is refused with an Arabic message to ask the admin for a reset, and the audit log keeps a `login_failed` entry (`method: temporary_password_expired`, internal id only). Changing the password clears it; a reset starts a new window (#269).
   - Lockout (`App\Support\LoginThrottle`), for 15 minutes:
     - after 5 failed attempts per username+IP;
     - after 20 failed attempts per IP within 15 minutes;
     - after 30 failed attempts per username across all addresses within an hour (the counter is keyed by a keyed hash of the normalized username, never the typed text).
-  - The 2FA challenge (`App\Support\TwoFactorThrottle`, `LockTwoFactorChallenge`, `ThrottleTwoFactorFailures`): a wrong authenticator or recovery code counts as a failure per user; 5 failures lock the challenge for 15 minutes (a Lockout audit entry with the internal id only), and 10 failures within an hour keep it locked until that hour ends. A locked challenge refuses even a correct code.
   - «تذكرني» on the login page (issue #218): unchecked by default, for every user including the super admin, cookie lasts `AUTH_REMEMBER_MINUTES` (default 10080 = one week) through `auth.guards.web.remember`; the 30 minute idle limit is unchanged.
-  - A session restored from the cookie does not re-confirm the password: no extra prompt on any action (owner decision, 2026-12-08). The only password prompts are Laravel's `password.confirm` on the data copy downloads, the security page and the audit wipe. A confirmation that interrupts a POST or DELETE returns the user to the page they came from (`ResumeAfterPasswordConfirmation`); the audit wipe reopens its dialog there.
-  - `UserObserver` cycles `remember_token` on a password change, a 2FA reset and a deactivation; `EnsureAccountIsActive` ends the session of a deactivated account on every request. The audit log marks a cookie login with `method: remember`.
+  - A session restored from the cookie does not re-confirm the password: no extra prompt on any action (owner decision, 2026-12-08). The only password prompts are Laravel's `password.confirm` on the data copy downloads and the audit wipe. A confirmation that interrupts a POST or DELETE returns the user to the page they came from (`ResumeAfterPasswordConfirmation`); the audit wipe reopens its dialog there.
+  - `UserObserver` cycles `remember_token` on a password change and a deactivation; `EnsureAccountIsActive` ends the session of a deactivated account on every request. The audit log marks a cookie login with `method: remember`.
   - `AuthenticateSession` ends a user's other sessions when their password changes. The session that made the change survives.
   - Sessions expire after 30 idle minutes. The stored session payload is encrypted (`SESSION_ENCRYPT`, default true), which is what makes the one-time generated password flash acceptable; turning it on signs everyone out once. `dontFlash` in `bootstrap/app.php` keeps national IDs, names and phones out of the flashed old input.
 - **Public request link failure brakes (#269):** the failed-verification count per national id (5 an hour, `INTAKE_FAILED_PER_ID_HOUR`) counts only when the ticket exists, so junk numbers cannot lock a member out; every failure also counts per source (`App\Support\ClientSource`: the address, or the /64 for IPv6) at 20 an hour (`INTAKE_FAILED_PER_SOURCE_HOUR`) whatever the id. New ticket numbers have 10 digits (`INTAKE_CODE_DIGITS`); numbers of 8 digits stay valid.
@@ -177,7 +176,7 @@ Controllers → Services → Repositories → Models.
 - **Audits:** `composer audit` and `npm audit --audit-level=high`.
 - **CI:** `.github/workflows/ci.yml` runs all of the above on MySQL 8.4 and Redis 7 (test database `aijtimaeia_testing`, `REQUIRE_REDIS=true` so the Redis separation test cannot skip). The sensitive-data workflow stays separate.
 - **EXPLAIN tests:** use the `Tests\Support\ExplainAssertions` trait (`assertUsesIndex()`, `assertNoFullScan()`) in `tests/Feature/Explain`.
-- **Tests with a logged-in user:** use `User::factory()` (2FA-exempt by default); add `->requiresTwoFactor()` for setup flows (and `config(['auth.two_factor_required' => true])` when testing the mandatory mode).
+- **Tests with a logged-in user:** use `User::factory()`.
 - **Data safety:** `php scripts/check-sensitive-data.php --all`.
 - **New behaviour comes with tests:** unit tests for helpers and services, feature tests for routes, including a 403 test for every route without its permission.
 - **Feature PRs add flow tests:** every feature PR adds its Pest flow test (one test that walks the whole story through HTTP routes, in `tests/Feature/Flows`) and its Playwright specs under `tests/e2e`, and adds its rows to `docs/TEST_SCENARIOS.md`. They run only on fake seeded data (`E2eSeeder`, which refuses any database not ending in `_testing`); `.github/workflows/e2e.yml` runs them.

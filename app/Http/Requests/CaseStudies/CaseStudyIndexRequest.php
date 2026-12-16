@@ -48,6 +48,7 @@ class CaseStudyIndexRequest extends FormRequest
             'currency' => ['nullable', Rule::enum(Currency::class)],
             'import_id' => ['nullable', 'integer', 'min:1'],
             'sender' => ['nullable', 'string', 'regex:/^(other|[1-9][0-9]{0,4})$/'],
+            'search' => ['nullable', 'string', 'max:100'],
             'sort' => ['nullable', Rule::in(CaseStudyListRepository::SORTS)],
             'dir' => ['nullable', Rule::in(['asc', 'desc'])],
             'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
@@ -66,6 +67,12 @@ class CaseStudyIndexRequest extends FormRequest
     public function filters(): CaseStudyListFilters
     {
         return CaseStudyListFilters::fromInput($this->validated());
+    }
+
+    /** Why the typed text cannot be searched yet, or null: the page shows it under the box, the export refuses it. */
+    public function searchError(): ?string
+    {
+        return $this->filters()->hasUnsearchableText() ? (string) __('case_studies.errors.search_unusable') : null;
     }
 
     public function sortColumn(): string

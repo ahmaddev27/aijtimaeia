@@ -65,7 +65,6 @@ class UserService
                 'governorate_id' => $governorateId,
                 'password' => $password,
                 'is_active' => true,
-                'two_factor_exempt' => false,
                 'must_change_password' => true,
                 'temporary_password_set_at' => now(),
             ]);
@@ -134,22 +133,6 @@ class UserService
         });
 
         return $password;
-    }
-
-    public function resetTwoFactor(User $user): void
-    {
-        DB::transaction(function () use ($user): void {
-            $this->users->clearTwoFactor($user);
-            $this->audit->event(AuditLogName::User, AuditEvent::TwoFactorReset, $user);
-        });
-    }
-
-    public function setTwoFactorExempt(User $user, bool $exempt): void
-    {
-        DB::transaction(function () use ($user, $exempt): void {
-            $this->users->update($user, ['two_factor_exempt' => $exempt]);
-            $this->audit->event(AuditLogName::User, AuditEvent::TwoFactorExempted, $user, ['exempt' => $exempt]);
-        });
     }
 
     /**

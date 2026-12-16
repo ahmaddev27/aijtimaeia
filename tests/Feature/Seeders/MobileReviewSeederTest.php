@@ -21,17 +21,14 @@ afterEach(function () {
     unset($_ENV['MOBILE_REVIEW_PASSWORD']);
 });
 
-it('creates fake data and two super admins, one of them behind two-factor', function () {
+it('creates fake data and one super admin', function () {
     runMobileReviewSeeder();
 
-    $plain = User::query()->where('username', MobileReviewSeeder::USERNAME)->firstOrFail();
-    $secured = User::query()->where('username', MobileReviewSeeder::TWO_FACTOR_USERNAME)->firstOrFail();
+    $admin = User::query()->where('username', MobileReviewSeeder::USERNAME)->firstOrFail();
 
     expect(DB::table('persons')->count())->toBeGreaterThan(0)
-        ->and($plain->hasRole(RoleName::SuperAdmin->value))->toBeTrue()
-        ->and($plain->two_factor_exempt)->toBeTrue()
-        ->and($secured->two_factor_exempt)->toBeFalse()
-        ->and($secured->hasEnabledTwoFactorAuthentication())->toBeTrue();
+        ->and(User::query()->where('username', $admin->username)->count())->toBe(1)
+        ->and($admin->hasRole(RoleName::SuperAdmin->value))->toBeTrue();
 });
 
 it('refuses to run outside a local or testing environment', function () {

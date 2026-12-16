@@ -62,7 +62,9 @@ describe('MonthlySheetDialog', () => {
         const note = screen.getByTestId('sheet-note').textContent ?? '';
 
         expect(note).toContain('تاريخ الكتاب');
-        expect(note).toContain('الاسم ورقم الهوية ورقم الجوال والجهة المرسلة فقط');
+        expect(note).toContain(
+            'الاسم ورقم الهوية ورقم الجوال والمحافظة والقاطع والمنطقة والمهمة والمبلغ والعملة واليوم والتاريخ والجهة المرسلة فقط',
+        );
     });
 
     it('starts from the page status and reads the disbursement date for it', () => {

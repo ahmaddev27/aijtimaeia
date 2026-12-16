@@ -2,7 +2,11 @@
 
 use App\Enums\Currency;
 use App\Models\CaseStudy;
+use App\Models\Governorate;
+use App\Models\OrgTask;
 use App\Models\Person;
+use App\Models\Region;
+use App\Models\Sector;
 use App\Models\User;
 use App\Services\CaseStudies\CaseStudyListFilters;
 use App\Services\Export\Definitions\CaseStudiesExport;
@@ -63,8 +67,8 @@ it('exports the filtered studies with amount and currency in separate columns', 
     expect($count)->toBe(2)
         ->and($rows[0])->toBe($columns)
         ->and($data)->toHaveCount(2)
-        ->and(array_unique(array_column($data, 5)))->toBe([Currency::Ils->label()])
-        ->and(collect($data)->pluck(4)->map(fn ($amount) => (float) $amount)->sort()->values()->all())->toBe([100.0, 400.0]);
+        ->and(array_unique(array_column($data, 8)))->toBe([Currency::Ils->label()])
+        ->and(collect($data)->pluck(7)->map(fn ($amount) => (float) $amount)->sort()->values()->all())->toBe([100.0, 400.0]);
 });
 
 it('streams through the route, sends no-store and logs filter keys only', function () {
@@ -112,8 +116,32 @@ it('exports the sender column last, empty for a study without a sender', functio
     $rows = caseStudySheetRows($path);
     unlink($path);
 
-    $filled = collect(array_slice($rows, 1))->pluck(9)->filter()->values()->all();
+    $filled = collect(array_slice($rows, 1))->pluck(12)->filter()->values()->all();
 
-    expect($rows[0][9])->toBe('الجهة المرسلة')
+    expect($rows[0][12])->toBe('الجهة المرسلة')
         ->and($filled)->toBe(['جهة التصدير التجريبية']);
+});
+
+it('writes the governorate, sector, region and task after the name, the study own task before the person task', function () {
+    $home = Governorate::factory()->create();
+    $sector = Sector::factory()->create(['governorate_id' => $home->id]);
+    $region = Region::factory()->create(['sector_id' => $sector->id]);
+    $task = OrgTask::factory()->create();
+    $person = Person::factory()->create(['governorate_id' => $home->id, 'sector_id' => $sector->id, 'region_id' => $region->id, 'org_task_id' => $task->id]);
+    $bare = Person::factory()->create();
+    CaseStudy::factory()->create(['person_id' => $person->id, 'sender_name' => 'with-own-task', 'task_title' => 'مهمة الدراسة']);
+    CaseStudy::factory()->create(['person_id' => $person->id, 'sender_name' => 'person-task']);
+    CaseStudy::factory()->create(['person_id' => $bare->id, 'sender_name' => 'bare']);
+
+    $path = tempnam(sys_get_temp_dir(), 'cs');
+    $definition = app(CaseStudiesExport::class);
+    app(ExportManager::class)->write($definition, ExportFormat::Xlsx, $definition->forFilters(new CaseStudyListFilters), $path);
+    $rows = collect(array_slice(caseStudySheetRows($path), 1))->keyBy(12);
+    $heading = caseStudySheetRows($path)[0];
+    unlink($path);
+
+    expect(array_slice($heading, 2, 5))->toBe(['الاسم', 'المحافظة', 'القاطع', 'المنطقة', 'المهمة'])
+        ->and(array_slice($rows['with-own-task'], 3, 4))->toBe([$home->name, $sector->name, $region->name, 'مهمة الدراسة'])
+        ->and(array_slice($rows['person-task'], 3, 4))->toBe([$home->name, $sector->name, $region->name, $task->name])
+        ->and(array_slice($rows['bare'], 3, 4))->toBe(['', '', '', '']);
 });

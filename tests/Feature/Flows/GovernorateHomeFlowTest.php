@@ -10,6 +10,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\AuthorizationHelpers;
 use Tests\Support\BudgetTestKit as Budget;
 use Tests\Support\FakeViteManifest;
+use Tests\Support\GovernorateTestKit as Kit;
 use Tests\Support\IntakeTestKit;
 
 uses(RefreshDatabase::class);
@@ -58,7 +59,7 @@ it('walks a governorate from its first sign-in page through a letter and a disbu
     expect(flowHome()['requests']['link'])->toEqual(['total' => 1, 'pending' => 0, 'approved' => 1, 'rejected' => 0]);
 
     // The letter shows as a letter and as a study waiting at the committee.
-    $this->post(route('governorate.letters.store'), ['request_ids' => [$request->id]])->assertSessionHasNoErrors();
+    $this->post(route('governorate.letters.store'), Kit::letterInput([$request->id]))->assertSessionHasNoErrors();
     $home = flowHome();
     expect($home['letters'])->toEqual(['letters' => 1, 'requests' => 1])->and($home['committee']['pending'])->toBe(1);
 

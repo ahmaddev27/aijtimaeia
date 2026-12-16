@@ -10,6 +10,7 @@ use App\Repositories\Contracts\CaseStudyListRepository;
 use App\Repositories\Contracts\CorrespondenceRepository;
 use App\Services\CaseStudies\CaseStudyListFilters;
 use App\Services\CaseStudies\CaseStudyListRows;
+use App\Services\Correspondences\StudyCorrespondenceService;
 use App\Services\Lookups\LookupMapCache;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
@@ -85,7 +86,7 @@ class CaseStudyListService
 
     /**
      * The numbers of the correspondences each disbursed row is already in (#280), one query for the page, so the
-     * selection column can say «سبق إدراجها».
+     * selection column can say «سبق إدراجها»; and what each row can do about a letter (#363), from its status alone.
      *
      * @param  array{data: list<array<string, mixed>>, page: int, last_page: int, per_page: int, total: int, from: int|null, to: int|null}  $shaped
      * @return array{data: list<array<string, mixed>>, page: int, last_page: int, per_page: int, total: int, from: int|null, to: int|null}
@@ -94,7 +95,7 @@ class CaseStudyListService
     {
         $disbursed = collect($shaped['data'])->filter(fn (array $row): bool => $row['status']['value'] === CaseStudyStatus::Disbursed->value);
         $numbers = $this->letters->numbersOfStudies($disbursed->pluck('id')->map(fn ($id): int => (int) $id)->values()->all());
-        $shaped['data'] = array_map(fn (array $row): array => $row + ['correspondence_numbers' => $numbers[(int) $row['id']] ?? []], $shaped['data']);
+        $shaped['data'] = array_map(fn (array $row): array => $row + ['correspondence_numbers' => $numbers[(int) $row['id']] ?? [], 'send_mode' => StudyCorrespondenceService::modeOf($row['status']['value'])], $shaped['data']);
 
         return $shaped;
     }

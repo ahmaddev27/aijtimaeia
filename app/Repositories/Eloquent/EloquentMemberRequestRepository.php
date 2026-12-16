@@ -150,7 +150,7 @@ class EloquentMemberRequestRepository implements MemberRequestRepository
 
     public function progressOfLetter(int $letterId): Collection
     {
-        return MemberRequest::query()->select(['id', 'letter_id', 'processed_at'])->where('letter_id', $letterId)->get();
+        return MemberRequest::query()->select(['id', 'letter_id', 'processed_at', 'case_study_id'])->where('letter_id', $letterId)->get();
     }
 
     public function findInLetter(int $id, int $letterId): ?MemberRequest

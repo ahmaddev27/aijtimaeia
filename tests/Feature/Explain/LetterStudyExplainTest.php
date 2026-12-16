@@ -1,5 +1,6 @@
 <?php
 
+use App\Repositories\Eloquent\EloquentCaseStudyRepository;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Explain\ExplainDataset;
 use Tests\Support\ExplainAssertions;
@@ -31,4 +32,10 @@ it('counts the studies a governorate sent by status through the sender governora
 
 it('keeps the request to study key unique, so one request makes one study', function () {
     expect((int) DB::selectOne("select non_unique as is_shared from information_schema.statistics where table_schema = database() and table_name = 'member_requests' and index_name = ?", ['uq_member_requests_case_study'])->is_shared)->toBe(0);
+});
+
+it('finds the study each request of a letter made through the letter and processed index', function () {
+    $query = app(EloquentCaseStudyRepository::class)->linksQuery(1);
+
+    $this->assertAccessPath($query, 'member_requests', 'idx_member_requests_letter_processed', ['ref']);
 });

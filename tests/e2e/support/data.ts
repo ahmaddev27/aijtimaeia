@@ -27,7 +27,8 @@ export type SeedData = {
         | 'corr_one'
         | 'corr_two'
         | 'repeat'
-        | 'repeat_form',
+        | 'repeat_form'
+        | 'list_delete',
         SeededPerson
     >;
     case_studies: Record<
@@ -39,7 +40,8 @@ export type SeedData = {
         | 'corr_one'
         | 'corr_two'
         | 'repeat'
-        | 'repeat_form',
+        | 'repeat_form'
+        | 'list_delete',
         SeededCase
     >;
     external_cases: Record<

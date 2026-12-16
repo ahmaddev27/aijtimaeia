@@ -11,7 +11,6 @@ use App\Models\CaseStudyImport;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyImportRepository;
 use App\Services\Audit\AuditLogger;
-use App\Services\CaseStudies\CaseStudySenderService;
 use App\Services\CaseStudies\FilledFieldGuard;
 use App\Services\CaseStudies\PersonSnapshotBuilder;
 use App\Services\Import\CaseStudies\CaseImportAnalyzer;
@@ -40,6 +39,9 @@ class CaseStudyImportService
 {
     private const LOCK_SECONDS = 120;
 
+    /** The audit entry names at most this many senders; the count says how many there were. */
+    private const AUDIT_SENDERS = 5;
+
     public function __construct(
         private readonly CaseImportReader $reader,
         private readonly CaseImportAnalyzer $analyzer,
@@ -47,7 +49,6 @@ class CaseStudyImportService
         private readonly PersonService $people,
         private readonly CaseStudyService $studies,
         private readonly PersonSnapshotBuilder $snapshots,
-        private readonly CaseStudySenderService $sender,
         private readonly OutgoingNumberService $numbers,
         private readonly AuditLogger $audit,
         private readonly FilledFieldGuard $guard,
@@ -68,33 +69,29 @@ class CaseStudyImportService
     }
 
     /**
-     * @param  array<string, mixed>  $sender  sender_type, sender_committee_id and sender_name as validated
      * @param  array<int|string, mixed>  $choices  Excel row number => choice for each row that differs from the registry (#264)
      *
      * @throws ValidationException when the file changed since the preview, was imported before, has an error, a differing row has no choice, or another import of the user is running
      */
-    public function import(string $path, string $expectedHash, array $sender, array $choices = []): CaseImportResult
+    public function import(string $path, string $expectedHash, array $choices = []): CaseImportResult
     {
         $lock = Cache::lock('case-study-import:user:'.auth()->id(), self::LOCK_SECONDS);
         $lock->get() || throw $this->fileError(__('case_study_import.errors.already_running'));
 
         try {
-            return $this->run($path, $expectedHash, $sender, $choices);
+            return $this->run($path, $expectedHash, $choices);
         } finally {
             $lock->release();
         }
     }
 
-    /**
-     * @param  array<string, mixed>  $sender
-     * @param  array<int|string, mixed>  $choices
-     */
-    private function run(string $path, string $expectedHash, array $sender, array $choices): CaseImportResult
+    /** @param  array<int|string, mixed>  $choices */
+    private function run(string $path, string $expectedHash, array $choices): CaseImportResult
     {
         $hash = $this->hash($path);
         hash_equals($expectedHash, $hash) || throw $this->fileError(__('case_study_import.errors.hash_mismatch'));
 
-        return DB::transaction(function () use ($path, $hash, $sender, $choices): CaseImportResult {
+        return DB::transaction(function () use ($path, $hash, $choices): CaseImportResult {
             $before = $this->imports->findByHash($hash);
             $before === null || throw $this->fileError($this->alreadyImported($before));
             $plan = $this->analyze($path);
@@ -102,24 +99,22 @@ class CaseStudyImportService
             $chosen = $this->choices->resolve($plan, $choices);
             $chosen->rows !== [] || throw $this->fileError(__('case_study_import.errors.all_skipped'));
 
-            return $this->write($chosen, $hash, $sender, count($plan->rows) - count($chosen->rows));
+            return $this->write($chosen, $hash, count($plan->rows) - count($chosen->rows));
         });
     }
 
-    /** @param  array<string, mixed>  $sender */
-    private function write(CaseImportPlan $plan, string $hash, array $sender, int $skipped): CaseImportResult
+    private function write(CaseImportPlan $plan, string $hash, int $skipped): CaseImportResult
     {
         $people = $this->writePeople($plan);
         $moment = CarbonImmutable::now();
         $numbers = $this->numbers->nextBlock($moment, count($plan->rows));
         $import = $this->createImport($hash, count($plan->rows));
-        $sender = $this->sender->resolve($sender);
 
-        $this->imports->insertStudies($this->studyRows($plan, $people, $numbers, $import, $sender, $moment));
+        $this->imports->insertStudies($this->studyRows($plan, $people, $numbers, $import, $moment));
         foreach ($this->imports->studiesOfImport($import->id) as $study) {
             $this->studies->recordCreated($study);
         }
-        $this->audit->event(AuditLogName::CaseStudy, AuditEvent::Imported, $import, $this->auditProperties($plan, $hash, $sender, $skipped));
+        $this->audit->event(AuditLogName::CaseStudy, AuditEvent::Imported, $import, $this->auditProperties($plan, $hash, $skipped));
         DataVersion::bumpAfterCommit();
 
         return new CaseImportResult($import->id, count($numbers), $numbers[0]->display(), $numbers[count($numbers) - 1]->display());
@@ -198,10 +193,9 @@ class CaseStudyImportService
     /**
      * @param  list<Person>  $people  in the order of the plan rows
      * @param  list<OutgoingNumber>  $numbers
-     * @param  array<string, mixed>  $sender  the resolved sender columns
      * @return list<array<string, mixed>>
      */
-    private function studyRows(CaseImportPlan $plan, array $people, array $numbers, CaseStudyImport $import, array $sender, CarbonImmutable $moment): array
+    private function studyRows(CaseImportPlan $plan, array $people, array $numbers, CaseStudyImport $import, CarbonImmutable $moment): array
     {
         $rows = [];
 
@@ -209,7 +203,7 @@ class CaseStudyImportService
             $person = $people[$index];
             $rows[] = [
                 ...$planned->row->study,
-                ...$sender,
+                ...($planned->row->sender ?? throw $this->fileError(__('case_study_import.errors.not_valid_anymore'))),
                 'person_id' => $person->getKey(),
                 'outgoing_number' => $numbers[$index]->number,
                 'outgoing_year' => $numbers[$index]->year,
@@ -226,18 +220,20 @@ class CaseStudyImportService
     }
 
     /**
-     * @param  array<string, mixed>  $sender  the resolved sender columns
-     * @return array<string, mixed> counts, the file hash and the printed sender name: no person data
+     * @return array<string, mixed> counts, the file hash and the sender names (committee or party names): no person data
      */
-    private function auditProperties(CaseImportPlan $plan, string $hash, array $sender, int $skipped): array
+    private function auditProperties(CaseImportPlan $plan, string $hash, int $skipped): array
     {
+        $names = array_values(array_unique(array_map(fn (CaseImportPlanRow $planned): string => (string) ($planned->row->sender['sender_name'] ?? ''), $plan->rows)));
+
         return [
             'rows' => count($plan->rows),
             'new_people' => $plan->summary()['new_people'],
             'skipped_rows' => $skipped,
             'overwritten_people' => $plan->overwrites(),
             'file_sha256' => $hash,
-            'sender_name' => $sender['sender_name'] ?? null,
+            'senders_count' => count($names),
+            'sender_names' => implode('، ', array_slice($names, 0, self::AUDIT_SENDERS)).(count($names) > self::AUDIT_SENDERS ? '…' : ''),
         ];
     }
 

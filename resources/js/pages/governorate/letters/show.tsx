@@ -7,7 +7,7 @@ import {
     DetailSection,
 } from '@/components/detail-section';
 import { DownloadButton } from '@/components/download-button';
-import { LetterNames } from '@/components/letter-names';
+import { LetterNames, ProposedTotalsLine } from '@/components/letter-names';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -91,6 +91,7 @@ export default function GovernorateLetterShow({ letter }: Props) {
 
                 <DetailSection title="الأسماء الواردة في الكتاب" icon={Users}>
                     <LetterNames names={letter.names} />
+                    <ProposedTotalsLine totals={letter.proposed_totals} />
                 </DetailSection>
             </PageContainer>
         </AppLayout>

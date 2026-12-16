@@ -83,22 +83,6 @@ it('sets no remember cookie when the box is not ticked', function () {
     expect(rememberCookieOf($response))->toBeNull();
 });
 
-it('carries the remember choice through the 2FA challenge', function () {
-    $user = User::factory()->requiresTwoFactor()->withTwoFactor()->create([
-        'username' => 'amal.test',
-        'two_factor_recovery_codes' => encrypt(json_encode(['aaaaaaaaaa-bbbbbbbbbb'])),
-    ]);
-
-    $first = $this->post(route('login.store'), ['username' => 'amal.test', 'password' => 'password', 'remember' => '1']);
-    $first->assertRedirect(route('two-factor.login'));
-    expect(session('login.remember'))->toBeTrue();
-
-    $second = $this->post(route('two-factor.login.store'), ['recovery_code' => 'aaaaaaaaaa-bbbbbbbbbb']);
-
-    $this->assertAuthenticatedAs($user);
-    expect(rememberCookieOf($second))->not->toBeNull();
-});
-
 it('renders the remember checkbox on the login page', function () {
     expect(file_get_contents(resource_path('js/pages/auth/login.tsx')))
         ->toContain('name="remember"')->toContain('تذكرني');
@@ -144,15 +128,6 @@ it('answers 403, not the confirm page, to a remembered user without the permissi
     withRememberCookieOf($user);
 
     $this->get(route('admin.users.index'))->assertForbidden();
-});
-
-it('sends a restored session to the 2FA setup page when 2FA became required and is not set up', function () {
-    $user = loginRemembered();
-    config(['auth.two_factor_required' => true]);
-    $user->forceFill(['two_factor_exempt' => false])->save();
-    withRememberCookieOf($user);
-
-    $this->get(route('dashboard'))->assertRedirect(route('security.edit'));
 });
 
 it('needs no extra confirmation after a normal password login', function () {
@@ -206,10 +181,6 @@ it('drops every remembered device when access is reset', function (Closure $rese
 })->with([
     'password changed by the user' => [fn (User $user) => app(PasswordService::class)->change($user, 'brand-new-pass1')],
     'password reset by an admin' => [fn (User $user) => app(UserService::class)->resetPassword($user)],
-    'two-factor reset by an admin' => [function (User $user) {
-        $user->forceFill(['two_factor_secret' => encrypt('fake-secret')])->save();
-        app(UserService::class)->resetTwoFactor($user->fresh());
-    }],
     'account disabled' => [fn (User $user) => app(UserService::class)->deactivate($user, User::factory()->create())],
 ]);
 

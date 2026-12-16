@@ -68,12 +68,13 @@ it('streams the workbook named by number and year, no-store, with the national i
 
     expect($response->headers->get('Content-Disposition'))->toContain('7-2026.xlsx')->not->toContain('اسم')
         ->and($response->headers->get('Cache-Control'))->toContain('no-store')
-        ->and($rows[0])->toBe(['م', 'الاسم', 'رقم الهوية', 'عدد الأفراد', 'المبلغ', 'العملة', 'رقم الصادر'])
+        ->and($rows[0])->toBe(['م', 'الاسم', 'رقم الهوية', 'المحافظة', 'القاطع', 'المنطقة', 'المهمة', 'عدد الأفراد', 'المبلغ', 'العملة', 'رقم الصادر'])
         ->and($rows)->toHaveCount(3)
         ->and($rows[1][0])->toEqual(1)
         ->and($rows[1][2])->toBe($this->ids[0])
-        ->and($rows[1][4])->toEqual(100.5)->and($rows[1][5])->toBe('دولار')
-        ->and($rows[2][2])->toBe($this->ids[1])->and($rows[2][5])->toBe('شيكل')
+        ->and(array_slice($rows[1], 3, 4))->toBe([$this->alpha->name, '', '', ''])
+        ->and($rows[1][8])->toEqual(100.5)->and($rows[1][9])->toBe('دولار')
+        ->and($rows[2][2])->toBe($this->ids[1])->and($rows[2][9])->toBe('شيكل')
         ->and(StorageSnapshot::files())->toBe($before);
 });
 
@@ -83,7 +84,7 @@ it('audits the export with the batch id as the only filter and the columns writt
     $row = Activity::query()->where('log_name', 'export')->sole();
     expect($row->properties['table'])->toBe('external_case_batch')->and($row->properties['rows'])->toBe(2)
         ->and($row->properties['filter_keys'])->toBe(['batch_id'])->and($row->properties['format'])->toBe('xlsx')
-        ->and($row->properties['columns'])->toBe(['serial', 'full_name', 'national_id', 'family_size', 'amount', 'currency', 'outgoing_number'])
+        ->and($row->properties['columns'])->toBe(['serial', 'full_name', 'national_id', 'governorate', 'sector', 'region', 'task', 'family_size', 'amount', 'currency', 'outgoing_number'])
         ->and(json_encode($row->properties))->not->toContain('اسم تجريبي')->not->toContain($this->ids[0]);
 });
 

@@ -44,6 +44,7 @@ final class CaseImportWorkbook
             'family_size' => 5,
             'housing_type' => 'ملك',
             'case_description' => 'وصف حالة تجريبي',
+            'sender' => 'جهة الاستيراد التجريبية',
             ...$values,
         ];
     }

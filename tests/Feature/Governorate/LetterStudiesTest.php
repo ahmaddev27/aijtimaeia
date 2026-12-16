@@ -71,7 +71,7 @@ it('makes a pending study of every request of the sent letter, in the same send'
     $one = sameAsRegistry($account->governorate_id, ['family_size' => 6, 'housing_type' => HousingType::Rented, 'rent_amount' => '150.00', 'rent_currency' => 'USD', 'case_description' => 'وصف أول', 'task_title' => 'مهمة أولى']);
     $two = sameAsRegistry($account->governorate_id, ['family_size' => 3, 'case_description' => 'وصف ثانٍ']);
 
-    $letter = app(GovernorateLetterService::class)->send($account, [$one->id, $two->id], null);
+    $letter = app(GovernorateLetterService::class)->send($account, [$one->id, $two->id], null, Kit::proposals(2));
 
     $studies = CaseStudy::query()->orderBy('outgoing_number')->get();
     expect($studies)->toHaveCount(2)
@@ -96,7 +96,7 @@ it('names the governorate that sent the letter as the sender of the study', func
     $account = Kit::account();
     $request = sameAsRegistry($account->governorate_id);
 
-    $letter = app(GovernorateLetterService::class)->send($account, [$request->id], null);
+    $letter = app(GovernorateLetterService::class)->send($account, [$request->id], null, Kit::proposals(1));
 
     $study = CaseStudy::query()->sole();
     expect($study->sender_type)->toBe(CaseStudySenderType::Other)
@@ -111,7 +111,7 @@ it('takes the outgoing numbers from the case-study series, after the numbers tha
     seriesAt(40);
     $requests = [sameAsRegistry($account->governorate_id)->id, sameAsRegistry($account->governorate_id)->id];
 
-    app(GovernorateLetterService::class)->send($account, $requests, null);
+    app(GovernorateLetterService::class)->send($account, $requests, null, Kit::proposals(count($requests)));
 
     expect(CaseStudy::query()->orderBy('outgoing_number')->pluck('outgoing_number')->all())->toBe([41, 42])
         ->and(seriesLast())->toBe(42);
@@ -122,7 +122,7 @@ it('never changes the registry, and sends each difference to the data reviews', 
     $request = sameAsRegistry($account->governorate_id, ['full_name' => 'اسم مختلف تماماً', 'gender' => Gender::Female, 'phone_primary' => FakePhone::local(), 'address' => 'عنوان مختلف']);
     $before = Person::query()->findOrFail($request->person_id)->only(['full_name', 'gender', 'phone_primary', 'address']);
 
-    app(GovernorateLetterService::class)->send($account, [$request->id], null);
+    app(GovernorateLetterService::class)->send($account, [$request->id], null, Kit::proposals(1));
 
     expect(Person::query()->findOrFail($request->person_id)->only(['full_name', 'gender', 'phone_primary', 'address']))->toBe($before);
     $reviews = DataReview::query()->where('person_id', $request->person_id)->get();
@@ -139,7 +139,7 @@ it('keeps in the study what the request says and the registry lacks, so its lett
         'gender' => Gender::Female, 'birth_date' => '1990-05-20', 'marital_status' => MaritalStatus::Widowed, 'address' => 'عنوان من الطلب', 'phone_primary' => $phone,
     ]);
 
-    app(GovernorateLetterService::class)->send($account, [$request->id], null);
+    app(GovernorateLetterService::class)->send($account, [$request->id], null, Kit::proposals(1));
 
     $study = CaseStudy::query()->sole();
     expect($study->person_snapshot)->toMatchArray(['gender' => 'female', 'birth_date' => '1990-05-20', 'marital_status' => 'widowed', 'address' => 'عنوان من الطلب', 'phone_primary' => $phone])
@@ -152,7 +152,7 @@ it('prints the registry value when the request says something else', function ()
     $account = Kit::account();
     $request = sameAsRegistry($account->governorate_id, ['gender' => Gender::Female]);
 
-    app(GovernorateLetterService::class)->send($account, [$request->id], null);
+    app(GovernorateLetterService::class)->send($account, [$request->id], null, Kit::proposals(1));
 
     expect(CaseStudy::query()->sole()->person_snapshot['gender'])->toBe(Gender::Male->value);
 });
@@ -161,7 +161,7 @@ it('opens no review when the request agrees with the registry', function () {
     $account = Kit::account();
     $request = sameAsRegistry($account->governorate_id);
 
-    app(GovernorateLetterService::class)->send($account, [$request->id], null);
+    app(GovernorateLetterService::class)->send($account, [$request->id], null, Kit::proposals(1));
 
     expect(DataReview::query()->where('person_id', $request->person_id)->count())->toBe(0);
 });
@@ -173,7 +173,7 @@ it('treats a case the governorate added itself like any other request of the let
         'governorate_id' => $account->governorate_id, 'person_id' => $person->id, 'full_name' => $person->full_name,
     ]);
 
-    app(GovernorateLetterService::class)->send($account, [$request->id], null);
+    app(GovernorateLetterService::class)->send($account, [$request->id], null, Kit::proposals(1));
 
     $study = CaseStudy::query()->sole();
     expect($study->person_id)->toBe($person->id)->and($request->fresh()->case_study_id)->toBe($study->id)->and($request->fresh()->processed_at)->not->toBeNull();
@@ -188,7 +188,7 @@ it('saves nothing when a person of the letter is gone, and points at that reques
     Person::query()->whereKey($gone->person_id)->delete();
 
     try {
-        app(GovernorateLetterService::class)->send($account, [$good->id, $gone->id], null);
+        app(GovernorateLetterService::class)->send($account, [$good->id, $gone->id], null, Kit::proposals(2));
         $this->fail('The send should have been refused.');
     } catch (ValidationException $e) {
         expect(array_keys($e->errors()))->toContain('request_ids', 'request_ids.1')->not->toContain('request_ids.0')
@@ -209,7 +209,7 @@ it('rolls everything back when the send fails after the numbers were reserved', 
     $failing->shouldReceive('linkStudies')->andThrow(new RuntimeException('boom'));
     app()->instance(MemberRequestRepository::class, $failing);
 
-    expect(fn () => app(GovernorateLetterService::class)->send($account, [$request->id], null))->toThrow(RuntimeException::class);
+    expect(fn () => app(GovernorateLetterService::class)->send($account, [$request->id], null, Kit::proposals(1)))->toThrow(RuntimeException::class);
 
     expect(CaseStudy::query()->count())->toBe(0)->and(GovernorateLetter::query()->count())->toBe(0)
         ->and(seriesLast())->toBe(40)
@@ -222,7 +222,7 @@ it('refuses a request of another governorate and makes no study', function () {
     $account = Kit::account();
     $foreign = sameAsRegistry(Kit::account()->governorate_id);
 
-    expect(fn () => app(GovernorateLetterService::class)->send($account, [$foreign->id], null))->toThrow(ValidationException::class);
+    expect(fn () => app(GovernorateLetterService::class)->send($account, [$foreign->id], null, Kit::proposals(1)))->toThrow(ValidationException::class);
 
     expect(CaseStudy::query()->count())->toBe(0)->and($foreign->fresh()->case_study_id)->toBeNull();
 });
@@ -233,7 +233,7 @@ it('keeps the study under the governorate of the letter and flags a person who m
     $request = sameAsRegistry($account->governorate_id);
     Person::query()->whereKey($request->person_id)->update(['governorate_id' => $elsewhere->governorate_id]);
 
-    $letter = app(GovernorateLetterService::class)->send($account, [$request->id], null);
+    $letter = app(GovernorateLetterService::class)->send($account, [$request->id], null, Kit::proposals(1));
 
     $study = CaseStudy::query()->sole();
     $review = DataReview::query()->where('person_id', $request->person_id)->sole();
@@ -250,7 +250,7 @@ it('writes a created entry per study and a related entry per request with the st
     $two = sameAsRegistry($account->governorate_id);
     $this->actingAs($account);
 
-    app(GovernorateLetterService::class)->send($account, [$one->id, $two->id], null);
+    app(GovernorateLetterService::class)->send($account, [$one->id, $two->id], null, Kit::proposals(2));
 
     $studies = CaseStudy::query()->orderBy('id')->get();
     $created = Activity::query()->where('log_name', 'case_study')->where('event', 'created')->orderBy('subject_id')->get();
@@ -271,8 +271,8 @@ it('gives two governorates sending in a row distinct, contiguous blocks', functi
     $service = app(GovernorateLetterService::class);
     seriesAt(0);
 
-    $service->send($a, [sameAsRegistry($a->governorate_id)->id, sameAsRegistry($a->governorate_id)->id], null);
-    $service->send($b, [sameAsRegistry($b->governorate_id)->id, sameAsRegistry($b->governorate_id)->id, sameAsRegistry($b->governorate_id)->id], null);
+    $service->send($a, [sameAsRegistry($a->governorate_id)->id, sameAsRegistry($a->governorate_id)->id], null, Kit::proposals(2));
+    $service->send($b, [sameAsRegistry($b->governorate_id)->id, sameAsRegistry($b->governorate_id)->id, sameAsRegistry($b->governorate_id)->id], null, Kit::proposals(3));
 
     $numbers = fn (int $governorateId): array => CaseStudy::query()->where('sender_governorate_id', $governorateId)->orderBy('outgoing_number')->pluck('outgoing_number')->all();
     expect($numbers($a->governorate_id))->toBe([1, 2])->and($numbers($b->governorate_id))->toBe([3, 4, 5]);
@@ -296,9 +296,9 @@ it('does not send a request twice, so no second study is made', function () {
     $account = Kit::account();
     $request = sameAsRegistry($account->governorate_id);
     $service = app(GovernorateLetterService::class);
-    $service->send($account, [$request->id], null);
+    $service->send($account, [$request->id], null, Kit::proposals(1));
 
-    expect(fn () => $service->send($account, [$request->id], null))->toThrow(ValidationException::class);
+    expect(fn () => $service->send($account, [$request->id], null, Kit::proposals(1)))->toThrow(ValidationException::class);
 
     expect(CaseStudy::query()->count())->toBe(1);
 });
@@ -308,7 +308,7 @@ it('bumps the data version after the send', function () {
     $request = sameAsRegistry($account->governorate_id);
     $before = DataVersion::current();
 
-    app(GovernorateLetterService::class)->send($account, [$request->id], null);
+    app(GovernorateLetterService::class)->send($account, [$request->id], null, Kit::proposals(1));
 
     expect(DataVersion::current())->toBeGreaterThan($before);
 });
@@ -319,7 +319,7 @@ it('sends a letter of five requests with the same number of queries as a letter 
     $count = function (array $ids) use ($account): int {
         DB::flushQueryLog();
         DB::enableQueryLog();
-        app(GovernorateLetterService::class)->send($account, $ids, null);
+        app(GovernorateLetterService::class)->send($account, $ids, null, Kit::proposals(count($ids)));
         $total = count(DB::getQueryLog());
         DB::disableQueryLog();
 
@@ -337,7 +337,7 @@ it('sends a letter of five requests with the same number of queries as a letter 
 it('shows the requests of a sent letter as processed to the committee', function () {
     $account = Kit::account();
     $request = sameAsRegistry($account->governorate_id);
-    $letter = app(GovernorateLetterService::class)->send($account, [$request->id], null);
+    $letter = app(GovernorateLetterService::class)->send($account, [$request->id], null, Kit::proposals(1));
 
     $this->actingAs(AuthorizationHelpers::superAdmin())
         ->get(route('incoming-letters.show', $letter->id))

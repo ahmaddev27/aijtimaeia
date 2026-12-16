@@ -2,6 +2,7 @@
 
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
+use App\Enums\CaseStudySenderType;
 use App\Enums\CaseStudyStatus;
 use App\Enums\Gender;
 use App\Enums\PersonSource;
@@ -48,12 +49,6 @@ function importer(array $extra = []): User
     return Form::user(['case_studies.import', 'case_studies.view', 'persons.create', 'persons.update', ...$extra]);
 }
 
-/** @return array<string, string> */
-function importSender(): array
-{
-    return ['sender_type' => 'other', 'sender_name' => 'جهة الاستيراد التجريبية'];
-}
-
 /** @param  list<array<string, mixed>>  $people  rows by column key */
 function importFile(array $people): UploadedFile
 {
@@ -65,17 +60,17 @@ function importHash(UploadedFile $file): string
     return (string) hash_file('sha256', $file->getRealPath());
 }
 
-function checkFile(User $user, UploadedFile $file, ?array $sender = null): TestResponse
+function checkFile(User $user, UploadedFile $file): TestResponse
 {
     return test()->actingAs($user)->withHeader('Accept', 'application/json')
-        ->post(route('case-studies.import.preview'), ['file' => $file, ...($sender ?? importSender())]);
+        ->post(route('case-studies.import.preview'), ['file' => $file]);
 }
 
 /** @param  array<int, string>|null  $choices  Excel row number => ours, file or skip */
-function sendFile(User $user, UploadedFile $file, ?string $hash = null, ?array $sender = null, ?array $choices = null): TestResponse
+function sendFile(User $user, UploadedFile $file, ?string $hash = null, ?array $choices = null): TestResponse
 {
     return test()->actingAs($user)->post(route('case-studies.import.store'), [
-        'file' => $file, 'file_sha256' => $hash ?? importHash($file), ...($sender ?? importSender()),
+        'file' => $file, 'file_sha256' => $hash ?? importHash($file),
         ...($choices === null ? [] : ['choices' => $choices]),
     ]);
 }
@@ -158,15 +153,14 @@ it('turns a missing required column into a file level error', function () {
         ->assertJsonPath('file_errors.0', fn (string $message): bool => str_contains($message, 'وصف الحالة'));
 });
 
-it('asks for the sender and refuses a file that is not xlsx', function () {
-    $file = importFile([Book::newPerson()]);
+it('refuses a file that is not xlsx and no longer asks for a sender on the screen', function () {
     $text = UploadedFile::fake()->createWithContent('cases.txt', 'plain');
 
-    checkFile(importer(), $file, [])->assertJsonValidationErrors('sender_type');
     checkFile(importer(), $text)->assertJsonValidationErrors('file');
+    checkFile(importer(), importFile([Book::newPerson()]))->assertOk()->assertJsonPath('ok', true);
 });
 
-it('imports every row in one go with consecutive numbers, one sender and a snapshot', function () {
+it('imports every row in one go with consecutive numbers, the sender of each row and a snapshot', function () {
     $existing = Person::factory()->create(['gender' => null, 'marital_status' => null, 'full_name' => 'اسم مسجل سابقا']);
     $newId = FakeNationalId::withChecksum();
     $file = importFile([
@@ -188,6 +182,7 @@ it('imports every row in one go with consecutive numbers, one sender and a snaps
         ->and($studies->pluck('import_id')->unique()->all())->toBe([$import->id])
         ->and($studies->pluck('status')->unique()->all())->toBe([CaseStudyStatus::Pending])
         ->and($studies->pluck('sender_name')->unique()->all())->toBe(['جهة الاستيراد التجريبية'])
+        ->and($studies->pluck('sender_type')->unique()->all())->toBe([CaseStudySenderType::Other])
         ->and($studies[1]->person_snapshot['task_title'])->toBe('مهمة الاستيراد')
         ->and($studies[1]->person_snapshot['full_name'])->toBe('شخص جديد من الملف')
         ->and($studies[0]->person_snapshot['full_name'])->toBe('اسم مسجل سابقا')
@@ -249,14 +244,104 @@ it('continues the outgoing numbers of the same sequence', function () {
     expect(CaseStudy::query()->orderBy('outgoing_number')->pluck('outgoing_number')->all())->toBe([2, 3]);
 });
 
-it('sends the study from a committee with its printed name', function () {
-    $committee = Committee::factory()->create(['name' => 'لجنة المرسل في الاستيراد', 'name_normalized' => 'لجنة المرسل في الاستيراد', 'is_active' => true]);
+function importSenderCommittee(string $name, bool $active = true): Committee
+{
+    return Committee::factory()->create(['name' => $name, 'name_normalized' => $name, 'is_active' => $active]);
+}
 
-    sendFile(importer(), importFile([Book::newPerson()]), null, ['sender_type' => 'committee', 'sender_committee_id' => $committee->id])
-        ->assertSessionHasNoErrors();
+it('links a sender that is the name of an active committee, with hamza and space variants, and prints its own name', function () {
+    $committee = importSenderCommittee('لجنة أبو المرسل في الاستيراد');
+    app(LookupMapCache::class)->forgetAll();
+
+    sendFile(importer(), importFile([Book::newPerson(['sender' => '  لجنة   ابو المرسل في الاستيراد '])]))->assertSessionHasNoErrors();
 
     $study = CaseStudy::query()->firstOrFail();
-    expect($study->sender_committee_id)->toBe($committee->id)->and($study->sender_name)->toBe('لجنة المرسل في الاستيراد');
+    expect($study->sender_type)->toBe(CaseStudySenderType::Committee)
+        ->and($study->sender_committee_id)->toBe($committee->id)
+        ->and($study->sender_name)->toBe('لجنة أبو المرسل في الاستيراد');
+});
+
+it('keeps another text as an other sender, trimmed, and shows each row with how it was understood', function () {
+    $committee = importSenderCommittee('لجنة المطابقة');
+    app(LookupMapCache::class)->forgetAll();
+    $file = importFile([Book::newPerson(['sender' => 'لجنة المطابقه']), Book::newPerson(['sender' => ' جهة حرة ']), Book::newPerson(['sender' => 'لجنة المطابقة'])]);
+
+    checkFile(importer(), $file)->assertOk()->assertJsonPath('ok', true)->assertJsonPath('senders', [
+        ['row' => 2, 'name' => 'لجنة المطابقة', 'kind' => 'committee'],
+        ['row' => 3, 'name' => 'جهة حرة', 'kind' => 'other'],
+        ['row' => 4, 'name' => 'لجنة المطابقة', 'kind' => 'committee'],
+    ]);
+
+    sendFile(importer(), $file)->assertSessionHasNoErrors();
+    $studies = CaseStudy::query()->orderBy('outgoing_number')->get();
+
+    expect($studies->pluck('sender_type')->all())->toBe([CaseStudySenderType::Committee, CaseStudySenderType::Other, CaseStudySenderType::Committee])
+        ->and($studies->pluck('sender_committee_id')->all())->toBe([$committee->id, null, $committee->id])
+        ->and($studies->pluck('sender_name')->all())->toBe(['لجنة المطابقة', 'جهة حرة', 'لجنة المطابقة']);
+});
+
+it('never links the name of an inactive committee', function () {
+    importSenderCommittee('لجنة موقوفة للاستيراد', active: false);
+    app(LookupMapCache::class)->forgetAll();
+
+    sendFile(importer(), importFile([Book::newPerson(['sender' => 'لجنة موقوفة للاستيراد'])]))->assertSessionHasNoErrors();
+
+    $study = CaseStudy::query()->firstOrFail();
+    expect($study->sender_type)->toBe(CaseStudySenderType::Other)
+        ->and($study->sender_committee_id)->toBeNull()
+        ->and($study->sender_name)->toBe('لجنة موقوفة للاستيراد');
+});
+
+it('needs a sender in every row, within 150 characters and as plain text', function () {
+    $file = importFile([Book::newPerson(['sender' => null]), Book::newPerson(['sender' => str_repeat('ا', 151)]), Book::newPerson(['sender' => 'جهة <b>']), Book::newPerson(['sender' => str_repeat('ا', 150)])]);
+
+    $errors = checkFile(importer(), $file)->assertOk()->assertJsonPath('ok', false)->json('errors');
+
+    expect(array_map(fn (array $e): array => [$e['row'], $e['column']], $errors))->toBe([[2, 'الجهة المرسلة'], [3, 'الجهة المرسلة'], [4, 'الجهة المرسلة']])
+        ->and($errors[0]['message'])->toBe('القيمة مطلوبة.')
+        ->and(json_encode($errors, JSON_UNESCAPED_UNICODE))->not->toContain('<b>');
+    sendFile(importer(), $file)->assertInvalid(['file']);
+    expect(CaseStudy::query()->count())->toBe(0);
+});
+
+it('tells a file made with the old template to download the new one', function () {
+    $header = array_values(array_diff(array_values(CaseImportColumns::HEADERS), ['الجهة المرسلة']));
+    $row = Book::newPerson();
+    unset($row['sender']);
+    $file = Book::upload([Book::row($row)], $header);
+
+    $message = checkFile(importer(), $file)->assertOk()->assertJsonPath('ok', false)->json('file_errors.0');
+
+    expect($message)->toContain('الجهة المرسلة')->toContain('نزّل النموذج الجديد');
+});
+
+it('keeps the number of queries the same whatever the senders are', function () {
+    importSenderCommittee('لجنة الاستعلامات');
+    app(LookupMapCache::class)->forgetAll();
+    $user = importer();
+    $count = function (array $senders) use ($user): int {
+        $file = importFile(array_map(fn (string $sender): array => Book::newPerson(['sender' => $sender]), $senders));
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        sendFile($user, $file)->assertSessionHasNoErrors();
+
+        return count(DB::getQueryLog());
+    };
+
+    $count(['جهة تسخين']);
+    $same = $count(['جهة ا', 'جهة ا', 'جهة ا', 'جهة ا']);
+    $mixed = $count(['لجنة الاستعلامات', 'جهة ب', 'جهة ج', 'لجنة الاستعلامات']);
+
+    expect($mixed)->toBe($same)->and(CaseStudy::query()->count())->toBe(9);
+});
+
+it('audits the sender names of the import and keeps the old single name readable', function () {
+    sendFile(importer(), importFile([Book::newPerson(['sender' => 'جهة أولى']), Book::newPerson(['sender' => 'جهة ثانية']), Book::newPerson(['sender' => 'جهة أولى'])]))->assertSessionHasNoErrors();
+
+    $entry = Activity::query()->where('event', AuditEvent::Imported->value)->sole();
+
+    expect($entry->properties['senders_count'])->toBe(2)->and($entry->properties['sender_names'])->toBe('جهة أولى، جهة ثانية')
+        ->and(trans('audit.details.sender_name'))->not->toBe('audit.details.sender_name');
 });
 
 it('matches governorate, sector and region by name and by alias', function () {
@@ -378,7 +463,7 @@ it('filters the list by the import and shows the page of the import', function (
             ->where('can.import', true));
     $this->get(route('case-studies.index'))->assertInertia(fn (Assert $page) => $page->where('studies.total', 3));
     $this->get(route('case-studies.import.create'))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('case-studies/import')->has('committees'));
+        ->assertInertia(fn (Assert $page) => $page->component('case-studies/import')->missing('committees'));
 
     expect($other->import_id)->toBeNull();
 });

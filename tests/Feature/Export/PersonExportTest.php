@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\Governorate;
+use App\Models\OrgTask;
 use App\Models\Person;
+use App\Models\Sector;
 use App\Models\User;
 use App\Repositories\Contracts\PersonSearchRepository;
 use App\Services\Export\ExportConcurrencyGuard;
@@ -115,7 +117,21 @@ it('exports the visible columns of the user and always the name first', function
 
     $rows = sheetRows(exportRequest($this->exporter)->streamedContent());
 
-    expect($rows[0])->toBe(['الاسم', 'رقم الهوية', 'الجنس']);
+    expect($rows[0])->toBe(['الاسم', 'رقم الهوية', 'الجنس', 'المحافظة', 'القاطع', 'المنطقة', 'المهمة']);
+});
+
+it('always writes the governorate, sector, region and task, with empty cells for a person without them', function () {
+    $this->exporter->forceFill(['ui_preferences' => ['person_columns' => ['national_id']]])->save();
+    $sector = Sector::factory()->create(['governorate_id' => $this->governorate->id]);
+    $task = OrgTask::factory()->create();
+    Person::factory()->create(['full_name' => 'أول', 'governorate_id' => $this->governorate->id, 'sector_id' => $sector->id, 'org_task_id' => $task->id]);
+    Person::factory()->create(['full_name' => 'ثان', 'governorate_id' => $this->governorate->id]);
+
+    $rows = sheetRows(exportRequest($this->exporter)->streamedContent());
+
+    expect($rows[0])->toBe(['الاسم', 'رقم الهوية', 'المحافظة', 'القاطع', 'المنطقة', 'المهمة'])
+        ->and(array_slice($rows[1], 2))->toBe(['السهل', $sector->name, '', $task->name])
+        ->and(array_slice($rows[2], 2))->toBe(['السهل', '', '', '']);
 });
 
 it('keeps the id and phone columns as text columns', function () {

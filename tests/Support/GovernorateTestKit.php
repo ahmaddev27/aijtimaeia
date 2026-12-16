@@ -52,4 +52,26 @@ final class GovernorateTestKit
 
         return User::factory()->create()->assignRole($role);
     }
+
+    /**
+     * The proposed amount of each request of a letter (#373), as the send takes them: one per request, in order.
+     *
+     * @return list<array{amount: string, currency: string}>
+     */
+    public static function proposals(int $count, string $amount = '150.00', string $currency = 'ILS'): array
+    {
+        return array_fill(0, $count, ['amount' => $amount, 'currency' => $currency]);
+    }
+
+    /**
+     * What the «كتاب جديد» form posts for the chosen requests, each with a proposed amount.
+     *
+     * @param  list<int>  $ids
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    public static function letterInput(array $ids, array $extra = []): array
+    {
+        return ['request_ids' => $ids, 'proposals' => self::proposals(count($ids)), ...$extra];
+    }
 }

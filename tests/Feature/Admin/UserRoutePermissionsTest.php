@@ -26,8 +26,6 @@ function userRoutes(): array
         'activate' => ['post', 'admin.users.activate'],
         'deactivate' => ['post', 'admin.users.deactivate'],
         'reset password' => ['post', 'admin.users.reset-password'],
-        'reset 2fa' => ['post', 'admin.users.reset-two-factor'],
-        'exemption' => ['put', 'admin.users.two-factor-exemption.update'],
     ];
 }
 
