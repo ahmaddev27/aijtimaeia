@@ -19,7 +19,7 @@ class CaseStudyShowController extends Controller
         return Inertia::render('case-studies/show', [
             'study' => $study,
             'can_print' => $request->canPrint(),
-            'correspondence' => $panel->build($study, $user),
+            'correspondence' => $panel->build($study, $user, $request->boolean('send')),
             'repeat' => $repeat->build($caseStudy, $user),
             // Loaded when the «صرف جديد» dialog opens, never on a plain view of the page.
             'repeat_budget' => Inertia::optional(fn () => $repeat->budget($caseStudy, $user)),

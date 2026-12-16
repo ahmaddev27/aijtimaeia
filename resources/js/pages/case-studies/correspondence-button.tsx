@@ -22,6 +22,8 @@ export type StudyCorrespondence = {
     recipient_set: boolean;
     /** The letters the study is already in (empty for someone who may not view them). */
     letters: { id: number; number: string }[];
+    /** The page was opened with `?send=1`; the server sets it only while the button is enabled and disburses first. */
+    open: boolean;
     /** The disbursement dialog's data, only for a pending study the viewer may disburse. */
     disbursement: {
         currencies: ComboboxOption[];
@@ -49,9 +51,12 @@ export function CorrespondenceButton({
     study: StudyFacts;
     correspondence: StudyCorrespondence;
 }) {
-    const [approving, setApproving] = useState(false);
-    const [asking, setAsking] = useState(false);
     const { disbursement } = correspondence;
+    // Asked to start open by the list's «إرسال مراسلة» on a pending study (#363); it only opens the dialog.
+    const [approving, setApproving] = useState(
+        correspondence.open && disbursement !== null,
+    );
+    const [asking, setAsking] = useState(false);
     const recipientUnset = !correspondence.recipient_set;
     const disabledReason = recipientUnset
         ? RECIPIENT_UNSET_MESSAGE

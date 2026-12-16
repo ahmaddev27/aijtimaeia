@@ -177,6 +177,7 @@
 | مراسلات الساحة (#280): زر «إرسال مراسلة» لدراسة قيد الانتظار: الصرف ثم السبب ثم المراسلة والـ PDF، وكل خطوة بقيد تدقيق | إيجابي | معتمد صرف | Playwright: `field-correspondence.spec.ts` + Pest: `Flows/CorrespondenceFlowTest.php` |
 | مراسلات الساحة (#280): الزر معطّل مع السبب بدون `disbursements.approve`، ولا زر للمرفوضة أو بلا `correspondences.create` | سلبي | باحث | Playwright: `field-correspondence.spec.ts` + Pest: `Correspondences/FieldCorrespondenceTest.php` |
 | مراسلات الساحة (#280): تسمية «مراسلات الساحة» بالقائمة الجانبية والعنوان والمسار | إيجابي | باحث | Playwright: `field-correspondence.spec.ts` |
+| أيقونات الإجراءات في قائمة الدراسات (#363): عمود «إجراءات» بأيقونتين لكل صف: تحميل كتاب الدراسة PDF (بصلاحية `case_studies.print`)، وإرسال مراسلة (بصلاحية `correspondences.create`)؛ فتح حوار السبب من القائمة لدراسة «تم الصرف» وتنزيل الـ PDF دون مغادرتها، ودراسة «قيد الانتظار» تفتح صفحتها بحوار الصرف مفتوحاً (`?send=1`)، والأيقونة معطّلة مع السبب للمرفوضة وبلا `disbursements.approve` وقبل تحديد المرسل إليه، والنقر عليها لا يفتح الدراسة ولا يغيّر التحديد، ويُخفى العمود كله بلا الصلاحيتين | إيجابي وسلبي | باحث / معتمد صرف | Playwright: `field-correspondence.spec.ts` + Vitest: `row-actions.test.tsx` و`correspondence-button.test.tsx` + Pest: `Correspondences/FieldCorrespondenceTest.php` |
 
 ## 9. التقارير والإدارة
 

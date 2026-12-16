@@ -40,9 +40,16 @@ class CaseStudyController extends Controller
                 'import' => (bool) $request->user()?->can(Permission::CaseStudiesImport->value),
                 'export' => (bool) $request->user()?->can('case_studies.export'),
                 'correspond' => $canCorrespond,
+                'print' => (bool) $request->user()?->can(Permission::CaseStudiesPrint->value),
+                'disburse' => (bool) $request->user()?->can(Permission::DisbursementsApprove->value),
                 'monthly_sheet' => $request->user()->can(Permission::CaseStudiesView->value) && $request->user()->can(Permission::CaseStudiesExport->value),
             ],
             'recipient_set' => $correspondences->isRecipientSet(),
+            // The words of a disabled «إرسال مراسلة» icon, so the list never keeps its own copy of the rules' texts.
+            'send_notes' => [
+                'needs_approval' => __('correspondences.needs_approval'),
+                'not_eligible' => __('correspondences.not_eligible'),
+            ],
             'status' => $request->session()->get('status'),
             // The id of a letter that was just created from the list: the page downloads its PDF once.
             'print' => $request->session()->get('print'),

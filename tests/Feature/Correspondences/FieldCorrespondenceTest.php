@@ -4,6 +4,7 @@ use App\Enums\CaseStudyStatus;
 use App\Models\CaseStudy;
 use App\Models\Correspondence;
 use App\Models\Governorate;
+use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\CorrespondenceHelpers as Corr;
 use Tests\Support\FakeViteManifest;
@@ -193,3 +194,54 @@ it('refuses the same host on another port or scheme', function (string $referer)
     'other port' => ['http://localhost:8080/case-studies/12'],
     'other scheme' => ['https://localhost/case-studies/12'],
 ]);
+
+it('tells the list what each row can do about a letter, and who may print and disburse', function () {
+    $paid = Corr::study(Governorate::factory()->create());
+    $pending = CaseStudy::factory()->create();
+    $rejected = CaseStudy::factory()->rejected()->create();
+
+    $modes = fn ($user) => collect($this->actingAs($user)->get(route('case-studies.index'))->assertOk()
+        ->viewData('page')['props']['studies']['data'])->pluck('send_mode', 'id');
+
+    $with = $modes(fieldUser('case_studies.print', 'disbursements.approve'));
+
+    expect($with[$paid->id])->toBe('create')
+        ->and($with[$pending->id])->toBe('disburse')
+        ->and($with[$rejected->id])->toBeNull();
+
+    $this->actingAs(fieldUser('case_studies.print', 'disbursements.approve'))->get(route('case-studies.index'))
+        ->assertInertia(fn ($page) => $page->where('can.print', true)->where('can.disburse', true)
+            ->where('send_notes.needs_approval', __('correspondences.needs_approval'))
+            ->where('send_notes.not_eligible', __('correspondences.not_eligible')));
+});
+
+it('gives no print or disburse right to a list viewer without them', function () {
+    Corr::study(Governorate::factory()->create());
+
+    $this->actingAs(fieldUser())->get(route('case-studies.index'))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('can.print', false)->where('can.disburse', false));
+    $this->actingAs(Corr::user(['case_studies.view']))->get(route('case-studies.index'))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('can.correspond', false)->missing('studies.data.0.send_mode'));
+});
+
+it('opens the disbursement dialog from ?send=1 only while the button is enabled', function () {
+    $study = CaseStudy::factory()->create(['governorate_id' => Governorate::factory()->create()->id]);
+    $paid = Corr::study(Governorate::factory()->create());
+    $open = fn ($user, $target, $query = ['send' => 1]) => $this->actingAs($user)
+        ->get(route('case-studies.show', $target->id).'?'.http_build_query($query))->assertOk()
+        ->viewData('page')['props']['correspondence']['open'];
+
+    expect($open(fieldUser('disbursements.approve'), $study))->toBeTrue()
+        ->and($open(fieldUser('disbursements.approve'), $study, []))->toBeFalse()
+        ->and($open(fieldUser('disbursements.approve'), $study, ['send' => 'x']))->toBeFalse()
+        ->and($open(fieldUser(), $study))->toBeFalse()
+        ->and($open(fieldUser('disbursements.approve'), $paid))->toBeFalse();
+});
+
+it('keeps the dialog shut for ?send=1 while the recipient is not set', function () {
+    $study = CaseStudy::factory()->create(['governorate_id' => Governorate::factory()->create()->id]);
+    app(SettingsService::class)->update([SettingsService::RECIPIENT_NAME => ''], null);
+
+    $this->actingAs(fieldUser('disbursements.approve'))->get(route('case-studies.show', $study->id).'?send=1')->assertOk()
+        ->assertInertia(fn ($page) => $page->where('correspondence.open', false));
+});

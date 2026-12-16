@@ -46,6 +46,8 @@ import {
     pageFullyChosen,
     togglePageSelection,
 } from './selection';
+import { RowActions, hasRowActions } from './row-actions';
+import type { RowActionRules } from './row-actions';
 import { RowCheckbox, RowNote, SelectionBar } from './selection-parts';
 
 type Row = {
@@ -61,6 +63,7 @@ type Row = {
     currency_label: string | null;
     status: { value: string; label: string };
     correspondence_numbers?: string[];
+    send_mode?: 'create' | 'disburse' | null;
     creator: string | null;
     created_at: string | null;
 };
@@ -97,9 +100,12 @@ type Props = {
         export: boolean;
         import: boolean;
         correspond: boolean;
+        print: boolean;
+        disburse: boolean;
         monthly_sheet: boolean;
     };
     recipient_set: boolean;
+    send_notes: RowActionRules['notes'];
     status?: string | null;
     print?: number | null;
 };
@@ -113,12 +119,19 @@ type Selection = {
     onToggle: (row: Row, checked: boolean) => void;
 };
 
+type Actions = {
+    rules: RowActionRules;
+    onAsk: (id: number) => void;
+};
+
 function RowCard({
     row,
     selection,
+    actions,
 }: {
     row: Row;
     selection: Selection | null;
+    actions: Actions | null;
 }) {
     return (
         <li
@@ -154,6 +167,13 @@ function RowCard({
                 <LtrText>{row.letter_date}</LtrText>
             </div>
             <Amount amount={row.amount} currency={row.currency_label} />
+            {actions && (
+                <RowActions
+                    row={row}
+                    rules={actions.rules}
+                    onAsk={actions.onAsk}
+                />
+            )}
         </li>
     );
 }
@@ -186,6 +206,7 @@ export default function CaseStudiesIndex({
     options,
     can,
     recipient_set: recipientSet,
+    send_notes: sendNotes,
     status,
     print,
 }: Props) {
@@ -193,6 +214,8 @@ export default function CaseStudiesIndex({
     const confirm = useConfirm();
     const [chosen, setChosen] = useState<Row[]>([]);
     const [asking, setAsking] = useState(false);
+    // The study whose icon asked for a letter: one dialog for the page, not one per row.
+    const [askedId, setAskedId] = useState<number | null>(null);
     const [sheetOpen, setSheetOpen] = useState(false);
     const [sending, setSending] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -257,6 +280,17 @@ export default function CaseStudiesIndex({
         );
     const selection: Selection | null = can.correspond
         ? { chosen, onToggle: toggle }
+        : null;
+
+    const rules: RowActionRules = {
+        canPrint: can.print,
+        canCorrespond: can.correspond,
+        canDisburse: can.disburse,
+        recipientSet,
+        notes: sendNotes,
+    };
+    const actions: Actions | null = hasRowActions(rules)
+        ? { rules, onAsk: setAskedId }
         : null;
 
     const posting = useRef(false);
@@ -491,7 +525,7 @@ export default function CaseStudiesIndex({
                 {busy ? (
                     <TableSkeleton
                         rows={Math.min(studies.per_page, 20)}
-                        columns={can.correspond ? 8 : 7}
+                        columns={(can.correspond ? 8 : 7) + (actions ? 1 : 0)}
                     />
                 ) : studies.data.length === 0 ? (
                     <EmptyState
@@ -555,6 +589,7 @@ export default function CaseStudiesIndex({
                                         </Button>
                                     </Th>
                                     <Th className="max-xl:hidden">المُنشئ</Th>
+                                    {actions && <Th>إجراءات</Th>}
                                 </tr>
                             </thead>
                             <tbody>
@@ -608,6 +643,15 @@ export default function CaseStudiesIndex({
                                         <Td className="max-xl:hidden">
                                             {row.creator ?? '—'}
                                         </Td>
+                                        {actions && (
+                                            <Td>
+                                                <RowActions
+                                                    row={row}
+                                                    rules={actions.rules}
+                                                    onAsk={actions.onAsk}
+                                                />
+                                            </Td>
+                                        )}
                                     </ClickableRow>
                                 ))}
                             </tbody>
@@ -619,6 +663,7 @@ export default function CaseStudiesIndex({
                                     key={row.id}
                                     row={row}
                                     selection={selection}
+                                    actions={actions}
                                 />
                             )}
                             className="flex flex-col gap-3"
@@ -650,6 +695,13 @@ export default function CaseStudiesIndex({
                     open={asking}
                     onOpenChange={setAsking}
                     onCreated={() => setChosen([])}
+                />
+            )}
+            {askedId !== null && (
+                <CorrespondenceReasonDialog
+                    studyId={askedId}
+                    open
+                    onOpenChange={(open) => !open && setAskedId(null)}
                 />
             )}
             {can.monthly_sheet && (
