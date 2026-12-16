@@ -17,6 +17,26 @@ test.describe('persons search and details (researcher)', () => {
         await expect(personLink(page, data.persons.second.name)).toHaveCount(0);
     });
 
+    test('typing an id digit by digit with pauses still ends on the person, with no stale error', async ({
+        page,
+    }) => {
+        const person = data.persons.hamza;
+        await page.goto('/persons');
+        const box = page.locator('#person-search');
+
+        // Each pause is longer than the debounce, so every partial number is sent to the server.
+        for (const digit of person.national_id) {
+            await box.pressSequentially(digit);
+            await page.waitForTimeout(400);
+        }
+
+        await expectFound(page, person.name);
+        await expect(box).toHaveValue(person.national_id);
+        await expect(
+            page.getByText('أدخل 9 أرقام للهوية أو رقم جوال.'),
+        ).toHaveCount(0);
+    });
+
     test('finds a person by name in any word order, with hamza folding', async ({
         page,
     }) => {

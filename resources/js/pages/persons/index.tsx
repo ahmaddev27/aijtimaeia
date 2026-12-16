@@ -42,6 +42,8 @@ type Props = {
     sortable: string[];
     lookups: Lookups;
     query: string;
+    /** Why the typed text cannot be searched yet; it belongs to this response's results. */
+    searchError: string | null;
     filters: Record<string, FilterValue>;
     sort: string;
     dir: 'asc' | 'desc';
@@ -186,6 +188,11 @@ export default function PersonsIndex(props: Props) {
                         {message}
                     </p>
                 ))}
+                {props.searchError !== null && (
+                    <p className="text-sm text-destructive">
+                        {props.searchError}
+                    </p>
+                )}
                 {results.hint && (
                     <p className="text-sm text-muted-foreground">
                         {results.hint}
@@ -194,7 +201,7 @@ export default function PersonsIndex(props: Props) {
 
                 <PersonResults
                     loading={loading}
-                    rejected={Boolean(errors.q)}
+                    rejected={props.searchError !== null}
                     results={results}
                     columns={columns}
                     columnOptions={columnOptions}
@@ -207,7 +214,7 @@ export default function PersonsIndex(props: Props) {
                     onClearFilters={() => change({ filters: {} })}
                 />
 
-                {results.total > 0 && !errors.q && (
+                {results.total > 0 && props.searchError === null && (
                     <PaginationBar
                         results={results}
                         onPage={(page) => change({ page })}
