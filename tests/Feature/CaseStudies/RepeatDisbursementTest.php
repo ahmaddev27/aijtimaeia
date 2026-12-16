@@ -290,3 +290,18 @@ it('builds the budget only when the dialog asks for it', function () {
     $this->actingAs($user)->get(route('case-studies.show', $source))
         ->assertInertia(fn ($page) => $page->reloadOnly('repeat_budget', fn ($reload) => $reload->has('repeat_budget.funds')));
 });
+
+it('charges the repeated study to the chosen governorate and refuses a fund together with it', function () {
+    $source = disbursedSource();
+    $other = Governorate::factory()->create();
+    $user = Form::user(REPEAT_PERMISSIONS);
+
+    $this->actingAs($user)->postJson(route('case-studies.repeat', $source), repeatBody($source, ['budget_governorate_id' => $other->id, 'budget_fund_id' => 999]))
+        ->assertUnprocessable()->assertJsonValidationErrors('budget_governorate_id');
+    expect(CaseStudy::query()->count())->toBe(1);
+
+    $this->actingAs($user)->post(route('case-studies.repeat', $source), repeatBody($source, ['budget_governorate_id' => $other->id]))->assertSessionHasNoErrors();
+
+    $copy = CaseStudy::query()->where('id', '!=', $source->id)->sole();
+    expect($copy->budget_governorate_id)->toBe($other->id)->and($copy->governorate_id)->not->toBe($other->id);
+});

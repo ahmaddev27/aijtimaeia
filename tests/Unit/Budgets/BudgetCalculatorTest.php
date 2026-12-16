@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Budgets\BudgetCalculator;
+use App\Services\Budgets\BudgetLineRef;
 use App\Support\MinorUnits;
 
 it('reads and writes decimal strings without a float', function (string $decimal, int $minor) {
@@ -21,11 +22,19 @@ function entryGroup(?int $governorateId, ?int $fundId, string $carried = '0.00',
     return ['governorate_id' => $governorateId, 'budget_fund_id' => $fundId, 'carried' => $carried, 'monthly' => $monthly, 'extra' => $extra];
 }
 
-/** @return array{governorate_id: int|null, budget_fund_id: int|null, before: string, month: string} */
-function spendGroup(?int $governorateId, ?int $fundId, string $before = '0.00', string $month = '0.00'): array
+/** @return array{governorate_id: int|null, budget_fund_id: int|null, budget_governorate_id: int|null, before: string, month: string} */
+function spendGroup(?int $governorateId, ?int $fundId, string $before = '0.00', string $month = '0.00', ?int $chosenGovernorateId = null): array
 {
-    return ['governorate_id' => $governorateId, 'budget_fund_id' => $fundId, 'before' => $before, 'month' => $month];
+    return ['governorate_id' => $governorateId, 'budget_fund_id' => $fundId, 'budget_governorate_id' => $chosenGovernorateId, 'before' => $before, 'month' => $month];
 }
+
+it('charges a spend group to its chosen governorate instead of its own, and a fund before both', function () {
+    $figures = (new BudgetCalculator)->figures([], [spendGroup(1, null, '0.00', '40.00', 2), spendGroup(1, 9, '0.00', '5.00', 2)], []);
+
+    expect($figures)->toHaveKeys(['g2', 'f9'])->not->toHaveKey('g1')
+        ->and($figures['g2']['spent'])->toBe(4000)
+        ->and($figures['f9']['spent'])->toBe(500);
+});
 
 it('has no carry-over in the first month: monthly minus spent is what is left', function () {
     $figures = (new BudgetCalculator)->figures(
@@ -90,4 +99,12 @@ it('keeps the extra balance apart from the monthly amount', function () {
 
 it('ignores spending that belongs to neither a governorate nor a fund', function () {
     expect((new BudgetCalculator)->figures([], [spendGroup(null, null, '5.00', '5.00')], []))->toBe([]);
+});
+
+it('picks the line of a record: its fund, else its chosen governorate, else its own governorate', function () {
+    expect(BudgetLineRef::charged(1, 9, 2)->key())->toBe('f9')
+        ->and(BudgetLineRef::charged(1, null, 2)->key())->toBe('g2')
+        ->and(BudgetLineRef::charged(1, null, null)->key())->toBe('g1')
+        ->and(BudgetLineRef::charged(null, null, 2)->key())->toBe('g2')
+        ->and(BudgetLineRef::charged(null, null, null))->toBeNull();
 });

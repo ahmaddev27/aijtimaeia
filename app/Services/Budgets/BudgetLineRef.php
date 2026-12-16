@@ -17,11 +17,15 @@ final readonly class BudgetLineRef
         return new self(null, $id);
     }
 
-    /** The line a disbursed record is charged to: its fund when it has one, else its own governorate (null when neither). */
-    public static function charged(?int $governorateId, ?int $fundId): ?self
+    /**
+     * The line a disbursed record is charged to: its fund, else the governorate chosen for it, else its own governorate
+     * (null when none). The SQL twin of this rule is `EloquentGovernorateBudgetRepository::CHARGED_GOVERNORATE`.
+     */
+    public static function charged(?int $governorateId, ?int $fundId, ?int $chosenGovernorateId = null): ?self
     {
         return match (true) {
             $fundId !== null => self::fund($fundId),
+            $chosenGovernorateId !== null => self::governorate($chosenGovernorateId),
             $governorateId !== null => self::governorate($governorateId),
             default => null,
         };

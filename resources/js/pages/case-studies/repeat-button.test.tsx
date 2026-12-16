@@ -34,6 +34,7 @@ const repeat: StudyRepeat = {
         currency: 'USD',
         currency_label: 'دولار',
         budget_fund_id: null,
+        budget_governorate_id: null,
     },
     currencies: [
         { value: 'USD', label: 'دولار' },
@@ -44,7 +45,12 @@ const repeat: StudyRepeat = {
     pending: null,
 };
 
-const budget = { remaining: [], funds: [], warning: null };
+const budget = {
+    remaining: [],
+    governorates: [],
+    funds: [],
+    warning: null,
+};
 
 const openDialog = (value: StudyRepeat = repeat, loaded = true) => {
     render(
@@ -87,6 +93,7 @@ describe('RepeatButton dialog', () => {
             amount: '90',
             currency: 'USD',
             budget_fund_id: null,
+            budget_governorate_id: null,
             seen_disbursements: 2,
         });
     });

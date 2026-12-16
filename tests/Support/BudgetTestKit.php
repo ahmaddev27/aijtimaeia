@@ -83,11 +83,12 @@ final class BudgetTestKit
         return self::entry($line, $currency, $amount, $month, BudgetEntryKind::Extra, $note);
     }
 
-    /** A disbursed case study; `$disbursedAt` is UTC and `$fundId` charges it to a fund instead of its governorate. */
-    public static function study(int $governorateId, Currency $currency, string $amount, string $disbursedAt = '2026-01-20 09:00:00', ?int $fundId = null): CaseStudy
+    /** A disbursed case study; `$disbursedAt` is UTC and `$fundId` charges it to a fund and `$chosenGovernorateId` to another governorate instead of its own. */
+    public static function study(int $governorateId, Currency $currency, string $amount, string $disbursedAt = '2026-01-20 09:00:00', ?int $fundId = null, ?int $chosenGovernorateId = null): CaseStudy
     {
         return CaseStudy::factory()->disbursed()->create([
             'governorate_id' => $governorateId, 'currency' => $currency, 'amount' => $amount, 'disbursed_at' => $disbursedAt, 'budget_fund_id' => $fundId,
+            'budget_governorate_id' => $chosenGovernorateId,
         ]);
     }
 
@@ -102,10 +103,11 @@ final class BudgetTestKit
     }
 
     /** A humanitarian case disbursed at `$disbursedAt` (UTC), charged to `$fundId` when given. */
-    public static function external(int $governorateId, Currency $currency, string $amount, string $disbursedAt = '2026-01-20 09:00:00', ?int $fundId = null): ExternalCase
+    public static function external(int $governorateId, Currency $currency, string $amount, string $disbursedAt = '2026-01-20 09:00:00', ?int $fundId = null, ?int $chosenGovernorateId = null): ExternalCase
     {
         return ExternalCase::factory()->disbursed()->create([
             'governorate_id' => $governorateId, 'currency' => $currency, 'amount' => $amount, 'disbursed_at' => $disbursedAt, 'budget_fund_id' => $fundId,
+            'budget_governorate_id' => $chosenGovernorateId,
         ]);
     }
 

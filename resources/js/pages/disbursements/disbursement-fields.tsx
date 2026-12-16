@@ -2,7 +2,7 @@ import { FormField } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
 import { OptionSelect } from '@/components/option-select';
 import type { ComboboxOption } from '@/lib/combobox';
-import { toOptions } from '@/lib/select-value';
+import { lineOptions } from './budget-line';
 import type { CardBudget } from './budget-warning';
 
 export type Errors = Record<string, string | undefined>;
@@ -75,7 +75,7 @@ export function AmountCurrencyFields({
     );
 }
 
-/** The «البند» the disbursement is charged to: the governorate (empty value) or one of the funds. */
+/** The «البند» the disbursement is charged to: the record's own governorate (empty value), another active governorate (`g3`) or a fund (`f1`). */
 export function BudgetLineField({
     governorate,
     budget,
@@ -89,9 +89,9 @@ export function BudgetLineField({
     onChange: (value: string) => void;
     error?: string;
 }) {
-    const funds = budget?.funds ?? [];
+    const options = lineOptions(budget);
 
-    if (!governorate && funds.length === 0) {
+    if (!governorate && options.length === 0) {
         return null;
     }
 
@@ -101,14 +101,14 @@ export function BudgetLineField({
                 id="disburse-fund"
                 label="البند"
                 value={value}
-                options={toOptions(funds)}
+                options={options}
                 onValueChange={onChange}
                 emptyLabel={governorate ?? 'بدون بند'}
             />
             {!governorate && value === '' && (
                 <p role="note" className="mt-1 text-sm text-muted-foreground">
                     لا توجد محافظة لهذا السجل، فلن يُحسب المبلغ على أي بند إلا
-                    إذا اخترت صندوقاً.
+                    إذا اخترت بنداً.
                 </p>
             )}
         </FormField>

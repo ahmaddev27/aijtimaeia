@@ -144,6 +144,7 @@ return [
         'batch_number' => 'رقم الكشف',
         'batch_year' => 'سنة الكشف',
         'budget_fund_id' => 'البند (الصندوق)',
+        'budget_governorate_id' => 'البند (المحافظة)',
         'budget_month' => 'شهر الموازنة',
     ],
     'yes' => 'نعم',

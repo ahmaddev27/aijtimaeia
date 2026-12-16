@@ -28,6 +28,8 @@ use Illuminate\Validation\ValidationException;
  */
 class ExternalCaseDisbursementService
 {
+    private const LINE_FIELDS = ['budget_fund_id', 'budget_governorate_id'];
+
     public function __construct(
         private readonly ExternalCaseRepository $cases,
         private readonly AuditLogger $audit,
@@ -38,12 +40,13 @@ class ExternalCaseDisbursementService
      * @throws AuthorizationException another governorate's case, or a missing permission
      * @throws ModelNotFoundException
      */
-    public function disburse(int $id, User $actor, ?int $budgetFundId = null): ExternalCase
+    public function disburse(int $id, User $actor, ?int $budgetFundId = null, ?int $budgetGovernorateId = null): ExternalCase
     {
         return $this->transition($id, $actor, 'disburse', ExternalCaseStatus::Disbursed, null, fn (): array => [
             'disbursed_at' => now(),
             'disbursed_by' => $actor->getKey(),
             'budget_fund_id' => $budgetFundId,
+            'budget_governorate_id' => $budgetGovernorateId,
         ]);
     }
 
@@ -62,6 +65,7 @@ class ExternalCaseDisbursementService
     {
         return $this->transition($id, $actor, 'revert', ExternalCaseStatus::InBatch, $reason, fn (): array => [
             'budget_fund_id' => null,
+            'budget_governorate_id' => null,
             'disbursed_at' => null,
             'disbursed_by' => null,
             'rejected_at' => null,
@@ -85,10 +89,10 @@ class ExternalCaseDisbursementService
             $previous = $this->previousState($case);
             $changes = $fields();
             $this->cases->update($case, ['status' => $to->value, 'updated_by' => $actor->getKey()] + $changes);
-            // The charged fund is audited as an old and a new value, so a disbursement shows which line it was charged to.
+            // The charged fund or governorate is audited as an old and a new value, so a disbursement shows which line it was charged to.
             $this->audit->statusTransition(
                 AuditLogName::ExternalCase, $case, $from->value, $to->value, $reason, $previous,
-                Arr::only($previous, ['budget_fund_id']), Arr::only($changes, ['budget_fund_id']),
+                Arr::only($previous, self::LINE_FIELDS), Arr::only($changes, self::LINE_FIELDS),
             );
             DataVersion::bumpAfterCommit();
 
@@ -102,6 +106,7 @@ class ExternalCaseDisbursementService
         return [
             'batch_id' => $case->batch_id,
             'budget_fund_id' => $case->budget_fund_id,
+            'budget_governorate_id' => $case->budget_governorate_id,
             'disbursed_by' => $case->disbursed_by,
             'disbursed_at' => $this->iso($case->disbursed_at),
             'rejected_by' => $case->rejected_by,

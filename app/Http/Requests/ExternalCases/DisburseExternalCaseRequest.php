@@ -31,4 +31,18 @@ class DisburseExternalCaseRequest extends ExternalCaseRequest
 
         return $id === null ? null : (int) $id;
     }
+
+    /** The governorate whose line to charge instead of the case's own, or null for the default. */
+    public function budgetGovernorateId(): ?int
+    {
+        $id = $this->validated('budget_governorate_id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return CaseStudyFieldRules::budgetLineMessages();
+    }
 }
