@@ -26,10 +26,10 @@ it('sends only the default visible columns to the page', function () {
     $this->actingAs(tableUser())->get(route('persons.index', ['q' => $person->national_id]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('columns', ['full_name', 'national_id', 'phone_primary', 'governorate', 'sector', 'region'])
+            ->where('columns', ['full_name', 'national_id', 'phone_primary', 'governorate', 'sector', 'region', 'org_task'])
             ->has('results.data.0', fn (Assert $row) => $row
-                ->hasAll(['id', 'full_name', 'national_id', 'phone_primary', 'governorate', 'sector', 'region'])
-                ->missingAll(['gender', 'source', 'phone_secondary', 'org_task', 'id_status'])));
+                ->hasAll(['id', 'full_name', 'national_id', 'phone_primary', 'governorate', 'sector', 'region', 'org_task'])
+                ->missingAll(['gender', 'source', 'phone_secondary', 'id_status'])));
 });
 
 it('sends only the columns the user chose', function () {

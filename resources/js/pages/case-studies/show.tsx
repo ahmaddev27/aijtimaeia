@@ -58,6 +58,8 @@ type Study = {
     amount: string | null;
     currency: string | null;
     currency_label: string | null;
+    /** What the governorate proposed in its letter (#373); null when the study came without one. */
+    proposed: { amount: string; currency: string; currency_label: string } | null;
     status: string;
     status_label: string;
     person_id: number;
@@ -200,6 +202,17 @@ function AmountSection({ study }: { study: Study }) {
                         />
                     }
                 />
+                {study.proposed && (
+                    <DetailField
+                        label="المبلغ المقترح من المحافظة"
+                        value={
+                            <Amount
+                                amount={study.proposed.amount}
+                                currency={study.proposed.currency_label}
+                            />
+                        }
+                    />
+                )}
                 {outcome && (
                     <>
                         <DetailField

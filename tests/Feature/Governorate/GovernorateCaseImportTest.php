@@ -202,7 +202,7 @@ it('shows the imported cases with the accepted requests and lets the governorate
     $case = MemberRequest::query()->sole();
 
     $this->get(route('governorate.letters.create'))->assertInertia(fn ($page) => $page->where('requests.total', 1)->where('requests.data.0.id', $case->id));
-    $this->post(route('governorate.letters.store'), ['request_ids' => [$case->id]])->assertSessionHasNoErrors();
+    $this->post(route('governorate.letters.store'), Kit::letterInput([$case->id]))->assertSessionHasNoErrors();
 
     expect($case->fresh()->letter_id)->not->toBeNull();
 });

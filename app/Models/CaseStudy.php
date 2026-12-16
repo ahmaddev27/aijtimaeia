@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property HousingType $housing_type
  * @property Currency|null $currency
  * @property string|null $amount
+ * @property string|null $proposed_amount what the governorate proposed in its letter (#373); never counted anywhere
+ * @property Currency|null $proposed_currency
  * @property int|null $budget_fund_id
  * @property int|null $budget_governorate_id
  * @property Currency|null $rent_currency
@@ -28,7 +30,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $sender_name
  * @property int|null $sender_governorate_id the governorate whose letter made this study (#211)
  */
-#[Fillable(['person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'governorate_id', 'task_title', 'sender_type', 'sender_committee_id', 'sender_name', 'sender_governorate_id', 'import_id', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description', 'amount', 'currency', 'status', 'disbursed_at', 'disbursed_by', 'budget_fund_id', 'budget_governorate_id', 'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'updated_by'])]
+#[Fillable(['person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'governorate_id', 'task_title', 'sender_type', 'sender_committee_id', 'sender_name', 'sender_governorate_id', 'import_id', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description', 'amount', 'currency', 'proposed_amount', 'proposed_currency', 'status', 'disbursed_at', 'disbursed_by', 'budget_fund_id', 'budget_governorate_id', 'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'updated_by'])]
 class CaseStudy extends Model
 {
     /** @use HasFactory<CaseStudyFactory> */
@@ -43,10 +45,12 @@ class CaseStudy extends Model
             'housing_type' => HousingType::class,
             'rent_currency' => Currency::class,
             'currency' => Currency::class,
+            'proposed_currency' => Currency::class,
             'status' => CaseStudyStatus::class,
             'sender_type' => CaseStudySenderType::class,
             'rent_amount' => 'decimal:2',
             'amount' => 'decimal:2',
+            'proposed_amount' => 'decimal:2',
             'disbursed_at' => 'datetime',
             'rejected_at' => 'datetime',
         ];

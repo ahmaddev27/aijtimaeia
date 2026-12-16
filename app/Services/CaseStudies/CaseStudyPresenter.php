@@ -52,6 +52,7 @@ class CaseStudyPresenter
 
         return [
             ...$this->alertRow($study),
+            'proposed' => $this->proposed($study),
             'person_id' => $study->person_id,
             'governorate_id' => $study->governorate_id,
             'person' => $this->person($study->person_snapshot ?? []),
@@ -75,6 +76,24 @@ class CaseStudyPresenter
             'rejection' => $study->rejected_at === null ? null : [
                 'at' => $this->dateTime($study->rejected_at), 'by' => $study->rejecter?->name, 'reason' => $study->rejection_reason,
             ],
+        ];
+    }
+
+    /**
+     * What the governorate proposed in its letter (#373), shown beside the approved amount and never added to anything.
+     *
+     * @return array{amount: string, currency: string, currency_label: string}|null
+     */
+    public function proposed(CaseStudy $study): ?array
+    {
+        if ($study->proposed_amount === null || $study->proposed_currency === null) {
+            return null;
+        }
+
+        return [
+            'amount' => $study->proposed_amount,
+            'currency' => $study->proposed_currency->value,
+            'currency_label' => $study->proposed_currency->label(),
         ];
     }
 

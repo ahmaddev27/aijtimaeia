@@ -5,6 +5,7 @@ namespace App\Services\Governorate;
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\LetterStatus;
+use App\Enums\Permission;
 use App\Models\GovernorateLetter;
 use App\Models\MemberRequest;
 use App\Models\User;
@@ -12,6 +13,7 @@ use App\Repositories\Contracts\GovernorateLetterRepository;
 use App\Repositories\Contracts\MemberRequestRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\Lookups\LookupMapCache;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /** What the committee sees of the letters the governorates sent: the list, a letter with its names, and its requests. */
@@ -72,15 +74,31 @@ class IncomingLetterPageService
             $letter = $this->withProgress($id);
         }
 
-        $processed = $this->requests->progressOfLetter($id)
-            ->mapWithKeys(fn (MemberRequest $request): array => [(int) $request->id => $request->processed_at !== null])->all();
+        $progress = $this->requests->progressOfLetter($id);
+        $processed = $progress->mapWithKeys(fn (MemberRequest $request): array => [(int) $request->id => $request->processed_at !== null])->all();
         $status = $this->presenter->status($letter);
 
         return [
-            ...$this->presenter->detail($letter, $processed),
+            ...$this->presenter->detail($letter, $processed, $this->studyLinks($user, $progress)),
             'status' => $status->value,
             'status_label' => $status->label(),
         ];
+    }
+
+    /**
+     * The study each request made, for a viewer who may open studies; nobody else is told which study it is.
+     *
+     * @param  Collection<int, MemberRequest>  $progress
+     * @return array<int, int> request id => study id
+     */
+    private function studyLinks(User $user, Collection $progress): array
+    {
+        if (! $user->can(Permission::CaseStudiesView->value)) {
+            return [];
+        }
+
+        return $progress->whereNotNull('case_study_id')
+            ->mapWithKeys(fn (MemberRequest $request): array => [(int) $request->id => (int) $request->case_study_id])->all();
     }
 
     /**

@@ -50,10 +50,10 @@ interface CaseStudyListRepository
     public function personNames(array $ids): array;
 
     /**
-     * The name, ID and phone columns of people (soft-deleted included), one query by primary key.
+     * The name, ID, phone and organisational columns of people (soft-deleted included), one query by primary key.
      *
      * @param  list<int>  $ids
-     * @return array<int, Person> person id => person holding only id, full_name, national_id, national_id_raw, phone_primary, phone_secondary
+     * @return array<int, Person> person id => person holding only id, full_name, national_id, national_id_raw, phone_primary, phone_secondary, governorate_id, sector_id, region_id, org_task_id
      */
     public function personContacts(array $ids): array;
 

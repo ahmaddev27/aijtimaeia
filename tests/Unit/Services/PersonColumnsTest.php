@@ -17,3 +17,13 @@ it('keeps only the id and the visible columns in a row', function () {
     expect((new PersonRowPresenter)->only($rows, ['full_name', 'phone_primary']))
         ->toBe([['id' => 1, 'full_name' => 'أ', 'phone_primary' => 'y']]);
 });
+
+it('shows the task on screen by default', function () {
+    expect(PersonColumns::DEFAULTS)->toContain('org_task');
+});
+
+it('adds the organisational columns to an export whatever the user hid, in display order', function () {
+    expect(PersonColumns::forExport(['national_id', 'gender']))
+        ->toBe(['full_name', 'national_id', 'gender', 'governorate', 'sector', 'region', 'org_task'])
+        ->and(PersonColumns::resolve(['national_id', 'gender']))->toBe(['full_name', 'national_id', 'gender']);
+});

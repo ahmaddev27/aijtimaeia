@@ -24,6 +24,8 @@ use Illuminate\Validation\ValidationException;
  * the second finds it taken and is refused with nothing saved), the letter number comes from the governorate's own
  * yearly series, the names are frozen into the letter, and the requests are tied to it. Each request also becomes a
  * pending case study of the committee in the same transaction (#211), so nothing in a sent letter is left half done.
+ * Every request carries the amount and currency the governorate proposes for it (#373): frozen into the letter and kept
+ * on the study, never counted as spent.
  * That takes the lock of the case-study number series until the commit: LetterStudyService keeps the work under it to a
  * fixed handful of statements, and the audit entries here are written in bulk too. They are written before the commit.
  */
@@ -40,6 +42,7 @@ class GovernorateLetterService
         private readonly OutgoingNumberService $numbers,
         private readonly LetterSnapshotBuilder $snapshots,
         private readonly LetterStudyService $studies,
+        private readonly ProposedTotals $totals,
         private readonly LookupMapCache $lookups,
         private readonly AuditLogger $audit,
     ) {}
@@ -52,16 +55,18 @@ class GovernorateLetterService
 
     /**
      * @param  list<int>  $requestIds
+     * @param  list<array{amount: string, currency: string}>  $proposals  one per request, in the order of $requestIds
      *
-     * @throws ValidationException none chosen, too many, or one is no longer available
+     * @throws ValidationException none chosen, too many, one is no longer available, or a request has no proposed amount
      */
-    public function send(User $account, array $requestIds, ?string $note): GovernorateLetter
+    public function send(User $account, array $requestIds, ?string $note, array $proposals): GovernorateLetter
     {
         $ids = array_values(array_unique(array_map('intval', $requestIds)));
         $governorateId = $account->portalGovernorateId();
         $this->assertSize($ids);
+        $byRequest = $this->proposalsByRequest($requestIds, $proposals);
 
-        return DB::transaction(function () use ($account, $ids, $governorateId, $note): GovernorateLetter {
+        return DB::transaction(function () use ($account, $ids, $governorateId, $note, $byRequest): GovernorateLetter {
             $locked = $this->requests->lockApprovedUnsent($ids, $governorateId);
             count($locked) === count($ids) || throw ValidationException::withMessages(['request_ids' => __('governorate_letters.send.unavailable')]);
 
@@ -76,18 +81,45 @@ class GovernorateLetterService
                 'account_name' => $account->name,
                 'note' => filled($note) ? trim((string) $note) : null,
                 'requests_count' => count($ids),
-                'snapshot' => $this->snapshots->rows($locked),
+                'snapshot' => $this->snapshots->rows($locked, $byRequest),
                 'created_by' => $account->getKey(),
             ]);
 
             $this->requests->assignToLetter($ids, (int) $letter->getKey()) === count($ids)
                 || throw ValidationException::withMessages(['request_ids' => __('governorate_letters.send.unavailable')]);
-            $studies = $this->studies->create($letter, $locked, $ids, $account, $moment);
+            $studies = $this->studies->create($letter, $locked, $ids, $account, $moment, $byRequest);
             $this->record($letter, $locked, $studies);
             DataVersion::bumpAfterCommit();
 
             return $letter;
         });
+    }
+
+    /**
+     * Pairs each request with its proposal by place. A request without one is refused here too, so the rule holds for
+     * every caller of the service and not only for the form.
+     *
+     * @param  list<int>  $requestIds
+     * @param  list<array{amount: string, currency: string}>  $proposals
+     * @return array<int, array{amount: string, currency: string}> request id => proposal
+     *
+     * @throws ValidationException a request has no amount or currency
+     */
+    private function proposalsByRequest(array $requestIds, array $proposals): array
+    {
+        $byRequest = [];
+
+        foreach ($requestIds as $index => $id) {
+            $proposal = $proposals[$index] ?? ['amount' => '', 'currency' => ''];
+            filled($proposal['amount']) && filled($proposal['currency'])
+                || throw ValidationException::withMessages([
+                    'proposals' => __('governorate_letters.proposal.missing'),
+                    "proposals.{$index}.amount" => __('governorate_letters.proposal.missing'),
+                ]);
+            $byRequest[(int) $id] = $proposal;
+        }
+
+        return $byRequest;
     }
 
     /** @param list<int> $ids */
@@ -112,6 +144,7 @@ class GovernorateLetterService
             'letter_number' => $letter->letter_number,
             'letter_year' => $letter->letter_year,
             'requests_count' => $letter->requests_count,
+            'proposed_totals' => $this->totals->ofRows($letter->snapshot),
         ]);
 
         $this->audit->relatedMany(AuditLogName::Intake, $locked->map(fn (MemberRequest $request): array => [

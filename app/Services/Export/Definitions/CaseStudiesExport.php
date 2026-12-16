@@ -9,12 +9,13 @@ use App\Services\CaseStudies\CaseStudyListFilters;
 use App\Services\CaseStudies\CaseStudyListRows;
 use App\Services\Export\ExcelOnlyDefinition;
 use App\Services\Export\ExportCriteria;
+use App\Services\Export\StructureCells;
 use Generator;
 
 /**
  * The studies a list filter matches (FR-CS-08). It takes the same filters as the screen (CaseStudyListFilters), so the
- * pending list can reuse it with `forFilters()`. Rows are read in id order in chunks of BATCH_SIZE; names come from two
- * `whereIn` queries per chunk. Amount and currency are separate columns and amounts are never added together.
+ * pending list can reuse it with `forFilters()`. Rows are read in id order in chunks of BATCH_SIZE; names come from
+ * `whereIn` queries per chunk, and the governorate, sector, region and task cells from StructureCells (#358). Amount and currency are separate columns and amounts are never added together.
  */
 final class CaseStudiesExport extends ExcelOnlyDefinition
 {
@@ -23,12 +24,13 @@ final class CaseStudiesExport extends ExcelOnlyDefinition
     public const BATCH_SIZE = 1000;
 
     private const COLUMN_KEYS = [
-        'number', 'letter_date', 'person_name', 'governorate', 'amount', 'currency', 'status', 'creator', 'created_at', 'sender',
+        'number', 'letter_date', 'person_name', 'governorate', 'sector', 'region', 'task', 'amount', 'currency', 'status', 'creator', 'created_at', 'sender',
     ];
 
     public function __construct(
         private readonly CaseStudyListRepository $studies,
         private readonly CaseStudyListRows $rows,
+        private readonly StructureCells $structure,
     ) {}
 
     public function key(): string
@@ -102,12 +104,15 @@ final class CaseStudiesExport extends ExcelOnlyDefinition
     public function rows(ExportCriteria $criteria): iterable
     {
         foreach ($this->studies->stream($this->filters($criteria), self::BATCH_SIZE)->chunk(self::BATCH_SIZE) as $chunk) {
-            foreach ($this->rows->present($chunk->all()) as $row) {
+            $studies = array_values($chunk->all());
+            $structure = $this->structure->forStudies($studies);
+
+            foreach ($this->rows->present($studies) as $index => $row) {
                 yield [
                     $row['number'],
                     $row['letter_date'],
                     $row['person_name'],
-                    $row['governorate'],
+                    ...$structure[$index],
                     $row['amount'] === null ? null : (float) $row['amount'],
                     $row['currency_label'],
                     $row['status']['label'],

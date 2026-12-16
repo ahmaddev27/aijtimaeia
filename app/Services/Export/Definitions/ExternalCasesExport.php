@@ -9,6 +9,7 @@ use App\Repositories\Contracts\ExternalCaseListRepository;
 use App\Services\Export\DedicatedRouteExport;
 use App\Services\Export\ExcelOnlyDefinition;
 use App\Services\Export\ExportCriteria;
+use App\Services\Export\StructureCells;
 use App\Services\ExternalCases\ExternalCaseExportQuery;
 use App\Services\ExternalCases\ExternalCaseListFilters;
 use App\Services\ExternalCases\ExternalCaseListRows;
@@ -20,7 +21,8 @@ use Illuminate\Validation\Rule;
  * governorate scope (ExternalCaseListRepository), so a user exports exactly what the list would show. Served by its
  * own route, which carries the password re-confirmation and the export limiter. Rows are read in id order in chunks of
  * BATCH_SIZE, with the people of a chunk named by one `whereIn`. Amount and currency are separate columns and amounts
- * are never added together.
+ * are never added together. The sector, region and task columns are always empty: a humanitarian case's person
+ * is outside the registry and holds none of them (#358).
  */
 final class ExternalCasesExport extends ExcelOnlyDefinition implements DedicatedRouteExport
 {
@@ -28,7 +30,7 @@ final class ExternalCasesExport extends ExcelOnlyDefinition implements Dedicated
 
     public const BATCH_SIZE = 1000;
 
-    private const COLUMN_KEYS = ['number', 'letter_date', 'person_name', 'governorate', 'amount', 'currency', 'status', 'created_at'];
+    private const COLUMN_KEYS = ['number', 'letter_date', 'person_name', 'governorate', 'sector', 'region', 'task', 'amount', 'currency', 'status', 'created_at'];
 
     public function __construct(
         private readonly ExternalCaseListRepository $list,
@@ -116,7 +118,7 @@ final class ExternalCasesExport extends ExcelOnlyDefinition implements Dedicated
                     $row['number'],
                     $row['letter_date'],
                     $row['person_name'],
-                    $row['governorate'],
+                    ...StructureCells::governorateOnly($row['governorate']),
                     $row['amount'] === null ? null : (float) $row['amount'],
                     $row['currency_label'],
                     $row['status']['label'],

@@ -9,7 +9,9 @@ use Illuminate\Support\Str;
 
 /**
  * Freezes what a letter lists about each request at the moment of sending: the names, id numbers, phones, regions and
- * a short summary. The letter keeps these rows, so a later change to the person never changes a reprint.
+ * a short summary, and the amount the governorate proposed with its currency (#373; letters sent before it have no such
+ * keys and keep showing and printing as they were). The letter keeps these rows, so a later change to the person never
+ * changes a reprint.
  */
 final class LetterSnapshotBuilder
 {
@@ -19,9 +21,10 @@ final class LetterSnapshotBuilder
 
     /**
      * @param  Collection<int, MemberRequest>  $requests  with their person loaded
-     * @return list<array{request_id: int, name: string, national_id: string, phone: string, region: string, summary: string}>
+     * @param  array<int, array{amount: string, currency: string}>  $proposals  request id => the proposed amount; empty for none
+     * @return list<array{request_id: int, name: string, national_id: string, phone: string, region: string, summary: string, proposed_amount?: string, proposed_currency?: string}>
      */
-    public function rows(Collection $requests): array
+    public function rows(Collection $requests, array $proposals = []): array
     {
         $regions = $this->lookups->regions();
 
@@ -32,7 +35,17 @@ final class LetterSnapshotBuilder
             'phone' => (string) ($request->phone_primary ?? ''),
             'region' => $this->regionName($regions, $request->person?->region_id),
             'summary' => $this->summary($request),
+            ...$this->proposal($proposals[(int) $request->getKey()] ?? null),
         ])->values()->all();
+    }
+
+    /**
+     * @param  array{amount: string, currency: string}|null  $proposal
+     * @return array{proposed_amount?: string, proposed_currency?: string}
+     */
+    private function proposal(?array $proposal): array
+    {
+        return $proposal === null ? [] : ['proposed_amount' => $proposal['amount'], 'proposed_currency' => $proposal['currency']];
     }
 
     /** @param array<int, array{0: string, 1: int}> $regions */

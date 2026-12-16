@@ -11,6 +11,7 @@ use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\FakeViteManifest;
+use Tests\Support\GovernorateTestKit as Kit;
 
 uses(RefreshDatabase::class);
 
@@ -41,6 +42,6 @@ it('walks a case added by the governorate from the registry to the letter, with 
 
     // It is picked for a letter like any accepted request.
     $this->get(route('governorate.letters.create'))->assertInertia(fn ($page) => $page->where('requests.total', 1));
-    $this->post(route('governorate.letters.store'), ['request_ids' => [$case->id]])->assertSessionHasNoErrors();
+    $this->post(route('governorate.letters.store'), Kit::letterInput([$case->id]))->assertSessionHasNoErrors();
     expect(GovernorateLetter::query()->count())->toBe(1)->and($case->fresh()->letter_id)->not->toBeNull();
 });

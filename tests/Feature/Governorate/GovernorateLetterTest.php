@@ -28,7 +28,7 @@ it('sends a letter: numbered, ties the requests and freezes the names', function
     $one = approved($account->governorate_id, ['full_name' => 'اسم أول']);
     $two = approved($account->governorate_id, ['full_name' => 'اسم ثانٍ']);
 
-    $this->actingAs($account)->post(route('governorate.letters.store'), ['request_ids' => [$one->id, $two->id], 'note' => 'ملاحظة'])->assertRedirect();
+    $this->actingAs($account)->post(route('governorate.letters.store'), Kit::letterInput([$one->id, $two->id], ['note' => 'ملاحظة']))->assertRedirect();
 
     $letter = GovernorateLetter::query()->sole();
     expect($letter->letter_number)->toBe(1)->and($letter->requests_count)->toBe(2)->and($letter->note)->toBe('ملاحظة')
@@ -42,9 +42,9 @@ it('counts the letters of each governorate in its own series', function () {
     $b = Kit::account();
     $service = app(GovernorateLetterService::class);
 
-    $service->send($a, [approved($a->governorate_id)->id], null);
-    $second = $service->send($a, [approved($a->governorate_id)->id], null);
-    $other = $service->send($b, [approved($b->governorate_id)->id], null);
+    $service->send($a, [approved($a->governorate_id)->id], null, Kit::proposals(1));
+    $second = $service->send($a, [approved($a->governorate_id)->id], null, Kit::proposals(1));
+    $other = $service->send($b, [approved($b->governorate_id)->id], null, Kit::proposals(1));
 
     expect($second->letter_number)->toBe(2)->and($other->letter_number)->toBe(1);
 });
@@ -52,7 +52,7 @@ it('counts the letters of each governorate in its own series', function () {
 it('keeps the names of a reprint even when the member data changes', function () {
     $account = Kit::account();
     $request = approved($account->governorate_id, ['full_name' => 'الاسم القديم']);
-    $letter = app(GovernorateLetterService::class)->send($account, [$request->id], null);
+    $letter = app(GovernorateLetterService::class)->send($account, [$request->id], null, Kit::proposals(1));
 
     $request->update(['full_name' => 'اسم جديد']);
 
@@ -63,9 +63,9 @@ it('refuses a request already in a letter, so only one of two sends wins', funct
     $account = Kit::account();
     $request = approved($account->governorate_id);
     $service = app(GovernorateLetterService::class);
-    $service->send($account, [$request->id], null);
+    $service->send($account, [$request->id], null, Kit::proposals(1));
 
-    expect(fn () => $service->send($account, [$request->id], null))->toThrow(ValidationException::class);
+    expect(fn () => $service->send($account, [$request->id], null, Kit::proposals(1)))->toThrow(ValidationException::class);
     expect(GovernorateLetter::query()->count())->toBe(1);
 });
 
@@ -79,7 +79,7 @@ it('refuses a rejected, pending or foreign request and saves nothing', function 
         MemberRequest::factory()->create(['governorate_id' => $account->governorate_id]),
         approved(Kit::account()->governorate_id),
     ] as $bad) {
-        expect(fn () => $service->send($account, [$good->id, $bad->id], null))->toThrow(ValidationException::class);
+        expect(fn () => $service->send($account, [$good->id, $bad->id], null, Kit::proposals(2)))->toThrow(ValidationException::class);
     }
 
     expect(GovernorateLetter::query()->count())->toBe(0)->and($good->fresh()->letter_id)->toBeNull();
@@ -88,8 +88,8 @@ it('refuses a rejected, pending or foreign request and saves nothing', function 
 it('refuses an empty selection and more than the maximum', function () {
     $account = Kit::account();
 
-    $this->actingAs($account)->post(route('governorate.letters.store'), ['request_ids' => []])->assertSessionHasErrors('request_ids');
-    $this->post(route('governorate.letters.store'), ['request_ids' => range(1, 101)])->assertSessionHasErrors('request_ids');
+    $this->actingAs($account)->post(route('governorate.letters.store'), Kit::letterInput([]))->assertSessionHasErrors('request_ids');
+    $this->post(route('governorate.letters.store'), Kit::letterInput(range(1, 101)))->assertSessionHasErrors('request_ids');
 });
 
 it('lists only the own letters and shows one with its names', function () {
@@ -113,7 +113,7 @@ it('answers 404 for the letter and the pdf of another governorate', function () 
 
 it('streams the pdf with no-store and audits the print', function () {
     $account = Kit::account();
-    $letter = app(GovernorateLetterService::class)->send($account, [approved($account->governorate_id)->id], null);
+    $letter = app(GovernorateLetterService::class)->send($account, [approved($account->governorate_id)->id], null, Kit::proposals(1));
 
     $response = $this->actingAs($account)->get(route('governorate.letters.pdf', $letter->id))->assertOk();
 
@@ -130,6 +130,6 @@ it('answers 403 on the letter routes without the send permission', function () {
     $account->givePermissionTo('member_requests.view');
 
     $this->actingAs($account->refresh())->get(route('governorate.letters.index'))->assertForbidden();
-    $this->post(route('governorate.letters.store'), ['request_ids' => [1]])->assertForbidden();
+    $this->post(route('governorate.letters.store'), Kit::letterInput([1]))->assertForbidden();
     $this->post(route('governorate.member-requests.approve', 1))->assertForbidden();
 });

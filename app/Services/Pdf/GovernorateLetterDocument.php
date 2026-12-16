@@ -10,7 +10,8 @@ use Carbon\CarbonImmutable;
 final readonly class GovernorateLetterDocument
 {
     /**
-     * @param  list<array{serial: int, name: string, nationalId: string, phone: string, region: string, summary: string}>  $rows
+     * @param  list<array{serial: int, name: string, nationalId: string, phone: string, region: string, summary: string, proposed?: string|null}>  $rows  `proposed` is «150 شيكل», or null for a letter sent before proposals existed
+     * @param  list<string>  $proposedTotals  one total per currency, «450 شيكل»; empty when the letter has no proposals
      */
     public function __construct(
         public string $letterNumber,
@@ -19,5 +20,12 @@ final readonly class GovernorateLetterDocument
         public string $accountName,
         public ?string $note,
         public array $rows,
+        public array $proposedTotals = [],
     ) {}
+
+    /** The column and the totals appear only on a letter that holds proposals, so an old letter prints as it always did. */
+    public function hasProposals(): bool
+    {
+        return $this->proposedTotals !== [];
+    }
 }

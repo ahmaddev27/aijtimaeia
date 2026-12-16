@@ -44,6 +44,12 @@ class CaseStudyFactory extends Factory
         ];
     }
 
+    /** The amount a governorate proposed in its letter (#373); the study stays pending and unpaid. */
+    public function proposing(string $amount = '150.00', Currency $currency = Currency::Ils): static
+    {
+        return $this->state(fn () => ['proposed_amount' => $amount, 'proposed_currency' => $currency]);
+    }
+
     public function disbursed(?int $by = null): static
     {
         return $this->state(fn () => [

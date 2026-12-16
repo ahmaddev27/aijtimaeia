@@ -17,8 +17,8 @@ class EloquentPendingCaseStudyRepository implements PendingCaseStudyRepository
     public const ORDER_INDEX = 'idx_case_studies_status_created';
 
     private const COLUMNS = [
-        'id', 'outgoing_number', 'outgoing_year', 'person_snapshot', 'governorate_id',
-        'created_by', 'created_at',
+        'id', 'person_id', 'outgoing_number', 'outgoing_year', 'person_snapshot', 'governorate_id', 'task_title',
+        'proposed_amount', 'proposed_currency', 'created_by', 'created_at',
     ];
 
     public function count(PendingQueueFilters $filters): int

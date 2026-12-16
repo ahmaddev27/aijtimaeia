@@ -1,9 +1,7 @@
 import { ListTable, Td, Th } from '@/components/list-table';
 import { LtrText } from '@/components/ltr-text';
 import { MobileList } from '@/components/mobile-list';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { actionIcons } from '@/lib/action-icons';
 import { formatDate } from '@/lib/format';
 import type { SendableRequest } from './types';
 
@@ -101,43 +99,5 @@ export function SelectionList({
                 className="flex flex-col gap-3"
             />
         </>
-    );
-}
-
-type ChosenProps = {
-    chosen: SendableRequest[];
-    onRemove: (id: number) => void;
-};
-
-/** What is chosen so far, across pages and searches, each with a way to take it back. */
-export function ChosenList({ chosen, onRemove }: ChosenProps) {
-    if (chosen.length === 0) {
-        return null;
-    }
-
-    return (
-        <section aria-label="الطلبات المختارة" className="flex flex-col gap-2">
-            <h2 className="text-sm font-bold">
-                الطلبات المختارة ({chosen.length})
-            </h2>
-            <ul className="flex flex-wrap gap-2">
-                {chosen.map((row) => (
-                    <li
-                        key={row.id}
-                        className="flex items-center gap-1 rounded-full border ps-3 text-sm"
-                    >
-                        {row.full_name}
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`إلغاء اختيار ${row.full_name}`}
-                            icon={actionIcons.cancel}
-                            onClick={() => onRemove(row.id)}
-                        />
-                    </li>
-                ))}
-            </ul>
-        </section>
     );
 }

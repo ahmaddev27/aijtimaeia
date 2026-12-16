@@ -7,13 +7,14 @@ import {
     DetailSection,
 } from '@/components/detail-section';
 import { DownloadButton } from '@/components/download-button';
-import { LetterNames } from '@/components/letter-names';
+import { LetterNames, ProposedTotalsLine } from '@/components/letter-names';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { formatDate, formatDateTime } from '@/lib/format';
+import { show as studyShow } from '@/routes/case-studies';
 import { index, pdf, show } from '@/routes/incoming-letters';
 import { show as requestShow } from '@/routes/incoming-letters/requests';
 import type { BreadcrumbItem } from '@/types';
@@ -117,7 +118,11 @@ export default function IncomingLetterShow({ letter }: Props) {
                                 memberRequest: name.request_id,
                             })
                         }
+                        studyHrefFor={(name) =>
+                            name.study_id ? studyShow.url(name.study_id) : null
+                        }
                     />
+                    <ProposedTotalsLine totals={letter.proposed_totals} />
                 </DetailSection>
             </PageContainer>
         </AppLayout>

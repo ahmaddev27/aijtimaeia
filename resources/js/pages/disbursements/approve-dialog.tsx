@@ -19,12 +19,21 @@ import {
 } from './disbursement-fields';
 import type { Errors } from './disbursement-fields';
 
+/** What the governorate proposed in its letter (#373); never an approved amount. */
+export type ProposedAmount = {
+    amount: string;
+    currency: string;
+    currency_label: string;
+};
+
 type Props = {
     studyId: number;
     outgoingNumber: string;
     /** What the study already holds (an older study), or empty strings. */
     amount: string | null;
     currency: string | null;
+    /** The proposal opens the form when the study holds no amount yet, and stays shown beside whatever is typed. */
+    proposed?: ProposedAmount | null;
     currencies: ComboboxOption[];
     /** What is left of the governorate's budget, for the live warning; null when the viewer is not shown it. */
     budget?: CardBudget | null;
@@ -42,11 +51,23 @@ type Props = {
     onOpenChange: (open: boolean) => void;
 };
 
+/** The governorate's figure, kept in view whatever amount the committee types. */
+function ProposedLine({ proposed }: { proposed: ProposedAmount }) {
+    return (
+        <p role="note" className="text-sm text-muted-foreground">
+            المبلغ المقترح من المحافظة:{' '}
+            <LtrText>{plainAmount(proposed.amount)}</LtrText>{' '}
+            {proposed.currency_label}
+        </p>
+    );
+}
+
 function ApproveForm({
     studyId,
     outgoingNumber,
     amount: storedAmount,
     currency: storedCurrency,
+    proposed,
     currencies,
     budget,
     governorate,
@@ -58,8 +79,13 @@ function ApproveForm({
     onOpenChange,
 }: Props) {
     const external = section === 'external';
-    const [amount, setAmount] = useState(plainAmount(storedAmount));
-    const [currency, setCurrency] = useState(storedCurrency ?? '');
+    const prefill = storedAmount ? null : (proposed ?? null);
+    const [amount, setAmount] = useState(
+        plainAmount(storedAmount ?? prefill?.amount ?? null),
+    );
+    const [currency, setCurrency] = useState(
+        storedCurrency ?? prefill?.currency ?? '',
+    );
     const [line, setLine] = useState('');
     const [errors, setErrors] = useState<Errors>({});
     const [processing, setProcessing] = useState(false);
@@ -119,14 +145,17 @@ function ApproveForm({
                     المبلغ: <LtrText>{summary ?? '—'}</LtrText>
                 </p>
             ) : (
-                <AmountCurrencyFields
-                    amount={amount}
-                    currency={currency}
-                    currencies={currencies}
-                    errors={errors}
-                    onAmountChange={setAmount}
-                    onCurrencyChange={setCurrency}
-                />
+                <>
+                    {proposed && <ProposedLine proposed={proposed} />}
+                    <AmountCurrencyFields
+                        amount={amount}
+                        currency={currency}
+                        currencies={currencies}
+                        errors={errors}
+                        onAmountChange={setAmount}
+                        onCurrencyChange={setCurrency}
+                    />
+                </>
             )}
             <BudgetLineField
                 governorate={governorate}

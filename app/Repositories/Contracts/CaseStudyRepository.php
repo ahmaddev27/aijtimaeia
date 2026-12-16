@@ -50,6 +50,15 @@ interface CaseStudyRepository
      */
     public function ofNumberBlock(int $year, int $first, int $last): Collection;
 
+    /**
+     * The live studies the requests of one governorate letter made, two keyed reads (the letter's requests, then
+     * their studies by id). Each carries `request_id` beside the status, the approved amount and the proposed
+     * amount, and nothing else: the page shows the governorate no more than that.
+     *
+     * @return Collection<int, CaseStudy>
+     */
+    public function outcomesOfLetter(int $letterId): Collection;
+
     /** The study with the names of the users who created, disbursed or rejected it; null when missing or deleted. */
     public function findForShow(int $id): ?CaseStudy;
 

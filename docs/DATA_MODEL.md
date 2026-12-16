@@ -581,6 +581,8 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | case_description | TEXT | لا | | وصف الحالة |
 | amount | DECIMAL(12,2) | نعم | NULL | المبلغ المصروف: يُدخل عند «تم الصرف» ويُمسح عند التراجع. لا يُطبع في كتاب هذه الدراسة، ويُطبع مع عملته في جدول «الكتب السابقة» لكتب الشخص اللاحقة (القسم 9.5) |
 | currency | VARCHAR(3) | نعم | NULL | `Currency`، مع المبلغ |
+| proposed_amount | DECIMAL(12,2) | نعم | NULL | المبلغ الذي اقترحته المحافظة لهذا الطلب في كتابها (#373). يُكتب مرة عند الإرسال ولا يُعدَّل، ولا يدخل أي تقرير أو موازنة (المصروف يُحسب من `amount` وحده) |
+| proposed_currency | VARCHAR(3) | نعم | NULL | `Currency`، مع المبلغ المقترح. الدراسات القديمة وغير القادمة من كتاب محافظة NULL |
 | status | VARCHAR(12) | لا | `pending` | `CaseStudyStatus` |
 | disbursed_at | DATETIME | نعم | NULL | |
 | disbursed_by | BIGINT UNSIGNED | نعم | NULL | FK → users |
@@ -881,7 +883,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | `governorate_name`, `account_name` | `string(100)` | نسخة من الاسمين وقت الإرسال |
 | `note` | `text` null | ملاحظة المحافظة |
 | `requests_count` | `unsigned smallint` | |
-| `snapshot` | `json` | صفوف `{request_id, name, national_id, phone, region, summary}` كما كانت وقت الإرسال، وهي ما يُطبع |
+| `snapshot` | `json` | صفوف `{request_id, name, national_id, phone, region, summary}` كما كانت وقت الإرسال، وهي ما يُطبع. مفتاحان اختياريان `proposed_amount` و`proposed_currency` (#373): الكتب القديمة بلا المفتاحين تُقرأ بلا مبلغ ولا عمود في الـ PDF |
 | `created_by`, `opened_by` | FK `SET NULL` | المرسِل ومن فتح الكتاب أولاً |
 | `opened_at` | `timestamp` null | أول فتح؛ منه تُحسب «جديد» |
 
