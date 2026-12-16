@@ -326,6 +326,7 @@ describe('ApproveDialog', () => {
                 amount: '150',
                 currency: 'ILS',
                 budget_fund_id: null,
+                budget_governorate_id: null,
             });
         });
     });
