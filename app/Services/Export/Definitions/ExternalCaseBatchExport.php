@@ -9,10 +9,13 @@ use App\Repositories\Contracts\ExternalCaseRepository;
 use App\Services\Export\DedicatedRouteExport;
 use App\Services\Export\ExcelOnlyDefinition;
 use App\Services\Export\ExportCriteria;
+use App\Services\Export\StructureCells;
+use App\Services\Lookups\LookupMapCache;
 use App\Support\OutgoingNumber;
 
 /**
- * One batch (كشف) of the humanitarian-cases section as Excel: serial, name, national id, family size, amount and
+ * One batch (كشف) of the humanitarian-cases section as Excel: serial, name, national id, the governorate, sector, region and task columns (the last three always empty: the
+ * people are outside the registry), family size, amount and
  * currency in two cells, outgoing number. Served by its own route, which checks the batch's governorate; the
  * criteria carry only the batch id. Rows come from the frozen person data of each request.
  */
@@ -20,12 +23,15 @@ final class ExternalCaseBatchExport extends ExcelOnlyDefinition implements Dedic
 {
     public const KEY = 'external_case_batch';
 
-    private const KEYS = ['serial', 'full_name', 'national_id', 'family_size', 'amount', 'currency', 'outgoing_number'];
+    private const KEYS = ['serial', 'full_name', 'national_id', 'governorate', 'sector', 'region', 'task', 'family_size', 'amount', 'currency', 'outgoing_number'];
 
     /** The national id, by position in KEYS: kept as text so a leading zero stays. */
     private const TEXT_COLUMNS = [2];
 
-    public function __construct(private readonly ExternalCaseRepository $cases) {}
+    public function __construct(
+        private readonly ExternalCaseRepository $cases,
+        private readonly LookupMapCache $lookups,
+    ) {}
 
     public function key(): string
     {
@@ -94,18 +100,25 @@ final class ExternalCaseBatchExport extends ExcelOnlyDefinition implements Dedic
 
     public function rows(ExportCriteria $criteria): iterable
     {
+        $governorates = $this->lookups->governorates();
+
         foreach ($this->cases->ofBatch((int) $criteria->query)->values() as $index => $case) {
-            yield $this->row($case, $index + 1);
+            yield $this->row($case, $index + 1, $governorates);
         }
     }
 
-    /** @return list<scalar|null> */
-    private function row(ExternalCase $case, int $serial): array
+    /**
+     * @param  array<int, string>  $governorates
+     * @return list<scalar|null>
+     */
+    private function row(ExternalCase $case, int $serial, array $governorates): array
     {
         $snapshot = (array) $case->person_snapshot;
 
         return [
-            $serial, $snapshot['full_name'] ?? null, $snapshot['national_id'] ?? null, $case->family_size,
+            $serial, $snapshot['full_name'] ?? null, $snapshot['national_id'] ?? null,
+            ...StructureCells::governorateOnly($governorates[$case->governorate_id] ?? null),
+            $case->family_size,
             $case->amount === null ? null : (float) $case->amount, $case->currency?->label(), (new OutgoingNumber($case->outgoing_number, $case->outgoing_year))->display(),
         ];
     }

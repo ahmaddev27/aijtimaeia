@@ -8,7 +8,7 @@ const XLSX = 'spreadsheetml.sheet';
 test.describe('monthly contact sheet (system manager)', () => {
     test.use({ storageState: stateFile('manager') });
 
-    test('opens the dialog, states the date rule and downloads the four-column file', async ({
+    test('opens the dialog, states the date rule and downloads the twelve-column file', async ({
         page,
     }) => {
         await page.goto('/case-studies');
@@ -17,7 +17,7 @@ test.describe('monthly contact sheet (system manager)', () => {
         const note = page.getByTestId('sheet-note');
         await expect(note).toContainText('تاريخ الكتاب');
         await expect(note).toContainText(
-            'الاسم ورقم الهوية ورقم الجوال والجهة المرسلة فقط',
+            'الاسم ورقم الهوية ورقم الجوال والمحافظة والقاطع والمنطقة والمهمة والمبلغ والعملة واليوم والتاريخ والجهة المرسلة فقط',
         );
 
         await retryDownloadsOn429(page, /\/exports\/case_study_contact_sheet/);

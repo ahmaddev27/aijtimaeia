@@ -18,11 +18,15 @@ class EloquentCaseStudyListRepository implements CaseStudyListRepository
     /** The columns of a list row: everything but the frozen snapshot and the free text. */
     private const COLUMNS = [
         'id', 'person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'governorate_id',
-        'amount', 'currency', 'status', 'created_by', 'created_at', 'sender_name',
+        'amount', 'currency', 'status', 'created_by', 'created_at', 'sender_name', 'task_title',
+        'disbursed_at', 'rejected_at',
     ];
 
-    /** The columns of the monthly contact sheet: nothing else of a person is read. */
-    public const CONTACT_COLUMNS = ['id', 'full_name', 'national_id', 'national_id_raw', 'phone_primary', 'phone_secondary'];
+    /** The columns the sheets of studies read from a person: contacts and the organisational ids, nothing else. */
+    public const CONTACT_COLUMNS = [
+        'id', 'full_name', 'national_id', 'national_id_raw', 'phone_primary', 'phone_secondary',
+        'governorate_id', 'sector_id', 'region_id', 'org_task_id',
+    ];
 
     public function paginate(CaseStudyListFilters $filters, string $sort, string $direction, int $perPage): LengthAwarePaginator
     {

@@ -2,6 +2,10 @@
 
 use App\Models\CaseStudy;
 use App\Models\Governorate;
+use App\Models\OrgTask;
+use App\Models\Person;
+use App\Models\Region;
+use App\Models\Sector;
 use App\Models\User;
 use App\Repositories\Contracts\PendingCaseStudyRepository;
 use App\Services\CaseStudies\PendingQueueFilters;
@@ -71,10 +75,11 @@ it('streams the filtered queue, oldest first, one row per study', function () {
         ->and($rows)->toHaveCount(2)
         ->and($rows[0][0])->toBe($older->outgoing_number.'/'.$older->outgoing_year)
         ->and($rows[0][1])->toBe('الأول')
-        ->and($rows[0])->toHaveCount(6)
+        ->and($rows[0])->toHaveCount(9)
         ->and($rows[0][2])->toBe('150 شيكل')
         ->and($rows[0][3])->toBe($firstGov->name)
-        ->and($rows[1][1])->toBe('الثاني');
+        ->and($rows[1][1])->toBe('الثاني')
+        ->and($rows[1][3])->toBe($secondGov->name);
 });
 
 it('applies the screen filters to the export', function () {
@@ -126,4 +131,25 @@ it('walks the queue in keyset batches without losing or repeating a row, ties on
     } while ($batch->count() === 2);
 
     expect($seen)->toBe($expected);
+});
+
+it('writes the governorate, sector, region and task of each study, the study own task before the person task', function () {
+    $home = Governorate::factory()->create();
+    $sector = Sector::factory()->create(['governorate_id' => $home->id]);
+    $region = Region::factory()->create(['sector_id' => $sector->id]);
+    $task = OrgTask::factory()->create();
+    $person = Person::factory()->create(['governorate_id' => $home->id, 'sector_id' => $sector->id, 'region_id' => $region->id, 'org_task_id' => $task->id]);
+    CaseStudy::factory()->create(['created_at' => now()->subDays(3), 'person_id' => $person->id, 'task_title' => 'مهمة الدراسة']);
+    CaseStudy::factory()->create(['created_at' => now()->subDays(2), 'person_id' => $person->id]);
+    CaseStudy::factory()->create(['created_at' => now()->subDay()]);
+
+    $response = $this->actingAs(pendingExporter('disbursements.view', 'case_studies.export'))
+        ->get(route('exports.download', ['type' => PendingCaseStudiesExport::KEY]));
+    $all = pendingSheetRows($response->streamedContent());
+    $rows = array_slice($all, 1);
+
+    expect(array_slice($all[0], 3, 4))->toBe(['المحافظة', 'القاطع', 'المنطقة', 'المهمة'])
+        ->and(array_slice($rows[0], 3, 4))->toBe([$home->name, $sector->name, $region->name, 'مهمة الدراسة'])
+        ->and(array_slice($rows[1], 3, 4))->toBe([$home->name, $sector->name, $region->name, $task->name])
+        ->and(array_slice($rows[2], 3, 4))->toBe(['', '', '', '']);
 });

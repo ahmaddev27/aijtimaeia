@@ -10,13 +10,14 @@ use App\Services\CaseStudies\PendingQueueFilters;
 use App\Services\CaseStudies\PendingRowPresenter;
 use App\Services\Export\ExportCriteria;
 use App\Services\Export\ExportDefinition;
-use App\Services\Lookups\LookupMapCache;
+use App\Services\Export\StructureCells;
 use App\Support\BusinessTime;
 use Generator;
 
 /**
  * The pending queue (FR-APR-06), oldest first like the screen. Rows are walked in batches by keyset on
- * `(created_at, id)`, never OFFSET; the name comes from each study's snapshot.
+ * `(created_at, id)`, never OFFSET; the name comes from each study's snapshot, the
+ * governorate, sector, region and task from StructureCells (one `whereIn` for the people of a batch).
  */
 final class PendingCaseStudiesExport implements ExportDefinition
 {
@@ -24,11 +25,11 @@ final class PendingCaseStudiesExport implements ExportDefinition
 
     public const BATCH_SIZE = 1000;
 
-    private const COLUMN_KEYS = ['number', 'name', 'proposed', 'governorate', 'creator', 'created_on'];
+    private const COLUMN_KEYS = ['number', 'name', 'proposed', 'governorate', 'sector', 'region', 'task', 'creator', 'created_on'];
 
     public function __construct(
         private readonly PendingCaseStudyRepository $queue,
-        private readonly LookupMapCache $lookups,
+        private readonly StructureCells $structure,
     ) {}
 
     public function key(): string
@@ -113,8 +114,10 @@ final class PendingCaseStudiesExport implements ExportDefinition
         do {
             $batch = $this->queue->batchAfter($filters, $after, self::BATCH_SIZE);
 
-            foreach ($batch as $study) {
-                yield $this->row($study);
+            $structure = $this->structure->forStudies($batch->values()->all());
+
+            foreach ($batch->values() as $index => $study) {
+                yield $this->row($study, $structure[$index]);
                 $after = [(string) $study->getRawOriginal('created_at'), (int) $study->id];
             }
         } while ($batch->count() === self::BATCH_SIZE);
@@ -125,14 +128,17 @@ final class PendingCaseStudiesExport implements ExportDefinition
         return $this->queue->count($this->filters($criteria));
     }
 
-    /** @return list<scalar|null> */
-    private function row(CaseStudy $study): array
+    /**
+     * @param  list<string|null>  $structure  governorate, sector, region, task
+     * @return list<scalar|null>
+     */
+    private function row(CaseStudy $study, array $structure): array
     {
         return [
             PendingRowPresenter::number($study),
             PendingRowPresenter::personName($study),
             PendingRowPresenter::proposed($study),
-            $study->governorate_id === null ? null : ($this->lookups->governorates()[$study->governorate_id] ?? null),
+            ...$structure,
             $study->creator?->name,
             BusinessTime::fromUtc($study->created_at)->format('d-m-Y'),
         ];

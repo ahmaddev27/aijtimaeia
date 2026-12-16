@@ -64,7 +64,9 @@ it('streams the cases of the user governorate, no-store, one amount and one curr
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and($rows[0])->toBe(array_values(__('external_cases.export.columns')))
         ->and($rows)->toHaveCount(4)
-        ->and(collect($rows)->skip(1)->pluck(5)->sort()->values()->all())->toBe(['دولار', 'دولار', 'شيكل'])
+        ->and(array_slice($rows[0], 3, 4))->toBe(['المحافظة', 'القاطع', 'المنطقة', 'المهمة'])
+        ->and(array_slice($rows[1], 3, 4))->toBe([$this->alpha->name, '', '', ''])
+        ->and(collect($rows)->skip(1)->pluck(8)->sort()->values()->all())->toBe(['دولار', 'دولار', 'شيكل'])
         ->and(StorageSnapshot::files())->toBe($before);
 });
 
@@ -72,7 +74,7 @@ it('applies the list filters to the export', function () {
     $response = $this->actingAs($this->exporter)->get(route('external-cases.export', ['status' => 'disbursed']))->assertOk();
     $rows = listXlsxRows($response->streamedContent());
 
-    expect($rows)->toHaveCount(2)->and($rows[1][6])->toBe(ExternalCaseStatus::Disbursed->label());
+    expect($rows)->toHaveCount(2)->and($rows[1][9])->toBe(ExternalCaseStatus::Disbursed->label());
 });
 
 it('lets a user of every governorate export all of them', function () {
