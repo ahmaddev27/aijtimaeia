@@ -73,6 +73,7 @@ test.describe('correspondences (researcher)', () => {
         await expect(
             page.getByText(data.persons.corr_three.name).first(),
         ).toBeVisible();
+
         // Only these two: the other studies of the governorate belong to other specs and must keep no letter.
         for (const study of [
             data.case_studies.corr_two,
@@ -85,6 +86,7 @@ test.describe('correspondences (researcher)', () => {
                 .first()
                 .check();
         }
+
         await page.getByRole('button', { name: /^إنشاء المراسلة/ }).click();
         await expect(
             page.getByRole('button', { name: 'إنشاء وتنزيل' }),
