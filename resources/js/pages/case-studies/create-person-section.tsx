@@ -15,8 +15,7 @@ import { FIELD_LIMITS } from '@/lib/field-limits';
 
 import { fromSelectId, toOptions, toSelectValue } from '@/lib/select-value';
 
-const LOCK_TIP =
-    'من بيانات الشخص؛ لتعديلها استخدم تعديل البيانات وإنشاء دراسة حالة';
+const LOCK_TIP = 'من بيانات الشخص؛ لتعديلها اضغط «تعديل بيانات الشخص»';
 
 type Props = {
     values: PersonFields;

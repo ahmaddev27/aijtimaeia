@@ -56,7 +56,7 @@ export default function EditCaseStudy({ study, options }: Props) {
             <PageContainer>
                 <PageHeader
                     title={`تعديل دراسة الحالة ${study.number}`}
-                    description={`الشخص: ${study.person_name ?? '—'}. بيانات الشخص في الكتاب لا تتغير، ويمكن تعديل بيانات الدراسة فقط.`}
+                    description={`الشخص: ${study.person_name ?? '—'}. التعديل هنا لبيانات الدراسة فقط، وعند الحفظ تُحدَّث بيانات الشخص في الكتاب من سجله الحالي.`}
                 />
 
                 <form
