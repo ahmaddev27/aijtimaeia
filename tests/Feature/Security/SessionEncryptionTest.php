@@ -27,18 +27,3 @@ it('logs in and serves an authenticated page with encrypted sessions', function 
     $this->assertAuthenticated();
     $this->get(route('dashboard'))->assertOk();
 });
-
-it('completes the 2FA challenge with encrypted sessions', function () {
-    $user = User::factory()->requiresTwoFactor()->withTwoFactor()->create([
-        'username' => 'enc.twofa',
-        'two_factor_recovery_codes' => encrypt(json_encode(['aaaaaaaaaa-bbbbbbbbbb'])),
-    ]);
-
-    $this->post(route('login.store'), ['username' => 'enc.twofa', 'password' => 'password'])
-        ->assertRedirect(route('two-factor.login'));
-    $this->post(route('two-factor.login.store'), ['recovery_code' => 'aaaaaaaaaa-bbbbbbbbbb'])
-        ->assertRedirect(route('dashboard', absolute: false));
-
-    $this->assertAuthenticatedAs($user);
-    $this->get(route('dashboard'))->assertOk();
-});

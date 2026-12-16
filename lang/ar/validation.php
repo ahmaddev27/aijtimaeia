@@ -171,6 +171,5 @@ return [
         'password_confirmation' => 'تأكيد كلمة المرور',
         'current_password' => 'كلمة المرور الحالية',
         'code' => 'الرمز',
-        'recovery_code' => 'رمز الاسترداد',
     ],
 ];

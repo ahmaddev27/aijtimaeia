@@ -5,7 +5,6 @@ export type GovernorateAccount = {
     name: string;
     username: string;
     must_change_password: boolean;
-    two_factor_enabled: boolean;
     last_login_at: string | null;
 };
 
@@ -18,7 +17,6 @@ export type GovernorateRow = {
 
 export type AccountAction =
     | 'resetPassword'
-    | 'resetTwoFactor'
     | 'activate'
     | 'deactivate';
 

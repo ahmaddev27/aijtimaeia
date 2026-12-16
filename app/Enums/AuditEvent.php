@@ -23,6 +23,7 @@ enum AuditEvent: string implements HasArabicLabel
     case Activated = 'activated';
     case PasswordReset = 'password_reset';
     case PasswordChanged = 'password_changed';
+    // The next two are no longer written (#380); they stay so old audit rows keep their Arabic label and filter.
     case TwoFactorReset = 'two_factor_reset';
     case TwoFactorExempted = 'two_factor_exempted';
     case RolesChanged = 'roles_changed';

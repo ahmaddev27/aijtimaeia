@@ -34,7 +34,6 @@ it('creates a user with a one-time password that must be changed', function () {
 
     expect($user->must_change_password)->toBeTrue()
         ->and($user->is_active)->toBeTrue()
-        ->and($user->two_factor_exempt)->toBeFalse()
         ->and(Hash::check($password, $user->password))->toBeTrue()
         ->and(strlen($password))->toBeGreaterThanOrEqual(10);
 });
@@ -123,10 +122,10 @@ it('sends the last login of every listed user, empty for one who never signed in
 });
 
 it('never sends secrets in the list', function () {
-    User::factory()->withTwoFactor()->create();
+    User::factory()->create();
 
     $this->actingAs(manager())->get(route('admin.users.index'))
-        ->assertInertia(fn (Assert $page) => $page->missing('users.data.0.two_factor_secret')->missing('users.data.0.password'));
+        ->assertInertia(fn (Assert $page) => $page->missing('users.data.0.password')->missing('users.data.0.remember_token'));
 });
 
 it('logs a deactivated user out on their next request and refuses their login', function () {
@@ -187,51 +186,6 @@ it('resets the password to a new one-time password and flags the change', functi
         ->and($fresh->password)->not->toBe($old)
         ->and($fresh->remember_token)->not->toBe('abc')
         ->and(Hash::check(session('generated_password'), $fresh->password))->toBeTrue();
-});
-
-it('resets two-factor, wiping the secret, recovery codes and confirmation date', function () {
-    $user = User::factory()->requiresTwoFactor()->withTwoFactor()->create(['username' => 'twofa.fake']);
-
-    $this->actingAs(manager())->post(route('admin.users.reset-two-factor', $user))->assertSessionHasNoErrors();
-
-    $fresh = $user->fresh();
-    expect($fresh->two_factor_secret)->toBeNull()
-        ->and($fresh->two_factor_recovery_codes)->toBeNull()
-        ->and($fresh->two_factor_confirmed_at)->toBeNull()
-        ->and($fresh->hasEnabledTwoFactorAuthentication())->toBeFalse();
-});
-
-it('sends a user whose two-factor was reset to set it up again, and old recovery codes fail', function () {
-    $user = User::factory()->requiresTwoFactor()->withTwoFactor()->create([
-        'username' => 'redo.fake',
-        'two_factor_recovery_codes' => encrypt(json_encode(['aaaaaaaaaa-bbbbbbbbbb'])),
-    ]);
-    $this->actingAs(manager())->post(route('admin.users.reset-two-factor', $user));
-    auth()->logout();
-
-    config(['auth.two_factor_required' => true]);
-    $this->post(route('login.store'), ['username' => 'redo.fake', 'password' => 'password']);
-    $this->get(route('dashboard'))->assertRedirect(route('security.edit'));
-
-    auth()->logout();
-    $this->post(route('two-factor.login.store'), ['recovery_code' => 'aaaaaaaaaa-bbbbbbbbbb'])->assertSessionHasErrors();
-});
-
-it('lets only the super admin toggle the two-factor exemption', function () {
-    $target = User::factory()->requiresTwoFactor()->create();
-
-    $this->actingAs(manager())
-        ->put(route('admin.users.two-factor-exemption.update', $target), ['exempt' => true])
-        ->assertForbidden();
-    expect($target->fresh()->two_factor_exempt)->toBeFalse();
-
-    $this->actingAs(AuthorizationHelpers::superAdmin())
-        ->put(route('admin.users.two-factor-exemption.update', $target), ['exempt' => true])
-        ->assertSessionHasNoErrors();
-    expect($target->fresh()->two_factor_exempt)->toBeTrue();
-
-    $this->put(route('admin.users.two-factor-exemption.update', $target), ['exempt' => false]);
-    expect($target->fresh()->two_factor_exempt)->toBeFalse();
 });
 
 it('assigns roles and shows the permissions those roles grant', function () {
@@ -324,8 +278,7 @@ it('lists every permission under the super admin role', function () {
     $admin = AuthorizationHelpers::superAdmin();
 
     $this->actingAs($admin)->get(route('admin.users.show', $admin))->assertInertia(
-        fn (Assert $page) => $page->has('rolePermissions.'.RoleName::SuperAdmin->value, count(App\Enums\Permission::cases()))
-            ->where('canToggleExemption', true)->where('twoFactorRequired', false),
+        fn (Assert $page) => $page->has('rolePermissions.'.RoleName::SuperAdmin->value, count(App\Enums\Permission::cases())),
     );
 });
 

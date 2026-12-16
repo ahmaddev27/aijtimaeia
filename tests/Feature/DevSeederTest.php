@@ -21,14 +21,14 @@ it('stops with an Arabic message when the password is empty', function () {
     expect(fn () => (new DatabaseSeeder)->run())->toThrow(RuntimeException::class, 'DEV_SEED_PASSWORD');
 });
 
-it('creates an active 2FA-exempt dev user locally', function () {
+it('creates an active dev user locally', function () {
     app()->detectEnvironment(fn () => 'local');
     config(['auth.dev_seed.password' => 'seed-pass-12345']);
 
     (new DatabaseSeeder)->run();
 
     $user = User::where('username', 'dev')->firstOrFail();
-    expect($user->is_active)->toBeTrue()->and($user->two_factor_exempt)->toBeTrue();
+    expect($user->is_active)->toBeTrue();
 });
 
 it('lowercases the dev username so it can log in', function () {

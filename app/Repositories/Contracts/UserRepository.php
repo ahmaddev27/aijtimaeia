@@ -74,11 +74,6 @@ interface UserRepository
     public function rolePermissionNames(): array;
 
     /**
-     * Wipes the TOTP secret, the recovery codes and the confirmation date.
-     */
-    public function clearTwoFactor(User $user): void;
-
-    /**
      * Names of every role, in creation order.
      *
      * @return Collection<int, string>

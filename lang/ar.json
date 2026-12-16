@@ -1,7 +1,5 @@
 {
     "The provided password was incorrect.": "كلمة المرور غير صحيحة.",
-    "The provided two factor authentication code was invalid.": "رمز التحقق بخطوتين غير صالح.",
-    "The provided two factor recovery code was invalid.": "رمز الاسترداد غير صالح.",
     "This action is unauthorized.": "غير مصرّح لك بتنفيذ هذا الإجراء.",
     "User does not have the right permissions.": "ليست لديك صلاحية للوصول إلى هذه الصفحة.",
     "User does not have the right roles.": "ليس لديك الدور المطلوب للوصول إلى هذه الصفحة.",

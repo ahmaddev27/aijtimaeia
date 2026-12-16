@@ -123,7 +123,7 @@ it('applies the subset rule: a manager who lacks a permission of the portal role
     expect(User::query()->where('username', 'gov.subset.fake')->exists())->toBeFalse();
 });
 
-it('resets the password, resets the two-factor, deactivates and activates, auditing each', function () {
+it('resets the password, deactivates and activates, auditing each', function () {
     $account = Kit::account(null, ['must_change_password' => false]);
     $manager = Kit::manager();
     $this->actingAs($manager);
@@ -131,13 +131,12 @@ it('resets the password, resets the two-factor, deactivates and activates, audit
     $this->post(route('admin.governorate-accounts.reset-password', $account))->assertSessionHas('generated_password');
     expect($account->refresh()->must_change_password)->toBeTrue();
 
-    $this->post(route('admin.governorate-accounts.reset-two-factor', $account))->assertRedirect();
     $this->post(route('admin.governorate-accounts.deactivate', $account))->assertRedirect();
     expect($account->refresh()->is_active)->toBeFalse();
     $this->post(route('admin.governorate-accounts.activate', $account))->assertRedirect();
     expect($account->refresh()->is_active)->toBeTrue();
 
-    foreach ([AuditEvent::PasswordReset, AuditEvent::TwoFactorReset, AuditEvent::Deactivated, AuditEvent::Activated] as $event) {
+    foreach ([AuditEvent::PasswordReset, AuditEvent::Deactivated, AuditEvent::Activated] as $event) {
         expect(accountAudit($account, $event))->toBe(1);
     }
 });
@@ -146,7 +145,7 @@ it('does not let these routes touch a staff account', function () {
     $staff = User::factory()->create();
     $this->actingAs(Kit::manager());
 
-    foreach (['reset-password', 'reset-two-factor', 'activate', 'deactivate'] as $action) {
+    foreach (['reset-password', 'activate', 'deactivate'] as $action) {
         $this->post(route("admin.governorate-accounts.{$action}", $staff))->assertForbidden();
     }
 });

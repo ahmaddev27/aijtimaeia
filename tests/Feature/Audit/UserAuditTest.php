@@ -37,14 +37,12 @@ it('audits the user lifecycle with the actor as causer', function () {
     $this->post(route('admin.users.deactivate', $target));
     $this->post(route('admin.users.activate', $target));
     $this->post(route('admin.users.reset-password', $target));
-    $this->post(route('admin.users.reset-two-factor', $target));
 
     expect(userEvents())->toBe([
         AuditEvent::Created->value,
         AuditEvent::Deactivated->value,
         AuditEvent::Activated->value,
         AuditEvent::PasswordReset->value,
-        AuditEvent::TwoFactorReset->value,
     ])->and(Activity::query()->where('log_name', 'user')->where('causer_id', '!=', $actor->id)->count())->toBe(0);
 });
 

@@ -7,7 +7,6 @@ use App\Enums\PermissionGroup;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Users\IndexUsersRequest;
 use App\Http\Requests\Admin\Users\StoreUserRequest;
-use App\Http\Requests\Admin\Users\UpdateTwoFactorExemptionRequest;
 use App\Http\Requests\Admin\Users\UpdateUserAccessRequest;
 use App\Http\Requests\Admin\Users\UpdateUserRequest;
 use App\Http\Resources\Admin\UserResource;
@@ -64,8 +63,6 @@ class UserController extends Controller
             'assignedRoles' => $user->roles->pluck('name')->values(),
             'permissionGroups' => $this->permissionGroups(),
             'rolePermissions' => $this->users->rolePermissions($actor),
-            'canToggleExemption' => $this->users->isSuperAdmin($actor),
-            'twoFactorRequired' => (bool) config('auth.two_factor_required'),
             'isSelf' => $actor->is($user),
             'status' => $request->session()->get('status'),
             'generatedPassword' => $request->session()->get('generated_password'),
@@ -102,22 +99,6 @@ class UserController extends Controller
         return back()
             ->with('status', trans('users.password_reset'))
             ->with('generated_password', $this->users->resetPassword($user));
-    }
-
-    public function resetTwoFactor(User $user): RedirectResponse
-    {
-        Gate::authorize('manage', $user);
-        $this->users->resetTwoFactor($user);
-
-        return back()->with('status', trans('users.two_factor_reset'));
-    }
-
-    public function updateTwoFactorExemption(UpdateTwoFactorExemptionRequest $request, User $user): RedirectResponse
-    {
-        $exempt = $request->boolean('exempt');
-        $this->users->setTwoFactorExempt($user, $exempt);
-
-        return back()->with('status', trans($exempt ? 'users.exemption_enabled' : 'users.exemption_disabled'));
     }
 
     public function updateAccess(UpdateUserAccessRequest $request, User $user): RedirectResponse

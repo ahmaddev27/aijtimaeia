@@ -126,13 +126,6 @@ return [
     */
 
     /*
-    | Whether every user without an exemption must enable two-factor before using the app.
-    | Optional in the MVP (product owner decision); users can still enable it themselves.
-    */
-
-    'two_factor_required' => (bool) env('TWO_FACTOR_REQUIRED', false),
-
-    /*
     | Hours an administrator's temporary password stays usable. After that the login refuses it and the user asks
     | the administrator for a reset.
     */

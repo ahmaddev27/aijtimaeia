@@ -22,8 +22,6 @@ it('records keys that hold an address, a user or a hash as a pattern, never the 
     'login by account' => ['login-user:'.str_repeat('a1', 32), 'login-user:*'],
     'login by address' => ['login-ip:203.0.113.7', 'login-ip:*'],
     'login by IPv6 address' => ['login-ip:2001:db8::1', 'login-ip:*'],
-    'two factor failures' => ['two-factor-fail:15', 'two-factor-fail:*'],
-    'two factor lock' => ['two-factor-lock:15', 'two-factor-lock:*'],
     'request link brake by source' => ['intake-failed-source:203.0.113.0/24', 'intake-failed-source:*'],
     'request link brake by id' => ['intake-failed-id:'.str_repeat('b2', 32), 'intake-failed-id:*'],
     'person view dedupe' => ['person-view:3:77', 'person-view:*'],

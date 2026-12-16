@@ -12,15 +12,14 @@ const FAKE_LOAD_PASSWORD = 'fake-load-password-abcdefghij'; // @fake-pii
 beforeEach(fn () => putenv('LOAD_TEST_PASSWORD='.FAKE_LOAD_PASSWORD));
 afterEach(fn () => putenv('LOAD_TEST_PASSWORD'));
 
-it('creates twenty accounts that skip two-factor and hold only the permissions the load script needs', function () {
+it('creates twenty accounts that hold only the permissions the load script needs', function () {
     (new LoadTestAccountsSeeder)->run();
 
     $users = User::query()->where('username', 'like', 'loadtest%')->get();
     expect($users)->toHaveCount(LoadTestAccountsSeeder::ACCOUNT_COUNT);
 
     $first = User::query()->where('username', LoadTestAccountsSeeder::username(1))->firstOrFail();
-    expect($first->two_factor_exempt)->toBeTrue()
-        ->and($first->must_change_password)->toBeFalse()
+    expect($first->must_change_password)->toBeFalse()
         ->and(Hash::check(FAKE_LOAD_PASSWORD, $first->password))->toBeTrue()
         ->and($first->getAllPermissions()->pluck('name')->sort()->values()->all())->toBe([
             'case_studies.create', 'case_studies.print', 'case_studies.view', 'disbursements.view', 'persons.view',

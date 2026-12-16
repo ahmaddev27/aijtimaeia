@@ -150,7 +150,7 @@ class PerformanceSeeder extends Seeder
         return new PersonSnapshotRow($names('governorates'), $names('sectors'), $names('regions'), $names('org_tasks'));
     }
 
-    /** The author of the seeded studies, so the pages show a creator. Inactive and without 2FA exemption: it never logs in, even if an admin resets its password. */
+    /** The author of the seeded studies, so the pages show a creator. Inactive: it never logs in, even if an admin resets its password. */
     private function seedUser(): User
     {
         $user = User::withTrashed()->firstOrNew(['username' => 'perfseed']);
@@ -158,7 +158,6 @@ class PerformanceSeeder extends Seeder
             'name' => 'مستخدم بذر الأداء',
             'password' => $user->exists ? $user->password : Str::random(40),
             'is_active' => false,
-            'two_factor_exempt' => false,
             'must_change_password' => false,
             'deleted_at' => null,
         ])->save();

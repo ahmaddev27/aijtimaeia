@@ -16,7 +16,6 @@ const MATRIX_PUBLIC_ROUTES = [
     '#^/?$#' => 'only redirects to login or the dashboard, renders nothing',
     '#^login$#' => 'sign in',
     '#^logout$#' => 'sign out: harmless without a session',
-    '#^two-factor-challenge$#' => 'second step of sign in, needs the login session',
     '#^up$#' => 'health check, returns no data',
     '#^storage/#' => 'framework file serving for the local disk, no private files are stored there',
     // Authorized by their own gate (viewHorizon / viewPulse, super admin only): tests/Feature/Monitoring/DashboardAccessTest.php.
@@ -33,16 +32,10 @@ const MATRIX_SIGNED_IN_ROUTES = [
     '#^settings$#' => 'redirect to the own profile page',
     '#^settings/profile$#' => 'the own profile page',
     '#^settings/password$#' => 'the own password change',
-    '#^settings/security$#' => 'the own two-factor settings page',
-    '#^settings/security/qr-code$#' => 'the own two-factor QR code, behind password confirmation',
+    '#^settings/security$#' => 'the own security page (password advice)',
     '#^settings/appearance$#' => 'the own appearance preference',
     '#^user/confirm-password$#' => 'Fortify password confirmation, own session only',
     '#^user/confirmed-password-status$#' => 'Fortify: whether the own session confirmed the password',
-    '#^user/two-factor-authentication$#' => 'Fortify: enable or disable two-factor for the own account',
-    '#^user/confirmed-two-factor-authentication$#' => 'Fortify: confirm two-factor for the own account',
-    '#^user/two-factor-qr-code$#' => 'Fortify: the own two-factor QR code',
-    '#^user/two-factor-secret-key$#' => 'Fortify: the own two-factor secret key',
-    '#^user/two-factor-recovery-codes$#' => 'Fortify: the own recovery codes',
     '#^exports/\{type\}$#' => 'the permission comes from each export definition and is checked in the request: ExportDownloadTest answers 403 per type',
 ];
 

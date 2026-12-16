@@ -22,7 +22,6 @@ final class GovernorateAccountPresenter
                 'name' => $account->name,
                 'username' => $account->username,
                 'must_change_password' => $account->must_change_password,
-                'two_factor_enabled' => $account->two_factor_confirmed_at !== null,
                 'last_login_at' => $account->last_login_at?->toIso8601String(),
             ],
         ];

@@ -320,13 +320,6 @@ async function reviewPublicScreens(browser, results) {
         if (intake) {
             await reviewIntake(browser, intake, width, results);
         }
-
-        const secured = await browser.newContext(viewport(width, 'chromium'));
-        const twoFactor = await openPage(secured, 'chromium');
-        await submitLogin(twoFactor, process.env.TWO_FACTOR_USERNAME);
-        await twoFactor.waitForURL(/two-factor-challenge/);
-        await visit(twoFactor, 'two-factor-challenge', '/two-factor-challenge', width, 'chromium', results);
-        await secured.close();
     }
 }
 

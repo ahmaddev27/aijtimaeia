@@ -75,11 +75,11 @@ it('sends a governorate account back to its portal from every route outside the 
     expect($leaks)->toBe([])->and($bounced)->toBeGreaterThan(60);
 });
 
-it('keeps the allowed routes to the portal, sign-out, password, two-factor and appearance routes', function () {
+it('keeps the allowed routes to the portal, sign-out, password and appearance routes', function () {
     $allowed = collect(webRoutes())->where('allowed', true)->pluck('name')->all();
 
     $outside = array_filter($allowed, fn (string $name): bool => ! Str::is(
-        ['governorate.*', 'home', 'logout', 'password.confirm*', 'two-factor.*', 'profile.*', 'user-password.*', 'security.*', 'appearance.*'],
+        ['governorate.*', 'home', 'logout', 'password.confirm*', 'profile.*', 'user-password.*', 'security.*', 'appearance.*'],
         $name,
     ));
 
@@ -91,7 +91,7 @@ it('lets a governorate account use its portal and its account settings', functio
 
     $this->get(route('governorate.member-requests.index'))->assertOk();
     $this->get(route('profile.edit'))->assertOk();
-    $this->withSession(['auth.password_confirmed_at' => time()])->get(route('security.edit'))->assertOk();
+    $this->get(route('security.edit'))->assertOk();
     $this->get(route('governorate.home'))->assertOk();
 });
 

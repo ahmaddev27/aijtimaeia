@@ -33,14 +33,9 @@ class UserFactory extends Factory
             'username' => substr(fake()->unique()->userName(), 0, 40).'.'.Str::lower(Str::random(6)),
             'email' => null,
             'is_active' => true,
-            // Exempt by default so tests of unrelated features are not redirected to 2FA setup.
-            'two_factor_exempt' => true,
             'must_change_password' => false,
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
-            'two_factor_secret' => null,
-            'two_factor_recovery_codes' => null,
-            'two_factor_confirmed_at' => null,
         ];
     }
 
@@ -58,25 +53,8 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => ['is_active' => false]);
     }
 
-    public function requiresTwoFactor(): static
-    {
-        return $this->state(fn (array $attributes) => ['two_factor_exempt' => false]);
-    }
-
     public function mustChangePassword(): static
     {
         return $this->state(fn (array $attributes) => ['must_change_password' => true]);
-    }
-
-    /**
-     * Indicate that the model has two-factor authentication configured.
-     */
-    public function withTwoFactor(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'two_factor_secret' => encrypt('secret'),
-            'two_factor_recovery_codes' => encrypt(json_encode(['recovery-code-1'])),
-            'two_factor_confirmed_at' => now(),
-        ]);
     }
 }

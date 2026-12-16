@@ -70,7 +70,7 @@ it('resolves every dynamically built translation key', function (string $prefix,
         'unsupported_field', 'full_name_required', 'national_id_invalid', 'national_id_taken', 'phone_invalid',
         'lookup_invalid', 'birth_date_invalid', 'address_too_long', 'gender_invalid', 'marital_status_invalid',
     ]],
-    'fortify status slugs' => ['auth.status', ['password-updated', 'profile-information-updated', 'two-factor-authentication-enabled', 'two-factor-authentication-confirmed', 'two-factor-authentication-disabled', 'recovery-codes-generated']],
+    'fortify status slugs' => ['auth.status', ['password-updated', 'profile-information-updated']],
     'report lists' => ['reports_persons.lists', [PersonReportFilters::LIST_LEADERSHIP, PersonReportFilters::LIST_ALLOWANCE]],
     'unlinked counts' => ['reports_persons.unlinked', ['governorate', 'sector', 'region', 'org_task']],
     'report attributes' => ['reports_persons.attributes', ['governorate_id', 'sector_id', 'committee_id', 'list', 'type', 'status']],
@@ -86,8 +86,6 @@ it('translates the vendor JSON strings that reach users', function (string $engl
         ->and(__($english))->not->toBe($english)->toMatch('/\p{Arabic}/u');
 })->with([
     'The provided password was incorrect.',
-    'The provided two factor authentication code was invalid.',
-    'The provided two factor recovery code was invalid.',
     'This action is unauthorized.',
     'Not Found',
     'Server Error',

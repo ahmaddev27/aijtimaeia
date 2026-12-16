@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Enums\RoleName;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use RuntimeException;
 use Spatie\Permission\Models\Role;
 
@@ -17,8 +16,6 @@ use Spatie\Permission\Models\Role;
 class MobileReviewSeeder extends Seeder
 {
     public const USERNAME = 'mobile.review';
-
-    public const TWO_FACTOR_USERNAME = 'mobile.review.2fa';
 
     private const PERSONS = 300;
 
@@ -37,8 +34,7 @@ class MobileReviewSeeder extends Seeder
         $this->call(RolesAndPermissionsSeeder::class);
         (new PerformanceSeeder)->withCount(self::PERSONS)->withCaseStudyCount(self::CASE_STUDIES)->run();
 
-        $this->createSuperAdmin(self::USERNAME, $password, twoFactor: false);
-        $this->createSuperAdmin(self::TWO_FACTOR_USERNAME, $password, twoFactor: true);
+        $this->createSuperAdmin($password);
     }
 
     private function guardEnvironment(): void
@@ -48,32 +44,15 @@ class MobileReviewSeeder extends Seeder
         }
     }
 
-    private function createSuperAdmin(string $username, string $password, bool $twoFactor): void
+    private function createSuperAdmin(string $password): void
     {
         $user = User::query()->create([
             'name' => 'مراجع الموبايل',
-            'username' => $username,
+            'username' => self::USERNAME,
             'password' => $password,
             'is_active' => true,
-            'two_factor_exempt' => ! $twoFactor,
             'must_change_password' => false,
         ]);
         $user->assignRole(Role::findOrCreate(RoleName::SuperAdmin->value, 'web'));
-
-        if ($twoFactor) {
-            $this->enableTwoFactor($user);
-        }
-    }
-
-    /** A random secret nobody knows: the script only needs to reach the challenge screen, never to pass it. */
-    private function enableTwoFactor(User $user): void
-    {
-        $secret = app(TwoFactorAuthenticationProvider::class)->generateSecretKey();
-
-        $user->forceFill([
-            'two_factor_secret' => encrypt($secret),
-            'two_factor_recovery_codes' => encrypt(json_encode([])),
-            'two_factor_confirmed_at' => now(),
-        ])->save();
     }
 }

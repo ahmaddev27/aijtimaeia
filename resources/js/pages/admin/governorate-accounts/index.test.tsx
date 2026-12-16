@@ -33,7 +33,6 @@ vi.mock('@/routes/admin/governorate-accounts', () => {
         index: route('/admin/governorate-accounts'),
         store: route('/admin/governorate-accounts'),
         resetPassword: route('/reset-password'),
-        resetTwoFactor: route('/reset-two-factor'),
         activate: route('/activate'),
         deactivate: route('/deactivate'),
     };
@@ -46,7 +45,6 @@ const account = {
     name: 'حساب تجريبي',
     username: 'gov.fake',
     must_change_password: false,
-    two_factor_enabled: false,
     last_login_at: null,
 };
 

@@ -14,9 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ConfineGovernorateAccounts
 {
-    /** Route names a governorate account may use besides the portal itself: sign out, password and 2FA, appearance. */
+    /** Route names a governorate account may use besides the portal itself: sign out, password, appearance. */
     public const ALLOWED_ROUTES = [
-        'governorate.*', 'home', 'logout', 'password.confirm*', 'two-factor.*',
+        'governorate.*', 'home', 'logout', 'password.confirm*',
         'profile.*', 'user-password.*', 'security.*', 'appearance.*',
     ];
 
