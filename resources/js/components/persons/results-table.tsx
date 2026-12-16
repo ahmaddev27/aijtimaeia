@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { useMemo } from 'react';
 import { ClickableRow, ListTable, Td, Th } from '@/components/list-table';
 import { cellValue, columnCell } from '@/components/persons/cell-value';
+import { OtherNamesLine } from '@/components/persons/other-names-line';
 import { PersonNameLink } from '@/components/persons/person-name-link';
 import type { ColumnOption, PersonRow } from '@/lib/persons';
 import { personLink } from '@/lib/persons';
@@ -57,10 +58,15 @@ export function ResultsTable({
                 header: options.find((o) => o.key === key)?.label ?? key,
                 cell: (info) =>
                     key === 'full_name' ? (
-                        <PersonNameLink
-                            id={info.row.original.id}
-                            name={String(info.getValue() ?? '')}
-                        />
+                        <>
+                            <PersonNameLink
+                                id={info.row.original.id}
+                                name={String(info.getValue() ?? '')}
+                            />
+                            <OtherNamesLine
+                                names={info.row.original.other_names}
+                            />
+                        </>
                     ) : (
                         columnCell(key, info.getValue())
                     ),

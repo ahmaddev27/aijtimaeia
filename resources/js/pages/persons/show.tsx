@@ -1,5 +1,6 @@
 import { Deferred, Head, Link, router, usePage } from '@inertiajs/react';
 import {
+    Files,
     IdCard,
     ListChecks,
     Network,
@@ -40,6 +41,7 @@ import type { CommitteeOption, PersonRole } from './roles-tab';
 type Person = {
     id: number;
     full_name: string;
+    other_names?: string[];
     national_id: string | null;
     national_id_raw: string | null;
     id_status: { value: string; label: string };
@@ -179,6 +181,21 @@ function DataTab({ person }: { person: Person }) {
                     />
                 </DetailGrid>
             </DetailSection>
+            {(person.other_names ?? []).length > 0 && (
+                <DetailSection
+                    title="أسماء أخرى في الملفات"
+                    icon={Files}
+                    className="lg:col-span-2"
+                >
+                    <ul className="space-y-1 font-medium">
+                        {(person.other_names ?? []).map((name) => (
+                            <li key={name} className="break-words">
+                                {name}
+                            </li>
+                        ))}
+                    </ul>
+                </DetailSection>
+            )}
         </div>
     );
 }

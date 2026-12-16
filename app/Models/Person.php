@@ -43,6 +43,7 @@ class Person extends Model
             'marital_status' => MaritalStatus::class,
             'source' => PersonSource::class,
             'birth_date' => 'date',
+            'other_names' => 'array',
             'is_verified' => 'boolean',
             'is_leadership' => 'boolean',
             'in_allowance_list' => 'boolean',

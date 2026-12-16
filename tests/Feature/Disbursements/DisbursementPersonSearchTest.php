@@ -97,7 +97,7 @@ it('keeps the outgoing number behaviour', function () {
 
 it('rejects digits that are neither an outgoing number nor an id, in Arabic', function (string $input) {
     dsSearchBox($input)->assertSessionHasErrors(['number' => __('disbursements.validation.bad_digits')]);
-})->with(['ten digits' => '1234567890', 'twelve digits' => '123456789012']);
+})->with(['thirteen digits' => '1234567890123', 'twenty digits' => '12345678901234567890']);
 
 it('rejects a one-letter name in Arabic', function () {
     dsSearchBox('ا')->assertSessionHasErrors(['number' => __('disbursements.validation.name_too_short')]);

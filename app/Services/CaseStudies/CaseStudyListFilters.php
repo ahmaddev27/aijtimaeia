@@ -105,12 +105,12 @@ final readonly class CaseStudyListFilters
         return $query?->type === SearchType::None ? null : $query;
     }
 
-    /** Typed text that is neither a nine-digit id nor a name of two letters: the list answers it with a message. */
+    /** Typed text that is neither an id (3 to 12 digits) nor a name of two letters: the list answers it with a message. */
     public function hasUnsearchableText(): bool
     {
         $type = $this->person()?->type;
 
-        return $type !== null && $type !== SearchType::Name && $type !== SearchType::NationalId;
+        return $type !== null && ! in_array($type, [SearchType::Name, SearchType::NationalId, SearchType::IdPrefix], true);
     }
 
     public function hasOutgoingNumber(): bool

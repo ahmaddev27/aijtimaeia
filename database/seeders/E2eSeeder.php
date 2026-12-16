@@ -25,8 +25,10 @@ use App\Models\IntakeTicket;
 use App\Models\IntakeTicketBatch;
 use App\Models\MemberRequest;
 use App\Models\Person;
+use App\Models\SourceRecord;
 use App\Models\User;
 use App\Services\Intake\TicketCodeCodec;
+use App\Services\Persons\PersonOtherNamesService;
 use App\Services\SettingsService;
 use App\Support\ArabicNormalizer;
 use Carbon\CarbonInterface;
@@ -48,6 +50,9 @@ class E2eSeeder extends Seeder
 
     /** Far above what the UI hands out, so a study created in a spec never collides with a seeded number. */
     private const NUMBER_BASE = 9000;
+
+    /** How another imported file spells the name of the seeded person «أسماء ليلى التجريبية». */
+    private const OTHER_SPELLING = 'اسماء ليلى المسجلة بالكشف';
 
     private const PERSON_ROLE_NAMES = [
         'viewer' => 'e2e_persons_viewer',
@@ -199,11 +204,19 @@ class E2eSeeder extends Seeder
         }
 
         Person::factory()->count(15)->create(['gender' => Gender::Male, 'marital_status' => MaritalStatus::Married]);
+        $this->seedOtherSpelling($persons['second']);
         $this->state['persons'] = array_map(fn (Person $person): array => [
             'id' => $person->id, 'name' => $person->full_name, 'national_id' => $person->national_id, 'phone' => $person->phone_primary,
         ], $persons);
 
         return $persons;
+    }
+
+    /** A second file spells this person's name differently (#385); the name search must find that spelling too. */
+    private function seedOtherSpelling(Person $person): void
+    {
+        SourceRecord::factory()->create(['person_id' => $person->id, 'raw_data' => ['الاسم' => self::OTHER_SPELLING]]);
+        app(PersonOtherNamesService::class)->refresh([$person->id]);
     }
 
     private function createPerson(string $name, Governorate $governorate): Person

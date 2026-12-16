@@ -130,7 +130,7 @@ class EloquentCaseStudyListRepository implements CaseStudyListRepository
      */
     private function narrowToPerson(Builder $query, SearchQuery $person): void
     {
-        in_array($person->type, [SearchType::Name, SearchType::NationalId], true)
+        in_array($person->type, [SearchType::Name, SearchType::NationalId, SearchType::IdPrefix], true)
             ? $query->whereIn('person_id', $this->persons->personIdsQuery($person, withTrashed: true))
             : $query->whereRaw('1 = 0');
     }

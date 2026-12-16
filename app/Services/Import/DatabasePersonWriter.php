@@ -4,6 +4,7 @@ namespace App\Services\Import;
 
 use App\Enums\ImportRunStatus;
 use App\Models\ImportRun;
+use App\Services\Persons\PersonOtherNamesService;
 use App\Support\ArabicNormalizer;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -34,6 +35,8 @@ final class DatabasePersonWriter implements PersonWriter
     /** @var array<int, int> */
     private array $lookupMap = [];
 
+    public function __construct(private readonly PersonOtherNamesService $otherNames = new PersonOtherNamesService) {}
+
     public function startRun(array $files): void
     {
         $this->runId = ImportRun::query()->create([
@@ -53,6 +56,7 @@ final class DatabasePersonWriter implements PersonWriter
             $this->writeUpdatedPersons(array_values($set->updatedPersons));
             $this->writeRoles($set->roles);
             $this->writeSourceRecords($set);
+            $this->refreshOtherNames($set);
             $this->writeReviews($set->reviews);
         });
 
@@ -244,6 +248,14 @@ final class DatabasePersonWriter implements PersonWriter
 
             DB::table('source_records')->upsert($rows, ['source', 'sheet_name', 'row_number'], ['import_run_id', 'source_file', 'row_hash', 'raw_data', 'outcome', 'person_id', 'updated_at']);
         }
+    }
+
+    /** A file may spell a person's name differently from the approved one; the search must find that spelling too (#385). */
+    private function refreshOtherNames(ChangeSet $set): void
+    {
+        $ids = array_map(fn (SourceRecordDraft $d): ?int => $d->person?->id, $set->sourceRecords);
+
+        $this->otherNames->refresh(array_values(array_unique(array_filter($ids))));
     }
 
     /** @param  list<ReviewDraft>  $reviews */

@@ -25,15 +25,23 @@ test.describe('persons search and details (researcher)', () => {
         const box = page.locator('#person-search');
 
         // Each pause is longer than the debounce, so every partial number is sent to the server.
+        let typed = 0;
+
         for (const digit of person.national_id) {
             await box.pressSequentially(digit);
+            typed += 1;
             await page.waitForTimeout(400);
+
+            // From the third digit on, the person is already in the results (the start of the id).
+            if (typed >= 3) {
+                await expectFound(page, person.name);
+            }
         }
 
         await expectFound(page, person.name);
         await expect(box).toHaveValue(person.national_id);
         await expect(
-            page.getByText('أدخل 9 أرقام للهوية أو رقم جوال.'),
+            page.getByText('عدد الأرقام أكبر من المسموح: اكتب حتى 12 رقماً لرقم الهوية، أو رقم جوال.'),
         ).toHaveCount(0);
     });
 
@@ -46,6 +54,30 @@ test.describe('persons search and details (researcher)', () => {
 
         await page.locator('#person-search').fill('النموذجي ابراهيم');
         await expectFound(page, data.persons.hamza.name);
+    });
+
+    test('finds a person by a spelling of the name that only another file holds', async ({
+        page,
+    }) => {
+        const person = data.persons.second;
+
+        await searchPersons(page, 'ليلى المسجلة بالكشف');
+
+        await expectFound(page, person.name);
+        await expect(
+            page
+                .getByText('ورد أيضاً باسم: اسماء ليلى المسجلة بالكشف')
+                .first(),
+        ).toBeVisible();
+    });
+
+    test('one or two digits search nothing and ask for three', async ({
+        page,
+    }) => {
+        await searchPersons(page, data.persons.hamza.national_id.slice(0, 2));
+
+        await expect(page.getByText('اكتب 3 أرقام على الأقل.')).toBeVisible();
+        await expect(personLink(page, data.persons.hamza.name)).toHaveCount(0);
     });
 
     test('finds a person by phone', async ({ page }) => {

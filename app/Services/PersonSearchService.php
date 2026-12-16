@@ -9,6 +9,7 @@ use App\Services\Lookups\LookupMapCache;
 use App\Services\Search\PersonSearchCriteria;
 use App\Services\Search\PersonSearchIds;
 use App\Services\Search\PersonSearchResult;
+use App\Services\Search\SearchQueryClassifier;
 use App\Services\Search\SearchResultCache;
 
 class PersonSearchService
@@ -25,10 +26,14 @@ class PersonSearchService
             return PersonSearchResult::empty($criteria);
         }
 
+        if ($criteria->query->type === SearchType::NumberTooShort) {
+            return $this->tooFewDigits($criteria);
+        }
+
         $matches = $this->cache->remember($criteria, fn () => $this->people->matchingIds($criteria));
 
         return new PersonSearchResult(
-            $this->present($this->people->findByIds($matches->ids)),
+            $this->present($this->people->findByIds($matches->ids), $criteria->query->type === SearchType::Name),
             $matches->total,
             $criteria->page,
             $criteria->perPage,
@@ -36,11 +41,17 @@ class PersonSearchService
         );
     }
 
+    /** One or two digits search nothing: a quiet hint says how many are needed. */
+    private function tooFewDigits(PersonSearchCriteria $criteria): PersonSearchResult
+    {
+        return new PersonSearchResult([], 0, $criteria->page, $criteria->perPage, __('persons.hints.number_too_short', ['min' => SearchQueryClassifier::ID_PREFIX_MIN_LENGTH]));
+    }
+
     /** A nine-digit search never falls back to phones, so tell the user how to search by phone; a very common name asks to be narrowed. */
     private function hint(PersonSearchCriteria $criteria, PersonSearchIds $matches): ?string
     {
         return match (true) {
-            $matches->truncated => __('persons.hints.too_many', ['max' => number_format($matches->total)]),
+            $matches->truncated => __($criteria->query->type === SearchType::IdPrefix ? 'persons.hints.too_many_ids' : 'persons.hints.too_many', ['max' => number_format($matches->total)]),
             $matches->total === 0 && $criteria->query->type === SearchType::NationalId => __('persons.hints.phone_full'),
             default => null,
         };
@@ -48,9 +59,10 @@ class PersonSearchService
 
     /**
      * @param  list<Person>  $people
+     * @param  bool  $withOtherNames  only a name search shows the other spellings, so the other searches carry no extra data
      * @return list<array<string, mixed>>
      */
-    private function present(array $people): array
+    private function present(array $people, bool $withOtherNames): array
     {
         if ($people === []) {
             return [];
@@ -77,6 +89,6 @@ class PersonSearchService
             'is_leadership' => $person->is_leadership,
             'in_allowance_list' => $person->in_allowance_list,
             'source' => $person->source->label(),
-        ], $people);
+        ] + ($withOtherNames ? ['other_names' => $person->other_names ?? []] : []), $people);
     }
 }

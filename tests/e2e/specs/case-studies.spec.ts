@@ -123,7 +123,7 @@ test.describe('case studies (researcher)', () => {
         await box.fill('ع');
         await expect(
             page.getByText(
-                'أدخل اسماً من حرفين على الأقل أو رقم هوية من 9 أرقام.',
+                'أدخل اسماً من حرفين على الأقل أو 3 أرقام على الأقل من رقم الهوية (حتى 12 رقماً).',
             ),
         ).toBeVisible();
 

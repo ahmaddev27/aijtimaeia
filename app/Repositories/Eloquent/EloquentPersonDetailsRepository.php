@@ -18,7 +18,7 @@ class EloquentPersonDetailsRepository implements PersonDetailsRepository
     private const PERSON_COLUMNS = [
         'id', 'national_id', 'national_id_raw', 'id_status', 'full_name', 'gender', 'birth_date', 'marital_status',
         'address', 'phone_primary', 'phone_secondary', 'governorate_id', 'sector_id', 'region_id', 'org_task_id',
-        'is_verified', 'is_leadership', 'in_allowance_list', 'source', 'created_at', 'updated_at',
+        'is_verified', 'is_leadership', 'in_allowance_list', 'source', 'other_names', 'created_at', 'updated_at',
     ];
 
     public function findPerson(int $personId): ?Person

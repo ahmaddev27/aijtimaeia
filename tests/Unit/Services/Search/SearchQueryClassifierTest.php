@@ -28,9 +28,23 @@ it('treats three to eight digits starting with 05 as a phone prefix', function (
     expect(classify($input)[0])->toBe(SearchType::PhonePrefix);
 })->with(['059', '0591', '05912345', '05912345 ']);
 
-it('rejects any other digits', function (string $input) {
+it('treats three to twelve other digits as the start of a national id', function (string $input) {
+    expect(classify($input))->toBe([SearchType::IdPrefix, $input]);
+})->with(['123', '12345', '12345678', '1234567890', '12345678901', '123456789012', '059123456789']);
+
+it('keeps the start of a national id apart from a phone and from the exact id', function () {
+    expect(classify('0512345678')[0])->toBe(SearchType::PhoneFull) // @fake-pii
+        ->and(classify('05123')[0])->toBe(SearchType::PhonePrefix)
+        ->and(classify('123456789')[0])->toBe(SearchType::NationalId);
+});
+
+it('asks for more digits when one or two are typed', function (string $input) {
+    expect(classify($input)[0])->toBe(SearchType::NumberTooShort);
+})->with(['1', '12', '0', '05']);
+
+it('rejects more digits than a national id holds', function (string $input) {
     expect(classify($input)[0])->toBe(SearchType::InvalidNumber);
-})->with(['1', '12', '123', '12345678', '1234567890', '12345678901', '0', '05']);
+})->with(['1234567890123', '12345678901234567890']);
 
 it('treats text as a name and normalises it', function () {
     expect(classify('عبد الرحمن أحمد'))->toBe([SearchType::Name, 'عبدالرحمن احمد'])

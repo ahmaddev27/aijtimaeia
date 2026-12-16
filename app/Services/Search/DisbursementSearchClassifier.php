@@ -49,7 +49,7 @@ final class DisbursementSearchClassifier
     private function fromPersonQuery(SearchQuery $query, string $errorKey): DisbursementSearchQuery
     {
         return match ($query->type) {
-            SearchType::NationalId => DisbursementSearchQuery::person(DisbursementSearchKind::NationalId, $query),
+            SearchType::NationalId, SearchType::IdPrefix => DisbursementSearchQuery::person(DisbursementSearchKind::NationalId, $query),
             SearchType::Name => DisbursementSearchQuery::person(DisbursementSearchKind::Name, $query),
             SearchType::NameTooShort => DisbursementSearchQuery::invalid('name_too_short'),
             default => DisbursementSearchQuery::invalid($errorKey),

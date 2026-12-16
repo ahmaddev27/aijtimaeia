@@ -34,7 +34,7 @@ it('rejects other digit runs and one-letter names with a message key', function 
     $query = classifyApproval($input);
 
     expect($query->kind)->toBe(DisbursementSearchKind::Invalid)->and($query->errorKey)->toBe($key);
-})->with([['1234567890', 'bad_digits'], ['ا', 'name_too_short']]);
+})->with([['1234567890123', 'bad_digits'], ['ا', 'name_too_short']]);
 
 it('reads an empty box as no search', function (?string $input) {
     expect(classifyApproval($input)->kind)->toBe(DisbursementSearchKind::None);

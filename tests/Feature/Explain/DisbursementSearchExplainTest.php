@@ -53,7 +53,7 @@ it('finds the studies of a name through the fulltext index without scanning case
     expect(json_encode(array_map(fn (array $s): array => array_map(
         fn (object $row): ?string => $row->key,
         DB::select('EXPLAIN '.$s[0], $s[1]),
-    ), $statements)))->toContain('ft_persons_search_name');
+    ), $statements)))->toContain('ft_persons_names');
 });
 
 it('reads the disbursements of a day by idx_case_studies_disbursed_at, newest first, without a filesort', function () {

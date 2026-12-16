@@ -118,14 +118,14 @@ it('searches a name through the fulltext index', function () {
     $statements = searchStatements($words[0].' '.last($words));
 
     expectNoFullScan($statements);
-    expect(plans($statements))->toContain('ft_persons_search_name');
+    expect(plans($statements))->toContain('ft_persons_names');
 });
 
 it('keeps the fulltext index when a short word is added', function () {
     $statements = searchStatements(explode(' ', sample('search_name'))[0].' عز');
 
     expectNoFullScan($statements);
-    expect(plans($statements))->toContain('ft_persons_search_name');
+    expect(plans($statements))->toContain('ft_persons_names');
 });
 
 // The single documented exception (DATA_MODEL 7.3): every word shorter than 3 letters means LIKE only.
@@ -194,7 +194,7 @@ it('bounds a single-word name search with a limit on the fulltext index and a pr
     $statements = searchStatements(explode(' ', sample('search_name'))[0]);
 
     expectNoFullScan($statements);
-    expect($statements)->toHaveCount(3)->and(plans($statements))->toContain('ft_persons_search_name');
+    expect($statements)->toHaveCount(3)->and(plans($statements))->toContain('ft_persons_names');
 
     [$probe, $page] = $statements; // the third reads the page's rows by primary key
     expect(strtolower($probe[0]))->toContain('limit 101');
@@ -202,3 +202,24 @@ it('bounds a single-word name search with a limit on the fulltext index and a pr
     $rows = collect(DB::select('EXPLAIN '.$page[0], $page[1]))->where('table', 'persons')->first();
     expect($rows->key)->toBe('PRIMARY');
 });
+
+// #385: the name search is still ONE match over the approved name and the other spellings, on the one fulltext index.
+it('matches the approved name and the other spellings in one fulltext match', function () {
+    $statements = searchStatements(explode(' ', sample('search_name'))[0]);
+
+    expectNoFullScan($statements);
+    expect(strtolower(json_encode(array_column($statements, 0))))->toContain('other_search_names')
+        ->and(collect($statements)->filter(fn (array $s): bool => str_contains(strtolower($s[0]), 'match('))->count())->toBe(1);
+});
+
+// #385: the start of an id is a range on the unique key, cut at the cap like a very common name word.
+it('reads the start of a national id as a range on the unique key, bounded by the cap', function (int $digits) {
+    config(['search.name_match_cap' => 100]);
+    $statements = searchStatements(substr(sample('national_id'), 0, $digits));
+
+    expectNoFullScan($statements);
+    [$probe] = $statements;
+    $plan = collect(DB::select('EXPLAIN '.$probe[0], $probe[1]))->where('table', 'persons')->first();
+    expect($plan->key)->toBe('uq_persons_national_id')->and($plan->type)->toBe('range')
+        ->and(strtolower($probe[0]))->toContain('limit 101');
+})->with([3, 5, 8]);

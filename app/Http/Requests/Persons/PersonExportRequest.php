@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Persons;
 
 use App\Enums\Permission;
+use App\Enums\SearchType;
+use App\Services\Search\SearchQueryClassifier;
 use Illuminate\Contracts\Validation\Validator;
 
 /** The search page's own criteria (so the file matches the screen), for a user who may export. */
@@ -29,6 +31,14 @@ class PersonExportRequest extends PersonSearchRequest
                 }
             },
         ];
+    }
+
+    /** The page only hints at a number that is too short; a file of it is refused. */
+    public function queryError(): ?string
+    {
+        return $this->searchQuery()->type === SearchType::NumberTooShort
+            ? __('persons.hints.number_too_short', ['min' => SearchQueryClassifier::ID_PREFIX_MIN_LENGTH])
+            : parent::queryError();
     }
 
     private function refuseUnusableSearch(Validator $validator): void

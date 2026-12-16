@@ -44,18 +44,18 @@ it('Q2b looks a person up by a phone prefix with a range access on both indexes'
 });
 
 it('Q3 searches a name through the fulltext index', function () {
-    $sql = 'select id from persons where match(search_name) against(? in boolean mode) and deleted_at is null order by full_name, id limit 50';
+    $sql = 'select id from persons where match(search_name, other_search_names) against(? in boolean mode) and deleted_at is null order by full_name, id limit 50';
     $bindings = ['+'.$this->probe['name_word'].'*'];
 
-    $this->assertAccessPath($sql, 'persons', 'ft_persons_search_name', ['fulltext'], $bindings);
+    $this->assertAccessPath($sql, 'persons', 'ft_persons_names', ['fulltext'], $bindings);
 });
 
 it('Q3 with a long and a short word still starts from the fulltext index', function () {
-    $sql = 'select id from persons where match(search_name) against(? in boolean mode)'
+    $sql = 'select id from persons where match(search_name, other_search_names) against(? in boolean mode)'
         .' and (search_name like ? or search_name like ?) order by full_name, id limit 50';
     $bindings = ['+'.$this->probe['name_word'].'*', 'م%', '% م%'];
 
-    $this->assertAccessPath($sql, 'persons', 'ft_persons_search_name', ['fulltext'], $bindings);
+    $this->assertAccessPath($sql, 'persons', 'ft_persons_names', ['fulltext'], $bindings);
 });
 
 // The single documented exception (DATA_MODEL 7.3): when every word is shorter than 3 letters the search is
