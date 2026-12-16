@@ -12,7 +12,6 @@ use App\Services\Search\PersonSearchCriteria;
 use App\Services\Search\PersonSearchFilters;
 use App\Services\Search\SearchQuery;
 use App\Services\Search\SearchQueryClassifier;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -77,19 +76,6 @@ class PersonSearchRequest extends FormRequest
         ));
     }
 
-    /** @return array<int, callable(Validator): void> */
-    public function after(): array
-    {
-        return [function (Validator $validator): void {
-            if ($validator->errors()->isNotEmpty()) {
-                return;
-            }
-
-            $this->rejectUnusableQuery($validator);
-            $this->rejectSecondaryFilterAlone($validator);
-        }];
-    }
-
     public function criteria(): PersonSearchCriteria
     {
         return new PersonSearchCriteria(
@@ -132,22 +118,30 @@ class PersonSearchRequest extends FormRequest
         return $this->user()?->can(Permission::CaseStudiesView->value) ?? false;
     }
 
-    private function rejectUnusableQuery(Validator $validator): void
+    /**
+     * Why the typed text or the filters cannot be searched yet, or null. The page answers it with a message and no
+     * results (the box is typed into: a refusal here would be a redirect that a keystroke cancels, its flash then
+     * sticking to the next answer); the export refuses it as a validation error.
+     */
+    public function searchError(): ?string
+    {
+        return $this->queryError() ?? $this->filterError();
+    }
+
+    public function queryError(): ?string
     {
         $type = $this->searchQuery()->type;
 
-        if ($type->isRejected()) {
-            $validator->errors()->add('q', __("persons.errors.{$type->value}"));
-        }
+        return $type->isRejected() ? __("persons.errors.{$type->value}") : null;
     }
 
-    private function rejectSecondaryFilterAlone(Validator $validator): void
+    public function filterError(): ?string
     {
         $filters = $this->filters();
         $hasSearch = $this->searchQuery()->type !== SearchType::None;
 
-        if ($filters->hasSecondaryFilter() && ! $hasSearch && ! $filters->hasIndexedFilter()) {
-            $validator->errors()->add('filters', __('persons.errors.secondary_filter_alone'));
-        }
+        return $filters->hasSecondaryFilter() && ! $hasSearch && ! $filters->hasIndexedFilter()
+            ? __('persons.errors.secondary_filter_alone')
+            : null;
     }
 }

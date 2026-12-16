@@ -4,6 +4,7 @@ import { MemberPersonSection } from '@/components/intake/member-person-section';
 import type { MemberPersonFields } from '@/components/intake/member-person-section';
 import { ThrottleNotice } from '@/components/intake/throttle-notice';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/hooks/use-toast';
 import IntakeLayout from '@/layouts/intake-layout';
 import { actionIcons } from '@/lib/action-icons';
 import type { Option } from '@/lib/case-study';
@@ -53,6 +54,7 @@ const EMPTY: FormValues = {
 };
 
 const TASK_HINT = 'مهمتك في الهيكل، إن وجدت.';
+const INCOMPLETE_MESSAGE = 'لم يُرسل الطلب. أكمل الحقول المطلوبة ثم أعد الإرسال.';
 
 export default function IntakeForm({
     letterhead_url,
@@ -67,7 +69,10 @@ export default function IntakeForm({
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post(submit_url, { preserveScroll: true });
+        form.post(submit_url, {
+            preserveScroll: true,
+            onError: () => toast.error(INCOMPLETE_MESSAGE),
+        });
     };
 
     return (

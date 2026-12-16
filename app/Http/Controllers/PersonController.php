@@ -17,6 +17,7 @@ class PersonController extends Controller
     {
         $criteria = $request->criteria();
         $columns = $index->visibleColumns($request->user());
+        $searchError = $request->searchError();
 
         return Inertia::render('persons/index', [
             'columns' => $columns,
@@ -27,8 +28,12 @@ class PersonController extends Controller
             'filters' => $criteria->filters->toArray(),
             'sort' => $criteria->sort,
             'dir' => $criteria->direction,
-            // A closure, so a partial reload that does not ask for the table skips the search.
-            'results' => fn (): array => $index->results($criteria, $columns),
+            // Why the typed text cannot be searched yet; null once it can. It travels with the results it explains.
+            'searchError' => $searchError,
+            // A closure, so a partial reload that does not ask for the table skips the search; a refused query never reaches it.
+            'results' => fn (): array => $searchError === null
+                ? $index->results($criteria, $columns)
+                : $index->noResults($criteria),
         ]);
     }
 
