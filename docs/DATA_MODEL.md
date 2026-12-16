@@ -1648,6 +1648,8 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `ابو علي` | `ابوعلي` | `+ابوعلي*` |
 | `"محمد"` | `محمد` | `+محمد*` |
 
+**كتابة أعمدة فهرس الاسم (#385):** لا يُكتب `search_name` ولا `other_names` ولا `other_search_names` في `persons` بـ `upsert` (`INSERT ... ON DUPLICATE KEY UPDATE`) أبداً. في MySQL 8.4 / InnoDB يُعيد الـ upsert متعدد الصفوف الذي يغيّر عموداً مفهرساً FULLTEXT فهرسةَ **آخر صف فقط** في الأمر، فيخرج الباقون من الفهرس ولا يجدهم أي اسم، بما فيه الاسم المعتمد. الكتابة الجماعية تمرّ بـ `App\Support\BulkUpdateByKey` (أمر `UPDATE ... SET col = CASE id WHEN ... END WHERE id IN (...)` واحد لكل دفعة)، ويفشل `tests/Arch/NameIndexWritesTest.php` إن وُجد upsert على هذه الأعمدة. للتحقق في الاختبارات يُبحث عبر البحث الفعلي في التطبيق، لا بـ `SELECT COUNT(*) ... MATCH` الذي يُجاب من الفهرس وحده ويعدّ إدخالات قديمة.
+
 ### 7.4 البحث الذكي (صندوق واحد)
 
 `SearchQueryClassifier::classify(string $input)` بعد تحويل الأرقام الهندية وحذف المسافات والفواصل:

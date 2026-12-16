@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Support\ArabicNormalizer;
+use App\Support\BulkUpdateByKey;
 use App\Support\DataVersion;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -28,12 +29,12 @@ class RecomputeSearchNamesJob implements ShouldQueue
         $this->onQueue('low');
     }
 
-    public function handle(): void
+    public function handle(BulkUpdateByKey $bulkUpdate = new BulkUpdateByKey): void
     {
         $lastId = 0;
 
         while (($ids = $this->nextBatch($lastId)) !== []) {
-            DB::transaction(fn () => $this->recompute($ids));
+            DB::transaction(fn () => $this->recompute($ids, $bulkUpdate));
             $lastId = (int) end($ids);
         }
 
@@ -47,15 +48,15 @@ class RecomputeSearchNamesJob implements ShouldQueue
     }
 
     /** @param list<int> $ids */
-    private function recompute(array $ids): void
+    private function recompute(array $ids, BulkUpdateByKey $bulkUpdate): void
     {
         $rows = [];
 
         foreach (DB::table('persons')->whereIn('id', $ids)->select(['id', 'full_name', 'search_name'])->lockForUpdate()->get() as $person) {
             $normalized = ArabicNormalizer::forSearch($person->full_name);
-            $normalized === $person->search_name || $rows[] = ['id' => $person->id, 'full_name' => $person->full_name, 'search_name' => $normalized];
+            $normalized === $person->search_name || $rows[] = ['id' => $person->id, 'search_name' => $normalized];
         }
 
-        $rows === [] || DB::table('persons')->upsert($rows, ['id'], ['search_name']);
+        $rows === [] || $bulkUpdate->update('persons', $rows, ['search_name']);
     }
 }
