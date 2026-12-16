@@ -5,8 +5,8 @@ namespace App\Console\Commands;
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Services\Audit\AuditLogger;
-use App\Services\Persons\OtherNamesTotals;
 use App\Services\Persons\PersonOtherNamesService;
+use App\Services\Search\OtherNamesResult;
 use App\Support\DataVersion;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -32,9 +32,9 @@ class FillOtherNamesCommand extends Command
         return self::SUCCESS;
     }
 
-    private function fillAll(PersonOtherNamesService $service, bool $dryRun): OtherNamesTotals
+    private function fillAll(PersonOtherNamesService $service, bool $dryRun): OtherNamesResult
     {
-        $totals = new OtherNamesTotals;
+        $totals = new OtherNamesResult;
         $lastId = 0;
 
         while (($ids = $this->nextBatch($lastId)) !== []) {
@@ -53,7 +53,7 @@ class FillOtherNamesCommand extends Command
     }
 
     /** The audit entry holds totals only; cached search results expire when anything changed. */
-    private function finish(AuditLogger $audit, OtherNamesTotals $totals): void
+    private function finish(AuditLogger $audit, OtherNamesResult $totals): void
     {
         $audit->event(AuditLogName::Import, AuditEvent::Updated, null, [
             'action' => 'other_names_filled',
@@ -65,7 +65,7 @@ class FillOtherNamesCommand extends Command
         $totals->changed > 0 && DataVersion::bump();
     }
 
-    private function report(OtherNamesTotals $totals, bool $dryRun): void
+    private function report(OtherNamesResult $totals, bool $dryRun): void
     {
         $this->info($dryRun ? 'تشغيل تجريبي: لم يُكتب شيء.' : 'تمت التعبئة.');
         $this->line('أفراد فُحصوا: '.$totals->scanned);

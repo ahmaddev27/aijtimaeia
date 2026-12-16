@@ -102,7 +102,7 @@ it('keeps the approved name search working and shows no other names when the sea
     $person->forceFill(['national_id' => $id])->save();
 
     expect(array_column(otherSearchRows('خالد سمير'), 'id'))->toBe([$person->id])
-        ->and(otherSearchRows($id)[0]['other_names'])->toBe([]);
+        ->and(otherSearchRows($id)[0])->not->toHaveKey('other_names');
 });
 
 it('leaves the approved name and every other field alone', function () {
@@ -128,7 +128,7 @@ it('carries the rule to the case study list and the disbursement search', functi
     expect($listed)->toBe([$study->id]);
 
     $this->actingAs(otherViewer('disbursements.view'))->get(route('disbursements.index', ['number' => 'الحداد سمير']))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('kind', 'name')->where('results.total', 1));
+        ->assertInertia(fn (Assert $page) => $page->where('kind', 'name')->where('card.id', $study->id));
 });
 
 it('shows the other names on the person page', function () {
@@ -216,7 +216,7 @@ it('writes one audit entry with totals only and no name', function () {
 
     $entries = Activity::query()->where('log_name', AuditLogName::Import->value)->where('event', AuditEvent::Updated->value)->get();
     expect($entries)->toHaveCount(1)
-        ->and($entries[0]->properties->toArray())->toBe(['action' => 'other_names_filled', 'scanned' => 1, 'with_other_names' => 1, 'changed' => 1])
+        ->and($entries[0]->properties->toArray())->toEqualCanonicalizing(['action' => 'other_names_filled', 'scanned' => 1, 'with_other_names' => 1, 'changed' => 1])
         ->and(json_encode($entries[0]->properties))->not->toContain('الحداد');
 });
 

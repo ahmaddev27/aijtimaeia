@@ -140,5 +140,5 @@ it('reaches the case study list and the disbursement search', function () {
     expect($listed)->toBe([$study->id]);
 
     $this->actingAs(prefixViewer('disbursements.view'))->get(route('disbursements.index', ['number' => $id.'7']))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('kind', 'national_id')->where('results.total', 1));
+        ->assertInertia(fn (Assert $page) => $page->where('kind', 'national_id')->where('card.id', $study->id));
 });

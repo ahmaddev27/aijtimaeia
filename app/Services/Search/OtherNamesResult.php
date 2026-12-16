@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Services\Persons;
+namespace App\Services\Search;
 
 /** What one refresh of the other names did, as totals only: no name and no id ever leaves the service. */
-final readonly class OtherNamesTotals
+final readonly class OtherNamesResult
 {
     public function __construct(
         public int $scanned = 0,

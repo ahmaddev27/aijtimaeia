@@ -89,7 +89,6 @@ class PersonSearchService
             'is_leadership' => $person->is_leadership,
             'in_allowance_list' => $person->in_allowance_list,
             'source' => $person->source->label(),
-            'other_names' => $withOtherNames ? ($person->other_names ?? []) : [],
-        ], $people);
+        ] + ($withOtherNames ? ['other_names' => $person->other_names ?? []] : []), $people);
     }
 }

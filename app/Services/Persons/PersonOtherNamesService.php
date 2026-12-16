@@ -2,6 +2,7 @@
 
 namespace App\Services\Persons;
 
+use App\Services\Search\OtherNamesResult;
 use App\Support\ArabicNormalizer;
 use Illuminate\Support\Facades\DB;
 
@@ -27,19 +28,19 @@ final class PersonOtherNamesService
     /**
      * @param  list<int>  $personIds
      */
-    public function refresh(array $personIds, bool $dryRun = false): OtherNamesTotals
+    public function refresh(array $personIds, bool $dryRun = false): OtherNamesResult
     {
-        $totals = new OtherNamesTotals;
+        $totals = new OtherNamesResult;
 
         foreach (array_chunk(array_values(array_unique($personIds)), self::CHUNK) as $chunk) {
-            $totals = $totals->plus($dryRun ? $this->refreshChunk($chunk, true) : DB::transaction(fn (): OtherNamesTotals => $this->refreshChunk($chunk, false)));
+            $totals = $totals->plus($dryRun ? $this->refreshChunk($chunk, true) : DB::transaction(fn (): OtherNamesResult => $this->refreshChunk($chunk, false)));
         }
 
         return $totals;
     }
 
     /** @param  list<int>  $ids */
-    private function refreshChunk(array $ids, bool $dryRun): OtherNamesTotals
+    private function refreshChunk(array $ids, bool $dryRun): OtherNamesResult
     {
         $query = DB::table('persons')->whereIn('id', $ids)
             ->select(['id', 'full_name', 'search_name', 'other_names', 'other_search_names']);
@@ -58,7 +59,7 @@ final class PersonOtherNamesService
 
         $dryRun || $rows === [] || DB::table('persons')->upsert($rows, ['id'], ['other_names', 'other_search_names']);
 
-        return new OtherNamesTotals($people->count(), $withNames, count($rows));
+        return new OtherNamesResult($people->count(), $withNames, count($rows));
     }
 
     /**
