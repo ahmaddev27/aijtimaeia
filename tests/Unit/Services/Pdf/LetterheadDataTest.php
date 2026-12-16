@@ -1,6 +1,6 @@
 <?php
 
-use App\Services\Pdf\Letterhead;
+use App\Services\Pdf\LetterheadData;
 
 function pictureOf(int $width, int $height): string
 {
@@ -11,7 +11,7 @@ function pictureOf(int $width, int $height): string
 }
 
 it('keeps the proportions of the picture inside the text width and the height', function (int $width, int $height, int $textWidth, float $widthMm, float $heightMm) {
-    $letterhead = Letterhead::picture(pictureOf($width, $height), $textWidth, 45);
+    $letterhead = LetterheadData::picture(pictureOf($width, $height), $textWidth, 45);
 
     expect($letterhead->widthMm)->toBe($widthMm)
         ->and($letterhead->heightMm)->toBe($heightMm)
@@ -23,7 +23,7 @@ it('keeps the proportions of the picture inside the text width and the height', 
 ]);
 
 it('keeps the blank space when the picture cannot be read', function () {
-    $letterhead = Letterhead::picture('data:image/png;base64,AAAA', 170, 45);
+    $letterhead = LetterheadData::picture('data:image/png;base64,AAAA', 170, 45);
 
     expect($letterhead->image)->toBeNull()
         ->and($letterhead->heightMm)->toBe(45.0);

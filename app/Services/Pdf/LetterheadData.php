@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
  * The top of every letter: the uploaded picture at its own proportions, or the empty space kept for pre-printed
  * paper. The configured height is the most a picture may take, so a tall logo is never stretched over the page.
  */
-final readonly class Letterhead
+final readonly class LetterheadData
 {
     private function __construct(
         public ?string $image,

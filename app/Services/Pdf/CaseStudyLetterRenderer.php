@@ -64,14 +64,14 @@ final class CaseStudyLetterRenderer
     }
 
     /** The top of the page, the same in every letter: the picture in image mode, else the space for pre-printed paper. */
-    public function letterhead(): Letterhead
+    public function letterhead(): LetterheadData
     {
         $height = (int) $this->config->get('letter.letterhead_height_mm');
         $image = $this->settings->letter()->headerMode === 'image' ? $this->settings->headerImage() : null;
 
         return $image === null
-            ? Letterhead::blank($height)
-            : Letterhead::picture($image, self::PAPER_WIDTH_MM[$this->paper()] - 2 * self::SIDE_MARGIN_MM, $height);
+            ? LetterheadData::blank($height)
+            : LetterheadData::picture($image, self::PAPER_WIDTH_MM[$this->paper()] - 2 * self::SIDE_MARGIN_MM, $height);
     }
 
     /** An mPDF set up for the A4/A5 letter page (RTL, Arabic shaping, the letter font); the batch document shares it. */
