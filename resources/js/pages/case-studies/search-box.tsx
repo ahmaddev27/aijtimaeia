@@ -1,8 +1,8 @@
-import { X } from 'lucide-react';
 import { useId } from 'react';
 import { FilterField } from '@/components/filter-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { actionIcons } from '@/lib/action-icons';
 
 type Props = {
     value: string;
@@ -36,12 +36,11 @@ export function CaseStudySearchBox({ value, error, onChange }: Props) {
                         type="button"
                         variant="ghost"
                         size="icon"
+                        icon={actionIcons.cancel}
                         aria-label="مسح البحث"
                         className="absolute inset-y-0 end-0"
                         onClick={() => onChange('')}
-                    >
-                        <X aria-hidden="true" />
-                    </Button>
+                    />
                 )}
             </div>
             {error !== null && (
