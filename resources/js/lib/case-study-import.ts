@@ -8,6 +8,13 @@ export type ImportIssue = {
     message: string;
 };
 
+/** The sender of one row and how it was understood: a committee of the system, or a free text. */
+export type ImportSender = {
+    row: number;
+    name: string;
+    kind: 'committee' | 'other';
+};
+
 export type ImportPreview = {
     ok: boolean;
     file_errors: string[];
@@ -17,6 +24,8 @@ export type ImportPreview = {
     warnings_total: number;
     summary: { rows: number; new_people: number; known_people: number };
     diffs: ImportDiffs;
+    /** Only the case-study import has a sender column; the governorate's check leaves it out. */
+    senders?: ImportSender[];
     file_sha256: string;
 };
 
@@ -25,12 +34,6 @@ export type ImportResult = {
     count: number;
     first_number: string;
     last_number: string;
-};
-
-export type SenderFields = {
-    sender_type: string;
-    sender_committee_id: string;
-    sender_name: string;
 };
 
 /** The check was refused: `fields` holds the validation messages by field name, empty for any other status. */
@@ -76,16 +79,10 @@ export function firstMessages(body: ErrorBody | null): Record<string, string> {
     );
 }
 
-/** The sender fields are sent only when they carry a value, so an empty one gets the server's own message. */
-export function importFormData(file: File, sender: SenderFields): FormData {
+/** The file is all the check sends: each row carries its own sender. */
+export function importFormData(file: File): FormData {
     const data = new FormData();
     data.append('file', file);
-
-    for (const [key, value] of Object.entries(sender)) {
-        if (value !== '') {
-            data.append(key, value);
-        }
-    }
 
     return data;
 }
@@ -93,7 +90,6 @@ export function importFormData(file: File, sender: SenderFields): FormData {
 /** Sends the file to be checked. Nothing is stored by the server, and the answer is never cached. */
 export async function previewImport(
     file: File,
-    sender: SenderFields,
     signal?: AbortSignal,
 ): Promise<ImportPreview> {
     const response = await fetch(previewRoute.url(), {
@@ -104,7 +100,7 @@ export async function previewImport(
             'X-Requested-With': 'XMLHttpRequest',
             'X-XSRF-TOKEN': xsrfToken(),
         },
-        body: importFormData(file, sender),
+        body: importFormData(file),
         signal,
     });
 

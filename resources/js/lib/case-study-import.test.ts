@@ -5,33 +5,25 @@ import {
     previewFailureMessage,
 } from '@/lib/case-study-import';
 
-const SENDER = {
-    sender_type: 'other',
-    sender_committee_id: '',
-    sender_name: 'جهة تجريبية',
-};
-
 describe('importFormData', () => {
-    it('sends the file and only the sender fields that have a value', () => {
+    it('sends the file alone: each row of the file carries its sender', () => {
         const file = new File(['x'], 'cases.xlsx');
-        const data = importFormData(file, SENDER);
+        const data = importFormData(file);
 
         expect(data.get('file')).toBeInstanceOf(File);
-        expect(data.get('sender_type')).toBe('other');
-        expect(data.get('sender_name')).toBe('جهة تجريبية');
-        expect(data.has('sender_committee_id')).toBe(false);
+        expect([...data.keys()]).toEqual(['file']);
     });
 });
 
 describe('firstMessages', () => {
     it('keeps the first message of each field', () => {
         const body = {
-            errors: { file: ['أول', 'ثان'], sender_type: ['مطلوب'] },
+            errors: { file: ['أول', 'ثان'], file_sha256: ['مطلوب'] },
         };
 
         expect(firstMessages(body)).toEqual({
             file: 'أول',
-            sender_type: 'مطلوب',
+            file_sha256: 'مطلوب',
         });
     });
 

@@ -11,6 +11,7 @@ final readonly class CaseImportRow
      * @param  array<string, mixed>  $person  the person's columns the row has a value for (lookups as ids)
      * @param  array<string, mixed>  $study  task_title, family_size, housing_type, housing_condition, rent_amount, rent_currency, case_description
      * @param  list<CaseImportIssue>  $issues
+     * @param  array{sender_type: string, sender_committee_id: int|null, sender_name: string}|null  $sender  the sending party of the row; null for the governorate's file, which has no such column
      */
     public function __construct(
         public int $number,
@@ -18,5 +19,6 @@ final readonly class CaseImportRow
         public array $person,
         public array $study,
         public array $issues,
+        public ?array $sender = null,
     ) {}
 }

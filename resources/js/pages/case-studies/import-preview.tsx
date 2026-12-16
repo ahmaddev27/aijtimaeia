@@ -2,6 +2,7 @@ import { AppAlert } from '@/components/app-alert';
 import { ListTable, Td, Th } from '@/components/list-table';
 import { MobileList } from '@/components/mobile-list';
 import type { ImportIssue, ImportPreview } from '@/lib/case-study-import';
+import { ImportSenders } from './import-senders';
 
 type IssuesProps = {
     title: string;
@@ -99,6 +100,7 @@ export function ImportPreviewPanel({
                         : 'الملف فيه أخطاء، ولا يُستورد شيء حتى تُصلح كلها.'}
                 </AppAlert>
             )}
+            <ImportSenders senders={preview.senders ?? []} />
             <IssueList
                 title="أخطاء تمنع الاستيراد"
                 tone="error"

@@ -27,7 +27,7 @@ class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements Dedic
 
     protected const INSTRUCTION_KEYS = ['column', 'required', 'format', 'allowed', 'example'];
 
-    protected const ALLOWED_KEYS = ['governorate', 'housing_type', 'marital_status', 'gender', 'currency'];
+    protected const ALLOWED_KEYS = ['governorate', 'housing_type', 'marital_status', 'gender', 'currency', 'committee'];
 
     public function __construct(protected readonly LookupMapCache $lookups) {}
 
@@ -147,6 +147,7 @@ class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements Dedic
             'marital_status' => array_map(fn (MaritalStatus $case): string => $case->label(), MaritalStatus::cases()),
             'gender' => array_map(fn (Gender $case): string => $case->label(), Gender::cases()),
             'currency' => array_map(fn (Currency $case): string => $case->label(), Currency::cases()),
+            'committee' => array_values($this->lookups->activeCommittees()),
         ], array_flip($this->allowedKeys())));
         $height = max(array_map('count', $lists));
 

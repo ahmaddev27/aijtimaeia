@@ -43,18 +43,17 @@ it('walks the committee import from the check, through the choice per differing 
         Book::row(Book::newPerson(['national_id' => $skipped->national_id, 'full_name' => 'اسم الملف الثالث'])),
         Book::row(Book::newPerson()),
     ]);
-    $sender = ['sender_type' => 'other', 'sender_name' => 'جهة التدفق التجريبية'];
     $this->actingAs($user);
 
-    $preview = $this->withHeader('Accept', 'application/json')->post(route('case-studies.import.preview'), ['file' => $file, ...$sender])
+    $preview = $this->withHeader('Accept', 'application/json')->post(route('case-studies.import.preview'), ['file' => $file])
         ->assertOk()->assertJsonPath('diffs.counts.name', 3)->assertJsonPath('diffs.counts.missing', 1);
     $hash = $preview->json('file_sha256');
 
     // Saving without a choice for every differing row is refused and writes nothing.
-    $this->post(route('case-studies.import.store'), ['file' => $file, 'file_sha256' => $hash, ...$sender, 'choices' => [2 => 'ours']])->assertInvalid('file');
+    $this->post(route('case-studies.import.store'), ['file' => $file, 'file_sha256' => $hash, 'choices' => [2 => 'ours']])->assertInvalid('file');
     expect(CaseStudy::query()->count())->toBe(0);
 
-    $this->post(route('case-studies.import.store'), ['file' => $file, 'file_sha256' => $hash, ...$sender, 'choices' => [2 => 'ours', 3 => 'file', 4 => 'skip', 5 => 'file']])
+    $this->post(route('case-studies.import.store'), ['file' => $file, 'file_sha256' => $hash, 'choices' => [2 => 'ours', 3 => 'file', 4 => 'skip', 5 => 'file']])
         ->assertSessionHasNoErrors()->assertRedirect(route('case-studies.import.create'));
 
     expect(CaseStudy::query()->count())->toBe(3)

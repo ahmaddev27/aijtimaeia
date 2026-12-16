@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Committee;
 use App\Models\Governorate;
 use App\Models\User;
 use App\Services\Export\Definitions\CaseStudyImportTemplateExport;
@@ -43,6 +44,8 @@ function templateSheets(string $content): array
 
 it('streams the template with the sheet to fill, the instructions and the allowed values', function () {
     $governorate = Governorate::factory()->create();
+    $active = Committee::factory()->create(['is_active' => true]);
+    $inactive = Committee::factory()->create(['is_active' => false]);
     app(LookupMapCache::class)->forgetAll();
     $storage = StorageSnapshot::files();
 
@@ -53,7 +56,9 @@ it('streams the template with the sheet to fill, the instructions and the allowe
         ->and($sheets['دراسات الحالة'])->toHaveCount(1)
         ->and($sheets['دراسات الحالة'][0])->toBe(array_values(CaseImportColumns::HEADERS))
         ->and($sheets['التعليمات'])->toHaveCount(count(CaseImportColumns::HEADERS) + 1)
-        ->and(collect($sheets['القيم المسموحة'])->flatten()->all())->toContain($governorate->name, 'ملك', 'شيكل', 'أنثى')
+        ->and(collect($sheets['القيم المسموحة'])->flatten()->all())->toContain($governorate->name, 'ملك', 'شيكل', 'أنثى', $active->name)
+        ->and(collect($sheets['القيم المسموحة'])->flatten()->all())->not->toContain($inactive->name)
+        ->and(collect($sheets['التعليمات'])->pluck(0)->all())->toContain('الجهة المرسلة')
         ->and($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and(StorageSnapshot::files())->toBe($storage);
 });

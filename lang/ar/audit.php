@@ -76,6 +76,8 @@ return [
         'skipped_rows' => 'صفوف تُخطيت',
         'overwritten_people' => 'أفراد حُدّثت بياناتهم من الملف',
         'sender_name' => 'الجهة المرسلة',
+        'senders_count' => 'عدد الجهات المرسلة',
+        'sender_names' => 'الجهات المرسلة',
     ],
     'actions' => [
         'set' => 'تعيين',

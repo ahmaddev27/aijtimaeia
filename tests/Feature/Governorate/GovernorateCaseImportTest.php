@@ -143,6 +143,19 @@ it('refuses a file whose columns are not the template', function () {
         ->assertJsonPath('ok', false)->assertJsonPath('file_errors.0', __('case_study_import.errors.unknown_column', ['column' => 'M']));
 });
 
+it('keeps the sender out of the portal import: no sender column in the template, none required, and one is refused as unknown', function () {
+    $account = Kit::account();
+    $senderHeader = CaseImportColumns::HEADERS['sender'];
+    $withSender = gcFile([gcRow(gcPerson($account))], [...gcHeader(), $senderHeader]);
+
+    $preview = gcCheck($account, gcFile([gcRow(gcPerson($account))]))->assertOk()->assertJsonPath('ok', true);
+
+    expect(gcHeader())->not->toContain($senderHeader)
+        ->and($preview->json('senders'))->toBe([]);
+    gcCheck($account, $withSender)->assertOk()->assertJsonPath('ok', false)
+        ->assertJsonPath('file_errors.0', __('case_study_import.errors.unknown_column', ['column' => 'M']));
+});
+
 it('names the row of a duplicate and an open request, and lists an id outside the governorate to skip', function () {
     $account = Kit::account();
     $other = Person::factory()->create(['governorate_id' => Governorate::factory()]);

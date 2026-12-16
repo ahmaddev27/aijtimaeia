@@ -65,6 +65,20 @@ final readonly class CaseImportPlan
         return ['counts' => $counts, 'rows' => array_map(fn (ImportDiffRow $diff): array => $diff->toArray(), $diffs)];
     }
 
+    /**
+     * @return list<array{row: int, name: string, kind: string}> the sender of each row and how it was understood (committee or other), so a typo in a committee's name is seen before the import
+     */
+    public function senders(): array
+    {
+        $senders = [];
+        foreach ($this->rows as $planned) {
+            $sender = $planned->row->sender;
+            $sender === null || $senders[] = ['row' => $planned->row->number, 'name' => $sender['sender_name'], 'kind' => $sender['sender_type']];
+        }
+
+        return $senders;
+    }
+
     /** @return array<string, mixed> */
     public function toPreview(): array
     {
@@ -77,6 +91,7 @@ final readonly class CaseImportPlan
             'warnings_total' => count($this->warnings),
             'summary' => $this->summary(),
             'diffs' => $this->diffPreview(),
+            'senders' => $this->senders(),
         ];
     }
 }

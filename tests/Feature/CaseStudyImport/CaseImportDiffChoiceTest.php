@@ -51,7 +51,7 @@ function dcFile(array $rows): UploadedFile
 function dcCheck(User $user, UploadedFile $file): TestResponse
 {
     return test()->actingAs($user)->withHeader('Accept', 'application/json')
-        ->post(route('case-studies.import.preview'), ['file' => $file, 'sender_type' => 'other', 'sender_name' => 'جهة تجريبية']);
+        ->post(route('case-studies.import.preview'), ['file' => $file]);
 }
 
 /** @param  array<int, string>|null  $choices  Excel row number => ours, file or skip */
@@ -59,7 +59,6 @@ function dcSave(User $user, UploadedFile $file, ?array $choices = null): TestRes
 {
     return test()->actingAs($user)->post(route('case-studies.import.store'), [
         'file' => $file, 'file_sha256' => (string) hash_file('sha256', $file->getRealPath()),
-        'sender_type' => 'other', 'sender_name' => 'جهة تجريبية',
         ...($choices === null ? [] : ['choices' => $choices]),
     ]);
 }

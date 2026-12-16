@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Governorate\Cases\GovernorateCaseColumns;
 use App\Services\Import\CaseStudies\CaseImportColumns;
 
 it('matches the headers of the template in any order', function () {
@@ -7,7 +8,7 @@ it('matches the headers of the template in any order', function () {
     $resolved = CaseImportColumns::resolve($headers);
 
     expect($resolved['errors'])->toBe([])
-        ->and($resolved['map'][0])->toBe('case_description')
+        ->and($resolved['map'][0])->toBe('sender')
         ->and(array_values($resolved['map']))->toBe(array_reverse(array_keys(CaseImportColumns::HEADERS)));
 });
 
@@ -37,7 +38,7 @@ it('reports an unknown column by its position and never echoes its text', functi
     $errors = CaseImportColumns::resolve($headers)['errors'];
 
     expect($errors)->toHaveCount(1)
-        ->and($errors[0])->toContain('(R)')
+        ->and($errors[0])->toContain('(S)')
         ->and($errors[0])->not->toContain('غريب');
 });
 
@@ -57,6 +58,23 @@ it('names the spreadsheet columns the way Excel does', function () {
 it('lists the template columns of the issue, in the template order', function () {
     expect(array_values(CaseImportColumns::HEADERS))->toBe([
         'رقم الهوية', 'الاسم الرباعي', 'الجنس', 'تاريخ الميلاد', 'الحالة الاجتماعية', 'رقم الجوال', 'العنوان', 'المحافظة',
-        'القاطع', 'المنطقة', 'المهمة', 'عدد أفراد الأسرة', 'نوع السكن', 'حالة السكن', 'قيمة الإيجار', 'عملة الإيجار', 'وصف الحالة',
+        'القاطع', 'المنطقة', 'المهمة', 'عدد أفراد الأسرة', 'نوع السكن', 'حالة السكن', 'قيمة الإيجار', 'عملة الإيجار', 'وصف الحالة', 'الجهة المرسلة',
     ]);
+});
+
+it('asks for the sender column in the case-study template and tells an old file to get the new template', function () {
+    $headers = array_values(array_diff(CaseImportColumns::HEADERS, ['الجهة المرسلة']));
+    $errors = CaseImportColumns::resolve($headers)['errors'];
+
+    expect($errors)->toHaveCount(1)
+        ->and($errors[0])->toContain('الجهة المرسلة')->toContain('نزّل النموذج الجديد');
+});
+
+it('does not ask the governorate template for the sender column', function () {
+    $headers = array_values(array_intersect_key(CaseImportColumns::HEADERS, array_flip(GovernorateCaseColumns::KEYS)));
+    $resolved = CaseImportColumns::resolve($headers, GovernorateCaseColumns::KEYS, GovernorateCaseColumns::REQUIRED);
+
+    expect($resolved['errors'])->toBe([])
+        ->and(array_values($resolved['map']))->not->toContain('sender')
+        ->and(GovernorateCaseColumns::KEYS)->not->toContain('sender')->and(GovernorateCaseColumns::REQUIRED)->not->toContain('sender');
 });
