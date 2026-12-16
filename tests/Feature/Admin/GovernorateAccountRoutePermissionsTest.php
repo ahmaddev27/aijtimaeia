@@ -23,7 +23,6 @@ it('answers 403 on every governorate-accounts route without users.manage', funct
 })->with([
     'store' => ['post', 'admin.governorate-accounts.store'],
     'reset password' => ['post', 'admin.governorate-accounts.reset-password'],
-    'reset 2fa' => ['post', 'admin.governorate-accounts.reset-two-factor'],
     'activate' => ['post', 'admin.governorate-accounts.activate'],
     'deactivate' => ['post', 'admin.governorate-accounts.deactivate'],
 ]);

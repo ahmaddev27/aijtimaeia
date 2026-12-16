@@ -14,8 +14,7 @@ class SuperAdminService
 
     /**
      * The super admin holds no permissions of its own; Gate::before grants everything.
-     * Created from the command line only, so two-factor stays mandatory (not exempt)
-     * and the password is not flagged for a forced change.
+     * Created from the command line only, so the password is not flagged for a forced change.
      */
     public function create(string $name, string $username, string $password): User
     {
@@ -25,7 +24,6 @@ class SuperAdminService
                 'username' => $username,
                 'password' => $password,
                 'is_active' => true,
-                'two_factor_exempt' => false,
                 'must_change_password' => false,
             ]);
             $this->users->assignRole($user, RoleName::SuperAdmin);

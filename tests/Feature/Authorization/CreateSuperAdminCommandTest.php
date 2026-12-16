@@ -18,7 +18,7 @@ function runCreateSuperAdmin(string $username, string $password, ?string $confir
         ->expectsQuestion('تأكيد كلمة المرور', $confirmation ?? $password);
 }
 
-it('creates a super admin with the role, hashed password, and mandatory 2FA', function () {
+it('creates a super admin with the role, hashed password and no forced change', function () {
     runCreateSuperAdmin('Root.Admin', STRONG_PASSWORD)->assertSuccessful();
 
     $user = User::where('username', 'root.admin')->firstOrFail();
@@ -26,7 +26,6 @@ it('creates a super admin with the role, hashed password, and mandatory 2FA', fu
     expect($user->hasRole(RoleName::SuperAdmin->value))->toBeTrue()
         ->and($user->getDirectPermissions())->toHaveCount(0)
         ->and($user->is_active)->toBeTrue()
-        ->and($user->two_factor_exempt)->toBeFalse()
         ->and($user->must_change_password)->toBeFalse()
         ->and(Hash::check(STRONG_PASSWORD, $user->password))->toBeTrue();
 });

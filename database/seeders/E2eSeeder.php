@@ -163,7 +163,6 @@ class E2eSeeder extends Seeder
             'username' => $username,
             'password' => $password,
             'is_active' => true,
-            'two_factor_exempt' => true,
             'must_change_password' => false,
             'governorate_id' => $governorate?->id,
             'account_type' => $type,

@@ -13,8 +13,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class UserResource extends JsonResource
 {
     /**
-     * Secrets never leave the server: only whether two-factor is set up is exposed.
-     *
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -24,8 +22,6 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'username' => $this->username,
             'is_active' => $this->is_active,
-            'two_factor_exempt' => $this->two_factor_exempt,
-            'two_factor_enabled' => $this->two_factor_confirmed_at !== null,
             'must_change_password' => $this->must_change_password,
             'last_login_at' => $this->last_login_at?->toIso8601String(),
             'roles' => $this->roles->map(fn ($role): array => [

@@ -11,7 +11,7 @@ use Spatie\Permission\Models\Permission as PermissionModel;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Fake accounts for the k6 load test (issue #48). They skip two-factor setup, so this must never reach a real
+ * Fake accounts for the k6 load test (issue #48). They are fake logins, so this must never reach a real
  * system: it refuses everywhere except the local and testing environments, and it is not part of DatabaseSeeder.
  * Run by CI only (.github/workflows/load.yml): LOAD_TEST_PASSWORD=... php artisan db:seed --class=LoadTestAccountsSeeder
  */
@@ -48,7 +48,6 @@ class LoadTestAccountsSeeder extends Seeder
                     'name' => 'حساب اختبار الحمل '.$number,
                     'password' => Hash::make($password),
                     'is_active' => true,
-                    'two_factor_exempt' => true,
                     'must_change_password' => false,
                 ],
             );

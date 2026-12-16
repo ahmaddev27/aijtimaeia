@@ -57,6 +57,7 @@ return [
         'key' => 'المفتاح',
         'action' => 'الإجراء',
         'fields' => 'الحقول',
+        // Only old entries hold it: the two-factor exemption is gone (#380).
         'exempt' => 'معفى',
         'roles' => 'الأدوار',
         'permissions' => 'الصلاحيات',
@@ -111,6 +112,7 @@ return [
         'status' => 'الحالة',
         'permissions' => 'الصلاحيات',
         'roles' => 'الأدوار',
+        // Only old entries hold it: the two-factor exemption is gone (#380).
         'exempt' => 'معفى',
         'next_outgoing_number' => 'رقم الصادر التالي',
         // The recipient came back for the correspondence only (#247); it is not printed on the case-study letter.

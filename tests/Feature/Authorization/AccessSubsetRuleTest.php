@@ -41,7 +41,7 @@ it('stops a users manager with a few permissions from managing a system manager'
     $target = systemManagerUser();
 
     $this->actingAs($actor)->post(route($route, $target))->assertForbidden();
-})->with(['admin.users.reset-password', 'admin.users.reset-two-factor', 'admin.users.deactivate', 'admin.users.activate']);
+})->with(['admin.users.reset-password', 'admin.users.deactivate', 'admin.users.activate']);
 
 it('stops the same manager from showing, editing and re-roling a system manager', function () {
     $actor = actorWithRole(['users.manage', 'persons.view']);

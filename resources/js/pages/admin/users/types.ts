@@ -5,8 +5,6 @@ export type ManagedUser = {
     name: string;
     username: string;
     is_active: boolean;
-    two_factor_exempt: boolean;
-    two_factor_enabled: boolean;
     must_change_password: boolean;
     last_login_at: string | null;
     roles: RoleOption[];

@@ -61,8 +61,8 @@ class EloquentUserRepository implements UserRepository
     {
         return User::query()
             ->select([
-                'id', 'name', 'username', 'email', 'is_active', 'two_factor_exempt',
-                'must_change_password', 'two_factor_confirmed_at', 'last_login_at', 'created_at',
+                'id', 'name', 'username', 'email', 'is_active',
+                'must_change_password', 'last_login_at', 'created_at',
             ])
             ->with('roles:id,name')
             ->when($filters['search'] ?? null, fn (Builder $query, string $term) => $this->matchingTerm($query, $term))
@@ -84,7 +84,7 @@ class EloquentUserRepository implements UserRepository
     public function governorateAccounts(): Collection
     {
         return User::query()
-            ->select(['id', 'name', 'username', 'is_active', 'must_change_password', 'two_factor_confirmed_at', 'last_login_at', 'governorate_id'])
+            ->select(['id', 'name', 'username', 'is_active', 'must_change_password', 'last_login_at', 'governorate_id'])
             // The generated key is set for governorate accounts only, so the unique index serves this read.
             ->whereNotNull('governorate_account_key')
             ->get()
@@ -124,15 +124,6 @@ class EloquentUserRepository implements UserRepository
             ->get(['id', 'name'])
             ->mapWithKeys(fn (Role $role): array => [$role->name => $role->permissions->pluck('name')->values()->all()])
             ->all();
-    }
-
-    public function clearTwoFactor(User $user): void
-    {
-        $user->forceFill([
-            'two_factor_secret' => null,
-            'two_factor_recovery_codes' => null,
-            'two_factor_confirmed_at' => null,
-        ])->save();
     }
 
     public function roleNames(): Collection

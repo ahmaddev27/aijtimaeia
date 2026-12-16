@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The one account of each governorate (#254). It reuses the user mechanics of UserService (one-time password, reset,
- * 2FA reset, activation, audit) and adds what is specific: one account per governorate, only for an active governorate,
+ * activation, audit) and adds what is specific: one account per governorate, only for an active governorate,
  * and the actor must hold everything the portal role grants (the access-grant subset rule).
  */
 class GovernorateAccountService
@@ -64,11 +64,6 @@ class GovernorateAccountService
     public function resetPassword(User $account): string
     {
         return $this->userService->resetPassword($account);
-    }
-
-    public function resetTwoFactor(User $account): void
-    {
-        $this->userService->resetTwoFactor($account);
     }
 
     public function activate(User $account): void

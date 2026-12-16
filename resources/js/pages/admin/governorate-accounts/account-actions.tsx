@@ -42,16 +42,6 @@ export function AccountActions({ row, canCreate, onCreate, onAction }: Props) {
             <Button
                 type="button"
                 size="sm"
-                variant="outline"
-                className="min-h-11"
-                icon={actionIcons.reset2fa}
-                onClick={() => onAction('resetTwoFactor', row)}
-            >
-                إعادة التحقق الثنائي
-            </Button>
-            <Button
-                type="button"
-                size="sm"
                 variant={active ? 'soft-destructive' : 'default'}
                 className="min-h-11"
                 icon={active ? actionIcons.disableUser : actionIcons.enableUser}

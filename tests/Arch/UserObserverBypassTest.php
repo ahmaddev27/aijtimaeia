@@ -1,6 +1,6 @@
 <?php
 
-// UserObserver cycles remember_token when a password changes, a 2FA secret is wiped or an account is disabled.
+// UserObserver cycles remember_token when a password changes or an account is disabled.
 // A query-builder write never fires model events, so it would leave every remembered device alive.
 it('never writes to users behind the UserObserver', function () {
     $forbidden = [

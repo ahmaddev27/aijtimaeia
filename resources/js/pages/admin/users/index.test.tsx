@@ -32,8 +32,6 @@ const user: ManagedUser = {
     name: 'مستخدم تجريبي',
     username: 'seen.fake',
     is_active: true,
-    two_factor_exempt: false,
-    two_factor_enabled: false,
     must_change_password: false,
     last_login_at: '2026-11-25T18:06:00Z',
     roles: [],

@@ -30,7 +30,7 @@ class CreateSuperAdminCommand extends Command
         }
 
         $superAdmins->create($name, $username, $password);
-        $this->info("تم إنشاء السوبر أدمن «{$username}». سيُطلب منه تفعيل التحقق الثنائي عند أول دخول.");
+        $this->info("تم إنشاء السوبر أدمن «{$username}».");
 
         return self::SUCCESS;
     }
