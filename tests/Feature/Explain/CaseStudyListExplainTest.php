@@ -106,3 +106,33 @@ it('Q10e: a period on the creation, disbursement or rejection instant uses the i
     'disbursed' => [ListDateBasis::DisbursedAt, 'idx_case_studies_disbursed_at'],
     'rejected' => [ListDateBasis::RejectedAt, 'idx_case_studies_rejected_at'],
 ]);
+
+// The search box of the list (#371): the persons search picks the people, case_studies is then read by person.
+it('Q10g: a name search reads persons through the fulltext index, for the rows and for the count', function () {
+    $filters = new CaseStudyListFilters(search: $this->probe['name_word']);
+
+    foreach ([$this->repository->query($filters, 'letter_date', 'desc'), $this->repository->matching($filters)->select('id')] as $query) {
+        $this->assertNoFullScan($query);
+        $this->assertUsesIndex($query, 'ft_persons_search_name');
+    }
+});
+
+it('Q10g: a national id search reads persons by the unique key, for the rows and for the count', function () {
+    $filters = new CaseStudyListFilters(search: $this->probe['national_id']);
+
+    foreach ([$this->repository->query($filters, 'letter_date', 'desc'), $this->repository->matching($filters)->select('id')] as $query) {
+        $this->assertNoFullScan($query);
+        $this->assertUsesIndex($query, 'uq_persons_national_id');
+    }
+});
+
+it('Q10g: a name search combined with status and governorate still avoids a full scan', function () {
+    $filters = new CaseStudyListFilters(
+        status: CaseStudyStatus::Pending,
+        governorateId: $this->probe['case_study_governorate_id'],
+        search: $this->probe['name_word'],
+    );
+
+    $this->assertNoFullScan($this->repository->query($filters, 'letter_date', 'desc'));
+    $this->assertNoFullScan($this->repository->matching($filters)->select('id'));
+});

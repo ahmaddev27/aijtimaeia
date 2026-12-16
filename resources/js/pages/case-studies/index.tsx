@@ -41,6 +41,7 @@ import type { BreadcrumbItem } from '@/types';
 import { LetterDownload } from '../correspondences/letter-download';
 import { CorrespondenceReasonDialog } from './correspondence-reason-dialog';
 import { MonthlySheetDialog } from './monthly-sheet-dialog';
+import { CaseStudySearchBox } from './search-box';
 import {
     filterScopeKey,
     pageFullyChosen,
@@ -100,6 +101,7 @@ type Props = {
         monthly_sheet: boolean;
     };
     recipient_set: boolean;
+    searchError: string | null;
     status?: string | null;
     print?: number | null;
 };
@@ -186,6 +188,7 @@ export default function CaseStudiesIndex({
     options,
     can,
     recipient_set: recipientSet,
+    searchError,
     status,
     print,
 }: Props) {
@@ -209,6 +212,7 @@ export default function CaseStudiesIndex({
         String(filters.outgoing_number ?? ''),
     );
     const [year, setYear] = useSyncedState(String(filters.outgoing_year ?? ''));
+    const [search, setSearch] = useSyncedState(String(filters.search ?? ''));
     // The basis only says which date the period reads, so it counts once a period is set.
     const hasPeriod = Boolean(filters.date_from || filters.date_to);
     const active = countActiveFilters(
@@ -224,6 +228,7 @@ export default function CaseStudiesIndex({
             ...filters,
             outgoing_number: number,
             outgoing_year: year,
+            search,
             sort,
             dir,
             per_page: studies.per_page,
@@ -236,6 +241,7 @@ export default function CaseStudiesIndex({
     const clear = () => {
         setNumber('');
         setYear('');
+        setSearch('');
         go(compact({ sort, dir, per_page: studies.per_page }));
     };
 
@@ -412,7 +418,21 @@ export default function CaseStudiesIndex({
                     </AppAlert>
                 )}
 
-                <FilterBar compact activeCount={active} onClear={clear}>
+                <FilterBar
+                    compact
+                    activeCount={active}
+                    onClear={clear}
+                    search={
+                        <CaseStudySearchBox
+                            value={search}
+                            error={searchError}
+                            onChange={(value) => {
+                                setSearch(value);
+                                typed(query({ search: value }));
+                            }}
+                        />
+                    }
+                >
                     <FilterSelect
                         label="الحالة"
                         value={filters.status}

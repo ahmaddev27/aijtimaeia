@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\CaseStudyStatus;
 use App\Enums\Permission;
+use App\Http\Requests\CaseStudies\CaseStudyExportRequest;
 use App\Http\Requests\CaseStudies\CaseStudyIndexRequest;
 use App\Http\Requests\CaseStudies\UpdateCaseStudyRequest;
 use App\Services\CaseStudyEditService;
@@ -32,6 +33,8 @@ class CaseStudyController extends Controller
         return Inertia::render('case-studies/index', [
             'studies' => $list->page($filters, $sort, $direction, $request->perPage(), $canCorrespond),
             'filters' => $filters->used(),
+            // Why the typed text cannot be searched yet (the list is then empty); null once it can.
+            'searchError' => $request->searchError(),
             'sort' => $sort,
             'dir' => $direction,
             'options' => $list->options(),
@@ -75,7 +78,7 @@ class CaseStudyController extends Controller
         return redirect()->route('case-studies.index')->with('status', __('case_studies.deleted'));
     }
 
-    public function export(CaseStudyIndexRequest $request, ExportManager $exports, CaseStudiesExport $definition): StreamedResponse
+    public function export(CaseStudyExportRequest $request, ExportManager $exports, CaseStudiesExport $definition): StreamedResponse
     {
         $prepared = $exports->prepare(
             $definition,
