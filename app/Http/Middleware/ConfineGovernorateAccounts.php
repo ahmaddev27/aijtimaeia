@@ -17,7 +17,7 @@ class ConfineGovernorateAccounts
     /** Route names a governorate account may use besides the portal itself: sign out, password, appearance. */
     public const ALLOWED_ROUTES = [
         'governorate.*', 'home', 'logout', 'password.confirm*',
-        'profile.*', 'user-password.*', 'security.*', 'appearance.*',
+        'profile.*', 'user-password.*', 'appearance.*',
     ];
 
     public function handle(Request $request, Closure $next): Response

@@ -4,28 +4,21 @@ namespace Tests\Feature\Settings;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class SecurityTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_security_page_is_displayed_without_a_password_confirmation_and_without_two_factor_props()
+    public function test_the_old_security_address_redirects_to_the_profile_page()
     {
         $this->actingAs(User::factory()->create())
-            ->get(route('security.edit'))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('settings/security')
-                ->missing('canManageTwoFactor')
-                ->missing('twoFactorEnabled')
-                ->missing('requiresConfirmation'),
-            );
+            ->get('/settings/security')
+            ->assertRedirect('/settings/profile');
     }
 
-    public function test_security_page_is_for_signed_in_users_only()
+    public function test_a_guest_is_sent_to_login_from_the_old_security_address()
     {
-        $this->get(route('security.edit'))->assertRedirect(route('login'));
+        $this->get('/settings/security')->assertRedirect(route('login'));
     }
 }

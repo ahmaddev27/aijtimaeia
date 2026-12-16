@@ -79,7 +79,7 @@ it('keeps the allowed routes to the portal, sign-out, password and appearance ro
     $allowed = collect(webRoutes())->where('allowed', true)->pluck('name')->all();
 
     $outside = array_filter($allowed, fn (string $name): bool => ! Str::is(
-        ['governorate.*', 'home', 'logout', 'password.confirm*', 'profile.*', 'user-password.*', 'security.*', 'appearance.*'],
+        ['governorate.*', 'home', 'logout', 'password.confirm*', 'profile.*', 'user-password.*', 'appearance.*'],
         $name,
     ));
 
@@ -91,7 +91,7 @@ it('lets a governorate account use its portal and its account settings', functio
 
     $this->get(route('governorate.member-requests.index'))->assertOk();
     $this->get(route('profile.edit'))->assertOk();
-    $this->get(route('security.edit'))->assertOk();
+    $this->get(route('appearance.edit'))->assertOk();
     $this->get(route('governorate.home'))->assertOk();
 });
 

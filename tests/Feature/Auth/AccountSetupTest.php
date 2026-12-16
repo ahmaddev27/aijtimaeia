@@ -16,7 +16,7 @@ it('sends a user who must change the password away from every other page, withou
     $this->actingAs(User::factory()->mustChangePassword()->create())
         ->get(route($route))
         ->assertRedirect(route('profile.edit'));
-})->with(['dashboard', 'home', 'appearance.edit', 'security.edit']);
+})->with(['dashboard', 'home', 'appearance.edit']);
 
 it('lets logout through for a user who must change the password', function () {
     $this->actingAs(User::factory()->mustChangePassword()->create())
@@ -29,4 +29,4 @@ it('does not redirect a user who has no pending password change', function (stri
     $this->actingAs(User::factory()->create())
         ->get(route($route))
         ->assertOk();
-})->with(['dashboard', 'appearance.edit', 'profile.edit', 'security.edit']);
+})->with(['dashboard', 'appearance.edit', 'profile.edit']);

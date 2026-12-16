@@ -23,7 +23,8 @@ class UserObserver
         $this->cycleRememberTokenWhenAccessIsReset($user);
     }
 
-    // Whichever path changes the password or disables the account, every remembered device is dropped: the old «تذكرني» cookies no longer match the token.
+    // Whichever path changes the password or disables the account, every remembered device is dropped: the old
+    // «تذكرني» cookies no longer match the token.
     private function cycleRememberTokenWhenAccessIsReset(User $user): void
     {
         $reset = $user->isDirty('password')

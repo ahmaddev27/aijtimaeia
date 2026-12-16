@@ -56,7 +56,6 @@ const STAFF_SCREENS = [
     ['admin-member-intake', '/admin/member-intake'],
     ['admin-data-copy', '/admin/data-copy'],
     ['settings-profile', '/settings/profile'],
-    ['settings-security', '/settings/security'],
     ['settings-appearance', '/settings/appearance'],
 ];
 
@@ -68,7 +67,6 @@ const PORTAL_SCREENS = [
     ['portal-letters', '/governorate/letters'],
     ['portal-letter-create', '/governorate/letters/create'],
     ['portal-settings-profile', '/settings/profile'],
-    ['portal-settings-security', '/settings/security'],
 ];
 
 // Detail screens need an id found on a list page: [name, list page, pattern for the link, path built from the match].
