@@ -19,6 +19,9 @@ vi.mock('@/routes/case-studies', () => ({
         url: `/case-studies/${id}${options?.query ? '?send=1' : ''}`,
     }),
 }));
+vi.mock('@/routes/correspondences', () => ({
+    pdf: (id: number) => ({ url: `/correspondences/${id}/pdf` }),
+}));
 vi.mock('@/routes/admin/letter-settings', () => ({
     edit: () => ({ url: '/admin/letter-settings' }),
 }));
@@ -40,9 +43,11 @@ const rules: RowActionRules = {
     canUpdate: true,
     canDelete: true,
     canDisburse: true,
+    canViewLetters: true,
     recipientSet: true,
     notes: {
         needs_approval: 'يحتاج اعتماد',
+        letter_not_viewable: 'لا صلاحية عرض المراسلات',
         not_eligible: 'لا مراسلة',
         not_pending_update: 'لا تعديل بعد الصرف',
         not_pending_delete: 'لا حذف بعد الصرف',
@@ -118,6 +123,29 @@ describe('sendState', () => {
             reason({ send_mode: 'disburse' }, { canDisburse: false }),
         ).toBe('يحتاج اعتماد');
         expect(reason({ governorate_id: null })).toContain('لا محافظة');
+    });
+
+    it('prints the letter a study already has, whatever the recipient setting', () => {
+        const letter = { id: 8, number: '8/2026' };
+
+        expect(
+            sendState(row({ correspondence: letter }), {
+                ...rules,
+                recipientSet: false,
+            }),
+        ).toEqual({ kind: 'print', letter });
+    });
+
+    it('is off for a study with a letter when the viewer may not view letters', () => {
+        const state = sendState(
+            row({ correspondence: { id: 8, number: '8/2026' } }),
+            { ...rules, canViewLetters: false },
+        );
+
+        expect(state).toEqual({
+            kind: 'off',
+            reason: 'لا صلاحية عرض المراسلات',
+        });
     });
 
     it('shows the column only to someone who may print or correspond', () => {

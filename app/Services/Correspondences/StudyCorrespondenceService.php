@@ -12,7 +12,7 @@ use App\Services\Lookups\LookupMapCache;
 
 /**
  * What the «إرسال مراسلة» button of the study page needs (#280): what it does for this study's status, why it is
- * disabled, the letters the study is already in, and, for a pending study, the data of the disbursement dialog.
+ * disabled, its current letter, and, for a pending study, the data of the disbursement dialog.
  * It only decides what is shown; the routes and the services check everything again.
  */
 class StudyCorrespondenceService
@@ -47,11 +47,19 @@ class StudyCorrespondenceService
             'mode' => $mode,
             'disabled_reason' => $mode === self::MODE_DISBURSE && ! $canDisburse ? __('correspondences.needs_approval') : null,
             'recipient_set' => $this->correspondences->isRecipientSet(),
-            'letters' => $viewer->can(Permission::CorrespondencesView->value) ? $this->letters->lettersOfStudy((int) $study['id']) : [],
+            'letter' => $mode === self::MODE_CREATE ? $this->currentLetter((int) $study['id']) : null,
+            // Printing the letter needs `correspondences.view`; a creator without it sees the button off, with a reason.
+            'letter_viewable' => $viewer->can(Permission::CorrespondencesView->value),
             'disbursement' => $mode === self::MODE_DISBURSE && $canDisburse ? $this->disbursement($study) : null,
             // Only a flag to open a dialog: it is true just when the button itself would be enabled.
             'open' => $open && $mode === self::MODE_DISBURSE && $canDisburse && $this->correspondences->isRecipientSet(),
         ];
+    }
+
+    /** @return array{id: int, number: string}|null */
+    private function currentLetter(int $studyId): ?array
+    {
+        return $this->letters->currentLetters([$studyId])[$studyId] ?? null;
     }
 
     /** What a study of this status can do about a letter: the one rule the study page and the list share. */

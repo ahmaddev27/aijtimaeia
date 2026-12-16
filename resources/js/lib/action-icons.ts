@@ -20,6 +20,7 @@ import {
     LogIn,
     LogOut,
     Mail,
+    MailCheck,
     Moon,
     Pencil,
     Plus,
@@ -56,6 +57,8 @@ export const actionIcons = {
     print: Printer,
     // The same envelope as the «مراسلات الساحة» menu entry.
     sendCorrespondence: Mail,
+    // The same envelope with a tick: the study already has its letter, and the icon prints it.
+    printCorrespondence: MailCheck,
     // The app is always RTL, so "back" points right and "next" points left.
     back: ArrowRight,
     next: ArrowLeft,

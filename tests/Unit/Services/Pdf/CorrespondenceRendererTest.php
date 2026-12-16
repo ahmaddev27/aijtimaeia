@@ -122,3 +122,16 @@ it('prints two signatures side by side when there is a second signatory', functi
 
     expect($html)->toContain('موقع أول')->toContain('موقع ثان')->toContain('صفة الموقع الثاني')->toContain('<table class="signatures">');
 });
+
+it('still renders the closing and the signature when the reason is as long as a case description may be', function () {
+    $long = trim(str_repeat('ظروف اقتصادية صعبة جدا ومستمرة منذ مدة طويلة ', 110));
+    $data = correspondenceData(CorrespondenceKind::Individual, oneSignatory());
+    $data = new CorrespondenceData(...[...get_object_vars($data), 'reason' => mb_substr($long, 0, 5000)]);
+    $renderer = app(CorrespondenceRenderer::class);
+
+    $pdf = $renderer->render($data);
+
+    expect($pdf)->toStartWith('%PDF')
+        ->and($renderer->html($data))->toContain('وتفضلوا بقبول فائق الاحترام')->toContain('موقع أول')
+        ->and(PdfTextLines::of($pdf))->not->toBeEmpty();
+});

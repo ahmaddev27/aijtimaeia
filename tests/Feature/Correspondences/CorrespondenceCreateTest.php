@@ -26,36 +26,67 @@ function postCorrespondence(mixed $test, mixed $user, array $body)
 
 it('creates an individual correspondence and redirects to the list with the print flag', function () {
     $governorate = Governorate::factory()->create();
-    $study = Corr::study($governorate);
+    $study = Corr::study($governorate, state: ['case_description' => 'يعاني من مرض مزمن.']);
 
-    $response = postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id], 'reason' => 'سبب تجريبي']);
+    $response = postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id]]);
 
     $letter = Correspondence::query()->sole();
     $response->assertRedirect(route('correspondences.index'))->assertSessionHas('print', $letter->id);
-    expect($letter->reason)->toBe('سبب تجريبي')
+    expect($letter->reason)->toBe('مرض مزمن')
         ->and($letter->total_amount)->toBe('300.00')
         ->and($letter->currency)->toBe(Currency::Ils)
         ->and($letter->studies_count)->toBe(1);
 });
 
-it('falls back to the default reason and collapses the whitespace of a given one', function () {
-    $study = Corr::study();
-    $other = Corr::study();
-
+it('takes the reason from the case description and ignores a reason sent by the client', function () {
+    $plain = Corr::study(state: ['case_description' => "أسرة بلا دخل\n ثابت."]);
+    $empty = Corr::study(state: ['case_description' => '']);
     $user = Corr::user();
-    postCorrespondence($this, $user, ['kind' => 'individual', 'study_ids' => [$study->id], 'reason' => '  ']);
-    postCorrespondence($this, $user, ['kind' => 'individual', 'study_ids' => [$other->id], 'reason' => "مرض \n  شديد"]);
 
-    expect(Correspondence::query()->orderBy('id')->pluck('reason')->all())->toBe(['ظروف اقتصادية صعبة', 'مرض شديد']);
+    postCorrespondence($this, $user, ['kind' => 'individual', 'study_ids' => [$plain->id], 'reason' => 'سبب من العميل'])->assertSessionHasNoErrors();
+    postCorrespondence($this, $user, ['kind' => 'individual', 'study_ids' => [$empty->id]]);
+
+    expect(Correspondence::query()->orderBy('id')->pluck('reason')->all())
+        ->toBe(['الوضع التالي: أسرة بلا دخل ثابت', 'ظروف اقتصادية صعبة']);
 });
 
-it('rejects a reason with angle brackets or control characters', function (string $reason) {
-    $study = Corr::study();
+it('keeps the frozen reason when the description changes later', function () {
+    $study = Corr::study(state: ['case_description' => 'يعاني من مرض']);
+    postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id]]);
 
-    postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id], 'reason' => $reason])
-        ->assertSessionHasErrors(['reason' => __('correspondences.errors.reason_invalid')]);
-    expect(Correspondence::query()->count())->toBe(0);
-})->with(['tags' => ['<b>مرض</b>'], 'bracket' => ['مرض > شديد'], 'control' => ["مرض\x07شديد"]]);
+    $study->update(['case_description' => 'يعاني من شيء آخر']);
+
+    expect(Correspondence::query()->sole()->reason)->toBe('مرض');
+});
+
+it('refuses a second letter for a study, for both kinds, and names the first letter', function () {
+    $governorate = Governorate::factory()->create();
+    $study = Corr::study($governorate);
+    $other = Corr::study($governorate);
+    $user = Corr::user();
+    postCorrespondence($this, $user, ['kind' => 'individual', 'study_ids' => [$study->id]]);
+    $first = Correspondence::query()->sole();
+    $number = $first->outgoing_number.'/'.$first->outgoing_year;
+
+    $this->actingAs($user)->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id]])
+        ->assertSessionHasErrors('study_ids');
+    $this->actingAs($user)->post(route('correspondences.store'), ['kind' => 'group', 'study_ids' => [$study->id, $other->id]])
+        ->assertSessionHasErrors('study_ids');
+
+    expect(session('errors')->first('study_ids'))->toContain($number)
+        ->and(Correspondence::query()->count())->toBe(1);
+});
+
+it('allows a new letter after the disbursement was reverted and repeated', function () {
+    $study = Corr::study();
+    $user = Corr::user();
+    postCorrespondence($this, $user, ['kind' => 'individual', 'study_ids' => [$study->id]]);
+    $study->update(['disbursed_at' => now()->addMinute()]);
+
+    postCorrespondence($this, $user, ['kind' => 'individual', 'study_ids' => [$study->id]])->assertSessionHasNoErrors();
+
+    expect(Correspondence::query()->count())->toBe(2);
+});
 
 it('refuses to create a letter while the recipient is unset or still the default', function (string $name) {
     Corr::recipient($name);
@@ -113,14 +144,6 @@ it('answers 429 to the 121st print request of a user within a minute', function 
     }
 
     $this->get(route('correspondences.pdf', 999999))->assertStatus(429);
-});
-
-it('rejects a reason longer than 300 characters', function () {
-    $study = Corr::study();
-
-    postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id], 'reason' => str_repeat('ا', 301)])
-        ->assertSessionHasErrors('reason');
-    expect(Correspondence::query()->count())->toBe(0);
 });
 
 it('creates a group with a total per currency and keeps the amounts of each study', function () {

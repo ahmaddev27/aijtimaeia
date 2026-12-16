@@ -44,6 +44,7 @@ class CaseStudyController extends Controller
                 'import' => (bool) $request->user()?->can(Permission::CaseStudiesImport->value),
                 'export' => (bool) $request->user()?->can('case_studies.export'),
                 'correspond' => $canCorrespond,
+                'view_letters' => (bool) $request->user()?->can(Permission::CorrespondencesView->value),
                 'update' => (bool) $request->user()?->can(Permission::CaseStudiesUpdate->value),
                 'delete' => (bool) $request->user()?->can(Permission::CaseStudiesDelete->value),
                 'print' => (bool) $request->user()?->can(Permission::CaseStudiesPrint->value),
@@ -54,6 +55,7 @@ class CaseStudyController extends Controller
             // The words of a disabled «إرسال مراسلة» icon, so the list never keeps its own copy of the rules' texts.
             'send_notes' => [
                 'needs_approval' => __('correspondences.needs_approval'),
+                'letter_not_viewable' => __('correspondences.letter_not_viewable'),
                 'not_eligible' => __('correspondences.not_eligible'),
                 'not_pending_update' => __('case_studies.errors.not_pending_update'),
                 'not_pending_delete' => __('case_studies.errors.not_pending_delete'),

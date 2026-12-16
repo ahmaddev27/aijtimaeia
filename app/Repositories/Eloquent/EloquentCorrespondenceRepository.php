@@ -69,37 +69,38 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
             ->all();
     }
 
-    public function numbersOfStudies(array $studyIds): array
+    public function currentLetters(array $studyIds, bool $lock = false): array
     {
         if ($studyIds === []) {
             return [];
         }
 
-        $numbers = [];
-        foreach ($this->numbersQuery($studyIds)->get() as $row) {
-            $numbers[(int) $row->case_study_id][] = $row->outgoing_number.'/'.$row->outgoing_year;
+        $query = $this->currentLettersQuery($studyIds);
+        $lock && $query->lockForUpdate();
+
+        $letters = [];
+        foreach ($query->get() as $row) {
+            // Newest first: the first row of a study is its current letter.
+            $letters[(int) $row->case_study_id] ??= ['id' => (int) $row->id, 'number' => $row->outgoing_number.'/'.$row->outgoing_year];
         }
 
-        return $numbers;
-    }
-
-    public function lettersOfStudy(int $studyId): array
-    {
-        return $this->numbersQuery([$studyId])->get()
-            ->map(fn (object $row): array => ['id' => (int) $row->id, 'number' => $row->outgoing_number.'/'.$row->outgoing_year])
-            ->values()
-            ->all();
+        return $letters;
     }
 
     /**
+     * The statement of `currentLetters()`, public so the EXPLAIN test reads the plan of the real query.
+     *
      * @param  list<int>  $studyIds
      */
-    public function numbersQuery(array $studyIds): QueryBuilder
+    public function currentLettersQuery(array $studyIds): QueryBuilder
     {
-        return DB::table('correspondence_case_studies as pivot')
+        $query = DB::table('correspondence_case_studies as pivot')
             ->join('correspondences as letter', 'letter.id', '=', 'pivot.correspondence_id')
-            ->whereIn('pivot.case_study_id', $studyIds)
-            ->orderBy('pivot.id')
+            ->join('case_studies as study', 'study.id', '=', 'pivot.case_study_id')
+            ->whereIn('pivot.case_study_id', $studyIds);
+
+        return CurrentLetter::constrain($query, 'study')
+            ->orderByDesc('letter.id')
             ->select(['pivot.case_study_id', 'letter.id', 'letter.outgoing_number', 'letter.outgoing_year']);
     }
 }

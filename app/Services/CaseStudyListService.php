@@ -85,8 +85,8 @@ class CaseStudyListService
     }
 
     /**
-     * The numbers of the correspondences each disbursed row is already in (#280), one query for the page, so the
-     * selection column can say «سبق إدراجها»; and what each row can do about a letter (#363), from its status alone.
+     * The current letter of each disbursed row (one query for the page): the row's icon prints it and the selection
+     * column skips the row; and what each row can do about a letter (#363), from its status alone.
      *
      * @param  array{data: list<array<string, mixed>>, page: int, last_page: int, per_page: int, total: int, from: int|null, to: int|null}  $shaped
      * @return array{data: list<array<string, mixed>>, page: int, last_page: int, per_page: int, total: int, from: int|null, to: int|null}
@@ -94,8 +94,8 @@ class CaseStudyListService
     private function withLetters(array $shaped): array
     {
         $disbursed = collect($shaped['data'])->filter(fn (array $row): bool => $row['status']['value'] === CaseStudyStatus::Disbursed->value);
-        $numbers = $this->letters->numbersOfStudies($disbursed->pluck('id')->map(fn ($id): int => (int) $id)->values()->all());
-        $shaped['data'] = array_map(fn (array $row): array => $row + ['correspondence_numbers' => $numbers[(int) $row['id']] ?? [], 'send_mode' => StudyCorrespondenceService::modeOf($row['status']['value'])], $shaped['data']);
+        $current = $this->letters->currentLetters($disbursed->pluck('id')->map(fn ($id): int => (int) $id)->values()->all());
+        $shaped['data'] = array_map(fn (array $row): array => $row + ['correspondence' => $current[(int) $row['id']] ?? null, 'send_mode' => StudyCorrespondenceService::modeOf($row['status']['value'])], $shaped['data']);
 
         return $shaped;
     }

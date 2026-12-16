@@ -11,13 +11,18 @@ use App\Repositories\Contracts\PersonSearchRepository;
 use App\Services\Search\SearchQuery;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class EloquentCorrespondenceStudyRepository implements CorrespondenceStudyRepository
 {
     private const COLUMNS = [
         'id', 'person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'governorate_id', 'amount', 'currency', 'status',
     ];
+
+    /** The letter reads the description for its reason; the page of candidates does not need that long text. */
+    private const LOCKED_COLUMNS = [...self::COLUMNS, 'case_description'];
 
     /** The searches that point at persons; any other input (too short, a bad number) matches nothing. */
     private const PERSON_SEARCHES = [SearchType::Name, SearchType::NationalId, SearchType::IdPrefix, SearchType::PhoneFull, SearchType::PhonePrefix];
@@ -38,7 +43,8 @@ class EloquentCorrespondenceStudyRepository implements CorrespondenceStudyReposi
     {
         $query = $this->eligible(CaseStudy::query()->select(self::COLUMNS))
             ->where('governorate_id', $governorateId)
-            ->where('currency', $currency->value);
+            ->where('currency', $currency->value)
+            ->whereNotExists(fn (QueryBuilder $letters) => $this->currentLetterOf($letters));
 
         $this->narrowToPersons($query, $person);
 
@@ -47,11 +53,22 @@ class EloquentCorrespondenceStudyRepository implements CorrespondenceStudyReposi
 
     public function lockEligible(array $ids): Collection
     {
-        return $this->eligible(CaseStudy::query()->select(self::COLUMNS))
+        return $this->eligible(CaseStudy::query()->select(self::LOCKED_COLUMNS))
             ->whereIn('id', $ids)
             ->orderBy('id')
             ->lockForUpdate()
             ->get();
+    }
+
+    /** A study that already has its current letter is not offered again: one letter per study. */
+    private function currentLetterOf(QueryBuilder $letters): void
+    {
+        $letters->select(DB::raw('1'))
+            ->from('correspondence_case_studies as pivot')
+            ->join('correspondences as letter', 'letter.id', '=', 'pivot.correspondence_id')
+            ->whereColumn('pivot.case_study_id', 'case_studies.id');
+
+        CurrentLetter::constrain($letters, 'case_studies');
     }
 
     /**

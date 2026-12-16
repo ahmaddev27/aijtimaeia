@@ -39,7 +39,7 @@ import { create as importCreate } from '@/routes/case-studies/import';
 import { store as storeCorrespondence } from '@/routes/correspondences';
 import type { BreadcrumbItem } from '@/types';
 import { LetterDownload } from '../correspondences/letter-download';
-import { CorrespondenceReasonDialog } from './correspondence-reason-dialog';
+import { CorrespondenceConfirmDialog } from './correspondence-confirm-dialog';
 import { DeleteStudyDialog } from './delete-study-dialog';
 import { MonthlySheetDialog } from './monthly-sheet-dialog';
 import { RowActions, hasRowActions } from './row-actions';
@@ -64,7 +64,7 @@ type Row = {
     currency: string | null;
     currency_label: string | null;
     status: { value: string; label: string };
-    correspondence_numbers?: string[];
+    correspondence?: { id: number; number: string } | null;
     send_mode?: 'create' | 'disburse' | null;
     creator: string | null;
     created_at: string | null;
@@ -102,6 +102,7 @@ type Props = {
         export: boolean;
         import: boolean;
         correspond: boolean;
+        view_letters: boolean;
         update: boolean;
         delete: boolean;
         print: boolean;
@@ -304,6 +305,7 @@ export default function CaseStudiesIndex({
         canUpdate: can.update,
         canDelete: can.delete,
         canDisburse: can.disburse,
+        canViewLetters: can.view_letters,
         recipientSet,
         notes: sendNotes,
     };
@@ -313,7 +315,7 @@ export default function CaseStudiesIndex({
 
     const posting = useRef(false);
 
-    /** One study asks for its reason; two or more become one group letter, after a confirmation. */
+    /** One study asks for a confirmation; two or more become one group letter, after a confirmation. */
     const send = async () => {
         const [first] = chosen;
 
@@ -723,7 +725,7 @@ export default function CaseStudiesIndex({
                 />
             </PageContainer>
             {chosen.length === 1 && (
-                <CorrespondenceReasonDialog
+                <CorrespondenceConfirmDialog
                     studyId={chosen[0].id}
                     open={asking}
                     onOpenChange={setAsking}
@@ -731,7 +733,7 @@ export default function CaseStudiesIndex({
                 />
             )}
             {askedId !== null && (
-                <CorrespondenceReasonDialog
+                <CorrespondenceConfirmDialog
                     studyId={askedId}
                     open
                     onOpenChange={(open) => !open && setAskedId(null)}
