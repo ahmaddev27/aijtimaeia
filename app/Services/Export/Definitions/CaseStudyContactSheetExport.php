@@ -17,8 +17,8 @@ use Generator;
 use Illuminate\Support\Arr;
 
 /**
- * The monthly contact sheet (#350): one row per study of a month with the name, national ID, phone and sender, and
- * nothing else. The month is read on the date the status decides (ListDateBasis::forStatus) and cut at business-day
+ * The monthly contact sheet (#350): one row per study of a month with the name, national ID, phone, governorate,
+ * sector, region, task and sender, and nothing else. The month is read on the date the status decides (ListDateBasis::forStatus) and cut at business-day
  * midnight by the list filter itself. Needs `case_studies.view` too, because ID and phone are shown only to it.
  */
 final class CaseStudyContactSheetExport extends ExcelOnlyDefinition
@@ -29,7 +29,7 @@ final class CaseStudyContactSheetExport extends ExcelOnlyDefinition
 
     public const EARLIEST_MONTH = '2000-01';
 
-    private const COLUMN_KEYS = ['name', 'national_id', 'phone', 'sender'];
+    private const COLUMN_KEYS = ['name', 'national_id', 'phone', 'governorate', 'sector', 'region', 'task', 'sender'];
 
     public function __construct(
         private readonly CaseStudyListRepository $studies,

@@ -29,7 +29,10 @@ final class PersonColumns
         'source' => 'المصدر',
     ];
 
-    public const DEFAULTS = ['full_name', 'national_id', 'phone_primary', 'governorate', 'sector', 'region'];
+    public const DEFAULTS = ['full_name', 'national_id', 'phone_primary', 'governorate', 'sector', 'region', 'org_task'];
+
+    /** The organisational columns every export carries, hidden on screen or not (#358). */
+    public const STRUCTURE = ['governorate', 'sector', 'region', 'org_task'];
 
     /** @return list<string> */
     public static function allowed(): array
@@ -54,6 +57,21 @@ final class PersonColumns
         ));
 
         return $chosen;
+    }
+
+    /**
+     * The visible columns of an export: the user's choice plus the organisational columns, in display order.
+     *
+     * @return list<string>
+     */
+    public static function forExport(mixed $saved): array
+    {
+        $keys = self::resolve($saved);
+
+        return array_values(array_filter(
+            self::allowed(),
+            fn (string $key): bool => in_array($key, $keys, true) || in_array($key, self::STRUCTURE, true),
+        ));
     }
 
     /** @return list<array{key: string, label: string, required: bool}> */
