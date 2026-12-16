@@ -19,6 +19,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Inertia\Testing\AssertableInertia;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FakeViteManifest;
@@ -76,6 +78,26 @@ it('validates the same field rules as the staff form', function () {
         ->assertSessionHasErrors(['full_name', 'family_size', 'gender']);
 
     expect(MemberRequest::query()->count())->toBe(0)->and($this->ticket->fresh()->status)->toBe(IntakeTicketStatus::Active);
+});
+
+it('returns an incomplete form to the form itself although the browser sends no Referer, and keeps the check alive', function () {
+    ($this->submit)(['family_size' => '', 'housing_type' => ''])
+        ->assertRedirect(Kit::url('request'))
+        ->assertSessionHasErrors(['family_size', 'housing_type']);
+
+    expect(session('intake.verified'))->not->toBeNull()->and(MemberRequest::query()->count())->toBe(0);
+});
+
+it('says the page expired when an incomplete form lands on the form after the check ran out', function () {
+    $errors = (new ViewErrorBag)->put('default', new MessageBag(['family_size' => ['ناقص']]));
+
+    $this->withSession(['errors' => $errors])->get(Kit::url('request'))
+        ->assertRedirect(Kit::url('/'))
+        ->assertSessionHasErrors(['verification' => __('intake_public.errors.session_expired')]);
+});
+
+it('opens the start page without a notice for a visitor who never passed the check', function () {
+    $this->get(Kit::url('request'))->assertRedirect(Kit::url('/'))->assertSessionHasNoErrors();
 });
 
 describe('refusals', function () {
