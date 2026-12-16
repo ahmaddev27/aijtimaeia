@@ -4,8 +4,10 @@ namespace App\Repositories\Eloquent;
 
 use App\Enums\CaseStudyStatus;
 use App\Models\CaseStudy;
+use App\Models\MemberRequest;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyRepository;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Json;
 use Illuminate\Support\Collection;
 
@@ -15,15 +17,17 @@ class EloquentCaseStudyRepository implements CaseStudyRepository
 
     private const INSERT_CHUNK = 1000;
 
+    private const OUTCOME_COLUMNS = ['id', 'status', 'amount', 'currency', 'proposed_amount', 'proposed_currency'];
+
     private const AUDIT_COLUMNS = [
         'id', 'person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'family_size', 'housing_type',
-        'rent_amount', 'rent_currency', 'status', 'sender_type', 'sender_name',
+        'rent_amount', 'rent_currency', 'proposed_amount', 'proposed_currency', 'status', 'sender_type', 'sender_name',
     ];
 
     private const SHOW_COLUMNS = [
         'id', 'person_id', 'outgoing_number', 'outgoing_year', 'letter_date',
         'person_snapshot', 'task_title', 'sender_type', 'sender_committee_id', 'sender_name', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency',
-        'case_description', 'amount', 'currency', 'status', 'disbursed_at', 'disbursed_by', 'rejected_at', 'rejected_by',
+        'case_description', 'amount', 'currency', 'proposed_amount', 'proposed_currency', 'status', 'disbursed_at', 'disbursed_by', 'rejected_at', 'rejected_by',
         'rejection_reason', 'created_by', 'created_at', 'updated_at',
     ];
 
@@ -100,6 +104,32 @@ class EloquentCaseStudyRepository implements CaseStudyRepository
             ->whereBetween('outgoing_number', [$first, $last])
             ->orderBy('outgoing_number')
             ->get();
+    }
+
+    public function outcomesOfLetter(int $letterId): Collection
+    {
+        $requestByStudy = $this->linksQuery($letterId)->pluck('id', 'case_study_id');
+
+        if ($requestByStudy->isEmpty()) {
+            return new Collection;
+        }
+
+        return CaseStudy::query()
+            ->select(self::OUTCOME_COLUMNS)
+            ->whereIn('id', $requestByStudy->keys()->all())
+            ->get()
+            ->each(fn (CaseStudy $study) => $study->setAttribute('request_id', (int) $requestByStudy[$study->id]));
+    }
+
+    /**
+     * The requests of the letter that made a study, read by the letter's index; public so the EXPLAIN test reads the
+     * plan of the real statement. Two plain keyed reads instead of a join: the letter is at most a hundred requests.
+     *
+     * @return Builder<MemberRequest>
+     */
+    public function linksQuery(int $letterId): Builder
+    {
+        return MemberRequest::query()->select(['id', 'case_study_id'])->where('letter_id', $letterId)->whereNotNull('case_study_id');
     }
 
     public function findForShow(int $id): ?CaseStudy

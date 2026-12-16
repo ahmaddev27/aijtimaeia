@@ -2,6 +2,7 @@
 
 namespace App\Services\Governorate;
 
+use App\Enums\Currency;
 use App\Exceptions\ExportLimitReached;
 use App\Models\GovernorateLetter;
 use App\Models\User;
@@ -9,6 +10,7 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Export\ExportConcurrencyGuard;
 use App\Services\Pdf\GovernorateLetterDocument;
 use App\Services\Pdf\GovernorateLetterRenderer;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 
 /**
@@ -23,6 +25,7 @@ class GovernorateLetterPrinter
         private readonly GovernorateLetterRenderer $renderer,
         private readonly ExportConcurrencyGuard $guard,
         private readonly AuditLogger $audit,
+        private readonly ProposedTotals $totals,
     ) {}
 
     /** @throws ExportLimitReached another export or print holds the slot */
@@ -64,7 +67,17 @@ class GovernorateLetterPrinter
                 'phone' => $row['phone'],
                 'region' => $row['region'],
                 'summary' => $row['summary'],
+                'proposed' => $this->proposed($row),
             ], $letter->snapshot, array_keys($letter->snapshot)),
+            proposedTotals: $this->totals->labels($letter->snapshot),
         );
+    }
+
+    /** @param array<string, mixed> $row a frozen snapshot row */
+    private function proposed(array $row): ?string
+    {
+        $currency = Currency::tryFrom((string) ($row['proposed_currency'] ?? ''));
+
+        return $currency === null || ! isset($row['proposed_amount']) ? null : Money::exact((string) $row['proposed_amount'], $currency);
     }
 }

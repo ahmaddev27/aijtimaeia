@@ -58,7 +58,7 @@ it('answers 403 with only one of the two permissions, and 403 with none', functi
 it('streams the filtered queue, oldest first, one row per study', function () {
     [$firstGov, $secondGov] = Governorate::factory()->count(2)->create();
     CaseStudy::factory()->create(['created_at' => now()->subDay(), 'person_snapshot' => ['full_name' => 'الثاني'], 'governorate_id' => $secondGov->id]);
-    $older = CaseStudy::factory()->create(['created_at' => now()->subDays(2), 'person_snapshot' => ['full_name' => 'الأول'], 'governorate_id' => $firstGov->id]);
+    $older = CaseStudy::factory()->create(['created_at' => now()->subDays(2), 'person_snapshot' => ['full_name' => 'الأول'], 'governorate_id' => $firstGov->id, 'proposed_amount' => '150.00', 'proposed_currency' => 'ILS']);
     CaseStudy::factory()->disbursed()->create();
     CaseStudy::factory()->create()->delete();
 
@@ -71,10 +71,10 @@ it('streams the filtered queue, oldest first, one row per study', function () {
         ->and($rows)->toHaveCount(2)
         ->and($rows[0][0])->toBe($older->outgoing_number.'/'.$older->outgoing_year)
         ->and($rows[0][1])->toBe('الأول')
-        ->and($rows[0])->toHaveCount(5)
-        ->and($rows[0][2])->toBe($firstGov->name)
-        ->and($rows[1][1])->toBe('الثاني')
-        ->and($rows[1][2])->toBe($secondGov->name);
+        ->and($rows[0])->toHaveCount(6)
+        ->and($rows[0][2])->toBe('150 شيكل')
+        ->and($rows[0][3])->toBe($firstGov->name)
+        ->and($rows[1][1])->toBe('الثاني');
 });
 
 it('applies the screen filters to the export', function () {

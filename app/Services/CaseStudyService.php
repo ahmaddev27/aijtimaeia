@@ -183,7 +183,7 @@ class CaseStudyService
     {
         return Arr::only($study->getAttributes(), [
             'person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'family_size', 'housing_type',
-            'rent_amount', 'rent_currency', 'status', 'sender_type', 'sender_name',
+            'rent_amount', 'rent_currency', 'proposed_amount', 'proposed_currency', 'status', 'sender_type', 'sender_name',
         ]);
     }
 }

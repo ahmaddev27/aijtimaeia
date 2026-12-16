@@ -10,6 +10,12 @@ export type LetterRow = {
     created_at: string;
 };
 
+/** The committee's answer to a proposed amount, worked out from the study; «label» is the sentence to show. */
+export type LetterResult = {
+    status: 'pending' | 'approved' | 'changed' | 'rejected';
+    label: string;
+};
+
 export type LetterName = {
     serial: number;
     request_id: number;
@@ -18,10 +24,18 @@ export type LetterName = {
     phone: string | null;
     region: string | null;
     summary: string | null;
+    /** The amount the governorate proposed; null on a letter sent before proposals existed. */
+    proposed?: { amount: string; currency_label: string } | null;
+    /** The study the request made, only for a committee viewer who may open studies. */
+    study_id?: number | null;
+    /** The committee's answer, on the governorate's own page. */
+    result?: LetterResult | null;
 };
 
 export type LetterDetail = LetterRow & {
     note: string | null;
+    /** One total per currency, «450 شيكل»; empty for a letter without proposals. */
+    proposed_totals?: string[];
     names: LetterName[];
 };
 

@@ -24,12 +24,13 @@ class LetterController extends Controller
         return Inertia::render('governorate/letters/create', [
             'requests' => $pages->selectable($request->user(), $request->search()),
             'filters' => ['q' => $request->search() ?? ''],
+            'currencies' => $pages->currencies(),
         ]);
     }
 
     public function store(StoreGovernorateLetterRequest $request, GovernorateLetterService $letters): RedirectResponse
     {
-        $letter = $letters->send($request->user(), $request->requestIds(), $request->note());
+        $letter = $letters->send($request->user(), $request->requestIds(), $request->note(), $request->proposals());
 
         return to_route('governorate.letters.show', $letter->id)->with('status', __('governorate_letters.flash.sent'));
     }

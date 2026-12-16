@@ -24,7 +24,7 @@ final class PendingCaseStudiesExport implements ExportDefinition
 
     public const BATCH_SIZE = 1000;
 
-    private const COLUMN_KEYS = ['number', 'name', 'governorate', 'creator', 'created_on'];
+    private const COLUMN_KEYS = ['number', 'name', 'proposed', 'governorate', 'creator', 'created_on'];
 
     public function __construct(
         private readonly PendingCaseStudyRepository $queue,
@@ -131,6 +131,7 @@ final class PendingCaseStudiesExport implements ExportDefinition
         return [
             PendingRowPresenter::number($study),
             PendingRowPresenter::personName($study),
+            PendingRowPresenter::proposed($study),
             $study->governorate_id === null ? null : ($this->lookups->governorates()[$study->governorate_id] ?? null),
             $study->creator?->name,
             BusinessTime::fromUtc($study->created_at)->format('d-m-Y'),

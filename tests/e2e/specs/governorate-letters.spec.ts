@@ -23,6 +23,14 @@ async function expectPdf(page: Page, url: string) {
     expect(response.headers()['content-type']).toContain('application/pdf');
 }
 
+/** Gives every chosen request the same proposal, the way the «تطبيق على الكل» helper does. */
+async function applyToAll(page: Page, amount: string, currency: string) {
+    await page.locator('#proposal-shared-amount').fill(amount);
+    await page.locator('#proposal-shared-currency').click();
+    await page.getByRole('option', { name: currency }).click();
+    await page.getByRole('button', { name: 'تطبيق على الكل' }).click();
+}
+
 test.describe.configure({ mode: 'serial' });
 
 test.describe('governorate letters (governorate A account)', () => {
@@ -88,6 +96,14 @@ test.describe('governorate letters (governorate A account)', () => {
 
         await page.getByLabel(/ملاحظة للجنة/).fill(NOTE);
         await page.getByRole('button', { name: /^إرسال للجنة \(2\)/ }).click();
+        await expect(page.getByText('المبلغ المقترح مطلوب.').first()).toBeVisible();
+
+        await applyToAll(page, '100', 'شيكل');
+        await page
+            .getByLabel(`المبلغ المقترح لـ ${data.member_requests.approved_2.name}`)
+            .fill('250.50');
+        await expect(page.getByRole('status')).toContainText('350.50');
+        await page.getByRole('button', { name: /^إرسال للجنة \(2\)/ }).click();
 
         const dialog = page.getByRole('alertdialog');
 
@@ -120,6 +136,8 @@ test.describe('governorate letters (governorate A account)', () => {
             page.getByText(data.member_requests.approved_1.name).first(),
         ).toBeVisible();
         await expect(page.getByText(NOTE).first()).toBeVisible();
+        await expect(page.getByText('مجموع المبلغ المقترح').first()).toBeVisible();
+        await expect(page.getByText('بانتظار اللجنة').first()).toBeVisible();
         await expectPdf(page, `/governorate/letters/${letter.id}/pdf`);
     });
 
@@ -166,6 +184,7 @@ test.describe('governorate letters (governorate A account)', () => {
         await expect(
             page.getByRole('region', { name: 'الطلبات المختارة' }),
         ).toContainText(last);
+        await applyToAll(page, '75', 'دولار');
         await page.getByRole('button', { name: /^إرسال للجنة \(2\)/ }).click();
         await page
             .getByRole('alertdialog')
@@ -272,5 +291,58 @@ test.describe('incoming letters (system manager)', () => {
             page.getByRole('button', { name: 'طباعة PDF' }),
         ).toBeVisible();
         await expectPdf(page, `/incoming-letters/${letter.id}/pdf`);
+    });
+});
+
+test.describe('the committee decides on the proposed amounts (disbursement approver)', () => {
+    test.use({ storageState: stateFile('approver') });
+
+    test('approves one request as the governorate proposed it', async ({ page }) => {
+        await page.goto('/disbursements');
+        await page
+            .getByPlaceholder('رقم الصادر أو الهوية أو الاسم')
+            .fill(data.member_requests.approved_1.name);
+        await page.getByRole('button', { name: 'بحث', exact: true }).click();
+        await page.getByRole('button', { name: 'تم الصرف' }).click();
+
+        await expect(page.locator('#disburse-amount')).toHaveValue('100');
+        await expect(page.getByRole('note')).toContainText(
+            'المبلغ المقترح من المحافظة',
+        );
+        await page
+            .getByRole('button', { name: 'تأكيد الصرف', exact: true })
+            .click();
+
+        await expect(page.getByText('تم تأكيد الصرف.').first()).toBeVisible();
+    });
+
+    test('approves another with a different amount, the proposal stays in view', async ({
+        page,
+    }) => {
+        await page.goto('/disbursements');
+        await page
+            .getByPlaceholder('رقم الصادر أو الهوية أو الاسم')
+            .fill(data.member_requests.approved_2.name);
+        await page.getByRole('button', { name: 'بحث', exact: true }).click();
+        await page.getByRole('button', { name: 'تم الصرف' }).click();
+        await page.locator('#disburse-amount').fill('200');
+
+        await expect(page.getByRole('note')).toContainText('250.5');
+        await page
+            .getByRole('button', { name: 'تأكيد الصرف', exact: true })
+            .click();
+
+        await expect(page.getByText('تم تأكيد الصرف.').first()).toBeVisible();
+    });
+});
+
+test.describe('the governorate sees the committee decision (governorate A account)', () => {
+    test.use({ storageState: stateFile('staff') });
+
+    test('shows approved as it is, and changed with the new amount', async ({ page }) => {
+        await page.goto(`/governorate/letters/${letter.id}`);
+
+        await expect(page.getByText('اعتُمد كما هو').first()).toBeVisible();
+        await expect(page.getByText('عُدّل إلى 200 شيكل').first()).toBeVisible();
     });
 });

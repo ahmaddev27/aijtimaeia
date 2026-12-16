@@ -2,6 +2,8 @@ export type PendingRow = {
     id: number;
     number: string;
     person_name: string;
+    /** What the governorate proposed in its letter («150 شيكل»), or null. */
+    proposed: string | null;
     governorate: string | null;
     creator: string | null;
     created_on: string;

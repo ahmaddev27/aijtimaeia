@@ -18,6 +18,8 @@
         table.names { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: {{ $fontSize - 3 }}pt; border: 2px solid #000; }
         table.names th, table.names td { border: 1px solid #000; padding: 6px 5px; text-align: center; font-weight: bold; color: #000; background-color: #FFFFFF; }
         table.names th { background-color: #92D050; }
+        table.names td.amount { white-space: nowrap; }
+        .totals { margin-top: 8px; font-weight: bold; }
         .signature { margin-top: 40px; text-align: left; font-weight: bold; }
     </style>
 </head>
@@ -55,7 +57,7 @@
 <table class="names">
     <thead>
         <tr>
-@foreach (['serial', 'name', 'national_id', 'phone', 'region', 'summary'] as $column)
+@foreach (['serial', 'name', 'national_id', 'phone', 'region', 'summary', ...($document->hasProposals() ? ['proposed'] : [])] as $column)
             <th>{{ __('governorate_letters.pdf.columns.'.$column) }}</th>
 @endforeach
         </tr>
@@ -69,10 +71,17 @@
             <td>{!! $phrases->ltr($row['phone']) !!}</td>
             <td>{{ $row['region'] }}</td>
             <td>{{ $row['summary'] }}</td>
+        @if ($document->hasProposals())
+            <td class="amount">{{ $row['proposed'] ?? '' }}</td>
+        @endif
         </tr>
     @endforeach
     </tbody>
 </table>
+
+@if ($document->hasProposals())
+<div class="totals">{{ __('governorate_letters.proposal.total') }} : {{ implode(' - ', $document->proposedTotals) }}</div>
+@endif
 
 <div class="signature">
     <div>{{ $document->accountName }}</div>

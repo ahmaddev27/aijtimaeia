@@ -75,10 +75,19 @@ final class CaseStudyFieldRules
     /** @return array<string, array<int, mixed>> */
     public static function disbursementRules(): array
     {
+        return [...self::amountRules(), ...self::budgetLineRules()];
+    }
+
+    /**
+     * An amount and its currency: the disbursement's and the governorate's proposed amount follow the same limits.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function amountRules(): array
+    {
         return [
             'amount' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:'.self::MAX_AMOUNT],
             'currency' => ['required', Rule::enum(Currency::class)],
-            ...self::budgetLineRules(),
         ];
     }
 

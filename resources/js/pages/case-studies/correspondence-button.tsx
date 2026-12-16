@@ -10,6 +10,7 @@ import {
     RecipientHint,
 } from '../correspondences/recipient-hint';
 import { ApproveDialog } from '../disbursements/approve-dialog';
+import type { ProposedAmount } from '../disbursements/approve-dialog';
 import type { CardBudget } from '../disbursements/budget-warning';
 import { CorrespondenceReasonDialog } from './correspondence-reason-dialog';
 
@@ -35,6 +36,8 @@ type StudyFacts = {
     number: string;
     amount: string | null;
     currency: string | null;
+    /** What the governorate proposed, shown in the approval dialog. */
+    proposed?: ProposedAmount | null;
 };
 
 /**
@@ -95,6 +98,7 @@ export function CorrespondenceButton({
                     outgoingNumber={study.number}
                     amount={study.amount}
                     currency={study.currency}
+                    proposed={study.proposed}
                     currencies={kept.currencies}
                     budget={kept.budget}
                     governorate={kept.governorate}

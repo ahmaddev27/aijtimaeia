@@ -270,6 +270,51 @@ describe('ApproveDialog', () => {
         });
     });
 
+    describe('proposed amount', () => {
+        const proposed = {
+            amount: '200.50',
+            currency: 'ILS',
+            currency_label: 'شيكل',
+        };
+        const openProposed = () =>
+            render(
+                <ApproveDialog
+                    studyId={7}
+                    outgoingNumber="12/2026"
+                    amount={null}
+                    currency={null}
+                    proposed={proposed}
+                    currencies={currencies}
+                    open
+                    onOpenChange={vi.fn()}
+                />,
+            );
+
+        it('opens pre-filled with the governorate proposal and says where it came from', () => {
+            openProposed();
+
+            expect(amountField().value).toBe('200.5');
+            expect(
+                screen.getByRole('note').textContent,
+            ).toContain('المبلغ المقترح من المحافظة');
+        });
+
+        it('keeps the proposal line while the committee types another amount and posts that amount', () => {
+            openProposed();
+            fireEvent.change(amountField(), { target: { value: '150' } });
+
+            expect(screen.getByRole('note').textContent).toContain('200.5');
+
+            submit();
+
+            expect(inertia.router.post.mock.calls[0][1]).toEqual({
+                amount: '150',
+                currency: 'ILS',
+                budget_fund_id: null,
+            });
+        });
+    });
+
     describe('budget warning', () => {
         it('warns while the typed amount is more than what is left in its currency, and still allows the disbursement', () => {
             openWithBudget();

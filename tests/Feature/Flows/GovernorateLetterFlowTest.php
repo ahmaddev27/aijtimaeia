@@ -10,6 +10,7 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\AuthorizationHelpers;
 use Tests\Support\FakeViteManifest;
+use Tests\Support\GovernorateTestKit as Kit;
 use Tests\Support\IntakeTestKit;
 
 uses(RefreshDatabase::class);
@@ -32,15 +33,15 @@ it('walks a request from the governorate decision to the letter the committee pr
     $this->post(route('governorate.member-requests.reject', $reject), ['reason' => 'بيانات ناقصة'])->assertSessionHasNoErrors();
 
     // Only the accepted request can travel in the letter.
-    $this->post(route('governorate.letters.store'), ['request_ids' => [$reject->id]])->assertSessionHasErrors('request_ids');
-    $this->post(route('governorate.letters.store'), ['request_ids' => [$accept->id], 'note' => 'للمعالجة'])->assertSessionHasNoErrors();
+    $this->post(route('governorate.letters.store'), Kit::letterInput([$reject->id]))->assertSessionHasErrors('request_ids');
+    $this->post(route('governorate.letters.store'), Kit::letterInput([$accept->id], ['note' => 'للمعالجة']))->assertSessionHasNoErrors();
     $letter = GovernorateLetter::query()->sole();
     expect($accept->fresh()->letter_id)->toBe($letter->id);
     $study = CaseStudy::query()->sole();
     expect($accept->fresh()->case_study_id)->toBe($study->id)
         ->and($study->status)->toBe(CaseStudyStatus::Pending)
         ->and($study->sender_governorate_id)->toBe($account->governorate_id);
-    $this->post(route('governorate.letters.store'), ['request_ids' => [$accept->id]])->assertSessionHasErrors('request_ids');
+    $this->post(route('governorate.letters.store'), Kit::letterInput([$accept->id]))->assertSessionHasErrors('request_ids');
     $this->get(route('governorate.letters.pdf', $letter->id))->assertOk();
 
     // The committee sees it new, opens it, and prints the same names.

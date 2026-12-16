@@ -92,7 +92,7 @@ interface MemberRequestRepository
     public function update(MemberRequest $request, array $attributes): MemberRequest;
 
     /**
-     * Which requests of a letter the committee finished: only their ids and `processed_at`.
+     * Which requests of a letter the committee finished: only their ids, `processed_at` and the study each made.
      *
      * @return Collection<int, MemberRequest>
      */
