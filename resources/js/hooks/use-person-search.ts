@@ -6,7 +6,14 @@ import { createRequestScheduler } from '@/lib/request-scheduler';
 import { index } from '@/routes/persons';
 
 /** Only the table's props are reloaded; lookups and column options stay as they are. */
-const PARTIAL = ['results', 'query', 'filters', 'sort', 'dir'];
+const PARTIAL = [
+    'results',
+    'searchError',
+    'query',
+    'filters',
+    'sort',
+    'dir',
+];
 
 type Search = { state: SearchState; replace: boolean };
 

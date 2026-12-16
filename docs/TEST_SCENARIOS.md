@@ -49,6 +49,7 @@
 | بحث بالاسم بأي ترتيب مع توحيد الهمزة | إيجابي | باحث | Playwright: `persons.spec.ts` + Pest: `tests/Feature/Persons` |
 | بحث بالجوال | إيجابي | باحث | Playwright: `persons.spec.ts` |
 | بحث بلا نتائج يعرض حالة فارغة | سلبي | باحث | Playwright: `persons.spec.ts` |
+| كتابة الهوية رقماً رقماً بتوقفات أطول من مهلة التأخير تنتهي بصف الشخص بلا رسالة قديمة؛ والنص غير المكتمل يعيد 200 مع `searchError` بلا نتائج ولا flash، والتصدير يرفضه (#357) | إيجابي/سلبي | باحث | Playwright: `persons.spec.ts` + Pest: `Persons/PersonSearchTest.php` + Vitest: `pages/persons/index.test.tsx` |
 | فلتر المحافظة | إيجابي | باحث | Playwright: `persons.spec.ts` |
 | فتح صفحة التفاصيل | إيجابي | باحث | Playwright: `persons.spec.ts` |
 | تعديل شخص بصلاحية التعديل | إيجابي | باحث | Playwright: `persons.spec.ts` |
@@ -152,6 +153,7 @@
 | التقديم عبر الرابط مرة واحدة لكل هوية للأبد: طلب سابق مرفوض أو مرسل بكتاب أو مرفوض قديم بلا `active_person_id` يمنع تقديماً جديداً بتذكرة أخرى بالرسالة العامة نفسها، والتذكرة لا تقبل هوية ثانية، والرفض لا يفرّغ `active_person_id` (#265) | سلبي | عضو (زائر)، حساب محافظة | Pest: `PublicIntakeSubmitTest.php` + `Flows/PublicIntakeFlowTest.php` + `Explain/MemberRequestExplainTest.php` + Playwright: `governorate-letters.spec.ts` |
 | صفحة الفورم تحمل بيانات الشخص المتحقق منه وحده بأعمدة صريحة، `no-store`، ولا يتغير سجل الشخص (#241) | إيجابي | عضو (زائر) | Pest: `PublicIntakeSubmitTest.php` |
 | الفورم يعرض قيم التعبئة وتبقى قابلة للتعديل، وبعد خطأ تحقق تبقى القيم المكتوبة لا قيم التعبئة (#241) | إيجابي | عضو (زائر) | Vitest: `pages/intake/form.test.tsx` |
+| إرسال الفورم ناقصاً يُبقي العضو في الفورم مع رسائل الحقول وكل ما كتبه ورسالة «لم يُرسل الطلب»، ولا تُصرف التذكرة، وإن انتهت مهلة التحقق تظهر رسالة انتهاء الصلاحية (#354) | سلبي | عضو (زائر) | Playwright: `intake.spec.ts` + Pest: `PublicIntakeSubmitTest.php` + Vitest: `pages/intake/form.test.tsx` |
 | حقل الهوية: تلميح «رقم من 9 خانات» ورفض أي رقم غير 9 خانات في المتصفح بخطأ مضمّن قبل الإرسال (#241) | سلبي | عضو (زائر) | Playwright: `intake.spec.ts` + Vitest: `pages/intake/start.test.tsx` |
 | فشل بأرقام تذكرة غير موجودة لا يُحسب على الهوية فلا يقفل العضو، والتذكرة الصحيحة تنجح بعدها من عنوان آخر (#269) | سلبي | عضو (زائر) | Pest: `PublicIntakeVerifyTest.php` + `Flows/PublicIntakeFlowTest.php` |
 | فرملة المصدر: بعد 20 فشلاً في الساعة (أي هوية) يفشل كل تحقق من المصدر، ولا يتأثر مصدر آخر، وعناوين /64 لـ IPv6 تُحسب معاً (#269) | سلبي | عضو (زائر) | Pest: `PublicIntakeVerifyTest.php` |

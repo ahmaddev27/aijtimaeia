@@ -47,7 +47,7 @@ class PublicIntakeController extends Controller
         $result = $verification->verify($request->code(), $request->nationalId(), ClientSource::key($request));
 
         if (! $result->isVerified()) {
-            return back()->withErrors(['verification' => $result->outcome->label()]);
+            return to_route('intake.public.start')->withErrors(['verification' => $result->outcome->label()]);
         }
 
         $this->state($request)->remember((int) $result->ticketId, (int) $result->personId);
@@ -61,7 +61,7 @@ class PublicIntakeController extends Controller
         $verified = $state->current();
 
         if ($verified === null) {
-            return to_route('intake.public.start');
+            return $this->startAgain($request);
         }
 
         $values = $prefill->forVerified($verified['ticket_id'], $verified['person_id']);
@@ -118,6 +118,16 @@ class PublicIntakeController extends Controller
     private function state(Request $request): VerifiedIntakeSession
     {
         return new VerifiedIntakeSession($request->session());
+    }
+
+    /** A submit with invalid fields lands on the form: when the check ran out meanwhile, the start page has to say so. */
+    private function startAgain(Request $request): RedirectResponse
+    {
+        $redirect = to_route('intake.public.start');
+
+        return $request->session()->has('errors')
+            ? $redirect->withErrors(['verification' => __('intake_public.errors.session_expired')])
+            : $redirect;
     }
 
     private function restart(IntakeVerificationOutcome $outcome): RedirectResponse
