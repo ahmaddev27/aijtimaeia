@@ -197,14 +197,14 @@ it('fills the existing data with the command: a dry run writes nothing and a rea
     $version = DataVersion::current();
 
     $this->artisan('persons:fill-other-names', ['--dry-run' => true])
-        ->expectsOutputToContain('أشخاص ستتغيّر أسماؤهم الأخرى: 1')->assertSuccessful();
+        ->expectsOutputToContain('أفراد ستتغيّر أسماؤهم الأخرى: 1')->assertSuccessful();
     expect($person->fresh()->other_names)->toBeNull()->and(Activity::query()->where('log_name', AuditLogName::Import->value)->count())->toBe(0)
         ->and(DataVersion::current())->toBe($version);
 
-    $this->artisan('persons:fill-other-names')->expectsOutputToContain('أشخاص تغيّرت أسماؤهم الأخرى: 1')->assertSuccessful();
+    $this->artisan('persons:fill-other-names')->expectsOutputToContain('أفراد تغيّرت أسماؤهم الأخرى: 1')->assertSuccessful();
     expect($person->fresh()->other_names)->toBe(['سمير خالد الحداد'])->and(DataVersion::current())->toBeGreaterThan($version);
 
-    $this->artisan('persons:fill-other-names')->expectsOutputToContain('أشخاص تغيّرت أسماؤهم الأخرى: 0')->assertSuccessful();
+    $this->artisan('persons:fill-other-names')->expectsOutputToContain('أفراد تغيّرت أسماؤهم الأخرى: 0')->assertSuccessful();
     expect($person->fresh()->other_names)->toBe(['سمير خالد الحداد']);
 });
 

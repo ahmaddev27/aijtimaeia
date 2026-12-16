@@ -68,8 +68,8 @@ class FillOtherNamesCommand extends Command
     private function report(OtherNamesTotals $totals, bool $dryRun): void
     {
         $this->info($dryRun ? 'تشغيل تجريبي: لم يُكتب شيء.' : 'تمت التعبئة.');
-        $this->line('أشخاص فُحصوا: '.$totals->scanned);
-        $this->line('أشخاص لهم أسماء أخرى: '.$totals->withOtherNames);
-        $this->line(($dryRun ? 'أشخاص ستتغيّر أسماؤهم الأخرى: ' : 'أشخاص تغيّرت أسماؤهم الأخرى: ').$totals->changed);
+        $this->line('أفراد فُحصوا: '.$totals->scanned);
+        $this->line('أفراد لهم أسماء أخرى: '.$totals->withOtherNames);
+        $this->line(($dryRun ? 'أفراد ستتغيّر أسماؤهم الأخرى: ' : 'أفراد تغيّرت أسماؤهم الأخرى: ').$totals->changed);
     }
 }
