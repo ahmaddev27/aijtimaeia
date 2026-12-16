@@ -130,22 +130,78 @@ it('rejects invalid input with a 422', function (array $params, string $field) {
     'unknown sort' => [['q' => 'محمد', 'sort' => 'phone_primary'], 'sort'],
     'sql in sort' => [['q' => 'محمد', 'sort' => 'id; DROP TABLE persons'], 'sort'],
     'bad direction' => [['q' => 'محمد', 'dir' => 'sideways'], 'dir'],
-    'two digits' => [['q' => '12'], 'q'],
-    'eight digits not 05' => [['q' => '12345678'], 'q'],
-    'ten digits not 05' => [['q' => '1234567890'], 'q'],
-    'eleven digits' => [['q' => '12345678901'], 'q'],
-    'one letter' => [['q' => 'ع'], 'q'],
-    'one letter with filter' => [['q' => 'ع', 'governorate_id' => 1], 'q'],
-    'verified alone' => [['is_verified' => 1], 'filters'],
-    'gender alone' => [['gender' => 'male'], 'filters'],
-    'source alone' => [['source' => 'manual'], 'filters'],
-    'valid id status alone' => [['id_status' => 'valid'], 'filters'],
 ]);
 
-it('explains invalid digits in Arabic', function () {
-    $this->actingAs(searcher())->getJson(route('persons.index', ['q' => '12']))
-        ->assertJsonValidationErrors(['q' => 'أدخل 9 أرقام للهوية أو رقم جوال.']);
+/** The page answered the refused query itself: 200, no results, the reason in its own prop, nothing flashed. */
+function expectRefused($response, string $message): void
+{
+    $response->assertOk()->assertSessionHasNoErrors();
+    $props = $response->viewData('page')['props'];
+
+    expect($props['searchError'])->toBe($message)
+        ->and($props['results']['data'])->toBe([])
+        ->and($props['results']['total'])->toBe(0);
+}
+
+it('answers a text that cannot be searched yet with a message and no results, not a redirect', function (array $params, string $message) {
+    makePerson('خالد سالم');
+
+    expectRefused($this->actingAs(searcher())->get(route('persons.index', $params)), $message);
+})->with([
+    'two digits' => [['q' => '12'], 'أدخل 9 أرقام للهوية أو رقم جوال.'],
+    'eight digits not 05' => [['q' => '12345678'], 'أدخل 9 أرقام للهوية أو رقم جوال.'],
+    'ten digits not 05' => [['q' => '1234567890'], 'أدخل 9 أرقام للهوية أو رقم جوال.'],
+    'eleven digits' => [['q' => '12345678901'], 'أدخل 9 أرقام للهوية أو رقم جوال.'],
+    'one letter' => [['q' => 'ع'], 'أدخل حرفين على الأقل للبحث بالاسم.'],
+    'one letter with filter' => [['q' => 'ع', 'governorate_id' => 1], 'أدخل حرفين على الأقل للبحث بالاسم.'],
+    'verified alone' => [['is_verified' => 1], 'لا يمكن الفلترة بالتحقق أو الجنس أو المصدر وحدها، أضف فلتراً آخر أو نص بحث.'],
+    'gender alone' => [['gender' => 'male'], 'لا يمكن الفلترة بالتحقق أو الجنس أو المصدر وحدها، أضف فلتراً آخر أو نص بحث.'],
+    'source alone' => [['source' => 'manual'], 'لا يمكن الفلترة بالتحقق أو الجنس أو المصدر وحدها، أضف فلتراً آخر أو نص بحث.'],
+    'valid id status alone' => [['id_status' => 'valid'], 'لا يمكن الفلترة بالتحقق أو الجنس أو المصدر وحدها، أضف فلتراً آخر أو نص بحث.'],
+]);
+
+it('keeps the typed text in the answer to a refused query', function () {
+    $page = $this->actingAs(searcher())->get(route('persons.index', ['q' => '1234']))->viewData('page');
+
+    expect($page['props']['query'])->toBe('1234');
 });
+
+it('shows the person for the full number right after a refused partial one, with no leftover error', function () {
+    $nationalId = FakeNationalId::withChecksum();
+    makePerson('خالد سالم', ['national_id' => $nationalId]);
+    $user = searcher();
+
+    expectRefused($this->actingAs($user)->get(route('persons.index', ['q' => substr($nationalId, 0, 5)])), 'أدخل 9 أرقام للهوية أو رقم جوال.');
+    $page = $this->actingAs($user)->get(route('persons.index', ['q' => $nationalId]))->assertOk()->assertSessionHasNoErrors()->viewData('page');
+
+    expect($page['props']['searchError'])->toBeNull()
+        ->and(array_column($page['props']['results']['data'], 'full_name'))->toBe(['خالد سالم']);
+});
+
+it('never reaches the database or the search cache for a refused query', function () {
+    makePerson('خالد سالم');
+    $user = searcher();
+    $this->actingAs($user)->get(route('persons.index'))->assertOk();
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    $this->actingAs($user)->get(route('persons.index', ['q' => '12']))->assertOk();
+
+    $touched = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $sql): bool => str_contains($sql, '`persons`'));
+    expect($touched)->toBeEmpty();
+});
+
+it('still refuses a persons export of a text that cannot be searched yet', function (array $params, string $field) {
+    Permission::findOrCreate('persons.export', 'web');
+    $user = tap(User::factory()->create())->givePermissionTo('persons.export');
+
+    $this->actingAs($user)->getJson(route('persons.export', $params))
+        ->assertStatus(422)->assertJsonValidationErrors($field);
+})->with([
+    'partial number' => [['q' => '12'], 'q'],
+    'one letter' => [['q' => 'ع'], 'q'],
+    'secondary filter alone' => [['gender' => 'male'], 'filters'],
+]);
 
 it('accepts a secondary filter together with a search or an indexed filter', function () {
     $governorate = Governorate::factory()->create();
@@ -241,10 +297,11 @@ it('does not fail or widen the result for SQL injection attempts', function (str
     "عز') UNION SELECT 1 --",
 ]);
 
-it('rejects a lone wildcard or backslash with an Arabic message instead of scanning', function (string $input) {
+it('refuses a lone wildcard or backslash with an Arabic message instead of scanning', function (string $input) {
     makePerson('خالد سالم');
 
-    $this->actingAs(searcher())->get(route('persons.index', ['q' => $input]))->assertSessionHasErrors('q');
+    expect($this->actingAs(searcher())->get(route('persons.index', ['q' => $input]))->assertOk()->assertSessionHasNoErrors()
+        ->viewData('page')['props']['searchError'])->not->toBeNull();
 })->with(['%', '_ _', '\\']);
 
 it('strips boolean mode operators from the name', function () {

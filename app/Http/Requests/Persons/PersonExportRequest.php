@@ -17,12 +17,26 @@ class PersonExportRequest extends PersonSearchRequest
     public function after(): array
     {
         return [
-            ...parent::after(),
             function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $this->refuseUnusableSearch($validator);
+
                 if ($validator->errors()->isEmpty() && $this->criteria()->isEmpty()) {
                     $validator->errors()->add('q', __('export.errors.nothing_to_export'));
                 }
             },
         ];
+    }
+
+    private function refuseUnusableSearch(Validator $validator): void
+    {
+        foreach (['q' => $this->queryError(), 'filters' => $this->filterError()] as $key => $message) {
+            if ($message !== null) {
+                $validator->errors()->add($key, $message);
+            }
+        }
     }
 }
