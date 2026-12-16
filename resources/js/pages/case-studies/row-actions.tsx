@@ -95,7 +95,7 @@ function SendButton({
                 aria-label={label}
             >
                 <Link href={show(row.id, { query: { send: 1 } })}>
-                    <ActionIcon name="print" />
+                    <ActionIcon name="sendCorrespondence" />
                 </Link>
             </Button>
         );
@@ -111,7 +111,7 @@ function SendButton({
                 variant="ghost"
                 size="icon"
                 className={buttonClass}
-                icon={actionIcons.print}
+                icon={actionIcons.sendCorrespondence}
                 aria-label={label}
                 aria-describedby={state.kind === 'off' ? reasonId : undefined}
                 disabled={state.kind === 'off'}
@@ -218,7 +218,7 @@ function DeleteIcon({
     );
 }
 
-/** The icons of a study row, in this order: its letter as a PDF, «إرسال مراسلة», edit and delete.: its letter as a PDF, and «إرسال مراسلة». */
+/** The icons of a study row, in this order: its letter as a PDF, «إرسال مراسلة», edit and delete. */
 export function RowActions({
     row,
     rules,
@@ -233,13 +233,16 @@ export function RowActions({
     const pending = isPending(row);
 
     return (
-        <div data-slot="row-actions" className="flex flex-wrap items-center gap-1">
+        <div
+            data-slot="row-actions"
+            className="flex flex-wrap items-center gap-1"
+        >
             {rules.canPrint && (
                 <DownloadButton
                     variant="ghost"
                     size="icon"
                     className={buttonClass}
-                    icon={actionIcons.downloadPdf}
+                    icon={actionIcons.print}
                     aria-label={`طباعة دراسة الحالة ${row.number}`}
                     href={letter(row.id).url}
                 />

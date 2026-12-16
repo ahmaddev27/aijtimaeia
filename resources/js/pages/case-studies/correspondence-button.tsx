@@ -76,7 +76,7 @@ export function CorrespondenceButton({
                 type="button"
                 variant="outline"
                 className="min-h-11"
-                icon={actionIcons.print}
+                icon={actionIcons.sendCorrespondence}
                 disabled={disabledReason !== null}
                 title={disabledReason ?? undefined}
                 onClick={() =>

@@ -658,7 +658,7 @@ export default function CaseStudiesIndex({
                                                     row={row}
                                                     rules={actions.rules}
                                                     onAsk={actions.onAsk}
-                    onDelete={actions.onDelete}
+                                                    onDelete={actions.onDelete}
                                                 />
                                             </Td>
                                         )}
