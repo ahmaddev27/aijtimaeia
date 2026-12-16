@@ -34,7 +34,7 @@ return [
     /** A4 (default) or A5. */
     'paper' => env('LETTER_PAPER', 'A4'),
 
-    /** Blank space kept at the top for pre-printed letterhead paper, in millimetres. */
+    /** Blank space kept at the top for pre-printed letterhead paper, and the most an uploaded picture may take (mm). */
     'letterhead_height_mm' => (int) env('LETTER_LETTERHEAD_HEIGHT_MM', 45),
 
     /**

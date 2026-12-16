@@ -229,12 +229,20 @@ it('refuses a missing image', function () {
         ->assertSessionHasErrors('image');
 });
 
-it('switches to the image header once an image exists, and back to blank when it is removed', function () {
+it('prints an uploaded image at once, keeps it when blank paper is chosen, and goes back to blank when it is removed', function () {
+    $mode = fn (): string => app(SettingsService::class)->letter()->headerMode;
+    $upload = fn () => $this->post(route('admin.letter-settings.header-image.store'), ['image' => UploadedFile::fake()->createWithContent('h.png', tinyPng())]);
     $this->actingAs(settingsManager());
-    $this->post(route('admin.letter-settings.header-image.store'), ['image' => UploadedFile::fake()->createWithContent('h.png', tinyPng())]);
 
-    $this->put(route('admin.letter-settings.update'), letterPayload(['header_mode' => 'image']))->assertSessionHasNoErrors();
-    expect(app(SettingsService::class)->letter()->headerMode)->toBe('image');
+    $upload()->assertSessionHasNoErrors();
+    expect($mode())->toBe('image');
+
+    $this->put(route('admin.letter-settings.update'), letterPayload(['header_mode' => 'blank']))->assertSessionHasNoErrors();
+    expect($mode())->toBe('blank')
+        ->and(app(SettingsService::class)->headerImage())->not->toBeNull();
+
+    $upload()->assertSessionHasNoErrors();
+    expect($mode())->toBe('image');
 
     $this->delete(route('admin.letter-settings.header-image.destroy'))->assertRedirect();
 

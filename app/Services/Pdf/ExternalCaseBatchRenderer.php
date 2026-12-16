@@ -30,8 +30,7 @@ final class ExternalCaseBatchRenderer
             'date' => ArabicDate::date($document->issuedAt),
             'fontFamily' => self::FONT_FAMILY,
             'fontSize' => (int) $this->config->get('letter.font_size_pt'),
-            'letterheadImage' => $this->letter->letterheadImage(),
-            'letterheadHeight' => (int) $this->config->get('letter.letterhead_height_mm'),
+            'letterhead' => $this->letter->letterhead(),
         ])->render();
     }
 

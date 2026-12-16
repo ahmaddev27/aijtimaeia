@@ -297,12 +297,14 @@ export default function LetterSettings({
                                 error={errors.header_mode}
                                 hint={
                                     hasHeaderImage
-                                        ? 'توجد صورة ترويسة مرفوعة.'
-                                        : 'ارفع صورة الترويسة أدناه لاستخدام الترويسة بصورة.'
+                                        ? 'توجد صورة ترويسة مرفوعة. اختر الورقة البيضاء إذا كنت تطبع على ورق مُروَّس.'
+                                        : 'ارفع صورة الترويسة أدناه فتُطبع في كل الكتب تلقائياً.'
                                 }
                                 wide
                             >
                                 <Select
+                                    // An upload or a removal changes the mode on the server; the key makes the list follow it.
+                                    key={settings.header_mode}
                                     name="header_mode"
                                     form={FORM_ID}
                                     defaultValue={settings.header_mode}
@@ -363,7 +365,7 @@ export default function LetterSettings({
 
                     <FormSection
                         title="صورة الترويسة"
-                        description="تُستخدم عند اختيار «صورة الترويسة». تُرفع وتُحذف بشكل مستقل عن زر حفظ الإعدادات."
+                        description="تُطبع في كل الكتب فور رفعها. تُرفع وتُحذف بشكل مستقل عن زر حفظ الإعدادات."
                     >
                         {/* preserveState: the unsaved edits of the main form sit in uncontrolled fields; a remount would bring back the saved values. */}
                         <HeaderImagePreview present={hasHeaderImage} />
