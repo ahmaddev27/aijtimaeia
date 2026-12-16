@@ -18,7 +18,8 @@ use Illuminate\Support\Arr;
 
 /**
  * The monthly contact sheet (#350): one row per study of a month with the name, national ID, phone, governorate,
- * sector, region, task and sender, and nothing else. The month is read on the date the status decides (ListDateBasis::forStatus) and cut at business-day
+ * sector, region, task, amount, currency, weekday, date and sender, and nothing else. The weekday and
+ * the date are those of the date that puts the study in the month. The month is read on the date the status decides (ListDateBasis::forStatus) and cut at business-day
  * midnight by the list filter itself. Needs `case_studies.view` too, because ID and phone are shown only to it.
  */
 final class CaseStudyContactSheetExport extends ExcelOnlyDefinition
@@ -29,7 +30,7 @@ final class CaseStudyContactSheetExport extends ExcelOnlyDefinition
 
     public const EARLIEST_MONTH = '2000-01';
 
-    private const COLUMN_KEYS = ['name', 'national_id', 'phone', 'governorate', 'sector', 'region', 'task', 'sender'];
+    private const COLUMN_KEYS = ['name', 'national_id', 'phone', 'governorate', 'sector', 'region', 'task', 'amount', 'currency', 'day', 'date', 'sender'];
 
     public function __construct(
         private readonly CaseStudyListRepository $studies,
@@ -114,11 +115,11 @@ final class CaseStudyContactSheetExport extends ExcelOnlyDefinition
         return ['month' => true] + array_map(fn (): bool => true, $used);
     }
 
-    /** @return Generator<int, list<string|null>> */
+    /** @return Generator<int, list<scalar|null>> */
     public function rows(ExportCriteria $criteria): iterable
     {
         foreach ($this->studies->stream($this->filters($criteria), self::BATCH_SIZE)->chunk(self::BATCH_SIZE) as $chunk) {
-            yield from $this->rows->present($chunk->all());
+            yield from $this->rows->present($chunk->all(), $this->filters($criteria)->dateBasis);
         }
     }
 

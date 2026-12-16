@@ -127,8 +127,8 @@ function Fields({ options, filters }: Omit<Props, 'open' | 'onOpenChange'>) {
                 data-testid="sheet-note"
             >
                 يُحسب الشهر حسب {basis}. يحتوي الملف على الاسم ورقم الهوية
-                ورقم الجوال والمحافظة والقاطع والمنطقة والمهمة والجهة المرسلة
-                فقط.
+                ورقم الجوال والمحافظة والقاطع والمنطقة والمهمة والمبلغ والعملة
+                واليوم والتاريخ والجهة المرسلة فقط.
             </p>
             <DialogFooter className="gap-2">
                 <DownloadButton

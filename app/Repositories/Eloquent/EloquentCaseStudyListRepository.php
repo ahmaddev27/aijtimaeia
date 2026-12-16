@@ -19,6 +19,7 @@ class EloquentCaseStudyListRepository implements CaseStudyListRepository
     private const COLUMNS = [
         'id', 'person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'governorate_id',
         'amount', 'currency', 'status', 'created_by', 'created_at', 'sender_name', 'task_title',
+        'disbursed_at', 'rejected_at',
     ];
 
     /** The columns the sheets of studies read from a person: contacts and the organisational ids, nothing else. */

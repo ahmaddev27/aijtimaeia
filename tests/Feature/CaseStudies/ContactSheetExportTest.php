@@ -65,7 +65,7 @@ function sheetFor(User $user, array $query): array
     return array_slice(sheetRowsOf($response->streamedContent()), 1);
 }
 
-it('writes the eight headings in order and nothing else, one row per study', function () {
+it('writes the twelve headings in order and nothing else, one row per study', function () {
     $person = Person::factory()->create(['full_name' => 'اسم كشف تجريبي']);
     CaseStudy::factory()->count(2)->create(['person_id' => $person->id, 'letter_date' => '2025-01-10', 'amount' => 98765, 'currency' => 'ILS', 'sender_name' => 'جهة الكشف']);
     $user = sheetUser();
@@ -73,10 +73,10 @@ it('writes the eight headings in order and nothing else, one row per study', fun
     $response = $this->actingAs($user)->get(route('exports.download', ['type' => 'case_study_contact_sheet', 'month' => '2025-01']));
     $rows = sheetRowsOf($response->streamedContent());
 
-    expect($rows[0])->toBe(['الاسم', 'رقم الهوية', 'رقم الجوال', 'المحافظة', 'القاطع', 'المنطقة', 'المهمة', 'الجهة المرسلة'])
+    expect($rows[0])->toEqual(['الاسم', 'رقم الهوية', 'رقم الجوال', 'المحافظة', 'القاطع', 'المنطقة', 'المهمة', 'المبلغ', 'العملة', 'اليوم', 'التاريخ', 'الجهة المرسلة'])
         ->and($rows)->toHaveCount(3)
-        ->and($rows[1])->toBe(['اسم كشف تجريبي', $person->national_id, $person->phone_primary, null, null, null, null, 'جهة الكشف'])
-        ->and($rows[1])->toHaveCount(8);
+        ->and($rows[1])->toEqual(['اسم كشف تجريبي', $person->national_id, $person->phone_primary, null, null, null, null, 98765, 'شيكل', 'الجمعة', '10-01-2025', 'جهة الكشف'])
+        ->and($rows[1])->toHaveCount(12);
     $response->assertHeader('Cache-Control', 'no-store, private');
 });
 
@@ -120,7 +120,7 @@ it('writes the governorate, sector, region and task after the phone: the study o
     CaseStudy::factory()->create(['person_id' => $person->id, 'letter_date' => '2025-01-11', 'sender_name' => 'b']);
     CaseStudy::factory()->create(['person_id' => $bare->id, 'letter_date' => '2025-01-12', 'sender_name' => 'c']);
 
-    $rows = collect(sheetFor(sheetUser(), ['month' => '2025-01']))->keyBy(7);
+    $rows = collect(sheetFor(sheetUser(), ['month' => '2025-01']))->keyBy(11);
 
     expect(array_slice($rows['a'], 3, 4))->toBe([$studyGovernorate->name, $sector->name, $region->name, 'مهمة الدراسة'])
         ->and(array_slice($rows['b'], 3, 4))->toBe([$home->name, $sector->name, $region->name, $task->name])
@@ -136,12 +136,40 @@ it('still writes the structure of a deleted person', function () {
     expect(sheetFor(sheetUser(), ['month' => '2025-01'])[0][4])->toBe($sector->name);
 });
 
+it('writes the amount as a number with its own currency, never summed', function () {
+    CaseStudy::factory()->create(['letter_date' => '2025-01-10', 'amount' => 150.5, 'currency' => 'USD', 'sender_name' => 'usd']);
+    CaseStudy::factory()->create(['letter_date' => '2025-01-10', 'amount' => 400, 'currency' => 'ILS', 'sender_name' => 'ils']);
+    CaseStudy::factory()->create(['letter_date' => '2025-01-10', 'sender_name' => 'none']);
+
+    $rows = collect(sheetFor(sheetUser(), ['month' => '2025-01']))->keyBy(11);
+
+    expect($rows)->toHaveCount(3)
+        ->and(array_slice($rows['usd'], 7, 2))->toEqual([150.5, 'دولار'])
+        ->and(array_slice($rows['ils'], 7, 2))->toEqual([400, 'شيكل'])
+        ->and(array_slice($rows['none'], 7, 2))->toBe([null, null]);
+});
+
+it('reads the weekday and date from the date that puts the study in the month', function () {
+    // The business zone is UTC+2 in January: 22:30 UTC on the 14th is 00:30 of the 15th.
+    CaseStudy::factory()->disbursed()->create(['disbursed_at' => '2025-01-14 22:30:00', 'letter_date' => '2024-12-01', 'sender_name' => 'd']);
+    CaseStudy::factory()->rejected()->create(['rejected_at' => '2025-01-20 10:00:00', 'letter_date' => '2024-12-02', 'sender_name' => 'r']);
+    CaseStudy::factory()->create(['letter_date' => '2025-01-26', 'sender_name' => 'p']);
+
+    $disbursed = sheetFor(sheetUser(), ['month' => '2025-01', 'status' => 'disbursed']);
+    $rejected = sheetFor(sheetUser(), ['month' => '2025-01', 'status' => 'rejected']);
+    $pending = sheetFor(sheetUser(), ['month' => '2025-01']);
+
+    expect(array_slice($disbursed[0], 9, 2))->toBe(['الأربعاء', '15-01-2025'])
+        ->and(array_slice($rejected[0], 9, 2))->toBe(['الاثنين', '20-01-2025'])
+        ->and(array_slice($pending[0], 9, 2))->toBe(['الأحد', '26-01-2025']);
+});
+
 it('puts the letter date on the first and last day of the month in its month', function () {
     foreach (['2024-12-31', '2025-01-01', '2025-01-31', '2025-02-01'] as $day) {
         CaseStudy::factory()->create(['letter_date' => $day, 'sender_name' => $day]);
     }
 
-    $senders = collect(sheetFor(sheetUser(), ['month' => '2025-01']))->pluck(7)->sort()->values()->all();
+    $senders = collect(sheetFor(sheetUser(), ['month' => '2025-01']))->pluck(11)->sort()->values()->all();
 
     expect($senders)->toBe(['2025-01-01', '2025-01-31']);
 });
@@ -153,7 +181,7 @@ it('cuts a disbursed month at business-day midnight', function () {
         CaseStudy::factory()->disbursed()->create(['disbursed_at' => $utc, 'letter_date' => '2020-05-05', 'sender_name' => $name]);
     }
 
-    $senders = collect(sheetFor(sheetUser(), ['month' => '2025-01', 'status' => 'disbursed']))->pluck(7)->sort()->values()->all();
+    $senders = collect(sheetFor(sheetUser(), ['month' => '2025-01', 'status' => 'disbursed']))->pluck(11)->sort()->values()->all();
 
     expect($senders)->toBe(['first', 'last']);
 });
@@ -162,7 +190,7 @@ it('reads the rejection date for a rejected month and ignores the letter date', 
     CaseStudy::factory()->rejected()->create(['rejected_at' => '2025-01-15 10:00:00', 'letter_date' => '2020-05-05', 'sender_name' => 'in']);
     CaseStudy::factory()->rejected()->create(['rejected_at' => '2025-03-15 10:00:00', 'letter_date' => '2025-01-15', 'sender_name' => 'out']);
 
-    expect(collect(sheetFor(sheetUser(), ['month' => '2025-01', 'status' => 'rejected']))->pluck(7)->all())->toBe(['in']);
+    expect(collect(sheetFor(sheetUser(), ['month' => '2025-01', 'status' => 'rejected']))->pluck(11)->all())->toBe(['in']);
 });
 
 it('reads the letter date for pending studies and for no status', function () {
@@ -172,8 +200,8 @@ it('reads the letter date for pending studies and for no status', function () {
     $pending = sheetFor(sheetUser(), ['month' => '2025-01', 'status' => 'pending']);
     $all = sheetFor(sheetUser(), ['month' => '2025-01']);
 
-    expect(collect($pending)->pluck(7)->all())->toBe(['pending-in'])
-        ->and(collect($all)->pluck(7)->sort()->values()->all())->toBe(['disbursed-by-letter', 'pending-in']);
+    expect(collect($pending)->pluck(11)->all())->toBe(['pending-in'])
+        ->and(collect($all)->pluck(11)->sort()->values()->all())->toBe(['disbursed-by-letter', 'pending-in']);
 });
 
 it('filters by governorate and by sender', function () {
@@ -188,8 +216,8 @@ it('filters by governorate and by sender', function () {
     $byOther = sheetFor(sheetUser(), ['month' => '2025-01', 'sender' => 'other']);
 
     expect($byGovernorate)->toHaveCount(2)
-        ->and(collect($byCommittee)->pluck(7)->all())->toBe(['match'])
-        ->and(collect($byOther)->pluck(7)->all())->toBe(['other-sender']);
+        ->and(collect($byCommittee)->pluck(11)->all())->toBe(['match'])
+        ->and(collect($byOther)->pluck(11)->all())->toBe(['other-sender']);
 });
 
 it('answers 403 for a user missing either permission', function (array $permissions) {
@@ -235,7 +263,7 @@ it('audits the download with filter keys and the rows, and no personal data', fu
         ->and($json)->not->toContain((string) $person->national_id)
         ->and($json)->not->toContain((string) $person->phone_primary)
         ->and($json)->not->toContain('جهة لا تظهر')
-        ->and($entry->properties['columns'])->toBe(['name', 'national_id', 'phone', 'governorate', 'sector', 'region', 'task', 'sender']);
+        ->and($entry->properties['columns'])->toBe(['name', 'national_id', 'phone', 'governorate', 'sector', 'region', 'task', 'amount', 'currency', 'day', 'date', 'sender']);
 });
 
 it('refuses a second download of the same user while one runs', function () {
