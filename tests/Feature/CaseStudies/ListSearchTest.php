@@ -7,15 +7,20 @@ use App\Models\Person;
 use App\Models\User;
 use App\Services\Lookups\LookupMapCache;
 use App\Support\ArabicNormalizer;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\CommittedData;
 use Tests\Support\FakeViteManifest;
 
-uses(RefreshDatabase::class);
+// InnoDB FULLTEXT only sees committed rows, so the name searches cannot run inside a rolled-back transaction.
+uses(DatabaseTruncation::class);
+
+afterAll(fn () => CommittedData::purge());
 
 beforeEach(function () {
+    CommittedData::track();
     FakeViteManifest::install();
     app(LookupMapCache::class)->forgetAll();
 });

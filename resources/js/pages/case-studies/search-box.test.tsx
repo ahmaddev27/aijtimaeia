@@ -1,18 +1,25 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import '@/test/dom';
 import { CaseStudySearchBox } from './search-box';
 
 afterEach(cleanup);
 
+const show = (props: ComponentProps<typeof CaseStudySearchBox>) =>
+    render(
+        <TooltipProvider>
+            <CaseStudySearchBox {...props} />
+        </TooltipProvider>,
+    );
+
 describe('CaseStudySearchBox', () => {
     it('has a label, is at least 44px tall and sends what is typed', () => {
         const onChange = vi.fn();
 
-        render(
-            <CaseStudySearchBox value="" error={null} onChange={onChange} />,
-        );
+        show({ value: '', error: null, onChange });
         const box = screen.getByLabelText('بحث بالاسم أو رقم الهوية');
         fireEvent.change(box, { target: { value: 'خالد' } });
 
@@ -24,26 +31,18 @@ describe('CaseStudySearchBox', () => {
     it('clears the text with its own button', () => {
         const onChange = vi.fn();
 
-        render(
-            <CaseStudySearchBox
-                value="خالد"
-                error={null}
-                onChange={onChange}
-            />,
-        );
+        show({ value: 'خالد', error: null, onChange });
         fireEvent.click(screen.getByLabelText('مسح البحث'));
 
         expect(onChange).toHaveBeenCalledWith('');
     });
 
     it('says under the box why the text cannot be searched', () => {
-        render(
-            <CaseStudySearchBox
-                value="1"
-                error="أدخل اسماً من حرفين على الأقل أو رقم هوية من 9 أرقام."
-                onChange={() => {}}
-            />,
-        );
+        show({
+            value: '1',
+            error: 'أدخل اسماً من حرفين على الأقل أو رقم هوية من 9 أرقام.',
+            onChange: () => {},
+        });
         const box = screen.getByLabelText('بحث بالاسم أو رقم الهوية');
 
         expect(
