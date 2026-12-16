@@ -27,7 +27,7 @@ export function CaseStudySearchBox({ value, error, onChange }: Props) {
                     autoComplete="off"
                     aria-invalid={error !== null}
                     aria-describedby={error === null ? undefined : errorId}
-                    placeholder="الاسم بأي ترتيب، أو رقم الهوية"
+                    placeholder="الاسم بأي ترتيب، أو الهوية"
                     className="min-h-11 pe-12"
                     onChange={(event) => onChange(event.target.value)}
                 />
