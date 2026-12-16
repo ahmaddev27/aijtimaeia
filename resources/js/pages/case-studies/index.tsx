@@ -119,6 +119,9 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'دراسات الحالة', href: index() },
 ];
 
+/** The creator is also on the study page: a small laptop leaves it out so the action icons fit without scrolling. */
+const CREATOR_CELL = 'max-[85rem]:hidden';
+
 type Selection = {
     chosen: Row[];
     onToggle: (row: Row, checked: boolean) => void;
@@ -602,9 +605,9 @@ export default function CaseStudiesIndex({
                                             />
                                         </Th>
                                     )}
-                                    <Th className="w-28">رقم الصادر</Th>
-                                    <Th className="min-w-56">الاسم</Th>
-                                    <Th className="w-32 text-end">المبلغ</Th>
+                                    <Th className="w-24">رقم الصادر</Th>
+                                    <Th className="min-w-48">الاسم</Th>
+                                    <Th className="w-28 text-end">المبلغ</Th>
                                     <Th className="w-28">الحالة</Th>
                                     <Th>المحافظة</Th>
                                     <Th>
@@ -617,7 +620,7 @@ export default function CaseStudiesIndex({
                                             تاريخ الكتاب
                                         </Button>
                                     </Th>
-                                    <Th className="max-xl:hidden">المُنشئ</Th>
+                                    <Th className={CREATOR_CELL}>المُنشئ</Th>
                                     {actions && <Th>إجراءات</Th>}
                                 </tr>
                             </thead>
@@ -669,7 +672,7 @@ export default function CaseStudiesIndex({
                                         <Td>
                                             <LtrText>{row.letter_date}</LtrText>
                                         </Td>
-                                        <Td className="max-xl:hidden">
+                                        <Td className={CREATOR_CELL}>
                                             {row.creator ?? '—'}
                                         </Td>
                                         {actions && (

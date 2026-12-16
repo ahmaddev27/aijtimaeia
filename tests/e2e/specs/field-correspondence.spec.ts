@@ -301,4 +301,39 @@ test.describe('row actions of the studies list (manager)', () => {
             page.getByRole('button', { name: /^حذف دراسة الحالة/ }).first(),
         ).toBeDisabled();
     });
+
+    for (const width of [1280, 1366, 1536]) {
+        test(`the four icons stay on one line and the table fits at ${width}px`, async ({
+            page,
+        }, testInfo) => {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto('/case-studies?status=disbursed');
+
+            const actions = page
+                .locator('table [data-slot="row-actions"]')
+                .first();
+            await expect(actions).toBeVisible();
+
+            const tops = await actions.evaluate((row) =>
+                [...row.children].map((icon) =>
+                    Math.round(icon.getBoundingClientRect().top),
+                ),
+            );
+            const hidden = await page
+                .locator('table')
+                .first()
+                .evaluate(
+                    ({ parentElement: frame }) =>
+                        (frame?.scrollWidth ?? 0) - (frame?.clientWidth ?? 0),
+                );
+
+            await testInfo.attach(`case-studies-${width}`, {
+                body: await page.screenshot(),
+                contentType: 'image/png',
+            });
+            expect(tops).toHaveLength(4);
+            expect(new Set(tops).size, 'lines of icons').toBe(1);
+            expect(hidden, 'pixels behind a sideways scroll').toBe(0);
+        });
+    }
 });

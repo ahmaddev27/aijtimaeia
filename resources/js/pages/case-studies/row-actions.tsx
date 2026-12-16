@@ -71,8 +71,6 @@ export const hasRowActions = (rules: RowActionRules): boolean =>
 /** Edit and delete follow the server's rule (CaseStudyEditService::lockPending): a pending study only. */
 const isPending = (row: ActionRow): boolean => row.status.value === 'pending';
 
-const buttonClass = 'size-11 md:size-11';
-
 function SendButton({
     row,
     state,
@@ -87,13 +85,7 @@ function SendButton({
 
     if (state.kind === 'visit') {
         return (
-            <Button
-                asChild
-                variant="ghost"
-                size="icon"
-                className={buttonClass}
-                aria-label={label}
-            >
+            <Button asChild variant="ghost" size="icon" aria-label={label}>
                 <Link href={show(row.id, { query: { send: 1 } })}>
                     <ActionIcon name="sendCorrespondence" />
                 </Link>
@@ -110,7 +102,6 @@ function SendButton({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className={buttonClass}
                 icon={actionIcons.sendCorrespondence}
                 aria-label={label}
                 aria-describedby={state.kind === 'off' ? reasonId : undefined}
@@ -146,7 +137,6 @@ function OffIcon({
                 type="button"
                 variant={variant}
                 size="icon"
-                className={buttonClass}
                 icon={icon}
                 aria-label={label}
                 aria-describedby={reasonId}
@@ -169,13 +159,7 @@ function EditIcon({ row, reason }: { row: ActionRow; reason: string | null }) {
     }
 
     return (
-        <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className={buttonClass}
-            aria-label={label}
-        >
+        <Button asChild variant="ghost" size="icon" aria-label={label}>
             <Link href={edit(row.id)}>
                 <ActionIcon name="edit" />
             </Link>
@@ -210,7 +194,6 @@ function DeleteIcon({
             type="button"
             variant="soft-destructive"
             size="icon"
-            className={buttonClass}
             icon={actionIcons.delete}
             aria-label={label}
             onClick={() => onDelete(row.id)}
@@ -235,13 +218,13 @@ export function RowActions({
     return (
         <div
             data-slot="row-actions"
-            className="flex flex-wrap items-center gap-1"
+            // `w-max` keeps the icons on one line: a table cell may otherwise shrink to the width of one icon.
+            className="flex w-max items-center gap-1"
         >
             {rules.canPrint && (
                 <DownloadButton
                     variant="ghost"
                     size="icon"
-                    className={buttonClass}
                     icon={actionIcons.print}
                     aria-label={`طباعة دراسة الحالة ${row.number}`}
                     href={letter(row.id).url}
