@@ -244,13 +244,13 @@ it('continues the outgoing numbers of the same sequence', function () {
     expect(CaseStudy::query()->orderBy('outgoing_number')->pluck('outgoing_number')->all())->toBe([2, 3]);
 });
 
-function senderCommittee(string $name, bool $active = true): Committee
+function importSenderCommittee(string $name, bool $active = true): Committee
 {
     return Committee::factory()->create(['name' => $name, 'name_normalized' => $name, 'is_active' => $active]);
 }
 
 it('links a sender that is the name of an active committee, with hamza and space variants, and prints its own name', function () {
-    $committee = senderCommittee('لجنة أبو المرسل في الاستيراد');
+    $committee = importSenderCommittee('لجنة أبو المرسل في الاستيراد');
     app(LookupMapCache::class)->forgetAll();
 
     sendFile(importer(), importFile([Book::newPerson(['sender' => '  لجنة   ابو المرسل في الاستيراد '])]))->assertSessionHasNoErrors();
@@ -262,7 +262,7 @@ it('links a sender that is the name of an active committee, with hamza and space
 });
 
 it('keeps another text as an other sender, trimmed, and shows each row with how it was understood', function () {
-    $committee = senderCommittee('لجنة المطابقة');
+    $committee = importSenderCommittee('لجنة المطابقة');
     app(LookupMapCache::class)->forgetAll();
     $file = importFile([Book::newPerson(['sender' => 'لجنة المطابقه']), Book::newPerson(['sender' => ' جهة حرة ']), Book::newPerson(['sender' => 'لجنة المطابقة'])]);
 
@@ -281,7 +281,7 @@ it('keeps another text as an other sender, trimmed, and shows each row with how 
 });
 
 it('never links the name of an inactive committee', function () {
-    senderCommittee('لجنة موقوفة للاستيراد', active: false);
+    importSenderCommittee('لجنة موقوفة للاستيراد', active: false);
     app(LookupMapCache::class)->forgetAll();
 
     sendFile(importer(), importFile([Book::newPerson(['sender' => 'لجنة موقوفة للاستيراد'])]))->assertSessionHasNoErrors();
@@ -293,8 +293,8 @@ it('never links the name of an inactive committee', function () {
 });
 
 it('does not guess when two active committees have the same normalised name', function () {
-    senderCommittee('لجنة التوأم');
-    senderCommittee('لجنه التوأم');
+    importSenderCommittee('لجنة التوأم');
+    importSenderCommittee('لجنه التوأم');
     app(LookupMapCache::class)->forgetAll();
 
     $json = checkFile(importer(), importFile([Book::newPerson(['sender' => 'لجنة التوأم'])]))->assertOk()->assertJsonPath('ok', false)->json();
@@ -327,7 +327,7 @@ it('tells a file made with the old template to download the new one', function (
 });
 
 it('keeps the number of queries the same whatever the senders are', function () {
-    senderCommittee('لجنة الاستعلامات');
+    importSenderCommittee('لجنة الاستعلامات');
     app(LookupMapCache::class)->forgetAll();
     $user = importer();
     $count = function (array $senders) use ($user): int {
