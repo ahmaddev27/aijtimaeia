@@ -4,11 +4,13 @@ namespace App\Services\Budgets;
 
 use App\Enums\Currency;
 use App\Repositories\Contracts\BudgetFundRepository;
+use App\Repositories\Contracts\GovernorateBudgetRepository;
+use App\Services\Lookups\LookupMapCache;
 use App\Support\MinorUnits;
 
 /**
  * What the approval card says about the budget: what is left of the current month on the letter's own governorate and
- * on every active fund, in each currency, and, when the letter's amount is more than what is left of its own line in its
+ * on every other active governorate and every active fund, in each currency, and, when the letter's amount is more than what is left of its own line in its
  * currency, a warning. The screen picks the line the approver chooses. It never blocks the disbursement.
  */
 class BudgetCardService
@@ -16,6 +18,8 @@ class BudgetCardService
     public function __construct(
         private readonly BudgetReportService $report,
         private readonly BudgetFundRepository $funds,
+        private readonly GovernorateBudgetRepository $budgets,
+        private readonly LookupMapCache $lookups,
     ) {}
 
     /** Left-to-right isolate (U+2066 and U+2069), so a minus sign and the digits keep their order inside Arabic text. */
@@ -25,7 +29,7 @@ class BudgetCardService
     }
 
     /**
-     * @return array{remaining: list<array{currency: string, label: string, remaining: string}>, funds: list<array{id: int, name: string, remaining: list<array{currency: string, label: string, remaining: string}>}>, warning: string|null} `remaining` is empty when the letter has no governorate
+     * @return array{remaining: list<array{currency: string, label: string, remaining: string}>, governorates: list<array{id: int, name: string, remaining: list<array{currency: string, label: string, remaining: string}>}>, funds: list<array{id: int, name: string, remaining: list<array{currency: string, label: string, remaining: string}>}>, warning: string|null} `remaining` is empty when the letter has no governorate
      */
     public function forCard(?int $governorateId, ?string $amount, ?Currency $currency): ?array
     {
@@ -35,9 +39,32 @@ class BudgetCardService
 
         return [
             'remaining' => $own === null ? [] : $this->listed($own),
+            'governorates' => $this->governorateOptions($left, $governorateId),
             'funds' => $this->fundOptions($left),
             'warning' => $own === null ? null : $this->warning($amount, $currency, $own),
         ];
+    }
+
+    /**
+     * The active governorates other than the record's own, a disbursement may be charged to instead (#359). The figures
+     * come from the report lines already read, so no query runs per governorate.
+     *
+     * @param  array<string, array<string, int>>  $left
+     * @return list<array{id: int, name: string, remaining: list<array{currency: string, label: string, remaining: string}>}>
+     */
+    private function governorateOptions(array $left, ?int $ownId): array
+    {
+        $names = $this->lookups->governorates();
+        $options = [];
+        foreach ($this->budgets->activeGovernorateIds() as $id) {
+            $id === $ownId || $options[] = [
+                'id' => $id,
+                'name' => $names[$id] ?? '',
+                'remaining' => $this->listed($left['g'.$id] ?? $this->zeros()),
+            ];
+        }
+
+        return $options;
     }
 
     /**

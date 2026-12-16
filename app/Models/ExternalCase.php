@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property HousingType $housing_type
  * @property Currency|null $currency
  * @property int|null $budget_fund_id
+ * @property int|null $budget_governorate_id
  * @property string|null $amount
  * @property Currency|null $rent_currency
  * @property ExternalCaseStatus $status
@@ -26,7 +27,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CarbonInterface|null $disbursed_at
  * @property CarbonInterface|null $rejected_at
  */
-#[Fillable(['external_person_id', 'governorate_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'signatory_name', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description', 'amount', 'currency', 'status', 'reviewed_at', 'reviewed_by', 'review_note', 'batch_id', 'disbursed_at', 'disbursed_by', 'budget_fund_id', 'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'updated_by'])]
+#[Fillable(['external_person_id', 'governorate_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'signatory_name', 'family_size', 'housing_type', 'housing_condition', 'rent_amount', 'rent_currency', 'case_description', 'amount', 'currency', 'status', 'reviewed_at', 'reviewed_by', 'review_note', 'batch_id', 'disbursed_at', 'disbursed_by', 'budget_fund_id', 'budget_governorate_id', 'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'updated_by'])]
 class ExternalCase extends Model
 {
     /** @use HasFactory<ExternalCaseFactory> */

@@ -127,6 +127,31 @@ test.describe('monthly budget (system manager)', () => {
             'أكبر من المتبقي',
         );
     });
+
+    test('M6: a study is charged to another governorate and its monthly report line follows', async ({
+        page,
+    }) => {
+        const spentOf = async (name: string) => {
+            await page.goto('/budgets');
+
+            return Number((await rowCells(page, name))[0].replace(/[^\d.]/g, ''));
+        };
+        const before = await spentOf(data.governorates.b);
+        const card = await findByNumber(page, data.budget.study_warning.number);
+
+        await card.getByRole('button', { name: 'تم الصرف' }).click();
+
+        const dialog = page.getByRole('dialog', { name: 'تأكيد الصرف' });
+
+        await dialog.locator('#disburse-amount').fill('15');
+        await dialog.locator('#disburse-currency').click();
+        await pickOption(page, 'شيكل');
+        await chooseFund(dialog, page, data.governorates.b);
+        await dialog.getByRole('button', { name: 'تأكيد الصرف', exact: true }).click();
+
+        await expect(page.getByText('تم تأكيد الصرف.').first()).toBeVisible();
+        expect(await spentOf(data.governorates.b)).toBe(before + 15);
+    });
 });
 
 test.describe('monthly budget (without the permission)', () => {

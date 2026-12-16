@@ -121,6 +121,20 @@ it('sums the humanitarian spending of a month through disbursed_at', function ()
     $this->assertUsesIndex($query['query'], 'idx_external_cases_disbursed_at', $query['bindings']);
 });
 
+it('sums the humanitarian spending of one governorate line without a full scan', function () {
+    $period = new BudgetPeriod(BudgetMonth::ofDate(now()->subMonths(11)->toDateString()), Currency::Ils);
+    $query = budgetSelect(fn ($repo) => $repo->externalSpend($period, BudgetLineRef::governorate($this->governorateId)));
+
+    $this->assertNoFullScan($query['query'], $query['bindings']);
+});
+
+// The index backs the foreign key to governorates: InnoDB runs this lookup to refuse deleting a governorate that a case is charged to.
+it('finds the cases charged to a chosen governorate through its index', function () {
+    $sql = 'select id from external_cases where budget_governorate_id = ? limit 1';
+
+    $this->assertAccessPath($sql, 'external_cases', 'idx_external_cases_budget_governorate', ['ref'], [1]);
+});
+
 it('pages the ledger of a governorate without a full scan', function () {
     $page = budgetPage(BudgetLineRef::governorate($this->governorateId));
 

@@ -193,6 +193,15 @@ describe('ApproveDialog', () => {
             { currency: 'USD', label: 'دولار', remaining: '200.00' },
             { currency: 'ILS', label: 'شيكل', remaining: '0.00' },
         ],
+        governorates: [
+            {
+                id: 5,
+                name: 'محافظة أخرى',
+                remaining: [
+                    { currency: 'USD', label: 'دولار', remaining: '10.00' },
+                ],
+            },
+        ],
         funds: [
             {
                 id: 3,
@@ -251,7 +260,12 @@ describe('ApproveDialog', () => {
 
         expect(inertia.router.post).toHaveBeenCalledWith(
             '/disbursements/7/approve',
-            { amount: '150.5', currency: 'USD', budget_fund_id: null },
+            {
+                amount: '150.5',
+                currency: 'USD',
+                budget_fund_id: null,
+                budget_governorate_id: null,
+            },
             expect.objectContaining({ preserveScroll: true }),
         );
     });
@@ -267,6 +281,7 @@ describe('ApproveDialog', () => {
             amount: '150',
             currency: 'ILS',
             budget_fund_id: null,
+            budget_governorate_id: null,
         });
     });
 
@@ -282,7 +297,12 @@ describe('ApproveDialog', () => {
             submit();
             expect(inertia.router.post).toHaveBeenCalledWith(
                 '/disbursements/7/approve',
-                { amount: '250', currency: 'USD', budget_fund_id: null },
+                {
+                    amount: '250',
+                    currency: 'USD',
+                    budget_fund_id: null,
+                    budget_governorate_id: null,
+                },
                 expect.objectContaining({ preserveScroll: true }),
             );
         });
@@ -310,6 +330,7 @@ describe('ApproveDialog', () => {
                 amount: '5',
                 currency: 'USD',
                 budget_fund_id: null,
+                budget_governorate_id: null,
             });
         });
 
@@ -324,7 +345,45 @@ describe('ApproveDialog', () => {
                 amount: '5',
                 currency: 'USD',
                 budget_fund_id: 3,
+                budget_governorate_id: null,
             });
+        });
+
+        it('lists the own governorate, then the other governorates, then the funds', () => {
+            openWithBudget();
+
+            fireEvent.click(screen.getByLabelText('البند'));
+
+            expect(
+                screen.getAllByRole('option').map((option) => option.textContent),
+            ).toEqual(['محافظة تجريبية', 'محافظة أخرى', 'صندوق تجريبي']);
+        });
+
+        it('posts the id of the chosen governorate and no fund', () => {
+            openWithBudget();
+            fireEvent.change(amountField(), { target: { value: '5' } });
+
+            chooseFund('محافظة أخرى');
+            submit();
+
+            expect(inertia.router.post.mock.calls[0][1]).toEqual({
+                amount: '5',
+                currency: 'USD',
+                budget_fund_id: null,
+                budget_governorate_id: 5,
+            });
+        });
+
+        it('warns against what is left of the chosen governorate', () => {
+            openWithBudget();
+            fireEvent.change(amountField(), { target: { value: '50' } });
+            expect(screen.queryByRole('alert')).toBeNull();
+
+            chooseFund('محافظة أخرى');
+
+            expect(screen.getByRole('alert').textContent).toContain(
+                'موازنة البند',
+            );
         });
 
         it('warns against what is left of the chosen line', () => {
@@ -368,6 +427,7 @@ describe('ApproveDialog', () => {
                     budget={{
                         remaining: [],
                         warning: null,
+                        governorates: [],
                         funds: [{ id: 3, name: 'صندوق تجريبي', remaining: [] }],
                     }}
                     governorate={null}
@@ -443,6 +503,7 @@ describe('ApproveDialog', () => {
 describe('ApproveDialog for a humanitarian case', () => {
     const budget = {
         remaining: [],
+        governorates: [{ id: 6, name: 'محافظة أخرى', remaining: [] }],
         funds: [{ id: 4, name: 'صندوق تجريبي', remaining: [] }],
         warning: null,
     };
@@ -475,9 +536,22 @@ describe('ApproveDialog for a humanitarian case', () => {
 
         expect(inertia.router.post).toHaveBeenCalledWith(
             '/external-disbursements/9/approve',
-            { budget_fund_id: 4 },
+            { budget_fund_id: 4, budget_governorate_id: null },
             expect.objectContaining({ preserveScroll: true }),
         );
+    });
+
+    it('posts the chosen governorate of another line', () => {
+        open();
+
+        fireEvent.click(screen.getByLabelText('البند'));
+        fireEvent.click(screen.getByRole('option', { name: 'محافظة أخرى' }));
+        fireEvent.click(screen.getByRole('button', { name: 'تأكيد الصرف' }));
+
+        expect(inertia.router.post.mock.calls[0][1]).toEqual({
+            budget_fund_id: null,
+            budget_governorate_id: 6,
+        });
     });
 
     it('posts a null fund while the governorate stays chosen', () => {
@@ -487,6 +561,7 @@ describe('ApproveDialog for a humanitarian case', () => {
 
         expect(inertia.router.post.mock.calls[0][1]).toEqual({
             budget_fund_id: null,
+            budget_governorate_id: null,
         });
     });
 });

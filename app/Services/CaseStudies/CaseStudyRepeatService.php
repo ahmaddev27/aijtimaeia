@@ -33,9 +33,9 @@ class CaseStudyRepeatService
      * @throws ModelNotFoundException 404 when the study does not exist or is deleted
      * @throws ValidationException 422 when the source is not disbursed, its person is gone, it lacks a field the create form requires, or the person was paid again since the dialog opened
      */
-    public function repeat(int $sourceId, User $actor, string $amount, string $currency, ?int $budgetFundId, int $seenDisbursements): CaseStudy
+    public function repeat(int $sourceId, User $actor, string $amount, string $currency, ?int $budgetFundId, ?int $budgetGovernorateId, int $seenDisbursements): CaseStudy
     {
-        return DB::transaction(function () use ($sourceId, $actor, $amount, $currency, $budgetFundId, $seenDisbursements): CaseStudy {
+        return DB::transaction(function () use ($sourceId, $actor, $amount, $currency, $budgetFundId, $budgetGovernorateId, $seenDisbursements): CaseStudy {
             $source = $this->lockedSource($sourceId, $seenDisbursements);
             $copy = $this->creation->createWithFilledBlanks(new NewCaseStudy(
                 (int) $source->person_id,
@@ -44,7 +44,7 @@ class CaseStudyRepeatService
                 $source,
             ));
 
-            return $this->disbursements->approve((int) $copy->getKey(), $actor, $amount, $currency, $budgetFundId);
+            return $this->disbursements->approve((int) $copy->getKey(), $actor, $amount, $currency, $budgetFundId, $budgetGovernorateId);
         });
     }
 

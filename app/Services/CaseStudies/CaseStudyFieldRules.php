@@ -83,13 +83,26 @@ final class CaseStudyFieldRules
     }
 
     /**
-     * The «البند» the disbursement is charged to: an active fund, or empty for the record's own governorate (#276).
+     * The «البند» the disbursement is charged to: an active fund, an active governorate, or neither for the record's own
+     * governorate (#276, #359). A fund and a governorate together are refused.
      *
      * @return array<string, array<int, mixed>>
      */
     public static function budgetLineRules(): array
     {
-        return ['budget_fund_id' => ['nullable', 'integer', Rule::exists('budget_funds', 'id')->where('is_active', true)]];
+        return [
+            'budget_fund_id' => ['nullable', 'integer', Rule::exists('budget_funds', 'id')->where('is_active', true)],
+            'budget_governorate_id' => ['nullable', 'integer', Rule::exists('governorates', 'id')->where('is_active', true), 'prohibits:budget_fund_id'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function budgetLineMessages(): array
+    {
+        return [
+            'budget_governorate_id.exists' => (string) __('budgets.line_errors.governorate_inactive'),
+            'budget_governorate_id.prohibits' => (string) __('budgets.line_errors.both'),
+        ];
     }
 
     /** @return array<string, array<int, mixed>> the person's fields under the `person.` prefix of the staff forms */
@@ -131,6 +144,6 @@ final class CaseStudyFieldRules
     /** @return array<string, string> the Arabic field names of both lists */
     public static function attributes(): array
     {
-        return (array) __('case_study_create.attributes') + ['budget_fund_id' => 'البند'];
+        return (array) __('case_study_create.attributes') + ['budget_fund_id' => 'البند', 'budget_governorate_id' => 'البند'];
     }
 }

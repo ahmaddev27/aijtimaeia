@@ -2,6 +2,7 @@
 
 use App\Enums\Currency;
 use App\Repositories\Contracts\GovernorateBudgetRepository;
+use App\Services\Budgets\BudgetLineRef;
 use App\Services\Budgets\BudgetMonth;
 use App\Services\Budgets\BudgetPeriod;
 use Illuminate\Support\Facades\DB;
@@ -45,4 +46,19 @@ it('finds the studies charged to a fund through the fund index', function () {
     $sql = 'select id from case_studies where budget_fund_id = ? limit 1';
 
     $this->assertAccessPath($sql, 'case_studies', 'idx_case_studies_budget_fund', ['ref'], [1]);
+});
+
+// The line filter charges a study to its chosen governorate, else its own: the date range still bounds the rows.
+it('sums the spending of one governorate line without a full scan', function () {
+    $period = new BudgetPeriod(new BudgetMonth(now()->year, 1), Currency::Usd);
+    $query = studySpendQuery(fn ($repo) => $repo->studySpend($period, BudgetLineRef::governorate(1)));
+
+    $this->assertNoFullScan($query['query'], $query['bindings']);
+});
+
+// The index backs the foreign key to governorates: InnoDB runs this lookup to refuse deleting a governorate that a study is charged to.
+it('finds the studies charged to a chosen governorate through its index', function () {
+    $sql = 'select id from case_studies where budget_governorate_id = ? limit 1';
+
+    $this->assertAccessPath($sql, 'case_studies', 'idx_case_studies_budget_governorate', ['ref'], [1]);
 });

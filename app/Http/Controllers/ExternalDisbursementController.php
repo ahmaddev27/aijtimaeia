@@ -30,7 +30,7 @@ class ExternalDisbursementController extends Controller
     public function approve(DisburseExternalCaseRequest $request): RedirectResponse
     {
         $case = $request->externalCase();
-        $this->disbursements->disburse($case->id, $request->user(), $request->budgetFundId());
+        $this->disbursements->disburse($case->id, $request->user(), $request->budgetFundId(), $request->budgetGovernorateId());
 
         return $this->back($case->id, 'approved');
     }

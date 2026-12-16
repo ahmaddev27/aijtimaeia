@@ -8,6 +8,7 @@ import { actionIcons } from '@/lib/action-icons';
 import type { ComboboxOption } from '@/lib/combobox';
 import { approve } from '@/routes/disbursements';
 import { approve as approveExternal } from '@/routes/external-disbursements';
+import { lineFields } from './budget-line';
 import { LiveBudgetWarning } from './budget-warning';
 import type { CardBudget } from './budget-warning';
 import {
@@ -59,7 +60,7 @@ function ApproveForm({
     const external = section === 'external';
     const [amount, setAmount] = useState(plainAmount(storedAmount));
     const [currency, setCurrency] = useState(storedCurrency ?? '');
-    const [fundId, setFundId] = useState('');
+    const [line, setLine] = useState('');
     const [errors, setErrors] = useState<Errors>({});
     const [processing, setProcessing] = useState(false);
 
@@ -73,16 +74,16 @@ function ApproveForm({
             return;
         }
 
-        const budgetFundId = fundId === '' ? null : Number(fundId);
+        const fields = lineFields(line);
 
         router.post(
             external ? approveExternal.url(studyId) : approve.url(studyId),
             external
-                ? { budget_fund_id: budgetFundId }
+                ? fields
                 : {
                       amount,
                       currency,
-                      budget_fund_id: budgetFundId,
+                      ...fields,
                       ...(returnTo ? { from: returnTo } : {}),
                   },
             {
@@ -130,15 +131,15 @@ function ApproveForm({
             <BudgetLineField
                 governorate={governorate}
                 budget={budget}
-                value={fundId}
-                onChange={setFundId}
-                error={errors.budget_fund_id}
+                value={line}
+                onChange={setLine}
+                error={errors.budget_fund_id ?? errors.budget_governorate_id}
             />
             <LiveBudgetWarning
                 budget={budget}
                 amount={amount}
                 currency={currency}
-                fundId={fundId}
+                line={line}
             />
         </FormDialog>
     );

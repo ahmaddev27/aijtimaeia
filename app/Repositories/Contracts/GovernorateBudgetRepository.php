@@ -12,7 +12,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
  * decimal strings. A line is a governorate or a fund; a disbursed record is charged to its fund when it has one.
  *
  * @phpstan-type EntryGroup array{governorate_id: int|null, budget_fund_id: int|null, carried: string, monthly: string, extra: string}
- * @phpstan-type SpendGroup array{governorate_id: int|null, budget_fund_id: int|null, before: string, month: string}
+ * @phpstan-type SpendGroup array{governorate_id: int|null, budget_fund_id: int|null, budget_governorate_id: int|null, before: string, month: string}
  */
 interface GovernorateBudgetRepository
 {

@@ -10,7 +10,7 @@ use App\Support\MinorUnits;
  * negative, and no month is ever walked one by one.
  *
  * @phpstan-type EntryGroup array{governorate_id: int|null, budget_fund_id: int|null, carried: string, monthly: string, extra: string}
- * @phpstan-type SpendGroup array{governorate_id: int|null, budget_fund_id: int|null, before: string, month: string}
+ * @phpstan-type SpendGroup array{governorate_id: int|null, budget_fund_id: int|null, budget_governorate_id: int|null, before: string, month: string}
  */
 class BudgetCalculator
 {
@@ -37,7 +37,7 @@ class BudgetCalculator
         }
 
         foreach ([...$studies, ...$external] as $group) {
-            $ref = BudgetLineRef::charged($group['governorate_id'], $group['budget_fund_id']);
+            $ref = BudgetLineRef::charged($group['governorate_id'], $group['budget_fund_id'], $group['budget_governorate_id']);
             if ($ref !== null) {
                 $figures = $this->add(
                     $figures,
