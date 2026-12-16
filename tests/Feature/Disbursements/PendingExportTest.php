@@ -150,5 +150,5 @@ it('writes the governorate, sector, region and task of each study, the study own
     expect(array_slice($all[0], 2, 4))->toBe(['المحافظة', 'القاطع', 'المنطقة', 'المهمة'])
         ->and(array_slice($rows[0], 2, 4))->toBe([$home->name, $sector->name, $region->name, 'مهمة الدراسة'])
         ->and(array_slice($rows[1], 2, 4))->toBe([$home->name, $sector->name, $region->name, $task->name])
-        ->and(array_slice($rows[2], 2, 4))->toBe([null, null, null, null]);
+        ->and(array_slice($rows[2], 2, 4))->toBe(['', '', '', '']);
 });

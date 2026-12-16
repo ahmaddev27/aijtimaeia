@@ -72,7 +72,7 @@ it('streams the workbook named by number and year, no-store, with the national i
         ->and($rows)->toHaveCount(3)
         ->and($rows[1][0])->toEqual(1)
         ->and($rows[1][2])->toBe($this->ids[0])
-        ->and(array_slice($rows[1], 3, 4))->toBe([$this->alpha->name, null, null, null])
+        ->and(array_slice($rows[1], 3, 4))->toBe([$this->alpha->name, '', '', ''])
         ->and($rows[1][8])->toEqual(100.5)->and($rows[1][9])->toBe('دولار')
         ->and($rows[2][2])->toBe($this->ids[1])->and($rows[2][9])->toBe('شيكل')
         ->and(StorageSnapshot::files())->toBe($before);

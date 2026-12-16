@@ -143,5 +143,5 @@ it('writes the governorate, sector, region and task after the name, the study ow
     expect(array_slice($heading, 2, 5))->toBe(['الاسم', 'المحافظة', 'القاطع', 'المنطقة', 'المهمة'])
         ->and(array_slice($rows['with-own-task'], 3, 4))->toBe([$home->name, $sector->name, $region->name, 'مهمة الدراسة'])
         ->and(array_slice($rows['person-task'], 3, 4))->toBe([$home->name, $sector->name, $region->name, $task->name])
-        ->and(array_slice($rows['bare'], 3, 4))->toBe([null, null, null, null]);
+        ->and(array_slice($rows['bare'], 3, 4))->toBe(['', '', '', '']);
 });

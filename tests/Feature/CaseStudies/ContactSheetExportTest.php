@@ -124,7 +124,7 @@ it('writes the governorate, sector, region and task after the phone: the study o
 
     expect(array_slice($rows['a'], 3, 4))->toBe([$studyGovernorate->name, $sector->name, $region->name, 'مهمة الدراسة'])
         ->and(array_slice($rows['b'], 3, 4))->toBe([$home->name, $sector->name, $region->name, $task->name])
-        ->and(array_slice($rows['c'], 3, 4))->toBe([null, null, null, null]);
+        ->and(array_slice($rows['c'], 3, 4))->toBe(['', '', '', '']);
 });
 
 it('still writes the structure of a deleted person', function () {
@@ -146,7 +146,7 @@ it('writes the amount as a number with its own currency, never summed', function
     expect($rows)->toHaveCount(3)
         ->and(array_slice($rows['usd'], 7, 2))->toEqual([150.5, 'دولار'])
         ->and(array_slice($rows['ils'], 7, 2))->toEqual([400, 'شيكل'])
-        ->and(array_slice($rows['none'], 7, 2))->toBe([null, null]);
+        ->and(array_slice($rows['none'], 7, 2))->toBe(['', '']);
 });
 
 it('reads the weekday and date from the date that puts the study in the month', function () {

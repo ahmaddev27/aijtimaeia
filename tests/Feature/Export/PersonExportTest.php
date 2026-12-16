@@ -130,8 +130,8 @@ it('always writes the governorate, sector, region and task, with empty cells for
     $rows = sheetRows(exportRequest($this->exporter)->streamedContent());
 
     expect($rows[0])->toBe(['الاسم', 'رقم الهوية', 'المحافظة', 'القاطع', 'المنطقة', 'المهمة'])
-        ->and(array_slice($rows[1], 2))->toBe(['السهل', $sector->name, null, $task->name])
-        ->and(array_slice($rows[2], 2))->toBe(['السهل', null, null, null]);
+        ->and(array_slice($rows[1], 2))->toBe(['السهل', $sector->name, '', $task->name])
+        ->and(array_slice($rows[2], 2))->toBe(['السهل', '', '', '']);
 });
 
 it('keeps the id and phone columns as text columns', function () {

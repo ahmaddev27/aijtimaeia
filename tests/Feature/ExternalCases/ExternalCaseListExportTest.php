@@ -65,7 +65,7 @@ it('streams the cases of the user governorate, no-store, one amount and one curr
         ->and($rows[0])->toBe(array_values(__('external_cases.export.columns')))
         ->and($rows)->toHaveCount(4)
         ->and(array_slice($rows[0], 3, 4))->toBe(['المحافظة', 'القاطع', 'المنطقة', 'المهمة'])
-        ->and(array_slice($rows[1], 3, 4))->toBe([$this->alpha->name, null, null, null])
+        ->and(array_slice($rows[1], 3, 4))->toBe([$this->alpha->name, '', '', ''])
         ->and(collect($rows)->skip(1)->pluck(8)->sort()->values()->all())->toBe(['دولار', 'دولار', 'شيكل'])
         ->and(StorageSnapshot::files())->toBe($before);
 });
