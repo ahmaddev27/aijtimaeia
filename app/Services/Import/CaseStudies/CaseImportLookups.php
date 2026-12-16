@@ -2,6 +2,7 @@
 
 namespace App\Services\Import\CaseStudies;
 
+use App\Enums\CaseStudySenderType;
 use App\Repositories\Contracts\CaseStudyImportRepository;
 use App\Services\Import\LookupResolver;
 use App\Services\Lookups\LookupMapCache;
@@ -19,6 +20,9 @@ class CaseImportLookups
 
     /** @var array<string, array<int, array<string, int>>>|null type => parent id => normalized name => id */
     private ?array $names = null;
+
+    /** @var array<string, int|false>|null normalized name of an active committee => id; false when two active committees share it */
+    private ?array $committees = null;
 
     public function __construct(
         private readonly LookupMapCache $cache,
@@ -41,6 +45,24 @@ class CaseImportLookups
         return ['governorate_id' => $governorateId, 'sector_id' => $sectorId, 'region_id' => $regionId, 'errors' => $errors];
     }
 
+    /**
+     * The sending party of a row: the name of an active committee (after ArabicNormalizer) links to it and takes its
+     * printed name; any other text stays a free text, also the name of a committee that is no longer active.
+     *
+     * @return array{sender_type: string, sender_committee_id: int|null, sender_name: string}|null null when two active committees share the name, so nothing is guessed
+     */
+    public function sender(string $text): ?array
+    {
+        $id = $this->committeeIds()[ArabicNormalizer::forSearch($text)] ?? null;
+        if ($id === false) {
+            return null;
+        }
+
+        return $id === null
+            ? ['sender_type' => CaseStudySenderType::Other->value, 'sender_committee_id' => null, 'sender_name' => $text]
+            : ['sender_type' => CaseStudySenderType::Committee->value, 'sender_committee_id' => $id, 'sender_name' => $this->cache->activeCommittees()[$id]];
+    }
+
     /** A sector must belong to the governorate and a region to the sector; a missing level skips its check. */
     public function consistent(?int $governorateId, ?int $sectorId, ?int $regionId): bool
     {
@@ -49,6 +71,20 @@ class CaseImportLookups
 
         return ($sectorGovernorate === null || $governorateId === null || $sectorGovernorate === $governorateId)
             && ($regionSector === null || $sectorId === null || $regionSector === $sectorId);
+    }
+
+    /** @return array<string, int|false> */
+    private function committeeIds(): array
+    {
+        if ($this->committees === null) {
+            $this->committees = [];
+            foreach ($this->cache->activeCommittees() as $id => $name) {
+                $key = ArabicNormalizer::forSearch($name);
+                $this->committees[$key] = isset($this->committees[$key]) ? false : $id;
+            }
+        }
+
+        return $this->committees;
     }
 
     /** @param  array<string, string>  $errors */

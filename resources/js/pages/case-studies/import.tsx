@@ -19,11 +19,7 @@ import {
     previewFailureMessage,
     previewImport,
 } from '@/lib/case-study-import';
-import type {
-    ImportPreview,
-    ImportResult,
-    SenderFields,
-} from '@/lib/case-study-import';
+import type { ImportPreview, ImportResult } from '@/lib/case-study-import';
 import {
     choicesPayload,
     defaultChoices,
@@ -34,19 +30,10 @@ import type { Choices } from '@/lib/import-diff';
 import { index } from '@/routes/case-studies';
 import { create, store, template } from '@/routes/case-studies/import';
 import type { BreadcrumbItem } from '@/types';
-import type { CommitteeOption } from './create-sender-field';
-import { CreateSenderField } from './create-sender-field';
 import { ImportPreviewPanel } from './import-preview';
 
 type Props = {
-    committees: CommitteeOption[];
     result: ImportResult | null;
-};
-
-const EMPTY_SENDER: SenderFields = {
-    sender_type: '',
-    sender_committee_id: '',
-    sender_name: '',
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -76,9 +63,8 @@ function ResultAlert({ result }: { result: ImportResult }) {
     );
 }
 
-export default function ImportCaseStudies({ committees, result }: Props) {
+export default function ImportCaseStudies({ result }: Props) {
     const [file, setFile] = useState<File | null>(null);
-    const [sender, setSender] = useState<SenderFields>(EMPTY_SENDER);
     const [preview, setPreview] = useState<ImportPreview | null>(null);
     const [choices, setChoices] = useState<Choices>({});
     const [inputKey, setInputKey] = useState(0);
@@ -95,7 +81,7 @@ export default function ImportCaseStudies({ committees, result }: Props) {
         ? savedRows(preview.summary.rows, preview.diffs.rows, choices)
         : 0;
 
-    // A new file or a new sender makes the last check stale: the import needs a check of exactly what it sends.
+    // A new file makes the last check stale: the import needs a check of exactly what it sends.
     const stale = () => {
         setPreview(null);
         setChoices({});
@@ -126,7 +112,7 @@ export default function ImportCaseStudies({ committees, result }: Props) {
         setChecking(true);
 
         try {
-            const checked = await previewImport(file, sender);
+            const checked = await previewImport(file);
 
             setPreview(checked);
             setChoices(defaultChoices(checked.diffs.rows));
@@ -152,7 +138,6 @@ export default function ImportCaseStudies({ committees, result }: Props) {
         form.transform(() => ({
             file,
             file_sha256: preview.file_sha256,
-            ...sender,
             choices: choicesPayload(preview.diffs.rows, choices),
         }));
         form.post(store.url(), {
@@ -173,7 +158,7 @@ export default function ImportCaseStudies({ committees, result }: Props) {
             <PageContainer>
                 <PageHeader
                     title="استيراد دراسات حالة"
-                    description="ارفع ملف النموذج لإنشاء عدة دراسات دفعة واحدة. يُفحص الملف كله أولاً، وأي خطأ يمنع الاستيراد بالكامل."
+                    description="ارفع ملف النموذج لإنشاء عدة دراسات دفعة واحدة. الجهة المرسلة عمود في الملف لكل صف. يُفحص الملف كله أولاً، وأي خطأ يمنع الاستيراد بالكامل."
                     actions={
                         <DownloadButton
                             variant="outline"
@@ -187,16 +172,6 @@ export default function ImportCaseStudies({ committees, result }: Props) {
 
                 {result && <ResultAlert result={result} />}
                 {problem && <AppAlert tone="error">{problem}</AppAlert>}
-
-                <CreateSenderField
-                    values={sender}
-                    errors={errors}
-                    committees={committees}
-                    onChange={(next) => {
-                        stale();
-                        setSender(next);
-                    }}
-                />
 
                 <FormSection title="الملف">
                     <FormField

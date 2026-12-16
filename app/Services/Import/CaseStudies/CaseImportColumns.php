@@ -36,10 +36,11 @@ final class CaseImportColumns
         'rent_amount' => 'قيمة الإيجار',
         'rent_currency' => 'عملة الإيجار',
         'case_description' => 'وصف الحالة',
+        'sender' => 'الجهة المرسلة',
     ];
 
     /** The columns every row needs a value in; the others depend on the person or on the housing type. */
-    public const REQUIRED = ['national_id', 'family_size', 'housing_type', 'case_description'];
+    public const REQUIRED = ['national_id', 'family_size', 'housing_type', 'case_description', 'sender'];
 
     /**
      * Matches the header row to the keys.
@@ -79,7 +80,15 @@ final class CaseImportColumns
     {
         $missing = array_diff($required, $map);
 
-        return array_values(array_map(fn (string $key): string => __('case_study_import.errors.missing_column', ['column' => self::HEADERS[$key]]), $missing));
+        return array_values(array_map(fn (string $key): string => self::missingMessage($key), $missing));
+    }
+
+    /** A file made with the template from before the sender column gets a message that says what to do. */
+    private static function missingMessage(string $key): string
+    {
+        return (string) ($key === 'sender'
+            ? __('case_study_import.errors.missing_sender_column', ['column' => self::HEADERS[$key]])
+            : __('case_study_import.errors.missing_column', ['column' => self::HEADERS[$key]]));
     }
 
     /** The spreadsheet letter of a zero-based column index: 0 is A, 26 is AA. */

@@ -25,6 +25,7 @@ test.describe('committee import: a choice for every differing row', () => {
             'عدد أفراد الأسرة',
             'نوع السكن',
             'وصف الحالة',
+            'الجهة المرسلة',
         ];
         const row = [
             person.national_id,
@@ -34,11 +35,10 @@ test.describe('committee import: a choice for every differing row', () => {
             '3',
             'ملك',
             'وصف استيراد بفرق',
+            data.committees.a,
         ];
 
         await page.goto('/case-studies/import');
-        await page.locator('#sender').click();
-        await page.getByRole('option', { name: data.committees.a }).click();
         await page.locator('#import-file').setInputFiles({
             name: 'cases.xlsx',
             mimeType: XLSX,

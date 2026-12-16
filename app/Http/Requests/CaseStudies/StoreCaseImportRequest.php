@@ -6,7 +6,7 @@ use App\Enums\ImportChoice;
 use App\Services\Import\CaseStudies\CaseImportColumns;
 use Illuminate\Validation\Rule;
 
-/** The import: the same file and sender as the check, plus the SHA-256 the check returned. */
+/** The import: the same file as the check, plus the SHA-256 the check returned. */
 class StoreCaseImportRequest extends PreviewCaseImportRequest
 {
     /** @return array<string, array<int, mixed>> */

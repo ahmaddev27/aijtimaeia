@@ -22,6 +22,7 @@ return [
             'marital_status' => 'الحالات الاجتماعية',
             'gender' => 'الجنس',
             'currency' => 'العملات',
+            'committee' => 'اللجان (الجهة المرسلة)',
         ],
         'required' => [
             'always' => 'مطلوب',
@@ -48,6 +49,7 @@ return [
             'rent_amount' => ['required' => 'rented', 'format' => 'رقم موجب بكسرين عشريين كحد أقصى', 'allowed' => '', 'example' => '500'],
             'rent_currency' => ['required' => 'rented', 'format' => 'من القائمة', 'allowed' => 'دولار، شيكل', 'example' => 'شيكل'],
             'case_description' => ['required' => 'always', 'format' => 'نص حتى 5000 حرف', 'allowed' => '', 'example' => 'وصف الحالة'],
+            'sender' => ['required' => 'always', 'format' => 'سطر نص حتى 150 حرفًا، من غير الرمزين < >', 'allowed' => 'اسم لجنة من ورقة القيم المسموحة فتُربط بها، وأي اسم آخر يُحفظ جهة أخرى كما كُتب', 'example' => 'اسم اللجنة أو الجهة'],
         ],
     ],
     'errors' => [
@@ -57,6 +59,8 @@ return [
         'unknown_column' => 'العمود (:column) غير معروف في النموذج.',
         'duplicate_column' => 'العمود «:column» مكرر في الملف.',
         'missing_column' => 'العمود «:column» مفقود من الملف.',
+        'missing_sender_column' => 'العمود «:column» مفقود من الملف. أُضيف هذا العمود إلى النموذج، فنزّل النموذج الجديد بزر «تحميل النموذج» وانقل بياناتك إليه.',
+        'sender_ambiguous' => 'الاسم يطابق أكثر من لجنة فعّالة. اكتب اسم اللجنة كما هو في القائمة.',
         'invalid_text' => 'القيمة ليست نصًّا صالحًا.',
         'too_long' => 'القيمة أطول من الحد المسموح (:max حرفًا).',
         'invalid_phone' => 'رقم الجوال غير صالح.',
