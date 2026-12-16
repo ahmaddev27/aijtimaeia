@@ -92,6 +92,15 @@ it('takes the snapshot and the governorate from the person as they are now', fun
         ->and($source->fresh()->person_snapshot['full_name'])->not->toBe('اسم جديد للشخص');
 });
 
+it('carries over what the repeated study knows and the registry lacks', function () {
+    $source = disbursedSource(['person_snapshot' => ['full_name' => 'اسم تجريبي', 'gender' => 'male', 'marital_status' => 'married']]);
+    $source->person->update(['gender' => null, 'marital_status' => null]);
+
+    $this->actingAs(Form::user(REPEAT_PERMISSIONS))->post(route('case-studies.repeat', $source), repeatBody($source))->assertSessionHasNoErrors();
+
+    expect(CaseStudy::query()->where('id', '!=', $source->id)->sole()->person_snapshot)->toMatchArray(['gender' => 'male', 'marital_status' => 'married']);
+});
+
 it('writes a created entry that names the repeated study and a disbursement entry', function () {
     $source = disbursedSource();
 

@@ -71,7 +71,7 @@ class CaseStudyService
         return DB::transaction(function () use ($input, $changePerson): CaseStudy {
             $person = $this->personForSave($input, $changePerson);
             $moment = CarbonImmutable::now();
-            $snapshot = $this->snapshots->build($person, $input->study['task_title'] ?? null);
+            $snapshot = $this->snapshots->build($person, $input->study['task_title'] ?? null, (array) $input->repeatOf?->getAttribute('person_snapshot'));
             $number = $this->numbers->next($moment);
 
             $study = $this->studies->insert([
