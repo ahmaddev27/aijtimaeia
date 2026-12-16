@@ -66,6 +66,7 @@
 | تنبيه التكرار لشخص عنده دراسة قيد الانتظار | إيجابي | باحث | Playwright: `case-studies.spec.ts` |
 | هوية غير موجودة تعرض رسالة الإدخال اليدوي | سلبي | باحث | Playwright: `case-studies.spec.ts` |
 | فورم معبّأ: المرور على رابط في القائمة الجانبية لا يسأل، والضغط يسأل، و«مغادرة دون حفظ» تفتح الصفحة | إيجابي | باحث | Playwright: `case-studies.spec.ts` + Vitest: `use-unsaved-changes.test.tsx` |
+| بحث قائمة دراسات الحالة بالاسم (أي ترتيب، وتوحيد الهمزات والتاء المربوطة) أو برقم الهوية (ولو بأرقام عربية-هندية)، مع الحالة والمحافظة والترقيم والترتيب، ويشمل شخصاً حُذف لاحقاً، والتصدير يحترمه دون حفظ النص في التدقيق، ونص لا يُبحث به يردّ 200 برسالة تحت المربع ويرفضه التصدير (#371) | إيجابي + سلبي | باحث | Pest: `CaseStudies/ListSearchTest.php` + `Explain/CaseStudyListExplainTest.php` + Vitest: `search-box.test.tsx` + Playwright: `case-studies.spec.ts` |
 | الجهة المرسلة لا تُطبع في الكتاب وتبقى في صفحة الدراسة | إيجابي | باحث | Pest: `CaseStudies/CaseStudySenderTest.php` |
 | صفحة الإنشاء والقائمة 403 بلا الصلاحية | سلبي | مستعلم فقط | Playwright: `case-studies.spec.ts` + Pest: `tests/Feature/CaseStudies` |
 | سجل التدقيق يحمل كل خطوة (إنشاء، طباعة، صرف) | إيجابي | باحث + معتمد | Pest: `Flows/CaseStudyFlowTest.php` |
@@ -277,4 +278,3 @@
 | زر «إنشاء المراسلة» الجماعية معطّل تحت دراستين مع تلميح، ويُفتح عند اختيار دراستين (#313) | سلبي | باحث | Playwright: `correspondence-guards.spec.ts` + Pest: `Correspondences/RecipientNotSetTest.php` |
 | حساب بلا أي صلاحية يفتح اللوحة (200) ويرى رسالة أن الحساب لا يملك صلاحيات بعد وأن يتواصل مع مدير النظام (#313) | سلبي | حساب بلا صلاحيات | Pest: `Dashboard/NoPermissionsDashboardTest.php` + Vitest: `no-permissions.test.tsx` |
 | أسماء ملفات التصدير (إكسل وPDF ونسخ البيانات وسجل التدقيق ومراجعات البيانات والأشخاص) تُختم بتوقيت المنظمة لا UTC (#313) | إيجابي | مدير النظام | Pest: `Export/ExportFileNameBusinessTimeTest.php` |
-| بحث قائمة دراسات الحالة بالاسم (أي ترتيب، وتوحيد الهمزات والتاء المربوطة) أو برقم الهوية (ولو بأرقام عربية-هندية)، مع الحالة والمحافظة والترقيم والترتيب، ويشمل شخصاً حُذف لاحقاً، والتصدير يحترمه دون حفظ النص في التدقيق، ونص لا يُبحث به يردّ 200 برسالة تحت المربع ويرفضه التصدير (#371) | إيجابي + سلبي | باحث | Pest: `CaseStudies/ListSearchTest.php` + `Explain/CaseStudyListExplainTest.php` + Vitest: `search-box.test.tsx` + Playwright: `case-studies.spec.ts` |
