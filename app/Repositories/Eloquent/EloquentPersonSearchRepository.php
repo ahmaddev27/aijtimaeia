@@ -68,8 +68,8 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
     }
 
     /**
-     * The matches come from the FULLTEXT index (or the national id range), cut at the cap; the page is then ordered among those ids by primary key.
-     * Counting and ordering never see more than the cap.
+     * The matches come from the FULLTEXT index (or the national id range), cut at the cap; the page is then ordered
+     * among those ids by primary key. Counting and ordering never see more than the cap.
      */
     private function boundedIds(PersonSearchCriteria $criteria): PersonSearchIds
     {

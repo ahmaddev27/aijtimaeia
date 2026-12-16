@@ -26,6 +26,7 @@ test.describe('persons search and details (researcher)', () => {
 
         // Each pause is longer than the debounce, so every partial number is sent to the server.
         let typed = 0;
+
         for (const digit of person.national_id) {
             await box.pressSequentially(digit);
             typed += 1;

@@ -151,22 +151,32 @@ it('stores each distinct spelling once, drops the approved one and caps the list
         ->and(substr_count($person->other_search_names, 'الحداد'))->toBe(1);
 });
 
-it('refreshes the other names when the approved name changes', function () {
+it('drops the spelling that became the approved name and keeps the others', function () {
+    $person = otherPerson('سمير خالد', ['سمير خالد الحداد', 'سمير خالد الزعيم']);
+
+    $person->update(['full_name' => 'سمير خالد الحداد']);
+    $person = $person->fresh();
+
+    expect($person->other_names)->toBe(['سمير خالد الزعيم'])
+        ->and(array_column(otherSearchRows('الزعيم'), 'id'))->toBe([$person->id]);
+});
+
+it('adds the old approved name when a file holds it', function () {
+    $person = otherPerson('سمير خالد', ['سمير خالد', 'سمير خالد الحداد']);
+    expect($person->other_names)->toBe(['سمير خالد الحداد']);
+
+    $person->update(['full_name' => 'سمير خالد الحداد']);
+
+    expect($person->fresh()->other_names)->toBe(['سمير خالد']);
+});
+
+it('leaves both columns empty when no file holds a different spelling after the change', function () {
     $person = otherPerson('سمير خالد', ['سمير خالد الحداد']);
 
     $person->update(['full_name' => 'سمير خالد الحداد']);
     $person = $person->fresh();
 
-    expect($person->other_names)->toBe(['سمير خالد'])
-        ->and(array_column(otherSearchRows('خالد سمير'), 'id'))->toBe([$person->id]);
-});
-
-it('clears the columns when the last other spelling becomes the approved name', function () {
-    $person = otherPerson('سمير خالد', ['سمير خالد الحداد']);
-
-    $person->update(['full_name' => 'سمير خالد الحداد']);
-
-    expect($person->fresh()->other_names)->toBe([])->and($person->fresh()->other_search_names)->toBeNull();
+    expect($person->other_names)->toBeNull()->and($person->other_search_names)->toBeNull();
 });
 
 it('refreshes a batch with one read of the people and one of the rows', function () {

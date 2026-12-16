@@ -32,10 +32,10 @@ final class DatabasePersonWriter implements PersonWriter
 
     private ?int $runId = null;
 
-    public function __construct(private readonly PersonOtherNamesService $otherNames = new PersonOtherNamesService) {}
-
     /** @var array<int, int> */
     private array $lookupMap = [];
+
+    public function __construct(private readonly PersonOtherNamesService $otherNames = new PersonOtherNamesService) {}
 
     public function startRun(array $files): void
     {
