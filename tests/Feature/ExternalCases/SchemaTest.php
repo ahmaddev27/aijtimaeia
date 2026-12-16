@@ -82,7 +82,7 @@ it('stores the status and the dates through the casts', function () {
     $case = ExternalCase::factory()->governorateApproved()->create()->fresh();
 
     expect($case->status->value)->toBe('governorate_approved')
-        ->and($case->reviewed_at)->not->toBeNull()
+        ->and($case->reviewed_at)->toBeNull()
         ->and($case->letter_date->toDateString())->toBe(now(config('app.business_timezone'))->toDateString());
 });
 

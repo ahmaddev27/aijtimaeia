@@ -115,9 +115,10 @@ class AuditChangeTranslator
     /** Old entries keep values the system no longer has (#365): they read in Arabic, never as a raw key. */
     private function legacy(string $group, string $value, ?string $fallback = ''): ?string
     {
-        // Looked up as a whole array: a permission name holds a dot, which a nested key would read as a path.
+        // A permission name holds a dot, which the language files forbid in a key: the dot is an underscore there.
         $map = trans("audit.legacy.$group");
+        $key = str_replace('.', '_', $value);
 
-        return is_array($map) && isset($map[$value]) ? (string) $map[$value] : ($fallback === '' ? $value : $fallback);
+        return is_array($map) && isset($map[$key]) ? (string) $map[$key] : ($fallback === '' ? $value : $fallback);
     }
 }

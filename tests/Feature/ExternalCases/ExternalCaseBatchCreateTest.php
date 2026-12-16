@@ -161,7 +161,7 @@ it('audits the batch and each request in the same transaction and bumps the data
 it('offers only the own governorate approved requests that are in no batch', function () {
     $mine = ($this->approved)();
     ($this->approved)($this->north);
-    ExternalCase::factory()->create(['governorate_id' => $this->alpha->id]);
+    ExternalCase::factory()->disbursed()->create(['governorate_id' => $this->alpha->id]);
     ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->alpha->id, 'batch_id' => ExternalCaseBatch::factory()->create()->id]);
 
     $this->actingAs($this->batcher)->get(route('external-case-batches.create'))->assertInertia(fn ($page) => $page

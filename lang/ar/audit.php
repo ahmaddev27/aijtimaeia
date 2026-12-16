@@ -87,7 +87,7 @@ return [
             'governorate_declined' => 'غير معتمد من المحافظة',
         ],
         'permissions' => [
-            'external_cases.review' => 'اعتماد المحافظة للحالة',
+            'external_cases_review' => 'اعتماد المحافظة للحالة',
         ],
     ],
     'header_modes' => [

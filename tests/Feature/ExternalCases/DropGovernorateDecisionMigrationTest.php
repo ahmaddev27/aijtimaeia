@@ -19,7 +19,8 @@ function dropDecisionMigration(): object
 /** The schema change inside up() commits implicitly, so the two data steps are run on their own. */
 function runDecisionStep(string $method): void
 {
-    (new ReflectionMethod(dropDecisionMigration(), $method))->invoke(dropDecisionMigration());
+    $migration = dropDecisionMigration();
+    (new ReflectionMethod($migration, $method))->invoke($migration);
 }
 
 it('makes the approved status the column default and keeps the review columns', function () {

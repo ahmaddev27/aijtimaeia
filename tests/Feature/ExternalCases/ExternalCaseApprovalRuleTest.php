@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\AuthorizationHelpers;
 use Tests\Support\ExternalCaseHelpers as Ext;
 use Tests\Support\FakeViteManifest;
 
@@ -66,7 +67,7 @@ it('edits and deletes a case that is in no batch, with an audit row each', funct
 
 it('refuses an edit and a delete once the case is in a batch, with the new Arabic message', function () {
     $case = approvalRuleBatched($this->alpha);
-    $this->actingAs($this->clerk);
+    $this->actingAs(AuthorizationHelpers::superAdmin());
 
     $this->put(route('external-cases.update', $case), ['family_size' => 9, 'housing_type' => 'owned', 'case_description' => 'x', 'amount' => '10', 'currency' => 'USD'])
         ->assertSessionHasErrors(['status' => __('external_cases.errors.in_batch_update')]);

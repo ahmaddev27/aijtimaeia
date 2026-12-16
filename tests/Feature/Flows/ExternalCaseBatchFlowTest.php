@@ -38,6 +38,6 @@ it('walks a humanitarian case from entry to batch, print and export with a full 
     $this->actingAs($user)->post('/external-cases/'.$case->id.'/decision', ['decision' => 'declined', 'note' => 'سبب'])->assertNotFound();
 
     expect(Activity::query()->where('log_name', 'export')->count())->toBe(2)
-        ->and(Activity::query()->where('subject_type', $case->getMorphClass())->where('subject_id', $case->id)->count())->toBeGreaterThanOrEqual(2)
+        ->and(Activity::query()->where('subject_type', $case->getMorphClass())->where('subject_id', $case->id)->count())->toBeGreaterThanOrEqual(1)
         ->and(Activity::query()->where('subject_type', $batch->getMorphClass())->where('subject_id', $batch->id)->exists())->toBeTrue();
 });

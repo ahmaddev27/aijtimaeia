@@ -31,7 +31,8 @@ it('grants the nine permissions to the system manager and to nobody else', funct
 
     grantMigration()->up();
 
-    $expected = externalKeys();
+    // The historical step still grants the permission that #365 retires later, so it is part of what this step grants.
+    $expected = [...externalKeys(), 'external_cases.review'];
     sort($expected);
     expect(heldBy($manager->name))->toBe($expected)->and(heldBy($other->name))->toBe([]);
 });
@@ -59,7 +60,7 @@ it('does not touch the permissions the system manager already holds', function (
 
     grantMigration()->up();
 
-    expect(Role::findByName(RoleName::SystemManager->value, 'web')->permissions()->count())->toBe($before);
+    expect(Role::findByName(RoleName::SystemManager->value, 'web')->permissions()->count())->toBe($before + 1);
 });
 
 it('reverses cleanly and leaves the other permissions alone', function () {
