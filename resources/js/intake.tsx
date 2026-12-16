@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import '../css/app.css';
 import { toast } from '@/hooks/use-toast';
+import { focusFirstErrorSoon } from '@/lib/form-errors';
 import { NETWORK_ERROR_MESSAGE, THROTTLED_MESSAGE } from '@/lib/request-errors';
 import { resolvePage } from '@/lib/resolve-page';
 
@@ -59,3 +60,6 @@ router.on('networkError', (event) => {
     event.preventDefault();
     toast.error(NETWORK_ERROR_MESSAGE);
 });
+
+// After a refused submit, take the member to the first field with an error.
+router.on('error', () => focusFirstErrorSoon());

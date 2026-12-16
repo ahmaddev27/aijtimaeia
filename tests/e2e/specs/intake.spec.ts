@@ -134,6 +134,19 @@ test.describe('the public request link (a visitor, no sign-in)', () => {
         await expect(page.locator('#family-size')).toHaveValue('');
 
         await page.locator('#member-full-name').fill('اسم يكتبه العضو بنفسه');
+
+        // An incomplete form stays open with its errors and everything typed, and nothing is spent (#354).
+        await page.getByRole('button', { name: 'إرسال الطلب' }).click();
+        await expect(page.getByText(/لم يُرسل الطلب/)).toBeVisible();
+        await expect(page).toHaveURL(/\/request$/);
+        await expect(page.locator('#family-size')).toHaveAttribute(
+            'aria-invalid',
+            'true',
+        );
+        await expect(page.locator('#member-full-name')).toHaveValue(
+            'اسم يكتبه العضو بنفسه',
+        );
+
         await page.locator('#member-gender').click();
         await page.getByRole('option', { name: 'ذكر' }).click();
         await page.locator('#member-marital-status').click();

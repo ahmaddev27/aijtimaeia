@@ -14,6 +14,9 @@ class SubmitMemberRequestRequest extends FormRequest
 
     private const MULTILINE_FIELD = 'case_description';
 
+    /** The public pages send no Referer, so "back" would be the start page, which shows no field error. */
+    protected $redirectRoute = 'intake.public.form';
+
     public function authorize(): bool
     {
         return true;
