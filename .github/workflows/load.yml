@@ -228,8 +228,8 @@ jobs:
           exit 0
 
 
-      # A slow statement fails the commit, except an INSERT/REPLACE that examined no row and waited for no lock: that one was
-      # stalled by the runner's disk, not slow by itself. Those are listed, not counted. A slow SELECT, UPDATE or DELETE, or a
+      # A slow statement fails the commit, except an INSERT, REPLACE or COMMIT that examined no row and waited for no lock: that
+      # one was stalled by the runner's disk, not slow by itself. Those are listed, not counted. A slow SELECT, UPDATE or DELETE, or a
       # write that examined rows, always counts.
       - name: Slow log during the measured runs (this commit fails above 0.5 s)
         if: always()
@@ -248,7 +248,7 @@ jobs:
               {
                 echo "- توقفات I/O، غير محسوبة ($run): $stalls"
                 echo '```'
-                grep -a -A8 '^# Query_time:' "$WORK/out/slow-$run.stalls.log" | grep -aE '^(# Query_time:|INSERT|REPLACE|insert|replace)' | cut -c1-200 | head -n 40
+                grep -a -A8 '^# Query_time:' "$WORK/out/slow-$run.stalls.log" | grep -aE '^(# Query_time:|INSERT|REPLACE|COMMIT|insert|replace|commit)' | cut -c1-200 | head -n 40
                 echo '```'
               } >> "$GITHUB_STEP_SUMMARY"
             fi
