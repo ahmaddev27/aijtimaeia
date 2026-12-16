@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+} from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/test/dom';
@@ -151,5 +157,14 @@ describe('the public form', () => {
 
         expect(post).toHaveBeenCalledWith('/request', expect.anything());
         expect(latest.data.full_name).toBe('اسم تجريبي');
+    });
+
+    it('says the request was not sent when the server refuses it', async () => {
+        render(<IntakeForm {...props} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'إرسال الطلب' }));
+        act(() => post.mock.calls[0][1].onError());
+
+        expect(await screen.findByText(/لم يُرسل الطلب/)).toBeTruthy();
     });
 });

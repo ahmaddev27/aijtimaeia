@@ -75,6 +75,12 @@ it('prints the uploaded letterhead in both kinds, with nothing else to choose in
     expect(app(CorrespondenceRenderer::class)->html(correspondenceData($kind, oneSignatory(), 2)))->toContain($png);
 })->with([CorrespondenceKind::Individual, CorrespondenceKind::Group]);
 
+it('centres the subject line like the case study letter', function (CorrespondenceKind $kind) {
+    $html = app(CorrespondenceRenderer::class)->html(correspondenceData($kind, oneSignatory()));
+
+    expect($html)->toMatch('/\.subject \{[^}]*text-align: center;[^}]*\}/');
+})->with([CorrespondenceKind::Individual, CorrespondenceKind::Group]);
+
 it('prints one signature, with the secretary title, aligned to the end when there is no second signatory', function () {
     $html = app(CorrespondenceRenderer::class)->html(correspondenceData(CorrespondenceKind::Individual, oneSignatory()));
 

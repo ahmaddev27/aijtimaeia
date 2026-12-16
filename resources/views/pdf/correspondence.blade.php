@@ -13,7 +13,7 @@
         .meta .value { text-align: left; }
         .recipient { font-weight: bold; margin: 2px 0; }
         .greeting { margin: 10px 0 2px 0; font-weight: bold; }
-        .subject { font-weight: bold; font-size: {{ $fontSize + 2 }}pt; margin: 6px 0 10px 0; }
+        .subject { font-weight: bold; font-size: {{ $fontSize + 2 }}pt; text-align: center; margin: 10px 0; }
         .body { margin: 8px 0; text-align: justify; }
         table.lines { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: {{ $fontSize - 3 }}pt; border: 2px solid #000; }
         table.lines th, table.lines td { border: 1px solid #000; padding: 5px 4px; text-align: center; color: #000; background-color: #FFFFFF; }
