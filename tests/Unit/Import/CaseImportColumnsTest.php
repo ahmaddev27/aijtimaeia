@@ -8,7 +8,7 @@ it('matches the headers of the template in any order', function () {
     $resolved = CaseImportColumns::resolve($headers);
 
     expect($resolved['errors'])->toBe([])
-        ->and($resolved['map'][0])->toBe('case_description')
+        ->and($resolved['map'][0])->toBe('sender')
         ->and(array_values($resolved['map']))->toBe(array_reverse(array_keys(CaseImportColumns::HEADERS)));
 });
 

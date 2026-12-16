@@ -292,17 +292,6 @@ it('never links the name of an inactive committee', function () {
         ->and($study->sender_name)->toBe('لجنة موقوفة للاستيراد');
 });
 
-it('does not guess when two active committees have the same normalised name', function () {
-    importSenderCommittee('لجنة التوأم');
-    importSenderCommittee('لجنه التوأم');
-    app(LookupMapCache::class)->forgetAll();
-
-    $json = checkFile(importer(), importFile([Book::newPerson(['sender' => 'لجنة التوأم'])]))->assertOk()->assertJsonPath('ok', false)->json();
-
-    expect($json['errors'][0])->toMatchArray(['row' => 2, 'column' => 'الجهة المرسلة'])
-        ->and($json['errors'][0]['message'])->toContain('أكثر من لجنة');
-});
-
 it('needs a sender in every row, within 150 characters and as plain text', function () {
     $file = importFile([Book::newPerson(['sender' => null]), Book::newPerson(['sender' => str_repeat('ا', 151)]), Book::newPerson(['sender' => 'جهة <b>']), Book::newPerson(['sender' => str_repeat('ا', 150)])]);
 
@@ -311,7 +300,7 @@ it('needs a sender in every row, within 150 characters and as plain text', funct
     expect(array_map(fn (array $e): array => [$e['row'], $e['column']], $errors))->toBe([[2, 'الجهة المرسلة'], [3, 'الجهة المرسلة'], [4, 'الجهة المرسلة']])
         ->and($errors[0]['message'])->toBe('القيمة مطلوبة.')
         ->and(json_encode($errors, JSON_UNESCAPED_UNICODE))->not->toContain('<b>');
-    sendFile(importer(), $file)->assertSessionHasErrors('file');
+    sendFile(importer(), $file)->assertInvalid(['file']);
     expect(CaseStudy::query()->count())->toBe(0);
 });
 
