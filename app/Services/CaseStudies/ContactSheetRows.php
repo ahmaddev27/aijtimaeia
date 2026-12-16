@@ -76,7 +76,7 @@ class ContactSheetRows
         return match ($basis) {
             ListDateBasis::DisbursedAt => $study->disbursed_at,
             ListDateBasis::RejectedAt => $study->rejected_at,
-            default => CarbonImmutable::createFromFormat('Y-m-d', $study->letter_date->format('Y-m-d'), BusinessTime::zone())->startOfDay(),
+            default => CarbonImmutable::parse(substr((string) $study->letter_date, 0, 10), BusinessTime::zone()),
         };
     }
 
