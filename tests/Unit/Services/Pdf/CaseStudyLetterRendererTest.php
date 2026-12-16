@@ -219,12 +219,13 @@ it('prints the header image only in image mode', function () {
     $png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
     $settings->setHeaderImage($png, null);
 
-    expect(renderer()->html(letterData()))->not->toContain('data:image/png');
-
-    $settings->update([SettingsService::HEADER_MODE => 'image'], null);
-
     expect(renderer()->html(letterData()))->toContain($png)
         ->and(substr(renderer()->render(letterData()), 0, 5))->toBe('%PDF-');
+
+    $settings->update([SettingsService::HEADER_MODE => 'blank'], null);
+
+    expect(renderer()->html(letterData()))->not->toContain('data:image/png')
+        ->toContain('height: 45mm;');
 });
 
 it('uses the configured font when the file exists and falls back otherwise', function () {

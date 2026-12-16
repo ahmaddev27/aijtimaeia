@@ -109,6 +109,7 @@
 | لا يوجد قسم «المرسل إليه» في كتاب الدراسة (له قسم مستقل للمراسلة)، وحفظ الموقّع | إيجابي | مدير النظام | Playwright: `settings.spec.ts` |
 | الصفحة 403 بلا `settings.manage` | سلبي | باحث | Playwright: `settings.spec.ts` |
 | ضبط رقم الصادر التالي (رفع فقط) | إيجابي/سلبي | مدير النظام | Pest: `tests/Feature/Admin` |
+| رفع صورة الترويسة يطبعها في كل الكتب فوراً بنسبة أبعادها، واختيار الورقة البيضاء يبقي الصورة محفوظة، والقائمة في الشاشة تتبع الوضع الجديد | إيجابي | مدير النظام | Pest: `LetterSettingsTest`، `LetterheadTest`، `CorrespondenceRendererTest` + Vitest: `letter-settings/index.test.tsx` |
 
 ## 6. التصدير
 

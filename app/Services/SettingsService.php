@@ -138,12 +138,16 @@ class SettingsService
         });
     }
 
-    /** Stores a validated data URI. The audit entry says the image changed, never what it holds. */
+    /**
+     * Stores a validated data URI and prints it from now on: an uploaded image that no letter shows looks like a
+     * failed upload. The audit entry says the image changed, never what it holds.
+     */
     public function setHeaderImage(string $dataUri, ?int $userId): void
     {
         DB::transaction(function () use ($dataUri, $userId): void {
             $row = $this->settings->put(self::HEADER_IMAGE, $dataUri, $userId);
             $this->audit->event(AuditLogName::Settings, AuditEvent::Updated, $row, ['key' => self::HEADER_IMAGE, 'action' => 'set']);
+            $this->update([self::HEADER_MODE => 'image'], $userId);
             $this->forgetCacheAfterCommit();
         });
     }

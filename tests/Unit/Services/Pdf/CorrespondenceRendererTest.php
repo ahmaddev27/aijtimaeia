@@ -6,7 +6,11 @@ use App\Enums\Gender;
 use App\Services\Pdf\CorrespondenceData;
 use App\Services\Pdf\CorrespondenceLine;
 use App\Services\Pdf\CorrespondenceRenderer;
+use App\Services\SettingsService;
 use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
 
 /** @param  list<array{name: string, title: string}>  $signatories */
 function correspondenceData(CorrespondenceKind $kind, array $signatories, int $lines = 1): CorrespondenceData
@@ -63,6 +67,13 @@ it('prints the group table with a repeating header and the total row', function 
         ->toContain('100.50')
         ->toContain('201');
 });
+
+it('prints the uploaded letterhead in both kinds, with nothing else to choose in the settings', function (CorrespondenceKind $kind) {
+    $png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    app(SettingsService::class)->setHeaderImage($png, null);
+
+    expect(app(CorrespondenceRenderer::class)->html(correspondenceData($kind, oneSignatory(), 2)))->toContain($png);
+})->with([CorrespondenceKind::Individual, CorrespondenceKind::Group]);
 
 it('prints one signature, with the secretary title, aligned to the end when there is no second signatory', function () {
     $html = app(CorrespondenceRenderer::class)->html(correspondenceData(CorrespondenceKind::Individual, oneSignatory()));

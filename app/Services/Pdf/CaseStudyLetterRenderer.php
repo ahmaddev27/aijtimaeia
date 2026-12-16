@@ -19,6 +19,10 @@ final class CaseStudyLetterRenderer
 {
     private const FONT_FAMILY = 'letterfont';
 
+    private const PAPER_WIDTH_MM = ['A4' => 210, 'A5' => 148];
+
+    private const SIDE_MARGIN_MM = 20;
+
     public function __construct(
         private readonly ViewFactory $views,
         private readonly Config $config,
@@ -36,8 +40,7 @@ final class CaseStudyLetterRenderer
             'date' => ArabicDate::date($data->issuedAt),
             'fontFamily' => self::FONT_FAMILY,
             'fontSize' => (int) $this->config->get('letter.font_size_pt'),
-            'letterheadImage' => $this->letterheadImage(),
-            'letterheadHeight' => (int) $this->config->get('letter.letterhead_height_mm'),
+            'letterhead' => $this->letterhead(),
         ])->render();
     }
 
@@ -60,14 +63,15 @@ final class CaseStudyLetterRenderer
             : (string) $this->config->get('letter.bundled_font_path');
     }
 
-    /** The letterhead picture when the header mode is image; the batch document shares it. */
-    public function letterheadImage(): ?string
+    /** The top of the page, the same in every letter: the picture in image mode, else the space for pre-printed paper. */
+    public function letterhead(): Letterhead
     {
-        if ($this->settings->letter()->headerMode === 'image') {
-            return $this->settings->headerImage();
-        }
+        $height = (int) $this->config->get('letter.letterhead_height_mm');
+        $image = $this->settings->letter()->headerMode === 'image' ? $this->settings->headerImage() : null;
 
-        return null;
+        return $image === null
+            ? Letterhead::blank($height)
+            : Letterhead::picture($image, self::PAPER_WIDTH_MM[$this->paper()] - 2 * self::SIDE_MARGIN_MM, $height);
     }
 
     /** An mPDF set up for the A4/A5 letter page (RTL, Arabic shaping, the letter font); the batch document shares it. */
@@ -80,7 +84,7 @@ final class CaseStudyLetterRenderer
 
         return $this->mpdfFactory->make([
             'mode' => 'utf-8',
-            'format' => $this->settings->letter()->paperSize === 'A5' ? 'A5' : 'A4',
+            'format' => $this->paper(),
             'directionality' => 'rtl',
             'autoScriptToLang' => true,
             'autoLangToFont' => false,
@@ -92,8 +96,14 @@ final class CaseStudyLetterRenderer
                 self::FONT_FAMILY => ['R' => basename($font), 'B' => basename($font), 'useOTL' => 0xFF],
             ],
             'default_font' => self::FONT_FAMILY,
-            'margin_left' => 20, 'margin_right' => 20, 'margin_top' => 15, 'margin_bottom' => 15,
+            'margin_left' => self::SIDE_MARGIN_MM, 'margin_right' => self::SIDE_MARGIN_MM, 'margin_top' => 15, 'margin_bottom' => 15,
         ]);
+    }
+
+    /** @return 'A4'|'A5' */
+    private function paper(): string
+    {
+        return $this->settings->letter()->paperSize === 'A5' ? 'A5' : 'A4';
     }
 
     private function tempDir(): string

@@ -24,11 +24,7 @@
     </style>
 </head>
 <body dir="rtl">
-@if ($letterheadImage)
-    <div class="letterhead"><img src="{{ $letterheadImage }}" style="width: 100%; height: {{ $letterheadHeight }}mm;"></div>
-@else
-    <div class="letterhead" style="height: {{ $letterheadHeight }}mm;"></div>
-@endif
+@include('pdf.partials.letterhead')
 
 <table class="meta" align="left">
     <tr>
