@@ -44,8 +44,6 @@ type Props = {
         signatory_name: string;
         recipient_name: string;
         recipient_title: string;
-        second_signatory_name: string;
-        second_signatory_title: string;
         header_mode: 'blank' | 'image';
         paper_size: 'A4' | 'A5';
         max_pdf_rows: number;
@@ -241,43 +239,6 @@ export default function LetterSettings({
                                     name="recipient_title"
                                     form={FORM_ID}
                                     defaultValue={settings.recipient_title}
-                                    maxLength={150}
-                                />
-                            </FormField>
-                        </FormGrid>
-                    </FormSection>
-                    <FormSection
-                        title="الموقّع الثاني (اختياري)"
-                        description="الموقّع الأول هو اسم الموقّع بمسمى «أمين سر لجنة الشؤون الاجتماعية». اترك الاسم فارغاً لتوقيع واحد."
-                    >
-                        <FormGrid>
-                            <FormField
-                                label="اسم الموقّع الثاني"
-                                htmlFor="second_signatory_name"
-                                error={errors.second_signatory_name}
-                            >
-                                <Input
-                                    id="second_signatory_name"
-                                    name="second_signatory_name"
-                                    form={FORM_ID}
-                                    defaultValue={
-                                        settings.second_signatory_name
-                                    }
-                                    maxLength={150}
-                                />
-                            </FormField>
-                            <FormField
-                                label="مسمى الموقّع الثاني"
-                                htmlFor="second_signatory_title"
-                                error={errors.second_signatory_title}
-                            >
-                                <Input
-                                    id="second_signatory_title"
-                                    name="second_signatory_title"
-                                    form={FORM_ID}
-                                    defaultValue={
-                                        settings.second_signatory_title
-                                    }
                                     maxLength={150}
                                 />
                             </FormField>

@@ -14,7 +14,6 @@ final readonly class CorrespondenceData
 {
     /**
      * @param  list<CorrespondenceLine>  $lines
-     * @param  list<array{name: string, title: string}>  $signatories  one or two, in print order
      */
     public function __construct(
         public CorrespondenceKind $kind,
@@ -22,7 +21,8 @@ final readonly class CorrespondenceData
         public CarbonInterface $issuedAt,
         public string $recipientName,
         public string $recipientTitle,
-        public array $signatories,
+        public string $signatoryName,
+        public string $signatoryTitle,
         public Currency $currency,
         public string $totalAmount,
         public ?string $governorateName,

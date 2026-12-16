@@ -171,11 +171,11 @@
 | المراسلة بعد الإنشاء (#295): على الكمبيوتر يُنزَّل الكتاب تلقائياً كما كان، وعلى الجهاز اللمسي (iOS Safari وأندرويد) لا تنزيل تلقائي بل رسالة فيها زر «تحميل الكتاب» يبدأ التنزيل بضغطة المستخدم | إيجابي | باحث | Vitest: `letter-download.test.tsx` + Playwright: `correspondences.spec.ts` (الكمبيوتر، دون تغيير) + يدوي (UAT) على آيفون سفاري |
 | المراسلة الجماعية: اختيار المحافظة والعملة والدراسات، الإجمالي، إعادة الطباعة من القائمة (#247) | إيجابي | باحث | Playwright: `correspondences.spec.ts` + Pest: `Flows/CorrespondenceFlowTest.php` |
 | رفض مراسلة من محافظتين أو عملتين أو لدراسة غير «تم الصرف» (#280 بدل شرط #247) أو بلا مبلغ، وعدد الدراسات الخاطئ للنوع (#247) | سلبي | باحث | Pest: `Correspondences/CorrespondenceCreateTest.php` |
-| إعادة الطباعة لا تتغير بتعديل مبلغ أو مرسل إليه أو موقّع، وتوقيعة واحدة بلا موقّع ثانٍ (#247) | إيجابي | باحث | Pest: `Correspondences/CorrespondenceReprintTest.php` |
+| إعادة الطباعة لا تتغير بتعديل مبلغ أو مرسل إليه أو موقّع، وتوقيعة واحدة حتى لمراسلة قديمة بموقّعين (#247) | إيجابي | باحث | Pest: `Correspondences/CorrespondenceReprintTest.php` |
 | 403 لكل مسار مراسلة بلا صلاحيته، وملف بلا تخزين مؤقت وقيد تدقيق للطباعة (#247) | سلبي | مستخدم بلا صلاحية | Pest: `CorrespondenceCreateTest.php` و`CorrespondenceReprintTest.php` + Playwright: `correspondences.spec.ts` |
 | صيغ الجنس وكلمات المبلغ والعملة | إيجابي | لا ينطبق | Pest: `Unit/Services/CorrespondencePhraseBuilderTest.php` و`Unit/Support/ArabicNumberWordsTest.php` |
 | منع المراسلة والمرسل إليه غير محدَّد أو افتراضي، ورفض `<` و`>` ومحارف التحكم في السبب، وتكرار المعرّف، ودراسة محذوفة، و429 (#247) | سلبي | باحث | Pest: `Correspondences/CorrespondenceCreateTest.php` |
-| نص الكتاب الفردي والجماعي والتوقيعة الواحدة والاثنتان، وجمع المبالغ بلا float (#247) | إيجابي | لا ينطبق | Pest: `Unit/Services/Pdf/CorrespondenceRendererTest.php` و`Unit/Support/DecimalAmountTest.php` |
+| نص الكتاب الفردي والجماعي والتوقيعة الواحدة، والمبلغ بلا كتابته بالحروف، والعناوين والاسم والمبلغ بخط عريض فعلي، و«تحية الوطن وبعد» في الوسط، وجمع المبالغ بلا float (#247) | إيجابي | لا ينطبق | Pest: `Unit/Services/Pdf/CorrespondenceRendererTest.php` و`Unit/Support/DecimalAmountTest.php` |
 | فهارس قوائم المراسلات والدراسات المؤهلة (#247) | إيجابي | لا ينطبق | Pest: `Explain/CorrespondenceExplainTest.php` |
 | منح صلاحيات المراسلة لأدوار طباعة الكتاب بالـ migration (#247) | إيجابي | مدير النظام | Pest: `Schema/GrantCorrespondencesMigrationTest.php` |
 | مراسلات الساحة (#280): التحديد من قائمة الدراسات مقيّد بمحافظة وعملة أول دراسة، والمخالفة رمادية مع السبب، ويُمسح التحديد بتغيّر الفلتر | إيجابي | باحث | Playwright: `field-correspondence.spec.ts` + Vitest: `selection.test.ts` |

@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'kind', 'outgoing_number', 'outgoing_year', 'letter_date', 'governorate_id', 'governorate_name', 'currency', 'total_amount', 'studies_count',
     'reason', 'recipient_name', 'recipient_title', 'signatory_name', 'signatory_title',
-    'second_signatory_name', 'second_signatory_title', 'created_by',
+    'created_by',
 ])]
 class Correspondence extends Model
 {

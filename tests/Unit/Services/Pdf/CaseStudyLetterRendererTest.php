@@ -232,3 +232,7 @@ it('uses the configured font when the file exists and falls back otherwise', fun
 
     unlink($copy);
 });
+
+it('prints its headings in real bold', function () {
+    expect(PdfTextLines::boldRuns(renderer()->render(letterData())))->toBeGreaterThan(5);
+});
