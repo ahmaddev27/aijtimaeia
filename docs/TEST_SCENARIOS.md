@@ -49,6 +49,7 @@
 | بحث بالاسم بأي ترتيب مع توحيد الهمزة | إيجابي | باحث | Playwright: `persons.spec.ts` + Pest: `tests/Feature/Persons` |
 | بحث بالجوال | إيجابي | باحث | Playwright: `persons.spec.ts` |
 | بحث بلا نتائج يعرض حالة فارغة | سلبي | باحث | Playwright: `persons.spec.ts` |
+| كتابة الهوية رقماً رقماً بتوقفات أطول من مهلة التأخير تنتهي بصف الشخص بلا رسالة قديمة؛ والنص غير المكتمل يعيد 200 مع `searchError` بلا نتائج ولا flash، والتصدير يرفضه (#357) | إيجابي/سلبي | باحث | Playwright: `persons.spec.ts` + Pest: `Persons/PersonSearchTest.php` + Vitest: `pages/persons/index.test.tsx` |
 | فلتر المحافظة | إيجابي | باحث | Playwright: `persons.spec.ts` |
 | فتح صفحة التفاصيل | إيجابي | باحث | Playwright: `persons.spec.ts` |
 | تعديل شخص بصلاحية التعديل | إيجابي | باحث | Playwright: `persons.spec.ts` |
