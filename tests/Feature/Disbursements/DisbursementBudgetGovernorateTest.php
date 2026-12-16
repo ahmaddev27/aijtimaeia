@@ -156,17 +156,17 @@ it('charges a humanitarian case to another governorate and audits it', function 
         ->and($entry->attribute_changes['attributes']['budget_governorate_id'])->toBe($this->other->id);
 });
 
-it('refuses both together and an inactive governorate for a humanitarian case', function (array $body) {
+it('refuses both together and an inactive governorate for a humanitarian case', function (string $which) {
     $case = lineCase($this->own);
+    $body = $which === 'both'
+        ? ['budget_governorate_id' => $this->other->id, 'budget_fund_id' => $this->fund->id]
+        : ['budget_governorate_id' => $this->off->id];
 
-    $this->actingAs($this->committee)->postJson(route('external-disbursements.approve', $case), $body($this))
+    $this->actingAs($this->committee)->postJson(route('external-disbursements.approve', $case), $body)
         ->assertUnprocessable()->assertJsonValidationErrors('budget_governorate_id');
 
     expect($case->fresh()->status)->toBe(ExternalCaseStatus::InBatch);
-})->with([
-    'both' => [fn ($t) => ['budget_governorate_id' => $t->other->id, 'budget_fund_id' => $t->fund->id]],
-    'inactive' => [fn ($t) => ['budget_governorate_id' => $t->off->id]],
-]);
+})->with(['both', 'inactive']);
 
 it('clears the chosen governorate of a humanitarian case when it is reverted', function () {
     $case = lineCase($this->own, ['status' => ExternalCaseStatus::Disbursed, 'budget_governorate_id' => $this->other->id, 'disbursed_at' => now()]);
