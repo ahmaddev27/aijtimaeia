@@ -11,7 +11,9 @@
         .meta .label { text-align: right; }
         .meta .colon { text-align: center; padding: 0 3px; }
         .meta .value { text-align: left; }
-        .recipient { font-weight: bold; margin: 2px 0; }
+        .recipient { font-weight: bold; margin: 2px 0; border-collapse: collapse; }
+        .recipient td { text-align: right; vertical-align: top; white-space: nowrap; padding: 0; }
+        .recipient .salutation { padding-left: 5px; }
         .greeting { margin: 10px 0 2px 0; font-weight: bold; }
         .subject { font-weight: bold; font-size: {{ $fontSize + 2 }}pt; text-align: center; margin: 10px 0; }
         .body { margin: 8px 0; text-align: justify; }
@@ -20,6 +22,8 @@
         table.lines th { font-weight: bold; background-color: #D9D9D9; }
         table.lines tr.total td { font-weight: bold; }
         .closing { margin-top: 18px; text-align: center; font-weight: bold; }
+        .signature { margin-top: 40px; border-collapse: collapse; font-weight: bold; }
+        .signature td { text-align: center; white-space: nowrap; padding: 0; }
         table.signatures { width: 100%; margin-top: 40px; border-collapse: collapse; }
         table.signatures td { text-align: center; font-weight: bold; vertical-align: top; padding: 0 6px; }
     </style>
@@ -45,10 +49,19 @@
     </tr>
 </table>
 
-<div class="recipient">{{ $phrases->addressee($data->recipientName) }}</div>
+{{-- Two columns, so the recipient's title starts under the first letter of the name. --}}
+<table class="recipient" align="right">
+    <tr>
+        <td class="salutation" nowrap>{{ $phrases->addresseeSalutation() }}</td>
+        <td nowrap>{{ $phrases->addresseeName($data->recipientName) }}</td>
+    </tr>
 @if (trim($data->recipientTitle) !== '')
-    <div class="recipient">{{ $data->recipientTitle }}</div>
+    <tr>
+        <td class="salutation"></td>
+        <td nowrap>{{ $data->recipientTitle }}</td>
+    </tr>
 @endif
+</table>
 
 <div class="greeting">تحية الوطن وبعد،،</div>
 
@@ -83,15 +96,19 @@
 
 <div class="closing">وتفضلوا بقبول فائق الاحترام</div>
 
+@if (count($data->signatories) === 1)
+@include('pdf.partials.signature', ['lines' => [$data->signatories[0]['name'], $data->signatories[0]['title']]])
+@else
 <table class="signatures">
     <tr>
     @foreach ($data->signatories as $signatory)
-        <td @if (count($data->signatories) === 1) style="text-align: left;" @endif>
+        <td>
             <div>{{ $signatory['name'] }}</div>
             <div>{{ $signatory['title'] }}</div>
         </td>
     @endforeach
     </tr>
 </table>
+@endif
 </body>
 </html>

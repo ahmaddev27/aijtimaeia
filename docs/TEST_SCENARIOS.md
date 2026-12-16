@@ -109,6 +109,7 @@
 |---|---|---|---|
 | لا يوجد قسم «المرسل إليه» في كتاب الدراسة (له قسم مستقل للمراسلة)، وحفظ الموقّع | إيجابي | مدير النظام | Playwright: `settings.spec.ts` |
 | الصفحة 403 بلا `settings.manage` | سلبي | باحث | Playwright: `settings.spec.ts` |
+| توقيع الكتب: الاسم فوق والمسمّى تحته موسّطان على بعضهما عند الهامش الأيسر، ومنصب المرسل إليه في المراسلة يبدأ تحت أول الاسم (#377) | إيجابي | لا ينطبق | Pest: `Unit/Services/Pdf/CaseStudyLetterRendererTest.php`، `CorrespondenceRendererTest.php`، `ExternalCaseBatchRendererTest.php` |
 | ضبط رقم الصادر التالي (رفع فقط) | إيجابي/سلبي | مدير النظام | Pest: `tests/Feature/Admin` |
 | رفع صورة الترويسة يطبعها في كل الكتب فوراً بنسبة أبعادها، واختيار الورقة البيضاء يبقي الصورة محفوظة، والقائمة في الشاشة تتبع الوضع الجديد | إيجابي | مدير النظام | Pest: `LetterSettingsTest`، `LetterheadDataTest`، `CorrespondenceRendererTest` + Vitest: `letter-settings/index.test.tsx` |
 

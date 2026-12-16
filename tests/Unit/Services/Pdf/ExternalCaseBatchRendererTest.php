@@ -5,6 +5,7 @@ use App\Services\Pdf\ExternalCaseBatchRenderer;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\FakeNationalId;
+use Tests\Support\PdfTextLines;
 use Tests\Support\StorageSnapshot;
 
 uses(RefreshDatabase::class);
@@ -32,29 +33,6 @@ function batchRenderer(): ExternalCaseBatchRenderer
     return app(ExternalCaseBatchRenderer::class);
 }
 
-/**
- * The x position of every text run in the PDF, grouped by baseline, top line first.
- *
- * @return list<list<float>>
- */
-function batchPdfTextLines(string $pdf): array
-{
-    preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $streams);
-    $lines = [];
-    foreach ($streams[1] as $stream) {
-        $content = @gzuncompress($stream);
-        if ($content === false) {
-            continue;
-        }
-        preg_match_all('/BT ([\d.]+) ([\d.]+) Td/', $content, $runs, PREG_SET_ORDER);
-        foreach ($runs as [, $x, $y]) {
-            $lines[sprintf('%.1f', $y)][] = (float) $x;
-        }
-    }
-
-    return array_values($lines);
-}
-
 it('writes the subject, the six columns in order and the issuer with the governorate at the end', function () {
     $html = batchRenderer()->html(batchDocument());
 
@@ -62,6 +40,7 @@ it('writes the subject, the six columns in order and the issuer with the governo
         ->toMatch('/>التاريخ<\/td>\s*<td class="colon" nowrap>:<\/td>\s*<td class="value" nowrap><span dir="ltr">04-03-2026<\/span>/u')
         ->toMatch('/>رقم الكشف<\/td>\s*<td class="colon" nowrap>:<\/td>\s*<td class="value" nowrap><span dir="ltr">7\/2026<\/span>/u')
         ->toContain('<table class="meta" align="left">')
+        ->toContain('<table class="signature" align="left">')
         ->toContain('border: 2px solid #000')->toContain('border: 1px solid #000');
 
     $positions = array_map(fn (string $heading) => mb_strpos($html, '<th>'.$heading.'</th>'), ['م', 'الاسم', 'رقم الهوية', 'عدد الأفراد', 'المبلغ', 'رقم الصادر']);
@@ -92,7 +71,7 @@ it('escapes names and keeps ids in LTR isolates', function () {
 it('prints the date and the batch number flush on the left margin, one line each', function (string $number, int $fontSize) {
     config(['letter.font_size_pt' => $fontSize]);
 
-    [$dateLine, $numberLine] = array_slice(batchPdfTextLines(batchRenderer()->render(batchDocument($number))), 0, 2);
+    [$dateLine, $numberLine] = array_slice(PdfTextLines::of(batchRenderer()->render(batchDocument($number))), 0, 2);
 
     // The left margin is 20 mm. A wrapped or squeezed cell leaves fewer runs on the line, or crowds them at the margin.
     $leftMargin = 20 * 72 / 25.4;
