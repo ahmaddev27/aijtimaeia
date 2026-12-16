@@ -7,6 +7,7 @@ use App\Enums\Currency;
 use App\Enums\Permission;
 use App\Services\Correspondences\CorrespondenceService;
 use App\Services\Correspondences\NewCorrespondence;
+use App\Support\OwnOriginReferer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -69,38 +70,10 @@ class StoreCorrespondenceRequest extends FormRequest
         return $this->validated('return') === self::RETURN_BACK;
     }
 
-    /**
-     * Where a `return=back` request lands: the Referer only when it names this origin (scheme, host and port) and is
-     * the case-studies list or one study page, never an address the client chose; otherwise the fallback. The URL is
-     * rebuilt from the parsed parts, so nothing of the raw header is ever echoed back.
-     */
+    /** Where a `return=back` request lands: the same-origin Referer when it is the case-studies list or one study page. */
     public function callerUrl(string $fallback): string
     {
-        $parts = parse_url((string) $this->headers->get('referer'));
-
-        if ($parts === false || ! $this->isOwnOrigin($parts) || preg_match('#^/case-studies(/\d+)?$#', $parts['path'] ?? '') !== 1) {
-            return $fallback;
-        }
-
-        return $parts['path'].(isset($parts['query']) ? '?'.$parts['query'] : '').(isset($parts['fragment']) ? '#'.$parts['fragment'] : '');
-    }
-
-    /**
-     * A bare path is internal; an absolute address must match this request's scheme, host (any letter case) and port.
-     *
-     * @param  array<string, int|string>  $parts
-     */
-    private function isOwnOrigin(array $parts): bool
-    {
-        if (! isset($parts['scheme']) && ! isset($parts['host'])) {
-            return true;
-        }
-
-        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
-
-        return $scheme === $this->getScheme()
-            && strtolower((string) ($parts['host'] ?? '')) === strtolower($this->getHost())
-            && (int) ($parts['port'] ?? ($scheme === 'https' ? 443 : 80)) === (int) $this->getPort();
+        return OwnOriginReferer::url($this, '#^/case-studies(/\d+)?$#', $fallback);
     }
 
     public function newCorrespondence(): NewCorrespondence

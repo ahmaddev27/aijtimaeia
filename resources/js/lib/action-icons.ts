@@ -19,6 +19,7 @@ import {
     KeyRound,
     LogIn,
     LogOut,
+    Mail,
     Moon,
     Pencil,
     Plus,
@@ -56,6 +57,8 @@ export const actionIcons = {
     exportExcel: FileSpreadsheet,
     downloadPdf: FileDown,
     print: Printer,
+    // The same envelope as the «مراسلات الساحة» menu entry.
+    sendCorrespondence: Mail,
     // The app is always RTL, so "back" points right and "next" points left.
     back: ArrowRight,
     next: ArrowLeft,

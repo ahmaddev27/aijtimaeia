@@ -37,6 +37,35 @@ it('soft-deletes a pending study, audits it and bumps the data version', functio
     expect($entry)->not->toBeNull()->and($entry->subject_id)->toBe($study->id);
 });
 
+it('lands back on the list with its filters after a delete made from the list', function () {
+    $study = CaseStudy::factory()->create();
+    $list = route('case-studies.index', ['status' => 'pending', 'per_page' => 25, 'page' => 2], absolute: false);
+
+    $this->actingAs(studyDeleter())->from($list)
+        ->delete(route('case-studies.destroy', $study), ['return' => 'list'])
+        ->assertRedirect($list)
+        ->assertSessionHas('status', __('case_studies.deleted'));
+});
+
+it('goes to the plain list for a delete from the study page or a Referer that is not the list', function (?string $referer, ?string $return) {
+    $study = CaseStudy::factory()->create();
+
+    $this->actingAs(studyDeleter())->from($referer ?? '/')
+        ->delete(route('case-studies.destroy', $study), $return === null ? [] : ['return' => $return])
+        ->assertRedirect(route('case-studies.index'));
+})->with([
+    'no return flag' => ['/case-studies?status=pending', null],
+    'another host' => ['https://evil.test/case-studies', 'list'],
+    'the study page' => ['/case-studies/12', 'list'],
+]);
+
+it('refuses an unknown return value', function () {
+    $study = CaseStudy::factory()->create();
+
+    $this->actingAs(studyDeleter())->deleteJson(route('case-studies.destroy', $study), ['return' => 'http://evil.test'])
+        ->assertUnprocessable();
+});
+
 it('refuses to delete a disbursed or a rejected study with an Arabic message', function (string $state) {
     $study = CaseStudy::factory()->{$state}()->create();
 
