@@ -8,6 +8,7 @@ use App\Services\PersonSearchService;
 use App\Services\Search\PersonColumns;
 use App\Services\Search\PersonRowPresenter;
 use App\Services\Search\PersonSearchCriteria;
+use App\Services\Search\PersonSearchResult;
 
 /** What the results page needs besides the search itself: visible columns, lookups and shaped rows. */
 class PersonIndexService
@@ -47,6 +48,12 @@ class PersonIndexService
         $result['data'] = $this->presenter->only($result['data'], $columns);
 
         return $result;
+    }
+
+    /** @return array<string, mixed> The shape of a search that found nothing, for a query that was not searched. */
+    public function noResults(PersonSearchCriteria $criteria): array
+    {
+        return PersonSearchResult::empty($criteria)->toArray();
     }
 
     /**
