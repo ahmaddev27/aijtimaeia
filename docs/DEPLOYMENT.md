@@ -150,6 +150,13 @@ docker compose ... exec app php artisan persons:fill-other-names
 ```
 الأمر يطبع أرقاماً إجمالية فقط، ويُعاد بأمان، ويكتب قيد تدقيق واحداً ويرفع `data_version` فتنتهي نتائج البحث المخزّنة. ولا يُنفَّذ على الخادم إلا بموافقة المالك.
 
+**إعادة بناء فهرس الاسم إن خرج عن التزامن (#385):** إن وُجد أشخاص لا يظهرون في البحث بالاسم رغم سلامة أعمدتهم، يُبنى فهرس جديد ثم يُستبدل بالقديم (يحجب الكتابة على `persons` ثوانيَ معدودة، فنفّذه خارج وقت الذروة):
+```sql
+ALTER TABLE persons ADD FULLTEXT INDEX ft_persons_names_new (search_name, other_search_names);
+ALTER TABLE persons DROP INDEX ft_persons_names, RENAME INDEX ft_persons_names_new TO ft_persons_names;
+```
+لا تحذف الفهرس وتضف نفس الاسم في أمر ALTER واحد: لا يُعاد بناؤه ولا يتغيّر شيء. ولا يُنفَّذ هذا على الخادم إلا بموافقة صريحة.
+
 ترتيب النشر عند حذف أعمدة: يُنشر الكود الجديد أولاً (يعمل مع وجود الأعمدة ودونها)، ثم يُنفَّذ الـ migration؛ مثل `2026_12_24_100004_drop_two_factor_columns_from_users`.
 
 ## 4. الرجوع إلى نسخة سابقة

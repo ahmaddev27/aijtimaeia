@@ -83,7 +83,7 @@ Controllers → Services → Repositories → Models.
   - Words of 3+ letters use FULLTEXT in boolean mode (`+word*`); shorter words add a LIKE condition.
   - If every word is short, LIKE alone. This is the only allowed full-scan exception.
   - Every name search anywhere (persons, case-study lists, the pending list, reports, any admin screen that filters by a person) reuses this same normalisation and matching: any word order, any subset of the name's parts, `ArabicNormalizer::forSearch` (أ=ا=إ=آ, ة=ه, ى=ي). Never a raw `LIKE` on `full_name`.
-- **Bulk writes:** chunks of 1000 with `upsert`, one transaction per chunk.
+- **Bulk writes:** chunks of 1000 with `upsert`, one transaction per chunk. Never `upsert` a FULLTEXT-indexed column (`persons.search_name`, `other_names`, `other_search_names`): MySQL 8.4 re-indexes only the last row of the statement. Use `App\Support\BulkUpdateByKey` (#385).
 - **Outgoing number (رقم الصادر):** generated with `lockForUpdate` on `document_sequences` inside a short transaction. It is unique on `(outgoing_number, outgoing_year)`.
 - **Row locks on writes:** a person edit or delete first re-reads the person with `lockById` inside its transaction, and runs its checks, diff and audit on that locked row.
 - **Case-study snapshot:** a pending study's `person_snapshot` is rebuilt from the locked person on every edit (FR-LTR-09). A disbursed or rejected study's snapshot never changes.

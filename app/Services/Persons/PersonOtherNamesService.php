@@ -4,6 +4,7 @@ namespace App\Services\Persons;
 
 use App\Services\Search\OtherNamesResult;
 use App\Support\ArabicNormalizer;
+use App\Support\BulkUpdateByKey;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,6 +18,8 @@ final class PersonOtherNamesService
 {
     public const CHUNK = 1000;
 
+    private const COLUMNS = ['other_names', 'other_search_names'];
+
     /** At most this many spellings are kept per person, so a damaged file cannot grow a row without limit. */
     public const MAX_NAMES = 10;
 
@@ -24,6 +27,8 @@ final class PersonOtherNamesService
 
     /** Imported headers differ («الاسم»، «الاسم رباعي»...): every key holding this word is a name cell. */
     private const NAME_KEY_MARKER = 'الاسم';
+
+    public function __construct(private readonly BulkUpdateByKey $bulkUpdate = new BulkUpdateByKey) {}
 
     /**
      * @param  list<int>  $personIds
@@ -43,7 +48,7 @@ final class PersonOtherNamesService
     private function refreshChunk(array $ids, bool $dryRun): OtherNamesResult
     {
         $query = DB::table('persons')->whereIn('id', $ids)
-            ->select(['id', 'full_name', 'search_name', 'other_names', 'other_search_names']);
+            ->select(['id', 'search_name', 'other_names', 'other_search_names']);
         $dryRun || $query->lockForUpdate();
 
         $people = $query->get();
@@ -57,7 +62,7 @@ final class PersonOtherNamesService
             $this->differs($person, $names) && $rows[] = $this->row($person, $names);
         }
 
-        $dryRun || $rows === [] || DB::table('persons')->upsert($rows, ['id'], ['other_names', 'other_search_names']);
+        $dryRun || $rows === [] || $this->bulkUpdate->update('persons', $rows, self::COLUMNS, ['other_names']);
 
         return new OtherNamesResult($people->count(), $withNames, count($rows));
     }
@@ -119,8 +124,6 @@ final class PersonOtherNamesService
     }
 
     /**
-     * The insert half of the upsert needs the not-null columns; the update half only writes the two new ones.
-     *
      * @param  list<string>  $names
      * @return array<string, mixed>
      */
@@ -128,8 +131,6 @@ final class PersonOtherNamesService
     {
         return [
             'id' => $person->id,
-            'full_name' => $person->full_name,
-            'search_name' => $person->search_name,
             'other_names' => $names === [] ? null : json_encode($names, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             'other_search_names' => $names === [] ? null : $this->searchText($names),
         ];
