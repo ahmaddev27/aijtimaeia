@@ -236,3 +236,14 @@ it('uses the configured font when the file exists and falls back otherwise', fun
 it('prints its headings in real bold', function () {
     expect(PdfTextLines::boldRuns(renderer()->render(letterData())))->toBeGreaterThan(5);
 });
+
+it('keeps bold for a left-to-right number inside bold Arabic text, and plain text stays plain', function () {
+    $mpdf = renderer()->makeMpdf();
+    $mpdf->WriteHTML('<p>نص عادي</p><p><strong>اسم <span dir="ltr">300</span> شيكل</strong></p><p>نص عادي</p>');
+    $pdf = $mpdf->Output('', 'S');
+    [$before, $bold, $after] = PdfTextLines::of($pdf);
+
+    expect(PdfTextLines::boldRuns($pdf))->toBe(count($bold))
+        ->and(count($bold))->toBeGreaterThan(1)
+        ->and([count($before), count($after)])->toBe([1, 1]);
+});

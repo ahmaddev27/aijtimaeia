@@ -20,7 +20,7 @@
         table.lines { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: {{ $fontSize - 3 }}pt; border: 2px solid #000; }
         table.lines th, table.lines td { border: 1px solid #000; padding: 5px 4px; text-align: center; color: #000; background-color: #FFFFFF; }
         table.lines th { font-weight: bold; background-color: #D9D9D9; }
-        table.lines tr.total td { font-weight: bold; }
+        table.lines tr.total td, table.lines td.name, table.lines td.amount { font-weight: bold; }
         .closing { margin-top: 18px; text-align: center; font-weight: bold; }
         .signature { margin-top: 40px; border-collapse: collapse; font-weight: bold; }
         .signature td { text-align: center; white-space: nowrap; padding: 0; }
@@ -75,10 +75,10 @@
         @foreach ($data->lines as $index => $line)
             <tr>
                 <td>{!! $ltr->ltr((string) ($index + 1)) !!}</td>
-                <td>{{ $line->name }}</td>
+                <td class="name">{{ $line->name }}</td>
                 <td>{!! $ltr->ltr($line->nationalId) !!}</td>
                 <td>{!! $ltr->ltr($line->phone) !!}</td>
-                <td>{!! $ltr->money(\App\Support\Money::exact($line->amount, $line->currency)) !!}</td>
+                <td class="amount">{!! $ltr->money(\App\Support\Money::exact($line->amount, $line->currency)) !!}</td>
             </tr>
         @endforeach
             <tr class="total">
