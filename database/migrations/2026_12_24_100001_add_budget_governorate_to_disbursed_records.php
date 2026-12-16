@@ -19,7 +19,7 @@ return new class extends Migration
     {
         foreach (self::TABLES as $name => [$foreign, $index]) {
             Schema::table($name, function (Blueprint $table) use ($foreign, $index) {
-                $table->unsignedBigInteger('budget_governorate_id')->nullable();
+                $table->unsignedSmallInteger('budget_governorate_id')->nullable();
                 $table->index('budget_governorate_id', $index);
                 $table->foreign('budget_governorate_id', $foreign)->references('id')->on('governorates')->restrictOnDelete();
             });
