@@ -109,9 +109,9 @@ class GovernorateLetterService
     {
         $byRequest = [];
 
-        foreach (array_values($requestIds) as $index => $id) {
-            $proposal = $proposals[$index] ?? null;
-            filled($proposal['amount'] ?? null) && filled($proposal['currency'] ?? null)
+        foreach ($requestIds as $index => $id) {
+            $proposal = $proposals[$index] ?? ['amount' => '', 'currency' => ''];
+            filled($proposal['amount']) && filled($proposal['currency'])
                 || throw ValidationException::withMessages([
                     'proposals' => __('governorate_letters.proposal.missing'),
                     "proposals.{$index}.amount" => __('governorate_letters.proposal.missing'),

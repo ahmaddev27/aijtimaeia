@@ -35,8 +35,7 @@ final class CorrespondenceRenderer
             'isGroup' => $data->kind === CorrespondenceKind::Group,
             'fontFamily' => self::FONT_FAMILY,
             'fontSize' => (int) $this->config->get('letter.font_size_pt'),
-            'letterheadImage' => $this->letters->letterheadImage(),
-            'letterheadHeight' => (int) $this->config->get('letter.letterhead_height_mm'),
+            'letterhead' => $this->letters->letterhead(),
         ])->render();
     }
 

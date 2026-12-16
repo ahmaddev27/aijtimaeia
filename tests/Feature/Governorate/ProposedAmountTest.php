@@ -303,11 +303,12 @@ it('leaves the proposal alone when a pending study is edited', function () {
     $writer = AuthorizationHelpers::superAdmin();
 
     $this->actingAs($writer)->put(route('case-studies.update', $study), [
-        'family_size' => '5', 'housing_type' => 'owned', 'case_description' => 'وصف الحالة',
+        'family_size' => '7', 'housing_type' => 'owned', 'case_description' => 'وصف الحالة',
         'sender_type' => 'other', 'sender_name' => 'جهة تجريبية', 'proposed_amount' => '999', 'proposed_currency' => 'ILS',
-    ]);
+    ])->assertSessionHasNoErrors();
 
-    expect($study->fresh()->proposed_amount)->toBe('150.00')->and($study->fresh()->proposed_currency)->toBe(Currency::Usd);
+    expect($study->fresh()->family_size)->toBe(7)
+        ->and($study->fresh()->proposed_amount)->toBe('150.00')->and($study->fresh()->proposed_currency)->toBe(Currency::Usd);
 });
 
 it('never counts a proposal in the disbursement report', function () {

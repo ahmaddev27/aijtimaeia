@@ -26,8 +26,10 @@ async function expectPdf(page: Page, url: string) {
 /** Gives every chosen request the same proposal, the way the «تطبيق على الكل» helper does. */
 async function applyToAll(page: Page, amount: string, currency: string) {
     await page.locator('#proposal-shared-amount').fill(amount);
+    await page.locator('#proposal-shared-currency').scrollIntoViewIfNeeded();
     await page.locator('#proposal-shared-currency').click();
-    await page.getByRole('option', { name: currency }).click();
+    await page.getByRole('option', { name: currency }).focus();
+    await page.keyboard.press('Enter');
     await page.getByRole('button', { name: 'تطبيق على الكل' }).click();
 }
 

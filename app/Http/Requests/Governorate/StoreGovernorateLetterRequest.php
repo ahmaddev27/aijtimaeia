@@ -47,7 +47,7 @@ class StoreGovernorateLetterRequest extends FormRequest
     /** @return list<int> the places of the chosen requests, capped like the list itself */
     private function positions(): array
     {
-        $count = min(count((array) $this->input('request_ids')), GovernorateLetterService::MAX_REQUESTS);
+        $count = min(count(array_values((array) $this->input('request_ids'))), GovernorateLetterService::MAX_REQUESTS);
 
         return $count > 0 ? range(0, $count - 1) : [];
     }
@@ -86,7 +86,7 @@ class StoreGovernorateLetterRequest extends FormRequest
     /** @return list<int> */
     public function requestIds(): array
     {
-        return array_map('intval', (array) $this->validated('request_ids'));
+        return array_map('intval', array_values((array) $this->validated('request_ids')));
     }
 
     /** @return list<array{amount: string, currency: string}> in the order of requestIds(), the amount with two decimals */

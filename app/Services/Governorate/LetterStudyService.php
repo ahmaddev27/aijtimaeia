@@ -27,8 +27,9 @@ use Illuminate\Validation\ValidationException;
  * Turns every request of a letter that was just sent into a pending case study (#211), in the transaction of the send.
  * The people are read once under a row lock and the outgoing numbers are one block of the case-study series, so the
  * cost does not grow with the letter. Amount and currency stay empty until the disbursement; the proposed amount and its
- * currency of the letter are kept beside them (#373). The registry is never
- * written: a difference from the request opens a review item instead.
+ * currency of the letter are kept beside them (#373). The registry is never written: a difference from the request
+ * opens a review item instead, and what the registry lacks (often the gender and the marital status, without which no
+ * letter prints) goes from the request into the study's snapshot.
  *
  * The sequence row stays locked until the commit, so everything that does not need the numbers happens before the
  * block is reserved (the people, the checks, the review items), and what follows is a fixed handful of statements,
@@ -127,7 +128,7 @@ class LetterStudyService
             'outgoing_number' => $number->number,
             'outgoing_year' => $number->year,
             'letter_date' => BusinessTime::fromUtc($moment)->toDateString(),
-            'person_snapshot' => $this->snapshots->build($person, $request->task_title),
+            'person_snapshot' => $this->snapshots->build($person, $request->task_title, $request->getAttributes()),
             'governorate_id' => $letter->governorate_id,
             'task_title' => $request->task_title,
             'sender_type' => CaseStudySenderType::Other->value,

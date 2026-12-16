@@ -73,27 +73,30 @@ vi.mock('@/routes/admin/letter-settings/header-image', () => {
 
 const flush = () => act(async () => {});
 
+const screenWith = (headerMode: 'blank' | 'image') => (
+    <ConfirmProvider>
+        <LetterSettings
+            settings={{
+                signatory_name: 'x',
+                recipient_name: 'y',
+                recipient_title: '',
+                second_signatory_name: '',
+                second_signatory_title: '',
+                header_mode: headerMode,
+                paper_size: 'A4',
+                max_pdf_rows: 10,
+            }}
+            recipient_set
+            has_header_image={headerMode === 'image'}
+            next_number={{ year: 2026, next: 5 }}
+        />
+    </ConfirmProvider>
+);
+
 function open() {
     setPageProps({ errors: {} }, '/admin/letter-settings?tab=number');
-    render(
-        <ConfirmProvider>
-            <LetterSettings
-                settings={{
-                    signatory_name: 'x',
-                    recipient_name: 'y',
-                    recipient_title: '',
-                    second_signatory_name: '',
-                    second_signatory_title: '',
-                    header_mode: 'blank',
-                    paper_size: 'A4',
-                    max_pdf_rows: 10,
-                }}
-                recipient_set
-                has_header_image={false}
-                next_number={{ year: 2026, next: 5 }}
-            />
-        </ConfirmProvider>,
-    );
+
+    return render(screenWith('blank'));
 }
 
 beforeEach(() => {
@@ -130,5 +133,18 @@ describe('next outgoing number form', () => {
         await flush();
 
         expect(form.submit).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('letterhead choice', () => {
+    it('follows the mode the server set when an image is uploaded', () => {
+        const { rerender } = open();
+        const choice = () => document.getElementById('header_mode');
+
+        expect(choice()?.textContent).toContain('ورقة بيضاء');
+
+        rerender(screenWith('image'));
+
+        expect(choice()?.textContent).toContain('صورة الترويسة');
     });
 });

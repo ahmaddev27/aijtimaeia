@@ -165,6 +165,7 @@ function ApplyToAll({
                 type="button"
                 variant="outline"
                 className="min-h-11"
+                icon={actionIcons.apply}
                 disabled={shared.amount === '' && shared.currency === ''}
                 onClick={() => onApply(shared)}
             >

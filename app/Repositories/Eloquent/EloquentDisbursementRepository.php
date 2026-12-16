@@ -17,7 +17,7 @@ class EloquentDisbursementRepository implements DisbursementRepository
     private const CARD_COLUMNS = [
         'id', 'person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'person_snapshot', 'governorate_id',
         'task_title', 'family_size', 'case_description', 'amount', 'currency', 'status', 'disbursed_at', 'disbursed_by',
-        'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'created_at',
+        'rejected_at', 'rejected_by', 'rejection_reason', 'created_by', 'created_at', 'proposed_amount', 'proposed_currency',
     ];
 
     private const TRANSITION_COLUMNS = [

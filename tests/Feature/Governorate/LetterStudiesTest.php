@@ -5,6 +5,7 @@ use App\Enums\CaseStudyStatus;
 use App\Enums\DataReviewType;
 use App\Enums\Gender;
 use App\Enums\HousingType;
+use App\Enums\MaritalStatus;
 use App\Enums\MemberRequestSource;
 use App\Enums\MemberRequestStatus;
 use App\Models\CaseStudy;
@@ -15,6 +16,7 @@ use App\Models\Person;
 use App\Repositories\Contracts\DataReviewRepository;
 use App\Repositories\Contracts\MemberRequestRepository;
 use App\Repositories\Eloquent\EloquentMemberRequestRepository;
+use App\Services\CaseStudies\CaseStudyLetterService;
 use App\Services\Governorate\GovernorateLetterService;
 use App\Services\Governorate\LetterReviewBuilder;
 use App\Services\OutgoingNumberService;
@@ -126,6 +128,33 @@ it('never changes the registry, and sends each difference to the data reviews', 
     $reviews = DataReview::query()->where('person_id', $request->person_id)->get();
     expect($reviews->pluck('type')->map->value->all())->toEqualCanonicalizing([DataReviewType::NameConflict->value, DataReviewType::PhoneConflict->value, DataReviewType::GenderConflict->value])
         ->and($reviews->firstWhere('field', 'full_name')->incoming_value)->toBe('اسم مختلف تماماً');
+});
+
+it('keeps in the study what the request says and the registry lacks, so its letter prints', function () {
+    $account = Kit::account();
+    $phone = FakePhone::local();
+    $person = Person::factory()->create(['governorate_id' => $account->governorate_id, 'gender' => null, 'birth_date' => null, 'marital_status' => null, 'address' => null, 'phone_primary' => null]);
+    $request = MemberRequest::factory()->create([
+        'governorate_id' => $account->governorate_id, 'person_id' => $person->id, 'status' => MemberRequestStatus::Approved, 'full_name' => $person->full_name,
+        'gender' => Gender::Female, 'birth_date' => '1990-05-20', 'marital_status' => MaritalStatus::Widowed, 'address' => 'عنوان من الطلب', 'phone_primary' => $phone,
+    ]);
+
+    app(GovernorateLetterService::class)->send($account, [$request->id], null);
+
+    $study = CaseStudy::query()->sole();
+    expect($study->person_snapshot)->toMatchArray(['gender' => 'female', 'birth_date' => '1990-05-20', 'marital_status' => 'widowed', 'address' => 'عنوان من الطلب', 'phone_primary' => $phone])
+        ->and(app(CaseStudyLetterService::class)->data($study)->gender)->toBe(Gender::Female)
+        ->and($person->fresh()->only(['gender', 'birth_date', 'marital_status', 'address', 'phone_primary']))->each->toBeNull()
+        ->and(DataReview::query()->where('person_id', $person->id)->count())->toBe(0);
+});
+
+it('prints the registry value when the request says something else', function () {
+    $account = Kit::account();
+    $request = sameAsRegistry($account->governorate_id, ['gender' => Gender::Female]);
+
+    app(GovernorateLetterService::class)->send($account, [$request->id], null);
+
+    expect(CaseStudy::query()->sole()->person_snapshot['gender'])->toBe(Gender::Male->value);
 });
 
 it('opens no review when the request agrees with the registry', function () {

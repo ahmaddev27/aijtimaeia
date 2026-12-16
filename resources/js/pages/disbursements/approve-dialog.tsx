@@ -147,12 +147,12 @@ function ApproveForm({
                 <>
                     {proposed && <ProposedLine proposed={proposed} />}
                     <AmountCurrencyFields
-                    amount={amount}
-                    currency={currency}
-                    currencies={currencies}
-                    errors={errors}
-                    onAmountChange={setAmount}
-                    onCurrencyChange={setCurrency}
+                        amount={amount}
+                        currency={currency}
+                        currencies={currencies}
+                        errors={errors}
+                        onAmountChange={setAmount}
+                        onCurrencyChange={setCurrency}
                     />
                 </>
             )}

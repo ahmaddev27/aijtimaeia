@@ -32,7 +32,7 @@ class EloquentCaseStudyRepository implements CaseStudyRepository
     ];
 
     private const REPEAT_COLUMNS = [
-        'id', 'person_id', 'outgoing_number', 'outgoing_year', 'task_title', 'family_size', 'housing_type', 'housing_condition',
+        'id', 'person_id', 'outgoing_number', 'outgoing_year', 'person_snapshot', 'task_title', 'family_size', 'housing_type', 'housing_condition',
         'rent_amount', 'rent_currency', 'case_description', 'sender_type', 'sender_committee_id', 'sender_name',
         'amount', 'currency', 'budget_fund_id', 'status', 'disbursed_at',
     ];

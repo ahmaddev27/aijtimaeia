@@ -113,6 +113,15 @@ it('rebuilds the snapshot from the live person when a pending study is edited, a
         ->and($html)->toContain('اسم آخر بعد الكتابة')->not->toContain('الاسم وقت الكتابة');
 });
 
+it('keeps what the study knows and the registry lacks when a pending study is edited', function () {
+    $study = CaseStudy::factory()->create(['person_snapshot' => ['full_name' => 'اسم تجريبي', 'gender' => 'female', 'marital_status' => 'divorced', 'address' => 'عنوان قديم']]);
+    $study->person->update(['gender' => null, 'marital_status' => null, 'address' => 'عنوان السجل']);
+
+    $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody())->assertRedirect();
+
+    expect($study->fresh()->person_snapshot)->toMatchArray(['gender' => 'female', 'marital_status' => 'divorced', 'address' => 'عنوان السجل']);
+});
+
 it('moves a pending study to the governorate its person has now, together with the snapshot', function () {
     $study = CaseStudy::factory()->create();
     $newGovernorate = Governorate::factory()->create();
