@@ -24,7 +24,7 @@ beforeEach(function () {
 
 afterEach(fn () => FakeViteManifest::remove());
 
-function inBatch(Governorate $governorate): ExternalCase
+function approvalRuleBatched(Governorate $governorate): ExternalCase
 {
     return ExternalCase::factory()->status(ExternalCaseStatus::InBatch)->create([
         'governorate_id' => $governorate->id, 'batch_id' => ExternalCaseBatch::factory()->create(['governorate_id' => $governorate->id])->id,
@@ -65,7 +65,7 @@ it('edits and deletes a case that is in no batch, with an audit row each', funct
 });
 
 it('refuses an edit and a delete once the case is in a batch, with the new Arabic message', function () {
-    $case = inBatch($this->alpha);
+    $case = approvalRuleBatched($this->alpha);
     $this->actingAs($this->clerk);
 
     $this->put(route('external-cases.update', $case), ['family_size' => 9, 'housing_type' => 'owned', 'case_description' => 'x', 'amount' => '10', 'currency' => 'USD'])

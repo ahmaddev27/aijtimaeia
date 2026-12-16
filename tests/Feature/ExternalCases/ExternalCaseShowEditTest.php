@@ -22,7 +22,7 @@ beforeEach(function () {
 
 afterEach(fn () => FakeViteManifest::remove());
 
-function batchedCase(Governorate $governorate): ExternalCase
+function showEditBatchedCase(Governorate $governorate): ExternalCase
 {
     return ExternalCase::factory()->status(ExternalCaseStatus::InBatch)->create([
         'governorate_id' => $governorate->id, 'batch_id' => ExternalCaseBatch::factory()->create(['governorate_id' => $governorate->id])->id,
@@ -95,7 +95,7 @@ it('writes no audit entry for an edit that changes nothing', function () {
 });
 
 it('denies the edit once the case is in a batch', function () {
-    $case = batchedCase($this->alpha);
+    $case = showEditBatchedCase($this->alpha);
     $this->actingAs(Ext::clerk($this->alpha));
 
     $this->get(route('external-cases.edit', $case))->assertForbidden();
@@ -105,7 +105,7 @@ it('denies the edit once the case is in a batch', function () {
 });
 
 it('refuses the super admin an edit or a delete of a case that is in a batch', function () {
-    $case = batchedCase($this->alpha);
+    $case = showEditBatchedCase($this->alpha);
     $this->actingAs(AuthorizationHelpers::superAdmin());
 
     $this->put(route('external-cases.update', $case), externalCaseEditBody())->assertSessionHasErrors('status');
