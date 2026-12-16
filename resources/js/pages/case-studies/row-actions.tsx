@@ -71,7 +71,7 @@ export const hasRowActions = (rules: RowActionRules): boolean =>
 /** Edit and delete follow the server's rule (CaseStudyEditService::lockPending): a pending study only. */
 const isPending = (row: ActionRow): boolean => row.status.value === 'pending';
 
-const buttonClass = 'min-h-11 min-w-11 md:min-h-9 md:min-w-9';
+const buttonClass = 'size-11 md:size-11';
 
 function SendButton({
     row,
