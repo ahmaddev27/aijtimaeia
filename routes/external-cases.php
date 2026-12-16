@@ -5,7 +5,6 @@ use App\Http\Controllers\ExternalCaseBatchExcelController;
 use App\Http\Controllers\ExternalCaseBatchPdfController;
 use App\Http\Controllers\ExternalCaseController;
 use App\Http\Controllers\ExternalCaseCreationController;
-use App\Http\Controllers\ExternalCaseDecisionController;
 use App\Http\Controllers\ExternalCaseExportController;
 use App\Http\Controllers\ExternalCaseLetterController;
 use Illuminate\Support\Facades\Route;
@@ -45,11 +44,6 @@ Route::middleware(['auth', 'permission:external_cases.update'])->group(function 
 
 Route::middleware(['auth', 'permission:external_cases.delete'])->group(function () {
     Route::delete('external-cases/{externalCase}', [ExternalCaseController::class, 'destroy'])->whereNumber('externalCase')->name('external-cases.destroy');
-});
-
-Route::middleware(['auth', 'permission:external_cases.review'])->group(function () {
-    Route::post('external-cases/{externalCase}/decision', ExternalCaseDecisionController::class)
-        ->middleware('throttle:search')->whereNumber('externalCase')->name('external-cases.decision');
 });
 
 // Batches (كشوف): the policy checks the batch's governorate on every route, like the requests above.

@@ -17,6 +17,9 @@ use Illuminate\Database\Query\Builder;
 
 class EloquentGovernorateBudgetRepository implements GovernorateBudgetRepository
 {
+    /** The governorate a record's amount is charged to when it has no fund: the chosen one, else its own (see `BudgetLineRef::charged()`). */
+    private const CHARGED_GOVERNORATE = 'COALESCE(budget_governorate_id, governorate_id)';
+
     public function addEntry(array $attributes): GovernorateBudgetEntry
     {
         return GovernorateBudgetEntry::query()->create($attributes);
@@ -59,7 +62,7 @@ class EloquentGovernorateBudgetRepository implements GovernorateBudgetRepository
     {
         $query = CaseStudy::query()->where('status', CaseStudyStatus::Disbursed->value)->toBase();
 
-        return $this->spend($this->ofLine($query, $line), $period);
+        return $this->spend($this->ofLine($query, $line, disbursed: true), $period);
     }
 
     // A range on disbursed_at: idx_external_cases_disbursed_at.
@@ -67,7 +70,7 @@ class EloquentGovernorateBudgetRepository implements GovernorateBudgetRepository
     {
         $query = ExternalCase::query()->where('status', ExternalCaseStatus::Disbursed->value)->toBase();
 
-        return $this->spend($this->ofLine($query, $line), $period);
+        return $this->spend($this->ofLine($query, $line, disbursed: true), $period);
     }
 
     public function activeGovernorateIds(): array
@@ -87,17 +90,21 @@ class EloquentGovernorateBudgetRepository implements GovernorateBudgetRepository
             ->paginate($perPage);
     }
 
-    /** The same rule as `BudgetLineRef::charged()`: a fund line is its fund; a governorate line is its governorate with no fund. */
-    private function ofLine(Builder $query, ?BudgetLineRef $line): Builder
+    /**
+     * The same rule as `BudgetLineRef::charged()` on the disbursed records: a fund line is its fund; a governorate line
+     * is the records with no fund charged to that governorate. The ledger has no chosen governorate, so it keeps its own filter.
+     */
+    private function ofLine(Builder $query, ?BudgetLineRef $line, bool $disbursed = false): Builder
     {
         return match (true) {
             $line === null => $query,
             $line->isFund() => $query->where('budget_fund_id', $line->fundId),
-            default => $query->where('governorate_id', $line->governorateId)->whereNull('budget_fund_id'),
+            ! $disbursed => $query->where('governorate_id', $line->governorateId)->whereNull('budget_fund_id'),
+            default => $query->whereNull('budget_fund_id')->whereRaw(self::CHARGED_GOVERNORATE.' = ?', [$line->governorateId]),
         };
     }
 
-    /** @return list<array{governorate_id: int|null, budget_fund_id: int|null, before: string, month: string}> */
+    /** @return list<array{governorate_id: int|null, budget_fund_id: int|null, budget_governorate_id: int|null, before: string, month: string}> */
     private function spend(Builder $query, BudgetPeriod $period): array
     {
         $start = $period->month->startUtc();
@@ -105,9 +112,9 @@ class EloquentGovernorateBudgetRepository implements GovernorateBudgetRepository
         return $query
             ->where('currency', $period->currency->value)
             ->where('disbursed_at', '<', $period->month->endUtc())
-            ->groupBy('governorate_id', 'budget_fund_id')
+            ->groupBy('governorate_id', 'budget_fund_id', 'budget_governorate_id')
             ->selectRaw(
-                'governorate_id, budget_fund_id,'
+                'governorate_id, budget_fund_id, budget_governorate_id,'
                 .' SUM(CASE WHEN disbursed_at < ? THEN amount ELSE 0 END) AS before_month,'
                 .' SUM(CASE WHEN disbursed_at >= ? THEN amount ELSE 0 END) AS in_month',
                 [$start, $start],
@@ -116,6 +123,7 @@ class EloquentGovernorateBudgetRepository implements GovernorateBudgetRepository
             ->map(fn (object $row): array => [
                 'governorate_id' => $row->governorate_id === null ? null : (int) $row->governorate_id,
                 'budget_fund_id' => $row->budget_fund_id === null ? null : (int) $row->budget_fund_id,
+                'budget_governorate_id' => $row->budget_governorate_id === null ? null : (int) $row->budget_governorate_id,
                 'before' => (string) $row->before_month,
                 'month' => (string) $row->in_month,
             ])

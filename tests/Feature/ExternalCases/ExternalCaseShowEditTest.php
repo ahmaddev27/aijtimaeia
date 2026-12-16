@@ -2,6 +2,7 @@
 
 use App\Enums\ExternalCaseStatus;
 use App\Models\ExternalCase;
+use App\Models\ExternalCaseBatch;
 use App\Models\Governorate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
@@ -21,6 +22,13 @@ beforeEach(function () {
 
 afterEach(fn () => FakeViteManifest::remove());
 
+function showEditBatchedCase(Governorate $governorate): ExternalCase
+{
+    return ExternalCase::factory()->status(ExternalCaseStatus::InBatch)->create([
+        'governorate_id' => $governorate->id, 'batch_id' => ExternalCaseBatch::factory()->create(['governorate_id' => $governorate->id])->id,
+    ]);
+}
+
 function externalCaseEditBody(): array
 {
     return [
@@ -33,7 +41,7 @@ it('shows an own request with its actions', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('external-cases/show')
             ->where('case.id', $this->own->id)
-            ->where('case.status.label', ExternalCaseStatus::PendingGovernorate->label())
+            ->where('case.status.label', ExternalCaseStatus::GovernorateApproved->label())
             ->where('can.update', true)->where('can.delete', true)->where('can.print', true));
 });
 
@@ -64,7 +72,7 @@ it('answers 404 for an unknown request', function () {
     $this->actingAs(Ext::clerk($this->alpha))->get(route('external-cases.show', 999999))->assertNotFound();
 });
 
-it('edits a pending request, rebuilds the snapshot and audits the change', function () {
+it('edits an approved case that is in no batch, rebuilds the snapshot and audits the change', function () {
     $this->actingAs(Ext::clerk($this->alpha))->put(route('external-cases.update', $this->own), externalCaseEditBody())
         ->assertRedirect(route('external-cases.show', $this->own->id));
 
@@ -86,8 +94,8 @@ it('writes no audit entry for an edit that changes nothing', function () {
         ->and(Activity::query()->where('log_name', 'external_case')->where('event', 'updated')->count())->toBe(1);
 });
 
-it('denies the edit once the request is not pending', function () {
-    $case = ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->alpha->id]);
+it('denies the edit once the case is in a batch', function () {
+    $case = showEditBatchedCase($this->alpha);
     $this->actingAs(Ext::clerk($this->alpha));
 
     $this->get(route('external-cases.edit', $case))->assertForbidden();
@@ -96,8 +104,8 @@ it('denies the edit once the request is not pending', function () {
     expect($case->fresh()->family_size)->toBe(5);
 });
 
-it('refuses the super admin an edit or a delete of a request that is not pending', function () {
-    $case = ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->alpha->id]);
+it('refuses the super admin an edit or a delete of a case that is in a batch', function () {
+    $case = showEditBatchedCase($this->alpha);
     $this->actingAs(AuthorizationHelpers::superAdmin());
 
     $this->put(route('external-cases.update', $case), externalCaseEditBody())->assertSessionHasErrors('status');
@@ -106,7 +114,7 @@ it('refuses the super admin an edit or a delete of a request that is not pending
     expect($case->fresh()->family_size)->toBe(5)->and($case->fresh()->trashed())->toBeFalse();
 });
 
-it('soft-deletes a pending request and audits it', function () {
+it('soft-deletes a case that is in no batch and audits it', function () {
     $this->actingAs(Ext::clerk($this->alpha))->delete(route('external-cases.destroy', $this->own))
         ->assertRedirect(route('external-cases.index'));
 

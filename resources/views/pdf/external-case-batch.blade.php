@@ -17,7 +17,8 @@
         table.batch th { background-color: #92D050; }
         .totals { margin-top: 12px; font-weight: bold; }
         .totals div { margin: 2px 0; }
-        .signature { margin-top: 40px; text-align: left; font-weight: bold; }
+        .signature { margin-top: 40px; border-collapse: collapse; font-weight: bold; }
+        .signature td { text-align: center; white-space: nowrap; padding: 0; }
     </style>
 </head>
 <body dir="rtl">
@@ -68,9 +69,6 @@
 </div>
 @endif
 
-<div class="signature">
-    <div>{{ $document->issuerName }}</div>
-    <div>{{ __('external_cases.batch.governorate_label', ['governorate' => $document->governorate]) }}</div>
-</div>
+@include('pdf.partials.signature', ['lines' => [$document->issuerName, __('external_cases.batch.governorate_label', ['governorate' => $document->governorate])]])
 </body>
 </html>

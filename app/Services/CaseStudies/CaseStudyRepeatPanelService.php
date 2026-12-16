@@ -86,6 +86,7 @@ class CaseStudyRepeatPanelService
                 'currency' => $source->currency?->value,
                 'currency_label' => $source->currency?->label(),
                 'budget_fund_id' => $source->budget_fund_id,
+                'budget_governorate_id' => $source->budget_governorate_id,
             ],
             'currencies' => array_map(fn (Currency $case): array => ['value' => $case->value, 'label' => $case->label()], Currency::cases()),
             'governorate' => $governorateId === null ? null : ($this->lookups->governorates()[$governorateId] ?? null),

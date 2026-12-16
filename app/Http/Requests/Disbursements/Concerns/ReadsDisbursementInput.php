@@ -25,6 +25,14 @@ trait ReadsDisbursementInput
         return $id === null ? null : (int) $id;
     }
 
+    /** The governorate whose line to charge instead of the record's own, or null for the default. */
+    public function budgetGovernorateId(): ?int
+    {
+        $id = $this->validated('budget_governorate_id');
+
+        return $id === null ? null : (int) $id;
+    }
+
     public function currency(): string
     {
         return (string) $this->validated('currency');
@@ -34,6 +42,12 @@ trait ReadsDisbursementInput
     public function attributes(): array
     {
         return CaseStudyFieldRules::attributes();
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return CaseStudyFieldRules::budgetLineMessages();
     }
 
     /** Numbers typed with Arabic-Indic digits are accepted (FR-CS-01). */

@@ -768,7 +768,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | الكتاب | `outgoing_year` + `outgoing_number` (فريدان معاً)، `letter_date`، `person_snapshot` (JSON)، `signatory_name` (نسخة من الإعدادات) |
 | تفاصيل الحالة | `family_size`، `housing_type`، `housing_condition`، `rent_amount` + `rent_currency`، `case_description`، `amount` + `currency` (اختياريان كما في دراسة الحالة) |
 | المرحلة | `status` |
-| قرار المحافظة | `reviewed_at`، `reviewed_by`، `review_note` |
+| قرار المحافظة (ملغى، #365) | `reviewed_at`، `reviewed_by`، `review_note`: الأعمدة باقية لصفوف قديمة تحمل قراراً ولا يكتبها الكود ولا يعرضها، ولم يُحذف عمود |
 | الكشف | `batch_id` (فارغ إلى أن يدخل كشفاً) |
 | قرار اللجنة | `disbursed_at/by`، `rejected_at/by`، `rejection_reason` |
 | النظام | `created_by`، `updated_by`، timestamps، soft deletes |
@@ -860,14 +860,16 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 **`case_studies.budget_fund_id` و`external_cases.budget_fund_id`**: FK `RESTRICT` إلى `budget_funds` (`fk_case_studies_budget_fund` و`fk_external_cases_budget_fund`)، null، والفهرسان `idx_case_studies_budget_fund` و`idx_external_cases_budget_fund`. القيمة الفارغة = المصروف على محافظة السجل نفسه (فلا يتغير أي صف قائم). تُحفظ عند الاعتماد وتُمسح عند إرجاع الصرف، وتُدقَّق قديماً وجديداً.
 
+**`case_studies.budget_governorate_id` و`external_cases.budget_governorate_id`** (#359): FK `RESTRICT` إلى `governorates` (`fk_case_studies_budget_governorate` و`fk_external_cases_budget_governorate`)، null، والفهرسان `idx_case_studies_budget_governorate` و`idx_external_cases_budget_governorate`. المحافظة التي يُحمَّل عليها المبلغ عند الصرف حين لا تكون محافظة السجل؛ الفارغ = محافظة السجل (فلا يتغير أي صف قائم). لا يُخزَّن مع `budget_fund_id` معاً، ويُمسح عند التراجع. `governorate_id` للسجل لا يتغير أبداً. يُدقَّق قديمها وجديدها.
+
 **أنماط الاستعلام** (`GovernorateBudgetRepository`، بلا حلقات):
 - مجاميع الحركات: `SUM(amount)` مجمَّعاً بـ (`governorate_id`, `budget_fund_id`, `kind`) لشهر العملة المطلوب بالفهرس المغطّي `idx_budget_entries_month`.
-- مصروف الشهر: `SUM(amount)` على `case_studies` و`external_cases` بحالة `disbursed` حسب `disbursed_at` في [بداية الشهر، بداية التالي) بحدود UTC لشهر العمل بتوقيت العمل، مجمَّعاً بـ `COALESCE(budget_fund_id, governorate_id)` أي الصندوق إن وُجد وإلا المحافظة، بالفهارس `idx_case_studies_disbursed_at` و`idx_case_studies_gov_status_date` و`idx_external_cases_disbursed_at` و`idx_external_cases_gov_status_created` و`idx_case_studies_budget_fund` و`idx_external_cases_budget_fund`.
+- مصروف الشهر: `SUM(amount)` على `case_studies` و`external_cases` بحالة `disbursed` حسب `disbursed_at` في [بداية الشهر، بداية التالي) بحدود UTC لشهر العمل بتوقيت العمل، مجمَّعاً بـ (`governorate_id`, `budget_fund_id`, `budget_governorate_id`) ثم تُحسب القاعدة في `BudgetLineRef::charged()`: الصندوق إن وُجد، وإلا المحافظة المختارة، وإلا محافظة السجل؛ وفلتر بند محافظة واحد يستعمل `COALESCE(budget_governorate_id, governorate_id)` مع `budget_fund_id IS NULL`، بالفهارس `idx_case_studies_disbursed_at` و`idx_case_studies_gov_status_date` و`idx_external_cases_disbursed_at` و`idx_external_cases_gov_status_created` و`idx_case_studies_budget_fund` و`idx_external_cases_budget_fund`.
 - الترحيل: **تجميع واحد** = مجموع حركات `budget_month < M` ناقص المصروف بـ `disbursed_at` قبل بداية الشهر M؛ قد يكون سالباً. الدراسة المرتجعة تخرج من المصروف تلقائياً.
 
 الاختبار: `tests/Feature/Explain/BudgetExternalExplainTest.php` و`BudgetStudyExplainTest.php`. التدقيق: `log_name = budget` بحدث `created` والموضوع `GovernorateBudgetEntry`.
 
-الـ migrations: `2026_12_21_100001_create_budget_funds_table` و`2026_12_21_100002_add_line_kind_and_month_to_governorate_budget_entries` و`2026_12_21_100003_add_budget_fund_to_disbursed_letters`.
+الـ migrations: `2026_12_21_100001_create_budget_funds_table` و`2026_12_21_100002_add_line_kind_and_month_to_governorate_budget_entries` و`2026_12_21_100003_add_budget_fund_to_disbursed_letters` و`2026_12_24_100001_add_budget_governorate_to_disbursed_records`.
 
 ### 3.18 كتب المحافظات (`governorate_letters`)
 
@@ -1016,9 +1018,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 | القيمة | التسمية |
 |---|---|
-| `pending_governorate` | بانتظار المحافظة |
-| `governorate_approved` | معتمد من المحافظة |
-| `governorate_declined` | غير معتمد من المحافظة |
+| `governorate_approved` | معتمدة |
 | `in_batch` | بالكشف |
 | `disbursed` | تم الصرف |
 | `rejected` | مرفوضة |
@@ -1027,13 +1027,11 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 | من | إلى |
 |---|---|
-| `pending_governorate` | `governorate_approved`، `governorate_declined` |
-| `governorate_approved` | `governorate_declined`، `in_batch` |
-| `governorate_declined` | `governorate_approved` |
+| `governorate_approved` | `in_batch` |
 | `in_batch` | `disbursed`، `rejected` |
 | `disbursed`، `rejected` | `in_batch` (تراجع الأدمن بسبب) |
 
-المحافظة تغيّر قرارها ما دام الطلب ليس بكشف، والتعديل على بيانات الطلب يسمح به فقط وهو `pending_governorate`.
+لا قرار للمحافظة بعد #365: الحالة تُنشأ `governorate_approved` ويكتب الكود المرحلة صراحةً عند الإدخال، والقيمة الافتراضية للعمود `status` هي `governorate_approved`. القيمتان القديمتان `pending_governorate` و`governorate_declined` لم تعودا في الـ enum، وحوّلهما الـ migration `2026_12_24_100002` إلى `governorate_approved` بتحديث واحد دون المساس بـ `updated_at`. التعديل والحذف مسموحان فقط وهي `governorate_approved` وبلا كشف (`batch_id` فارغ)، والفحص يُعاد على الصف المقفول داخل الـ transaction. قيد التدقيق القديم يبقى بقيمه القديمة وتُعرض تسميتها بالعربية.
 
 ---
 

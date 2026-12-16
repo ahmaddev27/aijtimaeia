@@ -10,6 +10,7 @@ import { useDialogExit } from '@/hooks/use-dialog-exit';
 import { actionIcons } from '@/lib/action-icons';
 import type { ComboboxOption } from '@/lib/combobox';
 import { create, repeat as repeatRoute, show } from '@/routes/case-studies';
+import { lineFields, lineValueOf } from '../disbursements/budget-line';
 import { LiveBudgetWarning } from '../disbursements/budget-warning';
 import type { CardBudget } from '../disbursements/budget-warning';
 import {
@@ -33,6 +34,7 @@ export type StudyRepeat = {
         currency: string | null;
         currency_label: string | null;
         budget_fund_id: number | null;
+        budget_governorate_id: number | null;
     };
     currencies: ComboboxOption[];
     governorate: string | null;
@@ -75,7 +77,13 @@ function PendingWarning({ pending }: { pending: StudyRepeat['pending'] }) {
 }
 
 /** The keys the dialog shows beside their own field; any other error is shown in the alert. */
-const OWN_ERROR_KEYS = ['amount', 'currency', 'budget_fund_id', 'status'];
+const OWN_ERROR_KEYS = [
+    'amount',
+    'currency',
+    'budget_fund_id',
+    'budget_governorate_id',
+    'status',
+];
 
 function otherError(errors: Errors): string | undefined {
     const key = Object.keys(errors).find(
@@ -128,14 +136,9 @@ function RepeatForm({
     const { source } = repeat;
     const [amount, setAmount] = useState(plainAmount(source.amount));
     const [currency, setCurrency] = useState(source.currency ?? '');
-    const [chosenFund, setChosenFund] = useState<string | null>(null);
-    // The source's line is offered again only while it is still an active fund.
-    const sourceFund = budget?.funds.some(
-        (fund) => fund.id === source.budget_fund_id,
-    )
-        ? String(source.budget_fund_id)
-        : '';
-    const fundId = chosenFund ?? sourceFund;
+    const [chosenLine, setChosenLine] = useState<string | null>(null);
+    // The source's line is offered again only while it is still an active fund or governorate.
+    const line = chosenLine ?? lineValueOf(budget, source);
     const [errors, setErrors] = useState<Errors>({});
     const [processing, setProcessing] = useState(false);
 
@@ -158,7 +161,7 @@ function RepeatForm({
             {
                 amount,
                 currency,
-                budget_fund_id: fundId === '' ? null : Number(fundId),
+                ...lineFields(line),
                 seen_disbursements: repeat.disbursed_count,
             },
             {
@@ -202,15 +205,15 @@ function RepeatForm({
             <BudgetLineField
                 governorate={repeat.governorate}
                 budget={budget}
-                value={fundId}
-                onChange={setChosenFund}
-                error={errors.budget_fund_id}
+                value={line}
+                onChange={setChosenLine}
+                error={errors.budget_fund_id ?? errors.budget_governorate_id}
             />
             <LiveBudgetWarning
                 budget={budget}
                 amount={amount}
                 currency={currency}
-                fundId={fundId}
+                line={line}
             />
             <Link
                 href={filledFormUrl(studyId)}

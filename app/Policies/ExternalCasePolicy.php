@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Enums\ExternalCaseStatus;
 use App\Enums\Permission;
 use App\Models\ExternalCase;
 use App\Models\User;
@@ -34,21 +33,16 @@ class ExternalCasePolicy
         return $user->can(Permission::ExternalCasesCreate->value) && GovernorateAccess::hasAny($user, Permission::ExternalCasesAllGovernorates);
     }
 
-    /** Only while the governorate has not decided yet. */
+    /** Only while the case is in no batch. */
     public function update(User $user, ExternalCase $case): bool
     {
-        return $case->status === ExternalCaseStatus::PendingGovernorate
+        return $case->isEditable()
             && $this->allows($user, Permission::ExternalCasesUpdate, $case);
     }
 
     public function delete(User $user, ExternalCase $case): bool
     {
         return $this->allows($user, Permission::ExternalCasesDelete, $case);
-    }
-
-    public function review(User $user, ExternalCase $case): bool
-    {
-        return $this->allows($user, Permission::ExternalCasesReview, $case);
     }
 
     public function print(User $user, ExternalCase $case): bool

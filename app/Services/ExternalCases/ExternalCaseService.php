@@ -65,7 +65,7 @@ class ExternalCaseService
                 'letter_date' => BusinessTime::fromUtc($moment)->toDateString(),
                 'person_snapshot' => $snapshot,
                 'signatory_name' => $this->settings->letter()->signatoryName,
-                'status' => ExternalCaseStatus::PendingGovernorate->value,
+                'status' => ExternalCaseStatus::GovernorateApproved->value,
                 'created_by' => $user->getKey(),
             ]);
 
@@ -79,13 +79,13 @@ class ExternalCaseService
     /**
      * @param  array<string, mixed>  $fields  the validated case fields (ExternalCaseFieldRules::caseRules)
      *
-     * @throws ValidationException when the request is no longer pending the governorate
+     * @throws ValidationException when the case is already in a batch
      * @throws ModelNotFoundException when it does not exist
      */
     public function update(int $id, array $fields, User $user): ExternalCase
     {
         return DB::transaction(function () use ($id, $fields, $user): ExternalCase {
-            $case = $this->lockPending($id, 'not_pending_update');
+            $case = $this->lockEditable($id, 'in_batch_update');
             $attributes = [...array_fill_keys(array_keys(ExternalCaseFieldRules::caseRules()), null), ...$fields];
             $person = $this->persons->find($case->external_person_id);
             $attributes['person_snapshot'] = $person === null ? $case->person_snapshot : $this->snapshots->build($person);
@@ -106,15 +106,15 @@ class ExternalCaseService
     }
 
     /**
-     * Soft-deletes a pending request; its outgoing number stays reserved.
+     * Soft-deletes a case that is in no batch; its outgoing number stays reserved.
      *
-     * @throws ValidationException when the request is no longer pending the governorate
+     * @throws ValidationException when the case is already in a batch
      * @throws ModelNotFoundException when it does not exist
      */
     public function delete(int $id): void
     {
         DB::transaction(function () use ($id): void {
-            $case = $this->lockPending($id, 'not_pending_delete');
+            $case = $this->lockEditable($id, 'in_batch_delete');
 
             $this->cases->delete($case);
             $this->audit->deleted(AuditLogName::ExternalCase, $case);
@@ -122,11 +122,11 @@ class ExternalCaseService
         });
     }
 
-    private function lockPending(int $id, string $errorKey): ExternalCase
+    private function lockEditable(int $id, string $errorKey): ExternalCase
     {
         $case = $this->cases->lockById($id) ?? throw (new ModelNotFoundException)->setModel(ExternalCase::class, [$id]);
 
-        $case->status === ExternalCaseStatus::PendingGovernorate
+        $case->isEditable()
             || throw ValidationException::withMessages(['status' => __('external_cases.errors.'.$errorKey)]);
 
         return $case;

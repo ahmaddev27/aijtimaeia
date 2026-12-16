@@ -8,6 +8,7 @@ use App\Services\Pdf\PreviousLetterRow;
 use App\Services\SettingsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\PdfTextLines;
 use Tests\Support\StorageSnapshot;
 
 uses(RefreshDatabase::class);
@@ -45,29 +46,6 @@ function renderer(): CaseStudyLetterRenderer
     return app(CaseStudyLetterRenderer::class);
 }
 
-/**
- * The x position of every text run in the PDF, grouped by baseline, top line first.
- *
- * @return list<list<float>>
- */
-function pdfTextLines(string $pdf): array
-{
-    preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $streams);
-    $lines = [];
-    foreach ($streams[1] as $stream) {
-        $content = @gzuncompress($stream);
-        if ($content === false) {
-            continue;
-        }
-        preg_match_all('/BT ([\d.]+) ([\d.]+) Td/', $content, $runs, PREG_SET_ORDER);
-        foreach ($runs as [, $x, $y]) {
-            $lines[sprintf('%.1f', $y)][] = (float) $x;
-        }
-    }
-
-    return array_values($lines);
-}
-
 it('writes the fixed order and sentences of the letter', function () {
     $html = renderer()->html(letterData());
 
@@ -90,7 +68,7 @@ it('prints the date and the outgoing number flush on the left margin, one line e
     config(['letter.font_size_pt' => $fontSize]);
     $data = new LetterData(...[...get_object_vars(letterData()), 'outgoingNumber' => $outgoing]);
 
-    [$dateLine, $outgoingLine] = array_slice(pdfTextLines(renderer()->render($data)), 0, 2);
+    [$dateLine, $outgoingLine] = array_slice(PdfTextLines::of(renderer()->render($data)), 0, 2);
 
     // The left margin is 20 mm. A wrapped or squeezed cell leaves fewer runs on the line, or crowds them at the margin.
     $leftMargin = 20 * 72 / 25.4;
@@ -140,14 +118,27 @@ it('keeps dates, ids and amounts in LTR isolates', function () {
         ->toContain('<td><span dir="ltr">10-01-2026</span></td>');
 });
 
-it('aligns the signature block to the end side, not the centre', function () {
+it('prints the signatory above the title in one block at the end side', function () {
     $html = renderer()->html(letterData());
 
-    expect($html)->toContain('.signature { margin-top: 40px; text-align: left; }')
-        ->toContain('<div class="signature">');
-    preg_match('/<div class="signature">(.*?)<\/div>\s*<\/div>/su', $html, $block);
-    expect($block[1])->toContain('فلان الموقع')->toContain('أمين سر اللجنة الاجتماعية');
+    expect($html)->toMatch('/\.signature td \{[^}]*text-align: center;[^}]*\}/');
+    preg_match('/<table class="signature" align="left">(.*?)<\/table>/su', $html, $block);
+    expect(mb_strpos($block[1], 'فلان الموقع'))->toBeLessThan(mb_strpos($block[1], 'أمين سر اللجنة الاجتماعية'));
 });
+
+it('centres the shorter signature line on the longer one, which stands at the left margin', function (string $signatory, bool $nameIsLonger) {
+    $data = new LetterData(...[...get_object_vars(letterData()), 'signatoryName' => $signatory]);
+
+    [$nameLine, $titleLine] = array_slice(PdfTextLines::of(renderer()->render($data)), -2);
+    [$longer, $shorter] = $nameIsLonger ? [$nameLine, $titleLine] : [$titleLine, $nameLine];
+
+    $leftMargin = 20 * 72 / 25.4;
+    expect(min($longer))->toEqualWithDelta($leftMargin, 0.5)
+        ->and(min($shorter))->toBeGreaterThan($leftMargin + 5)->toBeLessThan(595.28 / 2);
+})->with([
+    'short name' => ['فلان', false],
+    'long name' => ['فلان بن علان بن فلان الفلاني التجريبي', true],
+]);
 
 it('keeps the description paragraphs and uses the feminine forms for a woman', function () {
     $html = renderer()->html(letterData(gender: Gender::Female));

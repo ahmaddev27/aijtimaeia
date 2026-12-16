@@ -67,7 +67,7 @@ class PersonChangeTranslator
             'role_source' => RoleSource::tryFrom((string) $value)?->label(),
             'role_committee_id' => $this->lookups->committees()[$id] ?? null,
             'role_org_task_id' => $this->lookups->orgTasks()[$id] ?? null,
-            'governorate_id' => $this->lookups->governorates()[$id] ?? null,
+            'governorate_id', 'budget_governorate_id' => $this->lookups->governorates()[$id] ?? null,
             'sector_id' => $this->lookups->sectors()[$id][0] ?? null,
             'region_id' => $this->lookups->regions()[$id][0] ?? null,
             'org_task_id' => $this->lookups->orgTasks()[$id] ?? null,

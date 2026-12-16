@@ -11,25 +11,31 @@ export type BudgetRemaining = {
 export type CardBudget = {
     /** What is left of the record's own governorate this month. */
     remaining: BudgetRemaining[];
-    /** What is left of each fund (a «بند» besides the governorate) this month. */
+    /** What is left of each other active governorate this month, which a disbursement may be charged to. */
+    governorates: { id: number; name: string; remaining: BudgetRemaining[] }[];
+    /** What is left of each fund (a «بند» besides the governorates) this month. */
     funds: { id: number; name: string; remaining: BudgetRemaining[] }[];
     warning: string | null;
 };
 
-/** What is left of the chosen line: the governorate when `fundId` is empty, else that fund. */
+/** What is left of the chosen line: the record's own governorate when `line` is empty, else `g3` (a governorate) or `f1` (a fund). */
 export function lineRemaining(
     budget: CardBudget | null | undefined,
-    fundId = '',
+    line = '',
 ): BudgetRemaining[] {
     if (!budget) {
         return [];
     }
 
-    if (fundId === '') {
+    if (line === '') {
         return budget.remaining;
     }
 
-    return budget.funds.find((fund) => String(fund.id) === fundId)?.remaining ?? [];
+    const items = line.startsWith('g') ? budget.governorates : budget.funds;
+
+    return (
+        items.find((item) => line.slice(1) === String(item.id))?.remaining ?? []
+    );
 }
 
 /** Whole minor units of a plain decimal, or null while the text is not a positive number. */
@@ -50,9 +56,9 @@ export function exceededBudget(
     budget: CardBudget | null | undefined,
     amount: string,
     currency: string,
-    fundId = '',
+    line = '',
 ): Exceeded | null {
-    const left = lineRemaining(budget, fundId).find((row) => row.currency === currency);
+    const left = lineRemaining(budget, line).find((row) => row.currency === currency);
     const typed = minorUnits(amount);
     const remaining = left ? minorUnits(left.remaining) : null;
 
@@ -75,14 +81,14 @@ export function LiveBudgetWarning({
     budget,
     amount,
     currency,
-    fundId = '',
+    line = '',
 }: {
     budget: CardBudget | null | undefined;
     amount: string;
     currency: string;
-    fundId?: string;
+    line?: string;
 }) {
-    const exceeded = exceededBudget(budget, amount, currency, fundId);
+    const exceeded = exceededBudget(budget, amount, currency, line);
 
     if (!exceeded) {
         return null;

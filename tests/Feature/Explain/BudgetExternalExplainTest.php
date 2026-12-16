@@ -42,7 +42,7 @@ beforeEach(function () {
             return [
                 'external_person_id' => $personIds[$i % 300], 'governorate_id' => $governorates[$i % 5], 'outgoing_number' => $i, 'outgoing_year' => 2026,
                 'letter_date' => now()->subDays($i % 400)->toDateString(), 'person_snapshot' => '{}', 'family_size' => 5, 'housing_type' => 'owned',
-                'case_description' => 'x', 'status' => $disbursed ? 'disbursed' : 'pending_governorate', 'batch_id' => null, 'amount' => 10,
+                'case_description' => 'x', 'status' => $disbursed ? 'disbursed' : 'governorate_approved', 'batch_id' => null, 'amount' => 10,
                 'currency' => $i % 2 ? 'USD' : 'ILS', 'disbursed_at' => $disbursed ? now()->subDays($i % 365)->toDateTimeString() : null,
                 'created_at' => $now, 'updated_at' => $now,
             ];
@@ -119,6 +119,20 @@ it('sums the humanitarian spending of a month through disbursed_at', function ()
 
     $this->assertNoFullScan($query['query'], $query['bindings']);
     $this->assertUsesIndex($query['query'], 'idx_external_cases_disbursed_at', $query['bindings']);
+});
+
+it('sums the humanitarian spending of one governorate line without a full scan', function () {
+    $period = new BudgetPeriod(BudgetMonth::ofDate(now()->subMonths(11)->toDateString()), Currency::Ils);
+    $query = budgetSelect(fn ($repo) => $repo->externalSpend($period, BudgetLineRef::governorate($this->governorateId)));
+
+    $this->assertNoFullScan($query['query'], $query['bindings']);
+});
+
+// The index backs the foreign key to governorates: InnoDB runs this lookup to refuse deleting a governorate that a case is charged to.
+it('finds the cases charged to a chosen governorate through its index', function () {
+    $sql = 'select id from external_cases where budget_governorate_id = ? limit 1';
+
+    $this->assertAccessPath($sql, 'external_cases', 'idx_external_cases_budget_governorate', ['ref'], [1]);
 });
 
 it('pages the ledger of a governorate without a full scan', function () {

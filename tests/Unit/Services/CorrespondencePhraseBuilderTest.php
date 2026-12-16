@@ -31,7 +31,8 @@ it('picks the gendered words of the request', function (Gender $gender, array $e
 ]);
 
 it('writes the addressee line', function () {
-    expect(correspondencePhrases()->addressee('اسم المستلم'))->toBe('الأخ المناضل / اسم المستلم حفظه الله');
+    expect(correspondencePhrases()->addresseeSalutation())->toBe('الأخ المناضل /')
+        ->and(correspondencePhrases()->addresseeName('اسم المستلم'))->toBe('اسم المستلم حفظه الله');
 });
 
 it('writes the amount in words with the currency word', function (string $amount, Currency $currency, ?string $words) {

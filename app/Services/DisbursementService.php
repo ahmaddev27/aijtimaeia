@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Gate;
  */
 class DisbursementService
 {
-    private const MONEY_FIELDS = ['amount', 'currency', 'budget_fund_id'];
+    private const MONEY_FIELDS = ['amount', 'currency', 'budget_fund_id', 'budget_governorate_id'];
 
     public function __construct(
         private readonly DisbursementRepository $studies,
@@ -44,13 +44,14 @@ class DisbursementService
         return $this->studies->findForCard($id);
     }
 
-    /** The amount, its currency and the budget line («البند», a fund id or null for the governorate) are entered here, together with the status change. */
-    public function approve(int $id, User $actor, string $amount, string $currency, ?int $budgetFundId = null): CaseStudy
+    /** The amount, its currency and the budget line («البند»: a fund, another governorate, or neither for the study's own governorate) are entered here, together with the status change. */
+    public function approve(int $id, User $actor, string $amount, string $currency, ?int $budgetFundId = null, ?int $budgetGovernorateId = null): CaseStudy
     {
         return $this->transition($id, $actor, 'approve', CaseStudyStatus::Disbursed, null, [
             'amount' => $amount,
             'currency' => $currency,
             'budget_fund_id' => $budgetFundId,
+            'budget_governorate_id' => $budgetGovernorateId,
             'disbursed_at' => now(),
             'disbursed_by' => $actor->getKey(),
         ]);
@@ -71,6 +72,7 @@ class DisbursementService
             'amount' => null,
             'currency' => null,
             'budget_fund_id' => null,
+            'budget_governorate_id' => null,
             'disbursed_at' => null,
             'disbursed_by' => null,
             'rejected_at' => null,
@@ -120,6 +122,7 @@ class DisbursementService
             'amount' => $study->amount,
             'currency' => $study->currency?->value,
             'budget_fund_id' => $study->budget_fund_id,
+            'budget_governorate_id' => $study->budget_governorate_id,
         ];
     }
 

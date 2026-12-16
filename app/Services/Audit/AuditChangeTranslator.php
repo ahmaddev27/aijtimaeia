@@ -80,7 +80,7 @@ class AuditChangeTranslator
 
         return match ($key) {
             'fields', 'filter_keys', 'columns' => $this->label($text),
-            'granted', 'revoked', 'permissions' => Permission::tryFrom($text)?->label() ?? $text,
+            'granted', 'revoked', 'permissions' => Permission::tryFrom($text)?->label() ?? $this->legacy('permissions', $text),
             'roles' => RoleName::tryFrom($text)?->label() ?? $text,
             default => $text,
         };
@@ -107,8 +107,18 @@ class AuditChangeTranslator
         return match ($subject) {
             AuditSubjectType::DataReview => DataReviewStatus::tryFrom($value)?->label(),
             AuditSubjectType::ImportRun => ImportRunStatus::tryFrom($value)?->label(),
-            AuditSubjectType::ExternalCase => ExternalCaseStatus::tryFrom($value)?->label(),
+            AuditSubjectType::ExternalCase => ExternalCaseStatus::tryFrom($value)?->label() ?? $this->legacy('external_case_statuses', $value, null),
             default => CaseStudyStatus::tryFrom($value)?->label(),
         };
+    }
+
+    /** Old entries keep values the system no longer has (#365): they read in Arabic, never as a raw key. */
+    private function legacy(string $group, string $value, ?string $fallback = ''): ?string
+    {
+        // A permission name holds a dot, which the language files forbid in a key: the dot is an underscore there.
+        $map = trans("audit.legacy.$group");
+        $key = str_replace('.', '_', $value);
+
+        return is_array($map) && isset($map[$key]) ? (string) $map[$key] : ($fallback === '' ? $value : $fallback);
     }
 }

@@ -81,6 +81,15 @@ return [
         'set' => 'تعيين',
         'removed' => 'إزالة',
     ],
+    'legacy' => [
+        'external_case_statuses' => [
+            'pending_governorate' => 'بانتظار المحافظة',
+            'governorate_declined' => 'غير معتمد من المحافظة',
+        ],
+        'permissions' => [
+            'external_cases_review' => 'اعتماد المحافظة للحالة',
+        ],
+    ],
     'header_modes' => [
         'blank' => 'فراغ للورق المطبوع مسبقاً',
         'image' => 'صورة الترويسة',
@@ -144,6 +153,7 @@ return [
         'batch_number' => 'رقم الكشف',
         'batch_year' => 'سنة الكشف',
         'budget_fund_id' => 'البند (الصندوق)',
+        'budget_governorate_id' => 'البند (المحافظة)',
         'budget_month' => 'شهر الموازنة',
     ],
     'yes' => 'نعم',

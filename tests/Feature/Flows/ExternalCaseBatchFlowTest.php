@@ -14,12 +14,11 @@ uses(RefreshDatabase::class);
 beforeEach(fn () => FakeViteManifest::install());
 afterEach(fn () => FakeViteManifest::remove());
 
-it('walks a humanitarian case from decision to batch, print and export with a full audit trail', function () {
+it('walks a humanitarian case from entry to batch, print and export with a full audit trail', function () {
     $governorate = Governorate::factory()->create();
-    $user = Ext::user(['external_cases.view', 'external_cases.review', 'external_cases.batch', 'external_cases.print', 'external_cases.export', 'external_cases.all_governorates']);
-    $case = ExternalCase::factory()->create(['governorate_id' => $governorate->id, 'status' => ExternalCaseStatus::PendingGovernorate, 'batch_id' => null]);
+    $user = Ext::user(['external_cases.view', 'external_cases.batch', 'external_cases.print', 'external_cases.export', 'external_cases.all_governorates']);
+    $case = ExternalCase::factory()->create(['governorate_id' => $governorate->id, 'batch_id' => null]);
 
-    $this->actingAs($user)->post(route('external-cases.decision', $case), ['decision' => 'approved'])->assertRedirect();
     expect($case->fresh()->status)->toBe(ExternalCaseStatus::GovernorateApproved);
 
     $this->actingAs($user)->get(route('external-case-batches.create'))->assertOk()
@@ -36,9 +35,9 @@ it('walks a humanitarian case from decision to batch, print and export with a fu
     $excel = $this->actingAs($user)->get(route('external-case-batches.excel', $batch))->assertOk();
     $excel->streamedContent();
 
-    $this->actingAs($user)->post(route('external-cases.decision', $case), ['decision' => 'declined', 'note' => 'سبب'])->assertSessionHasErrors();
+    $this->actingAs($user)->post('/external-cases/'.$case->id.'/decision', ['decision' => 'declined', 'note' => 'سبب'])->assertNotFound();
 
     expect(Activity::query()->where('log_name', 'export')->count())->toBe(2)
-        ->and(Activity::query()->where('subject_type', $case->getMorphClass())->where('subject_id', $case->id)->count())->toBeGreaterThanOrEqual(2)
+        ->and(Activity::query()->where('subject_type', $case->getMorphClass())->where('subject_id', $case->id)->count())->toBeGreaterThanOrEqual(1)
         ->and(Activity::query()->where('subject_type', $batch->getMorphClass())->where('subject_id', $batch->id)->exists())->toBeTrue();
 });
