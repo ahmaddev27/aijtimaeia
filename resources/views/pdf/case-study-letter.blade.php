@@ -20,7 +20,8 @@
         table.previous th.previous-title { background-color: #FFFFFF; color: #000000; }
         table.previous th { background-color: #92D050; color: #000000; }
         .closing { margin-top: 18px; text-align: center; font-weight: bold; }
-        .signature { margin-top: 40px; text-align: left; }
+        .signature { margin-top: 40px; border-collapse: collapse; }
+        .signature td { text-align: center; white-space: nowrap; padding: 0; }
     </style>
 </head>
 <body dir="rtl">
@@ -81,9 +82,6 @@
 
 <div class="closing">وتفضلوا بقبول فائق الاحترام</div>
 
-<div class="signature">
-    <div>{{ $data->signatoryName }}</div>
-    <div>أمين سر اللجنة الاجتماعية</div>
-</div>
+@include('pdf.partials.signature', ['lines' => [$data->signatoryName, 'أمين سر اللجنة الاجتماعية']])
 </body>
 </html>

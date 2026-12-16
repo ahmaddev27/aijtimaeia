@@ -9,6 +9,7 @@ use App\Services\Pdf\CorrespondenceRenderer;
 use App\Services\SettingsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\PdfTextLines;
 
 uses(RefreshDatabase::class);
 
@@ -43,7 +44,8 @@ function oneSignatory(): array
 it('prints the individual wording in order', function () {
     $html = app(CorrespondenceRenderer::class)->html(correspondenceData(CorrespondenceKind::Individual, oneSignatory()));
 
-    expect($html)->toContain('الأخ المناضل / مستلم تجريبي حفظه الله')
+    expect($html)->toContain('الأخ المناضل /')
+        ->toContain('مستلم تجريبي حفظه الله')
         ->toContain('منصب المستلم التجريبي')
         ->toContain('تحية الوطن وبعد،،')
         ->toContain('الموضوع: مساعدة عاجلة.')
@@ -86,13 +88,37 @@ it('prints one signature, with the secretary title, aligned to the end when ther
 
     expect($html)->toContain('موقع أول')
         ->toContain('أمين سر لجنة الشؤون الاجتماعية')
-        ->toContain('style="text-align: left;"')
+        ->toContain('<table class="signature" align="left">')
+        ->not->toContain('<table class="signatures">')
         ->not->toContain('موقع ثان');
+});
+
+it('starts the title of the recipient under the first letter of the name', function () {
+    // The title repeats the words of the name line, so both lines have one width and must start at one position.
+    $data = new CorrespondenceData(...[
+        ...get_object_vars(correspondenceData(CorrespondenceKind::Individual, oneSignatory())),
+        'recipientTitle' => 'مستلم تجريبي حفظه الله',
+    ]);
+
+    [$nameLine, $titleLine] = array_slice(PdfTextLines::of(app(CorrespondenceRenderer::class)->render($data)), 3, 2);
+
+    expect($nameLine)->toHaveCount(2)
+        ->and($titleLine)->toHaveCount(1)
+        ->and($titleLine[0])->toEqualWithDelta(min($nameLine), 0.5);
+});
+
+it('prints no empty line when the recipient has no title', function () {
+    $data = new CorrespondenceData(...[
+        ...get_object_vars(correspondenceData(CorrespondenceKind::Individual, oneSignatory())),
+        'recipientTitle' => ' ',
+    ]);
+
+    expect(substr_count(app(CorrespondenceRenderer::class)->html($data), '<td class="salutation"'))->toBe(1);
 });
 
 it('prints two signatures side by side when there is a second signatory', function () {
     $signatories = [...oneSignatory(), ['name' => 'موقع ثان', 'title' => 'صفة الموقع الثاني']];
     $html = app(CorrespondenceRenderer::class)->html(correspondenceData(CorrespondenceKind::Individual, $signatories));
 
-    expect($html)->toContain('موقع أول')->toContain('موقع ثان')->toContain('صفة الموقع الثاني')->not->toContain('style="text-align: left;"');
+    expect($html)->toContain('موقع أول')->toContain('موقع ثان')->toContain('صفة الموقع الثاني')->toContain('<table class="signatures">');
 });

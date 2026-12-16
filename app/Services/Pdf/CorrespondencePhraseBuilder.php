@@ -48,9 +48,15 @@ final class CorrespondencePhraseBuilder
         return $gender === Gender::Female ? 'لتتمكن' : 'ليتمكن';
     }
 
-    public function addressee(string $name): string
+    /** The words before the recipient's name; they stand in their own column so the title starts under the name. */
+    public function addresseeSalutation(): string
     {
-        return 'الأخ المناضل / '.$name.' حفظه الله';
+        return 'الأخ المناضل /';
+    }
+
+    public function addresseeName(string $name): string
+    {
+        return $name.' حفظه الله';
     }
 
     /** «300 شيكل (ثلاثمائة شيكل)»; the words are left out when the amount is too large to write. */
