@@ -41,13 +41,13 @@ import type { BreadcrumbItem } from '@/types';
 import { LetterDownload } from '../correspondences/letter-download';
 import { CorrespondenceReasonDialog } from './correspondence-reason-dialog';
 import { MonthlySheetDialog } from './monthly-sheet-dialog';
+import { RowActions, hasRowActions } from './row-actions';
+import type { RowActionRules } from './row-actions';
 import {
     filterScopeKey,
     pageFullyChosen,
     togglePageSelection,
 } from './selection';
-import { RowActions, hasRowActions } from './row-actions';
-import type { RowActionRules } from './row-actions';
 import { RowCheckbox, RowNote, SelectionBar } from './selection-parts';
 
 type Row = {
