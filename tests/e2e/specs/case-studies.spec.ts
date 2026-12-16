@@ -104,6 +104,34 @@ test.describe('case studies (researcher)', () => {
         ).toBeVisible();
     });
 
+    test('the list finds a study by name in any word order or by national id, and says why unsearchable text finds nothing', async ({
+        page,
+    }) => {
+        const target = data.persons.disburse;
+        const other = data.persons.reject;
+        await page.goto('/case-studies');
+        const box = page.getByLabel('بحث بالاسم أو رقم الهوية');
+
+        await box.fill('الفرضي خالد');
+        await expect(page.getByText(target.name).first()).toBeVisible();
+        await expect(page.getByText(other.name)).toHaveCount(0);
+
+        await box.fill(target.national_id);
+        await expect(page.getByText(target.name).first()).toBeVisible();
+        await expect(page.getByText(other.name)).toHaveCount(0);
+
+        await box.fill('ع');
+        await expect(
+            page.getByText(
+                'أدخل اسماً من حرفين على الأقل أو رقم هوية من 9 أرقام.',
+            ),
+        ).toBeVisible();
+
+        await page.getByLabel('مسح البحث').click();
+        await expect(box).toHaveValue('');
+        await expect(page.getByText(other.name).first()).toBeVisible();
+    });
+
     test('an unknown national id offers manual entry instead of a study', async ({
         page,
     }) => {

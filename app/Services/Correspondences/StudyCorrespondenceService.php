@@ -30,9 +30,10 @@ class StudyCorrespondenceService
 
     /**
      * @param  array<string, mixed>  $study  the study page's payload
+     * @param  bool  $open  the page was asked (`?send=1`) to start with the disbursement dialog open
      * @return array<string, mixed>|null null when the user may not make letters, or the study is rejected (no button)
      */
-    public function build(array $study, User $viewer): ?array
+    public function build(array $study, User $viewer, bool $open = false): ?array
     {
         $mode = $this->mode($study, $viewer);
 
@@ -48,7 +49,19 @@ class StudyCorrespondenceService
             'recipient_set' => $this->correspondences->isRecipientSet(),
             'letters' => $viewer->can(Permission::CorrespondencesView->value) ? $this->letters->lettersOfStudy((int) $study['id']) : [],
             'disbursement' => $mode === self::MODE_DISBURSE && $canDisburse ? $this->disbursement($study) : null,
+            // Only a flag to open a dialog: it is true just when the button itself would be enabled.
+            'open' => $open && $mode === self::MODE_DISBURSE && $canDisburse && $this->correspondences->isRecipientSet(),
         ];
+    }
+
+    /** What a study of this status can do about a letter: the one rule the study page and the list share. */
+    public static function modeOf(?string $status): ?string
+    {
+        return match ($status) {
+            CaseStudyStatus::Disbursed->value => self::MODE_CREATE,
+            CaseStudyStatus::Pending->value => self::MODE_DISBURSE,
+            default => null,
+        };
     }
 
     /** @param  array<string, mixed>  $study */
@@ -58,11 +71,7 @@ class StudyCorrespondenceService
             return null;
         }
 
-        return match ($study['status'] ?? null) {
-            CaseStudyStatus::Disbursed->value => self::MODE_CREATE,
-            CaseStudyStatus::Pending->value => self::MODE_DISBURSE,
-            default => null,
-        };
+        return self::modeOf($study['status'] ?? null);
     }
 
     /**

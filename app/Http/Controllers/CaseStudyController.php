@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Enums\CaseStudyStatus;
 use App\Enums\Permission;
+use App\Http\Requests\CaseStudies\CaseStudyExportRequest;
 use App\Http\Requests\CaseStudies\CaseStudyIndexRequest;
+use App\Http\Requests\CaseStudies\DestroyCaseStudyRequest;
 use App\Http\Requests\CaseStudies\UpdateCaseStudyRequest;
 use App\Services\CaseStudyEditService;
 use App\Services\CaseStudyListService;
@@ -32,6 +34,8 @@ class CaseStudyController extends Controller
         return Inertia::render('case-studies/index', [
             'studies' => $list->page($filters, $sort, $direction, $request->perPage(), $canCorrespond),
             'filters' => $filters->used(),
+            // Why the typed text cannot be searched yet (the list is then empty); null once it can.
+            'searchError' => $request->searchError(),
             'sort' => $sort,
             'dir' => $direction,
             'options' => $list->options(),
@@ -40,9 +44,20 @@ class CaseStudyController extends Controller
                 'import' => (bool) $request->user()?->can(Permission::CaseStudiesImport->value),
                 'export' => (bool) $request->user()?->can('case_studies.export'),
                 'correspond' => $canCorrespond,
+                'update' => (bool) $request->user()?->can(Permission::CaseStudiesUpdate->value),
+                'delete' => (bool) $request->user()?->can(Permission::CaseStudiesDelete->value),
+                'print' => (bool) $request->user()?->can(Permission::CaseStudiesPrint->value),
+                'disburse' => (bool) $request->user()?->can(Permission::DisbursementsApprove->value),
                 'monthly_sheet' => $request->user()->can(Permission::CaseStudiesView->value) && $request->user()->can(Permission::CaseStudiesExport->value),
             ],
             'recipient_set' => $correspondences->isRecipientSet(),
+            // The words of a disabled «إرسال مراسلة» icon, so the list never keeps its own copy of the rules' texts.
+            'send_notes' => [
+                'needs_approval' => __('correspondences.needs_approval'),
+                'not_eligible' => __('correspondences.not_eligible'),
+                'not_pending_update' => __('case_studies.errors.not_pending_update'),
+                'not_pending_delete' => __('case_studies.errors.not_pending_delete'),
+            ],
             'status' => $request->session()->get('status'),
             // The id of a letter that was just created from the list: the page downloads its PDF once.
             'print' => $request->session()->get('print'),
@@ -68,14 +83,14 @@ class CaseStudyController extends Controller
         return $this->toStudyPage($request, $caseStudy)->with('status', __('case_studies.updated'));
     }
 
-    public function destroy(CaseStudyEditService $editor, int $caseStudy): RedirectResponse
+    public function destroy(DestroyCaseStudyRequest $request, CaseStudyEditService $editor, int $caseStudy): RedirectResponse
     {
         $editor->delete($caseStudy);
 
-        return redirect()->route('case-studies.index')->with('status', __('case_studies.deleted'));
+        return redirect($request->landingUrl())->with('status', __('case_studies.deleted'));
     }
 
-    public function export(CaseStudyIndexRequest $request, ExportManager $exports, CaseStudiesExport $definition): StreamedResponse
+    public function export(CaseStudyExportRequest $request, ExportManager $exports, CaseStudiesExport $definition): StreamedResponse
     {
         $prepared = $exports->prepare(
             $definition,

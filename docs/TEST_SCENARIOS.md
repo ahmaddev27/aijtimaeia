@@ -66,6 +66,7 @@
 | تنبيه التكرار لشخص عنده دراسة قيد الانتظار | إيجابي | باحث | Playwright: `case-studies.spec.ts` |
 | هوية غير موجودة تعرض رسالة الإدخال اليدوي | سلبي | باحث | Playwright: `case-studies.spec.ts` |
 | فورم معبّأ: المرور على رابط في القائمة الجانبية لا يسأل، والضغط يسأل، و«مغادرة دون حفظ» تفتح الصفحة | إيجابي | باحث | Playwright: `case-studies.spec.ts` + Vitest: `use-unsaved-changes.test.tsx` |
+| بحث قائمة دراسات الحالة بالاسم (أي ترتيب، وتوحيد الهمزات والتاء المربوطة) أو برقم الهوية (ولو بأرقام عربية-هندية)، مع الحالة والمحافظة والترقيم والترتيب، ويشمل شخصاً حُذف لاحقاً، والتصدير يحترمه دون حفظ النص في التدقيق، ونص لا يُبحث به يردّ 200 برسالة تحت المربع ويرفضه التصدير (#371) | إيجابي + سلبي | باحث | Pest: `CaseStudies/ListSearchTest.php` + `Explain/CaseStudyListExplainTest.php` + Vitest: `search-box.test.tsx` + Playwright: `case-studies.spec.ts` |
 | الجهة المرسلة لا تُطبع في الكتاب وتبقى في صفحة الدراسة | إيجابي | باحث | Pest: `CaseStudies/CaseStudySenderTest.php` |
 | صفحة الإنشاء والقائمة 403 بلا الصلاحية | سلبي | مستعلم فقط | Playwright: `case-studies.spec.ts` + Pest: `tests/Feature/CaseStudies` |
 | سجل التدقيق يحمل كل خطوة (إنشاء، طباعة، صرف) | إيجابي | باحث + معتمد | Pest: `Flows/CaseStudyFlowTest.php` |
@@ -181,6 +182,8 @@
 | مراسلات الساحة (#280): زر «إرسال مراسلة» لدراسة قيد الانتظار: الصرف ثم السبب ثم المراسلة والـ PDF، وكل خطوة بقيد تدقيق | إيجابي | معتمد صرف | Playwright: `field-correspondence.spec.ts` + Pest: `Flows/CorrespondenceFlowTest.php` |
 | مراسلات الساحة (#280): الزر معطّل مع السبب بدون `disbursements.approve`، ولا زر للمرفوضة أو بلا `correspondences.create` | سلبي | باحث | Playwright: `field-correspondence.spec.ts` + Pest: `Correspondences/FieldCorrespondenceTest.php` |
 | مراسلات الساحة (#280): تسمية «مراسلات الساحة» بالقائمة الجانبية والعنوان والمسار | إيجابي | باحث | Playwright: `field-correspondence.spec.ts` |
+| أيقونتا التعديل والحذف في قائمة الدراسات (#363): التعديل يفتح صفحة تعديل دراسة «قيد الانتظار»، والحذف بعد التأكيد يبقي المستخدم في القائمة بالفلاتر نفسها؛ وتكونان معطّلتين بسببهما لغير «قيد الانتظار» ولا تُرسمان بلا `case_studies.update`/`case_studies.delete` | إيجابي وسلبي | باحث / مدير | Playwright: `field-correspondence.spec.ts` + Vitest: `row-actions.test.tsx` + Pest: `CaseStudies/DeleteTest.php` و`Correspondences/FieldCorrespondenceTest.php` |
+| أيقونات الإجراءات في قائمة الدراسات (#363): عمود «إجراءات» بأيقونتين لكل صف: تحميل كتاب الدراسة PDF (بصلاحية `case_studies.print`)، وإرسال مراسلة (بصلاحية `correspondences.create`)؛ فتح حوار السبب من القائمة لدراسة «تم الصرف» وتنزيل الـ PDF دون مغادرتها، ودراسة «قيد الانتظار» تفتح صفحتها بحوار الصرف مفتوحاً (`?send=1`)، والأيقونة معطّلة مع السبب للمرفوضة وبلا `disbursements.approve` وقبل تحديد المرسل إليه، والنقر عليها لا يفتح الدراسة ولا يغيّر التحديد، ويُخفى العمود كله بلا الصلاحيتين | إيجابي وسلبي | باحث / معتمد صرف | Playwright: `field-correspondence.spec.ts` + Vitest: `row-actions.test.tsx` و`correspondence-button.test.tsx` + Pest: `Correspondences/FieldCorrespondenceTest.php` |
 
 ## 9. التقارير والإدارة
 
