@@ -42,7 +42,7 @@ class ExternalCaseFactory extends Factory
             'case_description' => 'وصف الحالة',
             'amount' => null,
             'currency' => null,
-            'status' => ExternalCaseStatus::PendingGovernorate,
+            'status' => ExternalCaseStatus::GovernorateApproved,
         ];
     }
 
@@ -51,18 +51,10 @@ class ExternalCaseFactory extends Factory
         return $this->state(fn () => ['status' => $status]);
     }
 
+    /** The default stage, named for the tests that read better with it spelled out; `$by` is kept for the old call sites. */
     public function governorateApproved(?int $by = null): static
     {
-        return $this->state(fn () => [
-            'status' => ExternalCaseStatus::GovernorateApproved, 'reviewed_at' => now(), 'reviewed_by' => $by,
-        ]);
-    }
-
-    public function governorateDeclined(?int $by = null): static
-    {
-        return $this->state(fn () => [
-            'status' => ExternalCaseStatus::GovernorateDeclined, 'reviewed_at' => now(), 'reviewed_by' => $by, 'review_note' => 'سبب عدم الاعتماد',
-        ]);
+        return $this->state(fn () => ['status' => ExternalCaseStatus::GovernorateApproved]);
     }
 
     public function disbursed(?int $by = null): static

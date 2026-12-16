@@ -39,7 +39,7 @@ class ExternalCasePresenter
     }
 
     /**
-     * The case must have its batch (number only), creator, reviewer, disburser and rejecter loaded (names only).
+     * The case must have its batch (number only), creator, disburser and rejecter loaded (names only).
      *
      * @return array<string, mixed>
      */
@@ -67,9 +67,6 @@ class ExternalCasePresenter
             'created_by' => $case->creator?->name,
             'created_at' => $this->dateTime($case->created_at),
             'batch' => $case->batch === null ? null : ['id' => $case->batch->id, 'number' => $case->batch->batch_number.'/'.$case->batch->batch_year],
-            'review' => $case->reviewed_at === null ? null : [
-                'at' => $this->dateTime($case->reviewed_at), 'by' => $case->reviewer?->name, 'note' => $case->review_note,
-            ],
             'disbursement' => $case->disbursed_at === null ? null : ['at' => $this->dateTime($case->disbursed_at), 'by' => $case->disburser?->name],
             'rejection' => $case->rejected_at === null ? null : [
                 'at' => $this->dateTime($case->rejected_at), 'by' => $case->rejecter?->name, 'reason' => $case->rejection_reason,
@@ -115,7 +112,7 @@ class ExternalCasePresenter
     /** A request that is neither finished nor turned down: the entry form warns about it. */
     public function isOpen(ExternalCaseStatus $status): bool
     {
-        return ! in_array($status, [ExternalCaseStatus::Disbursed, ExternalCaseStatus::Rejected, ExternalCaseStatus::GovernorateDeclined], true);
+        return ! in_array($status, [ExternalCaseStatus::Disbursed, ExternalCaseStatus::Rejected], true);
     }
 
     public function date(CarbonInterface|string|null $date): ?string

@@ -155,7 +155,7 @@ describe('StatsCards links', () => {
 
 describe('ExternalStatsSection links', () => {
     const external = {
-        by_status: { pending_governorate: 2, in_batch: 1 },
+        by_status: { governorate_approved: 2, in_batch: 1 },
         disbursed_month: { USD: '10.00', ILS: '0.00' },
         rejected_month: 1,
     };
@@ -168,9 +168,9 @@ describe('ExternalStatsSection links', () => {
 
         expect(
             Object.fromEntries(
-                target('عرض حالات بانتظار المحافظة').searchParams,
+                target('عرض حالات معتمدة لم تدخل كشفاً').searchParams,
             ),
-        ).toEqual({ status: 'pending_governorate' });
+        ).toEqual({ status: 'governorate_approved' });
         expect(
             Object.fromEntries(
                 target('عرض المصروف هذا الشهر للحالات الإنسانية').searchParams,

@@ -40,7 +40,7 @@ it('counts humanitarian cases per stage and keeps a total for each currency, nev
     expect($external['disbursed_month'])->toBe(['USD' => '150.00', 'ILS' => '300.00'])
         ->and($external['rejected_month'])->toBe(1)
         ->and($external['by_status'])->toBe([
-            'pending_governorate' => 2, 'governorate_approved' => 0, 'governorate_declined' => 0,
+            'governorate_approved' => 2,
             'in_batch' => 1, 'disbursed' => 4, 'rejected' => 2,
         ]);
 });
@@ -65,5 +65,5 @@ it('sends the humanitarian section only to a user who reaches every governorate'
 
     $this->actingAs($user('reports.view'))->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->missing('stats.stats.external'));
     $this->actingAs($user('reports.view', 'external_cases.all_governorates'))->get(route('dashboard'))
-        ->assertInertia(fn (Assert $page) => $page->where('stats.stats.external.by_status.pending_governorate', 1)->has('stats.stats.external.disbursed_month'));
+        ->assertInertia(fn (Assert $page) => $page->where('stats.stats.external.by_status.governorate_approved', 1)->has('stats.stats.external.disbursed_month'));
 });

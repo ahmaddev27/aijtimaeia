@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ExternalCaseStatus;
 use App\Models\ExternalCase;
 use App\Models\ExternalPerson;
 use App\Models\Governorate;
@@ -15,7 +16,7 @@ beforeEach(function () {
     app(LookupMapCache::class)->forgetAll();
     $this->alpha = Governorate::factory()->create();
     $this->north = Governorate::factory()->create();
-    $this->alphaCase = ExternalCase::factory()->create(['governorate_id' => $this->alpha->id, 'outgoing_number' => 11, 'outgoing_year' => 2026, 'letter_date' => '2026-02-10']);
+    $this->alphaCase = ExternalCase::factory()->status(ExternalCaseStatus::Rejected)->create(['governorate_id' => $this->alpha->id, 'outgoing_number' => 11, 'outgoing_year' => 2026, 'letter_date' => '2026-02-10']);
     $this->northCase = ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->north->id, 'outgoing_number' => 12, 'outgoing_year' => 2026, 'letter_date' => '2026-03-10']);
 });
 

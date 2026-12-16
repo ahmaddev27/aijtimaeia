@@ -38,7 +38,6 @@ enum Permission: string implements HasArabicLabel
     case ExternalCasesCreate = 'external_cases.create';
     case ExternalCasesUpdate = 'external_cases.update';
     case ExternalCasesDelete = 'external_cases.delete';
-    case ExternalCasesReview = 'external_cases.review';
     case ExternalCasesBatch = 'external_cases.batch';
     case ExternalCasesPrint = 'external_cases.print';
     case ExternalCasesExport = 'external_cases.export';
@@ -95,7 +94,6 @@ enum Permission: string implements HasArabicLabel
             self::ExternalCasesCreate => 'إضافة حالة إنسانية',
             self::ExternalCasesUpdate => 'تعديل حالة إنسانية',
             self::ExternalCasesDelete => 'حذف حالة إنسانية',
-            self::ExternalCasesReview => 'اعتماد المحافظة للحالة',
             self::ExternalCasesBatch => 'إنشاء كشف الحالات الإنسانية',
             self::ExternalCasesPrint => 'طباعة كتاب حالة إنسانية',
             self::ExternalCasesExport => 'تصدير الحالات الإنسانية',

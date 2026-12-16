@@ -58,6 +58,19 @@ test.describe('external cases (governorate A user)', () => {
         ).toBe('%PDF-');
     });
 
+    test('a new case is approved at once, with no governorate decision', async ({
+        page,
+    }) => {
+        await lookUp(page, fakeNationalId());
+        await fillNewCase(page);
+        await page.getByRole('button', { name: 'حفظ الحالة' }).click();
+
+        await expect(page).toHaveURL(/\/external-cases\/\d+$/);
+        await expect(page.getByText('معتمدة').first()).toBeVisible();
+        await expect(page.getByText('قرار المحافظة')).toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'تعديل' })).toBeVisible();
+    });
+
     test('an id of a structure member is stopped', async ({ page }) => {
         await lookUp(page, data.persons.hamza.national_id);
 

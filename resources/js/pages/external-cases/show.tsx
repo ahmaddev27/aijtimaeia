@@ -27,7 +27,6 @@ import { dashboard } from '@/routes';
 import { show as showBatch } from '@/routes/external-case-batches';
 import { destroy, edit, index, letter, show } from '@/routes/external-cases';
 import type { BreadcrumbItem } from '@/types';
-import { DecisionSection } from './decision-section';
 import { PreviousCaseList } from './previous-cases';
 import type { PreviousCase, StatusValue } from './types';
 
@@ -53,11 +52,6 @@ type Detail = {
     created_by: string | null;
     created_at: string | null;
     batch: { id: number; number: string } | null;
-    review: {
-        at: string | null;
-        by: string | null;
-        note: string | null;
-    } | null;
     disbursement: { at: string | null; by: string | null } | null;
     rejection: {
         at: string | null;
@@ -73,7 +67,6 @@ type Props = {
         update: boolean;
         delete: boolean;
         print: boolean;
-        review: boolean;
     };
     status: string | null;
 };
@@ -158,21 +151,6 @@ function Outcome({ row }: { row: Detail }) {
 
     return (
         <>
-            {row.review && (
-                <>
-                    <DetailField
-                        label="تاريخ المراجعة"
-                        value={row.review.at}
-                        numeric
-                    />
-                    <DetailField label="راجعها" value={row.review.by} />
-                    <DetailField
-                        label="ملاحظة المراجعة"
-                        value={row.review.note}
-                        wide
-                    />
-                </>
-            )}
             {outcome && (
                 <>
                     <DetailField
@@ -321,13 +299,6 @@ export default function ExternalCaseShow({
                     <LetterBlock row={row} />
                     <FamilyBlock row={row} />
                     <AmountBlock row={row} />
-                    {can.review && (
-                        <DecisionSection
-                            id={row.id}
-                            status={row.status.value}
-                            note={row.review?.note ?? null}
-                        />
-                    )}
                     <DetailSection
                         title="وصف الحالة"
                         icon={NotebookText}

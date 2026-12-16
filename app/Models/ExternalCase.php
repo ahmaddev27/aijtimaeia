@@ -33,8 +33,8 @@ class ExternalCase extends Model
     /** @use HasFactory<ExternalCaseFactory> */
     use HasFactory, SoftDeletes;
 
-    /** A case built without a status is pending in memory too, so the policy sees the same status the column default gives. */
-    protected $attributes = ['status' => 'pending_governorate'];
+    /** A case built without a status is approved in memory too, so the policy sees the same status the column default gives. */
+    protected $attributes = ['status' => 'governorate_approved'];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -52,6 +52,12 @@ class ExternalCase extends Model
             'disbursed_at' => 'datetime',
             'rejected_at' => 'datetime',
         ];
+    }
+
+    /** Approved and in no batch: the only stage where the case may still be edited or deleted. */
+    public function isEditable(): bool
+    {
+        return $this->status === ExternalCaseStatus::GovernorateApproved && $this->batch_id === null;
     }
 
     /** @return BelongsTo<ExternalPerson, $this> */

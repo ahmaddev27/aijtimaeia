@@ -28,7 +28,6 @@ it('puts the matching limiter on every external-case and batch route that needs 
     ['external-disbursements.approve', 'disbursement-write'],
     ['external-disbursements.reject', 'disbursement-write'],
     ['external-disbursements.revert', 'disbursement-write'],
-    ['external-cases.decision', 'search'],
     ['external-case-batches.store', 'search'],
     ['external-case-batches.index', 'search'],
     ['external-case-batches.create', 'search'],

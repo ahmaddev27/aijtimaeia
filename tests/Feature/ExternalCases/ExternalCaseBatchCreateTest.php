@@ -54,8 +54,8 @@ it('numbers batches in their own series that never touches the case-study or ext
 
 it('refuses a request that is not approved, already batched, or of another governorate, and creates nothing', function (string $kind) {
     $other = match ($kind) {
-        'pending' => ExternalCase::factory()->create(['governorate_id' => $this->alpha->id]),
-        'declined' => ExternalCase::factory()->governorateDeclined()->create(['governorate_id' => $this->alpha->id]),
+        'disbursed' => ExternalCase::factory()->disbursed()->create(['governorate_id' => $this->alpha->id]),
+        'rejected' => ExternalCase::factory()->rejected()->create(['governorate_id' => $this->alpha->id]),
         'batched' => ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->alpha->id, 'batch_id' => ExternalCaseBatch::factory()->create()->id]),
         'foreign' => ($this->approved)($this->north),
     };
@@ -65,7 +65,7 @@ it('refuses a request that is not approved, already batched, or of another gover
 
     expect(ExternalCaseBatch::query()->where('governorate_id', $this->alpha->id)->count())->toBe(0)
         ->and(DB::table('document_sequences')->where('name', OutgoingNumberService::EXTERNAL_BATCH_SEQUENCE)->value('last_number'))->toBeNull();
-})->with(['pending', 'declined', 'batched', 'foreign']);
+})->with(['disbursed', 'rejected', 'batched', 'foreign']);
 
 it('does not let a second batch take a request the first one already took', function () {
     $case = ($this->approved)();
@@ -91,7 +91,7 @@ it('locks the request rows with FOR UPDATE before it numbers the batch', functio
 
 it('rolls the number back with the batch when a request is no longer available', function () {
     $case = ($this->approved)();
-    $case->update(['status' => ExternalCaseStatus::GovernorateDeclined]);
+    $case->update(['status' => ExternalCaseStatus::Disbursed]);
 
     expect(fn () => app(ExternalCaseBatchService::class)->create([$case->id], $this->batcher))->toThrow(ValidationException::class);
     expect(DB::table('document_sequences')->where('name', OutgoingNumberService::EXTERNAL_BATCH_SEQUENCE)->count())->toBe(0);
@@ -161,7 +161,7 @@ it('audits the batch and each request in the same transaction and bumps the data
 it('offers only the own governorate approved requests that are in no batch', function () {
     $mine = ($this->approved)();
     ($this->approved)($this->north);
-    ExternalCase::factory()->create(['governorate_id' => $this->alpha->id]);
+    ExternalCase::factory()->disbursed()->create(['governorate_id' => $this->alpha->id]);
     ExternalCase::factory()->governorateApproved()->create(['governorate_id' => $this->alpha->id, 'batch_id' => ExternalCaseBatch::factory()->create()->id]);
 
     $this->actingAs($this->batcher)->get(route('external-case-batches.create'))->assertInertia(fn ($page) => $page

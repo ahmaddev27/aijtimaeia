@@ -42,7 +42,7 @@ beforeEach(function () {
             return [
                 'external_person_id' => $personIds[$i % 300], 'governorate_id' => $governorates[$i % 5], 'outgoing_number' => $i, 'outgoing_year' => 2026,
                 'letter_date' => now()->subDays($i % 400)->toDateString(), 'person_snapshot' => '{}', 'family_size' => 5, 'housing_type' => 'owned',
-                'case_description' => 'x', 'status' => $disbursed ? 'disbursed' : 'pending_governorate', 'batch_id' => null, 'amount' => 10,
+                'case_description' => 'x', 'status' => $disbursed ? 'disbursed' : 'governorate_approved', 'batch_id' => null, 'amount' => 10,
                 'currency' => $i % 2 ? 'USD' : 'ILS', 'disbursed_at' => $disbursed ? now()->subDays($i % 365)->toDateTimeString() : null,
                 'created_at' => $now, 'updated_at' => $now,
             ];

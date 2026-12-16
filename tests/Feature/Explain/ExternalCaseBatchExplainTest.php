@@ -37,7 +37,7 @@ beforeEach(function () {
     DB::table('external_case_batches')->insert($batches);
     $batchIds = DB::table('external_case_batches')->orderBy('id')->pluck('id')->all();
 
-    $statuses = [ExternalCaseStatus::GovernorateApproved->value, ExternalCaseStatus::InBatch->value, ExternalCaseStatus::PendingGovernorate->value];
+    $statuses = [ExternalCaseStatus::GovernorateApproved->value, ExternalCaseStatus::InBatch->value, ExternalCaseStatus::Disbursed->value];
     foreach (array_chunk(range(1, 6000), 1000) as $chunk) {
         DB::table('external_cases')->insert(array_map(function (int $i) use ($personIds, $governorates, $statuses, $batchIds, $now): array {
             $status = $statuses[$i % 3];

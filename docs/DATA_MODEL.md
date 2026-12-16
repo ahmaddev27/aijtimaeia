@@ -766,7 +766,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | الكتاب | `outgoing_year` + `outgoing_number` (فريدان معاً)، `letter_date`، `person_snapshot` (JSON)، `signatory_name` (نسخة من الإعدادات) |
 | تفاصيل الحالة | `family_size`، `housing_type`، `housing_condition`، `rent_amount` + `rent_currency`، `case_description`، `amount` + `currency` (اختياريان كما في دراسة الحالة) |
 | المرحلة | `status` |
-| قرار المحافظة | `reviewed_at`، `reviewed_by`، `review_note` |
+| قرار المحافظة (ملغى، #365) | `reviewed_at`، `reviewed_by`، `review_note`: الأعمدة باقية لصفوف قديمة تحمل قراراً ولا يكتبها الكود ولا يعرضها، ولم يُحذف عمود |
 | الكشف | `batch_id` (فارغ إلى أن يدخل كشفاً) |
 | قرار اللجنة | `disbursed_at/by`، `rejected_at/by`، `rejection_reason` |
 | النظام | `created_by`، `updated_by`، timestamps، soft deletes |
@@ -1016,9 +1016,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 | القيمة | التسمية |
 |---|---|
-| `pending_governorate` | بانتظار المحافظة |
-| `governorate_approved` | معتمد من المحافظة |
-| `governorate_declined` | غير معتمد من المحافظة |
+| `governorate_approved` | معتمدة |
 | `in_batch` | بالكشف |
 | `disbursed` | تم الصرف |
 | `rejected` | مرفوضة |
@@ -1027,13 +1025,11 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 | من | إلى |
 |---|---|
-| `pending_governorate` | `governorate_approved`، `governorate_declined` |
-| `governorate_approved` | `governorate_declined`، `in_batch` |
-| `governorate_declined` | `governorate_approved` |
+| `governorate_approved` | `in_batch` |
 | `in_batch` | `disbursed`، `rejected` |
 | `disbursed`، `rejected` | `in_batch` (تراجع الأدمن بسبب) |
 
-المحافظة تغيّر قرارها ما دام الطلب ليس بكشف، والتعديل على بيانات الطلب يسمح به فقط وهو `pending_governorate`.
+لا قرار للمحافظة بعد #365: الحالة تُنشأ `governorate_approved` ويكتب الكود المرحلة صراحةً عند الإدخال، والقيمة الافتراضية للعمود `status` هي `governorate_approved`. القيمتان القديمتان `pending_governorate` و`governorate_declined` لم تعودا في الـ enum، وحوّلهما الـ migration `2026_12_24_100002` إلى `governorate_approved` بتحديث واحد دون المساس بـ `updated_at`. التعديل والحذف مسموحان فقط وهي `governorate_approved` وبلا كشف (`batch_id` فارغ)، والفحص يُعاد على الصف المقفول داخل الـ transaction. قيد التدقيق القديم يبقى بقيمه القديمة وتُعرض تسميتها بالعربية.
 
 ---
 
