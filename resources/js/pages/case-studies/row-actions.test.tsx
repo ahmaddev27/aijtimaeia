@@ -13,6 +13,7 @@ vi.mock('@inertiajs/react', async () =>
     (await import('@/test/inertia')).inertiaMock(),
 );
 vi.mock('@/routes/case-studies', () => ({
+    edit: (id: number) => ({ url: `/case-studies/${id}/edit` }),
     letter: (id: number) => ({ url: `/case-studies/${id}/letter` }),
     show: (id: number, options?: { query?: Record<string, number> }) => ({
         url: `/case-studies/${id}${options?.query ? '?send=1' : ''}`,
@@ -36,9 +37,16 @@ afterEach(() => {
 const rules: RowActionRules = {
     canPrint: true,
     canCorrespond: true,
+    canUpdate: true,
+    canDelete: true,
     canDisburse: true,
     recipientSet: true,
-    notes: { needs_approval: 'يحتاج اعتماد', not_eligible: 'لا مراسلة' },
+    notes: {
+        needs_approval: 'يحتاج اعتماد',
+        not_eligible: 'لا مراسلة',
+        not_pending_update: 'لا تعديل بعد الصرف',
+        not_pending_delete: 'لا حذف بعد الصرف',
+    },
 };
 
 const row = (patch: Partial<ActionRow> = {}): ActionRow => ({
@@ -57,6 +65,7 @@ const draw = (
     value: ActionRow,
     override: Partial<RowActionRules> = {},
     onAsk = vi.fn(),
+    onDelete = vi.fn(),
 ) =>
     render(
         <TooltipProvider>
@@ -68,6 +77,7 @@ const draw = (
                                 row={value}
                                 rules={{ ...rules, ...override }}
                                 onAsk={onAsk}
+                                onDelete={onDelete}
                             />
                         </td>
                     </ClickableRow>
@@ -80,7 +90,7 @@ const send = () =>
     screen.queryByRole('button', { name: 'إرسال مراسلة للدراسة 5/2026' }) ??
     screen.queryByRole('link', { name: 'إرسال مراسلة للدراسة 5/2026' });
 const pdf = () =>
-    screen.queryByRole('button', { name: 'تحميل كتاب الدراسة 5/2026 PDF' });
+    screen.queryByRole('button', { name: 'طباعة دراسة الحالة 5/2026' });
 
 describe('sendState', () => {
     it('asks here for a disbursed study with a governorate and a currency', () => {
@@ -117,6 +127,8 @@ describe('sendState', () => {
                 ...rules,
                 canPrint: false,
                 canCorrespond: false,
+                canUpdate: false,
+                canDelete: false,
             }),
         ).toBe(false);
     });
@@ -178,5 +190,71 @@ describe('RowActions', () => {
         expect(document.getElementById(described)?.textContent).toBe(
             'يحتاج اعتماد',
         );
+    });
+});
+
+describe('RowActions edit and delete', () => {
+    const pendingRow = () =>
+        row({ status: { value: 'pending', label: 'قيد الانتظار' } });
+    const edit = () =>
+        screen.getByRole('link', { name: 'تعديل دراسة الحالة 5/2026' });
+    const remove = () =>
+        screen.getByRole('button', { name: 'حذف دراسة الحالة 5/2026' });
+
+    it('draws no edit or delete icon without the permission', () => {
+        draw(pendingRow(), { canUpdate: false, canDelete: false });
+
+        expect(
+            screen.queryByRole('link', { name: /^تعديل دراسة الحالة/ }),
+        ).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: /^حذف دراسة الحالة/ }),
+        ).toBeNull();
+    });
+
+    it('links a pending study to its edit page and asks to delete it, without opening the row', () => {
+        const onDelete = vi.fn();
+        draw(pendingRow(), {}, vi.fn(), onDelete);
+
+        expect(edit().getAttribute('href')).toBe('/case-studies/5/edit');
+
+        fireEvent.click(remove());
+
+        expect(onDelete).toHaveBeenCalledWith(5);
+        expect(inertia.router.visit).not.toHaveBeenCalled();
+    });
+
+    it('turns both off, with the reason, for a study that is not pending', () => {
+        const onDelete = vi.fn();
+        draw(row(), {}, vi.fn(), onDelete);
+
+        const off = screen.getByRole('button', {
+            name: 'تعديل دراسة الحالة 5/2026',
+        }) as HTMLButtonElement;
+
+        expect(off.disabled).toBe(true);
+        expect(off.parentElement?.getAttribute('title')).toBe(
+            'لا تعديل بعد الصرف',
+        );
+        fireEvent.click(remove());
+        expect(onDelete).not.toHaveBeenCalled();
+        expect(remove().parentElement?.getAttribute('title')).toBe(
+            'لا حذف بعد الصرف',
+        );
+    });
+
+    it('keeps the order: print, correspondence, edit, delete', () => {
+        const { container } = draw(pendingRow(), {}, vi.fn(), vi.fn());
+
+        const names = Array.from(
+            container.querySelectorAll('[data-slot="row-actions"] [aria-label]'),
+        ).map((element) => element.getAttribute('aria-label'));
+
+        expect(names).toEqual([
+            'طباعة دراسة الحالة 5/2026',
+            'إرسال مراسلة للدراسة 5/2026',
+            'تعديل دراسة الحالة 5/2026',
+            'حذف دراسة الحالة 5/2026',
+        ]);
     });
 });

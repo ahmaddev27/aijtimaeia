@@ -3,8 +3,9 @@ import { useId } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { DownloadButton } from '@/components/download-button';
 import { Button } from '@/components/ui/button';
+import type { ButtonProps } from '@/components/ui/button';
 import { actionIcons } from '@/lib/action-icons';
-import { letter, show } from '@/routes/case-studies';
+import { edit, letter, show } from '@/routes/case-studies';
 import { RECIPIENT_UNSET_MESSAGE } from '../correspondences/recipient-hint';
 import { blockedReason } from './selection';
 import type { SelectableRow } from './selection';
@@ -17,9 +18,16 @@ export type ActionRow = SelectableRow & {
 export type RowActionRules = {
     canPrint: boolean;
     canCorrespond: boolean;
+    canUpdate: boolean;
+    canDelete: boolean;
     canDisburse: boolean;
     recipientSet: boolean;
-    notes: { needs_approval: string; not_eligible: string };
+    notes: {
+        needs_approval: string;
+        not_eligible: string;
+        not_pending_update: string;
+        not_pending_delete: string;
+    };
 };
 
 /** The «إرسال مراسلة» icon of a row: ask for the reason here, go and disburse first, or off with its reason. */
@@ -55,7 +63,13 @@ export function sendState(row: ActionRow, rules: RowActionRules): SendState {
 
 /** Whether the «إجراءات» column has anything to show this user at all. */
 export const hasRowActions = (rules: RowActionRules): boolean =>
-    rules.canPrint || rules.canCorrespond;
+    rules.canPrint ||
+    rules.canCorrespond ||
+    rules.canUpdate ||
+    rules.canDelete;
+
+/** Edit and delete follow the server's rule (CaseStudyEditService::lockPending): a pending study only. */
+const isPending = (row: ActionRow): boolean => row.status.value === 'pending';
 
 const buttonClass = 'min-h-11 min-w-11 md:min-h-9 md:min-w-9';
 
@@ -112,25 +126,121 @@ function SendButton({
     );
 }
 
-/** The two icons of a study row: its letter as a PDF, and «إرسال مراسلة». */
+/** An icon that is off keeps its reason in the title and, for a screen reader, in its description. */
+function OffIcon({
+    label,
+    reason,
+    icon,
+    variant = 'ghost',
+}: {
+    label: string;
+    reason: string;
+    icon: ButtonProps['icon'];
+    variant?: ButtonProps['variant'];
+}) {
+    const reasonId = useId();
+
+    return (
+        <span className="inline-flex" title={reason}>
+            <Button
+                type="button"
+                variant={variant}
+                size="icon"
+                className={buttonClass}
+                icon={icon}
+                aria-label={label}
+                aria-describedby={reasonId}
+                disabled
+            />
+            <span id={reasonId} className="sr-only">
+                {reason}
+            </span>
+        </span>
+    );
+}
+
+function EditIcon({ row, reason }: { row: ActionRow; reason: string | null }) {
+    const label = `تعديل دراسة الحالة ${row.number}`;
+
+    if (reason !== null) {
+        return (
+            <OffIcon label={label} reason={reason} icon={actionIcons.edit} />
+        );
+    }
+
+    return (
+        <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className={buttonClass}
+            aria-label={label}
+        >
+            <Link href={edit(row.id)}>
+                <ActionIcon name="edit" />
+            </Link>
+        </Button>
+    );
+}
+
+function DeleteIcon({
+    row,
+    reason,
+    onDelete,
+}: {
+    row: ActionRow;
+    reason: string | null;
+    onDelete: (id: number) => void;
+}) {
+    const label = `حذف دراسة الحالة ${row.number}`;
+
+    if (reason !== null) {
+        return (
+            <OffIcon
+                label={label}
+                reason={reason}
+                icon={actionIcons.delete}
+                variant="soft-destructive"
+            />
+        );
+    }
+
+    return (
+        <Button
+            type="button"
+            variant="soft-destructive"
+            size="icon"
+            className={buttonClass}
+            icon={actionIcons.delete}
+            aria-label={label}
+            onClick={() => onDelete(row.id)}
+        />
+    );
+}
+
+/** The icons of a study row, in this order: its letter as a PDF, «إرسال مراسلة», edit and delete.: its letter as a PDF, and «إرسال مراسلة». */
 export function RowActions({
     row,
     rules,
     onAsk,
+    onDelete,
 }: {
     row: ActionRow;
     rules: RowActionRules;
     onAsk: (id: number) => void;
+    onDelete: (id: number) => void;
 }) {
+    const pending = isPending(row);
+
     return (
-        <div data-slot="row-actions" className="flex items-center gap-1">
+        <div data-slot="row-actions" className="flex flex-wrap items-center gap-1">
             {rules.canPrint && (
                 <DownloadButton
                     variant="ghost"
                     size="icon"
                     className={buttonClass}
                     icon={actionIcons.downloadPdf}
-                    aria-label={`تحميل كتاب الدراسة ${row.number} PDF`}
+                    aria-label={`طباعة دراسة الحالة ${row.number}`}
                     href={letter(row.id).url}
                 />
             )}
@@ -139,6 +249,19 @@ export function RowActions({
                     row={row}
                     state={sendState(row, rules)}
                     onAsk={onAsk}
+                />
+            )}
+            {rules.canUpdate && (
+                <EditIcon
+                    row={row}
+                    reason={pending ? null : rules.notes.not_pending_update}
+                />
+            )}
+            {rules.canDelete && (
+                <DeleteIcon
+                    row={row}
+                    reason={pending ? null : rules.notes.not_pending_delete}
+                    onDelete={onDelete}
                 />
             )}
         </div>

@@ -40,6 +40,7 @@ import { store as storeCorrespondence } from '@/routes/correspondences';
 import type { BreadcrumbItem } from '@/types';
 import { LetterDownload } from '../correspondences/letter-download';
 import { CorrespondenceReasonDialog } from './correspondence-reason-dialog';
+import { DeleteStudyDialog } from './delete-study-dialog';
 import { MonthlySheetDialog } from './monthly-sheet-dialog';
 import { RowActions, hasRowActions } from './row-actions';
 import type { RowActionRules } from './row-actions';
@@ -100,6 +101,8 @@ type Props = {
         export: boolean;
         import: boolean;
         correspond: boolean;
+        update: boolean;
+        delete: boolean;
         print: boolean;
         disburse: boolean;
         monthly_sheet: boolean;
@@ -122,6 +125,7 @@ type Selection = {
 type Actions = {
     rules: RowActionRules;
     onAsk: (id: number) => void;
+    onDelete: (id: number) => void;
 };
 
 function RowCard({
@@ -172,6 +176,7 @@ function RowCard({
                     row={row}
                     rules={actions.rules}
                     onAsk={actions.onAsk}
+                    onDelete={actions.onDelete}
                 />
             )}
         </li>
@@ -216,6 +221,8 @@ export default function CaseStudiesIndex({
     const [asking, setAsking] = useState(false);
     // The study whose icon asked for a letter: one dialog for the page, not one per row.
     const [askedId, setAskedId] = useState<number | null>(null);
+    // The same for the pending study the delete icon was pressed on.
+    const [deletingId, setDeletingId] = useState<number | null>(null);
     const [sheetOpen, setSheetOpen] = useState(false);
     const [sending, setSending] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -285,12 +292,14 @@ export default function CaseStudiesIndex({
     const rules: RowActionRules = {
         canPrint: can.print,
         canCorrespond: can.correspond,
+        canUpdate: can.update,
+        canDelete: can.delete,
         canDisburse: can.disburse,
         recipientSet,
         notes: sendNotes,
     };
     const actions: Actions | null = hasRowActions(rules)
-        ? { rules, onAsk: setAskedId }
+        ? { rules, onAsk: setAskedId, onDelete: setDeletingId }
         : null;
 
     const posting = useRef(false);
@@ -649,6 +658,7 @@ export default function CaseStudiesIndex({
                                                     row={row}
                                                     rules={actions.rules}
                                                     onAsk={actions.onAsk}
+                    onDelete={actions.onDelete}
                                                 />
                                             </Td>
                                         )}
@@ -702,6 +712,14 @@ export default function CaseStudiesIndex({
                     studyId={askedId}
                     open
                     onOpenChange={(open) => !open && setAskedId(null)}
+                />
+            )}
+            {deletingId !== null && (
+                <DeleteStudyDialog
+                    studyId={deletingId}
+                    open
+                    fromList
+                    onOpenChange={(open) => !open && setDeletingId(null)}
                 />
             )}
             {can.monthly_sheet && (

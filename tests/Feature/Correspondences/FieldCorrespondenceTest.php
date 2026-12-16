@@ -210,7 +210,9 @@ it('tells the list what each row can do about a letter, and who may print and di
         ->and($with[$rejected->id])->toBeNull();
 
     $this->actingAs(fieldUser('case_studies.print', 'disbursements.approve'))->get(route('case-studies.index'))
-        ->assertInertia(fn ($page) => $page->where('can.print', true)->where('can.disburse', true)
+        ->assertInertia(fn ($page) => $page->where('can.print', true)->where('can.disburse', true)->where('can.update', false)->where('can.delete', false)
+            ->where('send_notes.not_pending_update', __('case_studies.errors.not_pending_update'))
+            ->where('send_notes.not_pending_delete', __('case_studies.errors.not_pending_delete'))
             ->where('send_notes.needs_approval', __('correspondences.needs_approval'))
             ->where('send_notes.not_eligible', __('correspondences.not_eligible')));
 });
@@ -244,4 +246,13 @@ it('keeps the dialog shut for ?send=1 while the recipient is not set', function 
 
     $this->actingAs(fieldUser('disbursements.approve'))->get(route('case-studies.show', $study->id).'?send=1')->assertOk()
         ->assertInertia(fn ($page) => $page->where('correspondence.open', false));
+});
+
+it('tells the list who may edit and delete a study', function () {
+    Corr::study(Governorate::factory()->create());
+
+    $this->actingAs(fieldUser('case_studies.update', 'case_studies.delete'))->get(route('case-studies.index'))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('can.update', true)->where('can.delete', true));
+    $this->actingAs(fieldUser('case_studies.update'))->get(route('case-studies.index'))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('can.update', true)->where('can.delete', false));
 });

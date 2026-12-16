@@ -109,7 +109,7 @@ test.describe('field correspondence from the list (researcher)', () => {
             page.waitForEvent('download'),
             page
                 .getByRole('button', {
-                    name: new RegExp(`^تحميل كتاب الدراسة ${field.a1.number}/`),
+                    name: new RegExp(`^طباعة دراسة الحالة ${field.a1.number}/`),
                 })
                 .click(),
         ]);
@@ -154,6 +154,23 @@ test.describe('field correspondence from the list (researcher)', () => {
         await expect(
             page.getByText('تم إنشاء المراسلة رقم').first(),
         ).toBeVisible();
+    });
+
+    test('opens a pending study for editing from the row icon', async ({
+        page,
+    }) => {
+        await page.goto('/case-studies?status=pending');
+        await page
+            .getByRole('link', {
+                name: new RegExp(
+                    `^تعديل دراسة الحالة ${data.case_studies.duplicate.number}/`,
+                ),
+            })
+            .click();
+
+        await expect(page).toHaveURL(
+            new RegExp(`/case-studies/${data.case_studies.duplicate.id}/edit$`),
+        );
     });
 
     test('a pending study icon is off with its reason for someone who may not disburse', async ({
@@ -247,5 +264,41 @@ test.describe('field correspondence from the study page', () => {
                     .first(),
             ).toBeVisible();
         });
+    });
+});
+
+test.describe('row actions of the studies list (manager)', () => {
+    test.use({ storageState: stateFile('manager') });
+
+    test('deletes a pending study from the row icon and stays on the filtered list', async ({
+        page,
+    }) => {
+        const study = data.case_studies.list_delete;
+        const icon = page.getByRole('button', {
+            name: new RegExp(`^حذف دراسة الحالة ${study.number}/`),
+        });
+
+        await page.goto('/case-studies?status=pending&per_page=25');
+        await icon.click();
+        await page.getByRole('button', { name: 'حذف', exact: true }).click();
+
+        await expect(icon).toHaveCount(0);
+        await expect(page).toHaveURL(/status=pending/);
+        await expect(page).toHaveURL(/per_page=25/);
+    });
+
+    test('a study that is not pending has its edit and delete icons off', async ({
+        page,
+    }) => {
+        await page.goto('/case-studies?status=disbursed');
+
+        await expect(
+            page
+                .getByRole('button', { name: /^تعديل دراسة الحالة/ })
+                .first(),
+        ).toBeDisabled();
+        await expect(
+            page.getByRole('button', { name: /^حذف دراسة الحالة/ }).first(),
+        ).toBeDisabled();
     });
 });
