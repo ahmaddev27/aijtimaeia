@@ -83,7 +83,10 @@ it('asks for three digits and searches nothing for one or two', function (string
 
 it('finds people whose stored id has the wrong length', function () {
     $short = substr(FakeNationalId::withChecksum(), 0, 8);
-    $long = prefixStranger($short).'7';
+    // A ten-digit query that starts with 05 is a phone number by design, so the long id must not start with it.
+    do {
+        $long = prefixStranger($short).'7';
+    } while (str_starts_with($long, '05'));
     $shortPerson = Person::factory()->create(['national_id' => $short, 'id_status' => 'invalid_format']);
     $longPerson = Person::factory()->create(['national_id' => $long, 'id_status' => 'invalid_format']);
 
