@@ -14,7 +14,6 @@ use App\Http\Middleware\NoStorePublicResponses;
 use App\Http\Middleware\ResumeAfterPasswordConfirmation;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ThrottleAuditWipe;
-use App\Http\Middleware\ThrottleConfirmPassword;
 use App\Http\Middleware\ThrottleIntake;
 use App\Support\TrustedHosts;
 use Illuminate\Contracts\Session\Middleware\AuthenticatesSessions;
@@ -85,7 +84,6 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
             EnsureAccountIsActive::class,
             ResumeAfterPasswordConfirmation::class,
-            ThrottleConfirmPassword::class,
             EnsureAccountSetupIsComplete::class,
             SecurityHeaders::class,
             NoStoreForAuthenticated::class,
