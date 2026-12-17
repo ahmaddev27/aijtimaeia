@@ -9,6 +9,7 @@ use App\Models\CaseStudy;
 use App\Repositories\Contracts\CorrespondenceStudyRepository;
 use App\Repositories\Contracts\PersonSearchRepository;
 use App\Services\Search\SearchQuery;
+use App\Support\CurrentLetter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;

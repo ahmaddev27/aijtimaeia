@@ -82,6 +82,9 @@ export const hasRowActions = (rules: RowActionRules): boolean =>
 /** Edit and delete follow the server's rule (CaseStudyEditService::lockPending): a pending study only. */
 const isPending = (row: ActionRow): boolean => row.status.value === 'pending';
 
+/** The 44px touch rule of app.css covers buttons, not the links drawn as buttons, so those two ask for it here. */
+const linkTarget = 'pointer-coarse:min-h-11 pointer-coarse:min-w-11';
+
 function SendButton({
     row,
     state,
@@ -109,7 +112,13 @@ function SendButton({
 
     if (state.kind === 'visit') {
         return (
-            <Button asChild variant="ghost" size="icon" aria-label={label}>
+            <Button
+                asChild
+                variant="ghost"
+                size="icon"
+                className={linkTarget}
+                aria-label={label}
+            >
                 <Link href={show(row.id, { query: { send: 1 } })}>
                     <ActionIcon name="sendCorrespondence" />
                 </Link>
@@ -183,7 +192,13 @@ function EditIcon({ row, reason }: { row: ActionRow; reason: string | null }) {
     }
 
     return (
-        <Button asChild variant="ghost" size="icon" aria-label={label}>
+        <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className={linkTarget}
+            aria-label={label}
+        >
             <Link href={edit(row.id)}>
                 <ActionIcon name="edit" />
             </Link>

@@ -4,6 +4,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Models\Correspondence;
 use App\Repositories\Contracts\CorrespondenceRepository;
+use App\Support\CurrentLetter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;

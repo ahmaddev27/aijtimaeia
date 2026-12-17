@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Repositories\Eloquent;
+namespace App\Support;
 
 use Illuminate\Database\Query\Builder;
 
