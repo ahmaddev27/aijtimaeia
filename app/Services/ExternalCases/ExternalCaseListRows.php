@@ -38,6 +38,8 @@ class ExternalCaseListRows
             'currency_label' => $case->currency?->label(),
             'status' => ['value' => $case->status->value, 'label' => $case->status->label()],
             'created_at' => $this->presenter->dateTime($case->created_at),
+            // The server's own rule for edit and delete: approved and in no batch.
+            'editable' => $case->isEditable(),
         ], array_values($cases));
     }
 }

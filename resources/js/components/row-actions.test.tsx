@@ -6,19 +6,28 @@ import { ClickableRow } from '@/components/list-table';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { fetchDownload } from '@/lib/download';
 import { inertia, resetInertia } from '@/test/inertia';
-import { RowActions, hasRowActions, sendState } from './row-actions';
-import type { ActionRow, RowActionRules } from './row-actions';
+import { RowActions, hasRowActions, sendState } from '@/components/row-actions';
+import type { RowActionRules } from '@/components/row-actions';
+import { studyRowKit } from '@/pages/case-studies/row-kit';
+import type { StudyActionRow as ActionRow } from '@/pages/case-studies/row-kit';
 
 vi.mock('@inertiajs/react', async () =>
     (await import('@/test/inertia')).inertiaMock(),
 );
-vi.mock('@/routes/case-studies', () => ({
-    edit: (id: number) => ({ url: `/case-studies/${id}/edit` }),
-    letter: (id: number) => ({ url: `/case-studies/${id}/letter` }),
-    show: (id: number, options?: { query?: Record<string, number> }) => ({
+vi.mock('@/routes/case-studies', () => {
+    const show = (id: number, options?: { query?: Record<string, number> }) => ({
         url: `/case-studies/${id}${options?.query ? '?send=1' : ''}`,
-    }),
-}));
+    });
+
+    return {
+        edit: (id: number) => ({ url: `/case-studies/${id}/edit` }),
+        letter: (id: number) => ({ url: `/case-studies/${id}/letter` }),
+        show: Object.assign(show, {
+            url: (id: number, options?: { query?: Record<string, number> }) =>
+                show(id, options).url,
+        }),
+    };
+});
 vi.mock('@/routes/correspondences', () => ({
     pdf: (id: number) => ({ url: `/correspondences/${id}/pdf` }),
 }));
@@ -81,6 +90,7 @@ const draw = (
                             <RowActions
                                 row={value}
                                 rules={{ ...rules, ...override }}
+                                kit={studyRowKit}
                                 onAsk={onAsk}
                                 onDelete={onDelete}
                             />
@@ -99,18 +109,22 @@ const pdf = () =>
 
 describe('sendState', () => {
     it('asks here for a disbursed study with a governorate and a currency', () => {
-        expect(sendState(row(), rules)).toEqual({ kind: 'ask' });
+        expect(sendState(row(), rules, studyRowKit)).toEqual({ kind: 'ask' });
     });
 
     it('sends a pending study to its page when the viewer may disburse', () => {
-        expect(sendState(row({ send_mode: 'disburse' }), rules)).toEqual({
-            kind: 'visit',
-        });
+        expect(
+            sendState(row({ send_mode: 'disburse' }), rules, studyRowKit),
+        ).toEqual({ kind: 'visit' });
     });
 
     it('is off, with the reason, for each case that cannot get a letter', () => {
         const reason = (patch: Partial<ActionRow>, over = {}) => {
-            const state = sendState(row(patch), { ...rules, ...over });
+            const state = sendState(
+                row(patch),
+                { ...rules, ...over },
+                studyRowKit,
+            );
 
             return state.kind === 'off' ? state.reason : null;
         };
@@ -129,10 +143,11 @@ describe('sendState', () => {
         const letter = { id: 8, number: '8/2026' };
 
         expect(
-            sendState(row({ correspondence: letter }), {
-                ...rules,
-                recipientSet: false,
-            }),
+            sendState(
+                row({ correspondence: letter }),
+                { ...rules, recipientSet: false },
+                studyRowKit,
+            ),
         ).toEqual({ kind: 'print', letter });
     });
 
@@ -140,6 +155,7 @@ describe('sendState', () => {
         const state = sendState(
             row({ correspondence: { id: 8, number: '8/2026' } }),
             { ...rules, canViewLetters: false },
+            studyRowKit,
         );
 
         expect(state).toEqual({

@@ -20,7 +20,7 @@ class EloquentExternalCaseListRepository implements ExternalCaseListRepository
 {
     private const COLUMNS = [
         'id', 'external_person_id', 'governorate_id', 'outgoing_number', 'outgoing_year', 'letter_date',
-        'amount', 'currency', 'status', 'created_at',
+        'amount', 'currency', 'status', 'batch_id', 'created_at',
     ];
 
     public function __construct(private readonly ExternalCaseRepository $cases) {}

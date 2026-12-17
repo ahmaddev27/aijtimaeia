@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     FileText,
     History,
@@ -11,7 +11,6 @@ import { useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { Amount } from '@/components/amount';
 import { AppAlert } from '@/components/app-alert';
-import { ConfirmDialog } from '@/components/confirm-dialog';
 import {
     DetailField,
     DetailGrid,
@@ -20,13 +19,16 @@ import {
 import { PageContainer } from '@/components/page-container';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
-import { useBusy } from '@/hooks/use-busy';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { dashboard } from '@/routes';
 import { show as showBatch } from '@/routes/external-case-batches';
-import { destroy, edit, index, letter, show } from '@/routes/external-cases';
+import { edit, index, letter, show } from '@/routes/external-cases';
 import type { BreadcrumbItem } from '@/types';
+import { LetterDownload } from '../correspondences/letter-download';
+import { CaseCorrespondenceButton } from './correspondence-button';
+import type { CaseCorrespondence } from './correspondence-button';
+import { DeleteCaseDialog } from './delete-case-dialog';
 import { PreviousCaseList } from './previous-cases';
 import type { PreviousCase, StatusValue } from './types';
 
@@ -63,12 +65,16 @@ type Detail = {
 type Props = {
     case: Detail;
     previous_cases: PreviousCase[];
+    /** The «إرسال مراسلة» button, or null for someone who may not make letters. */
+    correspondence: CaseCorrespondence | null;
     can: {
         update: boolean;
         delete: boolean;
         print: boolean;
     };
     status: string | null;
+    /** The id of a letter that was just created from this page: it downloads once. */
+    print?: number | null;
 };
 
 const PERSON_FIELDS: [string, string, boolean][] = [
@@ -223,11 +229,12 @@ function AmountBlock({ row }: { row: Detail }) {
 export default function ExternalCaseShow({
     case: row,
     previous_cases,
+    correspondence,
     can,
     status,
+    print,
 }: Props) {
     const [confirmDelete, setConfirmDelete] = useState(false);
-    const removal = useBusy();
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الرئيسية', href: dashboard() },
         { title: 'حالات إنسانية', href: index() },
@@ -240,6 +247,7 @@ export default function ExternalCaseShow({
 
             <PageContainer>
                 {status && <AppAlert tone="success">{status}</AppAlert>}
+                <LetterDownload id={print} />
 
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
                     <h1 className="text-xl font-bold tracking-tight">
@@ -253,6 +261,12 @@ export default function ExternalCaseShow({
                         label={row.status.label}
                     />
                     <div className="flex w-full flex-wrap gap-2 sm:ms-auto sm:w-auto">
+                        {correspondence && (
+                            <CaseCorrespondenceButton
+                                caseId={row.id}
+                                correspondence={correspondence}
+                            />
+                        )}
                         {can.print && (
                             <Button
                                 asChild
@@ -323,17 +337,10 @@ export default function ExternalCaseShow({
                     </DetailSection>
                 </div>
             </PageContainer>
-            <ConfirmDialog
+            <DeleteCaseDialog
+                caseId={row.id}
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}
-                onConfirm={() =>
-                    router.delete(destroy.url(row.id), removal.handlers)
-                }
-                processing={removal.busy}
-                title="حذف الحالة"
-                description="ستُحذف الحالة ويبقى رقم الصادر محجوزاً ولا يُعاد استخدامه."
-                confirmLabel="حذف"
-                destructive
             />
         </AppLayout>
     );

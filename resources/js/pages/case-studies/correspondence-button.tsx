@@ -47,11 +47,11 @@ type StudyFacts = {
 const NOT_VIEWABLE = 'طباعة المراسلة تحتاج صلاحية عرض المراسلات.';
 
 /** «طباعة المراسلة» with the letter's number beside it, once; off with a reason when the viewer may not print it. */
-function PrintLetter({
+export function PrintLetter({
     letter,
     viewable,
 }: {
-    letter: NonNullable<StudyCorrespondence['letter']>;
+    letter: { id: number; number: string };
     viewable: boolean;
 }) {
     return (

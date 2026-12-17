@@ -1,6 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { Amount } from '@/components/amount';
+import { AppAlert } from '@/components/app-alert';
 import { DownloadButton } from '@/components/download-button';
 import { EmptyState } from '@/components/empty-state';
 import {
@@ -15,6 +17,8 @@ import { LtrText } from '@/components/ltr-text';
 import { MobileList } from '@/components/mobile-list';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
+import { RowActions, hasRowActions } from '@/components/row-actions';
+import type { RowActionRules } from '@/components/row-actions';
 import { TableSkeleton } from '@/components/skeletons';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -32,18 +36,20 @@ import {
     show,
 } from '@/routes/external-cases';
 import type { BreadcrumbItem } from '@/types';
-import type { NamedItem, Option, StatusValue } from './types';
+import { CorrespondenceConfirmDialog } from '../case-studies/correspondence-confirm-dialog';
+import { LetterDownload } from '../correspondences/letter-download';
+import { DeleteCaseDialog } from './delete-case-dialog';
+import { caseRowKit } from './row-kit';
+import type { CaseActionRow } from './row-kit';
+import type { NamedItem, Option } from './types';
 
-type Row = {
-    id: number;
-    number: string;
+type Row = CaseActionRow & {
     person_name: string | null;
     governorate: string | null;
     letter_date: string | null;
     amount: string | null;
     currency: string | null;
     currency_label: string | null;
-    status: StatusValue;
     created_at: string | null;
 };
 
@@ -65,7 +71,29 @@ type Props = {
         date_bases: Option[];
         governorates: NamedItem[];
     };
-    can: { create: boolean; export: boolean; all_governorates: boolean };
+    can: {
+        create: boolean;
+        export: boolean;
+        all_governorates: boolean;
+        print: boolean;
+        update: boolean;
+        delete: boolean;
+        correspond: boolean;
+        view_letters: boolean;
+        disburse: boolean;
+    };
+    recipient_set: boolean;
+    /** The words of an icon that is off, so the list keeps no copy of the rules' texts. */
+    send_notes: RowActionRules['notes'];
+    status?: string | null;
+    /** The id of a letter that was just created from the list: the page downloads its PDF once. */
+    print?: number | null;
+};
+
+type Actions = {
+    rules: RowActionRules;
+    onAsk: (id: number) => void;
+    onDelete: (id: number) => void;
 };
 
 /** Paging never narrows a list; the date basis narrows nothing until a period is set. */
@@ -92,7 +120,13 @@ const compact = (query: Query): Record<string, string | number> =>
         ),
     );
 
-function RowCard({ row }: { row: Row }) {
+function RowCard({
+    row,
+    actions,
+}: {
+    row: Row;
+    actions: Actions | null;
+}) {
     return (
         <li className="flex flex-col gap-2 rounded-xl border p-4">
             <div className="flex items-center justify-between gap-2">
@@ -113,11 +147,26 @@ function RowCard({ row }: { row: Row }) {
                 <LtrText>{row.letter_date}</LtrText>
             </div>
             <Amount amount={row.amount} currency={row.currency_label} />
+            {actions && (
+                <RowActions
+                    row={row}
+                    rules={actions.rules}
+                    kit={caseRowKit}
+                    onAsk={actions.onAsk}
+                    onDelete={actions.onDelete}
+                />
+            )}
         </li>
     );
 }
 
-function CaseRow({ row }: { row: Row }) {
+function CaseRow({
+    row,
+    actions,
+}: {
+    row: Row;
+    actions: Actions | null;
+}) {
     return (
         <ClickableRow href={show.url(row.id)}>
             <Td>
@@ -142,6 +191,17 @@ function CaseRow({ row }: { row: Row }) {
             <Td>
                 <LtrText>{row.letter_date}</LtrText>
             </Td>
+            {actions && (
+                <Td>
+                    <RowActions
+                        row={row}
+                        rules={actions.rules}
+                        kit={caseRowKit}
+                        onAsk={actions.onAsk}
+                        onDelete={actions.onDelete}
+                    />
+                </Td>
+            )}
         </ClickableRow>
     );
 }
@@ -151,8 +211,15 @@ export default function ExternalCasesIndex({
     filters,
     options,
     can,
+    recipient_set: recipientSet,
+    send_notes: sendNotes,
+    status,
+    print,
 }: Props) {
     const { busy, typed, go } = useListVisit(index.url());
+    // The case whose icon asked for a letter or a delete: one dialog for the page, not one per row.
+    const [askedId, setAskedId] = useState<number | null>(null);
+    const [deletingId, setDeletingId] = useState<number | null>(null);
     const [number, setNumber] = useSyncedState(
         String(filters.outgoing_number ?? ''),
     );
@@ -187,6 +254,20 @@ export default function ExternalCasesIndex({
 
     const toPage = (page: number) => go(query({ page }));
 
+    const rules: RowActionRules = {
+        canPrint: can.print,
+        canCorrespond: can.correspond,
+        canUpdate: can.update,
+        canDelete: can.delete,
+        canDisburse: can.disburse,
+        canViewLetters: can.view_letters,
+        recipientSet,
+        notes: sendNotes,
+    };
+    const actions: Actions | null = hasRowActions(rules)
+        ? { rules, onAsk: setAskedId, onDelete: setDeletingId }
+        : null;
+
     useLastPageRedirect(cases.page, cases.last_page, cases.total, (page) =>
         go(query({ page })),
     );
@@ -195,6 +276,8 @@ export default function ExternalCasesIndex({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="حالات إنسانية" />
             <PageContainer>
+                {status && <AppAlert tone="success">{status}</AppAlert>}
+                <LetterDownload id={print} />
                 <PageHeader
                     title="حالات إنسانية"
                     description="الحالات الإنسانية لأفراد من خارج الهيكل مع حالتها. كل مبلغ يظهر بعملته ولا تُجمع العملتان."
@@ -282,7 +365,7 @@ export default function ExternalCasesIndex({
                 {busy ? (
                     <TableSkeleton
                         rows={Math.min(cases.per_page, 20)}
-                        columns={6}
+                        columns={actions ? 7 : 6}
                     />
                 ) : cases.data.length === 0 ? (
                     <EmptyState
@@ -316,18 +399,27 @@ export default function ExternalCasesIndex({
                                     <Th className="w-28">الحالة</Th>
                                     <Th>المحافظة</Th>
                                     <Th>تاريخ الكتاب</Th>
+                                    {actions && <Th>إجراءات</Th>}
                                 </tr>
                             </thead>
                             <tbody>
                                 {cases.data.map((row) => (
-                                    <CaseRow key={row.id} row={row} />
+                                    <CaseRow
+                                        key={row.id}
+                                        row={row}
+                                        actions={actions}
+                                    />
                                 ))}
                             </tbody>
                         </ListTable>
                         <MobileList
                             items={cases.data}
                             renderItem={(row) => (
-                                <RowCard key={row.id} row={row} />
+                                <RowCard
+                                    key={row.id}
+                                    row={row}
+                                    actions={actions}
+                                />
                             )}
                             className="flex flex-col gap-3"
                         />
@@ -342,6 +434,21 @@ export default function ExternalCasesIndex({
                     onPage={toPage}
                 />
             </PageContainer>
+            {askedId !== null && (
+                <CorrespondenceConfirmDialog
+                    externalCaseId={askedId}
+                    open
+                    onOpenChange={(open) => !open && setAskedId(null)}
+                />
+            )}
+            {deletingId !== null && (
+                <DeleteCaseDialog
+                    caseId={deletingId}
+                    open
+                    fromList
+                    onOpenChange={(open) => !open && setDeletingId(null)}
+                />
+            )}
         </AppLayout>
     );
 }

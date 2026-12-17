@@ -5,15 +5,45 @@ import { DownloadButton } from '@/components/download-button';
 import { Button } from '@/components/ui/button';
 import type { ButtonProps } from '@/components/ui/button';
 import { actionIcons } from '@/lib/action-icons';
-import { edit, letter, show } from '@/routes/case-studies';
-import { pdf } from '@/routes/correspondences';
-import { RECIPIENT_UNSET_MESSAGE } from '../correspondences/recipient-hint';
-import { blockedReason } from './selection';
-import type { SelectableRow, StudyLetter } from './selection';
+import { RECIPIENT_UNSET_MESSAGE } from '@/pages/correspondences/recipient-hint';
 
-export type ActionRow = SelectableRow & {
-    /** What the status allows, decided on the server (the study page's rule): null for a rejected study. */
+/** A letter a row already has: one current letter per study or case, so the row prints it instead of making another. */
+export type RowLetter = { id: number; number: string };
+
+/** What every list that draws these icons gives its rows: the two lists add their own fields. */
+export type ActionRow = {
+    id: number;
+    number: string;
+    status: { value: string; label: string };
+    /** What the status allows, decided on the server: null when the status gets no letter. */
     send_mode?: 'create' | 'disburse' | null;
+    /** The record's current letter, if it has one. */
+    correspondence?: RowLetter | null;
+};
+
+/**
+ * What differs between the lists, so the icons exist once: the words of each label, where each icon goes, and which
+ * rows may be lettered, edited or deleted. The reasons of an icon that is off come in through the rules.
+ */
+export type RowActionKit<Row extends ActionRow> = {
+    labels: {
+        print: (number: string) => string;
+        send: (number: string) => string;
+        printLetter: (number: string) => string;
+        edit: (number: string) => string;
+        delete: (number: string) => string;
+    };
+    links: {
+        print: (id: number) => string;
+        edit: (id: number) => string;
+        /** Where a row that is not disbursed yet goes to be disbursed first. */
+        disburse: (id: number) => string;
+        letterPdf: (letterId: number) => string;
+    };
+    /** Why a row whose status allows a letter still cannot get one here, or null. */
+    askBlocked: (row: Row) => string | null;
+    /** The server's rule for edit and delete: whether this row may still be changed. */
+    changeable: (row: Row) => boolean;
 };
 
 export type RowActionRules = {
@@ -37,14 +67,18 @@ export type RowActionRules = {
 /** The «إرسال مراسلة» icon of a row: confirm here, print the letter it has, go and disburse first, or off with its reason. */
 export type SendState =
     | { kind: 'ask' }
-    | { kind: 'print'; letter: StudyLetter }
+    | { kind: 'print'; letter: RowLetter }
     | { kind: 'visit' }
     | { kind: 'off'; reason: string };
 
 const off = (reason: string): SendState => ({ kind: 'off', reason });
 
 /** The same order the study page's button follows: no letter for the status, recipient, then the permission. */
-export function sendState(row: ActionRow, rules: RowActionRules): SendState {
+export function sendState<Row extends ActionRow>(
+    row: Row,
+    rules: RowActionRules,
+    kit: RowActionKit<Row>,
+): SendState {
     const mode = row.send_mode ?? null;
 
     if (mode === null) {
@@ -67,7 +101,7 @@ export function sendState(row: ActionRow, rules: RowActionRules): SendState {
             : off(rules.notes.needs_approval);
     }
 
-    const blocked = blockedReason(row, []);
+    const blocked = kit.askBlocked(row);
 
     return blocked === null ? { kind: 'ask' } : off(blocked);
 }
@@ -79,23 +113,22 @@ export const hasRowActions = (rules: RowActionRules): boolean =>
     rules.canUpdate ||
     rules.canDelete;
 
-/** Edit and delete follow the server's rule (CaseStudyEditService::lockPending): a pending study only. */
-const isPending = (row: ActionRow): boolean => row.status.value === 'pending';
-
 /** The 44px touch rule of app.css covers buttons, not the links drawn as buttons, so those two ask for it here. */
 const linkTarget = 'pointer-coarse:min-h-11 pointer-coarse:min-w-11';
 
-function SendButton({
+function SendButton<Row extends ActionRow>({
     row,
     state,
+    kit,
     onAsk,
 }: {
-    row: ActionRow;
+    row: Row;
     state: SendState;
+    kit: RowActionKit<Row>;
     onAsk: (id: number) => void;
 }) {
     const reasonId = useId();
-    const label = `إرسال مراسلة للدراسة ${row.number}`;
+    const label = kit.labels.send(row.number);
 
     if (state.kind === 'print') {
         return (
@@ -103,9 +136,9 @@ function SendButton({
                 variant="ghost"
                 size="icon"
                 icon={actionIcons.printCorrespondence}
-                aria-label={`طباعة مراسلة الدراسة ${row.number}`}
+                aria-label={kit.labels.printLetter(row.number)}
                 title={`مراسلة رقم ${state.letter.number}`}
-                href={pdf(state.letter.id).url}
+                href={kit.links.letterPdf(state.letter.id)}
             />
         );
     }
@@ -119,7 +152,7 @@ function SendButton({
                 className={linkTarget}
                 aria-label={label}
             >
-                <Link href={show(row.id, { query: { send: 1 } })}>
+                <Link href={kit.links.disburse(row.id)}>
                     <ActionIcon name="sendCorrespondence" />
                 </Link>
             </Button>
@@ -182,9 +215,15 @@ function OffIcon({
     );
 }
 
-function EditIcon({ row, reason }: { row: ActionRow; reason: string | null }) {
-    const label = `تعديل دراسة الحالة ${row.number}`;
-
+function EditIcon({
+    label,
+    href,
+    reason,
+}: {
+    label: string;
+    href: string;
+    reason: string | null;
+}) {
     if (reason !== null) {
         return (
             <OffIcon label={label} reason={reason} icon={actionIcons.edit} />
@@ -199,7 +238,7 @@ function EditIcon({ row, reason }: { row: ActionRow; reason: string | null }) {
             className={linkTarget}
             aria-label={label}
         >
-            <Link href={edit(row.id)}>
+            <Link href={href}>
                 <ActionIcon name="edit" />
             </Link>
         </Button>
@@ -207,16 +246,16 @@ function EditIcon({ row, reason }: { row: ActionRow; reason: string | null }) {
 }
 
 function DeleteIcon({
-    row,
+    id,
+    label,
     reason,
     onDelete,
 }: {
-    row: ActionRow;
+    id: number;
+    label: string;
     reason: string | null;
     onDelete: (id: number) => void;
 }) {
-    const label = `حذف دراسة الحالة ${row.number}`;
-
     if (reason !== null) {
         return (
             <OffIcon
@@ -235,24 +274,26 @@ function DeleteIcon({
             size="icon"
             icon={actionIcons.delete}
             aria-label={label}
-            onClick={() => onDelete(row.id)}
+            onClick={() => onDelete(id)}
         />
     );
 }
 
-/** The icons of a study row, in this order: its letter as a PDF, «إرسال مراسلة», edit and delete. */
-export function RowActions({
+/** The icons of a row, in this order: its letter as a PDF, «إرسال مراسلة», edit and delete. */
+export function RowActions<Row extends ActionRow>({
     row,
     rules,
+    kit,
     onAsk,
     onDelete,
 }: {
-    row: ActionRow;
+    row: Row;
     rules: RowActionRules;
+    kit: RowActionKit<Row>;
     onAsk: (id: number) => void;
     onDelete: (id: number) => void;
 }) {
-    const pending = isPending(row);
+    const changeable = kit.changeable(row);
 
     return (
         <div
@@ -265,27 +306,30 @@ export function RowActions({
                     variant="ghost"
                     size="icon"
                     icon={actionIcons.print}
-                    aria-label={`طباعة دراسة الحالة ${row.number}`}
-                    href={letter(row.id).url}
+                    aria-label={kit.labels.print(row.number)}
+                    href={kit.links.print(row.id)}
                 />
             )}
             {rules.canCorrespond && (
                 <SendButton
                     row={row}
-                    state={sendState(row, rules)}
+                    state={sendState(row, rules, kit)}
+                    kit={kit}
                     onAsk={onAsk}
                 />
             )}
             {rules.canUpdate && (
                 <EditIcon
-                    row={row}
-                    reason={pending ? null : rules.notes.not_pending_update}
+                    label={kit.labels.edit(row.number)}
+                    href={kit.links.edit(row.id)}
+                    reason={changeable ? null : rules.notes.not_pending_update}
                 />
             )}
             {rules.canDelete && (
                 <DeleteIcon
-                    row={row}
-                    reason={pending ? null : rules.notes.not_pending_delete}
+                    id={row.id}
+                    label={kit.labels.delete(row.number)}
+                    reason={changeable ? null : rules.notes.not_pending_delete}
                     onDelete={onDelete}
                 />
             )}

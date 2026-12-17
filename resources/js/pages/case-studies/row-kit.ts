@@ -1,0 +1,28 @@
+import type { ActionRow, RowActionKit } from '@/components/row-actions';
+import { edit, letter, show } from '@/routes/case-studies';
+import { pdf } from '@/routes/correspondences';
+import { blockedReason } from './selection';
+import type { SelectableRow } from './selection';
+
+/** A row of the studies list as its icons read it: the selection rules and the icon rules in one row. */
+export type StudyActionRow = SelectableRow & ActionRow;
+
+/** The words and places of the studies list's row icons; the icons themselves are shared with the humanitarian list. */
+export const studyRowKit: RowActionKit<StudyActionRow> = {
+    labels: {
+        print: (number) => `طباعة دراسة الحالة ${number}`,
+        send: (number) => `إرسال مراسلة للدراسة ${number}`,
+        printLetter: (number) => `طباعة مراسلة الدراسة ${number}`,
+        edit: (number) => `تعديل دراسة الحالة ${number}`,
+        delete: (number) => `حذف دراسة الحالة ${number}`,
+    },
+    links: {
+        print: (id) => letter(id).url,
+        edit: (id) => edit(id).url,
+        disburse: (id) => show.url(id, { query: { send: 1 } }),
+        letterPdf: (letterId) => pdf(letterId).url,
+    },
+    askBlocked: (row) => blockedReason(row, []),
+    // Edit and delete follow the server's rule (CaseStudyEditService::lockPending): a pending study only.
+    changeable: (row) => row.status.value === 'pending',
+};

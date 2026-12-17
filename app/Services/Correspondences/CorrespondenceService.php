@@ -13,12 +13,7 @@ use App\Repositories\Contracts\CorrespondenceRepository;
 use App\Repositories\Contracts\CorrespondenceStudyRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\CaseStudies\CaseStudyPresenter;
-use App\Services\Lookups\LookupMapCache;
-use App\Services\OutgoingNumberService;
-use App\Services\SettingsService;
-use App\Support\BusinessTime;
 use App\Support\DecimalAmount;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -39,9 +34,7 @@ class CorrespondenceService
     public function __construct(
         private readonly CorrespondenceRepository $letters,
         private readonly CorrespondenceStudyRepository $studies,
-        private readonly OutgoingNumberService $numbers,
-        private readonly SettingsService $settings,
-        private readonly LookupMapCache $lookups,
+        private readonly LetterIssueService $issuer,
         private readonly AuditLogger $audit,
         private readonly CaseStudyPresenter $presenter,
     ) {}
@@ -63,23 +56,15 @@ class CorrespondenceService
                 $this->assertGenderKnown($studies->first());
             }
 
-            $moment = CarbonImmutable::now();
-            $total = $this->total($studies);
-            $number = $this->numbers->next($moment);
-            $letter = $this->letters->create([
-                'kind' => $input->kind->value,
-                'outgoing_number' => $number->number,
-                'outgoing_year' => $number->year,
-                'letter_date' => BusinessTime::fromUtc($moment)->toDateString(),
-                'governorate_id' => $governorateId,
-                'governorate_name' => $governorateId === null ? null : ($this->lookups->governorates()[$governorateId] ?? null),
-                'currency' => $currency->value,
-                'total_amount' => $total,
-                'studies_count' => $studies->count(),
-                'reason' => $this->reasonFor($input, $studies->first()),
-                ...$this->parties(),
-                'created_by' => $user->getKey(),
-            ]);
+            $letter = $this->issuer->issue(
+                $input->kind,
+                $governorateId,
+                $currency,
+                $this->total($studies),
+                $studies->count(),
+                $this->reasonFor($input, $studies->first()),
+                $user,
+            );
 
             $this->letters->addStudies((int) $letter->getKey(), $this->pivotRows($studies));
             $this->audit->created(AuditLogName::Correspondence, $letter, [
@@ -183,30 +168,13 @@ class CorrespondenceService
     /** The one rule the pages use to disable their buttons and the service uses to refuse. */
     public function isRecipientSet(): bool
     {
-        return $this->settings->letter()->recipientIsSet();
+        return $this->issuer->isRecipientSet();
     }
 
     /** Frozen on the letter, so a reprint never changes; a group letter has no reason. */
     private function reasonFor(NewCorrespondence $input, ?CaseStudy $study): ?string
     {
         return $input->kind === CorrespondenceKind::Group ? null : LetterReason::from($study?->case_description);
-    }
-
-    /**
-     * The recipient and the signatory as they are at this moment.
-     *
-     * @return array<string, string>
-     */
-    private function parties(): array
-    {
-        $letter = $this->settings->letter();
-
-        return [
-            'recipient_name' => $letter->recipientName,
-            'recipient_title' => $letter->recipientTitle,
-            'signatory_name' => $letter->signatoryName,
-            'signatory_title' => (string) config('letter.signatory_title'),
-        ];
     }
 
     /**
