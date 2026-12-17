@@ -11,8 +11,8 @@ use App\Services\Pdf\CorrespondencePhraseBuilder;
  */
 final class LetterReason
 {
-    /** Words that may stand before «يعاني من» in a description («حيث أن الأخ المذكور يعاني من ...»). */
-    private const LEAD_WORDS = '(?:حيث(?:\s+(?:أن|إن|ان))?|المذكور(?:ة)?(?:\s+أعلاه)?|الأخ|الأخت)';
+    /** Words that may stand before «يعاني من» in a description («حيث أن الأخ المذكور يعاني من ...», «حيث أنه يعاني من ...»). */
+    private const LEAD_WORDS = '(?:حيث(?:\s+(?:أن|إن|ان))?|(?:أنه|إنه|انه|أنها|إنها|انها)|المذكور(?:ة)?(?:\s+أعلاه)?|الأخ|الأخت)';
 
     public static function from(?string $description): string
     {
@@ -36,10 +36,10 @@ final class LetterReason
         return trim((string) preg_replace('/[.\x{060C}\x{061B},;:\s]+$/u', '', $text));
     }
 
-    /** What follows «يعاني من» / «تعاني من» when the description starts with it, else null. */
+    /** What follows «يعاني من», «تعاني من» or the first person «أعاني من» / «نعاني من» when the description starts with it, else null. */
     private static function afterSuffering(string $text): ?string
     {
-        $pattern = '/^(?:'.self::LEAD_WORDS.'\s+)*[يت]عاني\s+من\s+(.+)$/u';
+        $pattern = '/^(?:'.self::LEAD_WORDS.'\s+)*[يتأان]عاني\s+من\s+(.+)$/u';
 
         if (preg_match($pattern, $text, $matches) !== 1) {
             return null;
