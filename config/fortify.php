@@ -115,6 +115,9 @@ return [
     'limiters' => [
         // null: Fortify's own login limiter runs (see App\Support\LoginThrottle), so a lockout is a validation error.
         'login' => null,
+        // Fortify 1.45 throttles the password confirmation route itself (6 a minute, English message); this names our
+        // limiter instead: 5 a minute per user with the Arabic answer (FortifyServiceProvider::configureRateLimiting).
+        'confirm-password' => 'confirm-password',
     ],
 
     /*

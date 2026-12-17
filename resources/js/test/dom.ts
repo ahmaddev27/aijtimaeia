@@ -9,8 +9,12 @@ class ResizeObserverStub {
     disconnect(): void {}
 }
 
-/** A desktop screen: only a fine pointer matches, so the mobile hook picks the desktop layout and downloads open a tab. */
-window.matchMedia ??= (query: string) =>
+/**
+ * A desktop screen: only a fine pointer matches, so the mobile hook picks the desktop layout and downloads open a tab.
+ * Always replaced, never `??=`: jsdom 31.1 has its own matchMedia on a 1024px screen, which matches the width queries
+ * the tests expect to fail; a test that wants a wide screen installs its own stub.
+ */
+window.matchMedia = (query: string) =>
     ({
         matches: query === '(any-pointer: fine)',
         media: query,

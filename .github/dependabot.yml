@@ -37,6 +37,13 @@ updates:
       - dependency-name: "@playwright/test"
       - dependency-name: "playwright"
       - dependency-name: "playwright-core"
+      # The Node types follow the Node major that CI, the image and Laragon run (22), not the newest Node.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Babel 8 must move together with @babel/plugin-transform-runtime (its 7.x asks for core 7, so npm refuses a
+      # lone core bump); that is a deliberate upgrade by hand, not a weekly PR.
+      - dependency-name: "@babel/core"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-patch:
         update-types:

@@ -6,6 +6,7 @@ use App\Models\Region;
 use App\Models\User;
 use App\Services\Export\ExportConcurrencyGuard;
 use App\Services\Lookups\LookupMapCache;
+use App\Support\BusinessTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\DataCopyFixtures;
@@ -53,7 +54,7 @@ it('sends the file uncached with the date in its name', function () {
     $response->streamedContent();
 
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
-        ->and($response->headers->get('Content-Disposition'))->toContain('data-copy-'.now()->format('Ymd'))->toContain('.xlsx')
+        ->and($response->headers->get('Content-Disposition'))->toContain('data-copy-'.BusinessTime::now()->format('Ymd'))->toContain('.xlsx')
         ->and($response->headers->get('Content-Type'))->toContain('spreadsheetml');
 });
 
