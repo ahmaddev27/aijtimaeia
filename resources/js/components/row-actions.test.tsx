@@ -3,13 +3,13 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/test/dom';
 import { ClickableRow } from '@/components/list-table';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { fetchDownload } from '@/lib/download';
-import { inertia, resetInertia } from '@/test/inertia';
 import { RowActions, hasRowActions, sendState } from '@/components/row-actions';
 import type { RowActionRules } from '@/components/row-actions';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { fetchDownload } from '@/lib/download';
 import { studyRowKit } from '@/pages/case-studies/row-kit';
 import type { StudyActionRow as ActionRow } from '@/pages/case-studies/row-kit';
+import { inertia, resetInertia } from '@/test/inertia';
 
 vi.mock('@inertiajs/react', async () =>
     (await import('@/test/inertia')).inertiaMock(),
