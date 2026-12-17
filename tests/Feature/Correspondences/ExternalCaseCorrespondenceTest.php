@@ -149,7 +149,7 @@ it('writes an audit entry with ids only', function () {
     $case = letteredCase($this->governorate);
     askExternalLetter($this, $case, externalLetterUser($this->governorate));
 
-    $entry = (string) DB::table('activity_log')->where('log_name', 'correspondence')->latest('id')->value('properties');
+    $entry = (string) DB::table('activity_log')->where('log_name', 'correspondence')->latest('id')->value('attribute_changes');
     expect($entry)->toContain('external_case_ids')
         ->and($entry)->not->toContain('اسم تجريبي للحالة')
         ->and($entry)->not->toContain($case->person_snapshot['national_id'])

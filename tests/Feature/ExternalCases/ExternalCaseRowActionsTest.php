@@ -104,7 +104,7 @@ it('reads the current letters of the whole page in one query', function () {
 
     DB::enableQueryLog();
     $this->get(route('external-cases.index'))->assertOk();
-    $reads = collect(DB::getQueryLog())->filter(fn (array $q): bool => str_contains($q['query'], 'correspondence_external_cases'));
+    $reads = collect(DB::getQueryLog())->filter(fn (array $q): bool => str_contains($q['query'], 'correspondence_external_cases') && ! str_contains($q['query'], 'information_schema'));
 
     expect($reads)->toHaveCount(1);
 });
