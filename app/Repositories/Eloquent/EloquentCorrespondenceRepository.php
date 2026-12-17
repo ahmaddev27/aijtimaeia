@@ -11,6 +11,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use stdClass;
 
 class EloquentCorrespondenceRepository implements CorrespondenceRepository
 {
@@ -85,12 +86,12 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
     }
 
     /**
-     * @param  Collection<int, object>  $rows
+     * @param  Collection<int, stdClass>  $rows
      * @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string}>
      */
     private function shapeLines(Collection $rows): array
     {
-        return $rows->map(fn (object $row): array => [
+        return $rows->map(fn (stdClass $row): array => [
             'amount' => (string) $row->amount,
             'currency' => (string) $row->currency,
             'full_name' => (string) $row->full_name,

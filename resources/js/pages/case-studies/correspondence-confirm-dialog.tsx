@@ -20,7 +20,7 @@ type Props = {
 /** Where the letter is asked for: a study's goes through the correspondences, a humanitarian case's through the case. */
 function request(props: Props): {
     url: string;
-    data: Record<string, unknown>;
+    data: Record<string, string | number[]>;
 } {
     return props.externalCaseId === undefined
         ? {
