@@ -91,9 +91,39 @@ test.describe('field correspondence from the list (researcher)', () => {
             page.getByText('تم إنشاء المراسلة رقم').first(),
         ).toBeVisible();
         await expect(box(page, field.a1.number)).not.toBeChecked();
+        await expect(page.getByText('مراسلة رقم').first()).toBeVisible();
+    });
+
+    test('a study with a letter prints it from the row icon and cannot be ticked again', async ({
+        page,
+    }) => {
+        await page.goto('/case-studies?status=disbursed');
+
+        await expect(box(page, field.a1.number)).toBeDisabled();
         await expect(
-            page.getByText('سبق إدراجها في مراسلة رقم').first(),
-        ).toBeVisible();
+            page.getByRole('button', {
+                name: new RegExp(`^إرسال مراسلة للدراسة ${field.a1.number}/`),
+            }),
+        ).toHaveCount(0);
+        await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
+
+        const [response, download] = await Promise.all([
+            page.waitForResponse((r) =>
+                /\/correspondences\/\d+\/pdf$/.test(new URL(r.url()).pathname),
+            ),
+            page.waitForEvent('download'),
+            page
+                .getByRole('button', {
+                    name: new RegExp(
+                        `^طباعة مراسلة الدراسة ${field.a1.number}/`,
+                    ),
+                })
+                .click(),
+        ]);
+
+        expect(response.status()).toBe(200);
+        expectPdf(download, await download.path());
+        await expect(page).toHaveURL(/\/case-studies\?/);
     });
 
     test('downloads a study letter from the row icon without opening the study', async ({
@@ -133,7 +163,6 @@ test.describe('field correspondence from the list (researcher)', () => {
                 name: new RegExp(`^إرسال مراسلة للدراسة ${field.b.number}/`),
             })
             .click();
-        await page.locator('#correspondence-reason').fill('سبب تجريبي للمتصفح');
 
         await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
 
@@ -221,7 +250,10 @@ test.describe('field correspondence from the study page', () => {
                 .getByRole('button', { name: 'تأكيد الصرف', exact: true })
                 .click();
 
-            await expect(page.locator('#correspondence-reason')).toBeVisible();
+            await expect(
+                page.getByRole('button', { name: 'إنشاء وتنزيل' }),
+                'confirm dialog',
+            ).toBeVisible();
             await expect(page).toHaveURL(/\/case-studies\/\d+$/);
 
             await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
@@ -243,7 +275,9 @@ test.describe('field correspondence from the study page', () => {
 
             expectPdf(download, await download.path());
             await expect(page).toHaveURL(/\/case-studies\/\d+$/);
-            await expect(page.getByText('أُدرجت في مراسلة رقم')).toBeVisible();
+            await expect(
+                page.getByRole('button', { name: 'طباعة المراسلة' }),
+            ).toBeVisible();
         });
     });
 

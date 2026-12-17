@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button';
 import type { ButtonProps } from '@/components/ui/button';
 import { actionIcons } from '@/lib/action-icons';
 import { edit, letter, show } from '@/routes/case-studies';
+import { pdf } from '@/routes/correspondences';
 import { RECIPIENT_UNSET_MESSAGE } from '../correspondences/recipient-hint';
 import { blockedReason } from './selection';
-import type { SelectableRow } from './selection';
+import type { SelectableRow, StudyLetter } from './selection';
 
 export type ActionRow = SelectableRow & {
     /** What the status allows, decided on the server (the study page's rule): null for a rejected study. */
@@ -21,18 +22,22 @@ export type RowActionRules = {
     canUpdate: boolean;
     canDelete: boolean;
     canDisburse: boolean;
+    /** `correspondences.view`: the letter's PDF needs it, so a creator without it cannot print an existing letter. */
+    canViewLetters: boolean;
     recipientSet: boolean;
     notes: {
         needs_approval: string;
+        letter_not_viewable: string;
         not_eligible: string;
         not_pending_update: string;
         not_pending_delete: string;
     };
 };
 
-/** The «إرسال مراسلة» icon of a row: ask for the reason here, go and disburse first, or off with its reason. */
+/** The «إرسال مراسلة» icon of a row: confirm here, print the letter it has, go and disburse first, or off with its reason. */
 export type SendState =
     | { kind: 'ask' }
+    | { kind: 'print'; letter: StudyLetter }
     | { kind: 'visit' }
     | { kind: 'off'; reason: string };
 
@@ -44,6 +49,12 @@ export function sendState(row: ActionRow, rules: RowActionRules): SendState {
 
     if (mode === null) {
         return off(rules.notes.not_eligible);
+    }
+
+    if (row.correspondence) {
+        return rules.canViewLetters
+            ? { kind: 'print', letter: row.correspondence }
+            : off(rules.notes.letter_not_viewable);
     }
 
     if (!rules.recipientSet) {
@@ -85,6 +96,19 @@ function SendButton({
 }) {
     const reasonId = useId();
     const label = `إرسال مراسلة للدراسة ${row.number}`;
+
+    if (state.kind === 'print') {
+        return (
+            <DownloadButton
+                variant="ghost"
+                size="icon"
+                icon={actionIcons.printCorrespondence}
+                aria-label={`طباعة مراسلة الدراسة ${row.number}`}
+                title={`مراسلة رقم ${state.letter.number}`}
+                href={pdf(state.letter.id).url}
+            />
+        );
+    }
 
     if (state.kind === 'visit') {
         return (

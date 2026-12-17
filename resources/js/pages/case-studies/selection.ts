@@ -9,8 +9,11 @@ export type SelectableRow = {
     currency: string | null;
     currency_label: string | null;
     status: { value: string; label: string };
-    correspondence_numbers?: string[];
+    /** The study's current letter: one letter per study, so a row with one is printed, never ticked. */
+    correspondence?: StudyLetter | null;
 };
+
+export type StudyLetter = { id: number; number: string };
 
 /** Only a disbursed study with a governorate and a currency can join a correspondence (decision of 2026-12-09). */
 export function isDisbursed(row: SelectableRow): boolean {
@@ -19,6 +22,11 @@ export function isDisbursed(row: SelectableRow): boolean {
 
 function hasScope(row: SelectableRow): boolean {
     return row.governorate_id !== null && row.currency !== null;
+}
+
+/** A row can join a new letter when it has a scope and no letter yet. */
+function canJoin(row: SelectableRow): boolean {
+    return hasScope(row) && !row.correspondence;
 }
 
 /**
@@ -35,6 +43,10 @@ export function blockedReason(
 
     if (!hasScope(row)) {
         return 'لا محافظة أو عملة لهذه الدراسة';
+    }
+
+    if (row.correspondence) {
+        return `لها مراسلة رقم ${row.correspondence.number}`;
     }
 
     if (chosen.length === 0) {
@@ -68,7 +80,7 @@ function scopeOf<T extends SelectableRow>(rows: T[], chosen: T[]): T[] {
         return chosen;
     }
 
-    const first = rows.find((row) => isDisbursed(row) && hasScope(row));
+    const first = rows.find((row) => isDisbursed(row) && canJoin(row));
 
     return first === undefined ? [] : [first];
 }

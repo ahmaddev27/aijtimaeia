@@ -193,6 +193,7 @@ class E2eSeeder extends Seeder
             'reject_dup' => ['ليث كمال الرمزي', $governorates['b']],
             'corr_one' => ['نادر سليم الخيالي', $governorates['a']],
             'corr_two' => ['دعاء فؤاد المفترضة', $governorates['a']],
+            'corr_three' => ['رنا ماجد الافتراضية', $governorates['a']],
             'repeat' => ['منير حاتم المكرَّر', $governorates['a']],
             'repeat_form' => ['سهى جابر الناقصة', $governorates['a']],
             'list_delete' => ['فادي هشام العابر', $governorates['a']],
@@ -241,6 +242,8 @@ class E2eSeeder extends Seeder
             'revert' => $this->study($persons['revert'], 5, 'disbursed', $admin),
             'corr_one' => $this->study($persons['corr_one'], 6, 'disbursed', $admin),
             'corr_two' => $this->study($persons['corr_two'], 7, 'disbursed', $admin),
+            // The group letter of the picker takes these two only: a study with a letter leaves the picker (one letter per study).
+            'corr_three' => $this->study($persons['corr_three'], 93, 'disbursed', $admin),
             // «صرف جديد» (#337): one study with every field the form requires, one without a sending party.
             'repeat' => $this->study($persons['repeat'], 90, 'disbursed', $admin, [
                 'task_title' => 'مهمة التكرار', 'sender_type' => 'other', 'sender_name' => 'جهة التكرار التجريبية',

@@ -19,12 +19,13 @@ it('walks a group and an individual letter from the picker to the reprint with a
     $user = Corr::user();
     $first = Corr::study($governorate, '120.00');
     $second = Corr::study($governorate, '80.00');
+    $third = Corr::study($governorate, '50.00', state: ['case_description' => 'يعاني من مرض']);
     app(SettingsService::class)->update([SettingsService::RECIPIENT_NAME => 'مستلم تجريبي'], null);
 
     $this->actingAs($user)->get(route('correspondences.create'))->assertOk();
     $this->actingAs($user)->get(route('correspondences.create', ['governorate_id' => $governorate->id, 'currency' => 'ILS']))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('correspondences/create')->has('candidates.data', 2));
+        ->assertInertia(fn ($page) => $page->component('correspondences/create')->has('candidates.data', 3));
 
     $this->actingAs($user)->post(route('correspondences.store'), ['kind' => 'group', 'study_ids' => [$first->id, $second->id]])
         ->assertRedirect(route('correspondences.index'));
@@ -32,10 +33,12 @@ it('walks a group and an individual letter from the picker to the reprint with a
     expect($group->total_amount)->toBe('200.00');
 
     $this->actingAs($user)->get(route('correspondences.create', ['governorate_id' => $governorate->id, 'currency' => 'ILS']))
-        ->assertInertia(fn ($page) => $page->where('candidates.data.0.earlier_numbers', fn ($numbers) => count($numbers) === 1));
+        ->assertInertia(fn ($page) => $page->has('candidates.data', 1)->where('candidates.data.0.id', $third->id));
 
-    $this->actingAs($user)->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$first->id], 'reason' => 'سبب تجريبي'])->assertRedirect();
-    expect(Correspondence::query()->count())->toBe(2);
+    $this->actingAs($user)->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$first->id]])->assertSessionHasErrors('study_ids');
+    $this->actingAs($user)->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$third->id]])->assertRedirect();
+    expect(Correspondence::query()->count())->toBe(2)
+        ->and(Correspondence::query()->latest('id')->first()->reason)->toBe('مرض');
 
     $this->actingAs($user)->get(route('correspondences.index'))->assertOk()
         ->assertInertia(fn ($page) => $page->has('correspondences.data', 2));
@@ -62,12 +65,12 @@ it('walks a pending study from its page through the disbursement to its letter, 
 
     $this->actingAs($user)->get($page)->assertInertia(fn ($inertia) => $inertia->where('correspondence.mode', 'create'));
 
-    $this->actingAs($user)->from($page)->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'reason' => 'سبب تجريبي', 'return' => 'back'])
+    $this->actingAs($user)->from($page)->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'return' => 'back'])
         ->assertRedirect($page);
     $letter = Correspondence::query()->sole();
 
     $this->actingAs($user)->get($page)
-        ->assertInertia(fn ($inertia) => $inertia->where('print', $letter->id)->where('correspondence.letters.0.id', $letter->id));
+        ->assertInertia(fn ($inertia) => $inertia->where('print', $letter->id)->where('correspondence.letter.id', $letter->id));
     expect(substr($this->actingAs($user)->get(route('correspondences.pdf', $letter->id))->assertOk()->streamedContent(), 0, 5))->toBe('%PDF-')
         ->and(Activity::query()->where('log_name', 'case_study')->count())->toBe(1)
         ->and(Activity::query()->where('subject_type', $letter->getMorphClass())->count())->toBeGreaterThanOrEqual(1);

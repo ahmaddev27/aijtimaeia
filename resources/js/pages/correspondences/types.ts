@@ -27,7 +27,6 @@ export type Candidate = {
     national_id: string | null;
     phone: string | null;
     amount_text: string;
-    earlier_numbers: string[];
 };
 
 export type Option = { value: string; label: string };

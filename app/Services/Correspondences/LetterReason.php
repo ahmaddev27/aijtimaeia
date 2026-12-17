@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Services\Correspondences;
+
+use App\Services\Pdf\CorrespondencePhraseBuilder;
+
+/**
+ * Turns a case description into the reason an individual letter prints after «حيث يعاني من». The sentence template
+ * is fixed (old letters reprint unchanged), so a description that does not already start with «يعاني من» is
+ * introduced with «الوضع التالي:» to keep the official sentence correct Arabic whatever the employee wrote.
+ */
+final class LetterReason
+{
+    /** Words that may stand before «يعاني من» in a description («حيث أن الأخ المذكور يعاني من ...», «حيث أنه يعاني من ...»). */
+    private const LEAD_WORDS = '(?:حيث(?:\s+(?:أن|إن|ان))?|(?:أنه|إنه|انه|أنها|إنها|انها)|المذكور(?:ة)?(?:\s+أعلاه)?|الأخ|الأخت)';
+
+    public static function from(?string $description): string
+    {
+        $text = self::tidy((string) $description);
+
+        if ($text === '') {
+            return CorrespondencePhraseBuilder::DEFAULT_REASON;
+        }
+
+        $rest = self::afterSuffering($text);
+
+        return $rest === null ? 'الوضع التالي: '.$text : $rest;
+    }
+
+    /** One line, no stray spaces, no closing punctuation: the sentence supplies its own full stop. */
+    private static function tidy(string $text): string
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+
+        // Not rtrim(): its list is bytes, and these Arabic marks are two bytes each.
+        return trim((string) preg_replace('/[.\x{060C}\x{061B},;:\s]+$/u', '', $text));
+    }
+
+    /** What follows «يعاني من», «تعاني من» or the first person «أعاني من» / «نعاني من» when the description starts with it, else null. */
+    private static function afterSuffering(string $text): ?string
+    {
+        $pattern = '/^(?:'.self::LEAD_WORDS.'\s+)*[يتأان]عاني\s+من\s+(.+)$/u';
+
+        if (preg_match($pattern, $text, $matches) !== 1) {
+            return null;
+        }
+
+        $rest = trim($matches[1]);
+
+        return $rest === '' ? null : $rest;
+    }
+}

@@ -12,7 +12,7 @@ import {
 import { ApproveDialog } from '../disbursements/approve-dialog';
 import type { ProposedAmount } from '../disbursements/approve-dialog';
 import type { CardBudget } from '../disbursements/budget-warning';
-import { CorrespondenceReasonDialog } from './correspondence-reason-dialog';
+import { CorrespondenceConfirmDialog } from './correspondence-confirm-dialog';
 
 export type StudyCorrespondence = {
     /** What the button does: make the letter now, or disburse first and then make it. */
@@ -21,8 +21,10 @@ export type StudyCorrespondence = {
     disabled_reason: string | null;
     /** False while the letter settings still hold no real recipient: the server refuses every letter then. */
     recipient_set: boolean;
-    /** The letters the study is already in (empty for someone who may not view them). */
-    letters: { id: number; number: string }[];
+    /** The study's current letter, or null: one letter per study, so with one the button prints it. */
+    letter: { id: number; number: string } | null;
+    /** False for someone who may make letters but not view them: the print button is then off. */
+    letter_viewable: boolean;
     /** The page was opened with `?send=1`; the server sets it only while the button is enabled and disburses first. */
     open: boolean;
     /** The disbursement dialog's data, only for a pending study the viewer may disburse. */
@@ -42,10 +44,59 @@ type StudyFacts = {
     proposed?: ProposedAmount | null;
 };
 
+const NOT_VIEWABLE = 'طباعة المراسلة تحتاج صلاحية عرض المراسلات.';
+
+/** «طباعة المراسلة» with the letter's number beside it, once; off with a reason when the viewer may not print it. */
+function PrintLetter({
+    letter,
+    viewable,
+}: {
+    letter: NonNullable<StudyCorrespondence['letter']>;
+    viewable: boolean;
+}) {
+    return (
+        <>
+            {viewable ? (
+                <DownloadButton
+                    variant="outline"
+                    className="min-h-11"
+                    icon={actionIcons.printCorrespondence}
+                    href={pdf(letter.id).url}
+                >
+                    طباعة المراسلة
+                </DownloadButton>
+            ) : (
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11"
+                    icon={actionIcons.printCorrespondence}
+                    disabled
+                    title={NOT_VIEWABLE}
+                >
+                    طباعة المراسلة
+                </Button>
+            )}
+            <span className="text-sm text-muted-foreground">
+                رقم <LtrText>{letter.number}</LtrText>
+            </span>
+            {!viewable && (
+                <p
+                    role="note"
+                    className="w-full text-sm text-muted-foreground"
+                >
+                    {NOT_VIEWABLE}
+                </p>
+            )}
+        </>
+    );
+}
+
 /**
- * «إرسال مراسلة»: a disbursed study goes straight to the reason dialog; a pending one opens the disbursement
- * dialog first and, once the disbursement is saved, the reason dialog. The two are separate requests, so a failed
- * letter leaves the disbursement in place and the button comes back as a disbursed study's.
+ * «إرسال مراسلة»: a disbursed study without a letter goes straight to the confirmation dialog; with one the button
+ * prints it instead (one letter per study); a pending one opens the disbursement dialog first and, once the
+ * disbursement is saved, the confirmation. The two are separate requests, so a failed letter leaves the
+ * disbursement in place and the button comes back as a disbursed study's.
  */
 export function CorrespondenceButton({
     study,
@@ -72,6 +123,15 @@ export function CorrespondenceButton({
     }
 
     const disburseFirst = correspondence.mode === 'disburse';
+
+    if (correspondence.letter !== null) {
+        return (
+            <PrintLetter
+                letter={correspondence.letter}
+                viewable={correspondence.letter_viewable}
+            />
+        );
+    }
 
     return (
         <>
@@ -113,47 +173,11 @@ export function CorrespondenceButton({
                     onOpenChange={setApproving}
                 />
             )}
-            <CorrespondenceReasonDialog
+            <CorrespondenceConfirmDialog
                 studyId={study.id}
                 open={asking}
                 onOpenChange={setAsking}
             />
         </>
-    );
-}
-
-/** The letters this study is already in, each with its reprint. */
-export function StudyLetters({
-    letters,
-}: {
-    letters: StudyCorrespondence['letters'];
-}) {
-    if (letters.length === 0) {
-        return null;
-    }
-
-    return (
-        <div
-            data-slot="study-letters"
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"
-        >
-            <span className="text-muted-foreground">أُدرجت في مراسلة رقم</span>
-            {letters.map((letter) => (
-                <span
-                    key={letter.id}
-                    className="inline-flex items-center gap-2"
-                >
-                    <LtrText>{letter.number}</LtrText>
-                    <DownloadButton
-                        size="sm"
-                        variant="outline"
-                        icon={actionIcons.downloadPdf}
-                        href={pdf(letter.id).url}
-                    >
-                        إعادة طباعة
-                    </DownloadButton>
-                </span>
-            ))}
-        </div>
     );
 }
