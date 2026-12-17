@@ -295,6 +295,23 @@ class E2eSeeder extends Seeder
             'b' => ['id' => $caseB->id, 'number' => $caseB->outgoing_number],
         ];
         $this->seedBatchData($governorates['a'], $admin);
+        $this->seedLetterCases($governorates['a'], $admin);
+    }
+
+    /**
+     * Governorate A cases for the row-icon specs: a disbursed one the spec makes the letter of (dollars, which the monthly
+     * budget report in shekels never counts), and an approved one in no batch the spec deletes.
+     */
+    private function seedLetterCases(Governorate $governorate, User $admin): void
+    {
+        $paid = $this->externalCase($governorate, 31, $admin, [
+            'status' => ExternalCaseStatus::Disbursed, 'amount' => 90, 'currency' => Currency::Usd, 'disbursed_at' => now(), 'disbursed_by' => $admin->id,
+            'case_description' => 'يعاني من مرض مزمن',
+        ]);
+        $removable = $this->externalCase($governorate, 32, $admin, ['status' => ExternalCaseStatus::GovernorateApproved]);
+
+        $this->state['external_cases']['letter_paid'] = ['id' => $paid->id, 'number' => $paid->outgoing_number];
+        $this->state['external_cases']['removable'] = ['id' => $removable->id, 'number' => $removable->outgoing_number];
     }
 
     /**

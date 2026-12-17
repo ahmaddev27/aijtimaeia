@@ -47,7 +47,14 @@ export type SeedData = {
         SeededCase
     >;
     external_cases: Record<
-        'a' | 'b' | 'candidate_1' | 'candidate_2' | 'disburse' | 'reject',
+        | 'a'
+        | 'b'
+        | 'candidate_1'
+        | 'candidate_2'
+        | 'disburse'
+        | 'reject'
+        | 'letter_paid'
+        | 'removable',
         SeededCase
     >;
     external_batch: SeededCase;

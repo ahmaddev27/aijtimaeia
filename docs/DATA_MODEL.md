@@ -691,7 +691,10 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 `correspondence_case_studies`: `correspondence_id` (cascade) و`case_study_id` (restrict) و`amount` و`currency` لقطة وقت الإنشاء. فريد على الزوج `uq_correspondence_case_studies_pair`، وفهرس `idx_correspondence_case_studies_study` لإيجاد المراسلات السابقة لدراسة.
 
-إعادة الطباعة تقرأ هذين الجدولين ولقطة الشخص في الدراسة فقط. مفاتيح الإعدادات المضافة: `letter.recipient_name` و`letter.recipient_title` (أُعيد استعمالهما، ولا يُطبعان في كتاب الدراسة).
+إعادة الطباعة تقرأ هذين الجدولين ولقطة الشخص في الدراسة فقط.
+
+`correspondence_external_cases` (إضافة صرفة قابلة للتراجع، مراسلة الحالات الإنسانية): `correspondence_id` (FK cascade → correspondences) و`external_case_id` (FK restrict → external_cases) و`amount` DECIMAL(12,2) و`currency` و`full_name` و`national_id` و`phone` و`gender` لقطة وقت الإنشاء (فيعتمد الـ PDF عليها وحدها)، ولا عمود `task`. فريد على الزوج `uq_correspondence_external_cases_pair`، وفهرس `idx_correspondence_external_cases_case(external_case_id)` لإيجاد المراسلة الحالية للحالة ولقراءة قفل المراسلة الواحدة. المراسلات هنا فردية فقط، من تسلسل الأرقام نفسه، و`correspondences.studies_count` = 1 للحالة الإنسانية أيضاً. `CorrespondenceRepository::lines()` يقرأ جدول الدراسات أولاً ولا يقرأ هذا الجدول إلا إن لم يجد سطراً، فلا يتأثر كود الدراسات إن لم يكن الجدول قد أُنشئ بعد؛ وشاشات الحالات الإنسانية تتحقق من وجوده (`externalLettersAvailable`) وتعطّل الأيقونة بسبب «لم تُفعَّل بعد». تراجع الهجرة: `dropIfExists`.
+ مفاتيح الإعدادات المضافة: `letter.recipient_name` و`letter.recipient_title` (أُعيد استعمالهما، ولا يُطبعان في كتاب الدراسة).
 
 ### 3.11 `users` (إضافات على جدول Laravel)
 

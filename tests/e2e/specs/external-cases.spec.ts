@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
-import { getFile } from '../support/downloads';
+import { getFile, retryDownloadsOn429 } from '../support/downloads';
 import { fakeNationalId } from '../support/fake-id';
 
 const data = seed();
@@ -122,4 +122,89 @@ test.describe('external cases without permission', () => {
             expect(response?.status()).toBe(403);
         }
     });
+});
+
+const letterPaid = data.external_cases.letter_paid;
+const removable = data.external_cases.removable;
+
+/** The row of a case on the humanitarian list, found by its outgoing number. */
+const caseRow = (page: Page, number: number) =>
+    page.getByRole('row').filter({ hasText: String(number) });
+
+test.describe('external cases row icons (super account)', () => {
+    test.use({ storageState: stateFile('super') });
+
+    test('a disbursed case makes its letter from the row icon and then prints it', async ({
+        page,
+    }) => {
+        await page.goto('/external-cases?status=disbursed');
+
+        const row = caseRow(page, letterPaid.number);
+        await row.getByRole('button', { name: /^إرسال مراسلة للحالة/ }).click();
+        await expect(
+            page.getByRole('button', { name: 'إنشاء وتنزيل' }),
+        ).toBeVisible();
+
+        await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
+
+        const downloaded = page.waitForEvent('download');
+        await page.getByRole('button', { name: 'إنشاء وتنزيل' }).click();
+        const download = await downloaded;
+
+        expect(download.suggestedFilename()).toMatch(
+            /^correspondence-\d+-\d+\.pdf$/,
+        );
+        await expect(page).toHaveURL(/\/external-cases\?status=disbursed/);
+        await expect(
+            row.getByRole('button', { name: /^طباعة مراسلة الحالة/ }),
+        ).toBeEnabled();
+        await expect(
+            row.getByRole('button', { name: /^إرسال مراسلة للحالة/ }),
+        ).toHaveCount(0);
+    });
+
+    test('an approved case is deleted from the list and the filter stays', async ({
+        page,
+    }) => {
+        await page.goto('/external-cases?status=governorate_approved');
+
+        await caseRow(page, removable.number)
+            .getByRole('button', { name: /^حذف الحالة/ })
+            .click();
+        await page.getByRole('button', { name: 'حذف', exact: true }).click();
+
+        await expect(page).toHaveURL(/status=governorate_approved/);
+        await expect(caseRow(page, removable.number)).toHaveCount(0);
+    });
+
+    for (const width of [1280, 1366, 1536]) {
+        test(`the four icons stay on one line and the table fits at ${width}px`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto('/external-cases');
+
+            const actions = page
+                .locator('table [data-slot="row-actions"]')
+                .first();
+            await expect(actions).toBeVisible();
+
+            const tops = await actions.evaluate((row) =>
+                [...row.children].map((icon) =>
+                    Math.round(icon.getBoundingClientRect().top),
+                ),
+            );
+            const hidden = await page
+                .locator('table')
+                .first()
+                .evaluate(
+                    ({ parentElement: frame }) =>
+                        (frame?.scrollWidth ?? 0) - (frame?.clientWidth ?? 0),
+                );
+
+            expect(tops).toHaveLength(4);
+            expect(new Set(tops).size, 'lines of icons').toBe(1);
+            expect(hidden, 'pixels behind a sideways scroll').toBe(0);
+        });
+    }
 });
