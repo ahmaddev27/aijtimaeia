@@ -1,0 +1,33 @@
+<?php
+
+use App\Services\Correspondences\LetterReason;
+use App\Services\Pdf\CorrespondencePhraseBuilder;
+
+it('turns a case description into the reason of the letter', function (?string $description, string $expected) {
+    expect(LetterReason::from($description))->toBe($expected);
+})->with([
+    'keeps what follows «يعاني من»' => ['يعاني من مرض مزمن.', 'مرض مزمن'],
+    'feminine form' => ['تعاني من إعاقة حركية', 'إعاقة حركية'],
+    'after «حيث»' => ['حيث يعاني من فقدان المعيل', 'فقدان المعيل'],
+    'after «حيث أن»' => ['حيث أن المذكور يعاني من ضيق الحال،', 'ضيق الحال'],
+    'after «الأخ المذكور»' => ['الأخ المذكور يعاني من ظروف صعبة؛', 'ظروف صعبة'],
+    'after «الأخت المذكورة أعلاه»' => ['الأخت المذكورة أعلاه تعاني من مرض', 'مرض'],
+    'after «حيث أنه»' => ['حيث أنه يعاني من البطالة', 'البطالة'],
+    'first person, as on the public form' => ['أعاني من مرض في القلب', 'مرض في القلب'],
+    'first person plural' => ['نعاني من انقطاع الدخل', 'انقطاع الدخل'],
+    'collapses lines and spaces' => ["يعاني   من\nمرض\r\n  مزمن  ", 'مرض مزمن'],
+    'drops several closing marks' => ['يعاني من مرض ... ،؛:', 'مرض'],
+    'introduces any other text' => ['أسرة من ستة أفراد بلا دخل.', 'الوضع التالي: أسرة من ستة أفراد بلا دخل'],
+    'does not cut a longer word' => ['المعاني من حولنا صعبة', 'الوضع التالي: المعاني من حولنا صعبة'],
+    'only the opening words' => ['يعاني من', 'الوضع التالي: يعاني من'],
+    'empty' => ['', CorrespondencePhraseBuilder::DEFAULT_REASON],
+    'blank' => ["  \n ", CorrespondencePhraseBuilder::DEFAULT_REASON],
+    'null' => [null, CorrespondencePhraseBuilder::DEFAULT_REASON],
+    'only punctuation' => ['...', CorrespondencePhraseBuilder::DEFAULT_REASON],
+]);
+
+it('keeps a description of 5000 characters whole', function () {
+    $text = str_repeat('أ', 5000);
+
+    expect(mb_strlen(LetterReason::from('يعاني من '.$text)))->toBe(5000);
+});

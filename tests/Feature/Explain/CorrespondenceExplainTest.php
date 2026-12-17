@@ -78,10 +78,17 @@ it('lists the letters newest first from the primary key', function () {
     $this->assertNoFullScan($this->letters->listQuery()->limit(25));
 });
 
-it('finds the earlier letters of a page of studies through the study index', function () {
+it('finds the current letters of a page of studies through the study index', function () {
     $ids = DB::table('case_studies')->orderBy('id')->limit(100)->pluck('id')->all();
 
-    $this->assertAccessPath($this->letters->numbersQuery($ids), 'pivot', 'idx_correspondence_case_studies_study', ['range', 'ref']);
+    $this->assertAccessPath($this->letters->currentLettersQuery($ids), 'pivot', 'idx_correspondence_case_studies_study', ['range', 'ref']);
+});
+
+it('reads the current letters of a page of studies with no full scan, also under the locking read', function () {
+    $ids = DB::table('case_studies')->orderBy('id')->limit(100)->pluck('id')->all();
+
+    $this->assertNoFullScan($this->letters->currentLettersQuery($ids));
+    $this->assertNoFullScan($this->letters->currentLettersQuery($ids)->lockForUpdate());
 });
 
 it('reads the lines of one letter through the pair index', function () {

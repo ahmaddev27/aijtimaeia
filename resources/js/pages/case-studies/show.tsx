@@ -29,7 +29,7 @@ import { show as showPerson } from '@/routes/persons';
 import type { BreadcrumbItem } from '@/types';
 import { LetterDownload } from '../correspondences/letter-download';
 import type { CardBudget } from '../disbursements/budget-warning';
-import { CorrespondenceButton, StudyLetters } from './correspondence-button';
+import { CorrespondenceButton } from './correspondence-button';
 import type { StudyCorrespondence } from './correspondence-button';
 import { DeleteStudyDialog } from './delete-study-dialog';
 import { RepeatButton } from './repeat-button';
@@ -372,10 +372,6 @@ export default function CaseStudyShow({
                         )}
                     </div>
                 </div>
-
-                {correspondence && (
-                    <StudyLetters letters={correspondence.letters} />
-                )}
 
                 <div className="grid gap-4 lg:grid-cols-2">
                     <PersonSection study={study} />

@@ -12,9 +12,9 @@ use App\Models\User;
 use App\Repositories\Contracts\CorrespondenceRepository;
 use App\Repositories\Contracts\CorrespondenceStudyRepository;
 use App\Services\Audit\AuditLogger;
+use App\Services\CaseStudies\CaseStudyPresenter;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\OutgoingNumberService;
-use App\Services\Pdf\CorrespondencePhraseBuilder;
 use App\Services\SettingsService;
 use App\Support\BusinessTime;
 use App\Support\DecimalAmount;
@@ -36,8 +36,6 @@ class CorrespondenceService
 
     public const MIN_GROUP_STUDIES = 2;
 
-    public const REASON_MAX = 300;
-
     public function __construct(
         private readonly CorrespondenceRepository $letters,
         private readonly CorrespondenceStudyRepository $studies,
@@ -45,6 +43,7 @@ class CorrespondenceService
         private readonly SettingsService $settings,
         private readonly LookupMapCache $lookups,
         private readonly AuditLogger $audit,
+        private readonly CaseStudyPresenter $presenter,
     ) {}
 
     /** @throws ValidationException a study is not eligible, the group is mixed, or the number of studies does not fit the kind */
@@ -57,6 +56,7 @@ class CorrespondenceService
         return DB::transaction(function () use ($input, $ids, $user): Correspondence {
             $studies = $this->studies->lockEligible($ids);
             $studies->count() === count($ids) || throw $this->refused('unavailable');
+            $this->assertNoCurrentLetter($studies);
 
             [$governorateId, $currency] = $this->commonGovernorateAndCurrency($studies, $input);
             if ($input->kind === CorrespondenceKind::Individual) {
@@ -76,7 +76,7 @@ class CorrespondenceService
                 'currency' => $currency->value,
                 'total_amount' => $total,
                 'studies_count' => $studies->count(),
-                'reason' => $this->reasonFor($input),
+                'reason' => $this->reasonFor($input, $studies->first()),
                 ...$this->parties(),
                 'created_by' => $user->getKey(),
             ]);
@@ -92,6 +92,25 @@ class CorrespondenceService
 
             return $letter;
         });
+    }
+
+    /**
+     * One letter per study: a study that already has its current letter is printed again, not lettered again.
+     * The studies are locked, and the read locks too, so a request that waited sees the letter the other one made.
+     *
+     * @param  Collection<int, CaseStudy>  $studies
+     */
+    private function assertNoCurrentLetter(Collection $studies): void
+    {
+        $current = $this->letters->currentLetters($studies->pluck('id')->map(fn ($id): int => (int) $id)->all(), lock: true);
+        $taken = $studies->first(fn (CaseStudy $study): bool => isset($current[(int) $study->getKey()]));
+
+        if ($taken instanceof CaseStudy) {
+            throw ValidationException::withMessages(['study_ids' => __('correspondences.errors.has_letter', [
+                'study' => $this->presenter->number($taken),
+                'letter' => $current[(int) $taken->getKey()]['number'],
+            ])]);
+        }
     }
 
     /** @param list<int> $ids */
@@ -167,15 +186,10 @@ class CorrespondenceService
         return $this->settings->letter()->recipientIsSet();
     }
 
-    private function reasonFor(NewCorrespondence $input): ?string
+    /** Frozen on the letter, so a reprint never changes; a group letter has no reason. */
+    private function reasonFor(NewCorrespondence $input, ?CaseStudy $study): ?string
     {
-        if ($input->kind === CorrespondenceKind::Group) {
-            return null;
-        }
-
-        $reason = trim((string) $input->reason);
-
-        return $reason === '' ? CorrespondencePhraseBuilder::DEFAULT_REASON : $reason;
+        return $input->kind === CorrespondenceKind::Group ? null : LetterReason::from($study?->case_description);
     }
 
     /**

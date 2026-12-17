@@ -75,7 +75,7 @@ it('refuses an unknown return value', function () {
         ->assertSessionHasErrors('return');
 });
 
-it('lists the correspondences a disbursed row is in, and the governorate id, for a user who may make letters', function () {
+it('gives a disbursed row its current letter, and the governorate id, for a user who may make letters', function () {
     $governorate = Governorate::factory()->create();
     $study = Corr::study($governorate);
     $this->actingAs(Corr::user())->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id]]);
@@ -84,17 +84,17 @@ it('lists the correspondences a disbursed row is in, and the governorate id, for
     $this->actingAs(fieldUser())->get(route('case-studies.index'))->assertOk()
         ->assertInertia(fn ($page) => $page->where('can.correspond', true)
             ->where('studies.data.0.governorate_id', $governorate->id)
-            ->where('studies.data.0.correspondence_numbers', [$letter->outgoing_number.'/'.$letter->outgoing_year]));
+            ->where('studies.data.0.correspondence', ['id' => $letter->id, 'number' => $letter->outgoing_number.'/'.$letter->outgoing_year]));
 });
 
 it('sends no letter numbers and no selection to a user who may not make letters', function () {
     Corr::study(Governorate::factory()->create());
 
     $this->actingAs(Corr::user(['case_studies.view']))->get(route('case-studies.index'))->assertOk()
-        ->assertInertia(fn ($page) => $page->where('can.correspond', false)->missing('studies.data.0.correspondence_numbers'));
+        ->assertInertia(fn ($page) => $page->where('can.correspond', false)->missing('studies.data.0.correspondence'));
 });
 
-it('shows the button as a direct letter for a disbursed study, with its earlier letters', function () {
+it('shows the button as a direct letter for a disbursed study, with its letter to print', function () {
     $study = Corr::study(Governorate::factory()->create());
     $user = fieldUser('correspondences.view');
     $this->actingAs($user)->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id]]);
@@ -104,7 +104,8 @@ it('shows the button as a direct letter for a disbursed study, with its earlier 
         ->assertInertia(fn ($page) => $page->where('correspondence.mode', 'create')
             ->where('correspondence.disabled_reason', null)
             ->where('correspondence.disbursement', null)
-            ->where('correspondence.letters.0.id', $letter->id));
+            ->where('correspondence.letter', ['id' => $letter->id, 'number' => $letter->outgoing_number.'/'.$letter->outgoing_year])
+            ->where('correspondence.letter_viewable', true));
 });
 
 it('shows the button as disburse-first for a pending study, with the dialog data for an approver', function () {
@@ -255,4 +256,35 @@ it('tells the list who may edit and delete a study', function () {
         ->assertInertia(fn ($page) => $page->where('can.update', true)->where('can.delete', true));
     $this->actingAs(fieldUser('case_studies.update'))->get(route('case-studies.index'))->assertOk()
         ->assertInertia(fn ($page) => $page->where('can.update', true)->where('can.delete', false));
+});
+
+it('marks the letter as not printable for a creator who may not view letters', function () {
+    $study = Corr::study(Governorate::factory()->create());
+    $this->actingAs(Corr::user())->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id]]);
+
+    $this->actingAs(fieldUser())->get(route('case-studies.show', $study))
+        ->assertInertia(fn ($page) => $page->where('correspondence.letter.id', Correspondence::query()->sole()->id)->where('correspondence.letter_viewable', false));
+    $this->actingAs(fieldUser())->get(route('case-studies.index'))
+        ->assertInertia(fn ($page) => $page->where('can.view_letters', false)->has('studies.data.0.correspondence.number'));
+});
+
+it('does not count a letter from before a repeated disbursement, on the list or the study page', function () {
+    $study = Corr::study(Governorate::factory()->create());
+    $this->actingAs(Corr::user())->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id]]);
+    $study->update(['disbursed_at' => now()->addMinute()]);
+
+    $this->actingAs(fieldUser('correspondences.view'))->get(route('case-studies.index'))
+        ->assertInertia(fn ($page) => $page->where('studies.data.0.correspondence', null));
+    $this->actingAs(fieldUser('correspondences.view'))->get(route('case-studies.show', $study))
+        ->assertInertia(fn ($page) => $page->where('correspondence.letter', null));
+});
+
+it('leaves a study with a letter out of the group candidates', function () {
+    $governorate = Governorate::factory()->create();
+    $lettered = Corr::study($governorate);
+    $free = Corr::study($governorate);
+    $this->actingAs(Corr::user())->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$lettered->id]]);
+
+    $this->actingAs(Corr::user())->get(route('correspondences.create', ['governorate_id' => $governorate->id, 'currency' => 'ILS']))
+        ->assertInertia(fn ($page) => $page->has('candidates.data', 1)->where('candidates.data.0.id', $free->id));
 });

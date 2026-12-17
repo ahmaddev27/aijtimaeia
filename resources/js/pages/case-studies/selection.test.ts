@@ -109,3 +109,19 @@ describe('filterScopeKey', () => {
         );
     });
 });
+
+describe('a row that already has a letter', () => {
+    const lettered = row(7, { correspondence: { id: 8, number: '8/2026' } });
+
+    it('cannot be ticked, and says why', () => {
+        expect(blockedReason(lettered, [])).toContain('8/2026');
+    });
+
+    it('is skipped by select-all', () => {
+        const rows = [lettered, row(1), row(2)];
+
+        expect(pickablePageRows(rows, []).map((item) => item.id)).toEqual([
+            1, 2,
+        ]);
+    });
+});

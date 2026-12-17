@@ -47,25 +47,6 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'مراسلة جماعية جديدة', href: create() },
 ];
 
-/** The study's number, and the numbers of the letters it is already in, so a repeat is a choice made with eyes open. */
-function Earlier({ numbers }: { numbers: string[] }) {
-    if (numbers.length === 0) {
-        return null;
-    }
-
-    return (
-        <span className="text-xs text-amber-700 dark:text-amber-400">
-            سبق إدراجها في مراسلة رقم{' '}
-            {numbers.map((number, position) => (
-                <span key={number}>
-                    {position > 0 && '، '}
-                    <LtrText>{number}</LtrText>
-                </span>
-            ))}
-        </span>
-    );
-}
-
 export default function CorrespondenceCreate({
     options,
     filters,
@@ -149,7 +130,7 @@ export default function CorrespondenceCreate({
             <PageContainer>
                 <PageHeader
                     title="مراسلة جماعية جديدة"
-                    description="اختر المحافظة والعملة، ثم الدراسات «تم الصرف». كل الدراسات في المراسلة من محافظة واحدة وبعملة واحدة."
+                    description="اختر المحافظة والعملة، ثم الدراسات «تم الصرف». كل الدراسات في المراسلة من محافظة واحدة وبعملة واحدة. الدراسة التي لها مراسلة لا تظهر هنا؛ اطبعها من قائمة الدراسات."
                 />
 
                 {error && <AppAlert tone="error">{error}</AppAlert>}
@@ -213,7 +194,6 @@ export default function CorrespondenceCreate({
                                     <Th>رقم الهوية</Th>
                                     <Th>رقم الجوال</Th>
                                     <Th>المبلغ</Th>
-                                    <Th>مراسلات سابقة</Th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -243,11 +223,6 @@ export default function CorrespondenceCreate({
                                             </LtrText>
                                         </Td>
                                         <Td>{row.amount_text}</Td>
-                                        <Td>
-                                            <Earlier
-                                                numbers={row.earlier_numbers}
-                                            />
-                                        </Td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -275,9 +250,6 @@ export default function CorrespondenceCreate({
                                             <LtrText>{row.number}</LtrText> ·{' '}
                                             {row.amount_text}
                                         </span>
-                                        <Earlier
-                                            numbers={row.earlier_numbers}
-                                        />
                                     </div>
                                 </li>
                             )}

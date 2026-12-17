@@ -42,7 +42,7 @@ export function RowCheckbox<T extends SelectableRow>({
     );
 }
 
-/** Why a disbursed row is grey, and the letters it is already in (a repeat is allowed, with eyes open). */
+/** Why a disbursed row is grey, and its letter's number once (muted: it is information, not a warning). */
 export function RowNote({
     row,
     chosen,
@@ -50,8 +50,10 @@ export function RowNote({
     row: SelectableRow;
     chosen: SelectableRow[];
 }) {
-    const reason = isDisbursed(row) ? blockedReason(row, chosen) : null;
-    const earlier = isDisbursed(row) ? (row.correspondence_numbers ?? []) : [];
+    const letter = isDisbursed(row) ? row.correspondence : null;
+    // A row with a letter says so below; it needs no second grey line.
+    const reason =
+        isDisbursed(row) && !letter ? blockedReason(row, chosen) : null;
 
     return (
         <>
@@ -60,15 +62,9 @@ export function RowNote({
                     {reason}
                 </span>
             )}
-            {earlier.length > 0 && (
-                <span className="block text-xs text-amber-700 dark:text-amber-400">
-                    سبق إدراجها في مراسلة رقم{' '}
-                    {earlier.map((number, position) => (
-                        <span key={number}>
-                            {position > 0 && '، '}
-                            <LtrText>{number}</LtrText>
-                        </span>
-                    ))}
+            {letter && (
+                <span className="block text-xs text-muted-foreground">
+                    مراسلة رقم <LtrText>{letter.number}</LtrText>
                 </span>
             )}
         </>

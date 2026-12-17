@@ -27,7 +27,6 @@ test.describe('correspondences (researcher)', () => {
         await page
             .getByRole('button', { name: 'إرسال مراسلة', exact: true })
             .click();
-        await page.locator('#correspondence-reason').fill('سبب تجريبي للمتصفح');
 
         // Each step is awaited on its own, so a failure names the step (the create, the PDF request or the save).
         await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
@@ -71,7 +70,23 @@ test.describe('correspondences (researcher)', () => {
         await expect(
             page.getByText(data.persons.corr_two.name).first(),
         ).toBeVisible();
-        await page.getByLabel('تحديد كل دراسات الصفحة').first().check();
+        await expect(
+            page.getByText(data.persons.corr_three.name).first(),
+        ).toBeVisible();
+
+        // Only these two: the other studies of the governorate belong to other specs and must keep no letter.
+        for (const study of [
+            data.case_studies.corr_two,
+            data.case_studies.corr_three,
+        ]) {
+            await page
+                .getByRole('checkbox', {
+                    name: new RegExp(`^تحديد ${study.number}/`),
+                })
+                .first()
+                .check();
+        }
+
         await page.getByRole('button', { name: /^إنشاء المراسلة/ }).click();
         await expect(
             page.getByRole('button', { name: 'إنشاء وتنزيل' }),

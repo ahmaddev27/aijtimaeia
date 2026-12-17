@@ -36,17 +36,13 @@ interface CorrespondenceRepository
     public function lines(int $correspondenceId): array;
 
     /**
-     * The numbers of the correspondences each study appears in, oldest first, in one query.
+     * The current letter of each of these studies, in one query: its latest correspondence made at or after the
+     * study's last disbursement (any letter while it has no disbursement date). A study with none is absent.
+     * With `$lock` the read is a locking read, so it sees the latest committed rows whatever the transaction's
+     * snapshot (the create path uses it after locking the studies).
      *
      * @param  list<int>  $studyIds
-     * @return array<int, list<string>> study id => «number/year» list
+     * @return array<int, array{id: int, number: string}> study id => the letter's id and «number/year»
      */
-    public function numbersOfStudies(array $studyIds): array;
-
-    /**
-     * The correspondences one study appears in (id and «number/year»), oldest first, for the study page's reprint links.
-     *
-     * @return list<array{id: int, number: string}>
-     */
-    public function lettersOfStudy(int $studyId): array;
+    public function currentLetters(array $studyIds, bool $lock = false): array;
 }

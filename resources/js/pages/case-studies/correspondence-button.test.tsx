@@ -16,8 +16,8 @@ vi.mock('../disbursements/approve-dialog', () => ({
     ApproveDialog: ({ open }: { open: boolean }) =>
         open ? <div data-testid="approve-dialog" /> : null,
 }));
-vi.mock('./correspondence-reason-dialog', () => ({
-    CorrespondenceReasonDialog: ({ open }: { open: boolean }) =>
+vi.mock('./correspondence-confirm-dialog', () => ({
+    CorrespondenceConfirmDialog: ({ open }: { open: boolean }) =>
         open ? <div data-testid="reason-dialog" /> : null,
 }));
 
@@ -31,7 +31,8 @@ const correspondence = (
     mode: 'disburse',
     disabled_reason: null,
     recipient_set: true,
-    letters: [],
+    letter: null,
+    letter_viewable: true,
     open: false,
     disbursement: { currencies: [], governorate: null, budget: null },
     ...patch,
@@ -62,5 +63,39 @@ describe('CorrespondenceButton opened from the list', () => {
         draw(correspondence({ open: true, disbursement: null }));
 
         expect(screen.queryByTestId('approve-dialog')).toBeNull();
+    });
+});
+
+describe('CorrespondenceButton with a letter', () => {
+    it('prints the letter instead of making another, with its number once', () => {
+        draw(
+            correspondence({
+                mode: 'create',
+                letter: { id: 8, number: '8/2026' },
+            }),
+        );
+
+        expect(
+            screen.getByRole('button', { name: 'طباعة المراسلة' }),
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('button', { name: 'إرسال مراسلة' }),
+        ).toBeNull();
+        expect(screen.getAllByText('8/2026')).toHaveLength(1);
+    });
+
+    it('is off, with a reason, for someone who may not view letters', () => {
+        draw(
+            correspondence({
+                mode: 'create',
+                letter: { id: 8, number: '8/2026' },
+                letter_viewable: false,
+            }),
+        );
+
+        const button = screen.getByRole('button', { name: 'طباعة المراسلة' });
+
+        expect(button.hasAttribute('disabled')).toBe(true);
+        expect(button.getAttribute('title')).toContain('صلاحية');
     });
 });

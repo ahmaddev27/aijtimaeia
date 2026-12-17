@@ -26,6 +26,7 @@ export type SeedData = {
         | 'reject_dup'
         | 'corr_one'
         | 'corr_two'
+        | 'corr_three'
         | 'repeat'
         | 'repeat_form'
         | 'list_delete',
@@ -39,6 +40,7 @@ export type SeedData = {
         | 'revert'
         | 'corr_one'
         | 'corr_two'
+        | 'corr_three'
         | 'repeat'
         | 'repeat_form'
         | 'list_delete',

@@ -12,7 +12,6 @@ final readonly class NewCorrespondence
     public function __construct(
         public CorrespondenceKind $kind,
         public array $studyIds,
-        public ?string $reason = null,
         public ?int $governorateId = null,
         public ?Currency $currency = null,
     ) {}

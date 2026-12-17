@@ -15,7 +15,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
  * What the correspondence screens show: the list of letters and the studies a new group may take. Names come from
- * the cached governorate map and the studies' frozen snapshots; the earlier letters of all the rows of a page are one query.
+ * the cached governorate map and the studies' frozen snapshots.
  */
 class CorrespondencePageService
 {
@@ -41,7 +41,7 @@ class CorrespondencePageService
     }
 
     /**
-     * One page of the eligible studies of a governorate and a currency, each with the numbers of the letters it is already in.
+     * One page of the eligible studies of a governorate and a currency; a study that already has its letter is not among them.
      *
      * @return array<string, mixed>
      */
@@ -49,11 +49,10 @@ class CorrespondencePageService
     {
         $page = $this->studies->eligiblePage($governorateId, $currency, $this->classifier->classify($search), $perPage);
         $items = collect($page->items());
-        $earlier = $this->letters->numbersOfStudies($items->map(fn (CaseStudy $study): int => (int) $study->getKey())->all());
 
         return [
             ...$this->paging($page),
-            'data' => $items->map(fn (CaseStudy $study): array => $this->candidate($study, $earlier[$study->id] ?? []))->values()->all(),
+            'data' => $items->map(fn (CaseStudy $study): array => $this->candidate($study))->values()->all(),
         ];
     }
 
@@ -86,11 +85,8 @@ class CorrespondencePageService
         ];
     }
 
-    /**
-     * @param  list<string>  $earlier
-     * @return array<string, mixed>
-     */
-    private function candidate(CaseStudy $study, array $earlier): array
+    /** @return array<string, mixed> */
+    private function candidate(CaseStudy $study): array
     {
         $snapshot = (array) $study->getAttribute('person_snapshot');
 
@@ -102,7 +98,6 @@ class CorrespondencePageService
             'national_id' => $snapshot['national_id'] ?? null,
             'phone' => $snapshot['phone_primary'] ?? null,
             'amount_text' => $study->amount === null || $study->currency === null ? Money::PLACEHOLDER : Money::exact((string) $study->amount, $study->currency),
-            'earlier_numbers' => $earlier,
         ];
     }
 

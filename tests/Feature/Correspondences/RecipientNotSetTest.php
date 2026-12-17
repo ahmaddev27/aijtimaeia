@@ -72,7 +72,7 @@ it('still refuses every letter while the recipient is not set', function () {
     $study = Corr::study(Governorate::factory()->create());
 
     $this->actingAs(viewer())
-        ->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'reason' => 'سبب تجريبي'])
+        ->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id]])
         ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.recipient_unset')]);
 
     expect(Correspondence::query()->count())->toBe(0);
