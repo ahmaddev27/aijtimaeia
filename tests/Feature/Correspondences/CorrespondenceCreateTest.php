@@ -242,20 +242,19 @@ it('writes an audit entry for the creation', function () {
     expect(Activity::query()->where('subject_type', $letter->getMorphClass())->where('subject_id', $letter->id)->count())->toBe(1);
 });
 
-it('snapshots the recipient and signatories at creation', function () {
+it('snapshots the recipient and the signatory at creation', function () {
     app(SettingsService::class)->update([
         SettingsService::RECIPIENT_NAME => 'مستلم تجريبي',
         SettingsService::RECIPIENT_TITLE => 'منصب تجريبي',
-        SettingsService::SECOND_SIGNATORY_NAME => 'موقع ثان',
-        SettingsService::SECOND_SIGNATORY_TITLE => 'صفة ثانية',
+        SettingsService::SIGNATORY_NAME => 'موقع تجريبي',
     ], null);
     $study = Corr::study();
 
     postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id]]);
 
     $letter = Correspondence::query()->sole();
-    expect([$letter->recipient_name, $letter->recipient_title, $letter->second_signatory_name, $letter->second_signatory_title])
-        ->toBe(['مستلم تجريبي', 'منصب تجريبي', 'موقع ثان', 'صفة ثانية']);
+    expect([$letter->recipient_name, $letter->recipient_title, $letter->signatory_name])
+        ->toBe(['مستلم تجريبي', 'منصب تجريبي', 'موقع تجريبي']);
 });
 
 it('answers 403 on every route without the permission', function (string $method, string $route, array $params) {

@@ -39,7 +39,8 @@ class CorrespondenceDocumentService
             issuedAt: self::moment($letter),
             recipientName: $letter->recipient_name,
             recipientTitle: $letter->recipient_title,
-            signatories: $this->signatories($letter),
+            signatoryName: $letter->signatory_name,
+            signatoryTitle: $letter->signatory_title,
             currency: $letter->currency,
             totalAmount: $letter->total_amount,
             governorateName: $letter->governorate_name,
@@ -66,18 +67,6 @@ class CorrespondenceDocumentService
         $date = $letter->getAttribute('letter_date');
 
         return CarbonImmutable::parse($date->toDateString(), 'UTC');
-    }
-
-    /** @return list<array{name: string, title: string}> the second signature prints only when its name is filled */
-    private function signatories(Correspondence $letter): array
-    {
-        $signatories = [['name' => $letter->signatory_name, 'title' => $letter->signatory_title]];
-
-        if (trim($letter->second_signatory_name) !== '') {
-            $signatories[] = ['name' => $letter->second_signatory_name, 'title' => $letter->second_signatory_title];
-        }
-
-        return $signatories;
     }
 
     /** @return list<CorrespondenceLine> */

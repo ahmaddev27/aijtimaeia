@@ -93,7 +93,8 @@ final class CaseStudyLetterRenderer
             'tempDir' => $tempDir,
             'fontDir' => [...$fontDirs, dirname($font)],
             'fontdata' => $fontDefaults['fontdata'] + [
-                self::FONT_FAMILY => ['R' => basename($font), 'B' => basename($font), 'useOTL' => 0xFF],
+                // The font has no bold file. Left out, mPDF thickens the regular one; named here as its own bold, bold text prints as plain text.
+                self::FONT_FAMILY => ['R' => basename($font), 'useOTL' => 0xFF],
             ],
             'default_font' => self::FONT_FAMILY,
             'margin_left' => self::SIDE_MARGIN_MM, 'margin_right' => self::SIDE_MARGIN_MM, 'margin_top' => 15, 'margin_bottom' => 15,

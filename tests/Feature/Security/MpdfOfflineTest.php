@@ -35,7 +35,7 @@ it('builds every Mpdf through the offline factory', function () {
     $offenders = [];
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(app_path())) as $file) {
         if ($file->getExtension() === 'php' && $file->getFilename() !== 'MpdfFactory.php'
-            && str_contains((string) file_get_contents($file->getPathname()), 'new Mpdf(')) {
+            && preg_match('/new (StyleKeeping)?Mpdf\(/', (string) file_get_contents($file->getPathname())) === 1) {
             $offenders[] = $file->getPathname();
         }
     }

@@ -13,8 +13,7 @@ use Tests\Support\PdfTextLines;
 
 uses(RefreshDatabase::class);
 
-/** @param  list<array{name: string, title: string}>  $signatories */
-function correspondenceData(CorrespondenceKind $kind, array $signatories, int $lines = 1): CorrespondenceData
+function correspondenceData(CorrespondenceKind $kind, int $lines = 1): CorrespondenceData
 {
     $rows = array_map(
         fn (int $n): CorrespondenceLine => new CorrespondenceLine("اسم تجريبي {$n}", "10000000{$n}", "05900000{$n}", Gender::Male, 'مهمة تجريبية', '100.50', Currency::Ils), // @fake-pii
@@ -27,7 +26,8 @@ function correspondenceData(CorrespondenceKind $kind, array $signatories, int $l
         issuedAt: CarbonImmutable::parse('2030-03-04', 'UTC'),
         recipientName: 'مستلم تجريبي',
         recipientTitle: 'منصب المستلم التجريبي',
-        signatories: $signatories,
+        signatoryName: 'موقع تجريبي',
+        signatoryTitle: 'أمين سر لجنة الشؤون الاجتماعية',
         currency: Currency::Ils,
         totalAmount: '201.00',
         governorateName: 'محافظة تجريبية',
@@ -36,13 +36,8 @@ function correspondenceData(CorrespondenceKind $kind, array $signatories, int $l
     );
 }
 
-function oneSignatory(): array
-{
-    return [['name' => 'موقع أول', 'title' => 'أمين سر لجنة الشؤون الاجتماعية']];
-}
-
 it('prints the individual wording in order', function () {
-    $html = app(CorrespondenceRenderer::class)->html(correspondenceData(CorrespondenceKind::Individual, oneSignatory()));
+    $html = app(CorrespondenceRenderer::class)->html(correspondenceData(CorrespondenceKind::Individual));
 
     expect($html)->toContain('الأخ المناضل /')
         ->toContain('مستلم تجريبي حفظه الله')
@@ -57,7 +52,7 @@ it('prints the individual wording in order', function () {
 });
 
 it('prints the group table with a repeating header and the total row', function () {
-    $html = app(CorrespondenceRenderer::class)->html(correspondenceData(CorrespondenceKind::Group, oneSignatory(), 2));
+    $html = app(CorrespondenceRenderer::class)->html(correspondenceData(CorrespondenceKind::Group, 2));
 
     expect($html)->toContain('الموضوع: مساعدات مالية')
         ->toContain('<thead>')
@@ -74,29 +69,33 @@ it('prints the uploaded letterhead in both kinds, with nothing else to choose in
     $png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
     app(SettingsService::class)->setHeaderImage($png, null);
 
-    expect(app(CorrespondenceRenderer::class)->html(correspondenceData($kind, oneSignatory(), 2)))->toContain($png);
+    expect(app(CorrespondenceRenderer::class)->html(correspondenceData($kind, 2)))->toContain($png);
 })->with([CorrespondenceKind::Individual, CorrespondenceKind::Group]);
 
-it('centres the subject line like the case study letter', function (CorrespondenceKind $kind) {
-    $html = app(CorrespondenceRenderer::class)->html(correspondenceData($kind, oneSignatory()));
+it('centres the greeting and the subject line', function (CorrespondenceKind $kind) {
+    $html = app(CorrespondenceRenderer::class)->html(correspondenceData($kind));
 
-    expect($html)->toMatch('/\.subject \{[^}]*text-align: center;[^}]*\}/');
+    expect($html)->toMatch('/\.greeting \{[^}]*text-align: center;[^}]*\}/')
+        ->toMatch('/\.subject \{[^}]*text-align: center;[^}]*\}/');
 })->with([CorrespondenceKind::Individual, CorrespondenceKind::Group]);
 
-it('prints one signature, with the secretary title, aligned to the end when there is no second signatory', function () {
-    $html = app(CorrespondenceRenderer::class)->html(correspondenceData(CorrespondenceKind::Individual, oneSignatory()));
+it('prints one signature with the secretary title, at the left margin', function () {
+    $html = app(CorrespondenceRenderer::class)->html(correspondenceData(CorrespondenceKind::Individual));
 
-    expect($html)->toContain('موقع أول')
-        ->toContain('أمين سر لجنة الشؤون الاجتماعية')
-        ->toContain('<table class="signature" align="left">')
-        ->not->toContain('<table class="signatures">')
-        ->not->toContain('موقع ثان');
+    expect(substr_count($html, '<table class="signature" align="left">'))->toBe(1)
+        ->and($html)->toContain('موقع تجريبي')
+        ->toContain('أمين سر لجنة الشؤون الاجتماعية');
 });
+
+it('prints the headings, the name and the amount in real bold', function (CorrespondenceKind $kind) {
+    // Every text run but the plain words of the request: without a bold style all of them come out plain.
+    expect(PdfTextLines::boldRuns(app(CorrespondenceRenderer::class)->render(correspondenceData($kind))))->toBeGreaterThan(10);
+})->with([CorrespondenceKind::Individual, CorrespondenceKind::Group]);
 
 it('starts the title of the recipient under the first letter of the name', function () {
     // The title repeats the words of the name line, so both lines have one width and must start at one position.
     $data = new CorrespondenceData(...[
-        ...get_object_vars(correspondenceData(CorrespondenceKind::Individual, oneSignatory())),
+        ...get_object_vars(correspondenceData(CorrespondenceKind::Individual)),
         'recipientTitle' => 'مستلم تجريبي حفظه الله',
     ]);
 
@@ -109,29 +108,22 @@ it('starts the title of the recipient under the first letter of the name', funct
 
 it('prints no empty line when the recipient has no title', function () {
     $data = new CorrespondenceData(...[
-        ...get_object_vars(correspondenceData(CorrespondenceKind::Individual, oneSignatory())),
+        ...get_object_vars(correspondenceData(CorrespondenceKind::Individual)),
         'recipientTitle' => ' ',
     ]);
 
     expect(substr_count(app(CorrespondenceRenderer::class)->html($data), '<td class="salutation"'))->toBe(1);
 });
 
-it('prints two signatures side by side when there is a second signatory', function () {
-    $signatories = [...oneSignatory(), ['name' => 'موقع ثان', 'title' => 'صفة الموقع الثاني']];
-    $html = app(CorrespondenceRenderer::class)->html(correspondenceData(CorrespondenceKind::Individual, $signatories));
-
-    expect($html)->toContain('موقع أول')->toContain('موقع ثان')->toContain('صفة الموقع الثاني')->toContain('<table class="signatures">');
-});
-
 it('still renders the closing and the signature when the reason is as long as a case description may be', function () {
     $long = trim(str_repeat('ظروف اقتصادية صعبة جدا ومستمرة منذ مدة طويلة ', 110));
-    $data = correspondenceData(CorrespondenceKind::Individual, oneSignatory());
+    $data = correspondenceData(CorrespondenceKind::Individual);
     $data = new CorrespondenceData(...[...get_object_vars($data), 'reason' => mb_substr($long, 0, 5000)]);
     $renderer = app(CorrespondenceRenderer::class);
 
     $pdf = $renderer->render($data);
 
     expect($pdf)->toStartWith('%PDF')
-        ->and($renderer->html($data))->toContain('وتفضلوا بقبول فائق الاحترام')->toContain('موقع أول')
+        ->and($renderer->html($data))->toContain('وتفضلوا بقبول فائق الاحترام')->toContain('موقع تجريبي')
         ->and(PdfTextLines::of($pdf))->not->toBeEmpty();
 });

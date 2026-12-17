@@ -26,7 +26,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Creates a correspondence (#247). One transaction: the chosen studies are re-read under a row lock (the client's
  * ids are the only thing trusted, never an amount), the rules are checked on what was read, the outgoing number is
- * reserved last so its lock stays short, and the letter keeps the amounts, the recipient and the signatories as
+ * reserved last so its lock stays short, and the letter keeps the amounts, the recipient and the signatory as
  * they are now. A group is one governorate and one currency: amounts are never summed across currencies.
  */
 class CorrespondenceService
@@ -193,7 +193,7 @@ class CorrespondenceService
     }
 
     /**
-     * The recipient and the signatories as they are at this moment.
+     * The recipient and the signatory as they are at this moment.
      *
      * @return array<string, string>
      */
@@ -206,8 +206,6 @@ class CorrespondenceService
             'recipient_title' => $letter->recipientTitle,
             'signatory_name' => $letter->signatoryName,
             'signatory_title' => (string) config('letter.signatory_title'),
-            'second_signatory_name' => $letter->secondSignatoryName,
-            'second_signatory_title' => $letter->secondSignatoryTitle,
         ];
     }
 

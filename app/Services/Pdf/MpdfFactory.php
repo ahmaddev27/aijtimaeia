@@ -17,6 +17,6 @@ class MpdfFactory
      */
     public function make(array $config, ?ClientInterface $http = null): Mpdf
     {
-        return new Mpdf($config, new SimpleContainer(['httpClient' => $http ?? new OfflineHttpClient]));
+        return new StyleKeepingMpdf($config, new SimpleContainer(['httpClient' => $http ?? new OfflineHttpClient]));
     }
 }

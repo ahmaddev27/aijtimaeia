@@ -14,18 +14,16 @@
         .recipient { font-weight: bold; margin: 2px 0; border-collapse: collapse; }
         .recipient td { text-align: right; vertical-align: top; white-space: nowrap; padding: 0; }
         .recipient .salutation { padding-left: 5px; }
-        .greeting { margin: 10px 0 2px 0; font-weight: bold; }
+        .greeting { margin: 14px 0 2px 0; text-align: center; font-weight: bold; }
         .subject { font-weight: bold; font-size: {{ $fontSize + 2 }}pt; text-align: center; margin: 10px 0; }
         .body { margin: 8px 0; text-align: justify; }
         table.lines { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: {{ $fontSize - 3 }}pt; border: 2px solid #000; }
         table.lines th, table.lines td { border: 1px solid #000; padding: 5px 4px; text-align: center; color: #000; background-color: #FFFFFF; }
         table.lines th { font-weight: bold; background-color: #D9D9D9; }
-        table.lines tr.total td { font-weight: bold; }
+        table.lines tr.total td, table.lines td.name, table.lines td.amount { font-weight: bold; }
         .closing { margin-top: 18px; text-align: center; font-weight: bold; }
         .signature { margin-top: 40px; border-collapse: collapse; font-weight: bold; }
         .signature td { text-align: center; white-space: nowrap; padding: 0; }
-        table.signatures { width: 100%; margin-top: 40px; border-collapse: collapse; }
-        table.signatures td { text-align: center; font-weight: bold; vertical-align: top; padding: 0 6px; }
     </style>
 </head>
 <body dir="rtl">
@@ -77,10 +75,10 @@
         @foreach ($data->lines as $index => $line)
             <tr>
                 <td>{!! $ltr->ltr((string) ($index + 1)) !!}</td>
-                <td>{{ $line->name }}</td>
+                <td class="name">{{ $line->name }}</td>
                 <td>{!! $ltr->ltr($line->nationalId) !!}</td>
                 <td>{!! $ltr->ltr($line->phone) !!}</td>
-                <td>{!! $ltr->money(\App\Support\Money::exact($line->amount, $line->currency)) !!}</td>
+                <td class="amount">{!! $ltr->money(\App\Support\Money::exact($line->amount, $line->currency)) !!}</td>
             </tr>
         @endforeach
             <tr class="total">
@@ -96,19 +94,6 @@
 
 <div class="closing">وتفضلوا بقبول فائق الاحترام</div>
 
-@if (count($data->signatories) === 1)
-@include('pdf.partials.signature', ['lines' => [$data->signatories[0]['name'], $data->signatories[0]['title']]])
-@else
-<table class="signatures">
-    <tr>
-    @foreach ($data->signatories as $signatory)
-        <td>
-            <div>{{ $signatory['name'] }}</div>
-            <div>{{ $signatory['title'] }}</div>
-        </td>
-    @endforeach
-    </tr>
-</table>
-@endif
+@include('pdf.partials.signature', ['lines' => [$data->signatoryName, $data->signatoryTitle]])
 </body>
 </html>

@@ -679,7 +679,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 الفهارس: `uq_settings_key` UNIQUE `(key)`، `idx_settings_updated_by` `(updated_by)` (FK، SET NULL).
 
-المفاتيح المعتمدة: `letter.signatory_name`، `letter.recipient_name`، `letter.recipient_title`، `letter.second_signatory_name`، `letter.second_signatory_title` (الأربعة الأخيرة للمراسلة فقط، #247)، `letter.header_mode` (`blank` | `image`)، `letter.header_image` (data URI، حد أقصى 1MB، محفوظ في القاعدة وليس على القرص)، `letter.paper_size` (`A4` | `A5`، الافتراضي `A4`)، `export.max_pdf_rows` (عدد صحيح، الافتراضي 1000، المدى 100-5000).
+المفاتيح المعتمدة: `letter.signatory_name`، `letter.recipient_name`، `letter.recipient_title` (الأخيران للمراسلة فقط، #247)، `letter.header_mode` (`blank` | `image`)، `letter.header_image` (data URI، حد أقصى 1MB، محفوظ في القاعدة وليس على القرص)، `letter.paper_size` (`A4` | `A5`، الافتراضي `A4`)، `export.max_pdf_rows` (عدد صحيح، الافتراضي 1000، المدى 100-5000).
 
 قواعد الصورة والكاش:
 - التحقق من `letter.header_image` بفحص حقيقي لبايتات الصورة بعد فك الـ data URI (PNG أو JPG فقط، لا SVG)، وبحجم مفكوك ≤ 1MB، لا بالاعتماد على الامتداد أو نوع MIME المُرسَل.
@@ -687,11 +687,11 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 - ترويسة الكتاب (`header_mode`/`header_image`) و`paper_size` تُطبَّق وقت الطباعة (من الإعدادات الحالية)، وكذلك الموقِّع: كلها تُقرأ دائماً من الإعدادات الحالية ولا تُنسخ إلى الدراسة. قرار صاحب المنتج بتاريخ 2026-11-26 (افتراض 26 في SRS). حُذفت الأعمدة `recipient_name` و`recipient_title` و`signatory_name` من `case_studies`. وحُذف المرسل إليه من كتاب الدراسة (قرار صاحب المنتج بتاريخ 2026-12-07، #202) ثم أُعيد في المراسلة فقط (#247) بالمفتاحين `letter.recipient_*` نفسيهما.
 
 ### 3.10.1 `correspondences` و`correspondence_case_studies` (المراسلات، #247)
-`correspondences`: `kind` (`individual` | `group`)، `outgoing_number` و`outgoing_year` (فريد معاً، من تسلسل `document_sequences` نفسه)، `letter_date`، `governorate_id` (قد يكون NULL في الفردية)، `currency`، `total_amount` DECIMAL(14,2)، `studies_count`، `reason` (للفردية فقط: سبب الكتاب المجمَّد عند الإنشاء من وصف حالة الدراسة عبر `LetterReason`، فلا تغيّره إعادة الطباعة؛ والمراسلات الأقدم تحمل ما كُتب وقتها)، لقطة الأطراف `recipient_name` و`recipient_title` و`signatory_name` و`signatory_title` و`second_signatory_name` و`second_signatory_title`، `created_by`، والطوابع. فهارس: `uq_correspondences_outgoing`، المحافظة، المنشئ.
+`correspondences`: `kind` (`individual` | `group`)، `outgoing_number` و`outgoing_year` (فريد معاً، من تسلسل `document_sequences` نفسه)، `letter_date`، `governorate_id` (قد يكون NULL في الفردية)، `currency`، `total_amount` DECIMAL(14,2)، `studies_count`، `reason` (للفردية فقط: سبب الكتاب المجمَّد عند الإنشاء من وصف حالة الدراسة عبر `LetterReason`، فلا تغيّره إعادة الطباعة؛ والمراسلات الأقدم تحمل ما كُتب وقتها)، لقطة الأطراف `recipient_name` و`recipient_title` و`signatory_name` و`signatory_title`، وعمودا `second_signatory_name` و`second_signatory_title` لم يعودا مستعملين (أُلغي الموقّع الثاني في 2026-12-16)، `created_by`، والطوابع. فهارس: `uq_correspondences_outgoing`، المحافظة، المنشئ.
 
 `correspondence_case_studies`: `correspondence_id` (cascade) و`case_study_id` (restrict) و`amount` و`currency` لقطة وقت الإنشاء. فريد على الزوج `uq_correspondence_case_studies_pair`، وفهرس `idx_correspondence_case_studies_study` لإيجاد المراسلات السابقة لدراسة.
 
-إعادة الطباعة تقرأ هذين الجدولين ولقطة الشخص في الدراسة فقط. مفاتيح الإعدادات المضافة: `letter.recipient_name` و`letter.recipient_title` (أُعيد استعمالهما، ولا يُطبعان في كتاب الدراسة) و`letter.second_signatory_name` و`letter.second_signatory_title`.
+إعادة الطباعة تقرأ هذين الجدولين ولقطة الشخص في الدراسة فقط. مفاتيح الإعدادات المضافة: `letter.recipient_name` و`letter.recipient_title` (أُعيد استعمالهما، ولا يُطبعان في كتاب الدراسة).
 
 ### 3.11 `users` (إضافات على جدول Laravel)
 
