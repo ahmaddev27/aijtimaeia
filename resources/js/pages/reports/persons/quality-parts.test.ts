@@ -39,6 +39,21 @@ describe('CountBadge', () => {
         expect(html).not.toContain('data-slot="badge"');
         expect(html).not.toContain('href');
     });
+
+    it.each(['open', 'resolved', 'dismissed'])(
+        'keeps the figure of a linked «%s» badge readable under the pointer',
+        (value) => {
+            const html = renderToStaticMarkup(
+                createElement(CountBadge, {
+                    row: { value, name: 'بند', total: 32, href: '/x' },
+                }),
+            );
+
+            expect(html).toContain('href="/x"');
+            expect(html).toContain('hover:bg-');
+            expect(html).not.toContain('hover:bg-primary/90');
+        },
+    );
 });
 
 describe('EmptyTypes', () => {

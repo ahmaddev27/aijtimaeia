@@ -15,6 +15,14 @@ const TONE_SOFT: Record<Tone, string> = {
     neutral: 'bg-muted text-muted-foreground',
 };
 
+/** The hover of a linked badge: the badge's own one is nearly black, which hides these dark texts. */
+const TONE_HOVER: Record<Tone, string> = {
+    good: '[a&]:hover:bg-primary/20',
+    warning: '[a&]:hover:bg-amber-200 dark:[a&]:hover:bg-amber-400/25',
+    danger: '[a&]:hover:bg-destructive/20',
+    neutral: '[a&]:hover:bg-muted-foreground/20',
+};
+
 const TONE_BAR: Record<Tone, string> = {
     good: 'bg-primary',
     warning: 'bg-amber-500',
@@ -124,9 +132,11 @@ export function CountBadge({ row }: { row: CountRow }) {
         return <span className="text-muted-foreground tabular-nums">0</span>;
     }
 
+    const tone = STATUS_TONE[row.value] ?? 'neutral';
     const className = cn(
         'border-transparent text-sm tabular-nums max-lg:min-h-11 max-lg:min-w-11',
-        TONE_SOFT[STATUS_TONE[row.value] ?? 'neutral'],
+        TONE_SOFT[tone],
+        TONE_HOVER[tone],
     );
 
     return row.href ? (

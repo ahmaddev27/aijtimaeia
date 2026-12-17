@@ -71,7 +71,8 @@ export const hasRowActions = (rules: RowActionRules): boolean =>
 /** Edit and delete follow the server's rule (CaseStudyEditService::lockPending): a pending study only. */
 const isPending = (row: ActionRow): boolean => row.status.value === 'pending';
 
-const buttonClass = 'size-11 md:size-11';
+/** The 44px touch rule of app.css covers buttons, not the links drawn as buttons, so those two ask for it here. */
+const linkTarget = 'pointer-coarse:min-h-11 pointer-coarse:min-w-11';
 
 function SendButton({
     row,
@@ -91,7 +92,7 @@ function SendButton({
                 asChild
                 variant="ghost"
                 size="icon"
-                className={buttonClass}
+                className={linkTarget}
                 aria-label={label}
             >
                 <Link href={show(row.id, { query: { send: 1 } })}>
@@ -110,7 +111,6 @@ function SendButton({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className={buttonClass}
                 icon={actionIcons.sendCorrespondence}
                 aria-label={label}
                 aria-describedby={state.kind === 'off' ? reasonId : undefined}
@@ -146,7 +146,6 @@ function OffIcon({
                 type="button"
                 variant={variant}
                 size="icon"
-                className={buttonClass}
                 icon={icon}
                 aria-label={label}
                 aria-describedby={reasonId}
@@ -173,7 +172,7 @@ function EditIcon({ row, reason }: { row: ActionRow; reason: string | null }) {
             asChild
             variant="ghost"
             size="icon"
-            className={buttonClass}
+            className={linkTarget}
             aria-label={label}
         >
             <Link href={edit(row.id)}>
@@ -210,7 +209,6 @@ function DeleteIcon({
             type="button"
             variant="soft-destructive"
             size="icon"
-            className={buttonClass}
             icon={actionIcons.delete}
             aria-label={label}
             onClick={() => onDelete(row.id)}
@@ -235,13 +233,13 @@ export function RowActions({
     return (
         <div
             data-slot="row-actions"
-            className="flex flex-wrap items-center gap-1"
+            // `w-max` keeps the icons on one line: a table cell may otherwise shrink to the width of one icon.
+            className="flex w-max items-center gap-1"
         >
             {rules.canPrint && (
                 <DownloadButton
                     variant="ghost"
                     size="icon"
-                    className={buttonClass}
                     icon={actionIcons.print}
                     aria-label={`طباعة دراسة الحالة ${row.number}`}
                     href={letter(row.id).url}
