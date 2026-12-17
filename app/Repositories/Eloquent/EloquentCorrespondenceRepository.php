@@ -11,11 +11,11 @@ use Illuminate\Support\Facades\DB;
 
 class EloquentCorrespondenceRepository implements CorrespondenceRepository
 {
-    /** The columns of a row and of a letter: everything the table holds. */
+    /** The columns of a row and of a letter: everything the table holds but the unused second signatory. */
     private const COLUMNS = [
         'id', 'kind', 'outgoing_number', 'outgoing_year', 'letter_date', 'governorate_id', 'governorate_name', 'currency', 'total_amount',
         'studies_count', 'reason', 'recipient_name', 'recipient_title', 'signatory_name', 'signatory_title',
-        'second_signatory_name', 'second_signatory_title', 'created_by', 'created_at',
+        'created_by', 'created_at',
     ];
 
     public function create(array $attributes): Correspondence

@@ -13,8 +13,6 @@ const FIELD_TAB: Record<string, LetterTabKey> = {
     signatory_name: 'signatory',
     recipient_name: 'correspondence',
     recipient_title: 'correspondence',
-    second_signatory_name: 'correspondence',
-    second_signatory_title: 'correspondence',
     header_mode: 'paper',
     paper_size: 'paper',
     max_pdf_rows: 'paper',

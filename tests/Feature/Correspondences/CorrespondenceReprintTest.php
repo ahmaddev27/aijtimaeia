@@ -3,6 +3,7 @@
 use App\Models\Correspondence;
 use App\Models\Governorate;
 use App\Services\Correspondences\CorrespondenceDocumentService;
+use App\Services\Pdf\CorrespondenceRenderer;
 use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,7 @@ it('reprints the same data after an amount, a recipient or a signatory changes',
     DB::table('case_studies')->update(['amount' => '999.00']);
     app(SettingsService::class)->update([
         SettingsService::RECIPIENT_NAME => 'مستلم جديد',
-        SettingsService::SECOND_SIGNATORY_NAME => 'موقع جديد',
+        SettingsService::SIGNATORY_NAME => 'موقع جديد',
     ], null);
 
     expect($documents->data(Correspondence::query()->findOrFail($letter->id)))->toEqual($before);
@@ -71,14 +72,14 @@ it('reprints the same lines after the study and its person are edited', function
         ->and($after->lines[0]->name)->toBe('اسم تجريبي للدراسة');
 });
 
-it('prints one signature when there is no second signatory and two when there is', function () {
+it('prints one signature even on a letter that was stored with a second one', function () {
     $letter = groupLetter();
-    $documents = app(CorrespondenceDocumentService::class);
+    DB::table('correspondences')->update(['second_signatory_name' => 'موقع ثان', 'second_signatory_title' => 'صفة']);
 
-    expect($documents->data($letter)->signatories)->toHaveCount(1);
+    $html = app(CorrespondenceRenderer::class)->html(app(CorrespondenceDocumentService::class)->data($letter->fresh()));
 
-    $letter->forceFill(['second_signatory_name' => 'موقع ثان', 'second_signatory_title' => 'صفة'])->save();
-    expect($documents->data($letter->fresh())->signatories)->toHaveCount(2);
+    expect($html)->not->toContain('موقع ثان')
+        ->and(substr_count($html, 'class="signature"'))->toBe(1);
 });
 
 it('lists the letters and shares the page props', function () {
