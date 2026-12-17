@@ -5,6 +5,7 @@ use App\Services\Backup\MysqldumpCommand;
 use App\Services\DataCopy\DataCopyFailedException;
 use App\Services\DataCopy\SqlDumpStreamer;
 use App\Services\Export\ExportConcurrencyGuard;
+use App\Support\BusinessTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Exceptions\StreamedResponseException;
 use Spatie\Activitylog\Models\Activity;
@@ -48,7 +49,7 @@ it('streams the gzip dump uncached with the date in the file name', function () 
     expect(gzdecode($content))->toContain('CREATE TABLE persons')
         ->and($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and($response->headers->get('Content-Type'))->toContain('application/gzip')
-        ->and($response->headers->get('Content-Disposition'))->toContain('data-copy-'.now()->format('Ymd'))->toContain('.sql.gz');
+        ->and($response->headers->get('Content-Disposition'))->toContain('data-copy-'.BusinessTime::now()->format('Ymd'))->toContain('.sql.gz');
 });
 
 it('writes one audit entry with the format and the counts', function () {
