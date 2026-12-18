@@ -168,7 +168,7 @@ describe('ExternalStatsSection links', () => {
 
         expect(
             Object.fromEntries(
-                target('عرض حالات معتمدة لم تدخل كشفاً').searchParams,
+                target('عرض حالات جديدة لم تدخل كشفاً').searchParams,
             ),
         ).toEqual({ status: 'governorate_approved' });
         expect(

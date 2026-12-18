@@ -17,7 +17,7 @@ it('still reads the removed humanitarian stages of old audit entries in Arabic',
 })->with([
     ['pending_governorate', 'بانتظار المحافظة'],
     ['governorate_declined', 'غير معتمد من المحافظة'],
-    ['governorate_approved', 'معتمدة'],
+    ['governorate_approved', 'جديدة'],
 ]);
 
 it('still reads the removed permission of old role entries in Arabic, and any other unknown name as it is', function () {

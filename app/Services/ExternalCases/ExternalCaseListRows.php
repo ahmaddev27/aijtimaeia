@@ -4,6 +4,7 @@ namespace App\Services\ExternalCases;
 
 use App\Models\ExternalCase;
 use App\Repositories\Contracts\ExternalPersonRepository;
+use App\Services\Correspondences\ExternalCaseLetterStateService;
 use App\Services\Lookups\LookupMapCache;
 
 /**
@@ -40,6 +41,8 @@ class ExternalCaseListRows
             'created_at' => $this->presenter->dateTime($case->created_at),
             // The server's own rule for edit and delete: approved and in no batch.
             'editable' => $case->isEditable(),
+            // Only the letter icon reads it: a letter needs the person's gender.
+            'gender_known' => ExternalCaseLetterStateService::hasGender((array) $case->person_snapshot),
         ], array_values($cases));
     }
 }

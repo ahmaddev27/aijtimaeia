@@ -18,9 +18,10 @@ use Illuminate\Support\LazyCollection;
 
 class EloquentExternalCaseListRepository implements ExternalCaseListRepository
 {
+    // The snapshot is read only for its gender: a letter cannot be made without it.
     private const COLUMNS = [
         'id', 'external_person_id', 'governorate_id', 'outgoing_number', 'outgoing_year', 'letter_date',
-        'amount', 'currency', 'status', 'batch_id', 'created_at',
+        'amount', 'currency', 'status', 'batch_id', 'created_at', 'person_snapshot',
     ];
 
     public function __construct(private readonly ExternalCaseRepository $cases) {}

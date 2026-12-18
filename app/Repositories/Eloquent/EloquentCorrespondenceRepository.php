@@ -24,6 +24,8 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
 
     private const EXTERNAL_PIVOT = 'correspondence_external_cases';
 
+    private bool $externalTableFound = false;
+
     public function create(array $attributes): Correspondence
     {
         return Correspondence::query()->create($attributes);
@@ -172,8 +174,13 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
             ->select(['pivot.external_case_id', 'letter.id', 'letter.outgoing_number', 'letter.outgoing_year']);
     }
 
+    /** Only a found table is remembered: it never goes away, while a missing one may appear when the owner migrates. */
     public function externalLettersAvailable(): bool
     {
-        return Schema::hasTable(self::EXTERNAL_PIVOT);
+        if ($this->externalTableFound) {
+            return true;
+        }
+
+        return $this->externalTableFound = Schema::hasTable(self::EXTERNAL_PIVOT);
     }
 }

@@ -101,7 +101,7 @@ export default function ExternalCaseBatchCreate({
             <PageContainer>
                 <PageHeader
                     title="إنشاء كشف"
-                    description="اختر من الطلبات المعتمدة التي لم تدخل كشفاً بعد. تنتقل الطلبات المختارة إلى «بالكشف» ولا يمكن تعديلها أو حذفها بعدها."
+                    description="اختر من الحالات الجديدة التي لم تدخل كشفاً بعد. تنتقل الطلبات المختارة إلى «بالكشف» ولا يمكن تعديلها أو حذفها بعدها."
                 />
 
                 {chooser && (
@@ -131,8 +131,8 @@ export default function ExternalCaseBatchCreate({
                         kind="none"
                         title={
                             chooser && candidates.governorate_id === null
-                                ? 'اختر المحافظة لعرض طلباتها المعتمدة'
-                                : 'لا توجد طلبات معتمدة بانتظار الكشف'
+                                ? 'اختر المحافظة لعرض حالاتها الجديدة'
+                                : 'لا توجد حالات جديدة بانتظار الكشف'
                         }
                     />
                 ) : (
