@@ -7,6 +7,8 @@ import { show as showDisbursement } from '@/routes/external-disbursements';
 export type CaseActionRow = ActionRow & {
     /** The server's rule for edit and delete: approved and in no batch. */
     editable: boolean;
+    /** Why a disbursed case with no letter cannot get one (no gender), or null. */
+    send_blocked?: string | null;
 };
 
 /** The words and places of the humanitarian list's row icons; the icons themselves are shared with the studies list. */
@@ -25,6 +27,6 @@ export const caseRowKit: RowActionKit<CaseActionRow> = {
         disburse: (id) => showDisbursement(id).url,
         letterPdf: (letterId) => pdf(letterId).url,
     },
-    askBlocked: () => null,
+    askBlocked: (row) => row.send_blocked ?? null,
     changeable: (row) => row.editable,
 };

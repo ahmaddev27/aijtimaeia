@@ -109,6 +109,54 @@ it('reads the current letters of the whole page in one query', function () {
     expect($reads)->toHaveCount(1);
 });
 
+/** The probes of the database's schema catalogue that a request made. */
+function schemaProbes(): int
+{
+    return collect(DB::getQueryLog())->filter(fn (array $q): bool => str_contains($q['query'], 'information_schema'))->count();
+}
+
+it('asks the database whether the letter table exists at most once per request', function () {
+    $case = rowCase($this->alpha, ExternalCaseStatus::Disbursed);
+    $this->actingAs(iconUser($this->alpha));
+
+    DB::enableQueryLog();
+    $this->get(route('external-cases.index'))->assertOk();
+    expect(schemaProbes())->toBeLessThanOrEqual(1);
+
+    DB::flushQueryLog();
+    $this->app->forgetScopedInstances();
+    $this->get(route('external-cases.show', $case))->assertOk();
+    expect(schemaProbes())->toBeLessThanOrEqual(1);
+});
+
+it('shares one letter repository inside a request and a new one for the next', function () {
+    $first = $this->app->make(CorrespondenceRepository::class);
+
+    expect($this->app->make(CorrespondenceRepository::class))->toBe($first);
+
+    $this->app->forgetScopedInstances();
+    expect($this->app->make(CorrespondenceRepository::class))->not->toBe($first);
+});
+
+it('turns the letter icon and the case page button off up front for a disbursed case with no gender', function () {
+    $noGender = rowCase($this->alpha, ExternalCaseStatus::Disbursed, ['person_snapshot' => ['full_name' => 'اسم تجريبي', 'national_id' => FakeNationalId::withChecksum()]]);
+    $withGender = rowCase($this->alpha, ExternalCaseStatus::Disbursed);
+    $this->actingAs(iconUser($this->alpha));
+
+    $rows = collect($this->get(route('external-cases.index'))->assertOk()->viewData('page')['props']['cases']['data'])->keyBy('id');
+    expect($rows[$noGender->id]['send_blocked'])->toBe(__('correspondences.external_gender_missing'))
+        ->and($rows[$withGender->id]['send_blocked'])->toBeNull();
+
+    $this->get(route('external-cases.show', $noGender))->assertInertia(fn (Assert $page) => $page
+        ->where('correspondence.mode', 'create')->where('correspondence.disabled_reason', __('correspondences.external_gender_missing')));
+    $this->get(route('external-cases.show', $withGender))->assertInertia(fn (Assert $page) => $page
+        ->where('correspondence.disabled_reason', null));
+
+    $this->post(route('external-cases.correspondence.store', $noGender))
+        ->assertSessionHasErrors(['external_case' => __('correspondences.errors.gender_missing_case')]);
+    expect(Correspondence::query()->count())->toBe(0);
+});
+
 it('shows the case page its button: make, print, disburse first, or nothing yet', function () {
     $user = iconUser($this->alpha);
     $disbursed = rowCase($this->alpha, ExternalCaseStatus::Disbursed);

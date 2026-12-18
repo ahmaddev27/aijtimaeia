@@ -132,10 +132,15 @@ class RepositoryServiceProvider extends ServiceProvider
         CorrespondenceStudyRepository::class => EloquentCorrespondenceStudyRepository::class,
     ];
 
+    /** Contracts that remember an answer for one request, so every service of the request shares one instance. */
+    private const SCOPED = [CorrespondenceRepository::class];
+
     public function register(): void
     {
         foreach (static::BINDINGS as $contract => $implementation) {
-            $this->app->bind($contract, $implementation);
+            in_array($contract, self::SCOPED, true)
+                ? $this->app->scoped($contract, $implementation)
+                : $this->app->bind($contract, $implementation);
         }
     }
 }

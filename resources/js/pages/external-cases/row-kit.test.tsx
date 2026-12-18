@@ -94,6 +94,16 @@ describe('the humanitarian row icons', () => {
         ).toEqual({ kind: 'off', reason: 'يحتاج اعتماد' });
     });
 
+    it('is off with the server reason for a disbursed case that cannot get a letter', () => {
+        expect(
+            sendState(
+                row({ send_blocked: 'جنس صاحب الحالة غير مسجّل' }),
+                rules,
+                caseRowKit,
+            ),
+        ).toEqual({ kind: 'off', reason: 'جنس صاحب الحالة غير مسجّل' });
+    });
+
     it('keeps the order print, correspondence, edit, delete with the case words', () => {
         const { container } = draw(row());
 

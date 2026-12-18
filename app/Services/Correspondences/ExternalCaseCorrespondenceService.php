@@ -5,7 +5,6 @@ namespace App\Services\Correspondences;
 use App\Enums\AuditLogName;
 use App\Enums\CorrespondenceKind;
 use App\Enums\ExternalCaseStatus;
-use App\Enums\Gender;
 use App\Models\Correspondence;
 use App\Models\ExternalCase;
 use App\Models\User;
@@ -42,7 +41,9 @@ class ExternalCaseCorrespondenceService
             $case = $this->lockDisbursed($caseId);
             $this->assertNoCurrentLetter($case);
             $snapshot = $case->person_snapshot;
-            Gender::tryFrom((string) ($snapshot['gender'] ?? '')) !== null || throw $this->refused('gender_missing_case');
+            if (! ExternalCaseLetterStateService::hasGender($snapshot)) {
+                throw $this->refused('gender_missing_case');
+            }
 
             $letter = $this->issuer->issue(
                 CorrespondenceKind::Individual,
