@@ -17,7 +17,10 @@ final class FakeNationalId
      */
     private static array $issued = [];
 
-    /** Nine digits whose check digit is correct, or deliberately wrong when $valid is false. Never the same twice. */
+    /**
+     * Nine digits whose check digit is correct, or deliberately wrong when $valid is false. Never the same twice.
+     * Never starts with 05: a query that starts like a mobile number is searched as a phone, so no prefix of a fake id may take that shape.
+     */
     public static function withChecksum(bool $valid = true): string
     {
         do {
@@ -28,6 +31,7 @@ final class FakeNationalId
         } while (
             NationalId::hasValidChecksum($id) !== $valid
             || count_chars($id, 3) === $id[0]
+            || str_starts_with($id, '05')
             || isset(self::$issued[$id])
         );
 
