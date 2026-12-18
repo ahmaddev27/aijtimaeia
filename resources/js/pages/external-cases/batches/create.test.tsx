@@ -146,7 +146,7 @@ describe('refused governorate choice', () => {
             'المحافظة المختارة غير صالحة.',
         );
         expect(
-            screen.getByText('اختر المحافظة لعرض طلباتها المعتمدة'),
+            screen.getByText('اختر المحافظة لعرض حالاتها الجديدة'),
         ).toBeTruthy();
     });
 

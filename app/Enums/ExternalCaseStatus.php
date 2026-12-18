@@ -14,7 +14,7 @@ enum ExternalCaseStatus: string implements HasArabicLabel
     public function label(): string
     {
         return match ($this) {
-            self::GovernorateApproved => 'معتمدة',
+            self::GovernorateApproved => 'جديدة',
             self::InBatch => 'بالكشف',
             self::Disbursed => 'تم الصرف',
             self::Rejected => 'مرفوضة',

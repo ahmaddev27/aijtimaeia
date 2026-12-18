@@ -58,7 +58,7 @@ test.describe('external cases (governorate A user)', () => {
         ).toBe('%PDF-');
     });
 
-    test('a new case is approved at once, with no governorate decision', async ({
+    test('a new case is new at once, with no governorate decision', async ({
         page,
     }) => {
         await lookUp(page, fakeNationalId());
@@ -66,7 +66,7 @@ test.describe('external cases (governorate A user)', () => {
         await page.getByRole('button', { name: 'حفظ الحالة' }).click();
 
         await expect(page).toHaveURL(/\/external-cases\/\d+$/);
-        await expect(page.getByText('معتمدة').first()).toBeVisible();
+        await expect(page.getByText('جديدة').first()).toBeVisible();
         await expect(page.getByText('قرار المحافظة')).toHaveCount(0);
         await expect(page.getByRole('link', { name: 'تعديل' })).toBeVisible();
     });

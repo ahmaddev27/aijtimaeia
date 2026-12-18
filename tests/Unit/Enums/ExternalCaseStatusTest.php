@@ -3,7 +3,7 @@
 use App\Enums\ExternalCaseStatus;
 
 it('labels every status in Arabic as the design says', function () {
-    expect(ExternalCaseStatus::GovernorateApproved->label())->toBe('معتمدة')
+    expect(ExternalCaseStatus::GovernorateApproved->label())->toBe('جديدة')
         ->and(ExternalCaseStatus::InBatch->label())->toBe('بالكشف')
         ->and(ExternalCaseStatus::Disbursed->label())->toBe('تم الصرف')
         ->and(ExternalCaseStatus::Rejected->label())->toBe('مرفوضة');

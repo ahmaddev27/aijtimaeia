@@ -83,7 +83,7 @@ test.describe('external case batches (all-governorates user)', () => {
         await page.goto(CREATE_URL);
 
         await expect(
-            page.getByText('اختر المحافظة لعرض طلباتها المعتمدة'),
+            page.getByText('اختر المحافظة لعرض حالاتها الجديدة'),
         ).toBeVisible();
     });
 });

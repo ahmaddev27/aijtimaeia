@@ -779,7 +779,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 الفهارس: `(governorate_id, status, created_at)` لقائمة المحافظة، و`(external_person_id, status)` لطلبات الشخص السابقة، و`UNIQUE (outgoing_number, outgoing_year)`، و`batch_id`، و`idx_external_cases_letter_date` و`idx_external_cases_status_letter_date`، و`idx_external_cases_disbursed_at` و`idx_external_cases_rejected_at` لمجاميع لوحة التحكم الشهرية (#207)، وفهرس لكل مفتاح مستخدم أجنبي آخر. بحث شاشة الاعتماد برقم الصادر يمر عبر الفريد، وقفل الصف والبطاقة عبر المفتاح الأساسي، والتصدير بالتدفق `lazyByIdDesc` عبر المفتاح الأساسي.
 
-**`external_case_batches`:** `batch_number` + `batch_year` (فريدان معاً)، `governorate_id`، `created_by`، timestamps (تاريخ الكشف هو `created_at`). يضم كشفاً واحداً من الحالات الإنسانية المعتمدة (حتى 100 حالة) لمحافظة واحدة. الفهارس: `uq_external_case_batches_number_year` (UNIQUE)، و`idx_external_case_batches_gov_id` لقائمة المحافظة مرتّبة بالأحدث بلا filesort، و`idx_external_case_batches_year` لفلتر السنة، و`idx_external_case_batches_created_by`. حالات الكشف تُقرأ عبر `idx_external_cases_batch`، والمرشّحة للكشف عبر `(governorate_id, status, created_at)`. كل إنشاء وطباعة وتصدير يُدقَّق (نوع الموضوع `external_case_batch`).
+**`external_case_batches`:** `batch_number` + `batch_year` (فريدان معاً)، `governorate_id`، `created_by`، timestamps (تاريخ الكشف هو `created_at`). يضم كشفاً واحداً من الحالات الإنسانية الجديدة (حتى 100 حالة) لمحافظة واحدة. الفهارس: `uq_external_case_batches_number_year` (UNIQUE)، و`idx_external_case_batches_gov_id` لقائمة المحافظة مرتّبة بالأحدث بلا filesort، و`idx_external_case_batches_year` لفلتر السنة، و`idx_external_case_batches_created_by`. حالات الكشف تُقرأ عبر `idx_external_cases_batch`، والمرشّحة للكشف عبر `(governorate_id, status, created_at)`. كل إنشاء وطباعة وتصدير يُدقَّق (نوع الموضوع `external_case_batch`).
 
 **تسلسل الأرقام:** رقم الصادر ورقم الكشف من `document_sequences` بآلية قفل الصف نفسها (القسم 3.9)، لكن باسمي تسلسل مستقلين (`external_case_outgoing` و`external_case_batch`)، فلا يتحرك تسلسل دراسة الحالة (`case_study_outgoing`) بأي منهما.
 
@@ -1022,7 +1022,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 | القيمة | التسمية |
 |---|---|
-| `governorate_approved` | معتمدة |
+| `governorate_approved` | جديدة |
 | `in_batch` | بالكشف |
 | `disbursed` | تم الصرف |
 | `rejected` | مرفوضة |

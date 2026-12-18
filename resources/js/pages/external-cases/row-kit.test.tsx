@@ -134,7 +134,7 @@ describe('the humanitarian row icons', () => {
 
         draw(
             row({
-                status: { value: 'governorate_approved', label: 'معتمدة' },
+                status: { value: 'governorate_approved', label: 'جديدة' },
                 editable: true,
             }),
         );
