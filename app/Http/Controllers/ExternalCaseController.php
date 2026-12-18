@@ -8,6 +8,8 @@ use App\Http\Requests\ExternalCases\EditExternalCaseRequest;
 use App\Http\Requests\ExternalCases\ExternalCaseIndexRequest;
 use App\Http\Requests\ExternalCases\ShowExternalCaseRequest;
 use App\Http\Requests\ExternalCases\UpdateExternalCaseRequest;
+use App\Services\Correspondences\CorrespondenceService;
+use App\Services\Correspondences\ExternalCaseLetterStateService;
 use App\Services\ExternalCases\ExternalCaseListService;
 use App\Services\ExternalCases\ExternalCasePageService;
 use App\Services\ExternalCases\ExternalCasePresenter;
@@ -19,7 +21,7 @@ use Inertia\Response;
 
 class ExternalCaseController extends Controller
 {
-    public function index(ExternalCaseIndexRequest $request, ExternalCaseListService $list): Response
+    public function index(ExternalCaseIndexRequest $request, ExternalCaseListService $list, ExternalCaseLetterStateService $letters, CorrespondenceService $correspondences): Response
     {
         $user = $request->user();
 
@@ -31,7 +33,18 @@ class ExternalCaseController extends Controller
                 'create' => $request->canCreate(),
                 'export' => $request->canExport(),
                 'all_governorates' => GovernorateAccess::seesAll($user, Permission::ExternalCasesAllGovernorates),
+                'print' => $user->can(Permission::ExternalCasesPrint->value),
+                'update' => $user->can(Permission::ExternalCasesUpdate->value),
+                'delete' => $user->can(Permission::ExternalCasesDelete->value),
+                'correspond' => $user->can(Permission::CorrespondencesCreate->value),
+                'view_letters' => $user->can(Permission::CorrespondencesView->value),
+                'disburse' => $user->can(Permission::DisbursementsApprove->value),
             ],
+            'recipient_set' => $correspondences->isRecipientSet(),
+            'send_notes' => $letters->notes(),
+            'status' => $request->session()->get('status'),
+            // The id of a letter that was just created from the list: the page downloads its PDF once.
+            'print' => $request->session()->get('print'),
         ]);
     }
 
@@ -45,6 +58,8 @@ class ExternalCaseController extends Controller
                 'print' => $request->canPrint(),
             ],
             'status' => $request->session()->get('status'),
+            // The id of a letter that was just created from this page: the page downloads its PDF once.
+            'print' => $request->session()->get('print'),
         ]);
     }
 
@@ -72,6 +87,6 @@ class ExternalCaseController extends Controller
     {
         $service->delete($request->externalCase()->id);
 
-        return to_route('external-cases.index')->with('status', __('external_cases.deleted'));
+        return redirect($request->landingUrl())->with('status', __('external_cases.deleted'));
     }
 }

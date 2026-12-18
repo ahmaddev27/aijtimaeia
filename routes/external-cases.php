@@ -4,6 +4,7 @@ use App\Http\Controllers\ExternalCaseBatchController;
 use App\Http\Controllers\ExternalCaseBatchExcelController;
 use App\Http\Controllers\ExternalCaseBatchPdfController;
 use App\Http\Controllers\ExternalCaseController;
+use App\Http\Controllers\ExternalCaseCorrespondenceController;
 use App\Http\Controllers\ExternalCaseCreationController;
 use App\Http\Controllers\ExternalCaseExportController;
 use App\Http\Controllers\ExternalCaseLetterController;
@@ -13,6 +14,11 @@ use Illuminate\Support\Facades\Route;
 // so a direct URL to another governorate's request is a 403. Ids are numeric so "create" is never read as one.
 Route::middleware(['auth', 'permission:external_cases.print', 'throttle:letter'])->group(function () {
     Route::get('external-cases/{externalCase}/letter', ExternalCaseLetterController::class)->whereNumber('externalCase')->name('external-cases.letter');
+});
+
+// The case's letter to the committee's recipient: the policy's `view` is checked by the request, like the routes above.
+Route::middleware(['auth', 'permission:correspondences.create', 'throttle:letter'])->group(function () {
+    Route::post('external-cases/{externalCase}/correspondence', [ExternalCaseCorrespondenceController::class, 'store'])->whereNumber('externalCase')->name('external-cases.correspondence.store');
 });
 
 Route::middleware(['auth', 'permission:external_cases.view'])->group(function () {

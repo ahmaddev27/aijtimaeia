@@ -5,7 +5,11 @@ namespace App\Repositories\Contracts;
 use App\Models\Correspondence;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
-/** The `correspondences` table and its pivot `correspondence_case_studies`. */
+/**
+ * The `correspondences` table and its pivots: `correspondence_case_studies` and, for a humanitarian case's letter,
+ * `correspondence_external_cases`. The second table may not exist yet (the owner runs the migration by hand after the
+ * deploy), so only the methods named for external cases read it, and the study methods never do.
+ */
 interface CorrespondenceRepository
 {
     /** @param  array<string, mixed>  $attributes */
@@ -18,6 +22,13 @@ interface CorrespondenceRepository
      */
     public function addStudies(int $correspondenceId, array $studies): void;
 
+    /**
+     * Writes the pivot rows of the humanitarian cases in one statement.
+     *
+     * @param  list<array{external_case_id: int, amount: string, currency: string, full_name: string, national_id: string, phone: string|null, gender: string|null}>  $cases
+     */
+    public function addExternalCases(int $correspondenceId, array $cases): void;
+
     public function find(int $id): ?Correspondence;
 
     /**
@@ -29,7 +40,8 @@ interface CorrespondenceRepository
 
     /**
      * The studies of one correspondence in the order they were added, read from the pivot snapshots only: nothing
-     * of the study or the person is read again, so a reprint never changes.
+     * of the study or the person is read again, so a reprint never changes. A letter of a humanitarian case has no
+     * study rows and is read from its own pivot, only then, so a study letter never touches the newer table.
      *
      * @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string}>
      */
@@ -45,4 +57,16 @@ interface CorrespondenceRepository
      * @return array<int, array{id: int, number: string}> study id => the letter's id and «number/year»
      */
     public function currentLetters(array $studyIds, bool $lock = false): array;
+
+    /**
+     * The same for humanitarian cases: the current letter of each, in one query (a case's disbursement date decides).
+     * Reads the pivot table, so a caller checks `externalLettersAvailable()` first.
+     *
+     * @param  list<int>  $caseIds
+     * @return array<int, array{id: int, number: string}> case id => the letter's id and «number/year»
+     */
+    public function currentExternalLetters(array $caseIds, bool $lock = false): array;
+
+    /** Whether `correspondence_external_cases` exists: until the migration runs, no humanitarian case can get a letter. */
+    public function externalLettersAvailable(): bool;
 }

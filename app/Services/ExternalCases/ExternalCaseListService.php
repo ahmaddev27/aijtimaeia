@@ -8,6 +8,7 @@ use App\Enums\Permission;
 use App\Models\ExternalCase;
 use App\Models\User;
 use App\Repositories\Contracts\ExternalCaseListRepository;
+use App\Services\Correspondences\ExternalCaseLetterStateService;
 use App\Services\Lookups\LookupMapCache;
 use App\Support\GovernorateAccess;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -25,6 +26,7 @@ class ExternalCaseListService
     public function __construct(
         private readonly ExternalCaseListRepository $list,
         private readonly ExternalCaseListRows $rows,
+        private readonly ExternalCaseLetterStateService $letters,
         private readonly LookupMapCache $lookups,
     ) {}
 
@@ -33,7 +35,7 @@ class ExternalCaseListService
     {
         $page = $this->list->paginate($filters, $user, min($perPage, max(self::PER_PAGE_OPTIONS)));
 
-        return $this->shape($page);
+        return $this->shape($page, (bool) $user->can(Permission::CorrespondencesCreate->value));
     }
 
     /** @return array{statuses: list<array{value: string, label: string}>, date_bases: list<array{value: string, label: string}>, governorates: list<array{id: int, name: string}>} */
@@ -50,12 +52,16 @@ class ExternalCaseListService
 
     /**
      * @param  LengthAwarePaginator<int, ExternalCase>  $page
+     * @param  bool  $withLetters  only a user who may make letters sees the letter icons, so only then are the letters read
      * @return array{data: list<array<string, mixed>>, page: int, last_page: int, per_page: int, total: int, from: int|null, to: int|null}
      */
-    private function shape(LengthAwarePaginator $page): array
+    private function shape(LengthAwarePaginator $page, bool $withLetters): array
     {
+        $rows = $this->rows->present($page->items());
+
         return [
-            'data' => $this->rows->present($page->items()),
+            // The current letter of each disbursed row, in one query, and what each row's icon can do about it.
+            'data' => $withLetters ? $this->letters->annotate($rows) : $rows,
             'page' => $page->currentPage(),
             'last_page' => $page->lastPage(),
             'per_page' => $page->perPage(),

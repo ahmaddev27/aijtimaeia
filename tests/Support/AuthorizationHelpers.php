@@ -115,6 +115,7 @@ final class AuthorizationHelpers
             'external case edit' => ['external-cases.edit', 'external_cases.update', ['externalCase' => 999999]],
             'external case update' => ['external-cases.update', 'external_cases.update', ['externalCase' => 999999]],
             'external case delete' => ['external-cases.destroy', 'external_cases.delete', ['externalCase' => 999999]],
+            'external case correspondence' => ['external-cases.correspondence.store', 'correspondences.create', ['externalCase' => 999999]],
             'external case letter' => ['external-cases.letter', 'external_cases.print', ['externalCase' => 999999]],
             'external disbursement card' => ['external-disbursements.show', 'disbursements.view', ['externalCase' => 999999]],
             'external disbursement approve' => ['external-disbursements.approve', 'disbursements.approve', ['externalCase' => 999999]],

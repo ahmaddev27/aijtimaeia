@@ -17,6 +17,8 @@ import { LtrText } from '@/components/ltr-text';
 import { MobileList } from '@/components/mobile-list';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
+import { RowActions, hasRowActions } from '@/components/row-actions';
+import type { RowActionRules } from '@/components/row-actions';
 import { TableSkeleton } from '@/components/skeletons';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -42,8 +44,7 @@ import { LetterDownload } from '../correspondences/letter-download';
 import { CorrespondenceConfirmDialog } from './correspondence-confirm-dialog';
 import { DeleteStudyDialog } from './delete-study-dialog';
 import { MonthlySheetDialog } from './monthly-sheet-dialog';
-import { RowActions, hasRowActions } from './row-actions';
-import type { RowActionRules } from './row-actions';
+import { studyRowKit } from './row-kit';
 import { CaseStudySearchBox } from './search-box';
 import {
     filterScopeKey,
@@ -181,6 +182,7 @@ function RowCard({
                 <RowActions
                     row={row}
                     rules={actions.rules}
+                    kit={studyRowKit}
                     onAsk={actions.onAsk}
                     onDelete={actions.onDelete}
                 />
@@ -682,6 +684,7 @@ export default function CaseStudiesIndex({
                                                 <RowActions
                                                     row={row}
                                                     rules={actions.rules}
+                                                    kit={studyRowKit}
                                                     onAsk={actions.onAsk}
                                                     onDelete={actions.onDelete}
                                                 />

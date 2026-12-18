@@ -3,37 +3,59 @@ import { useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
 import { actionIcons } from '@/lib/action-icons';
 import { store } from '@/routes/correspondences';
+import { store as storeExternal } from '@/routes/external-cases/correspondence';
 
 type Errors = Record<string, string>;
 
 type Props = {
-    studyId: number;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     /** Called once the letter is made, before the page comes back with its PDF. */
     onCreated?: () => void;
-};
+} & (
+    | { studyId: number; externalCaseId?: never }
+    | { externalCaseId: number; studyId?: never }
+);
 
-function ConfirmForm({ studyId, open, onOpenChange, onCreated }: Props) {
+/** Where the letter is asked for: a study's goes through the correspondences, a humanitarian case's through the case. */
+function request(props: Props): {
+    url: string;
+    data: Record<string, string | number[]>;
+} {
+    return props.externalCaseId === undefined
+        ? {
+              url: store.url(),
+              data: {
+                  kind: 'individual',
+                  study_ids: [props.studyId],
+                  return: 'back',
+              },
+          }
+        : { url: storeExternal.url(props.externalCaseId), data: {} };
+}
+
+function ConfirmForm(props: Props) {
+    const { open, onOpenChange, onCreated } = props;
     const [errors, setErrors] = useState<Errors>({});
     const [busy, setBusy] = useState(false);
 
     const submit = () => {
-        router.post(
-            store.url(),
-            { kind: 'individual', study_ids: [studyId], return: 'back' },
-            {
-                preserveScroll: true,
-                onStart: () => setBusy(true),
-                onFinish: () => setBusy(false),
-                onError: setErrors,
-                onSuccess: () => {
-                    onOpenChange(false);
-                    onCreated?.();
-                },
+        const { url, data } = request(props);
+
+        router.post(url, data, {
+            preserveScroll: true,
+            onStart: () => setBusy(true),
+            onFinish: () => setBusy(false),
+            onError: setErrors,
+            onSuccess: () => {
+                onOpenChange(false);
+                onCreated?.();
             },
-        );
+        });
     };
+
+    // The study's error sits under `study_ids`, the case's under `external_case`: one message either way.
+    const firstError = Object.values(errors)[0];
 
     return (
         <FormDialog
@@ -49,9 +71,9 @@ function ConfirmForm({ studyId, open, onOpenChange, onCreated }: Props) {
                 submit();
             }}
         >
-            {errors.study_ids ? (
+            {firstError ? (
                 <p role="alert" className="text-sm text-destructive">
-                    {errors.study_ids}
+                    {firstError}
                 </p>
             ) : null}
         </FormDialog>

@@ -8,7 +8,10 @@ use App\Support\CurrentLetter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use stdClass;
 
 class EloquentCorrespondenceRepository implements CorrespondenceRepository
 {
@@ -18,6 +21,8 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
         'studies_count', 'reason', 'recipient_name', 'recipient_title', 'signatory_name', 'signatory_title',
         'created_by', 'created_at',
     ];
+
+    private const EXTERNAL_PIVOT = 'correspondence_external_cases';
 
     public function create(array $attributes): Correspondence
     {
@@ -29,6 +34,14 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
         DB::table('correspondence_case_studies')->insert(array_map(
             fn (array $study): array => ['correspondence_id' => $correspondenceId] + $study,
             $studies,
+        ));
+    }
+
+    public function addExternalCases(int $correspondenceId, array $cases): void
+    {
+        DB::table(self::EXTERNAL_PIVOT)->insert(array_map(
+            fn (array $case): array => ['correspondence_id' => $correspondenceId] + $case,
+            $cases,
         ));
     }
 
@@ -54,20 +67,40 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
 
     public function lines(int $correspondenceId): array
     {
-        return DB::table('correspondence_case_studies')
+        $rows = DB::table('correspondence_case_studies')
             ->where('correspondence_id', $correspondenceId)
             ->orderBy('id')
-            ->get(['amount', 'currency', 'full_name', 'national_id', 'phone', 'gender', 'task'])
-            ->map(fn (object $row): array => [
-                'amount' => (string) $row->amount,
-                'currency' => (string) $row->currency,
-                'full_name' => (string) $row->full_name,
-                'national_id' => (string) $row->national_id,
-                'phone' => (string) $row->phone,
-                'gender' => $row->gender === null ? null : (string) $row->gender,
-                'task' => (string) $row->task,
-            ])
-            ->all();
+            ->get(['amount', 'currency', 'full_name', 'national_id', 'phone', 'gender', 'task']);
+
+        // Only a letter with no study rows can be a humanitarian case's, so a study letter never reads the newer table.
+        return $rows->isEmpty() ? $this->externalLines($correspondenceId) : $this->shapeLines($rows);
+    }
+
+    /** @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string}> */
+    private function externalLines(int $correspondenceId): array
+    {
+        return $this->shapeLines(DB::table(self::EXTERNAL_PIVOT)
+            ->where('correspondence_id', $correspondenceId)
+            ->orderBy('id')
+            ->get(['amount', 'currency', 'full_name', 'national_id', 'phone', 'gender']));
+    }
+
+    /**
+     * @param  Collection<int, stdClass>  $rows
+     * @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string}>
+     */
+    private function shapeLines(Collection $rows): array
+    {
+        return $rows->map(fn (stdClass $row): array => [
+            'amount' => (string) $row->amount,
+            'currency' => (string) $row->currency,
+            'full_name' => (string) $row->full_name,
+            'national_id' => (string) $row->national_id,
+            'phone' => (string) $row->phone,
+            'gender' => $row->gender === null ? null : (string) $row->gender,
+            // A humanitarian case has no task, so its rows have no such column.
+            'task' => (string) ($row->task ?? ''),
+        ])->all();
     }
 
     public function currentLetters(array $studyIds, bool $lock = false): array
@@ -103,5 +136,44 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
         return CurrentLetter::constrain($query, 'study')
             ->orderByDesc('letter.id')
             ->select(['pivot.case_study_id', 'letter.id', 'letter.outgoing_number', 'letter.outgoing_year']);
+    }
+
+    public function currentExternalLetters(array $caseIds, bool $lock = false): array
+    {
+        if ($caseIds === []) {
+            return [];
+        }
+
+        $query = $this->currentExternalLettersQuery($caseIds);
+        $lock && $query->lockForUpdate();
+
+        $letters = [];
+        foreach ($query->get() as $row) {
+            $letters[(int) $row->external_case_id] ??= ['id' => (int) $row->id, 'number' => $row->outgoing_number.'/'.$row->outgoing_year];
+        }
+
+        return $letters;
+    }
+
+    /**
+     * The statement of `currentExternalLetters()`, public so the EXPLAIN test reads the plan of the real query.
+     *
+     * @param  list<int>  $caseIds
+     */
+    public function currentExternalLettersQuery(array $caseIds): QueryBuilder
+    {
+        $query = DB::table(self::EXTERNAL_PIVOT.' as pivot')
+            ->join('correspondences as letter', 'letter.id', '=', 'pivot.correspondence_id')
+            ->join('external_cases as external_case', 'external_case.id', '=', 'pivot.external_case_id')
+            ->whereIn('pivot.external_case_id', $caseIds);
+
+        return CurrentLetter::constrain($query, 'external_case')
+            ->orderByDesc('letter.id')
+            ->select(['pivot.external_case_id', 'letter.id', 'letter.outgoing_number', 'letter.outgoing_year']);
+    }
+
+    public function externalLettersAvailable(): bool
+    {
+        return Schema::hasTable(self::EXTERNAL_PIVOT);
     }
 }
