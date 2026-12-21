@@ -179,6 +179,17 @@ it('creates a new person with the governorate resolved through the governorate a
         ->and(PersonRole::query()->where('person_id', $person->id)->value('source'))->toBe(RoleSource::Councils);
 });
 
+it('resolves a governorate alias that exists only in the table in a dry run', function () {
+    $governorate = Kit::governorate('محافظة السهل');
+    LookupAlias::query()->create(['type' => 'governorate', 'scope_id' => 0, 'alias' => 'السهل الشمالي', 'target_id' => $governorate->id]);
+    $path = $this->kit->file([Kit::row(1, 'ياسر خالد منير قاسم', FakeNationalId::withChecksum(), null, null, 'السهل الشمالي')]);
+
+    [, , $report] = $this->kit->run($path, ['--dry-run' => true]);
+
+    expect($report['counters'])->toMatchArray(['governorate_by_column' => 1, 'governorate_unresolved' => 0])
+        ->and(Person::query()->count())->toBe(0);
+});
+
 it('skips a person who was deleted from the registry and reports the serial', function () {
     $id = FakeNationalId::withChecksum();
     councilsPerson('أحمد سالم خليل البرغوثي', ['national_id' => $id])->delete();

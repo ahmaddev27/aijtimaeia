@@ -12,10 +12,19 @@ final class AliasEntryLoader
 
     private const MAX_LENGTH = 190;
 
+    public function __construct(private readonly ?string $seededPath = null) {}
+
     /** @return list<AliasEntry> */
     public function seeded(): array
     {
-        $entries = require database_path('seeders/data/lookup_aliases.php');
+        $path = $this->seededPath ?? database_path('seeders/data/lookup_aliases.php');
+
+        // The production image ships no seeders; the lookup_aliases table already holds these entries.
+        if (! is_file($path)) {
+            return [];
+        }
+
+        $entries = require $path;
 
         return array_map(fn (array $e): AliasEntry => new AliasEntry($e['type'], $e['scope'], $e['alias'], $e['target']), $entries);
     }

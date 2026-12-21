@@ -10,6 +10,7 @@ use App\Models\SourceRecord;
 use App\Services\Import\AliasEntryLoader;
 use App\Services\Import\LookupResolver;
 use App\Services\Import\SourceRecordDraft;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Reads, with a handful of queries and none per row, everything the planner needs to know: the people behind the ids, the
@@ -114,12 +115,16 @@ final class CouncilsStateLoader
     {
         $repeated = array_keys(array_filter(array_count_values(array_filter(array_map(fn (CouncilRow $row): ?string => $row->validId(), $rows))), fn (int $count): bool => $count > 1));
         $found = [];
+        $seen = [];
 
         foreach ($rows as $row) {
             $tokens = explode(' ', $row->nameKey);
             $usable = $row->validId() !== null && ! in_array($row->validId(), $repeated, true);
+            // A repeat of the same name under the same id is skipped by the plan, so it needs no candidates.
+            $again = $row->validId() !== null && isset($seen[$row->validId().'|'.$row->nameKey]);
+            $row->validId() === null || $seen[$row->validId().'|'.$row->nameKey] = true;
 
-            if ($usable || count($tokens) < 2 || isset($byNameIds[$row->nameKey]) || isset($found[$row->nameKey])) {
+            if ($usable || $again || count($tokens) < 2 || isset($byNameIds[$row->nameKey]) || isset($found[$row->nameKey])) {
                 continue;
             }
 
@@ -161,7 +166,7 @@ final class CouncilsStateLoader
      * id finds the person it created, so a second run does not create it again.
      *
      * @param  list<CouncilRow>  $rows
-     * @param  array<string, array{0: string, 1: ?int}>  $records
+     * @param  array<string, array{0: string, 1: ?int, 2: ?string}>  $records
      * @return list<int>
      */
     private function recordedIds(array $rows, array $records, string $sheet): array
@@ -289,13 +294,17 @@ final class CouncilsStateLoader
         return $opened;
     }
 
-    /** @return array<string, array{0: string, 1: ?int}> */
+    /** @return array<string, array{0: string, 1: ?int, 2: ?string}> */
     private function records(RoleSource $source): array
     {
         $records = [];
 
-        foreach (SourceRecord::query()->where('source', $source->value)->get(['sheet_name', 'row_number', 'row_hash', 'person_id']) as $record) {
-            $records[CouncilsState::recordKey($record->sheet_name, (int) $record->row_number)] = [$record->row_hash, $record->person_id === null ? null : (int) $record->person_id];
+        $columns = ['sheet_name', 'row_number', 'row_hash', 'person_id', DB::raw("raw_data->>'$.resolved_by' as resolved_by")];
+
+        foreach (SourceRecord::query()->where('source', $source->value)->get($columns) as $record) {
+            $records[CouncilsState::recordKey($record->sheet_name, (int) $record->row_number)] = [
+                $record->row_hash, $record->person_id === null ? null : (int) $record->person_id, $record->getAttribute('resolved_by'),
+            ];
         }
 
         return $records;

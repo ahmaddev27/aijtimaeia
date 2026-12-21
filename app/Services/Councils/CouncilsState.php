@@ -16,7 +16,7 @@ final class CouncilsState
      * @param  array<int, true>  $roleHolders  ids of the people who already hold the role of the source
      * @param  array<int, true>  $createdHere  ids of the people an earlier run of this list created
      * @param  array<string, true>  $openedReviews  "person|type|field" of the reviews this list already opened
-     * @param  array<string, array{0: string, 1: ?int}>  $records  "sheet|row" => row hash and person id of the source record
+     * @param  array<string, array{0: string, 1: ?int, 2: ?string}>  $records  "sheet|row" => row hash, person id and how the row was resolved, of the source record
      */
     public function __construct(
         public readonly array $people,

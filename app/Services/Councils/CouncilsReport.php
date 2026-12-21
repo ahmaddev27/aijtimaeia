@@ -24,6 +24,8 @@ final class CouncilsReport
         'governorate_by_block' => 'محافظة الجديد من كتلة الصفوف',
         'governorate_unresolved' => 'جدد بلا محافظة (بند مراجعة)',
         'governorate_conflicts' => 'موجودون محافظتهم تخالف الكتلة (بند مراجعة)',
+        'names_cap_full' => 'أسماء لم تُضف لأن حد الأسماء البديلة ممتلئ',
+        'same_person_rows' => 'صفوف تشير إلى شخص سبقها في الملف (بند مراجعة)',
         'names_added' => 'أسماء تُضاف كاسم بديل',
         'phones_changed' => 'جوالات تتغيّر',
         'phones_lost_secondary' => 'منها جوالات ثانوية قديمة تُستبدل',
@@ -41,7 +43,7 @@ final class CouncilsReport
     ];
 
     /** Counters whose rows are listed by serial, because the owner has to fix or look at them. */
-    public const PROBLEMS = ['invalid_ids', 'missing_ids', 'duplicate_ids', 'deleted_people', 'new_without_name', 'created_without_id', 'governorate_unresolved', 'governorate_conflicts'];
+    public const PROBLEMS = ['invalid_ids', 'missing_ids', 'duplicate_ids', 'deleted_people', 'new_without_name', 'created_without_id', 'governorate_unresolved', 'governorate_conflicts', 'same_person_rows'];
 
     /** @var array<string, int> */
     private array $counters;
