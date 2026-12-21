@@ -10,7 +10,10 @@ use App\Models\Person;
 use App\Models\PersonRole;
 use App\Models\SourceRecord;
 use App\Support\DataVersion;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\CouncilsListKit as Kit;
 use Tests\Support\FakeNationalId;
@@ -231,4 +234,113 @@ it('shows every path in the dry run, writes nothing, and a real run twice adds n
         ->and([Person::count(), PersonRole::count(), SourceRecord::count(), DataReview::count(), ImportRun::count(), Activity::query()->count()])->toBe($after)
         ->and(DataVersion::current())->toBe($version)
         ->and($again['counters'])->toMatchArray(['people_created' => 0, 'roles_added' => 0, 'records_written' => 0, 'reviews_opened' => 0]);
+});
+
+// A name is looked up by an exact comparison on the column, not through the FULLTEXT index. The rows these tests create are
+// not committed, so that index cannot see them: a person found here is found without it.
+it('finds a person by exact name without the name index, a single word included', function () {
+    $phone = FakePhone::local();
+    $single = Person::factory()->create(['full_name' => 'منصور', 'phone_primary' => $phone, 'national_id' => FakeNationalId::withChecksum()]);
+    $path = $this->kit->file([['1', 'منصور', null, (int) $phone, null, '']]);
+
+    [, , $report] = $this->kit->run($path);
+
+    expect(Person::count())->toBe(1)->and($report['counters'])->toMatchArray(['resolved_by_name' => 1, 'people_created' => 0])
+        ->and(PersonRole::query()->where('person_id', $single->id)->count())->toBe(1);
+});
+
+it('never lets a bad-id row earlier in the file take the person whose own valid-id row comes later', function () {
+    $phone = FakePhone::local();
+    $owner = Person::factory()->create(['full_name' => 'زياد محمود خالد الصفدي', 'phone_primary' => $phone, 'national_id' => $id = FakeNationalId::withChecksum()]);
+    $path = $this->kit->file([
+        Kit::row(1, 'زياد محمود خالد الصفدي', FakeNationalId::withChecksum(false), $phone),
+        Kit::row(2, 'زياد محمود خالد الصفدي', $id, null),
+    ]);
+
+    [, , $report] = $this->kit->run($path);
+
+    expect(Person::count())->toBe(2)->and(Person::query()->whereNull('national_id')->count())->toBe(1)
+        ->and($owner->refresh()->phone_primary)->toBe($phone)
+        ->and($report['counters'])->toMatchArray(['resolved_by_name' => 0, 'people_created' => 1, 'existing' => 1]);
+});
+
+it('does not add an alternate name the cap of ten leaves out, in the audit or in the count', function () {
+    $words = ['أول', 'ثاني', 'ثالث', 'رابع', 'خامس', 'سادس', 'سابع', 'ثامن', 'تاسع', 'عاشر'];
+    $names = array_map(fn (string $word): string => 'سامي '.$word.' الحداد', $words);
+    $id = FakeNationalId::withChecksum();
+    $person = Person::factory()->create(['full_name' => 'سامي خالد منير الصفدي', 'national_id' => $id, 'other_names' => $names]);
+
+    foreach ($names as $name) {
+        SourceRecord::factory()->create(['person_id' => $person->id, 'raw_data' => ['الاسم' => $name]]);
+    }
+
+    $path = $this->kit->file([Kit::row(1, 'سامي حادي عشر الحداد', $id, null)]);
+
+    [, , $report] = $this->kit->run($path);
+
+    expect($report['counters']['names_added'])->toBe(0)->and($person->refresh()->other_names)->toBe($names)
+        ->and(Activity::query()->where('subject_id', $person->id)->where('event', 'updated')->get()
+            ->contains(fn (Activity $entry): bool => array_key_exists('other_names', $entry->attribute_changes['attributes'] ?? [])))->toBeFalse();
+});
+
+it('looks up more names than one statement holds', function () {
+    $letters = mb_str_split('ابتجحخدرزسشصطعفقكلمن');
+    $rows = [];
+
+    foreach (range(0, 249) as $index) {
+        $name = 'عمر '.$letters[$index % 20].$letters[intdiv($index, 20) % 20].'سام حسن';
+        $phone = FakePhone::local();
+        Person::factory()->create(['full_name' => $name, 'phone_primary' => $phone]);
+        $rows[] = Kit::row($index + 1, $name, FakeNationalId::withChecksum(false), $phone);
+    }
+
+    [, , $report] = $this->kit->run($this->kit->file($rows));
+
+    expect(Person::count())->toBe(250)->and($report['counters'])->toMatchArray(['resolved_by_name' => 250, 'people_created' => 0, 'roles_added' => 250]);
+});
+
+it('does not create the person again when the file is saved again with a changed row', function () {
+    $first = $this->kit->file([['1', 'ليلى حسن أحمد النجار', null, null, 'خيمة 5', '']]);
+    $again = $this->kit->file([['9', 'هدى سعاد رنا حمدان', null, null, null, ''], ['1', 'ليلى حسن أحمد النجار', null, null, 'خيمة 6', '']]);
+    $this->kit->run($first);
+    $count = Person::count();
+
+    [, , $report] = $this->kit->run($again);
+
+    expect($count)->toBe(1)->and(Person::count())->toBe(2)
+        ->and($report['counters'])->toMatchArray(['people_created' => 1, 'existing' => 1])
+        ->and(Person::query()->where('full_name', 'ليلى حسن أحمد النجار')->count())->toBe(1);
+});
+
+it('warns about a header that looks like the governorate and about extra sheets, and reads «المحافظة…» headers', function () {
+    $header = ['الرقم', 'الإسم رباعي', 'رقم الهوية', 'رقم الجوال', 'مكان النزوح', 'ساكن في محافظة'];
+    $looksLike = $this->kit->run($this->kit->file([], $header))[2];
+    $exact = $this->kit->run($this->kit->file([], ['الرقم', 'الإسم رباعي', 'رقم الهوية', 'رقم الجوال', 'مكان النزوح', 'المحافظة العامة']))[2];
+
+    expect($looksLike['warnings'])->toHaveCount(1)->and($exact['warnings'])->toBe([]);
+});
+
+it('prints and logs no name, id or phone when the run fails', function () {
+    Log::spy();
+    $armed = true;
+    $id = FakeNationalId::withChecksum();
+    $phone = FakePhone::local();
+    Person::creating(function () use (&$armed, $id, $phone): void {
+        if ($armed) {
+            throw new QueryException('mysql', 'insert into persons values (?, ?, ?)', ['ليلى حسن', $id, $phone], new Exception('Duplicate entry '.$id));
+        }
+    });
+    $path = $this->kit->file([Kit::row(1, 'ليلى حسن أحمد النجار', $id, $phone, null, 'محافظة السهل')]);
+
+    try {
+        $code = Artisan::call('persons:merge-list', ['file' => $path]);
+        $output = Artisan::output();
+    } finally {
+        $armed = false;
+    }
+
+    expect($code)->toBe(1)->and($output)->toContain(QueryException::class)
+        ->and($output)->not->toContain($id)->not->toContain(ltrim($phone, '0'))->not->toContain('ليلى')
+        ->and(Person::count())->toBe(0);
+    Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => ! str_contains(json_encode($context, JSON_UNESCAPED_UNICODE), $id))->once();
 });

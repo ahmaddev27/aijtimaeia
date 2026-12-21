@@ -32,7 +32,7 @@ final class CouncilsSheetReader
     /** Patterns on the normalized header (ة becomes ه, أ and إ become ا). */
     private const PATTERNS = [
         'serial' => '/^(الرقم|م)$/u', 'name' => '/^الاسم/u', 'id' => '/هويه/u', 'phone' => '/جوال/u',
-        'address' => '/النزوح/u', 'governorate' => '/^المحافظه$/u',
+        'address' => '/النزوح/u', 'governorate' => '/^المحافظه/u',
     ];
 
     private const REQUIRED = ['name', 'id', 'phone'];
@@ -49,7 +49,7 @@ final class CouncilsSheetReader
         }
 
         try {
-            return $this->readSheet($this->firstSheet($reader), $path);
+            return $this->readFirstSheet($reader, $path);
         } catch (OpenSpoutException) {
             throw CouncilsMergeException::fileNotReadable();
         } finally {
@@ -57,18 +57,26 @@ final class CouncilsSheetReader
         }
     }
 
-    private function firstSheet(Reader $reader): Sheet
+    /** Only the first sheet is read; a file with more says so, so nobody expects the others to be merged. */
+    private function readFirstSheet(Reader $reader, string $path): CouncilsFile
     {
+        $file = null;
+        $sheets = 0;
+
         foreach ($reader->getSheetIterator() as $sheet) {
-            return $sheet;
+            $sheets++;
+            $file ??= $this->readSheet($sheet, $path);
         }
 
-        throw CouncilsMergeException::fileNotReadable();
+        $file === null && throw CouncilsMergeException::fileNotReadable();
+
+        return $sheets > 1 ? $file->withWarning('الملف فيه '.$sheets.' أوراق، قُرئت الورقة الأولى فقط.') : $file;
     }
 
     private function readSheet(Sheet $sheet, string $path): CouncilsFile
     {
         $columns = null;
+        $warnings = [];
         $rows = [];
 
         foreach ($sheet->getRowIterator() as $number => $row) {
@@ -80,6 +88,7 @@ final class CouncilsSheetReader
 
             if ($columns === null) {
                 $columns = $this->columns($cells);
+                $warnings = $this->headerWarnings($cells, $columns);
 
                 continue;
             }
@@ -90,7 +99,27 @@ final class CouncilsSheetReader
 
         $columns === null && throw CouncilsMergeException::fileNotReadable();
 
-        return new CouncilsFile(basename($path), (int) filesize($path), $sheet->getName(), $rows, isset($columns['governorate']));
+        return new CouncilsFile(basename($path), (int) filesize($path), $sheet->getName(), $rows, isset($columns['governorate']), $warnings);
+    }
+
+    /**
+     * @param  list<mixed>  $header
+     * @param  array<string, int>  $columns
+     * @return list<string>
+     */
+    private function headerWarnings(array $header, array $columns): array
+    {
+        if (isset($columns['governorate'])) {
+            return [];
+        }
+
+        foreach ($header as $cell) {
+            if (str_contains(ArabicNormalizer::forSearch(self::text($cell)), 'محافظ')) {
+                return ['في الملف عنوان عمود يشبه المحافظة لكنه لا يطابق اسمها، فلم يُقرأ.'];
+            }
+        }
+
+        return [];
     }
 
     /**

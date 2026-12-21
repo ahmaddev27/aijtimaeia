@@ -13,6 +13,7 @@ final class CouncilsState
      * @param  array<int, Person>  $byId  people an earlier run of this list recorded for a row, by person id
      * @param  array<string, list<Person>>  $byName  search name => live people holding exactly that name, oldest first
      * @param  array<int, true>  $roleHolders  ids of the people who already hold the role of the source
+     * @param  array<int, true>  $createdHere  ids of the people an earlier run of this list created
      * @param  array<string, true>  $openedReviews  "person|type|field" of the reviews this list already opened
      * @param  array<string, array{0: string, 1: ?int}>  $records  "sheet|row" => row hash and person id of the source record
      */
@@ -22,6 +23,7 @@ final class CouncilsState
         public readonly array $byName,
         public readonly array $roleHolders,
         public readonly array $openedReviews,
+        public readonly array $createdHere,
         public readonly array $records,
         public readonly LookupResolver $lookups,
     ) {}

@@ -8,6 +8,8 @@ use App\Services\Councils\CouncilsMergeService;
 use App\Services\Councils\CouncilsOptions;
 use App\Services\Import\ImportException;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Merges a members list of the organisational councils into the person registry, once, on the server (owner request,
@@ -37,6 +39,12 @@ class MergeListCommand extends Command
             ));
         } catch (CouncilsMergeException|ImportException $e) {
             $this->error($e->getMessage());
+
+            return self::FAILURE;
+        } catch (Throwable $e) {
+            // The message of a database error carries the SQL and its values: neither the screen nor the log may get it.
+            Log::error('persons:merge-list failed', ['exception' => $e::class]);
+            $this->error('فشل الدمج ولم يُكتب شيء. نوع الخطأ: '.$e::class);
 
             return self::FAILURE;
         }

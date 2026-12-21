@@ -13,11 +13,12 @@ final class BlockGovernorates
     /**
      * @param  list<CouncilRow>  $rows
      * @param  array<string, Person>  $people  national id => person
+     * @param  array<int, true>  $createdHere  people an earlier run of this list created: they never anchor a block
      * @return list<?int> the block governorate of every row, in file order
      */
-    public function forRows(array $rows, array $people): array
+    public function forRows(array $rows, array $people, array $createdHere = []): array
     {
-        $anchors = array_map(fn (CouncilRow $row): ?int => $this->anchor($row, $people), $rows);
+        $anchors = array_map(fn (CouncilRow $row): ?int => $this->anchor($row, $people, $createdHere), $rows);
         $above = $this->nearest($anchors);
         $below = array_reverse($this->nearest(array_reverse($anchors)));
         $blocks = [];
@@ -29,12 +30,15 @@ final class BlockGovernorates
         return $blocks;
     }
 
-    /** @param  array<string, Person>  $people */
-    private function anchor(CouncilRow $row, array $people): ?int
+    /**
+     * @param  array<string, Person>  $people
+     * @param  array<int, true>  $createdHere
+     */
+    private function anchor(CouncilRow $row, array $people, array $createdHere): ?int
     {
         $person = $row->validId() === null ? null : ($people[$row->validId()] ?? null);
 
-        return $person === null || $person->trashed() ? null : $person->governorate_id;
+        return $person === null || $person->trashed() || isset($createdHere[$person->id]) || $person->governorate_id === null ? null : (int) $person->governorate_id;
     }
 
     /**

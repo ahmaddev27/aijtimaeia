@@ -49,6 +49,9 @@ final class CouncilsReport
 
     private bool $nothingToWrite = false;
 
+    /** @var list<string> */
+    private array $warnings = [];
+
     public function __construct(public readonly bool $dryRun)
     {
         $this->counters = array_fill_keys(array_keys(self::COUNTERS), 0);
@@ -84,16 +87,28 @@ final class CouncilsReport
         $this->problems[$counter][] = $row->label();
     }
 
+    /** A note on the file itself (never a cell value). */
+    public function warn(string $warning): void
+    {
+        $this->warnings[] = $warning;
+    }
+
+    /** Sets a counter to what was really written when the plan could not know it. */
+    public function set(string $counter, int $value): void
+    {
+        $this->counters[$counter] = $value;
+    }
+
     /** @return array<string, list<string>> */
     public function problems(): array
     {
         return $this->problems;
     }
 
-    /** @return array{dry_run: bool, counters: array<string, int>, problem_rows: array<string, list<string>>} */
+    /** @return array{dry_run: bool, counters: array<string, int>, problem_rows: array<string, list<string>>, warnings: list<string>} */
     public function toArray(): array
     {
-        return ['dry_run' => $this->dryRun, 'counters' => $this->counters, 'problem_rows' => $this->problems];
+        return ['dry_run' => $this->dryRun, 'counters' => $this->counters, 'problem_rows' => $this->problems, 'warnings' => $this->warnings];
     }
 
     /** @return list<string> */
@@ -104,6 +119,10 @@ final class CouncilsReport
             $this->nothingToWrite => 'لا جديد: كل شيء موجود، لم يُكتب شيء.',
             default => 'تم الدمج.',
         }];
+
+        foreach ($this->warnings as $warning) {
+            $lines[] = 'تنبيه: '.$warning;
+        }
 
         foreach (self::COUNTERS as $key => $label) {
             $lines[] = $label.': '.$this->counters[$key];

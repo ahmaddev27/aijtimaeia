@@ -38,6 +38,9 @@ final class CouncilsPlanner
     /** @var array<int, true> people already planned by an earlier row of this file */
     private array $seen;
 
+    /** @var array<int, true> people a row of the file reaches by a valid id: a name fallback may never take them */
+    private array $reserved;
+
     public function __construct(
         private readonly BlockGovernorates $blockGovernorates,
         private readonly DuplicateIds $duplicateIds,
@@ -46,8 +49,8 @@ final class CouncilsPlanner
 
     public function plan(CouncilsFile $file, CouncilsState $state, bool $dryRun): CouncilsPlan
     {
-        $this->start($file, $state, $dryRun);
         $verdicts = $this->duplicateIds->classify($file->rows, $state->people);
+        $this->start($file, $state, $dryRun, $verdicts);
         $rows = [];
 
         foreach ($file->rows as $index => $row) {
@@ -61,18 +64,42 @@ final class CouncilsPlanner
         return new CouncilsPlan($rows, $this->report);
     }
 
-    private function start(CouncilsFile $file, CouncilsState $state, bool $dryRun): void
+    /** @param  array<int, string>  $verdicts */
+    private function start(CouncilsFile $file, CouncilsState $state, bool $dryRun, array $verdicts): void
     {
         $this->state = $state;
         $this->report = new CouncilsReport($dryRun);
         $this->sheet = mb_substr($file->sheet, 0, 100);
-        $this->blocks = $this->blockGovernorates->forRows($file->rows, $state->people);
+        $this->blocks = $this->blockGovernorates->forRows($file->rows, $state->people, $state->createdHere);
+        $this->reserved = $this->reservedPeople($file, $state, $verdicts);
         $this->peopleById = $state->byId;
         $this->seen = [];
+
+        foreach ($file->warnings as $warning) {
+            $this->report->warn($warning);
+        }
 
         foreach ($state->people as $person) {
             $this->peopleById[$person->id] = $person;
         }
+    }
+
+    /**
+     * Every live person a normal valid-id row will plan. A bad-id row earlier in the file must not take one of them by name.
+     *
+     * @param  array<int, string>  $verdicts
+     * @return array<int, true>
+     */
+    private function reservedPeople(CouncilsFile $file, CouncilsState $state, array $verdicts): array
+    {
+        $reserved = [];
+
+        foreach ($file->rows as $index => $row) {
+            $person = isset($verdicts[$index]) || $row->validId() === null ? null : ($state->people[$row->validId()] ?? null);
+            $person === null || $person->trashed() || $reserved[$person->id] = true;
+        }
+
+        return $reserved;
     }
 
     private function planRow(CouncilRow $row, int $index, ?string $verdict): ?RowPlan
@@ -136,7 +163,7 @@ final class CouncilsPlanner
     private function withoutUsableId(CouncilRow $row, int $index, string $counter, DataReviewType $type, IdStatus $status): ?RowPlan
     {
         $this->report->flag($counter, $row);
-        $person = $this->positioned($row) ?? $this->byName($row);
+        $person = $this->positioned($row) ?? $this->councilMember($row) ?? $this->byName($row);
 
         if ($person !== null) {
             return $this->planPerson($row, $index, $person);
@@ -156,9 +183,20 @@ final class CouncilsPlanner
         return $record === null || $record[0] !== $row->hash || $record[1] === null ? null : ($this->peopleById[$record[1]] ?? null);
     }
 
+    /** A re-saved file changes the hash or the row number; the person this list created from such a row is still the same one. */
+    private function councilMember(CouncilRow $row): ?Person
+    {
+        $members = array_values(array_filter(
+            $this->state->byName[$row->nameKey] ?? [],
+            fn (Person $person): bool => $person->national_id === null && isset($this->state->roleHolders[$person->id]) && ! isset($this->reserved[$person->id]),
+        ));
+
+        return count($members) === 1 ? $members[0] : null;
+    }
+
     private function byName(CouncilRow $row): ?Person
     {
-        $candidates = $this->state->byName[$row->nameKey] ?? [];
+        $candidates = array_values(array_filter($this->state->byName[$row->nameKey] ?? [], fn (Person $person): bool => ! isset($this->reserved[$person->id])));
         $person = count($candidates) === 1 ? $candidates[0] : null;
 
         if ($person === null || ! $this->agrees($row, $person)) {

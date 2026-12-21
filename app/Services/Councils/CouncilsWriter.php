@@ -37,10 +37,11 @@ final class CouncilsWriter
         $run = $this->startRun($file);
 
         $this->createPeople($plan);
-        $this->updatePeople($plan);
+        $pending = $this->updatePeople($plan);
         $this->addRoles($plan, $options);
         $this->writeRecords($plan, $file, $run, $options);
         $this->otherNames->refresh($this->namedPeople($plan));
+        $this->auditUpdates($plan, $pending);
         $this->openReviews($plan, $file, $run, $options);
         $this->finishRun($run, $plan);
 
@@ -77,8 +78,16 @@ final class CouncilsWriter
         $this->audit->createdMany(AuditLogName::Person, $entries);
     }
 
-    private function updatePeople(CouncilsPlan $plan): void
+    /**
+     * Writes the changed columns now; the audit entry waits until the alternate names are settled, so it shows what the
+     * person really ends up with.
+     *
+     * @return list<array{0: Person, 1: array<string, mixed>, 2: array<string, mixed>, 3: bool}> person, old values, new values, names asked
+     */
+    private function updatePeople(CouncilsPlan $plan): array
     {
+        $pending = [];
+
         foreach ($plan->rows as $row) {
             $person = $row->person;
 
@@ -87,24 +96,48 @@ final class CouncilsWriter
             }
 
             $old = array_intersect_key($person->getAttributes(), $row->changes);
-            $new = $row->changes;
-
-            if ($row->addedName !== null) {
-                [$old['other_names'], $new['other_names']] = $this->otherNamesAudit($person, $row->addedName);
-            }
-
             $row->changes === [] || $person->update($row->changes);
-            $this->audit->updated(AuditLogName::Person, $person, $old, $new);
+            $pending[] = [$person, $old, $row->changes, $row->addedName !== null];
         }
+
+        return $pending;
     }
 
-    /** @return array{0: ?string, 1: string} the alternate names before and after, as the history shows them */
-    private function otherNamesAudit(Person $person, string $added): array
+    /**
+     * The alternate names are capped and rebuilt from the source rows, so what was stored is read back: the audit shows
+     * the real before and after, and a name the cap left out is not counted as added.
+     *
+     * @param  list<array{0: Person, 1: array<string, mixed>, 2: array<string, mixed>, 3: bool}>  $pending
+     */
+    private function auditUpdates(CouncilsPlan $plan, array $pending): void
     {
-        /** @var list<string> $known the column is cast to an array, which static analysis reads as the raw JSON string */
-        $known = $person->other_names ?? [];
+        $asked = array_map(fn (array $entry): int => $entry[0]->id, array_filter($pending, fn (array $entry): bool => $entry[3]));
+        $after = $asked === [] ? collect() : Person::query()->whereIn('id', $asked)->get(['id', 'other_names'])->keyBy('id');
+        $added = 0;
 
-        return [$known === [] ? null : implode('، ', $known), implode('، ', [...$known, $added])];
+        foreach ($pending as [$person, $old, $new, $wanted]) {
+            /** @var ?array<int, string> $stored the column is cast to an array, which static analysis reads as the raw JSON string */
+            $stored = $after->get($person->id)?->other_names;
+            $names = $wanted ? $this->namesChange($person, $stored) : null;
+            $names === null || [$old['other_names'], $new['other_names']] = $names;
+            $added += $names === null ? 0 : 1;
+            $this->audit->updated(AuditLogName::Person, $person, $old, $new);
+        }
+
+        $plan->report->set('names_added', $added);
+    }
+
+    /**
+     * @param  ?array<int, string>  $stored
+     * @return ?array{0: ?string, 1: ?string} the alternate names before and after, as the history shows them; null when unchanged
+     */
+    private function namesChange(Person $person, ?array $stored): ?array
+    {
+        /** @var list<string> $before the column is cast to an array, which static analysis reads as the raw JSON string */
+        $before = $person->other_names ?? [];
+        $after = array_values($stored ?? []);
+
+        return $before === $after ? null : [$before === [] ? null : implode('، ', $before), $after === [] ? null : implode('، ', $after)];
     }
 
     private function addRoles(CouncilsPlan $plan, CouncilsOptions $options): void

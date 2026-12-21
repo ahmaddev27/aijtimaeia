@@ -51,13 +51,18 @@ it('reads the registry for a list through indexes only', function () {
     $file = app(CouncilsSheetReader::class)->read($this->kit->file($rows));
     $statements = $this->sentQueries(fn () => app(CouncilsStateLoader::class)->load($file, RoleSource::Councils));
     $registry = array_filter($statements, fn (array $entry): bool => preg_match('/from `(persons|person_roles)`/', $entry['query']) === 1);
+    // The lookup of names is an exact comparison on search_name, deliberately not the FULLTEXT index (it lost people on
+    // 2026-12-16, and a miss there would create a person twice). persons has no btree index on that column, so these few
+    // statements scan the table by design, which a one-off list accepts; every other statement must use an index.
+    $nameLookups = array_filter($registry, fn (array $entry): bool => str_contains($entry['query'], '`search_name` in'));
+    $indexed = array_diff_key($registry, $nameLookups);
 
-    expect($registry)->not->toBeEmpty();
+    expect($indexed)->not->toBeEmpty()->and($nameLookups)->not->toBeEmpty();
 
-    foreach ($registry as $entry) {
+    foreach ($indexed as $entry) {
         $this->assertNoFullScan($entry['query'], $entry['bindings']);
     }
 
-    $plans = json_encode(array_map(fn (array $entry): array => array_map(fn (object $row): ?string => $row->key, DB::select('EXPLAIN '.$entry['query'], $entry['bindings'])), array_values($registry)));
-    expect($plans)->toContain('uq_persons_national_id')->toContain('ft_persons_names');
+    $plans = json_encode(array_map(fn (array $entry): array => array_map(fn (object $row): ?string => $row->key, DB::select('EXPLAIN '.$entry['query'], $entry['bindings'])), array_values($indexed)));
+    expect($plans)->toContain('uq_persons_national_id');
 });

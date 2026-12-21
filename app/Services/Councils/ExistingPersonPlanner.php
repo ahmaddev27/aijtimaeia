@@ -39,7 +39,7 @@ final class ExistingPersonPlanner
     {
         $key = CouncilsState::reviewKey($person->id, DataReviewType::GovernorateConflict->value, 'governorate_id');
 
-        if ($governorate === null || $person->governorate_id === null || $person->governorate_id === $governorate || isset($state->openedReviews[$key])) {
+        if ($governorate === null || $person->governorate_id === null || (int) $person->governorate_id === $governorate || isset($state->openedReviews[$key])) {
             return [];
         }
 
@@ -48,7 +48,7 @@ final class ExistingPersonPlanner
         $report->count('reviews_opened');
         $names = fn (int $id): ?string => $state->lookups->name(LookupResolver::GOVERNORATE, $id);
 
-        return [new PlannedReview(DataReviewType::GovernorateConflict, 'governorate_id', $names($person->governorate_id), $names($governorate))];
+        return [new PlannedReview(DataReviewType::GovernorateConflict, 'governorate_id', $names((int) $person->governorate_id), $names($governorate))];
     }
 
     /**
