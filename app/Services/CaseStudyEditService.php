@@ -53,7 +53,7 @@ class CaseStudyEditService
             'values' => [
                 'task_title' => $study->task_title ?? '',
                 'family_size' => $study->family_size === null ? '' : (string) $study->family_size,
-                'housing_type' => $study->housing_type?->value ?? '',
+                'housing_type' => $study->housing_type->value ?? '',
                 'housing_condition' => $study->housing_condition ?? '',
                 'rent_amount' => $study->rent_amount ?? '',
                 'rent_currency' => data_get($study, 'rent_currency.value', ''),

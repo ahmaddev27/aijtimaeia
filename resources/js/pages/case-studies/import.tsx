@@ -92,7 +92,10 @@ export default function ImportCaseStudies({ result, types, today }: Props) {
         file: null,
         file_sha256: '',
     });
-    const errors = { ...form.errors, ...checkErrors };
+    const errors: Record<string, string | undefined> = {
+        ...form.errors,
+        ...checkErrors,
+    };
     const waiting = preview ? unchosen(preview.diffs.rows, choices) : 0;
     const saved = preview
         ? savedRows(preview.summary.rows, preview.diffs.rows, choices)
