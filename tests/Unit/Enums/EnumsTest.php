@@ -18,7 +18,7 @@ dataset('enums', [
     Gender::class => [Gender::class, ['male', 'female']],
     MaritalStatus::class => [MaritalStatus::class, ['married', 'single', 'widowed', 'divorced']],
     DataReviewStatus::class => [DataReviewStatus::class, ['open', 'resolved', 'dismissed']],
-    RoleSource::class => [RoleSource::class, ['main', 'allowance', 'leadership', 'manual']],
+    RoleSource::class => [RoleSource::class, ['main', 'allowance', 'leadership', 'councils', 'manual']],
     ImportRunStatus::class => [ImportRunStatus::class, ['running', 'completed', 'failed']],
     CaseStudyStatus::class => [CaseStudyStatus::class, ['pending', 'disbursed', 'rejected']],
     HousingType::class => [HousingType::class, ['owned', 'rented', 'displaced_tent', 'displaced_shelter', 'hosted_by_relatives', 'destroyed']],

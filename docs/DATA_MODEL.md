@@ -985,7 +985,10 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | `main` | الملف الأساسي |
 | `allowance` | كشف النثرية وأمناء السر |
 | `leadership` | هيئة القيادة |
+| `councils` | المجالس التنظيمية |
 | `manual` | يدوي |
+
+`councils` لا يأتي من `persons:import` بل من الأمر `persons:merge-list` (دمج قائمة أعضاء المجالس التنظيمية مرة واحدة على الخادم): دوره «عضو مجلس تنظيمي» بلا لجنة ولا مهمة، وسجلات مصدره في `source_records` بمفاتيح `raw_data` ثابتة (الاسم تحت «الاسم رباعي» ليلتقطه `PersonOtherNamesService`)، ولا يحتاج `person_roles.source` (varchar 12) إلى ترحيل. وصف قواعد حلّ الصفوف بلا هوية صالحة (اسم مطابق، اسم مع محافظة الكتلة، الاسم الأول والعائلة) في FR-IMP-11 من `docs/SRS.md`، ولا يضيف أعمدة.
 
 ### 4.9 `App\Enums\DataReviewType`
 
