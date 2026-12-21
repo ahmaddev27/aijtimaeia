@@ -36,7 +36,8 @@ final class CouncilsStateLoader
         $byNationalId = $this->idsByNationalId($file->rows);
         $byNameIds = $this->idsByName($file->rows, $byNationalId);
         $recordedIds = $this->recordedIds($file->rows, $records, $sheet);
-        $wanted = array_values(array_unique([...array_values($byNationalId), ...array_merge([], ...array_values($byNameIds)), ...$recordedIds]));
+        $familyIds = $this->idsByFirstAndFamilyName($file->rows, $byNationalId, $byNameIds);
+        $wanted = array_values(array_unique([...array_values($byNationalId), ...array_merge([], ...array_values($byNameIds)), ...array_merge([], ...array_values($familyIds)), ...$recordedIds]));
         $loaded = $this->read($wanted, $lockPeople);
         $people = $this->peopleByNationalId($loaded, $byNationalId);
         $byName = $this->namesHeld($loaded, $byNameIds);
@@ -44,7 +45,7 @@ final class CouncilsStateLoader
         $ids = array_keys($loaded);
 
         return new CouncilsState(
-            $people, $byId, $byName, $this->roleHolders($ids, $source), $this->openedReviews($ids, $source),
+            $people, $byId, $byName, $this->familyHeld($loaded, $familyIds), $this->roleHolders($ids, $source), $this->openedReviews($ids, $source),
             $this->createdHere($ids, $source), $records, $this->lookups($aliasFiles),
         );
     }
@@ -98,6 +99,61 @@ final class CouncilsStateLoader
         }
 
         return $found;
+    }
+
+    /**
+     * For a row with no usable id and no exact name in the registry: live people with the same first and family name. One
+     * LIKE statement per such row, which a one-off list of a few dozen rows can afford.
+     *
+     * @param  list<CouncilRow>  $rows
+     * @param  array<string, int>  $byNationalId
+     * @param  array<string, list<int>>  $byNameIds
+     * @return array<string, list<int>> search name => person ids
+     */
+    private function idsByFirstAndFamilyName(array $rows, array $byNationalId, array $byNameIds): array
+    {
+        $repeated = array_keys(array_filter(array_count_values(array_filter(array_map(fn (CouncilRow $row): ?string => $row->validId(), $rows))), fn (int $count): bool => $count > 1));
+        $found = [];
+
+        foreach ($rows as $row) {
+            $tokens = explode(' ', $row->nameKey);
+            $usable = $row->validId() !== null && ! in_array($row->validId(), $repeated, true);
+
+            if ($usable || count($tokens) < 2 || isset($byNameIds[$row->nameKey]) || isset($found[$row->nameKey])) {
+                continue;
+            }
+
+            $query = Person::query()->whereNull('deleted_at')
+                ->where('search_name', 'like', addcslashes($tokens[0], '%_\\').' %')
+                ->where('search_name', 'like', '% '.addcslashes(end($tokens), '%_\\'));
+            $found[$row->nameKey] = $query->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+        }
+
+        return array_filter($found);
+    }
+
+    /**
+     * The comparison is made again in PHP on the locked rows: LIKE ignores accents and case, the plan must not.
+     *
+     * @param  array<int, Person>  $loaded
+     * @param  array<string, list<int>>  $familyIds
+     * @return array<string, list<Person>>
+     */
+    private function familyHeld(array $loaded, array $familyIds): array
+    {
+        $held = [];
+
+        foreach ($familyIds as $name => $ids) {
+            $tokens = explode(' ', $name);
+
+            foreach ($ids as $id) {
+                $person = $loaded[$id] ?? null;
+                $own = $person === null ? [] : explode(' ', (string) $person->search_name);
+                $person === null || $person->trashed() || count($own) < 2 || $own[0] !== $tokens[0] || end($own) !== end($tokens) || $held[$name][] = $person;
+            }
+        }
+
+        return $held;
     }
 
     /**

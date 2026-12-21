@@ -344,3 +344,94 @@ it('prints and logs no name, id or phone when the run fails', function () {
         ->and(Person::count())->toBe(0);
     Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => ! str_contains(json_encode($context, JSON_UNESCAPED_UNICODE), $id))->once();
 });
+
+/** A file of three rows: an anchor of each given governorate around one row with a bad id, holding the given name and phone. */
+function aroundBadId(object $test, Governorate $above, Governorate $below, string $name, ?string $phone, ?string $id = null): string
+{
+    [$first, $firstId] = blockAnchor($above, 'أحمد سالم خليل البرغوثي');
+    [$last, $lastId] = blockAnchor($below, 'محمود ياسر عودة شاهين');
+
+    return $test->kit->file([
+        Kit::row(1, $first->full_name, $firstId, null),
+        Kit::row(2, $name, $id ?? FakeNationalId::withChecksum(false), $phone),
+        Kit::row(3, $last->full_name, $lastId, null),
+    ]);
+}
+
+it('ties an exact-name row with a bad id to the person whose governorate is the block governorate', function () {
+    $person = Person::factory()->create(['full_name' => 'زياد محمود خالد الصفدي', 'governorate_id' => $this->plain->id, 'phone_primary' => FakePhone::local()]);
+    $path = aroundBadId($this, $this->plain, $this->plain, $person->full_name, FakePhone::local());
+
+    [, , $report] = $this->kit->run($path);
+
+    expect(Person::query()->whereNull('national_id')->count())->toBe(0)->and(DataReview::count())->toBe(0)
+        ->and(PersonRole::query()->where('person_id', $person->id)->count())->toBe(1)
+        ->and($report['counters'])->toMatchArray(['resolved_by_name_governorate' => 1, 'resolved_by_name' => 0, 'people_created' => 0]);
+});
+
+it('ties an exact-name row at a boundary to the person whose governorate is either neighbour', function () {
+    $person = Person::factory()->create(['full_name' => 'زياد محمود خالد الصفدي', 'governorate_id' => $this->hills->id, 'phone_primary' => FakePhone::local()]);
+    $path = aroundBadId($this, $this->plain, $this->hills, $person->full_name, null);
+
+    [, , $report] = $this->kit->run($path);
+
+    expect(Person::query()->whereNull('national_id')->count())->toBe(0)
+        ->and($report['counters'])->toMatchArray(['resolved_by_name_governorate' => 1, 'people_created' => 0]);
+});
+
+it('does not tie an exact-name row to a person of another governorate and opens a review instead', function () {
+    $person = Person::factory()->create(['full_name' => 'زياد محمود خالد الصفدي', 'governorate_id' => $this->hills->id, 'phone_primary' => FakePhone::local()]);
+    $path = aroundBadId($this, $this->plain, $this->plain, $person->full_name, FakePhone::local());
+
+    [, , $report] = $this->kit->run($path);
+
+    expect(Person::query()->whereNull('national_id')->count())->toBe(1)
+        ->and(DataReview::query()->where('type', DataReviewType::InvalidId->value)->count())->toBe(1)
+        ->and($report['counters'])->toMatchArray(['resolved_by_name_governorate' => 0, 'people_created' => 1]);
+});
+
+it('ties a row whose first and family name match one person and whose phone agrees, adding its spelling', function () {
+    $phone = FakePhone::local();
+    $person = Person::factory()->create(['full_name' => 'سامي خالد منير الصفدي', 'phone_primary' => null, 'phone_secondary' => $phone, 'national_id' => FakeNationalId::withChecksum()]);
+    $path = $this->kit->file([Kit::row(1, 'سامي خالد الصفدي', FakeNationalId::withChecksum(false), $phone)]);
+
+    [, , $report] = $this->kit->run($path);
+
+    expect(Person::count())->toBe(1)->and($person->refresh()->other_names)->toBe(['سامي خالد الصفدي'])
+        ->and($report['counters'])->toMatchArray(['resolved_by_family_name' => 1, 'people_created' => 0, 'existing' => 1]);
+});
+
+it('ties a row whose first and family name match one person and whose id is within two edits', function () {
+    $id = FakeNationalId::withChecksum();
+    $person = Person::factory()->create(['full_name' => 'سامي خالد منير الصفدي', 'national_id' => $id, 'phone_primary' => FakePhone::local()]);
+    $near = substr($id, 0, 8).((int) $id[8] + 1) % 10;
+    $path = $this->kit->file([Kit::row(1, 'سامي خالد الصفدي', $near, null)]);
+
+    [, , $report] = $this->kit->run($path);
+
+    expect(Person::count())->toBe(1)->and($person->refresh()->other_names)->toBe(['سامي خالد الصفدي'])
+        ->and($report['counters'])->toMatchArray(['resolved_by_family_name' => 1, 'people_created' => 0]);
+});
+
+it('does not tie a first and family name row when two people qualify and opens a review', function () {
+    $phone = FakePhone::local();
+    Person::factory()->create(['full_name' => 'سامي خالد منير الصفدي', 'phone_primary' => $phone]);
+    Person::factory()->create(['full_name' => 'سامي علي يوسف الصفدي', 'phone_primary' => $phone]);
+    $path = $this->kit->file([Kit::row(1, 'سامي خالد الصفدي', FakeNationalId::withChecksum(false), $phone)]);
+
+    [, , $report] = $this->kit->run($path);
+
+    expect(Person::count())->toBe(3)->and(Person::query()->whereNull('national_id')->count())->toBe(1)
+        ->and(DataReview::query()->where('type', DataReviewType::InvalidId->value)->count())->toBe(1)
+        ->and($report['counters'])->toMatchArray(['resolved_by_family_name' => 0, 'people_created' => 1]);
+});
+
+it('shows both new resolve counters in the dry run output', function () {
+    $path = $this->kit->file([]);
+    $json = $this->kit->run($path, ['--dry-run' => true])[2];
+    Artisan::call('persons:merge-list', ['file' => $path, '--dry-run' => true]);
+    $text = Artisan::output();
+
+    expect($json['counters'])->toHaveKeys(['resolved_by_name_governorate', 'resolved_by_family_name'])
+        ->and($text)->toContain('منهم وُجدوا بالاسم والمحافظة')->toContain('منهم وُجدوا بالاسم الأول والعائلة');
+});

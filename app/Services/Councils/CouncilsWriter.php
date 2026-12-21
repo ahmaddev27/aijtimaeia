@@ -38,10 +38,10 @@ final class CouncilsWriter
 
         $this->createPeople($plan);
         $pending = $this->updatePeople($plan);
-        $this->addRoles($plan, $options);
         $this->writeRecords($plan, $file, $run, $options);
         $this->otherNames->refresh($this->namedPeople($plan));
         $this->auditUpdates($plan, $pending);
+        $this->addRoles($plan, $options);
         $this->openReviews($plan, $file, $run, $options);
         $this->finishRun($run, $plan);
 

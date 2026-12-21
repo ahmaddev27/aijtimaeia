@@ -14,6 +14,8 @@ final class CouncilsReport
         'deleted_people' => 'صفوف لأفراد محذوفين من الهيكل (لا تُكتب)',
         'existing' => 'أفراد موجودون في الهيكل',
         'resolved_by_name' => 'منهم وُجدوا بالاسم لا بالهوية',
+        'resolved_by_name_governorate' => 'منهم وُجدوا بالاسم والمحافظة',
+        'resolved_by_family_name' => 'منهم وُجدوا بالاسم الأول والعائلة مع الجوال أو الهوية',
         'new' => 'أفراد جدد',
         'new_without_name' => 'جدد بلا اسم (لا يُضافون)',
         'people_created' => 'أفراد يُضافون',

@@ -14,30 +14,36 @@ final class BlockGovernorates
      * @param  list<CouncilRow>  $rows
      * @param  array<string, Person>  $people  national id => person
      * @param  array<int, true>  $createdHere  people an earlier run of this list created: they never anchor a block
-     * @return list<?int> the block governorate of every row, in file order
+     * @param  array<int, Person>  $resolved  row index => the person a name match already tied the row to; it anchors too
+     * @return list<array{0: ?int, 1: ?int}> for every row, in file order, the governorate of the nearest anchor above and below
      */
-    public function forRows(array $rows, array $people, array $createdHere = []): array
+    public function neighbours(array $rows, array $people, array $createdHere = [], array $resolved = []): array
     {
-        $anchors = array_map(fn (CouncilRow $row): ?int => $this->anchor($row, $people, $createdHere), $rows);
-        $above = $this->nearest($anchors);
-        $below = array_reverse($this->nearest(array_reverse($anchors)));
-        $blocks = [];
+        $anchors = [];
 
-        foreach (array_keys($rows) as $index) {
-            $blocks[] = $above[$index] !== null && $above[$index] === $below[$index] ? $above[$index] : null;
+        foreach ($rows as $index => $row) {
+            $anchors[] = $this->governorateOf($resolved[$index] ?? ($row->validId() === null ? null : ($people[$row->validId()] ?? null)), $createdHere);
         }
 
-        return $blocks;
+        $above = $this->nearest($anchors);
+        $below = array_reverse($this->nearest(array_reverse($anchors)));
+
+        return array_map(fn (int $index): array => [$above[$index], $below[$index]], array_keys($rows));
     }
 
     /**
-     * @param  array<string, Person>  $people
-     * @param  array<int, true>  $createdHere
+     * The block governorate: the one both neighbours share.
+     *
+     * @param  array{0: ?int, 1: ?int}  $neighbours
      */
-    private function anchor(CouncilRow $row, array $people, array $createdHere): ?int
+    public static function shared(array $neighbours): ?int
     {
-        $person = $row->validId() === null ? null : ($people[$row->validId()] ?? null);
+        return $neighbours[0] !== null && $neighbours[0] === $neighbours[1] ? $neighbours[0] : null;
+    }
 
+    /** @param  array<int, true>  $createdHere */
+    private function governorateOf(?Person $person, array $createdHere): ?int
+    {
         return $person === null || $person->trashed() || isset($createdHere[$person->id]) || $person->governorate_id === null ? null : (int) $person->governorate_id;
     }
 

@@ -29,8 +29,11 @@ final class CouncilsPlanner
 
     private string $sheet;
 
-    /** @var list<?int> */
-    private array $blocks;
+    /** @var list<array{0: ?int, 1: ?int}> the governorate of the nearest anchor above and below each row */
+    private array $neighbours;
+
+    /** @var array<int, array{0: Person, 1: bool}> row index => the person the name and a phone or id agree on, and whether by name */
+    private array $agreed = [];
 
     /** @var array<int, Person> */
     private array $peopleById;
@@ -70,7 +73,6 @@ final class CouncilsPlanner
         $this->state = $state;
         $this->report = new CouncilsReport($dryRun);
         $this->sheet = mb_substr($file->sheet, 0, 100);
-        $this->blocks = $this->blockGovernorates->forRows($file->rows, $state->people, $state->createdHere);
         $this->reserved = $this->reservedPeople($file, $state, $verdicts);
         $this->peopleById = $state->byId;
         $this->seen = [];
@@ -82,6 +84,44 @@ final class CouncilsPlanner
         foreach ($state->people as $person) {
             $this->peopleById[$person->id] = $person;
         }
+
+        // Blocks are fixed from the valid ids and the first name rule only, before the later name rules use them.
+        $this->agreed = $this->agreedPeople($file, $verdicts);
+        $resolved = array_map(fn (array $entry): Person => $entry[0], $this->agreed);
+        $this->neighbours = $this->blockGovernorates->neighbours($file->rows, $state->people, $state->createdHere, $resolved);
+    }
+
+    /**
+     * The rows without a usable id that the exact name and a phone or an id tie to one registry person.
+     *
+     * @param  array<int, string>  $verdicts
+     * @return array<int, array{0: Person, 1: bool}>
+     */
+    private function agreedPeople(CouncilsFile $file, array $verdicts): array
+    {
+        $agreed = [];
+
+        foreach ($file->rows as $index => $row) {
+            $usable = ($verdicts[$index] ?? null) === null && $row->id->status === IdStatus::Valid;
+            $found = $usable || ($verdicts[$index] ?? null) === DuplicateIds::SKIP ? null : $this->agreement($row);
+            $found === null || $agreed[$index] = $found;
+        }
+
+        return $agreed;
+    }
+
+    /** @return ?array{0: Person, 1: bool} */
+    private function agreement(CouncilRow $row): ?array
+    {
+        $person = $this->positioned($row) ?? $this->councilMember($row);
+
+        if ($person !== null) {
+            return [$person, false];
+        }
+
+        $person = $this->uniqueByName($row);
+
+        return $person !== null && $this->agrees($row, $person) ? [$person, true] : null;
     }
 
     /**
@@ -163,7 +203,7 @@ final class CouncilsPlanner
     private function withoutUsableId(CouncilRow $row, int $index, string $counter, DataReviewType $type, IdStatus $status): ?RowPlan
     {
         $this->report->flag($counter, $row);
-        $person = $this->positioned($row) ?? $this->councilMember($row) ?? $this->byName($row);
+        $person = $this->resolved($row, $index);
 
         if ($person !== null) {
             return $this->planPerson($row, $index, $person);
@@ -194,18 +234,60 @@ final class CouncilsPlanner
         return count($members) === 1 ? $members[0] : null;
     }
 
-    private function byName(CouncilRow $row): ?Person
+    /** The registry person a row without a usable id is, by the rules in order, or null. */
+    private function resolved(CouncilRow $row, int $index): ?Person
+    {
+        if (isset($this->agreed[$index])) {
+            $this->agreed[$index][1] && $this->report->count('resolved_by_name');
+
+            return $this->agreed[$index][0];
+        }
+
+        return $this->byGovernorate($row, $index) ?? $this->byFirstAndFamilyName($row);
+    }
+
+    /** The only live person of that exact name, when no other row of the file has a claim on them. */
+    private function uniqueByName(CouncilRow $row): ?Person
     {
         $candidates = array_values(array_filter($this->state->byName[$row->nameKey] ?? [], fn (Person $person): bool => ! isset($this->reserved[$person->id])));
-        $person = count($candidates) === 1 ? $candidates[0] : null;
 
-        if ($person === null || ! $this->agrees($row, $person)) {
+        return count($candidates) === 1 ? $candidates[0] : null;
+    }
+
+    /** The exact name, and the person's governorate is the one of a neighbour in the file (both are known, or one at a boundary). */
+    private function byGovernorate(CouncilRow $row, int $index): ?Person
+    {
+        $person = $this->uniqueByName($row);
+        $governorate = $person?->governorate_id === null ? null : (int) $person->governorate_id;
+
+        if ($person === null || $governorate === null || ! in_array($governorate, $this->neighbours[$index], true)) {
             return null;
         }
 
-        $this->report->count('resolved_by_name');
+        $this->report->count('resolved_by_name_governorate');
 
         return $person;
+    }
+
+    /** No exact name at all: the first and the family name, with a phone or an id that agrees, tie the row to one person. */
+    private function byFirstAndFamilyName(CouncilRow $row): ?Person
+    {
+        if (isset($this->state->byName[$row->nameKey])) {
+            return null;
+        }
+
+        $candidates = array_values(array_filter(
+            $this->state->familyMatches[$row->nameKey] ?? [],
+            fn (Person $person): bool => ! isset($this->reserved[$person->id]) && $this->agrees($row, $person),
+        ));
+
+        if (count($candidates) !== 1) {
+            return null;
+        }
+
+        $this->report->count('resolved_by_family_name');
+
+        return $candidates[0];
     }
 
     private function agrees(CouncilRow $row, Person $person): bool
@@ -269,7 +351,7 @@ final class CouncilsPlanner
 
         return match (true) {
             $fromColumn !== null => [$fromColumn, 'column'],
-            $this->blocks[$index] !== null => [$this->blocks[$index], 'block'],
+            BlockGovernorates::shared($this->neighbours[$index]) !== null => [BlockGovernorates::shared($this->neighbours[$index]), 'block'],
             default => [null, null],
         };
     }
