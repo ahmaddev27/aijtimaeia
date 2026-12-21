@@ -45,6 +45,7 @@
 <ul class="points">
     <li>{!! $phrases->identity($data->personName, $data->gender, $data->familySize, $data->birthDate, $data->nationalId, $data->governorate, $data->sector) !!}</li>
     <li>{!! $phrases->residence($data->gender, $data->maritalStatus, $data->housingLabel, $data->rentWithCurrency, $data->housingCondition) !!}</li>
+@if (trim($data->description) !== '')
     <li>
 @foreach (preg_split('/\R+/u', trim($data->description)) ?: [] as $paragraph)
     @if (trim($paragraph) !== '')
@@ -52,6 +53,7 @@
     @endif
 @endforeach
     </li>
+@endif
 @if (trim($data->task) !== '')
     <li>المهمة : {{ $data->task }}</li>
 @endif

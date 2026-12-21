@@ -25,6 +25,8 @@ type Props = {
     /** Replaces the hint under the task field, which says it is filled from the person's roles. */
     taskHint?: string;
     onChange: (key: keyof StudyFields, value: string) => void;
+    /** An edit leaves family size, housing and description empty when the study came from an import. */
+    optional?: boolean;
     className?: string;
 };
 
@@ -39,6 +41,7 @@ export function CreateStudySection({
     currencies,
     taskHint = DEFAULT_TASK_HINT,
     onChange,
+    optional = false,
     className,
 }: Props) {
     const rented = values.housing_type === RENTED;
@@ -67,7 +70,7 @@ export function CreateStudySection({
                         htmlFor="family-size"
                         error={errors.family_size}
                         hint="من 1 إلى 99."
-                        required
+                        required={!optional}
                     >
                         <NumericInput
                             id="family-size"
@@ -83,14 +86,14 @@ export function CreateStudySection({
                         label="نوع السكن"
                         htmlFor="housing-type"
                         error={errors.housing_type}
-                        required
+                        required={!optional}
                     >
                         <OptionSelect
                             id="housing-type"
                             label="نوع السكن"
                             value={values.housing_type}
                             options={housingTypes}
-                            emptyLabel={null}
+                            emptyLabel={optional ? 'غير محدد' : null}
                             onValueChange={(value) =>
                                 onChange('housing_type', value)
                             }
@@ -158,7 +161,7 @@ export function CreateStudySection({
                     label="وصف الحالة"
                     htmlFor="case-description"
                     error={errors.case_description}
-                    required
+                    required={!optional}
                 >
                     <Textarea
                         id="case-description"

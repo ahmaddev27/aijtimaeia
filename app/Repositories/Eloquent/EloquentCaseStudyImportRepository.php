@@ -3,8 +3,10 @@
 namespace App\Repositories\Eloquent;
 
 use App\Enums\CaseStudyStatus;
+use App\Models\BudgetFund;
 use App\Models\CaseStudy;
 use App\Models\CaseStudyImport;
+use App\Models\Governorate;
 use App\Models\LookupAlias;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyImportRepository;
@@ -26,6 +28,7 @@ class EloquentCaseStudyImportRepository implements CaseStudyImportRepository
     private const AUDIT_COLUMNS = [
         'id', 'person_id', 'outgoing_number', 'outgoing_year', 'letter_date', 'family_size', 'housing_type',
         'rent_amount', 'rent_currency', 'status', 'sender_type', 'sender_name',
+        'amount', 'currency', 'budget_fund_id', 'budget_governorate_id', 'disbursed_at',
     ];
 
     public function findByHash(string $sha256): ?CaseStudyImport
@@ -99,6 +102,15 @@ class EloquentCaseStudyImportRepository implements CaseStudyImportRepository
                 'target_id' => (int) $alias->target_id,
             ])
             ->all();
+    }
+
+    // A handful of rows each: the funds read idx_budget_funds_active_order, the governorates are a few dozen at most.
+    public function activeBudgetSources(): array
+    {
+        return [
+            'funds' => BudgetFund::query()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->pluck('name', 'id')->all(),
+            'governorates' => Governorate::query()->where('is_active', true)->orderBy('id')->pluck('name', 'id')->all(),
+        ];
     }
 
     public function insertStudies(array $rows): void

@@ -27,7 +27,54 @@ export type ImportPreview = {
     /** Only the case-study import has a sender column; the governorate's check leaves it out. */
     senders?: ImportSender[];
     file_sha256: string;
+    /** Covers the file with the type and day it was checked with; the import sends it back. */
+    import_token?: string;
 };
+
+/** What the file is: studies waiting for a decision, or studies that were already disbursed. */
+export type ImportType = 'pending' | 'disbursed';
+
+/** The choice of the page: the type (empty until chosen) and, for disbursed studies, the one day of the whole file. */
+export type ImportMode = { type: ImportType | ''; disbursedOn: string };
+
+const DISBURSED_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The messages for the choice that is missing or wrong, by field name; empty when the choice is complete. */
+export function modeErrors(
+    mode: ImportMode,
+    today: string,
+): Record<string, string> {
+    if (mode.type === '') {
+        return { import_type: 'اختر نوع الملف.' };
+    }
+
+    if (mode.type === 'pending') {
+        return {};
+    }
+
+    if (mode.disbursedOn === '') {
+        return { disbursed_on: 'اكتب تاريخ الصرف.' };
+    }
+
+    if (!DISBURSED_DATE.test(mode.disbursedOn)) {
+        return { disbursed_on: 'تاريخ الصرف غير صالح.' };
+    }
+
+    return mode.disbursedOn > today
+        ? { disbursed_on: 'تاريخ الصرف لا يكون بعد اليوم.' }
+        : {};
+}
+
+/** The fields that carry the choice to the server: the day only goes with disbursed studies. */
+export function modeFields(mode: ImportMode): Record<string, string> {
+    if (mode.type === '') {
+        return {};
+    }
+
+    return mode.type === 'disbursed'
+        ? { import_type: mode.type, disbursed_on: mode.disbursedOn }
+        : { import_type: mode.type };
+}
 
 export type ImportResult = {
     import_id: number;
@@ -79,10 +126,14 @@ export function firstMessages(body: ErrorBody | null): Record<string, string> {
     );
 }
 
-/** The file is all the check sends: each row carries its own sender. */
-export function importFormData(file: File): FormData {
+/** The file and the choice are all the check sends: each row carries its own sender. */
+export function importFormData(file: File, mode?: ImportMode): FormData {
     const data = new FormData();
     data.append('file', file);
+
+    Object.entries(mode ? modeFields(mode) : {}).forEach(([name, value]) =>
+        data.append(name, value),
+    );
 
     return data;
 }
@@ -90,6 +141,7 @@ export function importFormData(file: File): FormData {
 /** Sends the file to be checked. Nothing is stored by the server, and the answer is never cached. */
 export async function previewImport(
     file: File,
+    mode?: ImportMode,
     signal?: AbortSignal,
 ): Promise<ImportPreview> {
     const response = await fetch(previewRoute.url(), {
@@ -100,7 +152,7 @@ export async function previewImport(
             'X-Requested-With': 'XMLHttpRequest',
             'X-XSRF-TOKEN': xsrfToken(),
         },
-        body: importFormData(file),
+        body: importFormData(file, mode),
         signal,
     });
 

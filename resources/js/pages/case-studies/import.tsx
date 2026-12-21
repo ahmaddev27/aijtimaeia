@@ -3,10 +3,12 @@ import { useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { ActionIcon } from '@/components/action-icon';
 import { AppAlert } from '@/components/app-alert';
+import { DatePicker } from '@/components/date-picker';
 import { DownloadButton } from '@/components/download-button';
 import { FormActions, FormField, FormSection } from '@/components/form-field';
 import { ImportDiffChoices } from '@/components/import-diff-choices';
 import { LtrText } from '@/components/ltr-text';
+import { OptionSelect } from '@/components/option-select';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -15,11 +17,18 @@ import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import {
     MAX_FILE_BYTES,
+    modeErrors,
+    modeFields,
     PreviewError,
     previewFailureMessage,
     previewImport,
 } from '@/lib/case-study-import';
-import type { ImportPreview, ImportResult } from '@/lib/case-study-import';
+import type {
+    ImportMode,
+    ImportPreview,
+    ImportResult,
+    ImportType,
+} from '@/lib/case-study-import';
 import {
     choicesPayload,
     defaultChoices,
@@ -34,6 +43,10 @@ import { ImportPreviewPanel } from './import-preview';
 
 type Props = {
     result: ImportResult | null;
+    /** The types the user may import; «تم الصرف» only with the permission to confirm a disbursement. */
+    types: { value: ImportType; label: string }[];
+    /** Today in the business zone (Y-m-d): the default day of a disbursed file and its upper limit. */
+    today: string;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -63,7 +76,7 @@ function ResultAlert({ result }: { result: ImportResult }) {
     );
 }
 
-export default function ImportCaseStudies({ result }: Props) {
+export default function ImportCaseStudies({ result, types, today }: Props) {
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<ImportPreview | null>(null);
     const [choices, setChoices] = useState<Choices>({});
@@ -71,11 +84,18 @@ export default function ImportCaseStudies({ result }: Props) {
     const [checking, setChecking] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
     const [checkErrors, setCheckErrors] = useState<Record<string, string>>({});
+    const [mode, setMode] = useState<ImportMode>({
+        type: '',
+        disbursedOn: today,
+    });
     const form = useForm<{ file: File | null; file_sha256: string }>({
         file: null,
         file_sha256: '',
     });
-    const errors = { ...form.errors, ...checkErrors };
+    const errors: Record<string, string | undefined> = {
+        ...form.errors,
+        ...checkErrors,
+    };
     const waiting = preview ? unchosen(preview.diffs.rows, choices) : 0;
     const saved = preview
         ? savedRows(preview.summary.rows, preview.diffs.rows, choices)
@@ -95,16 +115,25 @@ export default function ImportCaseStudies({ result }: Props) {
         setFile(event.target.files?.[0] ?? null);
     };
 
+    // The check holds for the type and the day it was made with: changing either makes it stale.
+    const choose = (next: ImportMode) => {
+        stale();
+        setMode(next);
+    };
+
     const check = async () => {
         stale();
 
-        if (file === null || file.size > MAX_FILE_BYTES) {
-            setCheckErrors({
-                file:
-                    file === null
-                        ? 'اختر ملف إكسل.'
-                        : 'حجم الملف يتجاوز 2 ميغابايت.',
-            });
+        const problems = {
+            ...modeErrors(mode, today),
+            ...(file === null ? { file: 'اختر ملف إكسل.' } : {}),
+            ...(file !== null && file.size > MAX_FILE_BYTES
+                ? { file: 'حجم الملف يتجاوز 2 ميغابايت.' }
+                : {}),
+        };
+
+        if (file === null || Object.keys(problems).length > 0) {
+            setCheckErrors(problems);
 
             return;
         }
@@ -112,7 +141,7 @@ export default function ImportCaseStudies({ result }: Props) {
         setChecking(true);
 
         try {
-            const checked = await previewImport(file);
+            const checked = await previewImport(file, mode);
 
             setPreview(checked);
             setChoices(defaultChoices(checked.diffs.rows));
@@ -138,6 +167,8 @@ export default function ImportCaseStudies({ result }: Props) {
         form.transform(() => ({
             file,
             file_sha256: preview.file_sha256,
+            import_token: preview.import_token,
+            ...modeFields(mode),
             choices: choicesPayload(preview.diffs.rows, choices),
         }));
         form.post(store.url(), {
@@ -158,7 +189,7 @@ export default function ImportCaseStudies({ result }: Props) {
             <PageContainer>
                 <PageHeader
                     title="استيراد دراسات حالة"
-                    description="ارفع ملف النموذج لإنشاء عدة دراسات دفعة واحدة. الجهة المرسلة عمود في الملف لكل صف. يُفحص الملف كله أولاً، وأي خطأ يمنع الاستيراد بالكامل."
+                    description="اختر نوع الملف ثم ارفع ملف النموذج لإنشاء عدة دراسات دفعة واحدة. الجهة المرسلة عمود في الملف لكل صف. يُفحص الملف كله أولاً، وأي خطأ يمنع الاستيراد بالكامل."
                     actions={
                         <DownloadButton
                             variant="outline"
@@ -172,6 +203,48 @@ export default function ImportCaseStudies({ result }: Props) {
 
                 {result && <ResultAlert result={result} />}
                 {problem && <AppAlert tone="error">{problem}</AppAlert>}
+
+                <FormSection title="نوع الملف">
+                    <FormField
+                        label="نوع الملف"
+                        htmlFor="import-type"
+                        error={errors.import_type}
+                        hint="«غير مصروفة»: دراسات تنتظر القرار. «تم الصرف»: دراسات صُرفت فعلاً، وتدخل في الكشف الشهري بتاريخ الصرف."
+                        required
+                    >
+                        <OptionSelect
+                            id="import-type"
+                            label="نوع الملف"
+                            value={mode.type}
+                            emptyLabel={null}
+                            options={types}
+                            onValueChange={(value) =>
+                                choose({
+                                    ...mode,
+                                    type: value as ImportMode['type'],
+                                })
+                            }
+                        />
+                    </FormField>
+                    {mode.type === 'disbursed' && (
+                        <FormField
+                            label="تاريخ الصرف"
+                            htmlFor="import-disbursed-on"
+                            error={errors.disbursed_on}
+                            hint="يوم واحد لكل الملف، وهو الذي يحدد شهر الكشف."
+                            required
+                        >
+                            <DatePicker
+                                id="import-disbursed-on"
+                                notAfterToday
+                                value={mode.disbursedOn}
+                                onValueChange={(value) =>
+                                    choose({ ...mode, disbursedOn: value })
+                                }
+                            />
+                        </FormField>
+                    )}
+                </FormSection>
 
                 <FormSection title="الملف">
                     <FormField
