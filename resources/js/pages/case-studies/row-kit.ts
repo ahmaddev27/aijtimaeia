@@ -23,6 +23,9 @@ export const studyRowKit: RowActionKit<StudyActionRow> = {
         letterPdf: (letterId) => pdf(letterId).url,
     },
     askBlocked: (row) => blockedReason(row, []),
-    // Edit and delete follow the server's rule (CaseStudyEditService::lockPending): a pending study only.
+    // Edit follows the server's rule (CaseStudyEditService::lockPending): a pending study only.
     changeable: (row) => row.status.value === 'pending',
+    // Delete takes any status; a disbursed study also needs the permission to revert a disbursement (CaseStudyPolicy::delete).
+    deletable: (row, rules) =>
+        row.status.value !== 'disbursed' || rules.canDeleteDisbursed === true,
 };

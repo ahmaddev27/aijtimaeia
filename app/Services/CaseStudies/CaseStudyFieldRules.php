@@ -26,19 +26,23 @@ final class CaseStudyFieldRules
         'governorate_id', 'sector_id', 'region_id', 'org_task_id',
     ];
 
-    /** @return array<string, array<int, mixed>> */
-    public static function studyRules(): array
+    /**
+     * @param  bool  $detailsRequired  false on an update: a study that came from the Excel import has no family size, housing or description, and the editor must not invent them
+     * @return array<string, array<int, mixed>>
+     */
+    public static function studyRules(bool $detailsRequired = true): array
     {
+        $need = $detailsRequired ? 'required' : 'nullable';
         $rented = HousingType::Rented->value;
 
         return [
             'task_title' => ['nullable', 'string', 'max:255'],
-            'family_size' => ['required', 'integer', 'between:1,99'],
-            'housing_type' => ['required', Rule::enum(HousingType::class)],
+            'family_size' => [$need, 'integer', 'between:1,99'],
+            'housing_type' => [$need, Rule::enum(HousingType::class)],
             'housing_condition' => ['nullable', 'string', 'max:255'],
             'rent_amount' => ["required_if:housing_type,{$rented}", "prohibited_unless:housing_type,{$rented}", 'nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:'.self::MAX_AMOUNT],
             'rent_currency' => ["required_if:housing_type,{$rented}", "prohibited_unless:housing_type,{$rented}", 'nullable', Rule::enum(Currency::class)],
-            'case_description' => ['required', 'string', 'max:5000'],
+            'case_description' => [$need, 'string', 'max:5000'],
         ];
     }
 

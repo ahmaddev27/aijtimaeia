@@ -59,7 +59,7 @@ class CaseStudyPresenter
             'task_title' => $study->task_title,
             'sender' => $study->sender_name,
             'family_size' => $study->family_size,
-            'housing_type' => $study->housing_type->label(),
+            'housing_type' => $study->housing_type?->label(),
             'housing_condition' => $study->housing_condition,
             'rent' => $study->rent_amount === null ? null : [
                 'amount' => $study->rent_amount,

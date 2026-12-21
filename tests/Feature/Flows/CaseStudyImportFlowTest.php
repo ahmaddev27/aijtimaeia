@@ -41,10 +41,10 @@ it('walks an import from the template to the printed letter and the audit trail'
     ]);
 
     $hash = $this->withHeader('Accept', 'application/json')
-        ->post(route('case-studies.import.preview'), ['file' => $file])
+        ->post(route('case-studies.import.preview'), Book::checkFields($file))
         ->assertOk()->assertJsonPath('ok', true)->json('file_sha256');
 
-    $this->post(route('case-studies.import.store'), ['file' => $file, 'file_sha256' => $hash])
+    $this->post(route('case-studies.import.store'), Book::storeFields($file, hash: $hash))
         ->assertRedirect(route('case-studies.import.create'));
     $this->get(route('case-studies.import.create'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('result.count', 2)->has('result.first_number')->has('result.last_number'));

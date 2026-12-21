@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CaseImportType;
+use App\Enums\Permission;
 use App\Http\Requests\CaseStudies\PreviewCaseImportRequest;
 use App\Http\Requests\CaseStudies\StoreCaseImportRequest;
 use App\Services\CaseStudyImportService;
@@ -10,6 +12,7 @@ use App\Services\Export\ExportActor;
 use App\Services\Export\ExportCriteria;
 use App\Services\Export\ExportFormat;
 use App\Services\Export\ExportManager;
+use App\Support\BusinessTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,10 +30,24 @@ class CaseStudyImportController extends Controller
     {
         $response = Inertia::render('case-studies/import', [
             'result' => $request->session()->get('import_result'),
+            'types' => $this->types($request),
+            'today' => BusinessTime::today()->toDateString(),
         ])->toResponse($request);
         $response->headers->set('Cache-Control', 'no-store');
 
         return $response;
+    }
+
+    /**
+     * The types the user may import: «تم الصرف» is a disbursement, so it is offered only with the permission to confirm one.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    private function types(Request $request): array
+    {
+        $cases = $request->user()?->can(Permission::DisbursementsApprove->value) ? CaseImportType::cases() : [CaseImportType::Pending];
+
+        return array_map(fn (CaseImportType $type): array => ['value' => $type->value, 'label' => $type->label()], $cases);
     }
 
     public function template(Request $request, ExportManager $exports, CaseStudyImportTemplateExport $definition): StreamedResponse
@@ -42,14 +59,14 @@ class CaseStudyImportController extends Controller
 
     public function preview(PreviewCaseImportRequest $request, CaseStudyImportService $service): JsonResponse
     {
-        $checked = $service->preview($request->filePath());
+        $checked = $service->preview($request->filePath(), $request->mode());
 
-        return response()->json([...$checked['plan']->toPreview(), 'file_sha256' => $checked['hash']], 200, self::NO_STORE);
+        return response()->json([...$checked['plan']->toPreview(), 'file_sha256' => $checked['hash'], 'import_token' => $checked['token']], 200, self::NO_STORE);
     }
 
     public function store(StoreCaseImportRequest $request, CaseStudyImportService $service): RedirectResponse
     {
-        $result = $service->import($request->filePath(), $request->fileHash(), $request->choices());
+        $result = $service->import($request->filePath(), $request->fileHash(), $request->choices(), $request->mode(), $request->importToken());
 
         return redirect()->route('case-studies.import.create')->with('import_result', $result->toArray())->header('Cache-Control', 'no-store');
     }

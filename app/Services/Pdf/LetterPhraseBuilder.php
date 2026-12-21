@@ -44,13 +44,13 @@ final class LetterPhraseBuilder
     }
 
     /**
-     * Identity bullet. Every part but the family size is optional, so a missing birth date, id, governorate or
-     * sector leaves its words out instead of printing a hole. Numbers sit in an LTR isolate.
+     * Identity bullet. Every part but the name is optional, so a missing birth date, id, governorate, sector or
+     * family size (a study from the Excel import has none) leaves its words out instead of printing a hole. Numbers sit in an LTR isolate.
      */
     public function identity(
         string $name,
         Gender $gender,
-        int $familySize,
+        ?int $familySize,
         ?string $birthDate = null,
         ?string $nationalId = null,
         ?string $governorate = null,
@@ -66,22 +66,23 @@ final class LetterPhraseBuilder
         $parts = [
             implode(' ', $main),
             $sector ? e($sector) : null,
-            sprintf('و%s مكونة من %s', $this->family($gender), ArabicNumberWords::members($familySize, genitive: true)),
+            $familySize === null ? null : sprintf('و%s مكونة من %s', $this->family($gender), ArabicNumberWords::members($familySize, genitive: true)),
         ];
 
         return new HtmlString(implode('، ', array_filter($parts)).'.');
     }
 
-    /** Marital status and housing bullet: the rent only for a tenant, the condition only when recorded. */
+    /** Marital status and housing bullet: the housing, the rent (a tenant only) and the condition only when recorded. */
     public function residence(
         Gender $gender,
         MaritalStatus $status,
-        string $housingLabel,
+        ?string $housingLabel,
         ?string $rentWithCurrency,
         ?string $condition,
     ): HtmlString {
         $verb = $gender === Gender::Female ? 'تسكن' : 'يسكن';
-        $parts = [sprintf('%s و%s في %s', $this->marital($gender, $status), $verb, e($housingLabel))];
+        $marital = $this->marital($gender, $status);
+        $parts = [$housingLabel === null ? $marital : sprintf('%s و%s في %s', $marital, $verb, e($housingLabel))];
         if ($rentWithCurrency) {
             $parts[] = $this->rent($gender, $rentWithCurrency);
         }

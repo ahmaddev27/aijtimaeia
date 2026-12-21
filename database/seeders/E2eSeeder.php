@@ -197,6 +197,7 @@ class E2eSeeder extends Seeder
             'repeat' => ['منير حاتم المكرَّر', $governorates['a']],
             'repeat_form' => ['سهى جابر الناقصة', $governorates['a']],
             'list_delete' => ['فادي هشام العابر', $governorates['a']],
+            'paid_delete' => ['وسيم عادل المنصرف', $governorates['a']],
         ];
         $persons = [];
 
@@ -251,6 +252,8 @@ class E2eSeeder extends Seeder
             'repeat_form' => $this->study($persons['repeat_form'], 91, 'disbursed', $admin),
             // A pending study the list's delete icon removes (#363).
             'list_delete' => $this->study($persons['list_delete'], 92),
+            // A disbursed study whose delete asks for a reason and gives its amount back to the budget.
+            'paid_delete' => $this->study($persons['paid_delete'], 94, 'disbursed', $admin),
         ];
         $this->state['case_studies'] = array_map(fn (CaseStudy $study): array => [
             'id' => $study->id, 'number' => $study->outgoing_number,

@@ -7,7 +7,9 @@ use App\Enums\Gender;
 use App\Enums\HousingType;
 use App\Enums\MaritalStatus;
 use App\Enums\Permission;
+use App\Models\BudgetFund;
 use App\Models\User;
+use App\Repositories\Contracts\BudgetFundRepository;
 use App\Services\Export\DedicatedRouteExport;
 use App\Services\Export\ExcelOnlyDefinition;
 use App\Services\Export\ExportCriteria;
@@ -27,9 +29,10 @@ class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements Dedic
 
     protected const INSTRUCTION_KEYS = ['column', 'required', 'format', 'allowed', 'example'];
 
-    protected const ALLOWED_KEYS = ['governorate', 'housing_type', 'marital_status', 'gender', 'currency', 'committee'];
+    /** In the order of the lists of `allowedRows()`: the columns of the sheet follow the lists, not this list. */
+    protected const ALLOWED_KEYS = ['governorate', 'fund', 'marital_status', 'gender', 'currency', 'committee'];
 
-    public function __construct(protected readonly LookupMapCache $lookups) {}
+    public function __construct(protected readonly LookupMapCache $lookups, protected readonly BudgetFundRepository $funds) {}
 
     public function key(): string
     {
@@ -116,7 +119,7 @@ class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements Dedic
     /** @return array<string, string> column key => header, in the order of the template */
     protected function headers(): array
     {
-        return CaseImportColumns::HEADERS;
+        return array_combine(CaseImportColumns::TEMPLATE, array_map(fn (string $key): string => CaseImportColumns::HEADERS[$key], CaseImportColumns::TEMPLATE));
     }
 
     /** @return list<string> the lists of the "allowed values" sheet */
@@ -143,6 +146,7 @@ class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements Dedic
     {
         $lists = array_values(array_intersect_key([
             'governorate' => array_values($this->lookups->governorates()),
+            'fund' => $this->funds->active()->map(fn (BudgetFund $fund): string => $fund->name)->values()->all(),
             'housing_type' => array_map(fn (HousingType $case): string => $case->label(), HousingType::cases()),
             'marital_status' => array_map(fn (MaritalStatus $case): string => $case->label(), MaritalStatus::cases()),
             'gender' => array_map(fn (Gender $case): string => $case->label(), Gender::cases()),

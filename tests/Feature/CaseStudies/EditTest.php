@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\CaseStudyFormInput;
 
 uses(RefreshDatabase::class);
 
@@ -238,4 +239,22 @@ it('refuses a rent amount with more than two decimals', function () {
 
     $this->actingAs(studyEditor())->putJson(route('case-studies.update', $study), editBody(['housing_type' => 'rented', 'rent_amount' => '100.5', 'rent_currency' => 'USD']))
         ->assertSessionHasNoErrors();
+});
+
+it('saves an imported study whose family size, housing and description are empty', function () {
+    $study = CaseStudy::factory()->create(['family_size' => null, 'housing_type' => null, 'case_description' => null]);
+
+    $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody(['family_size' => '', 'housing_type' => '', 'case_description' => '']))
+        ->assertSessionHasNoErrors();
+
+    $fresh = $study->fresh();
+    expect($fresh->family_size)->toBeNull()->and($fresh->housing_type)->toBeNull()->and($fresh->case_description)->toBeNull();
+});
+
+it('still requires family size, housing and description to create a study', function () {
+    $user = studyEditor(['case_studies.create', 'case_studies.view', 'persons.create']);
+    $body = CaseStudyFormInput::body(null, study: ['family_size' => '', 'housing_type' => '', 'case_description' => '']);
+
+    $this->actingAs($user)->postJson(route('case-studies.store'), $body)
+        ->assertJsonValidationErrors(['family_size', 'housing_type', 'case_description']);
 });

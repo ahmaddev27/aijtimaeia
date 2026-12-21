@@ -43,9 +43,9 @@ export type StudyCard = {
     /** What the governorate proposed in its letter; null for a study made another way. */
     proposed?: ProposedAmount | null;
     currencies: ComboboxOption[];
-    description: string;
+    description: string | null;
     task_title: string | null;
-    family_size: number;
+    family_size: number | null;
     governorate: string | null;
     status: { value: string; label: string };
     /** The batch (كشف) of a humanitarian case, as «number/year». */

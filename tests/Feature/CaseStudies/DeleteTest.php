@@ -66,17 +66,13 @@ it('refuses an unknown return value', function () {
         ->assertUnprocessable();
 });
 
-it('refuses to delete a disbursed or a rejected study with an Arabic message', function (string $state) {
-    $study = CaseStudy::factory()->{$state}()->create();
+it('deletes a rejected study with no reason', function () {
+    $study = CaseStudy::factory()->rejected()->create();
 
-    $this->actingAs(studyDeleter())->deleteJson(route('case-studies.destroy', $study))
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors(['status'])
-        ->assertJsonPath('errors.status.0', __('case_studies.errors.not_pending_delete'));
+    $this->actingAs(studyDeleter())->delete(route('case-studies.destroy', $study))->assertRedirect(route('case-studies.index'));
 
-    expect(CaseStudy::query()->find($study->id))->not->toBeNull();
-    expect(Activity::query()->where('event', 'deleted')->count())->toBe(0);
-})->with(['disbursed', 'rejected']);
+    expect(CaseStudy::query()->find($study->id))->toBeNull();
+});
 
 it('answers 404 for a study that does not exist or is deleted already', function () {
     $study = CaseStudy::factory()->create();

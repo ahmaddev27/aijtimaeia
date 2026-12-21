@@ -106,6 +106,7 @@ type Props = {
         view_letters: boolean;
         update: boolean;
         delete: boolean;
+        delete_disbursed: boolean;
         print: boolean;
         disburse: boolean;
         monthly_sheet: boolean;
@@ -230,8 +231,9 @@ export default function CaseStudiesIndex({
     const [asking, setAsking] = useState(false);
     // The study whose icon asked for a letter: one dialog for the page, not one per row.
     const [askedId, setAskedId] = useState<number | null>(null);
-    // The same for the pending study the delete icon was pressed on.
+    // The same for the study the delete icon was pressed on.
     const [deletingId, setDeletingId] = useState<number | null>(null);
+    const deleting = studies.data.find((row) => row.id === deletingId);
     const [sheetOpen, setSheetOpen] = useState(false);
     const [sending, setSending] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -306,6 +308,7 @@ export default function CaseStudiesIndex({
         canCorrespond: can.correspond,
         canUpdate: can.update,
         canDelete: can.delete,
+        canDeleteDisbursed: can.delete_disbursed,
         canDisburse: can.disburse,
         canViewLetters: can.view_letters,
         recipientSet,
@@ -742,9 +745,14 @@ export default function CaseStudiesIndex({
                     onOpenChange={(open) => !open && setAskedId(null)}
                 />
             )}
-            {deletingId !== null && (
+            {deleting && (
                 <DeleteStudyDialog
-                    studyId={deletingId}
+                    study={{
+                        id: deleting.id,
+                        status: deleting.status.value,
+                        amount: deleting.amount,
+                        currency_label: deleting.currency_label,
+                    }}
                     open
                     fromList
                     onOpenChange={(open) => !open && setDeletingId(null)}

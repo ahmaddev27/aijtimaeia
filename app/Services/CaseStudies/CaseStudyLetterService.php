@@ -46,10 +46,10 @@ class CaseStudyLetterService
             gender: self::snapshotGender($study),
             maritalStatus: self::snapshotMaritalStatus($study),
             familySize: $study->family_size,
-            housingLabel: self::housingLabel($study->housing_type),
+            housingLabel: $study->housing_type === null ? null : self::housingLabel($study->housing_type),
             housingCondition: $study->housing_condition,
             rentWithCurrency: $this->rent($study),
-            description: $study->case_description,
+            description: (string) $study->case_description,
             task: (string) $study->task_title,
             previousLetters: $this->previousLetters($study),
             birthDate: self::birthDate($study),
@@ -130,7 +130,7 @@ class CaseStudyLetterService
 
     private function rent(CaseStudy $study): ?string
     {
-        if (! $study->housing_type->requiresRent() || $study->rent_amount === null || $study->rent_currency === null) {
+        if ($study->housing_type?->requiresRent() !== true || $study->rent_amount === null || $study->rent_currency === null) {
             return null;
         }
 

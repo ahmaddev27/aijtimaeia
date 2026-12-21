@@ -67,6 +67,21 @@ interface CorrespondenceRepository
      */
     public function currentExternalLetters(array $caseIds, bool $lock = false): array;
 
+    /**
+     * The letters one study appears in, with how many studies each holds: the check before a study's letter is deleted
+     * with it (a letter shared with other studies is never deleted).
+     *
+     * @return list<array{id: int, number: string, date: string, studies: int}>
+     */
+    public function lettersOfStudy(int $studyId): array;
+
+    /**
+     * Deletes letters; their pivot rows go with them (cascade). The outgoing number stays reserved: the sequence never goes back.
+     *
+     * @param  list<int>  $ids
+     */
+    public function deleteMany(array $ids): void;
+
     /** Whether `correspondence_external_cases` exists: until the migration runs, no humanitarian case can get a letter. */
     public function externalLettersAvailable(): bool;
 }

@@ -39,7 +39,7 @@ function dcUser(): User
 
 function dcPerson(array $attributes = []): Person
 {
-    return Person::factory()->create(['gender' => 'male', 'marital_status' => 'married', 'full_name' => 'اسم مسجل في السجل', ...$attributes]);
+    return Person::factory()->create(['gender' => 'male', 'marital_status' => 'married', 'full_name' => 'اسم مسجل في السجل', 'governorate_id' => Book::governorate()->id, 'sector_id' => null, ...$attributes]);
 }
 
 /** @param  list<array<string, mixed>>  $rows  rows by column key */
@@ -51,14 +51,14 @@ function dcFile(array $rows): UploadedFile
 function dcCheck(User $user, UploadedFile $file): TestResponse
 {
     return test()->actingAs($user)->withHeader('Accept', 'application/json')
-        ->post(route('case-studies.import.preview'), ['file' => $file]);
+        ->post(route('case-studies.import.preview'), Book::checkFields($file));
 }
 
 /** @param  array<int, string>|null  $choices  Excel row number => ours, file or skip */
 function dcSave(User $user, UploadedFile $file, ?array $choices = null): TestResponse
 {
     return test()->actingAs($user)->post(route('case-studies.import.store'), [
-        'file' => $file, 'file_sha256' => (string) hash_file('sha256', $file->getRealPath()),
+        ...Book::storeFields($file),
         ...($choices === null ? [] : ['choices' => $choices]),
     ]);
 }

@@ -66,11 +66,12 @@ type Study = {
     person: Record<string, string | null>;
     task_title: string | null;
     sender: string | null;
-    family_size: number;
-    housing_type: string;
+    /** Empty on a study that came from the Excel import. */
+    family_size: number | null;
+    housing_type: string | null;
     housing_condition: string | null;
     rent: Money | null;
-    case_description: string;
+    case_description: string | null;
     signatory: string;
     created_by: string | null;
     created_at: string | null;
@@ -92,6 +93,7 @@ type Props = {
     print?: number | null;
     can_update: boolean;
     can_delete: boolean;
+    can_delete_disbursed: boolean;
     status: string | null;
 };
 
@@ -162,7 +164,11 @@ function FamilySection({ study }: { study: Study }) {
             <DetailGrid>
                 <DetailField
                     label="عدد أفراد الأسرة"
-                    value={String(study.family_size)}
+                    value={
+                        study.family_size === null
+                            ? null
+                            : String(study.family_size)
+                    }
                     numeric
                 />
                 <DetailField label="نوع السكن" value={study.housing_type} />
@@ -292,11 +298,15 @@ export default function CaseStudyShow({
     print,
     can_update,
     can_delete,
+    can_delete_disbursed,
     status,
 }: Props) {
     const [confirmDelete, setConfirmDelete] = useState(false);
 
     const pending = study.status === 'pending';
+    // Any status may be deleted; a disbursed study also needs the permission to revert a disbursement.
+    const deletable =
+        can_delete && (study.status !== 'disbursed' || can_delete_disbursed);
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الرئيسية', href: dashboard() },
         { title: `دراسة ${study.number}`, href: show(study.id) },
@@ -360,7 +370,7 @@ export default function CaseStudyShow({
                                 </Link>
                             </Button>
                         )}
-                        {pending && can_delete && (
+                        {deletable && (
                             <Button
                                 variant="soft-destructive"
                                 className="min-h-11"
@@ -384,7 +394,11 @@ export default function CaseStudyShow({
                         className="lg:col-span-2"
                     >
                         <p className="whitespace-pre-line">
-                            {study.case_description}
+                            {study.case_description || (
+                                <span className="text-muted-foreground">
+                                    —
+                                </span>
+                            )}
                         </p>
                     </DetailSection>
                     <DetailSection
@@ -397,7 +411,7 @@ export default function CaseStudyShow({
                 </div>
             </PageContainer>
             <DeleteStudyDialog
-                studyId={study.id}
+                study={study}
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}
             />
