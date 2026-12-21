@@ -59,7 +59,7 @@ const rules: RowActionRules = {
         letter_not_viewable: 'لا صلاحية عرض المراسلات',
         not_eligible: 'لا مراسلة',
         not_pending_update: 'لا تعديل بعد الصرف',
-        not_pending_delete: 'لا حذف بعد الصرف',
+        delete_needs_revert: 'لا حذف بعد الصرف',
     },
 };
 
@@ -285,6 +285,34 @@ describe('RowActions edit and delete', () => {
         expect(remove().parentElement?.getAttribute('title')).toBe(
             'لا حذف بعد الصرف',
         );
+    });
+
+    it('lets a disbursed study be deleted, not edited, once the user may revert a disbursement', () => {
+        const onDelete = vi.fn();
+        draw(row(), { canDeleteDisbursed: true }, vi.fn(), onDelete);
+
+        const off = screen.getByRole('button', {
+            name: 'تعديل دراسة الحالة 5/2026',
+        }) as HTMLButtonElement;
+
+        fireEvent.click(remove());
+
+        expect(onDelete).toHaveBeenCalledWith(5);
+        expect(off.disabled).toBe(true);
+    });
+
+    it('lets a rejected study be deleted without the revert permission', () => {
+        const onDelete = vi.fn();
+        draw(
+            row({ status: { value: 'rejected', label: 'مرفوضة' } }),
+            {},
+            vi.fn(),
+            onDelete,
+        );
+
+        fireEvent.click(remove());
+
+        expect(onDelete).toHaveBeenCalledWith(5);
     });
 
     it('keeps the order: print, correspondence, edit, delete', () => {

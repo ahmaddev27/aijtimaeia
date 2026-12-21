@@ -64,7 +64,7 @@ it('resolves every dynamically built translation key', function (string $prefix,
         'ip', 'table', 'filter_keys', 'text_lengths', 'rows', 'granted', 'revoked', 'type', 'format', 'columns', 'refused',
         'applied', 'key', 'action', 'fields', 'exempt', 'roles', 'permissions', 'resolution', 'status', 'person_id',
     ]],
-    'case study edit errors' => ['case_studies.errors', ['not_pending_update', 'not_pending_delete']],
+    'case study edit errors' => ['case_studies.errors', ['not_pending_update', 'delete_needs_revert']],
     'case study permission errors' => ['case_study_create.errors', ['update_forbidden', 'create_person_forbidden']],
     'person update messages' => ['person_update', [
         'unsupported_field', 'full_name_required', 'national_id_invalid', 'national_id_taken', 'phone_invalid',

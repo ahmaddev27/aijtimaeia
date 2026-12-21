@@ -140,6 +140,39 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
             ->select(['pivot.case_study_id', 'letter.id', 'letter.outgoing_number', 'letter.outgoing_year']);
     }
 
+    public function lettersOfStudy(int $studyId): array
+    {
+        return $this->lettersOfStudyQuery($studyId)->get()->map(fn (stdClass $row): array => [
+            'id' => (int) $row->id,
+            'number' => $row->outgoing_number.'/'.$row->outgoing_year,
+            'date' => (string) $row->letter_date,
+            'studies' => (int) $row->studies,
+        ])->all();
+    }
+
+    /**
+     * The statement of `lettersOfStudy()`, public so the EXPLAIN test reads the plan of the real query: the study
+     * index finds the pivot rows, the pair index counts each letter's studies.
+     */
+    public function lettersOfStudyQuery(int $studyId): QueryBuilder
+    {
+        return DB::table('correspondence_case_studies as pivot')
+            ->join('correspondences as letter', 'letter.id', '=', 'pivot.correspondence_id')
+            ->where('pivot.case_study_id', $studyId)
+            ->select(['letter.id', 'letter.outgoing_number', 'letter.outgoing_year', 'letter.letter_date'])
+            ->selectSub(
+                DB::table('correspondence_case_studies as sibling')->selectRaw('count(*)')->whereColumn('sibling.correspondence_id', 'letter.id'),
+                'studies',
+            );
+    }
+
+    public function deleteMany(array $ids): void
+    {
+        if ($ids !== []) {
+            Correspondence::query()->whereKey($ids)->delete();
+        }
+    }
+
     public function currentExternalLetters(array $caseIds, bool $lock = false): array
     {
         if ($caseIds === []) {

@@ -97,3 +97,11 @@ it('reads the lines of one letter through the pair index', function () {
 
     $this->assertAccessPath($query, 'correspondence_case_studies', 'uq_correspondence_case_studies_pair', ['ref']);
 });
+
+it('finds the letters of one study through the study index and counts their studies through the pair index', function () {
+    $studyId = (int) DB::table('correspondence_case_studies')->min('case_study_id');
+    $query = $this->letters->lettersOfStudyQuery($studyId);
+
+    $this->assertAccessPath($query, 'pivot', 'idx_correspondence_case_studies_study', ['ref', 'range']);
+    $this->assertNoFullScan($query);
+});

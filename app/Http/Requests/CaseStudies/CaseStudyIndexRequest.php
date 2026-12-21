@@ -5,6 +5,7 @@ namespace App\Http\Requests\CaseStudies;
 use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
 use App\Enums\ListDateBasis;
+use App\Http\Requests\CaseStudies\Concerns\ChecksDisbursedDelete;
 use App\Repositories\Contracts\CaseStudyListRepository;
 use App\Services\CaseStudies\CaseStudyListFilters;
 use App\Services\CaseStudyListService;
@@ -15,6 +16,8 @@ use Illuminate\Validation\Rule;
 /** The filters, sort and page of the case-study list, shared by the screen and its export; access is the route's permission. */
 class CaseStudyIndexRequest extends FormRequest
 {
+    use ChecksDisbursedDelete;
+
     /**
      * Hindi digits are accepted everywhere a number or a date is typed, and «15/2026» fills number and year at once.
      */

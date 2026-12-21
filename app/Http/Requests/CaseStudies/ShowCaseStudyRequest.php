@@ -3,10 +3,13 @@
 namespace App\Http\Requests\CaseStudies;
 
 use App\Enums\Permission;
+use App\Http\Requests\CaseStudies\Concerns\ChecksDisbursedDelete;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ShowCaseStudyRequest extends FormRequest
 {
+    use ChecksDisbursedDelete;
+
     public function authorize(): bool
     {
         return $this->user()?->can(Permission::CaseStudiesView->value) ?? false;
