@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
 import { fakeNationalId } from '../support/fake-id';
+import { pickOption } from '../support/select';
 import { buildXlsx } from '../support/xlsx';
 
 const data = seed();
@@ -18,27 +19,33 @@ test.describe('committee import: a choice for every differing row', () => {
     }) => {
         const person = data.import_diff.committee;
         const header = [
-            'رقم الهوية',
             'الاسم الرباعي',
+            'رقم الهوية',
+            'رقم الجوال',
+            'المبلغ',
+            'العملة',
+            'المحافظة',
+            'جهة الصرف',
+            'الجهة المرسلة',
             'الجنس',
             'الحالة الاجتماعية',
-            'عدد أفراد الأسرة',
-            'نوع السكن',
-            'وصف الحالة',
-            'الجهة المرسلة',
         ];
         const row = [
-            person.national_id,
             'اسم آخر في الملف',
+            person.national_id,
+            '',
+            '',
+            '',
+            data.governorates.a,
+            '',
+            data.committees.a,
             'ذكر',
             'متزوج',
-            '3',
-            'ملك',
-            'وصف استيراد بفرق',
-            data.committees.a,
         ];
 
         await page.goto('/case-studies/import');
+        await page.locator('#import-type').click();
+        await pickOption(page, 'غير مصروفة');
         await page.locator('#import-file').setInputFiles({
             name: 'cases.xlsx',
             mimeType: XLSX,

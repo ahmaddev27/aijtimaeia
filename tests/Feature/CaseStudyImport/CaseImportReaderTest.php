@@ -17,22 +17,22 @@ it('reads the header and the filled rows with their Excel row numbers', function
 
     $sheet = app(CaseImportReader::class)->read($path);
 
-    expect($sheet->header)->toHaveCount(count(CaseImportColumns::HEADERS))
+    expect($sheet->header)->toHaveCount(count(CaseImportWorkbook::headers()))
         ->and(array_keys($sheet->rows))->toBe([2, 4]);
 });
 
 it('reads a date cell as a date or its serial and a number as a number', function () {
     $path = CaseImportWorkbook::write([CaseImportWorkbook::row(CaseImportWorkbook::newPerson([
-        'birth_date' => new DateTimeImmutable('1991-02-03'),
-        'family_size' => 4,
+        'phone_primary' => new DateTimeImmutable('1991-02-03'),
+        'amount' => 4,
     ]))]);
 
     $cells = array_values(app(CaseImportReader::class)->read($path)->rows)[0];
-    $keys = array_keys(CaseImportColumns::HEADERS);
+    $keys = CaseImportWorkbook::keys();
 
     // The reader may hand back a date object or the Excel serial of the cell; the converter reads both the same way.
-    expect(CaseImportConverter::date($cells[array_search('birth_date', $keys, true)])->value)->toBe('1991-02-03')
-        ->and($cells[array_search('family_size', $keys, true)])->toBe(4);
+    expect(CaseImportConverter::date($cells[array_search('phone_primary', $keys, true)])->value)->toBe('1991-02-03')
+        ->and($cells[array_search('amount', $keys, true)])->toBe(4);
 });
 
 it('reads the sheet of the template by name even when it is not the first', function () {

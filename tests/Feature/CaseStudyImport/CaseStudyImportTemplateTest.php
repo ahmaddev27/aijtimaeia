@@ -4,11 +4,11 @@ use App\Models\Committee;
 use App\Models\Governorate;
 use App\Models\User;
 use App\Services\Export\Definitions\CaseStudyImportTemplateExport;
-use App\Services\Import\CaseStudies\CaseImportColumns;
 use App\Services\Lookups\LookupMapCache;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use OpenSpout\Reader\XLSX\Reader;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\CaseImportWorkbook as Book;
 use Tests\Support\CaseStudyFormInput as Form;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\StorageSnapshot;
@@ -54,8 +54,8 @@ it('streams the template with the sheet to fill, the instructions and the allowe
 
     expect(array_keys($sheets))->toBe(['دراسات الحالة', 'التعليمات', 'القيم المسموحة'])
         ->and($sheets['دراسات الحالة'])->toHaveCount(1)
-        ->and($sheets['دراسات الحالة'][0])->toBe(array_values(CaseImportColumns::HEADERS))
-        ->and($sheets['التعليمات'])->toHaveCount(count(CaseImportColumns::HEADERS) + 1)
+        ->and($sheets['دراسات الحالة'][0])->toBe(Book::headers())
+        ->and($sheets['التعليمات'])->toHaveCount(count(Book::headers()) + 1)
         ->and(collect($sheets['القيم المسموحة'])->flatten()->all())->toContain($governorate->name, 'ملك', 'شيكل', 'أنثى', $active->name)
         ->and(collect($sheets['القيم المسموحة'])->flatten()->all())->not->toContain($inactive->name)
         ->and(collect($sheets['التعليمات'])->pluck(0)->all())->toContain('الجهة المرسلة')

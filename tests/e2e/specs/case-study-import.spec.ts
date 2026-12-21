@@ -1,19 +1,22 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
 import { fakeNationalId } from '../support/fake-id';
+import { pickOption } from '../support/select';
 import { buildXlsx } from '../support/xlsx';
 
 const data = seed();
 const HEADERS = [
-    'رقم الهوية',
     'الاسم الرباعي',
+    'رقم الهوية',
+    'رقم الجوال',
+    'المبلغ',
+    'العملة',
+    'المحافظة',
+    'جهة الصرف',
+    'الجهة المرسلة',
     'الجنس',
     'الحالة الاجتماعية',
-    'عدد أفراد الأسرة',
-    'نوع السكن',
-    'وصف الحالة',
-    'الجهة المرسلة',
 ];
 
 function workbook(rows: string[][]) {
@@ -27,19 +30,27 @@ function workbook(rows: string[][]) {
 
 function fakeRow(
     nationalId: string,
-    description: string,
+    governorate: string,
     sender: string,
+    money: [string, string] = ['', ''],
 ): string[] {
     return [
-        nationalId,
         'مستورد تجريبي',
+        nationalId,
+        '',
+        money[0],
+        money[1],
+        governorate,
+        '',
+        sender,
         'ذكر',
         'أعزب',
-        '3',
-        'ملك',
-        description,
-        sender,
     ];
+}
+
+async function chooseType(page: Page, label: string) {
+    await page.locator('#import-type').click();
+    await pickOption(page, label);
 }
 
 test.describe('case study import (super admin)', () => {
@@ -56,18 +67,20 @@ test.describe('case study import (super admin)', () => {
         await expect(page).toHaveURL(/\/case-studies\/import$/);
 
         await expect(page.locator('#sender')).toHaveCount(0);
+        await chooseType(page, 'غير مصروفة');
+        await expect(page.locator('#import-disbursed-on')).toHaveCount(0);
         await page
             .locator('#import-file')
             .setInputFiles(
                 workbook([
                     fakeRow(
                         fakeNationalId(),
-                        'وصف استيراد أول',
+                        data.governorates.a,
                         data.committees.a,
                     ),
                     fakeRow(
                         fakeNationalId(),
-                        'وصف استيراد ثان',
+                        data.governorates.a,
                         'جهة خارجية تجريبية',
                     ),
                 ]),
@@ -99,10 +112,37 @@ test.describe('case study import (super admin)', () => {
         await expect(page.getByText('قيد الانتظار').first()).toBeVisible();
     });
 
+    test('imports a disbursed file on the chosen day', async ({ page }) => {
+        await page.goto('/case-studies/import');
+        await chooseType(page, 'تم الصرف');
+        await expect(page.locator('#import-disbursed-on')).toBeVisible();
+        await page
+            .locator('#import-file')
+            .setInputFiles(
+                workbook([
+                    fakeRow(
+                        fakeNationalId(),
+                        data.governorates.a,
+                        data.committees.a,
+                        ['150', 'شيكل'],
+                    ),
+                ]),
+            );
+        await page.getByRole('button', { name: 'فحص الملف' }).click();
+
+        const importButton = page.getByRole('button', {
+            name: 'استيراد 1 دراسة',
+        });
+        await expect(importButton).toBeEnabled();
+        await importButton.click();
+        await expect(page.getByText('تم الاستيراد')).toBeVisible();
+    });
+
     test('shows a per-row error and keeps the import button away', async ({
         page,
     }) => {
         await page.goto('/case-studies/import');
+        await chooseType(page, 'غير مصروفة');
         await page
             .locator('#import-file')
             .setInputFiles(
@@ -115,7 +155,7 @@ test.describe('case study import (super admin)', () => {
         });
 
         await expect(
-            errors.getByRole('cell', { name: 'وصف الحالة', exact: true }),
+            errors.getByRole('cell', { name: 'المحافظة', exact: true }),
         ).toBeVisible();
         await expect(
             errors.getByRole('cell', { name: 'القيمة مطلوبة.', exact: true }),

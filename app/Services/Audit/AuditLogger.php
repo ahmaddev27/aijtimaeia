@@ -112,7 +112,32 @@ class AuditLogger
      */
     public function statusTransition(AuditLogName $log, Model $subject, string $from, string $to, ?string $reason, array $previous, array $oldValues = [], array $newValues = []): void
     {
-        $this->write(
+        $this->insert($this->transitionRow($log, $subject, $from, $to, $reason, $previous, $oldValues, $newValues));
+    }
+
+    /**
+     * The status entries of many subjects in one insert; each one is what statusTransition() writes (the Excel import of
+     * disbursed studies writes one per study).
+     *
+     * @param  list<array{0: Model, 1: string, 2: string, 3: array<string, mixed>, 4: array<string, mixed>, 5: array<string, mixed>}>  $entries  subject, from, to, previous state, old values, new values
+     */
+    public function statusTransitionMany(AuditLogName $log, array $entries): void
+    {
+        $this->insertMany(array_map(
+            fn (array $entry): array => $this->transitionRow($log, $entry[0], $entry[1], $entry[2], null, $entry[3], $entry[4], $entry[5]),
+            $entries,
+        ));
+    }
+
+    /**
+     * @param  array<string, mixed>  $previous
+     * @param  array<string, mixed>  $oldValues
+     * @param  array<string, mixed>  $newValues
+     * @return array<string, mixed>
+     */
+    private function transitionRow(AuditLogName $log, Model $subject, string $from, string $to, ?string $reason, array $previous, array $oldValues, array $newValues): array
+    {
+        return $this->row(
             $log,
             AuditEvent::StatusChanged,
             $subject,

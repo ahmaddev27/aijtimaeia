@@ -2,7 +2,11 @@
 
 namespace Tests\Support;
 
+use App\Enums\CaseImportType;
+use App\Models\Governorate;
 use App\Services\Import\CaseStudies\CaseImportColumns;
+use App\Services\Import\CaseStudies\CaseImportMode;
+use App\Services\Lookups\LookupMapCache;
 use Illuminate\Http\UploadedFile;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Row;
@@ -14,8 +18,35 @@ final class CaseImportWorkbook
 {
     private const SHEET_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
+    /** The invented governorate every row of a test file names unless the test says another one. */
+    public const GOVERNORATE = 'محافظة الاستيراد التجريبية';
+
     /** @var list<string> */
     private static array $paths = [];
+
+    /** @return list<string> the keys of the template, in the order of its columns */
+    public static function keys(): array
+    {
+        return CaseImportColumns::TEMPLATE;
+    }
+
+    /** @return list<string> the headers of the template, in the order of its columns */
+    public static function headers(): array
+    {
+        return array_map(fn (string $key): string => CaseImportColumns::HEADERS[$key], self::keys());
+    }
+
+    /** The invented governorate of the test files, created once per test. */
+    public static function governorate(): Governorate
+    {
+        $governorate = Governorate::query()->firstOrCreate(
+            ['name' => self::GOVERNORATE],
+            ['name_normalized' => self::GOVERNORATE, 'is_active' => true],
+        );
+        $governorate->wasRecentlyCreated && app(LookupMapCache::class)->forgetAll();
+
+        return $governorate;
+    }
 
     /**
      * A data row in the order of the template; a key not given stays empty.
@@ -25,7 +56,7 @@ final class CaseImportWorkbook
      */
     public static function row(array $values): array
     {
-        return array_map(fn (string $key): mixed => $values[$key] ?? null, array_keys(CaseImportColumns::HEADERS));
+        return array_map(fn (string $key): mixed => $values[$key] ?? null, self::keys());
     }
 
     /**
@@ -41,9 +72,7 @@ final class CaseImportWorkbook
             'full_name' => 'اسم تجريبي للاستيراد',
             'gender' => 'ذكر',
             'marital_status' => 'متزوج',
-            'family_size' => 5,
-            'housing_type' => 'ملك',
-            'case_description' => 'وصف حالة تجريبي',
+            'governorate' => self::governorate()->name,
             'sender' => 'جهة الاستيراد التجريبية',
             ...$values,
         ];
@@ -61,7 +90,7 @@ final class CaseImportWorkbook
         $writer = new Writer;
         $writer->openToFile($path);
         $writer->getCurrentSheet()->setName($sheet);
-        $writer->addRow(Row::fromValues($header ?? array_values(CaseImportColumns::HEADERS)));
+        $writer->addRow(Row::fromValues($header ?? self::headers()));
 
         foreach ($rows as $row) {
             $writer->addRow(self::toRow($row));
@@ -86,6 +115,41 @@ final class CaseImportWorkbook
             fn (mixed $value): Cell => Cell::fromValue($value, $value instanceof DateTimeInterface ? $dateStyle : null),
             $values,
         ));
+    }
+
+    /**
+     * A complete row of a file of disbursed studies for a person new to the registry.
+     *
+     * @param  array<string, mixed>  $values  replaces the defaults
+     * @return array<string, mixed>
+     */
+    public static function disbursedPerson(array $values = []): array
+    {
+        return self::newPerson(['amount' => 150, 'currency' => 'شيكل', ...$values]);
+    }
+
+    /**
+     * What the check posts: the file and the type (and the day of a disbursed file).
+     *
+     * @return array<string, mixed>
+     */
+    public static function checkFields(UploadedFile $file, CaseImportType $type = CaseImportType::Pending, ?string $on = null): array
+    {
+        return ['file' => $file, 'import_type' => $type->value, ...($type === CaseImportType::Disbursed ? ['disbursed_on' => $on ?? '2026-02-10'] : [])];
+    }
+
+    /**
+     * What the import posts: the check's fields and the hash and token the check returned for them.
+     *
+     * @return array<string, mixed>
+     */
+    public static function storeFields(UploadedFile $file, CaseImportType $type = CaseImportType::Pending, ?string $on = null, ?string $hash = null): array
+    {
+        $fields = self::checkFields($file, $type, $on);
+        $hash ??= (string) hash_file('sha256', $file->getRealPath());
+        $mode = new CaseImportMode($type, $fields['disbursed_on'] ?? null);
+
+        return [...$fields, 'file_sha256' => $hash, 'import_token' => $mode->token($hash)];
     }
 
     /** @param  list<list<mixed>>  $rows */
