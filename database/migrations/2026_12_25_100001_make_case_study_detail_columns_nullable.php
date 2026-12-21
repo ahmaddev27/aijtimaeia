@@ -5,7 +5,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-
 /**
  * The Excel import no longer asks for the family size, the housing type or the case description, so a study can be
  * stored without them. Existing values stay as they are. No index covers these three columns.
