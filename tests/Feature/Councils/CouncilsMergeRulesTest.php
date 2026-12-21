@@ -435,3 +435,108 @@ it('shows both new resolve counters in the dry run output', function () {
     expect($json['counters'])->toHaveKeys(['resolved_by_name_governorate', 'resolved_by_family_name'])
         ->and($text)->toContain('منهم وُجدوا بالاسم والمحافظة')->toContain('منهم وُجدوا بالاسم الأول والعائلة');
 });
+
+it('keeps the governorate rule from taking a person the exact-name rule has already tied to another row', function () {
+    $phone = FakePhone::local();
+    $person = Person::factory()->create(['full_name' => 'زياد محمود خالد الصفدي', 'governorate_id' => $this->plain->id, 'phone_primary' => $phone]);
+    [$first, $firstId] = blockAnchor($this->plain, 'أحمد سالم خليل البرغوثي');
+    [$last, $lastId] = blockAnchor($this->plain, 'محمود ياسر عودة شاهين');
+    $path = $this->kit->file([
+        Kit::row(1, $first->full_name, $firstId, null),
+        Kit::row(2, $person->full_name, FakeNationalId::withChecksum(false), FakePhone::local()),
+        Kit::row(3, $last->full_name, $lastId, null),
+        Kit::row(4, $person->full_name, FakeNationalId::withChecksum(false), $phone),
+    ]);
+
+    [, , $report] = $this->kit->run($path);
+
+    expect(Person::query()->whereNull('national_id')->count())->toBe(1)->and(SourceRecord::count())->toBe(4)
+        ->and(PersonRole::query()->where('person_id', $person->id)->count())->toBe(1)
+        ->and($report['counters'])->toMatchArray(['resolved_by_name' => 1, 'resolved_by_name_governorate' => 0, 'same_person_rows' => 0, 'people_created' => 1]);
+});
+
+it('never drops a row that ties to a person an earlier row already has: it is counted, listed and reviewed', function () {
+    $phone = FakePhone::local();
+    $person = Person::factory()->create(['full_name' => 'زياد محمود خالد الصفدي', 'phone_primary' => $phone]);
+    $path = $this->kit->file([
+        Kit::row(1, $person->full_name, FakeNationalId::withChecksum(false), $phone),
+        Kit::row(2, $person->full_name, FakeNationalId::withChecksum(false), $phone),
+    ]);
+
+    [, , $report] = $this->kit->run($path);
+
+    expect(Person::count())->toBe(1)->and(SourceRecord::query()->where('person_id', $person->id)->count())->toBe(2)
+        ->and(DataReview::query()->where('person_id', $person->id)->where('type', DataReviewType::NameConflict->value)->count())->toBe(1)
+        ->and($report['problem_rows']['same_person_rows'])->toBe(['2'])
+        ->and($report['counters'])->toMatchArray(['same_person_rows' => 1, 'reviews_name_conflict' => 1]);
+});
+
+it('does not tie a row to a name two live people hold when one of them is reserved by a valid id', function () {
+    $phone = FakePhone::local();
+    $reserved = Person::factory()->create(['full_name' => 'زياد محمود خالد الصفدي', 'national_id' => $id = FakeNationalId::withChecksum()]);
+    $other = Person::factory()->create(['full_name' => 'زياد محمود خالد الصفدي', 'phone_primary' => $phone]);
+    $path = $this->kit->file([
+        Kit::row(1, $reserved->full_name, $id, null),
+        Kit::row(2, $reserved->full_name, FakeNationalId::withChecksum(false), $phone),
+    ]);
+
+    [, , $report] = $this->kit->run($path);
+
+    expect(PersonRole::query()->where('person_id', $other->id)->count())->toBe(0)->and(Person::query()->whereNull('national_id')->count())->toBe(1)
+        ->and(DataReview::query()->where('type', DataReviewType::InvalidId->value)->count())->toBe(1)
+        ->and($report['counters'])->toMatchArray(['resolved_by_name' => 0, 'people_created' => 1]);
+});
+
+it('does not let a repeated-id row that goes through the name rules anchor a block by its id', function () {
+    [$first, $firstId] = blockAnchor($this->plain, 'أحمد سالم خليل البرغوثي');
+    [$last, $lastId] = blockAnchor($this->plain, 'محمود ياسر عودة شاهين');
+    [$owner, $ownerId] = blockAnchor($this->hills, 'خالد منير سامي قاسم');
+    $path = $this->kit->file([
+        Kit::row(1, $first->full_name, $firstId, null),
+        Kit::row(2, 'ليلى حسن أحمد النجار', $ownerId, null),
+        newRow(3, 'ياسر خالد منير قاسم'),
+        Kit::row(4, $last->full_name, $lastId, null),
+        Kit::row(5, $owner->full_name, $ownerId, null),
+    ]);
+
+    [, , $report] = $this->kit->run($path);
+
+    expect(Person::query()->where('full_name', 'ياسر خالد منير قاسم')->value('governorate_id'))->toBe($this->plain->id)
+        ->and($report['counters']['governorate_unresolved'])->toBe(0);
+});
+
+it('writes nothing the second time for a person the governorate rule tied, not even a run', function () {
+    $person = Person::factory()->create(['full_name' => 'زياد محمود خالد الصفدي', 'governorate_id' => $this->plain->id, 'phone_primary' => FakePhone::local()]);
+    $path = aroundBadId($this, $this->plain, $this->plain, $person->full_name, null);
+    $this->kit->run($path);
+    $runs = ImportRun::count();
+    $reviews = DataReview::count();
+    $version = DataVersion::current();
+
+    [, , $report] = $this->kit->run($path);
+
+    expect(ImportRun::count())->toBe($runs)->and(DataReview::count())->toBe($reviews)->and(DataVersion::current())->toBe($version)
+        ->and(SourceRecord::query()->where('person_id', $person->id)->first()->raw_data)->toHaveKey('resolved_by', 'governorate')
+        ->and($report['counters'])->toMatchArray(['people_created' => 0, 'roles_added' => 0, 'records_written' => 0, 'reviews_opened' => 0]);
+});
+
+it('counts a spelling the cap leaves out and writes nothing for it the second time', function () {
+    $words = ['أول', 'ثاني', 'ثالث', 'رابع', 'خامس', 'سادس', 'سابع', 'ثامن', 'تاسع', 'عاشر'];
+    $names = array_map(fn (string $word): string => 'سامي '.$word.' الحداد', $words);
+    $id = FakeNationalId::withChecksum();
+    $person = Person::factory()->create(['full_name' => 'سامي خالد منير الصفدي', 'national_id' => $id, 'other_names' => $names]);
+
+    foreach ($names as $name) {
+        SourceRecord::factory()->create(['person_id' => $person->id, 'raw_data' => ['الاسم' => $name]]);
+    }
+
+    $path = $this->kit->file([Kit::row(1, 'سامي حادي عشر الحداد', $id, null)]);
+    $this->kit->run($path);
+    $runs = ImportRun::count();
+    $version = DataVersion::current();
+
+    [, , $report] = $this->kit->run($path);
+
+    expect(ImportRun::count())->toBe($runs)->and(DataVersion::current())->toBe($version)
+        ->and($report['counters'])->toMatchArray(['names_cap_full' => 1, 'names_added' => 0, 'records_written' => 0]);
+});

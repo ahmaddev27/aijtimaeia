@@ -14,15 +14,16 @@ final class BlockGovernorates
      * @param  list<CouncilRow>  $rows
      * @param  array<string, Person>  $people  national id => person
      * @param  array<int, true>  $createdHere  people an earlier run of this list created: they never anchor a block
-     * @param  array<int, Person>  $resolved  row index => the person a name match already tied the row to; it anchors too
+     * @param  array<int, Person>  $resolved  row index => the person the exact name and a phone or id already tied the row to; it anchors too
+     * @param  array<int, string>  $verdicts  rows of a repeated id (skipped or sent through the name rules) never anchor by their id
      * @return list<array{0: ?int, 1: ?int}> for every row, in file order, the governorate of the nearest anchor above and below
      */
-    public function neighbours(array $rows, array $people, array $createdHere = [], array $resolved = []): array
+    public function neighbours(array $rows, array $people, array $createdHere = [], array $resolved = [], array $verdicts = []): array
     {
         $anchors = [];
 
         foreach ($rows as $index => $row) {
-            $anchors[] = $this->governorateOf($resolved[$index] ?? ($row->validId() === null ? null : ($people[$row->validId()] ?? null)), $createdHere);
+            $anchors[] = $this->governorateOf($resolved[$index] ?? ($row->validId() === null || isset($verdicts[$index]) ? null : ($people[$row->validId()] ?? null)), $createdHere);
         }
 
         $above = $this->nearest($anchors);

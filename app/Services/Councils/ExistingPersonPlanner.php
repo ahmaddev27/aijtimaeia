@@ -3,20 +3,22 @@
 namespace App\Services\Councils;
 
 use App\Enums\DataReviewType;
+use App\Enums\IdStatus;
 use App\Models\Person;
 use App\Services\Import\LookupResolver;
 use App\Services\Import\SourceRecordDraft;
+use App\Services\Persons\PersonOtherNamesService;
 use App\Support\ArabicNormalizer;
 
 /** The rules for a row that is a person already in the registry: the registry name stays, phones and address fill in. */
 final class ExistingPersonPlanner
 {
     /** @param  ?int  $governorate  the governorate the row points at, from its column or its block */
-    public function plan(CouncilRow $row, Person $person, CouncilsState $state, CouncilsReport $report, string $sheet, ?int $governorate): RowPlan
+    public function plan(CouncilRow $row, Person $person, CouncilsState $state, CouncilsReport $report, string $sheet, ?int $governorate, ?string $resolvedBy = null): RowPlan
     {
         $report->count('existing');
         $changes = $this->phoneChanges($person, $row->phone, $report) + $this->addressChange($person, $row->address, $report);
-        $spelling = $this->newSpelling($row, $person);
+        $spelling = $this->newSpelling($row, $person, $report);
         $addRole = ! isset($state->roleHolders[$person->id]);
         $reviews = $this->conflicts($row, $person, $state, $report, $governorate);
 
@@ -27,7 +29,7 @@ final class ExistingPersonPlanner
         $recordChanged = $known === null || $known[0] !== $row->hash || $known[1] !== $person->id;
         $outcome = $changes !== [] || $spelling !== null || $addRole ? SourceRecordDraft::MERGED : SourceRecordDraft::UNCHANGED;
 
-        return new RowPlan($row, $outcome, $person, $changes, $addRole, $spelling, null, $reviews, $recordChanged);
+        return new RowPlan($row, $outcome, $person, $changes, $addRole, $spelling, null, $reviews, $recordChanged, null, IdStatus::Valid, null, $resolvedBy);
     }
 
     /**
@@ -87,7 +89,7 @@ final class ExistingPersonPlanner
     }
 
     /** The file's spelling, when the approved name stays and the spelling is neither it nor an alternate already kept. */
-    private function newSpelling(CouncilRow $row, Person $person): ?string
+    private function newSpelling(CouncilRow $row, Person $person, CouncilsReport $report): ?string
     {
         if ($row->nameKey === '' || $row->nameKey === $person->search_name) {
             return null;
@@ -100,6 +102,12 @@ final class ExistingPersonPlanner
             if (ArabicNormalizer::forSearch($known) === $row->nameKey) {
                 return null;
             }
+        }
+
+        if (count($kept) >= PersonOtherNamesService::MAX_NAMES) {
+            $report->count('names_cap_full');
+
+            return null;
         }
 
         return $row->name;

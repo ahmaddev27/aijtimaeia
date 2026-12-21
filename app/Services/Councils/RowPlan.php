@@ -13,6 +13,7 @@ final class RowPlan
      * @param  array<string, string|null>  $changes  columns of the existing person to write
      * @param  ?string  $addedName  the file's spelling, when it becomes an alternate name
      * @param  list<PlannedReview>  $reviews  reviews to open for staff
+     * @param  ?string  $resolvedBy  how a row without a usable id found its person ("name", "governorate", "family"), kept on its source record
      */
     public function __construct(
         public readonly CouncilRow $row,
@@ -27,6 +28,7 @@ final class RowPlan
         public readonly ?string $nationalId = null,
         public readonly IdStatus $idStatus = IdStatus::Valid,
         public readonly ?string $nationalIdRaw = null,
+        public readonly ?string $resolvedBy = null,
     ) {}
 
     public function isNew(): bool

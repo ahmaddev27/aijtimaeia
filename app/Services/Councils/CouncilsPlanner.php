@@ -32,8 +32,11 @@ final class CouncilsPlanner
     /** @var list<array{0: ?int, 1: ?int}> the governorate of the nearest anchor above and below each row */
     private array $neighbours;
 
-    /** @var array<int, array{0: Person, 1: bool}> row index => the person the name and a phone or id agree on, and whether by name */
+    /** @var array<int, array{0: Person, 1: ?string, 2: bool}> row index => the person the row is tied to, how (kept on its record), and whether the exact name rule is new */
     private array $agreed = [];
+
+    /** @var array<int, true> people the exact-name rule or an earlier run already tied to a row: the later name rules never take them */
+    private array $claimed = [];
 
     /** @var array<int, Person> */
     private array $peopleById;
@@ -76,6 +79,7 @@ final class CouncilsPlanner
         $this->reserved = $this->reservedPeople($file, $state, $verdicts);
         $this->peopleById = $state->byId;
         $this->seen = [];
+        $this->claimed = [];
 
         foreach ($file->warnings as $warning) {
             $this->report->warn($warning);
@@ -87,15 +91,17 @@ final class CouncilsPlanner
 
         // Blocks are fixed from the valid ids and the first name rule only, before the later name rules use them.
         $this->agreed = $this->agreedPeople($file, $verdicts);
-        $resolved = array_map(fn (array $entry): Person => $entry[0], $this->agreed);
-        $this->neighbours = $this->blockGovernorates->neighbours($file->rows, $state->people, $state->createdHere, $resolved);
+        $this->claimed = array_fill_keys(array_map(fn (array $entry): int => $entry[0]->id, $this->agreed), true);
+        // Only the exact-name rule anchors; a person tied by the governorate or family-name rule must not move the blocks, on a re-run either.
+        $resolved = array_map(fn (array $entry): Person => $entry[0], array_filter($this->agreed, fn (array $entry): bool => $entry[1] === 'name'));
+        $this->neighbours = $this->blockGovernorates->neighbours($file->rows, $state->people, $state->createdHere, $resolved, $verdicts);
     }
 
     /**
      * The rows without a usable id that the exact name and a phone or an id tie to one registry person.
      *
      * @param  array<int, string>  $verdicts
-     * @return array<int, array{0: Person, 1: bool}>
+     * @return array<int, array{0: Person, 1: ?string, 2: bool}>
      */
     private function agreedPeople(CouncilsFile $file, array $verdicts): array
     {
@@ -110,18 +116,24 @@ final class CouncilsPlanner
         return $agreed;
     }
 
-    /** @return ?array{0: Person, 1: bool} */
+    /** @return ?array{0: Person, 1: ?string, 2: bool} */
     private function agreement(CouncilRow $row): ?array
     {
-        $person = $this->positioned($row) ?? $this->councilMember($row);
+        $person = $this->positioned($row);
 
         if ($person !== null) {
-            return [$person, false];
+            return [$person, $this->state->records[CouncilsState::recordKey($this->sheet, $row->rowNumber)][2] ?? null, false];
+        }
+
+        $person = $this->councilMember($row);
+
+        if ($person !== null) {
+            return [$person, 'member', false];
         }
 
         $person = $this->uniqueByName($row);
 
-        return $person !== null && $this->agrees($row, $person) ? [$person, true] : null;
+        return $person !== null && $this->agrees($row, $person) ? [$person, 'name', true] : null;
     }
 
     /**
@@ -173,7 +185,7 @@ final class CouncilsPlanner
         };
     }
 
-    private function planPerson(CouncilRow $row, int $index, Person $person): ?RowPlan
+    private function planPerson(CouncilRow $row, int $index, Person $person, ?string $resolvedBy = null): ?RowPlan
     {
         if ($person->trashed()) {
             $this->report->reject('deleted_people', $row);
@@ -182,14 +194,28 @@ final class CouncilsPlanner
         }
 
         if (isset($this->seen[$person->id])) {
-            $this->report->flag('duplicate_ids', $row);
-
-            return null;
+            return $this->samePersonAgain($row, $person, $resolvedBy);
         }
 
         $this->seen[$person->id] = true;
 
-        return $this->existing->plan($row, $person, $this->state, $this->report, $this->sheet, $this->governorateOf($row, $index)[0]);
+        return $this->existing->plan($row, $person, $this->state, $this->report, $this->sheet, $this->governorateOf($row, $index)[0], $resolvedBy);
+    }
+
+    /**
+     * A second row tied to a person an earlier row already planned. It is never dropped silently: it is counted and listed
+     * by serial, recorded against that person, and a review tells staff the file names them twice. Nothing else is written
+     * for it, so the person's phones and name are decided by the first row alone.
+     */
+    private function samePersonAgain(CouncilRow $row, Person $person, ?string $resolvedBy): RowPlan
+    {
+        $this->report->flag('same_person_rows', $row);
+        $key = CouncilsState::reviewKey($person->id, DataReviewType::NameConflict->value, 'full_name');
+        $reviews = isset($this->state->openedReviews[$key]) ? [] : [$this->review(DataReviewType::NameConflict, 'full_name', $person->full_name, $row->name)];
+        $known = $this->state->records[CouncilsState::recordKey($this->sheet, $row->rowNumber)] ?? null;
+        $recordChanged = $known === null || $known[0] !== $row->hash || $known[1] !== $person->id;
+
+        return new RowPlan($row, SourceRecordDraft::UNCHANGED, $person, [], false, null, null, $reviews, $recordChanged, null, IdStatus::Valid, null, $resolvedBy);
     }
 
     private function planNew(CouncilRow $row, int $index): ?RowPlan
@@ -203,10 +229,10 @@ final class CouncilsPlanner
     private function withoutUsableId(CouncilRow $row, int $index, string $counter, DataReviewType $type, IdStatus $status): ?RowPlan
     {
         $this->report->flag($counter, $row);
-        $person = $this->resolved($row, $index);
+        $found = $this->resolved($row, $index);
 
-        if ($person !== null) {
-            return $this->planPerson($row, $index, $person);
+        if ($found !== null) {
+            return $this->planPerson($row, $index, $found[0], $found[1]);
         }
 
         $raw = $row->id->raw === null || $row->id->raw === '' ? null : mb_substr($row->id->raw, 0, 40);
@@ -215,7 +241,10 @@ final class CouncilsPlanner
         return $this->create($row, $index, null, $status, $raw, $lead);
     }
 
-    /** The person an earlier run made or matched for this very row, while the row has not changed. */
+    /**
+     * The person an earlier run made or matched for this very row, while the row has not changed. It needs no check against
+     * the reserved people: the run that wrote the record already kept them apart, and the row has not changed since.
+     */
     private function positioned(CouncilRow $row): ?Person
     {
         $record = $this->state->records[CouncilsState::recordKey($this->sheet, $row->rowNumber)] ?? null;
@@ -234,27 +263,48 @@ final class CouncilsPlanner
         return count($members) === 1 ? $members[0] : null;
     }
 
-    /** The registry person a row without a usable id is, by the rules in order, or null. */
-    private function resolved(CouncilRow $row, int $index): ?Person
+    /**
+     * The registry person a row without a usable id is, by the rules in order, and how it was found; or null.
+     *
+     * @return ?array{0: Person, 1: ?string}
+     */
+    private function resolved(CouncilRow $row, int $index): ?array
     {
         if (isset($this->agreed[$index])) {
-            $this->agreed[$index][1] && $this->report->count('resolved_by_name');
+            $this->agreed[$index][2] && $this->report->count('resolved_by_name');
 
-            return $this->agreed[$index][0];
+            return [$this->agreed[$index][0], $this->agreed[$index][1]];
         }
 
-        return $this->byGovernorate($row, $index) ?? $this->byFirstAndFamilyName($row);
+        $byGovernorate = $this->byGovernorate($row, $index);
+
+        if ($byGovernorate !== null) {
+            return [$byGovernorate, 'governorate'];
+        }
+
+        $byFamily = $this->byFirstAndFamilyName($row);
+
+        return $byFamily === null ? null : [$byFamily, 'family'];
     }
 
-    /** The only live person of that exact name, when no other row of the file has a claim on them. */
+    /** The one live person of that exact name, provided nobody else holds it and no other row has a claim on them. */
     private function uniqueByName(CouncilRow $row): ?Person
     {
-        $candidates = array_values(array_filter($this->state->byName[$row->nameKey] ?? [], fn (Person $person): bool => ! isset($this->reserved[$person->id])));
+        $holders = $this->state->byName[$row->nameKey] ?? [];
 
-        return count($candidates) === 1 ? $candidates[0] : null;
+        return count($holders) === 1 ? $this->free($holders[0]) : null;
     }
 
-    /** The exact name, and the person's governorate is the one of a neighbour in the file (both are known, or one at a boundary). */
+    /** The person, unless a valid-id row or another row's exact-name match already has them. */
+    private function free(Person $person): ?Person
+    {
+        return isset($this->reserved[$person->id]) || isset($this->claimed[$person->id]) ? null : $person;
+    }
+
+    /**
+     * The exact name, and the person's governorate is the one of a neighbour above or below the row, wherever the two
+     * differ: at a change between two blocks as well as at the ends of the file, where only one exists.
+     */
     private function byGovernorate(CouncilRow $row, int $index): ?Person
     {
         $person = $this->uniqueByName($row);
@@ -276,18 +326,11 @@ final class CouncilsPlanner
             return null;
         }
 
-        $candidates = array_values(array_filter(
-            $this->state->familyMatches[$row->nameKey] ?? [],
-            fn (Person $person): bool => ! isset($this->reserved[$person->id]) && $this->agrees($row, $person),
-        ));
+        $candidates = array_values(array_filter($this->state->familyMatches[$row->nameKey] ?? [], fn (Person $person): bool => $this->agrees($row, $person)));
+        $person = count($candidates) === 1 ? $this->free($candidates[0]) : null;
+        $person === null || $this->report->count('resolved_by_family_name');
 
-        if (count($candidates) !== 1) {
-            return null;
-        }
-
-        $this->report->count('resolved_by_family_name');
-
-        return $candidates[0];
+        return $person;
     }
 
     private function agrees(CouncilRow $row, Person $person): bool
@@ -319,7 +362,7 @@ final class CouncilsPlanner
         $this->report->count('people_created');
         $this->report->count('roles_added');
 
-        return new RowPlan($row, SourceRecordDraft::CREATED, null, [], true, null, $governorate, $reviews, true, $nationalId, $status, $raw);
+        return new RowPlan($row, SourceRecordDraft::CREATED, null, [], true, null, $governorate, $reviews, true, $nationalId, $status, $raw, 'created');
     }
 
     /** @return list<PlannedReview> */

@@ -173,7 +173,7 @@ final class CouncilsWriter
             $row->recordChanged && $rows[] = [
                 'import_run_id' => $run->id, 'source' => $options->source->value, 'source_file' => mb_substr($file->name, 0, 150),
                 'sheet_name' => mb_substr($file->sheet, 0, 100), 'row_number' => $row->row->rowNumber, 'row_hash' => $row->row->hash,
-                'raw_data' => json_encode($row->row->raw, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                'raw_data' => json_encode($row->row->raw + ($row->resolvedBy === null ? [] : ['resolved_by' => $row->resolvedBy]), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 'outcome' => $row->outcome, 'person_id' => $row->person?->id, 'created_at' => $now, 'updated_at' => $now,
             ];
         }
