@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Editing and deleting a study, allowed while it is pending only.
+ * Editing a study, allowed while it is pending only (deleting is `CaseStudies\CaseStudyDeletionService`).
  *
  * The row is locked and its status re-checked inside the transaction, because a status change
  * (disburse, reject) can race with an edit. The audit entry and the data-version bump belong to
@@ -87,7 +87,7 @@ class CaseStudyEditService
     public function update(int $id, array $fields): CaseStudy
     {
         return DB::transaction(function () use ($id, $fields): CaseStudy {
-            $study = $this->lockPending($id, 'not_pending_update');
+            $study = $this->lockPending($id);
             $attributes = [...array_fill_keys(array_keys(CaseStudyFieldRules::studyRules()), null), ...$fields, ...$this->sender->resolve($fields, $study)];
             $person = $this->persons->lockById($study->person_id);
             $attributes['person_snapshot'] = $this->snapshots->build($person, $attributes['task_title'] ?? null, (array) $study->getAttribute('person_snapshot'));
@@ -109,33 +109,15 @@ class CaseStudyEditService
     }
 
     /**
-     * Soft-deletes a pending study. Its outgoing number stays reserved: the unique index covers deleted rows
-     * and the sequence never goes back.
-     *
-     * @throws ValidationException when the study is disbursed or rejected
-     * @throws ModelNotFoundException when it does not exist
-     */
-    public function delete(int $id): void
-    {
-        DB::transaction(function () use ($id): void {
-            $study = $this->lockPending($id, 'not_pending_delete');
-
-            $this->studies->delete($study);
-            $this->audit->deleted(AuditLogName::CaseStudy, $study);
-            DataVersion::bumpAfterCommit();
-        });
-    }
-
-    /**
      * @throws ValidationException
      * @throws ModelNotFoundException
      */
-    private function lockPending(int $id, string $errorKey): CaseStudy
+    private function lockPending(int $id): CaseStudy
     {
         $study = $this->studies->lockById($id) ?? throw (new ModelNotFoundException)->setModel(CaseStudy::class, [$id]);
 
         if ($study->status !== CaseStudyStatus::Pending) {
-            throw ValidationException::withMessages(['status' => __('case_studies.errors.'.$errorKey)]);
+            throw ValidationException::withMessages(['status' => __('case_studies.errors.not_pending_update')]);
         }
 
         return $study;

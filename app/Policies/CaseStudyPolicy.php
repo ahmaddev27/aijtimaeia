@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\CaseStudyStatus;
 use App\Enums\Permission;
 use App\Models\CaseStudy;
 use App\Models\User;
@@ -25,5 +26,18 @@ class CaseStudyPolicy
     public function revert(User $user, CaseStudy $study): bool
     {
         return $user->can(Permission::DisbursementsRevert->value);
+    }
+
+    /**
+     * A disbursed study takes back money that was paid out, so it needs the permission to revert a disbursement as
+     * well as the one to delete; a pending or rejected study needs the delete permission only.
+     */
+    public function delete(User $user, CaseStudy $study): bool
+    {
+        if (! $user->can(Permission::CaseStudiesDelete->value)) {
+            return false;
+        }
+
+        return $study->status !== CaseStudyStatus::Disbursed || $user->can(Permission::DisbursementsRevert->value);
     }
 }

@@ -321,7 +321,7 @@ test.describe('row actions of the studies list (manager)', () => {
         await expect(page).toHaveURL(/per_page=25/);
     });
 
-    test('a study that is not pending has its edit and delete icons off', async ({
+    test('a disbursed study has its edit icon off and its delete icon on for a user who may revert', async ({
         page,
     }) => {
         await page.goto('/case-studies?status=disbursed');
@@ -333,7 +333,35 @@ test.describe('row actions of the studies list (manager)', () => {
         ).toBeDisabled();
         await expect(
             page.getByRole('button', { name: /^حذف دراسة الحالة/ }).first(),
-        ).toBeDisabled();
+        ).toBeEnabled();
+    });
+
+    test('deleting a disbursed study asks for a reason and says the amount returns to the budget', async ({
+        page,
+    }) => {
+        const study = data.case_studies.paid_delete;
+        const icon = page.getByRole('button', {
+            name: new RegExp(`^حذف دراسة الحالة ${study.number}/`),
+        });
+
+        await page.goto('/case-studies?status=disbursed&per_page=100');
+        await icon.click();
+
+        const dialog = page.getByRole('alertdialog');
+        await expect(dialog).toContainText('إلى الموازنة التي صُرف منها');
+        await expect(dialog).toContainText('مراسلتها');
+
+        const confirm = dialog.getByRole('button', {
+            name: 'حذف',
+            exact: true,
+        });
+        await expect(confirm).toBeDisabled();
+
+        await dialog.getByLabel('سبب الحذف').fill('رفض صاحب الحالة المساعدة');
+        await confirm.click();
+
+        await expect(icon).toHaveCount(0);
+        await expect(page).toHaveURL(/status=disbursed/);
     });
 
     for (const width of [1280, 1366, 1536]) {

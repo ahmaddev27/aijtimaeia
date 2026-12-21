@@ -1,6 +1,7 @@
 import { CircleHelp, OctagonAlert, TriangleAlert } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -46,6 +47,10 @@ type Props = {
     processing?: boolean;
     /** A word the user must type exactly before the confirm button works (for irreversible actions). */
     requireText?: string;
+    /** Extra content between the description and the buttons, such as a field for a reason. */
+    children?: ReactNode;
+    /** Keeps the confirm button off, for a field in `children` that is not filled yet. */
+    confirmDisabled?: boolean;
 };
 
 export function ConfirmDialog({
@@ -61,6 +66,8 @@ export function ConfirmDialog({
     tone,
     processing = false,
     requireText,
+    children,
+    confirmDisabled = false,
 }: Props) {
     const resolvedTone = tone ?? (destructive ? 'destructive' : 'default');
     const isDestructive = resolvedTone === 'destructive';
@@ -126,6 +133,7 @@ export function ConfirmDialog({
                         />
                     </div>
                 )}
+                {children}
                 <DialogFooter className="gap-2">
                     <Button
                         ref={cancelRef}
@@ -147,7 +155,7 @@ export function ConfirmDialog({
                                 : actionIcons.confirm)
                         }
                         loading={processing}
-                        disabled={!typedOk}
+                        disabled={!typedOk || confirmDisabled}
                         onClick={onConfirm}
                     >
                         {confirmLabel}

@@ -92,6 +92,7 @@ type Props = {
     print?: number | null;
     can_update: boolean;
     can_delete: boolean;
+    can_delete_disbursed: boolean;
     status: string | null;
 };
 
@@ -292,11 +293,15 @@ export default function CaseStudyShow({
     print,
     can_update,
     can_delete,
+    can_delete_disbursed,
     status,
 }: Props) {
     const [confirmDelete, setConfirmDelete] = useState(false);
 
     const pending = study.status === 'pending';
+    // Any status may be deleted; a disbursed study also needs the permission to revert a disbursement.
+    const deletable =
+        can_delete && (study.status !== 'disbursed' || can_delete_disbursed);
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'الرئيسية', href: dashboard() },
         { title: `دراسة ${study.number}`, href: show(study.id) },
@@ -360,7 +365,7 @@ export default function CaseStudyShow({
                                 </Link>
                             </Button>
                         )}
-                        {pending && can_delete && (
+                        {deletable && (
                             <Button
                                 variant="soft-destructive"
                                 className="min-h-11"
@@ -397,7 +402,7 @@ export default function CaseStudyShow({
                 </div>
             </PageContainer>
             <DeleteStudyDialog
-                studyId={study.id}
+                study={study}
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}
             />

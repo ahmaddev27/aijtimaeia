@@ -44,6 +44,8 @@ export type RowActionKit<Row extends ActionRow> = {
     askBlocked: (row: Row) => string | null;
     /** The server's rule for edit and delete: whether this row may still be changed. */
     changeable: (row: Row) => boolean;
+    /** Where delete follows another rule than edit (a disbursed study may be deleted, not edited); defaults to `changeable`. */
+    deletable?: (row: Row, rules: RowActionRules) => boolean;
 };
 
 export type RowActionRules = {
@@ -51,6 +53,8 @@ export type RowActionRules = {
     canCorrespond: boolean;
     canUpdate: boolean;
     canDelete: boolean;
+    /** `case_studies.delete` and `disbursements.revert` together: the delete of a disbursed study. */
+    canDeleteDisbursed?: boolean;
     canDisburse: boolean;
     /** `correspondences.view`: the letter's PDF needs it, so a creator without it cannot print an existing letter. */
     canViewLetters: boolean;
@@ -294,6 +298,7 @@ export function RowActions<Row extends ActionRow>({
     onDelete: (id: number) => void;
 }) {
     const changeable = kit.changeable(row);
+    const deletable = kit.deletable ? kit.deletable(row, rules) : changeable;
 
     return (
         <div
@@ -329,7 +334,7 @@ export function RowActions<Row extends ActionRow>({
                 <DeleteIcon
                     id={row.id}
                     label={kit.labels.delete(row.number)}
-                    reason={changeable ? null : rules.notes.not_pending_delete}
+                    reason={deletable ? null : rules.notes.not_pending_delete}
                     onDelete={onDelete}
                 />
             )}

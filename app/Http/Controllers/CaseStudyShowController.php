@@ -25,6 +25,7 @@ class CaseStudyShowController extends Controller
             'repeat_budget' => Inertia::optional(fn () => $repeat->budget($caseStudy, $user)),
             'can_update' => $request->canUpdate(),
             'can_delete' => $request->canDelete(),
+            'can_delete_disbursed' => $request->canDeleteDisbursed(),
             'status' => $request->session()->get('status'),
             // The id of a letter that was just created from this page: the page downloads its PDF once.
             'print' => $request->session()->get('print'),

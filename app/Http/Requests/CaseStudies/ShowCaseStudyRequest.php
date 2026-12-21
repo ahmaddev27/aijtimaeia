@@ -28,6 +28,12 @@ class ShowCaseStudyRequest extends FormRequest
         return $this->user()?->can(Permission::CaseStudiesDelete->value) ?? false;
     }
 
+    /** A disbursed study also needs the permission to revert a disbursement (CaseStudyPolicy::delete). */
+    public function canDeleteDisbursed(): bool
+    {
+        return $this->canDelete() && ($this->user()?->can(Permission::DisbursementsRevert->value) ?? false);
+    }
+
     /** The letter button follows the print permission, which is separate from viewing. */
     public function canPrint(): bool
     {

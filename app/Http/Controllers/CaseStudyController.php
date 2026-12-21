@@ -8,6 +8,7 @@ use App\Http\Requests\CaseStudies\CaseStudyExportRequest;
 use App\Http\Requests\CaseStudies\CaseStudyIndexRequest;
 use App\Http\Requests\CaseStudies\DestroyCaseStudyRequest;
 use App\Http\Requests\CaseStudies\UpdateCaseStudyRequest;
+use App\Services\CaseStudies\CaseStudyDeletionService;
 use App\Services\CaseStudyEditService;
 use App\Services\CaseStudyListService;
 use App\Services\Correspondences\CorrespondenceService;
@@ -47,6 +48,8 @@ class CaseStudyController extends Controller
                 'view_letters' => (bool) $request->user()?->can(Permission::CorrespondencesView->value),
                 'update' => (bool) $request->user()?->can(Permission::CaseStudiesUpdate->value),
                 'delete' => (bool) $request->user()?->can(Permission::CaseStudiesDelete->value),
+                // Deleting a disbursed study also needs the permission to revert a disbursement (CaseStudyPolicy::delete).
+                'delete_disbursed' => (bool) $request->user()?->can(Permission::CaseStudiesDelete->value) && (bool) $request->user()->can(Permission::DisbursementsRevert->value),
                 'print' => (bool) $request->user()?->can(Permission::CaseStudiesPrint->value),
                 'disburse' => (bool) $request->user()?->can(Permission::DisbursementsApprove->value),
                 'monthly_sheet' => $request->user()->can(Permission::CaseStudiesView->value) && $request->user()->can(Permission::CaseStudiesExport->value),
@@ -85,9 +88,9 @@ class CaseStudyController extends Controller
         return $this->toStudyPage($request, $caseStudy)->with('status', __('case_studies.updated'));
     }
 
-    public function destroy(DestroyCaseStudyRequest $request, CaseStudyEditService $editor, int $caseStudy): RedirectResponse
+    public function destroy(DestroyCaseStudyRequest $request, CaseStudyDeletionService $deletion, int $caseStudy): RedirectResponse
     {
-        $editor->delete($caseStudy);
+        $deletion->delete($caseStudy, $request->user() ?? abort(401), $request->validated('reason'));
 
         return redirect($request->landingUrl())->with('status', __('case_studies.deleted'));
     }

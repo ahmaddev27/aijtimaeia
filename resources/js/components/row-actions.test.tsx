@@ -287,6 +287,34 @@ describe('RowActions edit and delete', () => {
         );
     });
 
+    it('lets a disbursed study be deleted, not edited, once the user may revert a disbursement', () => {
+        const onDelete = vi.fn();
+        draw(row(), { canDeleteDisbursed: true }, vi.fn(), onDelete);
+
+        const off = screen.getByRole('button', {
+            name: 'تعديل دراسة الحالة 5/2026',
+        }) as HTMLButtonElement;
+
+        fireEvent.click(remove());
+
+        expect(onDelete).toHaveBeenCalledWith(5);
+        expect(off.disabled).toBe(true);
+    });
+
+    it('lets a rejected study be deleted without the revert permission', () => {
+        const onDelete = vi.fn();
+        draw(
+            row({ status: { value: 'rejected', label: 'مرفوضة' } }),
+            {},
+            vi.fn(),
+            onDelete,
+        );
+
+        fireEvent.click(remove());
+
+        expect(onDelete).toHaveBeenCalledWith(5);
+    });
+
     it('keeps the order: print, correspondence, edit, delete', () => {
         const { container } = draw(pendingRow(), {}, vi.fn(), vi.fn());
 

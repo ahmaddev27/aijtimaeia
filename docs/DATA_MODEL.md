@@ -637,7 +637,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 - `rent_amount` و`rent_currency` معاً أو لا شيء، وإلزاميان فقط عند `rented`.
 - `status = disbursed` يتطلب `disbursed_at/by`؛ `rejected` يتطلب `rejected_at/by/rejection_reason`.
 - التعديل مسموح فقط عندما `status = pending`.
-- الحذف (soft) مسموح فقط عندما `status = pending` وبصلاحية `case_studies.delete` (SRS FR-CS-10). رقم الصادر المحذوف لا يُعاد استخدامه: `uq_case_studies_outgoing` يشمل الصفوف المحذوفة، و`last_number` لا ينقص أبداً.
+- الحذف (soft) مسموح في أي حالة بصلاحية `case_studies.delete`، ولـ `disbursed` مع `disbursements.revert` أيضاً (SRS FR-CS-10). حذف دراسة مصروفة يحذف نهائياً مراسلتها (وصفوف `correspondence_case_studies` بالـ cascade) في المعاملة نفسها، ويخرج مبلغها من صرف شهر `disbursed_at` لأن استعلامات الصرف تستثني `deleted_at`؛ لا تغيير في المخطط. رقم الصادر المحذوف لا يُعاد استخدامه: `uq_case_studies_outgoing` يشمل الصفوف المحذوفة، و`last_number` لا ينقص أبداً.
 - `housing_type` و`case_description` و`family_size` إلزامية (يفرضها `StoreCaseStudyRequest`). المبلغ والعملة لا يُطلبان عند الإنشاء.
 - انتقالات الحالة المسموحة: القسم 4.6.
 
@@ -1708,7 +1708,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 ### 9.1 الحذف
 
 - `persons`، `case_studies`، `users`: soft delete. الحذف يتطلب صلاحية (`persons.delete`، `case_studies.delete`، `users.manage`) ويُسجَّل.
-- **حذف شخص عنده دراسة حية (غير محذوفة) مرفوض** (SRS افتراض 9)، وحذف الدراسة يقتصر على `pending` (افتراض 10). الشخص المحذوف يختفي من البحث والتقارير والقوائم، وتبقى دراساته القديمة المحذوفة/التاريخية (`person_snapshot`).
+- **حذف شخص عنده دراسة حية (غير محذوفة) مرفوض** (SRS افتراض 9)، وحذف الدراسة مسموح في أي حالة (افتراض 10، ودراسة «تم الصرف» بشروط FR-CS-10). الشخص المحذوف يختفي من البحث والتقارير والقوائم، وتبقى دراساته القديمة المحذوفة/التاريخية (`person_snapshot`).
 - المستخدمون: عمود `deleted_at` محجوز فقط، **ولا ميزة حذف مستخدم**؛ يُعطَّل المستخدم (`is_active = 0`) ولا يُحذف.
 - **الاستعادة** مسموحة لمن عنده `persons.delete`، وهي الطريق الوحيد لإعادة هوية محذوفة (UNIQUE يمنع إنشاء جديد بنفس الهوية).
 - **لا حذف نهائي تلقائي** ولا جدولة تنظيف. الحذف النهائي عمل يدوي استثنائي بأمر artisan يطلب تأكيداً ويسجَّل.
