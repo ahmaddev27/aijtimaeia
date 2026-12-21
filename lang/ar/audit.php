@@ -82,11 +82,19 @@ return [
         'scanned' => 'أفراد فُحصوا',
         'with_other_names' => 'أفراد لهم أسماء أخرى',
         'changed' => 'أفراد تغيّرت أسماؤهم الأخرى',
+        'people_created' => 'أفراد أُضيفوا للهيكل',
+        'existing' => 'أفراد موجودون في الهيكل',
+        'names_added' => 'أسماء أُضيفت كاسم بديل',
+        'phones_changed' => 'جوالات تغيّرت',
+        'addresses_filled' => 'عناوين عُبّئت',
+        'roles_added' => 'أدوار أُضيفت',
+        'reviews_opened' => 'بنود مراجعة فُتحت',
     ],
     'actions' => [
         'set' => 'تعيين',
         'removed' => 'إزالة',
         'other_names_filled' => 'تعبئة الأسماء الأخرى من الملفات',
+        'councils_merged' => 'دمج قائمة المجالس التنظيمية',
     ],
     'legacy' => [
         'external_case_statuses' => [

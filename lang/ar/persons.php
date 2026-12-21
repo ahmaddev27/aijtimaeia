@@ -41,6 +41,7 @@ return [
         'address' => 'العنوان',
         'phone_primary' => 'الجوال',
         'phone_secondary' => 'الجوال الثاني',
+        'other_names' => 'أسماء أخرى',
         'role_title' => 'المسمى التنظيمي',
         'role_source' => 'مصدر الدور التنظيمي',
         'role_committee_id' => 'لجنة الدور التنظيمي',
