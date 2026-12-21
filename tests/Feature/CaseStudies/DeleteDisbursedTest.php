@@ -7,7 +7,6 @@ use App\Models\CaseStudy;
 use App\Models\Correspondence;
 use App\Models\Governorate;
 use App\Models\User;
-use Tests\Support\CorrespondenceHelpers as Corr;
 use App\Services\Budgets\BudgetMonth;
 use App\Services\Budgets\BudgetPeriod;
 use App\Services\Budgets\BudgetReportService;
@@ -18,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\BudgetTestKit as Kit;
+use Tests\Support\CorrespondenceHelpers as Corr;
 use Tests\Support\FakeViteManifest;
 
 uses(RefreshDatabase::class);
