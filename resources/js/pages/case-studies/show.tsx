@@ -66,11 +66,12 @@ type Study = {
     person: Record<string, string | null>;
     task_title: string | null;
     sender: string | null;
-    family_size: number;
-    housing_type: string;
+    /** Empty on a study that came from the Excel import. */
+    family_size: number | null;
+    housing_type: string | null;
     housing_condition: string | null;
     rent: Money | null;
-    case_description: string;
+    case_description: string | null;
     signatory: string;
     created_by: string | null;
     created_at: string | null;
@@ -163,7 +164,11 @@ function FamilySection({ study }: { study: Study }) {
             <DetailGrid>
                 <DetailField
                     label="عدد أفراد الأسرة"
-                    value={String(study.family_size)}
+                    value={
+                        study.family_size === null
+                            ? null
+                            : String(study.family_size)
+                    }
                     numeric
                 />
                 <DetailField label="نوع السكن" value={study.housing_type} />
@@ -389,7 +394,11 @@ export default function CaseStudyShow({
                         className="lg:col-span-2"
                     >
                         <p className="whitespace-pre-line">
-                            {study.case_description}
+                            {study.case_description || (
+                                <span className="text-muted-foreground">
+                                    —
+                                </span>
+                            )}
                         </p>
                     </DetailSection>
                     <DetailSection

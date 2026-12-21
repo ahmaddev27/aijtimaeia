@@ -4,16 +4,18 @@ namespace App\Services\Import\CaseStudies;
 
 use App\Enums\HousingType;
 
-/** Converts the cells of one row (keyed by column key) into a CaseImportRow, collecting the errors of each cell. */
+/**
+ * Converts the cells of one row of the governorate's own template (keyed by column key) into a CaseImportRow,
+ * collecting the errors of each cell. The case-study template has its own parser.
+ */
 class CaseImportRowParser
 {
+    use ParsesCells;
+
     public function __construct(private readonly CaseImportLookups $lookups) {}
 
-    /**
-     * @param  array<string, mixed>  $cells
-     * @param  bool  $withSender  the case-study import has a sender column; the governorate's file has none
-     */
-    public function parse(int $number, array $cells, bool $withSender = false): CaseImportRow
+    /** @param  array<string, mixed>  $cells */
+    public function parse(int $number, array $cells): CaseImportRow
     {
         $issues = [];
         $id = CaseImportConverter::nationalId($cells['national_id'] ?? null);
@@ -22,23 +24,7 @@ class CaseImportRowParser
         $person = $this->person($number, $cells, $issues);
         $study = $this->study($number, $cells, $issues);
 
-        $sender = $withSender ? $this->sender($number, $cells, $issues) : null;
-
-        return new CaseImportRow($number, $id, $person, $study, $issues, $sender);
-    }
-
-    /**
-     * @param  array<string, mixed>  $cells
-     * @param  list<CaseImportIssue>  $issues
-     * @return array{sender_type: string, sender_committee_id: int|null, sender_name: string}|null
-     */
-    private function sender(int $number, array $cells, array &$issues): ?array
-    {
-        $text = $this->requireValue($number, 'sender', $this->take($number, 'sender', CaseImportConverter::sender($cells['sender'] ?? null), $issues), $issues);
-        $sender = $text === null ? null : $this->lookups->sender($text);
-        $text !== null && $sender === null && $issues[] = CaseImportIssue::forColumn($number, 'sender', (string) __('case_study_import.errors.sender_ambiguous'));
-
-        return $sender;
+        return new CaseImportRow($number, $id, $person, $study, $issues);
     }
 
     /**
@@ -117,52 +103,5 @@ class CaseImportRowParser
         }
 
         return ['rent_amount' => $rented ? $amount : null, 'rent_currency' => $rented ? $currency : null];
-    }
-
-    /**
-     * Applies a converter that does not accept an empty cell: an empty cell gives null without an error.
-     *
-     * @param  array<string, mixed>  $cells
-     * @param  callable(mixed): CellResult  $convert
-     * @param  list<CaseImportIssue>  $issues
-     */
-    private function takeRequired(int $number, string $key, array $cells, callable $convert, array &$issues): mixed
-    {
-        $cell = $cells[$key] ?? null;
-
-        return CaseImportConverter::isEmpty($cell) ? null : $this->take($number, $key, $convert($cell), $issues);
-    }
-
-    /** @param  list<CaseImportIssue>  $issues */
-    private function take(int $number, string $key, CellResult $result, array &$issues): mixed
-    {
-        $result->failed() && $issues[] = CaseImportIssue::forColumn($number, $key, (string) $result->error);
-
-        return $result->value;
-    }
-
-    /** @param  list<CaseImportIssue>  $issues */
-    private function requireValue(int $number, string $key, mixed $value, array &$issues): mixed
-    {
-        $value === null && ! $this->hasIssue($issues, $number, $key) && $issues[] = $this->required($number, $key);
-
-        return $value;
-    }
-
-    /** @param  list<CaseImportIssue>  $issues */
-    private function hasIssue(array $issues, int $number, string $key): bool
-    {
-        foreach ($issues as $issue) {
-            if ($issue->row === $number && $issue->column === CaseImportColumns::HEADERS[$key]) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function required(int $number, string $key): CaseImportIssue
-    {
-        return CaseImportIssue::forColumn($number, $key, (string) __('case_study_import.errors.required'));
     }
 }

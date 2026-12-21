@@ -12,10 +12,7 @@ use App\Models\Committee;
 use App\Models\Governorate;
 use App\Models\LookupAlias;
 use App\Models\Person;
-use App\Models\Region;
-use App\Models\Sector;
 use App\Models\User;
-use App\Services\Import\CaseStudies\CaseImportColumns;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\OutgoingNumberService;
 use App\Support\DataVersion;
@@ -63,14 +60,14 @@ function importHash(UploadedFile $file): string
 function checkFile(User $user, UploadedFile $file): TestResponse
 {
     return test()->actingAs($user)->withHeader('Accept', 'application/json')
-        ->post(route('case-studies.import.preview'), ['file' => $file]);
+        ->post(route('case-studies.import.preview'), Book::checkFields($file));
 }
 
 /** @param  array<int, string>|null  $choices  Excel row number => ours, file or skip */
 function sendFile(User $user, UploadedFile $file, ?string $hash = null, ?array $choices = null): TestResponse
 {
     return test()->actingAs($user)->post(route('case-studies.import.store'), [
-        'file' => $file, 'file_sha256' => $hash ?? importHash($file),
+        ...Book::storeFields($file, hash: $hash),
         ...($choices === null ? [] : ['choices' => $choices]),
     ]);
 }
@@ -101,15 +98,15 @@ it('previews a correct file and writes nothing', function () {
 it('names the row and the column of each error and blocks the file', function () {
     $file = importFile([
         Book::newPerson(),
-        Book::newPerson(['family_size' => 0, 'gender' => 'غير معروف']),
-        Book::newPerson(['housing_type' => 'إيجار']),
+        Book::newPerson(['phone_primary' => '123', 'gender' => 'غير معروف']),
+        Book::newPerson(['governorate' => 'محافظة غير موجودة', 'full_name' => null]),
     ]);
 
     $json = checkFile(importer(), $file)->assertOk()->assertJsonPath('ok', false)->json();
     $errors = collect($json['errors']);
 
-    expect($errors->where('row', 3)->pluck('column')->all())->toContain('عدد أفراد الأسرة', 'الجنس')
-        ->and($errors->where('row', 4)->pluck('column')->all())->toContain('قيمة الإيجار', 'عملة الإيجار')
+    expect($errors->where('row', 3)->pluck('column')->all())->toContain('رقم الجوال', 'الجنس')
+        ->and($errors->where('row', 4)->pluck('column')->all())->toContain('المحافظة', 'الاسم الرباعي')
         ->and($errors->where('row', 2)->all())->toBe([])
         ->and($errors->every(fn (array $error): bool => $error['message'] !== ''))->toBeTrue();
 });
@@ -146,11 +143,11 @@ it('warns about a pending study, previous letters and a new person, and lists a 
 });
 
 it('turns a missing required column into a file level error', function () {
-    $header = array_values(array_diff(array_values(CaseImportColumns::HEADERS), ['وصف الحالة']));
+    $header = array_values(array_diff(Book::headers(), ['المحافظة']));
     $file = Book::upload([Book::row(Book::newPerson())], $header);
 
     checkFile(importer(), $file)->assertOk()->assertJsonPath('ok', false)
-        ->assertJsonPath('file_errors.0', fn (string $message): bool => str_contains($message, 'وصف الحالة'));
+        ->assertJsonPath('file_errors.0', fn (string $message): bool => str_contains($message, 'المحافظة'));
 });
 
 it('refuses a file that is not xlsx and no longer asks for a sender on the screen', function () {
@@ -165,7 +162,7 @@ it('imports every row in one go with consecutive numbers, the sender of each row
     $newId = FakeNationalId::withChecksum();
     $file = importFile([
         Book::newPerson(['national_id' => $existing->national_id, 'full_name' => 'اسم آخر في الملف', 'gender' => 'أنثى']),
-        Book::newPerson(['national_id' => $newId, 'full_name' => 'شخص جديد من الملف', 'task_title' => 'مهمة الاستيراد']),
+        Book::newPerson(['national_id' => $newId, 'full_name' => 'شخص جديد من الملف']),
     ]);
     $user = importer();
     $version = DataVersion::current();
@@ -183,7 +180,8 @@ it('imports every row in one go with consecutive numbers, the sender of each row
         ->and($studies->pluck('status')->unique()->all())->toBe([CaseStudyStatus::Pending])
         ->and($studies->pluck('sender_name')->unique()->all())->toBe(['جهة الاستيراد التجريبية'])
         ->and($studies->pluck('sender_type')->unique()->all())->toBe([CaseStudySenderType::Other])
-        ->and($studies[1]->person_snapshot['task_title'])->toBe('مهمة الاستيراد')
+        ->and($studies->pluck('family_size')->filter()->all())->toBe([])
+        ->and($studies->pluck('amount')->filter()->all())->toBe([])
         ->and($studies[1]->person_snapshot['full_name'])->toBe('شخص جديد من الملف')
         ->and($studies[0]->person_snapshot['full_name'])->toBe('اسم مسجل سابقا')
         ->and($existing->fresh()->gender)->toBe(Gender::Female)
@@ -208,7 +206,7 @@ it('audits each study and one import entry that holds counts and the hash but no
 });
 
 it('refuses the whole file when one row has an error and writes nothing', function () {
-    $file = importFile([Book::newPerson(), Book::newPerson(['family_size' => 0]), Book::newPerson()]);
+    $file = importFile([Book::newPerson(), Book::newPerson(['gender' => 'غير معروف']), Book::newPerson()]);
 
     sendFile(importer(), $file)->assertSessionHasErrors('file');
 
@@ -305,7 +303,7 @@ it('needs a sender in every row, within 150 characters and as plain text', funct
 });
 
 it('tells a file made with the old template to download the new one', function () {
-    $header = array_values(array_diff(array_values(CaseImportColumns::HEADERS), ['الجهة المرسلة']));
+    $header = array_values(array_diff(Book::headers(), ['الجهة المرسلة']));
     $row = Book::newPerson();
     unset($row['sender']);
     $file = Book::upload([Book::row($row)], $header);
@@ -344,40 +342,35 @@ it('audits the sender names of the import and keeps the old single name readable
         ->and(trans('audit.details.sender_name'))->not->toBe('audit.details.sender_name');
 });
 
-it('matches governorate, sector and region by name and by alias', function () {
+it('matches the governorate by name and by alias and keeps it on the person and the study', function () {
     $governorate = Governorate::factory()->create();
-    $sector = Sector::factory()->create(['governorate_id' => $governorate->id]);
-    $region = Region::factory()->create(['sector_id' => $sector->id]);
-    LookupAlias::factory()->create(['type' => 'sector', 'scope_id' => $governorate->id, 'alias' => 'اسم بديل للقاطع', 'target_id' => $sector->id]);
+    LookupAlias::factory()->create(['type' => 'governorate', 'scope_id' => 0, 'alias' => 'اسم بديل للمحافظة', 'target_id' => $governorate->id]);
     app(LookupMapCache::class)->forgetAll();
     $byName = FakeNationalId::withChecksum();
     $byAlias = FakeNationalId::withChecksum();
 
     sendFile(importer(), importFile([
-        Book::newPerson(['national_id' => $byName, 'governorate' => $governorate->name, 'sector' => $sector->name, 'region' => $region->name]),
-        Book::newPerson(['national_id' => $byAlias, 'governorate' => $governorate->name, 'sector' => 'اسم بديل للقاطع']),
+        Book::newPerson(['national_id' => $byName, 'governorate' => $governorate->name]),
+        Book::newPerson(['national_id' => $byAlias, 'governorate' => 'اسم بديل للمحافظة']),
     ]))->assertSessionHasNoErrors();
 
     $first = Person::query()->where('national_id', $byName)->firstOrFail();
     $second = Person::query()->where('national_id', $byAlias)->firstOrFail();
 
-    expect([$first->governorate_id, $first->sector_id, $first->region_id])->toBe([$governorate->id, $sector->id, $region->id])
-        ->and([$second->governorate_id, $second->sector_id])->toBe([$governorate->id, $sector->id])
+    expect([$first->governorate_id, $first->sector_id, $first->region_id])->toBe([$governorate->id, null, null])
+        ->and($second->governorate_id)->toBe($governorate->id)
         ->and(CaseStudy::query()->where('person_id', $first->id)->value('governorate_id'))->toBe($governorate->id);
 });
 
-it('refuses a sector of another governorate and a name that is not in the lists', function () {
-    $governorate = Governorate::factory()->create();
-    $other = Sector::factory()->create();
-    app(LookupMapCache::class)->forgetAll();
-
+it('needs a governorate in every row and refuses a name that is not in the list', function () {
     $errors = collect(checkFile(importer(), importFile([
-        Book::newPerson(['governorate' => $governorate->name, 'sector' => $other->name]),
+        Book::newPerson(['governorate' => null]),
         Book::newPerson(['governorate' => 'محافظة غير موجودة']),
     ]))->json('errors'));
 
-    expect($errors->where('row', 2)->pluck('column')->all())->toContain('القاطع')
-        ->and($errors->where('row', 3)->pluck('column')->all())->toContain('المحافظة');
+    expect($errors->where('row', 2)->pluck('column')->all())->toBe(['المحافظة'])
+        ->and($errors->where('row', 2)->first()['message'])->toBe('القيمة مطلوبة.')
+        ->and($errors->where('row', 3)->pluck('column')->all())->toBe(['المحافظة']);
 });
 
 it('lets a user without the permission to add people only skip an unknown id, and does not block the save', function () {

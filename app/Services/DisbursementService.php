@@ -24,7 +24,8 @@ use Illuminate\Support\Facades\Gate;
  */
 class DisbursementService
 {
-    private const MONEY_FIELDS = ['amount', 'currency', 'budget_fund_id', 'budget_governorate_id'];
+    /** The columns a disbursement changes besides the status and the stamps; the audit entry records their old and new values. */
+    public const MONEY_FIELDS = ['amount', 'currency', 'budget_fund_id', 'budget_governorate_id'];
 
     public function __construct(
         private readonly DisbursementRepository $studies,
@@ -47,14 +48,27 @@ class DisbursementService
     /** The amount, its currency and the budget line («البند»: a fund, another governorate, or neither for the study's own governorate) are entered here, together with the status change. */
     public function approve(int $id, User $actor, string $amount, string $currency, ?int $budgetFundId = null, ?int $budgetGovernorateId = null): CaseStudy
     {
-        return $this->transition($id, $actor, 'approve', CaseStudyStatus::Disbursed, null, [
+        return $this->transition($id, $actor, 'approve', CaseStudyStatus::Disbursed, null, self::disbursedFields(
+            (int) $actor->getKey(), $amount, $currency, $budgetFundId, $budgetGovernorateId, now(),
+        ));
+    }
+
+    /**
+     * What a disbursement writes on a study besides its status. The Excel import of disbursed studies writes the same
+     * columns through here, so the two ways of disbursing cannot drift apart.
+     *
+     * @return array{amount: string, currency: string, budget_fund_id: int|null, budget_governorate_id: int|null, disbursed_at: CarbonInterface, disbursed_by: int}
+     */
+    public static function disbursedFields(int $actorId, string $amount, string $currency, ?int $budgetFundId, ?int $budgetGovernorateId, CarbonInterface $at): array
+    {
+        return [
             'amount' => $amount,
             'currency' => $currency,
             'budget_fund_id' => $budgetFundId,
             'budget_governorate_id' => $budgetGovernorateId,
-            'disbursed_at' => now(),
-            'disbursed_by' => $actor->getKey(),
-        ]);
+            'disbursed_at' => $at,
+            'disbursed_by' => $actorId,
+        ];
     }
 
     public function reject(int $id, User $actor, string $reason): CaseStudy
@@ -107,6 +121,28 @@ class DisbursementService
 
             return $study;
         });
+    }
+
+    /**
+     * The state a study that was just created has, as `previousState()` reads it: the audit entry of a study that is
+     * written already disbursed (the Excel import) carries it, so every status entry has the same shape.
+     *
+     * @return array<string, mixed>
+     */
+    public static function pendingState(): array
+    {
+        return [
+            'status' => CaseStudyStatus::Pending->value,
+            'rejection_reason' => null,
+            'disbursed_by' => null,
+            'disbursed_at' => null,
+            'rejected_by' => null,
+            'rejected_at' => null,
+            'amount' => null,
+            'currency' => null,
+            'budget_fund_id' => null,
+            'budget_governorate_id' => null,
+        ];
     }
 
     /** @return array<string, mixed> */

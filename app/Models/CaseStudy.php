@@ -15,7 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * @property HousingType $housing_type
+ * @property HousingType|null $housing_type empty on a study that came from the Excel import
+ * @property int|null $family_size
+ * @property string|null $case_description
  * @property Currency|null $currency
  * @property string|null $amount
  * @property string|null $proposed_amount what the governorate proposed in its letter (#373); never counted anywhere

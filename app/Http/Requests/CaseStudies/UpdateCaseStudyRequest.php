@@ -21,7 +21,7 @@ class UpdateCaseStudyRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return [...CaseStudyFieldRules::studyRules(), ...CaseStudyFieldRules::senderRules($this->currentCommitteeId())];
+        return [...CaseStudyFieldRules::studyRules(detailsRequired: false), ...CaseStudyFieldRules::senderRules($this->currentCommitteeId())];
     }
 
     /** The committee the study has now: it stays valid on an edit even after the committee was deactivated. */

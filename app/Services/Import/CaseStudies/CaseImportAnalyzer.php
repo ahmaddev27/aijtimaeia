@@ -18,21 +18,21 @@ class CaseImportAnalyzer
     private const COLUMN_OF_FIELD = ['governorate_id' => 'governorate', 'sector_id' => 'sector', 'region_id' => 'region'];
 
     public function __construct(
-        private readonly CaseImportRowParser $parser,
+        private readonly CaseImportTemplateRowParser $parser,
         private readonly CaseStudyImportRepository $repository,
         private readonly FilledFieldGuard $guard,
         private readonly CaseImportLookups $lookups,
         private readonly ImportDiffDescriber $differences,
     ) {}
 
-    public function analyze(CaseImportSheet $sheet, bool $canCreatePeople, bool $canUpdatePeople = false): CaseImportPlan
+    public function analyze(CaseImportSheet $sheet, CaseImportMode $mode, bool $canCreatePeople, bool $canUpdatePeople = false): CaseImportPlan
     {
-        $columns = CaseImportColumns::resolve($sheet->header);
+        $columns = CaseImportColumns::resolve($sheet->header, null, CaseImportColumns::requiredFor($mode));
         if ($columns['errors'] !== []) {
             return CaseImportPlan::fileFailed(...$columns['errors']);
         }
 
-        $rows = $this->parseRows($sheet, $columns['map']);
+        $rows = $this->parseRows($sheet, $columns['map'], $mode);
         [$people, $counts] = $this->registry($rows);
         $errors = [];
         $warnings = [];
@@ -58,7 +58,7 @@ class CaseImportAnalyzer
      * @param  array<int, string>  $map  column index => key
      * @return list<CaseImportRow>
      */
-    private function parseRows(CaseImportSheet $sheet, array $map): array
+    private function parseRows(CaseImportSheet $sheet, array $map, CaseImportMode $mode): array
     {
         $parsed = [];
 
@@ -67,7 +67,7 @@ class CaseImportAnalyzer
             foreach ($map as $index => $key) {
                 $byKey[$key] = $cells[$index] ?? null;
             }
-            $parsed[] = $this->parser->parse($number, $byKey, withSender: true);
+            $parsed[] = $this->parser->parse($number, $byKey, $mode);
         }
 
         return $parsed;

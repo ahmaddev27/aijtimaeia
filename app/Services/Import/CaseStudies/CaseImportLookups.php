@@ -24,6 +24,9 @@ class CaseImportLookups
     /** @var array<string, int|false>|null normalized name of an active committee => id; false when two active committees share it */
     private ?array $committees = null;
 
+    /** @var array<string, array{budget_fund_id: int|null, budget_governorate_id: int|null}|false>|null normalized name of an active fund or governorate => the line it charges; false when two share the name */
+    private ?array $budgetSources = null;
+
     public function __construct(
         private readonly LookupMapCache $cache,
         private readonly CaseStudyImportRepository $repository,
@@ -63,6 +66,20 @@ class CaseImportLookups
             : ['sender_type' => CaseStudySenderType::Committee->value, 'sender_committee_id' => $id, 'sender_name' => $this->cache->activeCommittees()[$id]];
     }
 
+    /**
+     * The «جهة الصرف» of a row: the name of an active fund or of an active governorate, the two kinds of line the
+     * disbursement form offers (CaseStudyFieldRules::budgetLineRules). A name that is neither, or that two lines share,
+     * is null, so nothing is guessed. The governorate is returned as named: the study's own one is decided at the write.
+     *
+     * @return array{budget_fund_id: int|null, budget_governorate_id: int|null}|null
+     */
+    public function budgetSource(string $text): ?array
+    {
+        $found = $this->budgetSources()[ArabicNormalizer::forSearch($text)] ?? false;
+
+        return $found === false ? null : $found;
+    }
+
     /** A sector must belong to the governorate and a region to the sector; a missing level skips its check. */
     public function consistent(?int $governorateId, ?int $sectorId, ?int $regionId): bool
     {
@@ -71,6 +88,30 @@ class CaseImportLookups
 
         return ($sectorGovernorate === null || $governorateId === null || $sectorGovernorate === $governorateId)
             && ($regionSector === null || $sectorId === null || $regionSector === $sectorId);
+    }
+
+    /** @return array<string, array{budget_fund_id: int|null, budget_governorate_id: int|null}|false> */
+    private function budgetSources(): array
+    {
+        if ($this->budgetSources === null) {
+            $this->budgetSources = [];
+            $active = $this->repository->activeBudgetSources();
+            foreach ($active['funds'] as $id => $name) {
+                $this->addBudgetSource($name, ['budget_fund_id' => $id, 'budget_governorate_id' => null]);
+            }
+            foreach ($active['governorates'] as $id => $name) {
+                $this->addBudgetSource($name, ['budget_fund_id' => null, 'budget_governorate_id' => $id]);
+            }
+        }
+
+        return $this->budgetSources;
+    }
+
+    /** @param  array{budget_fund_id: int|null, budget_governorate_id: int|null}  $line */
+    private function addBudgetSource(string $name, array $line): void
+    {
+        $key = ArabicNormalizer::forSearch($name);
+        $this->budgetSources[$key] = isset($this->budgetSources[$key]) ? false : $line;
     }
 
     /** @return array<string, int|false> */

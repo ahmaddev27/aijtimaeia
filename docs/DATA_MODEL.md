@@ -575,12 +575,12 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | sender_committee_id | SMALLINT UNSIGNED | نعم | NULL | FK → committees (مع `sender_type = committee`) |
 | sender_name | VARCHAR(150) | نعم | NULL | «الجهة المرسلة» في صفحة الدراسة والقائمة والتصدير (لا تُطبع في الكتاب): نسخة لحظة الحفظ من اسم اللجنة أو الاسم المكتوب، فلا تتأثر بإعادة تسمية اللجنة |
 | sender_governorate_id | SMALLINT UNSIGNED | نعم | NULL | FK → governorates (`RESTRICT`)، فهرس (`sender_governorate_id`, `status`): المحافظة التي أرسلت كتاب الدراسة (#211)، وتُعدّ دراساتها في لوحة المحافظة (#281)؛ مع `sender_type = other` و`sender_name` = اسم المحافظة وقت الإرسال |
-| family_size | SMALLINT UNSIGNED | لا | | عدد أفراد الأسرة (1..99) |
-| housing_type | VARCHAR(20) | لا | | `HousingType` |
+| family_size | SMALLINT UNSIGNED | نعم | NULL | عدد أفراد الأسرة (1..99): إلزامي في نموذج الإنشاء والتعديل، وفارغ لدراسة جاءت من الاستيراد |
+| housing_type | VARCHAR(20) | نعم | NULL | `HousingType`: فارغ لدراسة مستوردة |
 | housing_condition | VARCHAR(255) | نعم | NULL | وصف حالة السكن |
 | rent_amount | DECIMAL(12,2) | نعم | NULL | مطلوب إذا `housing_type = rented` |
 | rent_currency | VARCHAR(3) | نعم | NULL | `Currency` |
-| case_description | TEXT | لا | | وصف الحالة |
+| case_description | TEXT | نعم | NULL | وصف الحالة: فارغ لدراسة مستوردة، والكتاب يأخذ جملة ثابتة |
 | amount | DECIMAL(12,2) | نعم | NULL | المبلغ المصروف: يُدخل عند «تم الصرف» ويُمسح عند التراجع. لا يُطبع في كتاب هذه الدراسة، ويُطبع مع عملته في جدول «الكتب السابقة» لكتب الشخص اللاحقة (القسم 9.5) |
 | currency | VARCHAR(3) | نعم | NULL | `Currency`، مع المبلغ |
 | proposed_amount | DECIMAL(12,2) | نعم | NULL | المبلغ الذي اقترحته المحافظة لهذا الطلب في كتابها (#373). يُكتب مرة عند الإرسال ولا يُعدَّل، ولا يدخل أي تقرير أو موازنة (المصروف يُحسب من `amount` وحده) |
@@ -638,7 +638,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 - `status = disbursed` يتطلب `disbursed_at/by`؛ `rejected` يتطلب `rejected_at/by/rejection_reason`.
 - التعديل مسموح فقط عندما `status = pending`.
 - الحذف (soft) مسموح في أي حالة بصلاحية `case_studies.delete`، ولـ `disbursed` مع `disbursements.revert` أيضاً (SRS FR-CS-10). حذف دراسة مصروفة يحذف نهائياً مراسلتها (وصفوف `correspondence_case_studies` بالـ cascade) في المعاملة نفسها، ويخرج مبلغها من صرف شهر `disbursed_at` لأن استعلامات الصرف تستثني `deleted_at`؛ لا تغيير في المخطط. رقم الصادر المحذوف لا يُعاد استخدامه: `uq_case_studies_outgoing` يشمل الصفوف المحذوفة، و`last_number` لا ينقص أبداً.
-- `housing_type` و`case_description` و`family_size` إلزامية (يفرضها `StoreCaseStudyRequest`). المبلغ والعملة لا يُطلبان عند الإنشاء.
+- `housing_type` و`case_description` و`family_size` إلزامية في النموذج (يفرضها `StoreCaseStudyRequest` ونموذج التعديل) وقابلة للفراغ في القاعدة لأن الاستيراد لا يحملها. المبلغ والعملة لا يُطلبان عند الإنشاء.
 - انتقالات الحالة المسموحة: القسم 4.6.
 
 ### 3.9 `document_sequences` (تسلسل أرقام الصادر)

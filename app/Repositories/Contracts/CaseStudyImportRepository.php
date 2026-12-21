@@ -40,6 +40,13 @@ interface CaseStudyImportRepository
     public function lookupAliases(): array;
 
     /**
+     * The two kinds of «جهة الصرف», read once for the whole file: the active funds and the active governorates.
+     *
+     * @return array{funds: array<int, string>, governorates: array<int, string>} id => name of each
+     */
+    public function activeBudgetSources(): array;
+
+    /**
      * Inserts the studies in chunks, each row complete (the same keys in every row).
      *
      * @param  list<array<string, mixed>>  $rows

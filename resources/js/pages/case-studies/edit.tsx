@@ -82,6 +82,7 @@ export default function EditCaseStudy({ study, options }: Props) {
                         housingTypes={options.housing_types}
                         currencies={options.currencies}
                         onChange={change}
+                        optional
                         className="xl:grid-cols-2"
                     />
                     <FormActions sticky>
