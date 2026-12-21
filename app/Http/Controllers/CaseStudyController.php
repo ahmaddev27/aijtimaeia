@@ -8,7 +8,6 @@ use App\Http\Requests\CaseStudies\CaseStudyExportRequest;
 use App\Http\Requests\CaseStudies\CaseStudyIndexRequest;
 use App\Http\Requests\CaseStudies\DestroyCaseStudyRequest;
 use App\Http\Requests\CaseStudies\UpdateCaseStudyRequest;
-use App\Models\CaseStudy;
 use App\Services\CaseStudies\CaseStudyDeletionService;
 use App\Services\CaseStudyEditService;
 use App\Services\CaseStudyListService;
@@ -50,7 +49,7 @@ class CaseStudyController extends Controller
                 'update' => (bool) $request->user()?->can(Permission::CaseStudiesUpdate->value),
                 'delete' => (bool) $request->user()?->can(Permission::CaseStudiesDelete->value),
                 // Deleting a disbursed study also needs the permission to revert a disbursement (CaseStudyPolicy::delete).
-                'delete_disbursed' => (bool) $request->user()?->can('deleteDisbursed', CaseStudy::class),
+                'delete_disbursed' => $request->canDeleteDisbursed(),
                 'print' => (bool) $request->user()?->can(Permission::CaseStudiesPrint->value),
                 'disburse' => (bool) $request->user()?->can(Permission::DisbursementsApprove->value),
                 'monthly_sheet' => $request->user()->can(Permission::CaseStudiesView->value) && $request->user()->can(Permission::CaseStudiesExport->value),

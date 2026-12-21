@@ -3,11 +3,13 @@
 namespace App\Http\Requests\CaseStudies;
 
 use App\Enums\Permission;
-use App\Models\CaseStudy;
+use App\Http\Requests\CaseStudies\Concerns\ChecksDisbursedDelete;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ShowCaseStudyRequest extends FormRequest
 {
+    use ChecksDisbursedDelete;
+
     public function authorize(): bool
     {
         return $this->user()?->can(Permission::CaseStudiesView->value) ?? false;
@@ -27,12 +29,6 @@ class ShowCaseStudyRequest extends FormRequest
     public function canDelete(): bool
     {
         return $this->user()?->can(Permission::CaseStudiesDelete->value) ?? false;
-    }
-
-    /** A disbursed study also needs the permission to revert a disbursement (CaseStudyPolicy::delete). */
-    public function canDeleteDisbursed(): bool
-    {
-        return $this->user()?->can('deleteDisbursed', CaseStudy::class) ?? false;
     }
 
     /** The letter button follows the print permission, which is separate from viewing. */
