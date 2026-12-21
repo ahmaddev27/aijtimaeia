@@ -4,7 +4,10 @@ use App\Services\Import\CaseStudies\CaseImportColumns;
 use App\Services\Import\CaseStudies\CaseImportConverter;
 use App\Services\Import\CaseStudies\CaseImportFileException;
 use App\Services\Import\CaseStudies\CaseImportReader;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\CaseImportWorkbook;
+
+uses(RefreshDatabase::class);
 
 afterEach(fn () => CaseImportWorkbook::cleanup());
 

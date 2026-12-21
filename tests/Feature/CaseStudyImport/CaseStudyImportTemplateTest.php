@@ -8,6 +8,7 @@ use App\Services\Lookups\LookupMapCache;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use OpenSpout\Reader\XLSX\Reader;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\BudgetTestKit as Kit;
 use Tests\Support\CaseImportWorkbook as Book;
 use Tests\Support\CaseStudyFormInput as Form;
 use Tests\Support\FakeViteManifest;
@@ -46,6 +47,7 @@ it('streams the template with the sheet to fill, the instructions and the allowe
     $governorate = Governorate::factory()->create();
     $active = Committee::factory()->create(['is_active' => true]);
     $inactive = Committee::factory()->create(['is_active' => false]);
+    [$fund] = Kit::seedFunds();
     app(LookupMapCache::class)->forgetAll();
     $storage = StorageSnapshot::files();
 
@@ -56,7 +58,7 @@ it('streams the template with the sheet to fill, the instructions and the allowe
         ->and($sheets['دراسات الحالة'])->toHaveCount(1)
         ->and($sheets['دراسات الحالة'][0])->toBe(Book::headers())
         ->and($sheets['التعليمات'])->toHaveCount(count(Book::headers()) + 1)
-        ->and(collect($sheets['القيم المسموحة'])->flatten()->all())->toContain($governorate->name, 'ملك', 'شيكل', 'أنثى', $active->name)
+        ->and(collect($sheets['القيم المسموحة'])->flatten()->all())->toContain($governorate->name, $fund->name, 'شيكل', 'أنثى', $active->name)
         ->and(collect($sheets['القيم المسموحة'])->flatten()->all())->not->toContain($inactive->name)
         ->and(collect($sheets['التعليمات'])->pluck(0)->all())->toContain('الجهة المرسلة')
         ->and($response->headers->get('Cache-Control'))->toContain('no-store')
@@ -76,7 +78,7 @@ it('says in the instructions which columns are required', function () {
     $instructions = collect(templateSheets($response->streamedContent())['التعليمات'])->skip(1)->keyBy(0);
 
     expect($instructions['رقم الهوية'][1])->toBe('مطلوب')
-        ->and($instructions['تاريخ الميلاد'][1])->toBe('اختياري')
+        ->and($instructions['رقم الجوال'][1])->toBe('اختياري')
         ->and(trim((string) $instructions['رقم الهوية'][3]))->toBe('');
 });
 
