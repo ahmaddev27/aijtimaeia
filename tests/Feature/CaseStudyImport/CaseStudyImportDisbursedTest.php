@@ -7,6 +7,7 @@ use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
 use App\Models\BudgetFund;
 use App\Models\CaseStudy;
+use App\Models\Correspondence;
 use App\Models\Governorate;
 use App\Models\User;
 use App\Services\Budgets\BudgetMonth;
@@ -28,6 +29,7 @@ use Spatie\Activitylog\Models\Activity;
 use Tests\Support\BudgetTestKit as Kit;
 use Tests\Support\CaseImportWorkbook as Book;
 use Tests\Support\CaseStudyFormInput as Form;
+use Tests\Support\CorrespondenceHelpers as Corr;
 use Tests\Support\FakeViteManifest;
 
 uses(RefreshDatabase::class);
@@ -225,4 +227,54 @@ it('shows, edits and compares a study that has no description, housing or family
         ->and($form['values']['housing_type'])->toBe('')
         ->and($form['values']['case_description'])->toBe('')
         ->and(app(RepeatedStudy::class)->isComplete($study))->toBeFalse();
+});
+
+it('refuses the store of a disbursed file without the disbursement permission', function () {
+    $file = disbursedFile([Book::disbursedPerson()]);
+    $user = Form::user(['case_studies.import', 'case_studies.view', 'persons.create']);
+
+    $this->actingAs($user)->post(route('case-studies.import.store'), Book::storeFields($file, CaseImportType::Disbursed))->assertForbidden();
+    expect(CaseStudy::query()->count())->toBe(0);
+});
+
+it('gives a row error for a source name that is both a fund and a governorate', function () {
+    BudgetFund::query()->create(['name' => 'محافظة السهل', 'sort_order' => 8, 'is_active' => true]);
+    Governorate::factory()->create(['name' => 'محافظة السهل']);
+    app(LookupMapCache::class)->forgetAll();
+    $file = disbursedFile([Book::disbursedPerson(['disbursement_source' => 'محافظة السهل'])]);
+
+    $errors = previewDisbursed(disbursingImporter(), $file)->assertOk()->assertJsonPath('ok', false)->json('errors');
+
+    expect(collect($errors)->pluck('row')->all())->toBe([2]);
+});
+
+it('refuses to replay the token of a file that was already imported', function () {
+    $user = disbursingImporter();
+    $file = disbursedFile([Book::disbursedPerson()]);
+
+    saveDisbursed($user, $file)->assertSessionHasNoErrors();
+    saveDisbursed($user, $file)->assertInvalid('file');
+
+    expect(CaseStudy::query()->count())->toBe(1);
+});
+
+it('records the created entry as pending and sets updated_by for a disbursed import', function () {
+    $user = disbursingImporter();
+    saveDisbursed($user, disbursedFile([Book::disbursedPerson()]))->assertSessionHasNoErrors();
+
+    $created = Activity::query()->where('event', AuditEvent::Created->value)->where('log_name', AuditLogName::CaseStudy->value)->sole();
+
+    expect($created->attribute_changes['attributes']['status'] ?? null)->toBe(CaseStudyStatus::Pending->value)
+        ->and(CaseStudy::query()->sole()->updated_by)->toBe($user->id);
+});
+
+it('prints the fixed reason on the correspondence of an imported disbursed study with no description', function () {
+    Corr::recipient();
+    saveDisbursed(disbursingImporter(), disbursedFile([Book::disbursedPerson()]))->assertSessionHasNoErrors();
+    $study = CaseStudy::query()->sole();
+
+    $this->actingAs(Corr::user())->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id]])
+        ->assertSessionHasNoErrors();
+
+    expect(Correspondence::query()->sole()->reason)->toBe(CorrespondencePhraseBuilder::DEFAULT_REASON);
 });

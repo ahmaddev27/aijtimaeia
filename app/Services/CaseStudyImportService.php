@@ -137,7 +137,7 @@ class CaseStudyImportService
      */
     private function recordStudies(Collection $studies, CaseImportMode $mode): void
     {
-        $this->studies->recordCreatedMany($studies);
+        $this->studies->recordCreatedMany($mode->disbursed() ? $studies->map(fn (CaseStudy $study): CaseStudy => $this->asCreated($study)) : $studies);
         $mode->disbursed() && $this->audit->statusTransitionMany(AuditLogName::CaseStudy, $studies->map(fn (CaseStudy $study): array => [
             $study,
             CaseStudyStatus::Pending->value,
@@ -146,6 +146,12 @@ class CaseStudyImportService
             Arr::only(DisbursementService::pendingState(), DisbursementService::MONEY_FIELDS),
             Arr::only($study->getAttributes(), DisbursementService::MONEY_FIELDS),
         ])->all());
+    }
+
+    /** The study as it was created, before the disbursement: the history then reads like a normal disbursement. */
+    private function asCreated(CaseStudy $study): CaseStudy
+    {
+        return (clone $study)->forceFill(['status' => CaseStudyStatus::Pending->value, ...array_fill_keys(self::DISBURSEMENT_COLUMNS, null)]);
     }
 
     /**
@@ -263,6 +269,7 @@ class CaseStudyImportService
 
         return [
             'status' => CaseStudyStatus::Disbursed->value,
+            'updated_by' => auth()->id(),
             ...DisbursementService::disbursedFields(
                 (int) auth()->id(), (string) $study['amount'], (string) $study['currency'], $study['budget_fund_id'],
                 $own ? null : $study['budget_governorate_id'], $mode->disbursedAt(),
