@@ -101,6 +101,7 @@ final class CouncilsWriter
     /** @return array{0: ?string, 1: string} the alternate names before and after, as the history shows them */
     private function otherNamesAudit(Person $person, string $added): array
     {
+        /** @var list<string> $known the column is cast to an array, which static analysis reads as the raw JSON string */
         $known = $person->other_names ?? [];
 
         return [$known === [] ? null : implode('، ', $known), implode('، ', [...$known, $added])];

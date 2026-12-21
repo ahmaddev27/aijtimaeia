@@ -93,7 +93,10 @@ final class ExistingPersonPlanner
             return null;
         }
 
-        foreach ($person->other_names ?? [] as $known) {
+        /** @var list<string> $kept the column is cast to an array, which static analysis reads as the raw JSON string */
+        $kept = $person->other_names ?? [];
+
+        foreach ($kept as $known) {
             if (ArabicNormalizer::forSearch($known) === $row->nameKey) {
                 return null;
             }
