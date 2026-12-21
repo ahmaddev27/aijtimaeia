@@ -45,7 +45,7 @@ class CaseStudyImportController extends Controller
      */
     private function types(Request $request): array
     {
-        $cases = array_values(array_filter(CaseImportType::cases(), fn (CaseImportType $type): bool => $type !== CaseImportType::Disbursed || $request->user()?->can(Permission::DisbursementsApprove->value)));
+        $cases = $request->user()?->can(Permission::DisbursementsApprove->value) ? CaseImportType::cases() : [CaseImportType::Pending];
 
         return array_map(fn (CaseImportType $type): array => ['value' => $type->value, 'label' => $type->label()], $cases);
     }
