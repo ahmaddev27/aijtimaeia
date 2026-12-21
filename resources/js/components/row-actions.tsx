@@ -64,7 +64,10 @@ export type RowActionRules = {
         letter_not_viewable: string;
         not_eligible: string;
         not_pending_update: string;
-        not_pending_delete: string;
+        /** Why delete is off for a study that is not deletable by this user (the studies list). */
+        delete_needs_revert?: string;
+        /** The same for the humanitarian list. */
+        not_pending_delete?: string;
     };
 };
 
@@ -299,6 +302,8 @@ export function RowActions<Row extends ActionRow>({
 }) {
     const changeable = kit.changeable(row);
     const deletable = kit.deletable ? kit.deletable(row, rules) : changeable;
+    const deleteNote =
+        rules.notes.delete_needs_revert ?? rules.notes.not_pending_delete ?? '';
 
     return (
         <div
@@ -334,7 +339,7 @@ export function RowActions<Row extends ActionRow>({
                 <DeleteIcon
                     id={row.id}
                     label={kit.labels.delete(row.number)}
-                    reason={deletable ? null : rules.notes.not_pending_delete}
+                    reason={deletable ? null : deleteNote}
                     onDelete={onDelete}
                 />
             )}

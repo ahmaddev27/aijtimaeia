@@ -59,7 +59,7 @@ const rules: RowActionRules = {
         letter_not_viewable: 'لا صلاحية عرض المراسلات',
         not_eligible: 'لا مراسلة',
         not_pending_update: 'لا تعديل بعد الصرف',
-        not_pending_delete: 'لا حذف بعد الصرف',
+        delete_needs_revert: 'لا حذف بعد الصرف',
     },
 };
 

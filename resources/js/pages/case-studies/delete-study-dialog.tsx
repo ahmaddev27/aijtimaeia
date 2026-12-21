@@ -76,10 +76,22 @@ export function DeleteStudyDialog({
                     preserveScroll: fromList,
                     onSuccess: () => close(false),
                     onError: (errors) => {
-                        setError(errors.reason);
+                        const first =
+                            errors.reason ??
+                            errors.status ??
+                            Object.values(errors)[0];
 
-                        if (!errors.reason) {
+                        if (!first) {
                             close(false);
+
+                            return;
+                        }
+
+                        setError(first);
+
+                        // Someone disbursed the study while this dialog was open: reload so it asks for the reason.
+                        if (errors.reason && !disbursed) {
+                            router.reload();
                         }
                     },
                 })
@@ -101,9 +113,9 @@ export function DeleteStudyDialog({
                         required
                         onChange={(event) => setReason(event.target.value)}
                     />
-                    <InputError message={error} />
                 </div>
             )}
+            <InputError message={error} />
         </ConfirmDialog>
     );
 }

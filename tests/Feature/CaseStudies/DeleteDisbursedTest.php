@@ -7,6 +7,7 @@ use App\Models\CaseStudy;
 use App\Models\Correspondence;
 use App\Models\Governorate;
 use App\Models\User;
+use Tests\Support\CorrespondenceHelpers as Corr;
 use App\Services\Budgets\BudgetMonth;
 use App\Services\Budgets\BudgetPeriod;
 use App\Services\Budgets\BudgetReportService;
@@ -40,9 +41,14 @@ function disbursedDeleter(bool $mayRevert = true): User
 /** A letter holding the given studies, as the pivot freezes them. */
 function letterOf(CaseStudy ...$studies): Correspondence
 {
+    return numberedLetterOf(7, ...$studies);
+}
+
+function numberedLetterOf(int $number, CaseStudy ...$studies): Correspondence
+{
     $letter = Correspondence::query()->create([
         'kind' => count($studies) > 1 ? CorrespondenceKind::Group : CorrespondenceKind::Individual,
-        'outgoing_number' => 7, 'outgoing_year' => 2026, 'letter_date' => '2026-03-12',
+        'outgoing_number' => $number, 'outgoing_year' => 2026, 'letter_date' => '2026-03-12',
         'governorate_id' => $studies[0]->governorate_id, 'governorate_name' => 'محافظة تجريبية', 'currency' => Currency::Ils,
         'total_amount' => '100.00', 'studies_count' => count($studies), 'recipient_name' => 'مستلم', 'signatory_name' => 'موقّع',
     ]);
@@ -174,3 +180,45 @@ it('tells the study page whether the delete of a disbursed study is allowed', fu
     $this->actingAs($user)->get(route('case-studies.show', $study))
         ->assertInertia(fn ($page) => $page->where('can_delete', true)->where('can_delete_disbursed', $mayRevert));
 })->with([true, false]);
+
+it('deletes every letter of a disbursed study that has two', function () {
+    $study = Kit::study(Governorate::factory()->create()->id, Currency::Ils, '10.00');
+    numberedLetterOf(7, $study);
+    numberedLetterOf(8, $study);
+
+    $this->actingAs(disbursedDeleter())->delete(route('case-studies.destroy', $study), ['reason' => 'سبب'])->assertRedirect();
+
+    expect(Correspondence::query()->count())->toBe(0)
+        ->and(DB::table('correspondence_case_studies')->count())->toBe(0)
+        ->and(Activity::query()->where('event', 'deleted')->sole()->properties['letters'])->toHaveCount(2);
+});
+
+it('answers 404 to a second delete of the same study and audits once', function () {
+    $study = Kit::study(Governorate::factory()->create()->id, Currency::Ils, '10.00');
+    $user = disbursedDeleter();
+
+    $this->actingAs($user)->delete(route('case-studies.destroy', $study), ['reason' => 'سبب'])->assertRedirect();
+    $this->actingAs($user)->deleteJson(route('case-studies.destroy', $study), ['reason' => 'سبب'])->assertNotFound();
+
+    expect(Activity::query()->where('event', 'deleted')->count())->toBe(1);
+});
+
+it('serves can.delete_disbursed on the list only to a user with both permissions', function (bool $mayRevert) {
+    $user = disbursedDeleter($mayRevert)->givePermissionTo(Permission::findOrCreate('case_studies.view', 'web'));
+
+    $this->actingAs($user)->get(route('case-studies.index'))
+        ->assertInertia(fn ($page) => $page->where('can.delete', true)->where('can.delete_disbursed', $mayRevert));
+})->with([true, false]);
+
+it('leaves the old letter of a reverted study readable after the study is deleted', function () {
+    Corr::recipient();
+    $study = CaseStudy::factory()->create();
+    $letter = numberedLetterOf(9, $study);
+    $reader = Corr::user();
+
+    $this->actingAs(disbursedDeleter())->delete(route('case-studies.destroy', $study))->assertRedirect();
+
+    expect(Correspondence::query()->find($letter->id))->not->toBeNull();
+    $this->actingAs($reader)->get(route('correspondences.index'))->assertOk();
+    $this->actingAs($reader)->get(route('correspondences.pdf', $letter->id))->assertOk();
+});

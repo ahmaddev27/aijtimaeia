@@ -8,6 +8,7 @@ use App\Http\Requests\CaseStudies\CaseStudyExportRequest;
 use App\Http\Requests\CaseStudies\CaseStudyIndexRequest;
 use App\Http\Requests\CaseStudies\DestroyCaseStudyRequest;
 use App\Http\Requests\CaseStudies\UpdateCaseStudyRequest;
+use App\Models\CaseStudy;
 use App\Services\CaseStudies\CaseStudyDeletionService;
 use App\Services\CaseStudyEditService;
 use App\Services\CaseStudyListService;
@@ -49,7 +50,7 @@ class CaseStudyController extends Controller
                 'update' => (bool) $request->user()?->can(Permission::CaseStudiesUpdate->value),
                 'delete' => (bool) $request->user()?->can(Permission::CaseStudiesDelete->value),
                 // Deleting a disbursed study also needs the permission to revert a disbursement (CaseStudyPolicy::delete).
-                'delete_disbursed' => (bool) $request->user()?->can(Permission::CaseStudiesDelete->value) && (bool) $request->user()->can(Permission::DisbursementsRevert->value),
+                'delete_disbursed' => (bool) $request->user()?->can('deleteDisbursed', CaseStudy::class),
                 'print' => (bool) $request->user()?->can(Permission::CaseStudiesPrint->value),
                 'disburse' => (bool) $request->user()?->can(Permission::DisbursementsApprove->value),
                 'monthly_sheet' => $request->user()->can(Permission::CaseStudiesView->value) && $request->user()->can(Permission::CaseStudiesExport->value),
@@ -61,7 +62,7 @@ class CaseStudyController extends Controller
                 'letter_not_viewable' => __('correspondences.letter_not_viewable'),
                 'not_eligible' => __('correspondences.not_eligible'),
                 'not_pending_update' => __('case_studies.errors.not_pending_update'),
-                'not_pending_delete' => __('case_studies.errors.not_pending_delete'),
+                'delete_needs_revert' => __('case_studies.errors.delete_needs_revert'),
             ],
             'status' => $request->session()->get('status'),
             // The id of a letter that was just created from the list: the page downloads its PDF once.

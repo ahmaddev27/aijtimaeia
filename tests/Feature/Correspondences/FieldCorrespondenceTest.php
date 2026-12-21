@@ -213,7 +213,7 @@ it('tells the list what each row can do about a letter, and who may print and di
     $this->actingAs(fieldUser('case_studies.print', 'disbursements.approve'))->get(route('case-studies.index'))
         ->assertInertia(fn ($page) => $page->where('can.print', true)->where('can.disburse', true)->where('can.update', false)->where('can.delete', false)
             ->where('send_notes.not_pending_update', __('case_studies.errors.not_pending_update'))
-            ->where('send_notes.not_pending_delete', __('case_studies.errors.not_pending_delete'))
+            ->where('send_notes.delete_needs_revert', __('case_studies.errors.delete_needs_revert'))
             ->where('send_notes.needs_approval', __('correspondences.needs_approval'))
             ->where('send_notes.not_eligible', __('correspondences.not_eligible')));
 });

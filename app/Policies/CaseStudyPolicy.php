@@ -38,6 +38,12 @@ class CaseStudyPolicy
             return false;
         }
 
-        return $study->status !== CaseStudyStatus::Disbursed || $user->can(Permission::DisbursementsRevert->value);
+        return $study->status !== CaseStudyStatus::Disbursed || $this->deleteDisbursed($user);
+    }
+
+    /** Whether the user may delete a disbursed study at all (no study needed): the one rule the screens' flags read. */
+    public function deleteDisbursed(User $user): bool
+    {
+        return $user->can(Permission::CaseStudiesDelete->value) && $user->can(Permission::DisbursementsRevert->value);
     }
 }

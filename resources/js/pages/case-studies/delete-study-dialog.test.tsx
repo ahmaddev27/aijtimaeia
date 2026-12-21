@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inertia, resetInertia } from '@/test/inertia';
 import '@/test/dom';
@@ -100,5 +100,43 @@ describe('DeleteStudyDialog', () => {
         });
 
         expect(confirm().disabled).toBe(true);
+    });
+
+    const fail = (errors: Record<string, string>) => {
+        fireEvent.click(confirm());
+        const [, options] = inertia.router.delete.mock.calls[0] as [
+            string,
+            { onError: (errors: Record<string, string>) => void },
+        ];
+
+        act(() => options.onError(errors));
+    };
+
+    it('keeps the dialog open and shows a refusal on status, such as a shared letter', () => {
+        const onOpenChange = vi.fn();
+        render(
+            <DeleteStudyDialog
+                study={disbursed}
+                open
+                onOpenChange={onOpenChange}
+            />,
+        );
+        fireEvent.change(screen.getByLabelText('سبب الحذف'), {
+            target: { value: 'سبب' },
+        });
+
+        fail({ status: 'مراسلتها تشمل دراسات أخرى' });
+
+        expect(screen.getByText('مراسلتها تشمل دراسات أخرى')).toBeTruthy();
+        expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('reloads the page when the server asks for a reason the dialog did not', () => {
+        draw(study());
+
+        fail({ reason: 'اكتب سبب حذف الدراسة.' });
+
+        expect(screen.getByText('اكتب سبب حذف الدراسة.')).toBeTruthy();
+        expect(inertia.router.reload).toHaveBeenCalledTimes(1);
     });
 });
