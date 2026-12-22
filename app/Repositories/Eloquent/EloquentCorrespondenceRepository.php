@@ -166,6 +166,31 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
             );
     }
 
+    /** The statement of `lettersOfExternalCase()`, public so the EXPLAIN test reads the plan of the real query. */
+    public function lettersOfExternalCaseQuery(int $caseId): QueryBuilder
+    {
+        return DB::table(self::EXTERNAL_PIVOT.' as pivot')
+            ->join('correspondences as letter', 'letter.id', '=', 'pivot.correspondence_id')
+            ->where('pivot.external_case_id', $caseId)
+            ->select(['letter.id', 'letter.outgoing_number', 'letter.outgoing_year', 'letter.letter_date'])
+            ->selectSub(
+                DB::table(self::EXTERNAL_PIVOT.' as sibling')->selectRaw('count(*)')->whereColumn('sibling.correspondence_id', 'letter.id'),
+                'cases',
+            );
+    }
+
+    public function lettersOfExternalCase(int $caseId): array
+    {
+        return $this->lettersOfExternalCaseQuery($caseId)
+            ->get()
+            ->map(fn (stdClass $row): array => [
+                'id' => (int) $row->id,
+                'number' => $row->outgoing_number.'/'.$row->outgoing_year,
+                'date' => (string) $row->letter_date,
+                'cases' => (int) $row->cases,
+            ])->all();
+    }
+
     public function deleteMany(array $ids): void
     {
         if ($ids !== []) {

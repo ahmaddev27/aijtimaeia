@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\ExternalCaseStatus;
 use App\Enums\Permission;
 use App\Models\ExternalCase;
 use App\Models\User;
@@ -40,9 +41,23 @@ class ExternalCasePolicy
             && $this->allows($user, Permission::ExternalCasesUpdate, $case);
     }
 
+    /**
+     * Any status may be deleted. A disbursed case takes back money that was paid out, so it needs the permission to
+     * revert a disbursement as well (the same rule as CaseStudyPolicy::delete).
+     */
     public function delete(User $user, ExternalCase $case): bool
     {
-        return $this->allows($user, Permission::ExternalCasesDelete, $case);
+        if (! $this->allows($user, Permission::ExternalCasesDelete, $case)) {
+            return false;
+        }
+
+        return $case->status !== ExternalCaseStatus::Disbursed || $this->deleteDisbursed($user);
+    }
+
+    /** Whether the user may delete a disbursed case at all (no case needed): the one rule the screens' flags read. */
+    public function deleteDisbursed(User $user): bool
+    {
+        return $user->can(Permission::ExternalCasesDelete->value) && $user->can(Permission::DisbursementsRevert->value);
     }
 
     public function print(User $user, ExternalCase $case): bool

@@ -84,6 +84,9 @@ interface ExternalCaseRepository
      */
     public function totalsForBatches(array $batchIds): array;
 
+    /** Whether the batch still holds a case that is not deleted. */
+    public function batchHasCases(int $batchId): bool;
+
     public function delete(ExternalCase $case): void;
 
     /** @param array<string, mixed> $attributes */

@@ -50,6 +50,7 @@ type Row = CaseActionRow & {
     amount: string | null;
     currency: string | null;
     currency_label: string | null;
+    in_batch: boolean;
     created_at: string | null;
 };
 
@@ -78,6 +79,7 @@ type Props = {
         print: boolean;
         update: boolean;
         delete: boolean;
+        delete_disbursed: boolean;
         correspond: boolean;
         view_letters: boolean;
         disburse: boolean;
@@ -259,6 +261,7 @@ export default function ExternalCasesIndex({
         canCorrespond: can.correspond,
         canUpdate: can.update,
         canDelete: can.delete,
+        canDeleteDisbursed: can.delete_disbursed,
         canDisburse: can.disburse,
         canViewLetters: can.view_letters,
         recipientSet,
@@ -267,6 +270,8 @@ export default function ExternalCasesIndex({
     const actions: Actions | null = hasRowActions(rules)
         ? { rules, onAsk: setAskedId, onDelete: setDeletingId }
         : null;
+
+    const deleting = cases.data.find((row) => row.id === deletingId);
 
     useLastPageRedirect(cases.page, cases.last_page, cases.total, (page) =>
         go(query({ page })),
@@ -441,9 +446,15 @@ export default function ExternalCasesIndex({
                     onOpenChange={(open) => !open && setAskedId(null)}
                 />
             )}
-            {deletingId !== null && (
+            {deleting && (
                 <DeleteCaseDialog
-                    caseId={deletingId}
+                    row={{
+                        id: deleting.id,
+                        status: deleting.status.value,
+                        amount: deleting.amount,
+                        currency_label: deleting.currency_label,
+                        in_batch: deleting.in_batch,
+                    }}
                     open
                     fromList
                     onOpenChange={(open) => !open && setDeletingId(null)}

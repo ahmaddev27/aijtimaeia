@@ -57,6 +57,12 @@ class ExternalCaseIndexRequest extends FormRequest
         return (array) __('external_cases.attributes');
     }
 
+    /** Whether the user may delete a disbursed case: ExternalCasePolicy::deleteDisbursed, which the list's icons read. */
+    public function canDeleteDisbursed(): bool
+    {
+        return (bool) $this->user()?->can('deleteDisbursed', ExternalCase::class);
+    }
+
     public function canCreate(): bool
     {
         return (bool) $this->user()?->can('create', ExternalCase::class);

@@ -88,7 +88,6 @@ class ExternalCaseLetterStateService
                 ? __('correspondences.external_after_disbursement')
                 : __('correspondences.external_not_ready'),
             'not_pending_update' => __('external_cases.errors.in_batch_update'),
-            'not_pending_delete' => __('external_cases.errors.in_batch_delete'),
         ];
     }
 

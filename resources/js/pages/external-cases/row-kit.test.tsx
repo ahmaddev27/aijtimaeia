@@ -32,6 +32,7 @@ const rules: RowActionRules = {
     canCorrespond: true,
     canUpdate: true,
     canDelete: true,
+    canDeleteDisbursed: true,
     canDisburse: true,
     canViewLetters: true,
     recipientSet: true,
@@ -40,7 +41,7 @@ const rules: RowActionRules = {
         letter_not_viewable: 'لا صلاحية عرض المراسلات',
         not_eligible: 'المراسلة بعد الصرف',
         not_pending_update: 'لا تعديل بعد الكشف',
-        not_pending_delete: 'لا حذف بعد الكشف',
+        delete_needs_revert: 'لا حذف بعد الصرف',
     },
 };
 
@@ -53,12 +54,12 @@ const row = (patch: Partial<CaseActionRow> = {}): CaseActionRow => ({
     ...patch,
 });
 
-const draw = (value: CaseActionRow) =>
+const draw = (value: CaseActionRow, own: RowActionRules = rules) =>
     render(
         <TooltipProvider>
             <RowActions
                 row={value}
-                rules={rules}
+                rules={own}
                 kit={caseRowKit}
                 onAsk={vi.fn()}
                 onDelete={vi.fn()}
@@ -119,7 +120,7 @@ describe('the humanitarian row icons', () => {
         ]);
     });
 
-    it('turns edit and delete off for a case that is not editable, on for one that is', () => {
+    it('turns edit off for a case that is not editable but keeps delete on for every status', () => {
         draw(row());
 
         const edit = screen.getByRole('button', {
@@ -130,6 +131,13 @@ describe('the humanitarian row icons', () => {
         expect(edit.parentElement?.getAttribute('title')).toBe(
             'لا تعديل بعد الكشف',
         );
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: 'حذف الحالة 5/2026',
+                }) as HTMLButtonElement
+            ).disabled,
+        ).toBe(false);
         cleanup();
 
         draw(
@@ -144,5 +152,33 @@ describe('the humanitarian row icons', () => {
                 .getByRole('link', { name: 'تعديل الحالة 5/2026' })
                 .getAttribute('href'),
         ).toBe('/external-cases/5/edit');
+    });
+
+    it('turns delete off with the reason for a disbursed case when the user may not revert a disbursement, and for it only', () => {
+        const noRevert = { ...rules, canDeleteDisbursed: false };
+
+        draw(row(), noRevert);
+        const off = screen.getByRole('button', {
+            name: 'حذف الحالة 5/2026',
+        }) as HTMLButtonElement;
+
+        expect(off.disabled).toBe(true);
+        expect(off.parentElement?.getAttribute('title')).toBe(
+            'لا حذف بعد الصرف',
+        );
+        cleanup();
+
+        draw(
+            row({ status: { value: 'in_batch', label: 'بالكشف' } }),
+            noRevert,
+        );
+
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: 'حذف الحالة 5/2026',
+                }) as HTMLButtonElement
+            ).disabled,
+        ).toBe(false);
     });
 });

@@ -5,7 +5,7 @@ import { show as showDisbursement } from '@/routes/external-disbursements';
 
 /** A row of the humanitarian list as its icons read it. */
 export type CaseActionRow = ActionRow & {
-    /** The server's rule for edit and delete: approved and in no batch. */
+    /** The server's rule for edit: approved and in no batch. Delete takes any status. */
     editable: boolean;
     /** Why a disbursed case with no letter cannot get one (no gender), or null. */
     send_blocked?: string | null;
@@ -29,4 +29,7 @@ export const caseRowKit: RowActionKit<CaseActionRow> = {
     },
     askBlocked: (row) => row.send_blocked ?? null,
     changeable: (row) => row.editable,
+    // Delete takes any status; a disbursed case also needs the permission to revert a disbursement (ExternalCasePolicy::delete).
+    deletable: (row, rules) =>
+        row.status.value !== 'disbursed' || rules.canDeleteDisbursed === true,
 };

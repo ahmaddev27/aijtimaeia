@@ -338,7 +338,13 @@ export default function ExternalCaseShow({
                 </div>
             </PageContainer>
             <DeleteCaseDialog
-                caseId={row.id}
+                row={{
+                    id: row.id,
+                    status: row.status.value,
+                    amount: row.amount,
+                    currency_label: row.currency_label,
+                    in_batch: row.batch !== null,
+                }}
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}
             />

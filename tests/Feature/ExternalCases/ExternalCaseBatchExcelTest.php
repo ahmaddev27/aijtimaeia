@@ -110,3 +110,15 @@ it('answers 429 to the 11th export of a user within an hour', function () {
 it('refuses without the export permission', function () {
     $this->actingAs(Ext::user(['external_cases.view', 'external_cases.print'], $this->alpha))->get(route('external-case-batches.excel', $this->batch))->assertForbidden();
 });
+
+it('lists only the remaining cases on the batch page and in its Excel file after one case is deleted', function () {
+    $gone = ExternalCase::query()->where('batch_id', $this->batch->id)->orderBy('id')->firstOrFail();
+    $clerk = Ext::user(['external_cases.view', 'external_cases.delete', 'external_cases.export'], $this->alpha);
+
+    $this->actingAs($clerk)->delete(route('external-cases.destroy', $gone))->assertSessionHasNoErrors();
+
+    $this->get(route('external-case-batches.show', $this->batch))->assertInertia(fn ($page) => $page
+        ->where('batch.number', '7/2026')->has('cases', 1)->where('cases.0.serial', 1)->where('cases.0.id', ExternalCase::query()->where('batch_id', $this->batch->id)->value('id')));
+    $rows = batchXlsxRows($this->get(route('external-case-batches.excel', $this->batch))->streamedContent());
+    expect($rows)->toHaveCount(2);
+});

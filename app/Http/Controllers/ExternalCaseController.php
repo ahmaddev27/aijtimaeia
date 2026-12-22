@@ -10,6 +10,7 @@ use App\Http\Requests\ExternalCases\ShowExternalCaseRequest;
 use App\Http\Requests\ExternalCases\UpdateExternalCaseRequest;
 use App\Services\Correspondences\CorrespondenceService;
 use App\Services\Correspondences\ExternalCaseLetterStateService;
+use App\Services\ExternalCases\ExternalCaseDeletionService;
 use App\Services\ExternalCases\ExternalCaseListService;
 use App\Services\ExternalCases\ExternalCasePageService;
 use App\Services\ExternalCases\ExternalCasePresenter;
@@ -36,12 +37,14 @@ class ExternalCaseController extends Controller
                 'print' => $user->can(Permission::ExternalCasesPrint->value),
                 'update' => $user->can(Permission::ExternalCasesUpdate->value),
                 'delete' => $user->can(Permission::ExternalCasesDelete->value),
+                // Deleting a disbursed case also needs the permission to revert a disbursement (ExternalCasePolicy::delete).
+                'delete_disbursed' => $request->canDeleteDisbursed(),
                 'correspond' => $user->can(Permission::CorrespondencesCreate->value),
                 'view_letters' => $user->can(Permission::CorrespondencesView->value),
                 'disburse' => $user->can(Permission::DisbursementsApprove->value),
             ],
             'recipient_set' => $correspondences->isRecipientSet(),
-            'send_notes' => $letters->notes(),
+            'send_notes' => [...$letters->notes(), 'delete_needs_revert' => __('external_cases.errors.delete_needs_revert')],
             'status' => $request->session()->get('status'),
             // The id of a letter that was just created from the list: the page downloads its PDF once.
             'print' => $request->session()->get('print'),
@@ -83,9 +86,9 @@ class ExternalCaseController extends Controller
         return to_route('external-cases.show', $case->id)->with('status', __('external_cases.updated'));
     }
 
-    public function destroy(DestroyExternalCaseRequest $request, ExternalCaseService $service): RedirectResponse
+    public function destroy(DestroyExternalCaseRequest $request, ExternalCaseDeletionService $deletion): RedirectResponse
     {
-        $service->delete($request->externalCase()->id);
+        $deletion->delete($request->externalCase()->id, $request->user() ?? abort(401), $request->validated('reason'));
 
         return redirect($request->landingUrl())->with('status', __('external_cases.deleted'));
     }

@@ -54,7 +54,7 @@ class ExternalCase extends Model
         ];
     }
 
-    /** Approved and in no batch: the only stage where the case may still be edited or deleted. */
+    /** Approved and in no batch: the only stage where the case may still be edited (delete takes any status). */
     public function isEditable(): bool
     {
         return $this->status === ExternalCaseStatus::GovernorateApproved && $this->batch_id === null;

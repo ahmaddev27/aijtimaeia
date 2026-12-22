@@ -20,6 +20,12 @@ interface ExternalCaseBatchRepository
 
     public function find(int $id): ?ExternalCaseBatch;
 
+    /** Re-reads the batch under a row lock, so two deletes of its last cases cannot both leave it behind. */
+    public function lockById(int $id): ?ExternalCaseBatch;
+
+    /** Deletes an emptied batch; its number stays reserved because the sequence never goes back. */
+    public function delete(ExternalCaseBatch $batch): void;
+
     /** @return Builder<ExternalCaseBatch> the list query, newest first, before paging */
     public function query(ExternalCaseBatchFilters $filters, User $user): Builder;
 
