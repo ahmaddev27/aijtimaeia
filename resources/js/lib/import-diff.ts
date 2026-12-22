@@ -73,8 +73,9 @@ function sameDifference(a: DiffRow, b: DiffRow): boolean {
 }
 
 /**
- * After a re-check: the defaults, with the choice the user made kept only for a row whose difference is exactly what
- * they chose on. A row whose difference changed (a fix altered what the file says) must be chosen again.
+ * After a re-check: the defaults for the rows that never had a choice, and the choice the user made kept for a row
+ * whose difference is exactly what they chose on. A differing row whose difference changed (a fix altered what the
+ * file says) must be chosen again: the default never replaces something the user chose.
  */
 export function keepChoices(
     previous: Choices,
@@ -91,14 +92,21 @@ export function keepChoices(
         );
     });
 
+    const asked = rows.filter(
+        (row) => row.kind !== 'missing' && previous[row.row] !== undefined,
+    );
+    const defaults = defaultChoices(rows);
+
+    asked.forEach((row) => delete defaults[row.row]);
+
     return {
-        ...defaultChoices(rows),
+        ...defaults,
         ...Object.fromEntries(kept.map((row) => [row.row, previous[row.row]])),
     };
 }
 
 /**
- * «بياناتنا للصفوف المختلفة» keeps the registry as it is: the rows that differ take ours, and an unknown id keeps its default.
+ * «بياناتنا للصفوف المختلفة» keeps the registry as it is: the rows that differ take ours, and an unknown id keeps its current choice.
  * «بيانات الملف للكل» sets the file's values on the differing rows that allow it; the others, and the unknown ids,
  * keep their current choice. «تخطي الكل» skips every row.
  */
@@ -128,13 +136,11 @@ function bulkChoice(
         return 'skip';
     }
 
-    if (choice === 'ours') {
-        return row.kind === 'missing' ? fallback[row.row] : 'ours';
-    }
+    const keeps =
+        row.kind === 'missing' ||
+        (choice === 'file' && !row.allowed.includes('file'));
 
-    const keeps = row.kind === 'missing' || !row.allowed.includes('file');
-
-    return keeps ? (current[row.row] ?? fallback[row.row]) : 'file';
+    return keeps ? (current[row.row] ?? fallback[row.row]) : choice;
 }
 
 /** How many differing rows still wait for a choice; the save stays disabled until this is zero. */

@@ -8,6 +8,8 @@ use App\Services\Import\Diff\ImportDiffRow;
 /** A row that passed the checks, with what the commit must do about its person. */
 final readonly class CaseImportPlanRow
 {
+    private const PLACE_FIELDS = ['governorate_id' => true, 'sector_id' => true, 'region_id' => true];
+
     /**
      * @param  Person|null  $person  the registry person, null when the row adds a new one
      * @param  array<string, mixed>  $personFields  a new person: every field of the row; a registry person: only the fields that were empty
@@ -27,6 +29,29 @@ final readonly class CaseImportPlanRow
     public function withFile(): self
     {
         return new self($this->row, $this->person, $this->personFields, $this->diff, $this->fileGovernorateId, true);
+    }
+
+    /** @return bool whether choosing the file writes anything to the registry person: a study-only row writes only when a field other than the place differs */
+    public function overwritesPerson(): bool
+    {
+        if (! $this->useFile || $this->person === null) {
+            return false;
+        }
+
+        $fields = array_column($this->diff->fields ?? [], 'field');
+
+        return $this->fileGovernorateId === null || array_diff($fields, array_keys(self::PLACE_FIELDS)) !== [];
+    }
+
+    /**
+     * The person's place is left alone when the study alone takes the file's governorate.
+     *
+     * @param  array<string, mixed>  $fields  what the commit would write to the registry person
+     * @return array<string, mixed>
+     */
+    public function withoutPlaceWhenStudyOnly(array $fields): array
+    {
+        return $this->studyGovernorateId() === null ? $fields : array_diff_key($fields, self::PLACE_FIELDS);
     }
 
     /** @return int|null the file's governorate when the study takes it and the person keeps their place (owner request 2026-12-22) */

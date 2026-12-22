@@ -152,10 +152,11 @@ it('does not offer the file to a user who may not update people', function () {
     $w = fgWorld();
     $user = Form::user(['case_studies.import', 'case_studies.view', 'persons.create']);
 
-    $allowed = test()->actingAs($user)->withHeader('Accept', 'application/json')
+    $row = test()->actingAs($user)->withHeader('Accept', 'application/json')
         ->post(route('case-studies.import.preview'), Book::checkFields(fgFile($w['person'], $w['file'])))
-        ->assertOk()->json('diffs.rows.0.allowed');
+        ->assertOk()->json('diffs.rows.0');
 
-    expect($allowed)->toBe(['ours', 'skip']);
+    expect($row['allowed'])->toBe(['ours', 'skip'])
+        ->and($row['study_governorate_only'])->toBeFalse();
     fgSave($user, fgFile($w['person'], $w['file']), 'file')->assertInvalid('file');
 });

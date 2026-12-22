@@ -143,9 +143,9 @@ class CaseImportAnalyzer
             return null;
         }
 
-        $studyOnly = $this->studyGovernorateOnly($row, $person, $compared);
+        $studyOnly = $canUpdate && $this->studyGovernorateOnly($row, $person, $compared);
 
-        return $this->differences->differing($row, $person, $compared['differing'], $canUpdate && ($studyOnly || $this->fileKeepsHierarchy($row, $person, $compared)), $studyOnly);
+        return $this->differences->differing($row, $person, $compared['differing'], $studyOnly || ($canUpdate && $this->fileKeepsHierarchy($row, $person, $compared)), $studyOnly);
     }
 
     /**

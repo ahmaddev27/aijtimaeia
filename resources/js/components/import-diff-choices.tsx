@@ -68,7 +68,7 @@ function DiffCard({
                 الصف {row.row} - {KIND_LABELS[row.kind]}
             </p>
             <Values row={row} />
-            {row.study_governorate_only && (
+            {row.study_governorate_only && choice === 'file' && (
                 <p className="text-sm text-muted-foreground">
                     تُسجَّل الدراسة على محافظة الملف، ويبقى الشخص بمحافظته في
                     الهيكل.
@@ -130,7 +130,9 @@ export function ImportDiffChoices({ diffs, choices, onChange }: Props) {
                     variant="outline"
                     className="min-h-11"
                     icon={actionIcons.confirm}
-                    onClick={() => onChange(bulkChoices(diffs.rows, 'ours'))}
+                    onClick={() =>
+                        onChange(bulkChoices(diffs.rows, 'ours', choices))
+                    }
                 >
                     بياناتنا للصفوف المختلفة
                 </Button>

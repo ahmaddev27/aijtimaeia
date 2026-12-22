@@ -48,9 +48,6 @@ class CaseStudyImportService
     /** The audit entry names at most this many senders; the count says how many there were. */
     private const AUDIT_SENDERS = 5;
 
-    /** The person's place: left alone when the study alone takes the file's governorate. */
-    private const PLACE_FIELDS = ['governorate_id' => true, 'sector_id' => true, 'region_id' => true];
-
     /** The columns a disbursement fills; a pending study has none of them. */
     private const DISBURSEMENT_COLUMNS = ['amount', 'currency', 'budget_fund_id', 'budget_governorate_id', 'disbursed_at', 'disbursed_by'];
 
@@ -208,7 +205,7 @@ class CaseStudyImportService
         ($current === null || $current->trashed()) && throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
         $fields = $this->guard->compare($current, $planned->row->person)['blanks'];
         $planned->useFile && $fields += $this->guard->overwrites($current, $planned->row->person);
-        $planned->studyGovernorateId() === null || $fields = array_diff_key($fields, self::PLACE_FIELDS);
+        $fields = $planned->withoutPlaceWhenStudyOnly($fields);
 
         return $fields === [] ? $current : $this->people->update($current, $fields);
     }

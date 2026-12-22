@@ -41,6 +41,10 @@ describe('bulkChoices', () => {
         });
     });
 
+    it('keeps the current choice of an unknown id', () => {
+        expect(bulkChoices(ROWS, 'ours', { 3: 'skip' })[3]).toBe('skip');
+    });
+
     it('sets the file on the differing rows that allow it and keeps the others as they are', () => {
         const current: Choices = { 2: 'ours', 3: 'skip', 5: 'skip' };
 
@@ -150,18 +154,23 @@ describe('keepChoices', () => {
         const chose: Choices = { 2: 'file' };
 
         expect(keepChoices(chose, before, before)).toEqual(chose);
-        expect(keepChoices({ 2: 'ours' }, before, after)).toEqual({
-            2: 'file',
-        });
-        expect(keepChoices({ 2: 'ours' }, [], before)).toEqual({ 2: 'file' });
+        expect(keepChoices(chose, before, after)).toEqual({});
+        expect(keepChoices(chose, [], before)).toEqual({});
     });
 
     it('asks again when the kind of the row changed', () => {
         const before: DiffRow[] = [ROWS[0]];
         const after: DiffRow[] = [{ ...ROWS[0], kind: 'other' }];
 
-        expect(keepChoices({ 2: 'ours' }, before, after)).toEqual({
-            2: 'file',
+        expect(keepChoices({ 2: 'ours' }, before, after)).toEqual({});
+    });
+
+    it('gives the file default to a row that never had a choice', () => {
+        const fresh: DiffRow[] = [{ ...ROWS[0], row: 7 }];
+
+        expect(keepChoices({}, [], fresh)).toEqual({ 7: 'file' });
+        expect(keepChoices({ 2: 'ours' }, [ROWS[0]], fresh)).toEqual({
+            7: 'file',
         });
     });
 });
