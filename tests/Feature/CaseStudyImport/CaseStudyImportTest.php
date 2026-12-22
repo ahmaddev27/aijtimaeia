@@ -157,7 +157,7 @@ it('refuses a new person whose id fails the check and only warns for a person al
         ->and($errors->first()['message'])->toContain('لا يجتاز التحقق')
         ->and(collect($json['warnings'])->where('row', 3)->pluck('message')->implode('|'))->toContain('لا يجتاز التحقق');
 
-    sendFile(importer(), $file)->assertSessionHasErrors();
+    sendFile(importer(), $file)->assertJsonValidationErrors('file');
     expect(CaseStudy::query()->count())->toBe(0);
 });
 
