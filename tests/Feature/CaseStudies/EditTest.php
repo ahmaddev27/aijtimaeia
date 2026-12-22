@@ -123,14 +123,36 @@ it('keeps what the study knows and the registry lacks when a pending study is ed
     expect($study->fresh()->person_snapshot)->toMatchArray(['gender' => 'female', 'marital_status' => 'divorced', 'address' => 'عنوان السجل']);
 });
 
-it('moves a pending study to the governorate its person has now, together with the snapshot', function () {
-    $study = CaseStudy::factory()->create();
-    $newGovernorate = Governorate::factory()->create();
-    $study->person->update(['governorate_id' => $newGovernorate->id]);
+it('keeps the governorate of a pending study when it is edited, also when the person is in another one', function () {
+    $before = Governorate::factory()->create();
+    $study = CaseStudy::factory()->create(['governorate_id' => $before->id]);
+    $study->person->update(['governorate_id' => Governorate::factory()->create()->id]);
 
     $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody())->assertRedirect();
 
-    expect($study->fresh()->governorate_id)->toBe($newGovernorate->id);
+    expect($study->fresh()->governorate_id)->toBe($before->id);
+});
+
+it('keeps the governorate and the snapshot place of a study recorded on another governorate than the person', function () {
+    $fileGovernorate = Governorate::factory()->create(['name' => 'محافظة الوادي']);
+    $study = CaseStudy::factory()->create(['governorate_id' => $fileGovernorate->id, 'person_snapshot' => ['full_name' => 'اسم تجريبي', 'governorate' => $fileGovernorate->name, 'sector' => null, 'region' => null]]);
+
+    $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody(['case_description' => 'وصف جديد']))->assertRedirect();
+
+    $fresh = $study->fresh();
+    expect($fresh->governorate_id)->toBe($fileGovernorate->id)
+        ->and($fresh->person_snapshot['governorate'])->toBe($fileGovernorate->name)
+        ->and($fresh->person_snapshot['sector'])->toBeNull()
+        ->and($fresh->case_description)->toBe('وصف جديد');
+});
+
+it('gives a study that has no governorate the one its person has', function () {
+    $study = CaseStudy::factory()->create(['governorate_id' => null]);
+    $study->person->update(['governorate_id' => Governorate::factory()->create()->id]);
+
+    $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody())->assertRedirect();
+
+    expect($study->fresh()->governorate_id)->toBe($study->person->governorate_id);
 });
 
 it('keeps the governorate of a disbursed study whose person moved', function () {
