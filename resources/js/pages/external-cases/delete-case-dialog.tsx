@@ -15,11 +15,13 @@ export type DeletedCase = {
     status: string;
     amount: string | null;
     currency_label: string | null;
+    /** Whether the case is in a batch, whatever its status (a rejected case keeps its batch). */
+    in_batch: boolean;
 };
 
 const RESERVED = 'يبقى رقم الصادر محجوزاً ولا يُعاد استخدامه.';
 
-/** What the delete does, said plainly for the status: a disbursed case gives its money back, a case in a batch leaves it. */
+/** What the delete does, said plainly for the status: a disbursed case gives its money back, a case in a batch (any status) leaves it. */
 export function describeDelete(row: DeletedCase): string {
     if (row.status === 'disbursed') {
         const paid = `${row.amount ?? ''} ${row.currency_label ?? ''}`.trim();
@@ -27,7 +29,7 @@ export function describeDelete(row: DeletedCase): string {
         return `ستُحذف الحالة التي تم صرفها، وسيعود مبلغها (${paid}) إلى الموازنة التي صُرف منها في شهر الصرف نفسه، وتُخرج من كشفها وتُحذف معها مراسلتها إن وُجدت. ${RESERVED}`;
     }
 
-    if (row.status === 'in_batch') {
+    if (row.in_batch) {
         return `ستُحذف الحالة وتخرج من كشفها، ويبقى الكشف بباقي حالاته وبرقمه (ويُحذف إن كانت آخر حالاته). ${RESERVED}`;
     }
 

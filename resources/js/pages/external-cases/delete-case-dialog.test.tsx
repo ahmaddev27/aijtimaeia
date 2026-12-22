@@ -21,12 +21,14 @@ const row = (patch: Partial<DeletedCase> = {}): DeletedCase => ({
     status: 'governorate_approved',
     amount: null,
     currency_label: null,
+    in_batch: false,
     ...patch,
 });
 const disbursed = row({
     status: 'disbursed',
     amount: '250.50',
     currency_label: 'شيكل',
+    in_batch: true,
 });
 
 const draw = (value: DeletedCase, fromList = false) =>
@@ -52,7 +54,13 @@ describe('describeDelete', () => {
     });
 
     it('says a case in a batch leaves it, and keeps the reserved number note for every status', () => {
-        expect(describeDelete(row({ status: 'in_batch' }))).toContain(
+        expect(
+            describeDelete(row({ status: 'in_batch', in_batch: true })),
+        ).toContain('تخرج من كشفها');
+        expect(
+            describeDelete(row({ status: 'rejected', in_batch: true })),
+        ).toContain('آخر حالاته');
+        expect(describeDelete(row({ status: 'in_batch' }))).not.toContain(
             'تخرج من كشفها',
         );
         expect(describeDelete(row())).toContain('رقم الصادر محجوزاً');
@@ -64,7 +72,7 @@ describe('describeDelete', () => {
 
 describe('DeleteCaseDialog', () => {
     it('asks for no reason for a case that was not disbursed and deletes at once', () => {
-        draw(row({ status: 'in_batch' }), true);
+        draw(row({ status: 'in_batch', in_batch: true }), true);
 
         expect(screen.queryByLabelText('سبب الحذف')).toBeNull();
 

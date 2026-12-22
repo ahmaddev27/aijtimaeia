@@ -71,6 +71,8 @@ return [
         'budget_fund_id' => 'البند (الصندوق)',
         'budget_governorate_id' => 'البند (المحافظة)',
         'letters' => 'المراسلات المحذوفة',
+        'batch' => 'الكشف',
+        'batch_deleted' => 'حُذف الكشف معها',
         'previous' => 'الحالة السابقة',
         'case_study_id' => 'رقم دراسة الحالة',
         'ticket_id' => 'رقم التذكرة',

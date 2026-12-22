@@ -166,7 +166,8 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
             );
     }
 
-    public function lettersOfExternalCase(int $caseId): array
+    /** The statement of `lettersOfExternalCase()`, public so the EXPLAIN test reads the plan of the real query. */
+    public function lettersOfExternalCaseQuery(int $caseId): QueryBuilder
     {
         return DB::table(self::EXTERNAL_PIVOT.' as pivot')
             ->join('correspondences as letter', 'letter.id', '=', 'pivot.correspondence_id')
@@ -175,7 +176,12 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
             ->selectSub(
                 DB::table(self::EXTERNAL_PIVOT.' as sibling')->selectRaw('count(*)')->whereColumn('sibling.correspondence_id', 'letter.id'),
                 'cases',
-            )
+            );
+    }
+
+    public function lettersOfExternalCase(int $caseId): array
+    {
+        return $this->lettersOfExternalCaseQuery($caseId)
             ->get()
             ->map(fn (stdClass $row): array => [
                 'id' => (int) $row->id,

@@ -343,6 +343,7 @@ export default function ExternalCaseShow({
                     status: row.status.value,
                     amount: row.amount,
                     currency_label: row.currency_label,
+                    in_batch: row.batch !== null,
                 }}
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}

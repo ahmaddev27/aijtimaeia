@@ -29,6 +29,7 @@ export const caseRowKit: RowActionKit<CaseActionRow> = {
     },
     askBlocked: (row) => row.send_blocked ?? null,
     changeable: (row) => row.editable,
-    // Delete takes any status (ExternalCaseDeletionService).
-    deletable: () => true,
+    // Delete takes any status; a disbursed case also needs the permission to revert a disbursement (ExternalCasePolicy::delete).
+    deletable: (row, rules) =>
+        row.status.value !== 'disbursed' || rules.canDeleteDisbursed === true,
 };

@@ -63,3 +63,10 @@ it('reads the line of one letter through the pair index', function () {
 
     $this->assertAccessPath($query, 'correspondence_external_cases', 'uq_correspondence_external_cases_pair', ['ref']);
 });
+
+it('finds the letters of one case through the case index and counts their cases through the pair index', function () {
+    $query = $this->letters->lettersOfExternalCaseQuery($this->caseIds[0]);
+
+    $this->assertAccessPath($query, 'pivot', 'idx_correspondence_external_cases_case', ['ref', 'range']);
+    $this->assertNoFullScan($query);
+});

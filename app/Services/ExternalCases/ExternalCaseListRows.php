@@ -39,6 +39,8 @@ class ExternalCaseListRows
             'currency_label' => $case->currency?->label(),
             'status' => ['value' => $case->status->value, 'label' => $case->status->label()],
             'created_at' => $this->presenter->dateTime($case->created_at),
+            // Whatever the status: a rejected case keeps its batch, and the delete dialog warns about it.
+            'in_batch' => $case->batch_id !== null,
             // The server's own rule for edit: approved and in no batch (delete takes any status).
             'editable' => $case->isEditable(),
             // Only the letter icon reads it: a letter needs the person's gender.

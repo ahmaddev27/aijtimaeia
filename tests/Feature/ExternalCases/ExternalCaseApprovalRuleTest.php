@@ -83,14 +83,14 @@ it('locks the row with FOR UPDATE before it checks an edit or a delete', functio
     $case = ExternalCase::factory()->create(['governorate_id' => $this->alpha->id]);
     DB::enableQueryLog();
 
-    app(ExternalCaseDeletionService::class)->delete($case->id, null);
+    app(ExternalCaseDeletionService::class)->delete($case->id, $this->clerk, null);
 
     expect(collect(array_column(DB::getQueryLog(), 'query'))->contains(fn (string $q) => str_contains($q, 'from `external_cases`') && str_contains($q, 'for update')))->toBeTrue();
 });
 
 it('loses cleanly when the case is deleted before the batch takes it', function () {
     $case = ExternalCase::factory()->create(['governorate_id' => $this->alpha->id]);
-    app(ExternalCaseDeletionService::class)->delete($case->id, null);
+    app(ExternalCaseDeletionService::class)->delete($case->id, $this->clerk, null);
 
     expect(fn () => app(ExternalCaseBatchService::class)->create([$case->id], $this->clerk))->toThrow(ValidationException::class);
     expect(ExternalCaseBatch::query()->count())->toBe(0);
