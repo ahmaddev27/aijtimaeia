@@ -73,6 +73,20 @@ class CaseImportLookups
             : ['sender_type' => CaseStudySenderType::Committee->value, 'sender_committee_id' => $id, 'sender_name' => $this->cache->activeCommittees()[$id]];
     }
 
+    /**
+     * How a sender from sender() reads in the check: a governorate is stored as an other sender, yet the user should see
+     * that it was recognised, not taken for a typo.
+     *
+     * @param  array{sender_type: string, sender_committee_id: int|null, sender_name: string}  $sender
+     */
+    public function senderKind(array $sender): string
+    {
+        $isGovernorate = $sender['sender_type'] === CaseStudySenderType::Other->value
+            && in_array($sender['sender_name'], $this->cache->governorates(), true);
+
+        return $isGovernorate ? 'governorate' : $sender['sender_type'];
+    }
+
     private function governorateName(string $key): ?string
     {
         $id = $this->governorateIds()[self::governorateKey($key)] ?? null;

@@ -50,3 +50,11 @@ it('prefers an active committee over a governorate of the same name', function (
     expect($sender['sender_type'])->toBe(CaseStudySenderType::Committee->value)
         ->and($sender['sender_committee_id'])->toBe(7);
 });
+
+it('tells a governorate sender apart from a committee and from another text for the check', function () {
+    $lookups = senderLookups([7 => 'لجنة أبو التجربة'], [3 => 'السهل']);
+
+    expect($lookups->senderKind($lookups->sender('محافظة السهل')))->toBe('governorate')
+        ->and($lookups->senderKind($lookups->sender('لجنة ابو التجربة')))->toBe('committee')
+        ->and($lookups->senderKind($lookups->sender('جهة حرة')))->toBe('other');
+});
