@@ -21,6 +21,9 @@ class CaseImportLookups
     /** @var array<string, array<int, array<string, int>>>|null type => parent id => normalized name => id */
     private ?array $names = null;
 
+    /** @var array<string, int>|null governorate key => id, see governorateIds() */
+    private ?array $governorates = null;
+
     /** @var array<string, int|false>|null normalized name of an active committee => id; false when two active committees share it */
     private ?array $committees = null;
 
@@ -50,20 +53,31 @@ class CaseImportLookups
 
     /**
      * The sending party of a row: the name of an active committee (after ArabicNormalizer) links to it and takes its
-     * printed name; any other text stays a free text, also the name of a committee that is no longer active.
+     * printed name. A governorate, also written «محافظة X» or with other spacing, is an other sender with the
+     * registry's name, as the governorate portal writes it; `sender_governorate_id` stays empty, because it marks a
+     * study made from that governorate's own letter (#211). Any other text stays a free text, also the name of a
+     * committee that is no longer active.
      *
      * @return array{sender_type: string, sender_committee_id: int|null, sender_name: string}|null null when two active committees share the name, so nothing is guessed
      */
     public function sender(string $text): ?array
     {
-        $id = $this->committeeIds()[ArabicNormalizer::forSearch($text)] ?? null;
+        $key = ArabicNormalizer::forSearch($text);
+        $id = $this->committeeIds()[$key] ?? null;
         if ($id === false) {
             return null;
         }
 
         return $id === null
-            ? ['sender_type' => CaseStudySenderType::Other->value, 'sender_committee_id' => null, 'sender_name' => $text]
+            ? ['sender_type' => CaseStudySenderType::Other->value, 'sender_committee_id' => null, 'sender_name' => $this->governorateName($key) ?? $text]
             : ['sender_type' => CaseStudySenderType::Committee->value, 'sender_committee_id' => $id, 'sender_name' => $this->cache->activeCommittees()[$id]];
+    }
+
+    private function governorateName(string $key): ?string
+    {
+        $id = $this->governorateIds()[self::governorateKey($key)] ?? null;
+
+        return $id === null ? null : ($this->cache->governorates()[$id] ?? null);
     }
 
     /**
@@ -183,7 +197,7 @@ class CaseImportLookups
         if ($this->names !== null) {
             return $this->names;
         }
-        $this->names = [LookupResolver::GOVERNORATE => [-1 => $this->governorateKeys($this->cache->governorates())]];
+        $this->names = [LookupResolver::GOVERNORATE => [-1 => $this->governorateIds()]];
         $this->names[LookupResolver::SECTOR] = $this->grouped($this->cache->sectors());
         $this->names[LookupResolver::REGION] = $this->grouped($this->cache->regions());
 
@@ -191,20 +205,22 @@ class CaseImportLookups
     }
 
     /**
-     * Two governorates with the same key are left out, so nothing is guessed.
+     * Governorate key => id. Two governorates with the same key are left out, so nothing is guessed.
      *
-     * @param  array<int, string>  $names
      * @return array<string, int>
      */
-    private function governorateKeys(array $names): array
+    private function governorateIds(): array
     {
-        $map = [];
-        foreach ($names as $id => $name) {
-            $key = self::governorateKey(ArabicNormalizer::forSearch($name));
-            $map[$key] = isset($map[$key]) ? false : $id;
+        if ($this->governorates === null) {
+            $map = [];
+            foreach ($this->cache->governorates() as $id => $name) {
+                $key = self::governorateKey(ArabicNormalizer::forSearch($name));
+                $map[$key] = isset($map[$key]) ? false : $id;
+            }
+            $this->governorates = array_filter($map, fn (int|false $id): bool => $id !== false);
         }
 
-        return array_filter($map, fn (int|false $id): bool => $id !== false);
+        return $this->governorates;
     }
 
     /**
