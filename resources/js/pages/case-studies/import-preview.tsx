@@ -2,29 +2,96 @@ import { AppAlert } from '@/components/app-alert';
 import { ListTable, Td, Th } from '@/components/list-table';
 import { MobileList } from '@/components/mobile-list';
 import type { ImportIssue, ImportPreview } from '@/lib/case-study-import';
+import { correctedWithoutError, shownText } from '@/lib/import-corrections';
+import type {
+    AllowedLists,
+    CorrectedCell,
+    Corrections,
+} from '@/lib/import-corrections';
+import { ImportCorrectionField } from './import-correction-field';
 import { ImportSenders } from './import-senders';
+
+/** What the panel needs to let the user fix a cell: the allowed lists, what was typed so far, and where it goes. */
+export type Correcting = {
+    allowed: AllowedLists;
+    corrections: Corrections;
+    onCorrect: (row: number, key: string, text: string) => void;
+};
 
 type IssuesProps = {
     title: string;
     tone: 'error' | 'warning';
     issues: ImportIssue[];
     total: number;
+    /** Only the errors can be fixed on the page. */
+    correcting?: Correcting;
 };
 
-function IssueCard({ issue }: { issue: ImportIssue }) {
+function issueId(issue: ImportIssue): string {
+    return `${issue.row}-${issue.key ?? issue.column}-${issue.message}`;
+}
+
+/** The field of an error tied to a cell of the file; nothing for a row as a whole. */
+function IssueFix({
+    issue,
+    correcting,
+}: {
+    issue: ImportIssue;
+    correcting: Correcting;
+}) {
+    const key = issue.key;
+
+    if (key === undefined || key === null) {
+        return <span className="text-muted-foreground">-</span>;
+    }
+
     return (
-        <li className="flex flex-col gap-1 rounded-xl border p-4 text-sm">
+        <ImportCorrectionField
+            row={issue.row}
+            fieldKey={key}
+            column={issue.column}
+            value={shownText(
+                correcting.corrections,
+                issue.row,
+                key,
+                issue.value,
+            )}
+            allowed={correcting.allowed}
+            onChange={(text) => correcting.onCorrect(issue.row, key, text)}
+        />
+    );
+}
+
+function IssueCard({
+    issue,
+    correcting,
+}: {
+    issue: ImportIssue;
+    correcting?: Correcting;
+}) {
+    return (
+        <li className="flex flex-col gap-2 rounded-xl border p-4 text-sm">
             <span className="font-bold">
                 الصف {issue.row}
                 {issue.column ? ` - ${issue.column}` : ''}
             </span>
             <span>{issue.message}</span>
+            {correcting && (
+                <>
+                    {issue.value && (
+                        <span className="text-muted-foreground">
+                            القيمة الحالية: {issue.value}
+                        </span>
+                    )}
+                    <IssueFix issue={issue} correcting={correcting} />
+                </>
+            )}
         </li>
     );
 }
 
 /** The errors or the warnings of the check: a table from md up, cards on a phone. */
-function IssueList({ title, tone, issues, total }: IssuesProps) {
+function IssueList({ title, tone, issues, total, correcting }: IssuesProps) {
     if (issues.length === 0) {
         return null;
     }
@@ -40,18 +107,26 @@ function IssueList({ title, tone, issues, total }: IssuesProps) {
                     <tr>
                         <Th>الصف</Th>
                         <Th>العمود</Th>
+                        {correcting && <Th>القيمة الحالية</Th>}
                         <Th>الملاحظة</Th>
+                        {correcting && <Th>التصحيح</Th>}
                     </tr>
                 </thead>
                 <tbody>
                     {issues.map((issue) => (
-                        <tr
-                            key={`${issue.row}-${issue.column}-${issue.message}`}
-                            className="border-t"
-                        >
+                        <tr key={issueId(issue)} className="border-t">
                             <Td>{issue.row}</Td>
                             <Td>{issue.column ?? '-'}</Td>
+                            {correcting && <Td>{issue.value ?? '-'}</Td>}
                             <Td>{issue.message}</Td>
+                            {correcting && (
+                                <Td className="min-w-56">
+                                    <IssueFix
+                                        issue={issue}
+                                        correcting={correcting}
+                                    />
+                                </Td>
+                            )}
                         </tr>
                     ))}
                 </tbody>
@@ -60,11 +135,61 @@ function IssueList({ title, tone, issues, total }: IssuesProps) {
                 items={issues}
                 renderItem={(issue) => (
                     <IssueCard
-                        key={`${issue.row}-${issue.column}-${issue.message}`}
+                        key={issueId(issue)}
                         issue={issue}
+                        correcting={correcting}
                     />
                 )}
             />
+        </section>
+    );
+}
+
+/** The cells the user fixed that now pass the check: they stay here so they can still be revised before the save. */
+function CorrectedList({
+    cells,
+    correcting,
+}: {
+    cells: CorrectedCell[];
+    correcting: Correcting;
+}) {
+    if (cells.length === 0) {
+        return null;
+    }
+
+    return (
+        <section className="space-y-3" aria-label="خلايا صُحّحت">
+            <AppAlert tone="success" title={`خلايا صُحّحت (${cells.length})`}>
+                مرّت هذه الخلايا من الفحص. يمكنك تعديلها ثم إعادة الفحص.
+            </AppAlert>
+            <ul className="space-y-3">
+                {cells.map((cell) => (
+                    <li
+                        key={`${cell.row}-${cell.key}`}
+                        className="flex flex-col gap-2 rounded-xl border p-4 text-sm"
+                    >
+                        <span className="font-bold">
+                            الصف {cell.row}
+                            {cell.column ? ` - ${cell.column}` : ''}
+                        </span>
+                        <ImportCorrectionField
+                            row={cell.row}
+                            fieldKey={cell.key}
+                            column={cell.column}
+                            value={shownText(
+                                correcting.corrections,
+                                cell.row,
+                                cell.key,
+                                cell.value,
+                            )}
+                            allowed={correcting.allowed}
+                            onChange={(text) =>
+                                correcting.onCorrect(cell.row, cell.key, text)
+                            }
+                        />
+                    </li>
+                ))}
+            </ul>
         </section>
     );
 }
@@ -73,8 +198,11 @@ function IssueList({ title, tone, issues, total }: IssuesProps) {
 export function ImportPreviewPanel({
     preview,
     okMessage,
+    correcting,
 }: {
     preview: ImportPreview;
+    /** Leave out to show the errors without fields to fix them. */
+    correcting?: Correcting;
     /** The sentence of a sound file; the case-study import's own when left out. */
     okMessage?: (rows: number, newPeople: number) => string;
 }) {
@@ -106,7 +234,17 @@ export function ImportPreviewPanel({
                 tone="error"
                 issues={preview.errors}
                 total={preview.errors_total}
+                correcting={correcting}
             />
+            {correcting && (
+                <CorrectedList
+                    cells={correctedWithoutError(
+                        preview.corrected ?? [],
+                        preview.errors,
+                    )}
+                    correcting={correcting}
+                />
+            )}
             <IssueList
                 title="تنبيهات"
                 tone="warning"

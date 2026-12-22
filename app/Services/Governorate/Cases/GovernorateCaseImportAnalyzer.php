@@ -38,7 +38,8 @@ class GovernorateCaseImportAnalyzer
             return CaseImportPlan::fileFailed(...$columns['errors']);
         }
 
-        $rows = $this->parseRows($sheet, $columns['map']);
+        $cells = $sheet->keyed($columns['map']);
+        $rows = $this->parseRows($cells);
         $people = $this->peopleOf($rows, $governorateId);
         $open = array_flip($this->requests->personIdsWithOpenRequest(array_values(array_map(fn (Person $person): int => (int) $person->getKey(), $people))));
         $errors = [];
@@ -57,18 +58,18 @@ class GovernorateCaseImportAnalyzer
             $key === null || $seen[$key] ??= $row->number;
         }
 
-        return new CaseImportPlan([], $errors, $warnings, $planned);
+        return new CaseImportPlan([], CaseImportIssue::annotate($errors, $cells), $warnings, $planned);
     }
 
     /**
-     * @param  array<int, string>  $map  column index => key
+     * @param  array<int, array<string, mixed>>  $cells  Excel row number => column key => cell
      * @return list<CaseImportRow>
      */
-    private function parseRows(CaseImportSheet $sheet, array $map): array
+    private function parseRows(array $cells): array
     {
         $parsed = [];
-        foreach ($sheet->keyed($map) as $number => $cells) {
-            $parsed[] = $this->parser->parse($number, $cells);
+        foreach ($cells as $number => $byKey) {
+            $parsed[] = $this->parser->parse($number, $byKey);
         }
 
         return $parsed;

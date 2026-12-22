@@ -5,6 +5,7 @@ namespace App\Services\Export\Definitions;
 use App\Enums\Permission;
 use App\Services\Governorate\Cases\GovernorateCaseColumns;
 use App\Services\Import\CaseStudies\CaseImportColumns;
+use App\Services\Import\CaseStudies\ImportAllowedValues;
 
 /**
  * The template of the governorate's own case import (#263): the same sheet, instructions and allowed values as the
@@ -42,6 +43,6 @@ final class GovernorateCaseImportTemplateExport extends CaseStudyImportTemplateE
 
     protected function allowedKeys(): array
     {
-        return ['housing_type', 'marital_status', 'gender', 'currency'];
+        return ImportAllowedValues::GOVERNORATE_KEYS;
     }
 }

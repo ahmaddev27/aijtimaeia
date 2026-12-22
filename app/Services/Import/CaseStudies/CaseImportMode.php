@@ -26,8 +26,11 @@ final readonly class CaseImportMode
         return BusinessTime::startOfDayUtc((string) $this->disbursedOn)->addHours(12);
     }
 
-    public function token(string $fileHash): string
+    /** The corrections are part of the token too: the import must run on exactly the corrected cells the check showed. */
+    public function token(string $fileHash, ?ImportCorrections $corrections = null): string
     {
-        return hash_hmac('sha256', implode('|', [$fileHash, $this->type->value, $this->disbursed() ? $this->disbursedOn : '']), (string) config('app.key'));
+        $parts = [$fileHash, $this->type->value, $this->disbursed() ? $this->disbursedOn : '', $corrections?->digest() ?? ''];
+
+        return hash_hmac('sha256', implode('|', $parts), (string) config('app.key'));
     }
 }

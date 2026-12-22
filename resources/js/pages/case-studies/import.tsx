@@ -30,8 +30,14 @@ import type {
     ImportType,
 } from '@/lib/case-study-import';
 import {
+    hasCorrections,
+    sameCorrections,
+    withCorrection,
+} from '@/lib/import-corrections';
+import type { AllowedLists, Corrections } from '@/lib/import-corrections';
+import {
     choicesPayload,
-    defaultChoices,
+    keepChoices,
     savedRows,
     unchosen,
 } from '@/lib/import-diff';
@@ -47,7 +53,12 @@ type Props = {
     types: { value: ImportType; label: string }[];
     /** Today in the business zone (Y-m-d): the default day of a disbursed file and its upper limit. */
     today: string;
+    /** The values the list columns accept, for the fields that fix a failed cell. */
+    allowed: AllowedLists;
 };
+
+const STALE_FIXES =
+    'غيّرت تصحيحات بعد آخر فحص. اضغط «إعادة الفحص» قبل الاستيراد.';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'دراسات الحالة', href: index() },
@@ -76,10 +87,18 @@ function ResultAlert({ result }: { result: ImportResult }) {
     );
 }
 
-export default function ImportCaseStudies({ result, types, today }: Props) {
+export default function ImportCaseStudies({
+    result,
+    types,
+    today,
+    allowed,
+}: Props) {
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<ImportPreview | null>(null);
     const [choices, setChoices] = useState<Choices>({});
+    // What the user typed into the fields, and what the last check was made with: the save sends the second.
+    const [corrections, setCorrections] = useState<Corrections>({});
+    const [checked, setChecked] = useState<Corrections>({});
     const [inputKey, setInputKey] = useState(0);
     const [checking, setChecking] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -100,11 +119,14 @@ export default function ImportCaseStudies({ result, types, today }: Props) {
     const saved = preview
         ? savedRows(preview.summary.rows, preview.diffs.rows, choices)
         : 0;
+    const changed = !sameCorrections(corrections, checked);
 
     // A new file makes the last check stale: the import needs a check of exactly what it sends.
     const stale = () => {
         setPreview(null);
         setChoices({});
+        setCorrections({});
+        setChecked({});
         setProblem(null);
         setCheckErrors({});
         form.clearErrors();
@@ -121,9 +143,7 @@ export default function ImportCaseStudies({ result, types, today }: Props) {
         setMode(next);
     };
 
-    const check = async () => {
-        stale();
-
+    const runCheck = async (fixes: Corrections) => {
         const problems = {
             ...modeErrors(mode, today),
             ...(file === null ? { file: 'اختر ملف إكسل.' } : {}),
@@ -139,25 +159,37 @@ export default function ImportCaseStudies({ result, types, today }: Props) {
         }
 
         setChecking(true);
+        setProblem(null);
+        setCheckErrors({});
 
         try {
-            const checked = await previewImport(file, mode);
+            const plan = await previewImport(file, mode, fixes);
 
-            setPreview(checked);
-            setChoices(defaultChoices(checked.diffs.rows));
+            setPreview(plan);
+            setChoices((before) => keepChoices(before, plan.diffs.rows));
+            setChecked(fixes);
         } catch (error) {
             const refused = error instanceof PreviewError ? error : null;
 
             setCheckErrors(refused?.fields ?? {});
             setProblem(
                 refused?.status === 422
-                    ? null
+                    ? (refused.fields.corrections ?? null)
                     : previewFailureMessage(refused?.status ?? 0),
             );
         } finally {
             setChecking(false);
         }
     };
+
+    // «فحص الملف» reads the file as it is; «إعادة الفحص» reads it with the cells fixed on the page.
+    const check = () => {
+        stale();
+
+        return runCheck({});
+    };
+
+    const recheck = () => runCheck(corrections);
 
     const run = () => {
         if (file === null || preview === null) {
@@ -170,6 +202,7 @@ export default function ImportCaseStudies({ result, types, today }: Props) {
             import_token: preview.import_token,
             ...modeFields(mode),
             choices: choicesPayload(preview.diffs.rows, choices),
+            corrections: checked,
         }));
         form.post(store.url(), {
             forceFormData: true,
@@ -178,6 +211,8 @@ export default function ImportCaseStudies({ result, types, today }: Props) {
                 setFile(null);
                 setPreview(null);
                 setChoices({});
+                setCorrections({});
+                setChecked({});
                 setInputKey((key) => key + 1);
             },
         });
@@ -265,7 +300,22 @@ export default function ImportCaseStudies({ result, types, today }: Props) {
                     </FormField>
                 </FormSection>
 
-                {preview && <ImportPreviewPanel preview={preview} />}
+                {preview && (
+                    <ImportPreviewPanel
+                        preview={preview}
+                        correcting={{
+                            allowed,
+                            corrections,
+                            onCorrect: (row, key, text) =>
+                                setCorrections((before) =>
+                                    withCorrection(before, row, key, text),
+                                ),
+                        }}
+                    />
+                )}
+                {preview && changed && (
+                    <AppAlert tone="warning">{STALE_FIXES}</AppAlert>
+                )}
                 {preview?.ok && (
                     <ImportDiffChoices
                         diffs={preview.diffs}
@@ -286,13 +336,31 @@ export default function ImportCaseStudies({ result, types, today }: Props) {
                     >
                         فحص الملف
                     </Button>
+                    {preview && hasCorrections(corrections) && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11"
+                            icon={actionIcons.search}
+                            loading={checking}
+                            disabled={form.processing}
+                            onClick={recheck}
+                        >
+                            إعادة الفحص
+                        </Button>
+                    )}
                     {preview?.ok && (
                         <Button
                             type="button"
                             className="min-h-11"
                             icon={actionIcons.upload}
                             loading={form.processing}
-                            disabled={checking || waiting > 0 || saved === 0}
+                            disabled={
+                                checking ||
+                                changed ||
+                                waiting > 0 ||
+                                saved === 0
+                            }
                             onClick={run}
                         >
                             استيراد {saved} دراسة

@@ -21,4 +21,9 @@ final class CaseImportFileException extends RuntimeException
     {
         return new self((string) __('case_study_import.errors.too_many_rows', ['max' => CaseImportColumns::MAX_ROWS]));
     }
+
+    public static function correctionOutsideFile(): self
+    {
+        return new self((string) __('case_study_import.errors.correction_outside_file'));
+    }
 }

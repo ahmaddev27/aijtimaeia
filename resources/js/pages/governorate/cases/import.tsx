@@ -20,8 +20,14 @@ import type { ImportPreview } from '@/lib/case-study-import';
 import { previewCaseImport } from '@/lib/governorate-cases';
 import type { CaseImportResult } from '@/lib/governorate-cases';
 import {
+    hasCorrections,
+    sameCorrections,
+    withCorrection,
+} from '@/lib/import-corrections';
+import type { AllowedLists, Corrections } from '@/lib/import-corrections';
+import {
     choicesPayload,
-    defaultChoices,
+    keepChoices,
     savedRows,
     unchosen,
 } from '@/lib/import-diff';
@@ -30,7 +36,15 @@ import { ImportPreviewPanel } from '@/pages/case-studies/import-preview';
 import { create, store, template } from '@/routes/governorate/cases/import';
 import type { BreadcrumbItem } from '@/types';
 
-type Props = { max_rows: number; result: CaseImportResult | null };
+type Props = {
+    max_rows: number;
+    result: CaseImportResult | null;
+    /** The values the list columns accept, for the fields that fix a failed cell. */
+    allowed: AllowedLists;
+};
+
+const STALE_FIXES =
+    'غيّرت تصحيحات بعد آخر فحص. اضغط «إعادة الفحص» قبل الحفظ.';
 
 const TITLE = 'استيراد حالات من إكسل';
 
@@ -40,10 +54,17 @@ const okMessage = (rows: number) =>
     `الملف سليم: ${rows} حالة ستُحفظ مقبولة مباشرة.`;
 
 /** The governorate's Excel import: download the template, check the file, then save every row or none. */
-export default function ImportGovernorateCases({ max_rows, result }: Props) {
+export default function ImportGovernorateCases({
+    max_rows,
+    result,
+    allowed,
+}: Props) {
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<ImportPreview | null>(null);
     const [choices, setChoices] = useState<Choices>({});
+    // What the user typed into the fields, and what the last check was made with: the save sends the second.
+    const [corrections, setCorrections] = useState<Corrections>({});
+    const [checked, setChecked] = useState<Corrections>({});
     const [inputKey, setInputKey] = useState(0);
     const [checking, setChecking] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -57,11 +78,14 @@ export default function ImportGovernorateCases({ max_rows, result }: Props) {
     const saved = preview
         ? savedRows(preview.summary.rows, preview.diffs.rows, choices)
         : 0;
+    const changed = !sameCorrections(corrections, checked);
 
     // A new file makes the last check stale: the import needs a check of exactly what it sends.
     const stale = () => {
         setPreview(null);
         setChoices({});
+        setCorrections({});
+        setChecked({});
         setProblem(null);
         setCheckErrors({});
         form.clearErrors();
@@ -72,9 +96,7 @@ export default function ImportGovernorateCases({ max_rows, result }: Props) {
         setFile(event.target.files?.[0] ?? null);
     };
 
-    const check = async () => {
-        stale();
-
+    const runCheck = async (fixes: Corrections) => {
         if (file === null || file.size > MAX_FILE_BYTES) {
             setCheckErrors({
                 file:
@@ -87,25 +109,37 @@ export default function ImportGovernorateCases({ max_rows, result }: Props) {
         }
 
         setChecking(true);
+        setProblem(null);
+        setCheckErrors({});
 
         try {
-            const checked = await previewCaseImport(file);
+            const plan = await previewCaseImport(file, fixes);
 
-            setPreview(checked);
-            setChoices(defaultChoices(checked.diffs.rows));
+            setPreview(plan);
+            setChoices((before) => keepChoices(before, plan.diffs.rows));
+            setChecked(fixes);
         } catch (error) {
             const refused = error instanceof PreviewError ? error : null;
 
             setCheckErrors(refused?.fields ?? {});
             setProblem(
                 refused?.status === 422
-                    ? null
+                    ? (refused.fields.corrections ?? null)
                     : previewFailureMessage(refused?.status ?? 0),
             );
         } finally {
             setChecking(false);
         }
     };
+
+    // «فحص الملف» reads the file as it is; «إعادة الفحص» reads it with the cells fixed on the page.
+    const check = () => {
+        stale();
+
+        return runCheck({});
+    };
+
+    const recheck = () => runCheck(corrections);
 
     const run = () => {
         if (file === null || preview === null) {
@@ -116,6 +150,7 @@ export default function ImportGovernorateCases({ max_rows, result }: Props) {
             file,
             file_sha256: preview.file_sha256,
             choices: choicesPayload(preview.diffs.rows, choices),
+            corrections: checked,
         }));
         form.post(store.url(), {
             forceFormData: true,
@@ -124,6 +159,8 @@ export default function ImportGovernorateCases({ max_rows, result }: Props) {
                 setFile(null);
                 setPreview(null);
                 setChoices({});
+                setCorrections({});
+                setChecked({});
                 setInputKey((key) => key + 1);
             },
         });
@@ -178,7 +215,18 @@ export default function ImportGovernorateCases({ max_rows, result }: Props) {
                     <ImportPreviewPanel
                         preview={preview}
                         okMessage={okMessage}
+                        correcting={{
+                            allowed,
+                            corrections,
+                            onCorrect: (row, key, text) =>
+                                setCorrections((before) =>
+                                    withCorrection(before, row, key, text),
+                                ),
+                        }}
                     />
+                )}
+                {preview && changed && (
+                    <AppAlert tone="warning">{STALE_FIXES}</AppAlert>
                 )}
                 {preview?.ok && (
                     <ImportDiffChoices
@@ -200,13 +248,31 @@ export default function ImportGovernorateCases({ max_rows, result }: Props) {
                     >
                         فحص الملف
                     </Button>
+                    {preview && hasCorrections(corrections) && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11"
+                            icon={actionIcons.search}
+                            loading={checking}
+                            disabled={form.processing}
+                            onClick={recheck}
+                        >
+                            إعادة الفحص
+                        </Button>
+                    )}
                     {preview?.ok && (
                         <Button
                             type="button"
                             className="min-h-11"
                             icon={actionIcons.upload}
                             loading={form.processing}
-                            disabled={checking || waiting > 0 || saved === 0}
+                            disabled={
+                                checking ||
+                                changed ||
+                                waiting > 0 ||
+                                saved === 0
+                            }
                             onClick={run}
                         >
                             حفظ {saved} حالة

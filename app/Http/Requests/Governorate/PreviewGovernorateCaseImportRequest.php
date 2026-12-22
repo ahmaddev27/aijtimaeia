@@ -2,12 +2,16 @@
 
 namespace App\Http\Requests\Governorate;
 
+use App\Http\Requests\Concerns\HasImportCorrections;
+use App\Services\Governorate\Cases\GovernorateCaseColumns;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 /** The check of the governorate's Excel file (#263): only the file. Nothing of it is stored. */
 class PreviewGovernorateCaseImportRequest extends FormRequest
 {
+    use HasImportCorrections;
+
     private const SHEET_TYPES = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/zip';
 
     public function authorize(): bool
@@ -18,7 +22,13 @@ class PreviewGovernorateCaseImportRequest extends FormRequest
     /** @return array<string, ValidationRule|array<mixed>|string> */
     public function rules(): array
     {
-        return ['file' => ['required', 'file', 'extensions:xlsx', 'mimetypes:'.self::SHEET_TYPES, 'max:2048']];
+        return ['file' => ['required', 'file', 'extensions:xlsx', 'mimetypes:'.self::SHEET_TYPES, 'max:2048'], ...$this->correctionRules()];
+    }
+
+    /** @return list<string> */
+    protected function correctableKeys(): array
+    {
+        return GovernorateCaseColumns::KEYS;
     }
 
     /** @return array<string, string> */

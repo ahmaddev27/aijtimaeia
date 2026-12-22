@@ -4,6 +4,7 @@ import {
     choiceLabel,
     choicesPayload,
     defaultChoices,
+    keepChoices,
     savedRows,
     unchosen,
 } from '@/lib/import-diff';
@@ -69,5 +70,29 @@ describe('choiceLabel', () => {
         expect(choiceLabel('name', 'file')).toBe('بيانات الملف');
         expect(choiceLabel('name', 'ours')).toBe('بياناتنا');
         expect(choiceLabel('name', 'skip')).toBe('تخطي الصف');
+    });
+});
+
+describe('keepChoices', () => {
+    it('keeps the choice made for a row that still differs and still allows it', () => {
+        expect(keepChoices({ 2: 'ours', 3: 'skip' }, ROWS)).toEqual({
+            2: 'ours',
+            3: 'skip',
+            4: 'skip',
+        });
+    });
+
+    it('drops a choice the row no longer allows and a row that no longer differs', () => {
+        const kept = keepChoices({ 2: 'ours', 4: 'file', 9: 'skip' }, ROWS);
+
+        expect(kept).toEqual({
+            2: 'ours',
+            3: 'file',
+            4: 'skip',
+        });
+    });
+
+    it('is the defaults when nothing was chosen', () => {
+        expect(keepChoices({}, ROWS)).toEqual(defaultChoices(ROWS));
     });
 });

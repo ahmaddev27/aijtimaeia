@@ -544,10 +544,10 @@ class E2eSeeder extends Seeder
         return ['id' => $case->id, 'number' => $case->outgoing_number];
     }
 
-    /** Two registry members of A for the import specs of #264: the file will carry another name for each of them. */
+    /** Registry members of A for the import specs: the file carries another name for the first two (#264), and a wrong cell for the third (fix on the page). */
     private function seedImportDiffPeople(Governorate $governorate): void
     {
-        foreach (['committee' => 'نادر السادس التجريبي', 'portal' => 'هدى السابعة التجريبية'] as $key => $name) {
+        foreach (['committee' => 'نادر السادس التجريبي', 'portal' => 'هدى السابعة التجريبية', 'portal_fix' => 'ليلى الثامنة التجريبية'] as $key => $name) {
             $person = $this->createPerson($name, $governorate);
             $this->state['import_diff'][$key] = ['name' => $name, 'national_id' => $person->national_id];
         }

@@ -1,4 +1,6 @@
 import { xsrfToken } from '@/lib/case-study';
+import { appendCorrections } from '@/lib/import-corrections';
+import type { CorrectedCell, Corrections } from '@/lib/import-corrections';
 import type { ImportDiffs } from '@/lib/import-diff';
 import { preview as previewRoute } from '@/routes/case-studies/import';
 
@@ -6,6 +8,10 @@ export type ImportIssue = {
     row: number;
     column: string | null;
     message: string;
+    /** The column key of an error tied to a cell of the file; null for a row as a whole, which cannot be fixed on the page. */
+    key?: string | null;
+    /** The text of that cell as the check read it, corrections included. */
+    value?: string | null;
 };
 
 /** The sender of one row and how it was understood: a committee of the system, or a free text. */
@@ -26,6 +32,8 @@ export type ImportPreview = {
     diffs: ImportDiffs;
     /** Only the case-study import has a sender column; the governorate's check leaves it out. */
     senders?: ImportSender[];
+    /** The cells the user corrected, echoed so they stay on the page after they pass. */
+    corrected?: CorrectedCell[];
     file_sha256: string;
     /** Covers the file with the type and day it was checked with; the import sends it back. */
     import_token?: string;
@@ -126,10 +134,15 @@ export function firstMessages(body: ErrorBody | null): Record<string, string> {
     );
 }
 
-/** The file and the choice are all the check sends: each row carries its own sender. */
-export function importFormData(file: File, mode?: ImportMode): FormData {
+/** The file, the choice and the cells fixed on the page are all the check sends: each row carries its own sender. */
+export function importFormData(
+    file: File,
+    mode?: ImportMode,
+    corrections: Corrections = {},
+): FormData {
     const data = new FormData();
     data.append('file', file);
+    appendCorrections(data, corrections);
 
     Object.entries(mode ? modeFields(mode) : {}).forEach(([name, value]) =>
         data.append(name, value),
@@ -142,6 +155,7 @@ export function importFormData(file: File, mode?: ImportMode): FormData {
 export async function previewImport(
     file: File,
     mode?: ImportMode,
+    corrections: Corrections = {},
     signal?: AbortSignal,
 ): Promise<ImportPreview> {
     const response = await fetch(previewRoute.url(), {
@@ -152,7 +166,7 @@ export async function previewImport(
             'X-Requested-With': 'XMLHttpRequest',
             'X-XSRF-TOKEN': xsrfToken(),
         },
-        body: importFormData(file, mode),
+        body: importFormData(file, mode, corrections),
         signal,
     });
 
