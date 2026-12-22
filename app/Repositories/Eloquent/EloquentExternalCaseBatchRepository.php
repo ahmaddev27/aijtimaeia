@@ -34,6 +34,16 @@ class EloquentExternalCaseBatchRepository implements ExternalCaseBatchRepository
         return ExternalCaseBatch::query()->select(self::COLUMNS)->find($id);
     }
 
+    public function lockById(int $id): ?ExternalCaseBatch
+    {
+        return ExternalCaseBatch::query()->select(self::COLUMNS)->lockForUpdate()->find($id);
+    }
+
+    public function delete(ExternalCaseBatch $batch): void
+    {
+        $batch->delete();
+    }
+
     public function query(ExternalCaseBatchFilters $filters, User $user): Builder
     {
         return $this->visibleTo($user)

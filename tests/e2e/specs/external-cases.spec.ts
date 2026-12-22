@@ -126,6 +126,7 @@ test.describe('external cases without permission', () => {
 
 const letterPaid = data.external_cases.letter_paid;
 const removable = data.external_cases.removable;
+const removablePaid = data.external_cases.removable_paid;
 
 /** The row of a case on the humanitarian list, found by its outgoing number. */
 const caseRow = (page: Page, number: number) =>
@@ -175,6 +176,28 @@ test.describe('external cases row icons (super account)', () => {
 
         await expect(page).toHaveURL(/status=governorate_approved/);
         await expect(caseRow(page, removable.number)).toHaveCount(0);
+    });
+
+    test('a disbursed case needs a reason to be deleted and leaves the list', async ({
+        page,
+    }) => {
+        await page.goto('/external-cases?status=disbursed');
+
+        await caseRow(page, removablePaid.number)
+            .getByRole('button', { name: /^حذف الحالة/ })
+            .click();
+
+        const confirm = page.getByRole('button', {
+            name: 'حذف',
+            exact: true,
+        });
+        await expect(confirm).toBeDisabled();
+
+        await page.getByLabel('سبب الحذف').fill('خطأ في الإدخال');
+        await confirm.click();
+
+        await expect(page).toHaveURL(/status=disbursed/);
+        await expect(caseRow(page, removablePaid.number)).toHaveCount(0);
     });
 
     for (const width of [1280, 1366, 1536]) {

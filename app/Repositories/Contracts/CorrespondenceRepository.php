@@ -76,6 +76,15 @@ interface CorrespondenceRepository
     public function lettersOfStudy(int $studyId): array;
 
     /**
+     * The letters one humanitarian case appears in, with how many cases each holds: the check before a case's letter
+     * is deleted with it (a letter shared with other cases is never deleted). Reads the pivot table, so a caller
+     * checks `externalLettersAvailable()` first.
+     *
+     * @return list<array{id: int, number: string, date: string, cases: int}>
+     */
+    public function lettersOfExternalCase(int $caseId): array;
+
+    /**
      * Deletes letters; their pivot rows go with them (cascade). The outgoing number stays reserved: the sequence never goes back.
      *
      * @param  list<int>  $ids

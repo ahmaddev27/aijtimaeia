@@ -14,11 +14,10 @@ class ShowExternalCaseRequest extends ExternalCaseRequest
         return (bool) $this->user()?->can('update', $this->externalCase());
     }
 
-    /** The service deletes a case that is in no batch only, so the button follows the same rule (the super admin passes the policy alone). */
+    /** Any status may be deleted: the permission and the governorate are the whole rule. */
     public function canDelete(): bool
     {
-        return $this->externalCase()->isEditable()
-            && (bool) $this->user()?->can('delete', $this->externalCase());
+        return (bool) $this->user()?->can('delete', $this->externalCase());
     }
 
     public function canPrint(): bool

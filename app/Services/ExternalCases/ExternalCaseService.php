@@ -20,12 +20,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Creates, edits and deletes an external-cases request. One transaction each, in this order for a create: the
+ * Creates and edits an external-cases request. One transaction each, in this order for a create: the
  * person is upserted, the snapshot built, the outgoing number reserved as the last step before the insert (so the
  * row lock stays short), the request inserted and audited. The data-version bump waits for the commit.
  *
- * Edit and delete are allowed only while the request is pending the governorate, and that is checked here on the
- * locked row: the super admin skips the policy's status check, so the service is the last gate.
+ * Edit is allowed only while the request is pending the governorate, and that is checked here on the locked row:
+ * the super admin skips the policy's status check, so the service is the last gate. Delete has its own service.
  */
 class ExternalCaseService
 {
@@ -102,23 +102,6 @@ class ExternalCaseService
             DataVersion::bumpAfterCommit();
 
             return $case;
-        });
-    }
-
-    /**
-     * Soft-deletes a case that is in no batch; its outgoing number stays reserved.
-     *
-     * @throws ValidationException when the case is already in a batch
-     * @throws ModelNotFoundException when it does not exist
-     */
-    public function delete(int $id): void
-    {
-        DB::transaction(function () use ($id): void {
-            $case = $this->lockEditable($id, 'in_batch_delete');
-
-            $this->cases->delete($case);
-            $this->audit->deleted(AuditLogName::ExternalCase, $case);
-            DataVersion::bumpAfterCommit();
         });
     }
 

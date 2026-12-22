@@ -13,6 +13,7 @@ use App\Services\Correspondences\ExternalCaseLetterStateService;
 use App\Services\ExternalCases\ExternalCaseListService;
 use App\Services\ExternalCases\ExternalCasePageService;
 use App\Services\ExternalCases\ExternalCasePresenter;
+use App\Services\ExternalCases\ExternalCaseDeletionService;
 use App\Services\ExternalCases\ExternalCaseService;
 use App\Support\GovernorateAccess;
 use Illuminate\Http\RedirectResponse;
@@ -83,9 +84,9 @@ class ExternalCaseController extends Controller
         return to_route('external-cases.show', $case->id)->with('status', __('external_cases.updated'));
     }
 
-    public function destroy(DestroyExternalCaseRequest $request, ExternalCaseService $service): RedirectResponse
+    public function destroy(DestroyExternalCaseRequest $request, ExternalCaseDeletionService $deletion): RedirectResponse
     {
-        $service->delete($request->externalCase()->id);
+        $deletion->delete($request->externalCase()->id, $request->validated('reason'));
 
         return redirect($request->landingUrl())->with('status', __('external_cases.deleted'));
     }

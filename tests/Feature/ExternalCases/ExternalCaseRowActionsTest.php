@@ -73,7 +73,7 @@ it('gives the list the permissions, the recipient flag and the words of an icon 
             ->where('send_notes.not_eligible', __('correspondences.external_after_disbursement'))
             ->where('send_notes.needs_approval', __('correspondences.needs_approval_case'))
             ->where('send_notes.not_pending_update', __('external_cases.errors.in_batch_update'))
-            ->where('send_notes.not_pending_delete', __('external_cases.errors.in_batch_delete')));
+            ->missing('send_notes.not_pending_delete'));
 });
 
 it('gives a made letter to its row, as its number, so the icon prints it', function () {
@@ -217,17 +217,16 @@ it('deletes from the case page to the plain list, and ignores a foreign Referer'
     'a foreign host asked to return' => [['return' => 'list'], 'https://evil.test/external-cases', 'external-cases.index'],
 ]);
 
-it('refuses to delete a case in a batch, and an unknown return value', function () {
+it('deletes a case in a batch from the list, and refuses an unknown return value', function () {
     $user = iconUser($this->alpha);
     $inBatch = rowCase($this->alpha, ExternalCaseStatus::InBatch, ['batch_id' => ExternalCaseBatch::factory()->create(['governorate_id' => $this->alpha->id])->id]);
     $approved = rowCase($this->alpha, ExternalCaseStatus::GovernorateApproved);
 
-    $this->actingAs($user)->delete(route('external-cases.destroy', $inBatch), ['return' => 'list'])
-        ->assertSessionHasErrors(['status' => __('external_cases.errors.in_batch_delete')]);
+    $this->actingAs($user)->delete(route('external-cases.destroy', $inBatch), ['return' => 'list'])->assertSessionHasNoErrors();
     $this->actingAs($user)->delete(route('external-cases.destroy', $approved), ['return' => 'https://example.test'])
         ->assertSessionHasErrors('return');
 
-    expect(ExternalCase::query()->count())->toBe(2);
+    expect(ExternalCase::query()->count())->toBe(1);
 });
 
 describe('before the migration has run', function () {

@@ -40,7 +40,6 @@ const rules: RowActionRules = {
         letter_not_viewable: 'لا صلاحية عرض المراسلات',
         not_eligible: 'المراسلة بعد الصرف',
         not_pending_update: 'لا تعديل بعد الكشف',
-        not_pending_delete: 'لا حذف بعد الكشف',
     },
 };
 
@@ -119,7 +118,7 @@ describe('the humanitarian row icons', () => {
         ]);
     });
 
-    it('turns edit and delete off for a case that is not editable, on for one that is', () => {
+    it('turns edit off for a case that is not editable but keeps delete on for every status', () => {
         draw(row());
 
         const edit = screen.getByRole('button', {
@@ -130,6 +129,13 @@ describe('the humanitarian row icons', () => {
         expect(edit.parentElement?.getAttribute('title')).toBe(
             'لا تعديل بعد الكشف',
         );
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: 'حذف الحالة 5/2026',
+                }) as HTMLButtonElement
+            ).disabled,
+        ).toBe(false);
         cleanup();
 
         draw(

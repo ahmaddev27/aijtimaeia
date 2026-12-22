@@ -304,7 +304,7 @@ class E2eSeeder extends Seeder
 
     /**
      * Governorate A cases for the row-icon specs: a disbursed one the spec makes the letter of (dollars, which the monthly
-     * budget report in shekels never counts), and an approved one in no batch the spec deletes.
+     * budget report in shekels never counts), an approved one in no batch the spec deletes, and a disbursed one the spec deletes with a reason.
      */
     private function seedLetterCases(Governorate $governorate, User $admin): void
     {
@@ -313,9 +313,13 @@ class E2eSeeder extends Seeder
             'case_description' => 'يعاني من مرض مزمن',
         ]);
         $removable = $this->externalCase($governorate, 32, $admin, ['status' => ExternalCaseStatus::GovernorateApproved]);
+        $removablePaid = $this->externalCase($governorate, 33, $admin, [
+            'status' => ExternalCaseStatus::Disbursed, 'amount' => 45, 'currency' => Currency::Usd, 'disbursed_at' => now(), 'disbursed_by' => $admin->id,
+        ]);
 
         $this->state['external_cases']['letter_paid'] = ['id' => $paid->id, 'number' => $paid->outgoing_number];
         $this->state['external_cases']['removable'] = ['id' => $removable->id, 'number' => $removable->outgoing_number];
+        $this->state['external_cases']['removable_paid'] = ['id' => $removablePaid->id, 'number' => $removablePaid->outgoing_number];
     }
 
     /**

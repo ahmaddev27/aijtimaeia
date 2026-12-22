@@ -268,6 +268,8 @@ export default function ExternalCasesIndex({
         ? { rules, onAsk: setAskedId, onDelete: setDeletingId }
         : null;
 
+    const deleting = cases.data.find((row) => row.id === deletingId);
+
     useLastPageRedirect(cases.page, cases.last_page, cases.total, (page) =>
         go(query({ page })),
     );
@@ -441,9 +443,14 @@ export default function ExternalCasesIndex({
                     onOpenChange={(open) => !open && setAskedId(null)}
                 />
             )}
-            {deletingId !== null && (
+            {deleting && (
                 <DeleteCaseDialog
-                    caseId={deletingId}
+                    row={{
+                        id: deleting.id,
+                        status: deleting.status.value,
+                        amount: deleting.amount,
+                        currency_label: deleting.currency_label,
+                    }}
                     open
                     fromList
                     onOpenChange={(open) => !open && setDeletingId(null)}

@@ -57,7 +57,8 @@ export type SeedData = {
         | 'disburse'
         | 'reject'
         | 'letter_paid'
-        | 'removable',
+        | 'removable'
+        | 'removable_paid',
         SeededCase
     >;
     external_batch: SeededCase;

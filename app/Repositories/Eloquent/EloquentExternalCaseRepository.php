@@ -146,6 +146,11 @@ class EloquentExternalCaseRepository implements ExternalCaseRepository
         return ExternalCase::query()->where('external_person_id', $personId)->exists();
     }
 
+    public function batchHasCases(int $batchId): bool
+    {
+        return ExternalCase::query()->where('batch_id', $batchId)->exists();
+    }
+
     public function delete(ExternalCase $case): void
     {
         $case->delete();

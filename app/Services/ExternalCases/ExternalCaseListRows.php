@@ -39,7 +39,7 @@ class ExternalCaseListRows
             'currency_label' => $case->currency?->label(),
             'status' => ['value' => $case->status->value, 'label' => $case->status->label()],
             'created_at' => $this->presenter->dateTime($case->created_at),
-            // The server's own rule for edit and delete: approved and in no batch.
+            // The server's own rule for edit: approved and in no batch (delete takes any status).
             'editable' => $case->isEditable(),
             // Only the letter icon reads it: a letter needs the person's gender.
             'gender_known' => ExternalCaseLetterStateService::hasGender((array) $case->person_snapshot),

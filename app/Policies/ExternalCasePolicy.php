@@ -40,6 +40,7 @@ class ExternalCasePolicy
             && $this->allows($user, Permission::ExternalCasesUpdate, $case);
     }
 
+    /** Any status may be deleted: the permission and the governorate are the whole rule. */
     public function delete(User $user, ExternalCase $case): bool
     {
         return $this->allows($user, Permission::ExternalCasesDelete, $case);
