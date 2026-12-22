@@ -127,19 +127,15 @@ it('keeps the study on the person governorate when ours is chosen', function () 
         ->and($w['person']->fresh()->full_name)->toBe('اسم مسجل في السجل');
 });
 
-it('still updates the person place when the place of the file is consistent', function () {
+it('still updates the person governorate when the person has no sector or region to break', function () {
     $w = fgWorld();
-    $w['person']->update(['region_id' => null]);
-    $sector = Sector::factory()->create(['governorate_id' => $w['file']->id]);
-    app(LookupMapCache::class)->forgetAll();
-    $file = fgFile($w['person'], $w['file'], ['sector' => $sector->name]);
+    $w['person']->update(['sector_id' => null, 'region_id' => null]);
 
-    fgSave(fgUser(), $file, 'file')->assertSessionHasNoErrors();
+    fgSave(fgUser(), fgFile($w['person'], $w['file']), 'file')->assertSessionHasNoErrors();
 
-    $person = $w['person']->fresh();
-    expect($person->governorate_id)->toBe($w['file']->id)
-        ->and($person->sector_id)->toBe($sector->id)
-        ->and(CaseStudy::query()->sole()->governorate_id)->toBe($w['file']->id);
+    expect($w['person']->fresh()->governorate_id)->toBe($w['file']->id)
+        ->and(CaseStudy::query()->sole()->governorate_id)->toBe($w['file']->id)
+        ->and(Activity::query()->where('event', AuditEvent::Imported->value)->sole()->properties['study_governorate_from_file'])->toBe(0);
 });
 
 it('records only a count of the studies that took the file governorate in the audit', function () {
