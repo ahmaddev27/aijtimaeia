@@ -33,6 +33,24 @@ describe('ImportSenders', () => {
         ).toBeTruthy();
     });
 
+    it('shows a governorate sender as a governorate and counts it apart', () => {
+        render(
+            <ImportSenders
+                senders={[
+                    ...SENDERS,
+                    { row: 4, name: 'السهل', kind: 'governorate' as const },
+                ]}
+            />,
+        );
+
+        expect(screen.getAllByText('محافظة').length).toBeGreaterThan(0);
+        expect(
+            screen.getByText(
+                /1 صف بجهة هي لجنة، و1 صف بجهة هي محافظة، و1 صف بجهة أخرى/,
+            ),
+        ).toBeTruthy();
+    });
+
     it('renders nothing for a check without senders', () => {
         const { container } = render(<ImportSenders senders={[]} />);
 

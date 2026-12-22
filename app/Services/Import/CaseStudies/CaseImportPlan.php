@@ -66,14 +66,14 @@ final readonly class CaseImportPlan
     }
 
     /**
-     * @return list<array{row: int, name: string, kind: string}> the sender of each row and how it was understood (committee or other), so a typo in a committee's name is seen before the import
+     * @return list<array{row: int, name: string, kind: string}> the sender of each row and how it was understood (committee, governorate or other), so a typo in a committee's name is seen before the import
      */
     public function senders(): array
     {
         $senders = [];
         foreach ($this->rows as $planned) {
             $sender = $planned->row->sender;
-            $sender === null || $senders[] = ['row' => $planned->row->number, 'name' => $sender['sender_name'], 'kind' => $sender['sender_type']];
+            $sender === null || $senders[] = ['row' => $planned->row->number, 'name' => $sender['sender_name'], 'kind' => $planned->row->senderKind ?? $sender['sender_type']];
         }
 
         return $senders;

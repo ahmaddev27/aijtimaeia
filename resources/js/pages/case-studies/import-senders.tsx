@@ -5,16 +5,17 @@ import type { ImportSender } from '@/lib/case-study-import';
 
 const KIND_LABELS: Record<ImportSender['kind'], string> = {
     committee: 'لجنة',
+    governorate: 'محافظة',
     other: 'جهة أخرى',
 };
 
 const TYPO_HINT =
     'اسم اللجنة المكتوب بخطأ يُحفظ جهة أخرى، فراجع ما وُصف بجهة أخرى.';
 
-/** A committee is linked to its record; any other text stays as typed, so a typo in a committee's name shows here. */
+/** A committee or a governorate was recognised; any other text stays as typed, so a typo in a committee's name shows here. */
 function KindBadge({ kind }: { kind: ImportSender['kind'] }) {
     return (
-        <Badge variant={kind === 'committee' ? 'success' : 'neutral'}>
+        <Badge variant={kind === 'other' ? 'neutral' : 'success'}>
             {KIND_LABELS[kind]}
         </Badge>
     );
@@ -33,14 +34,27 @@ function SenderCard({ sender }: { sender: ImportSender }) {
     );
 }
 
+/** The governorate part is named only when the file has one, so a file of committees reads as before. */
+function senderCounts(senders: ImportSender[]): string {
+    const count = (kind: ImportSender['kind']) =>
+        senders.filter((s) => s.kind === kind).length;
+    const governorates = count('governorate');
+    const parts = [
+        `${count('committee')} صف بجهة هي لجنة`,
+        ...(governorates > 0 ? [`${governorates} صف بجهة هي محافظة`] : []),
+        `${count('other')} صف بجهة أخرى`,
+    ];
+
+    return parts.join('، و');
+}
+
 /** The sender of each row and how the file was understood: a table from md up, cards on a phone. */
 export function ImportSenders({ senders }: { senders: ImportSender[] }) {
     if (senders.length === 0) {
         return null;
     }
 
-    const committees = senders.filter((s) => s.kind === 'committee').length;
-    const summary = `${committees} صف بجهة هي لجنة، و${senders.length - committees} صف بجهة أخرى. ${TYPO_HINT}`;
+    const summary = `${senderCounts(senders)}. ${TYPO_HINT}`;
 
     return (
         <section className="space-y-3" aria-label="الجهات المرسلة">
