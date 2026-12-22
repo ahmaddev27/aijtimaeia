@@ -52,3 +52,10 @@ it('keeps a bare «محافظة» as an unknown value', function () {
     expect(CaseImportLookups::governorateKey('محافظه'))->toBe('محافظه')
         ->and(governorateLookups([1 => 'السهل'])->budgetSource('محافظة'))->toBeNull();
 });
+
+it('does not guess when a fund name is also a governorate once «محافظة» is dropped', function () {
+    $lookups = governorateLookups([1 => 'السهل'], [5 => 'محافظة السهل']);
+
+    expect($lookups->budgetSource('محافظة السهل'))->toBeNull()
+        ->and($lookups->budgetSource('السهل'))->toBe(['budget_fund_id' => null, 'budget_governorate_id' => 1]);
+});

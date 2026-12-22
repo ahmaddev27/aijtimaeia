@@ -83,16 +83,20 @@ class CaseImportLookups
     /**
      * The «جهة الصرف» of a row: the name of an active fund or of an active governorate, the two kinds of line the
      * disbursement form offers (CaseStudyFieldRules::budgetLineRules). A name that is neither, or that two lines share,
-     * is null, so nothing is guessed. The governorate is returned as named: the study's own one is decided at the write.
+     * is null, so nothing is guessed: also a fund name that is a governorate once «محافظة» and spaces are dropped. The
+     * governorate is returned as named: the study's own one is decided at the write.
      *
      * @return array{budget_fund_id: int|null, budget_governorate_id: int|null}|null
      */
     public function budgetSource(string $text): ?array
     {
         $key = ArabicNormalizer::forSearch($text);
-        $found = $this->budgetSources()[$key] ?? $this->budgetSources()[self::governorateKey($key)] ?? false;
+        $byName = $this->budgetSources()[$key] ?? null;
+        $byGovernorate = $this->budgetSources()[self::governorateKey($key)] ?? null;
+        $ambiguous = $byName === false || $byGovernorate === false
+            || ($byName !== null && $byGovernorate !== null && $byName !== $byGovernorate);
 
-        return $found === false ? null : $found;
+        return $ambiguous ? null : ($byName ?? $byGovernorate);
     }
 
     /**
