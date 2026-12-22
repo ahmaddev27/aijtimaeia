@@ -120,7 +120,7 @@ it('refuses a correction for a row the file does not have', function () {
 
     icCheck(icUser(), $file, [7 => ['full_name' => 'اسم']])->assertOk()->assertJsonPath('ok', false)
         ->assertJsonPath('file_errors.0', __('case_study_import.errors.correction_outside_file'));
-    icSave(icUser(), $file, [7 => ['full_name' => 'اسم']])->assertSessionHasErrors('file');
+    icSave(icUser(), $file, [7 => ['full_name' => 'اسم']])->assertInvalid(['file']);
 
     expect(Person::query()->count())->toBe(0);
 });

@@ -103,7 +103,7 @@ it('refuses a correction for a row the file does not have, and writes nothing', 
 
     gxCheck($account, $file, [9 => ['family_size' => '3']])->assertOk()->assertJsonPath('ok', false)
         ->assertJsonPath('file_errors.0', __('case_study_import.errors.correction_outside_file'));
-    gxSave($account, $file, [9 => ['family_size' => '3']])->assertSessionHasErrors('file');
+    gxSave($account, $file, [9 => ['family_size' => '3']])->assertInvalid(['file']);
 
     expect(MemberRequest::query()->count())->toBe(0);
 });
