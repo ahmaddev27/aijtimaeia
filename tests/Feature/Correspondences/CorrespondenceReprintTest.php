@@ -3,6 +3,7 @@
 use App\Models\Correspondence;
 use App\Models\Governorate;
 use App\Services\Correspondences\CorrespondenceDocumentService;
+use App\Services\Lookups\LookupMapCache;
 use App\Services\Pdf\CorrespondenceRenderer;
 use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -139,11 +140,16 @@ it('shows «عدة محافظات» in the letters list for a mixed letter and t
         ->assertInertia(fn ($page) => $page->where('correspondences.data.0.governorate', Correspondence::query()->sole()->governorate_name));
 });
 
-it('keeps the printed governorate of each line when a mixed letter is printed again', function () {
+it('reads the governorate of each line live from its study, so a rename changes the reprint', function () {
     $letter = mixedGroupLetter();
 
     expect(collect(app(CorrespondenceDocumentService::class)->data($letter)->lines)->pluck('governorate')->sort()->values()->all())
         ->toBe(['محافظة الجبل', 'محافظة السهل']);
+
+    Governorate::query()->where('name', 'محافظة الجبل')->update(['name' => 'محافظة الوادي']);
+    app(LookupMapCache::class)->forgetAll();
+
+    expect(collect(app(CorrespondenceDocumentService::class)->data($letter)->lines)->pluck('governorate')->all())->toContain('محافظة الوادي');
 });
 
 it('offers the studies of every governorate for a currency, or of one governorate when narrowed', function () {
@@ -158,4 +164,46 @@ it('offers the studies of every governorate for a currency, or of one governorat
         ->assertInertia(fn ($page) => $page->has('candidates.data', 1));
     $this->actingAs(Corr::user())->get(route('correspondences.create'))
         ->assertInertia(fn ($page) => $page->where('candidates', null));
+});
+
+/** A group letter of studies of the given governorates, `null` meaning a study with no governorate. */
+function groupLetterOf(?Governorate ...$governorates): Correspondence
+{
+    $ids = array_map(function (?Governorate $governorate): int {
+        $study = Corr::study($governorate ?? Governorate::factory()->create());
+        $governorate === null && DB::table('case_studies')->where('id', $study->id)->update(['governorate_id' => null]);
+
+        return $study->id;
+    }, $governorates);
+    test()->actingAs(Corr::user())->post(route('correspondences.store'), ['kind' => 'group', 'study_ids' => $ids]);
+    test()->flushSession();
+
+    return Correspondence::query()->latest('id')->firstOrFail();
+}
+
+it('does not call one governorate beside a study with none a mix', function () {
+    $letter = groupLetterOf(Governorate::factory()->create(['name' => 'محافظة السهل']), null);
+    $html = letterHtml($letter);
+
+    expect($letter->governorate_name)->toBe('محافظة السهل')
+        ->and($html)->toContain(' من محافظة محافظة السهل')
+        ->and($html)->not->toContain('<th>المحافظة</th>');
+});
+
+it('does not call studies with no governorate at all a mix', function () {
+    $html = letterHtml(groupLetterOf(null, null));
+
+    expect($html)->not->toContain('<th>المحافظة</th>')->and($html)->not->toContain(' من محافظة ');
+});
+
+it('prints a dash in the governorate cell of a study with none when the column shows', function () {
+    $letter = groupLetterOf(Governorate::factory()->create(['name' => 'محافظة السهل']), Governorate::factory()->create(['name' => 'محافظة الجبل']));
+    $study = DB::table('correspondence_case_studies')->where('correspondence_id', $letter->id)->orderByDesc('id')->value('case_study_id');
+    DB::table('case_studies')->where('id', $study)->update(['governorate_id' => null]);
+    $third = Corr::study(Governorate::factory()->create());
+    DB::table('correspondence_case_studies')->insert([
+        'correspondence_id' => $letter->id, 'case_study_id' => $third->id, 'amount' => '5.00', 'currency' => 'ILS', 'full_name' => 'ثالث', 'national_id' => 'x',
+    ]);
+
+    expect(letterHtml($letter))->toContain('<th>المحافظة</th>')->and(letterHtml($letter))->toContain('<td>—</td>');
 });

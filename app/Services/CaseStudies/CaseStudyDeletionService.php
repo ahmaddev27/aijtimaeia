@@ -51,19 +51,24 @@ class CaseStudyDeletionService
     /**
      * The delete of a study the caller has already locked, inside the caller's transaction: it checks first and
      * writes only when every check passed, so a refusal leaves nothing behind. The caller bumps the data version.
+     * With `$letters` null the study's own letters are read, checked and deleted here; a caller that passes them (the
+     * bulk delete, which read and checks all of them in one query) deletes the letters itself and only gets them in the audit entry.
+     *
+     * @param  list<array{id: int, number: string, date: string, studies: int}>|null  $letters
      *
      * @throws AuthorizationException
      * @throws ValidationException
      */
-    public function deleteLocked(CaseStudy $study, User $actor, ?string $reason): void
+    public function deleteLocked(CaseStudy $study, User $actor, ?string $reason, ?array $letters = null): void
     {
         Gate::forUser($actor)->authorize('delete', $study);
 
         $disbursed = $study->status === CaseStudyStatus::Disbursed;
         $reason = $this->reasonFor($reason, $disbursed);
-        $letters = $disbursed ? $this->ownLetters($study) : [];
+        $own = $letters === null;
+        $letters ??= $disbursed ? $this->ownLetters($study) : [];
 
-        $this->letters->deleteMany(array_column($letters, 'id'));
+        $own && $this->letters->deleteMany(array_column($letters, 'id'));
         $this->studies->delete($study);
         $this->audit->event(AuditLogName::CaseStudy, AuditEvent::Deleted, $study, $this->facts($study, $reason, $letters));
     }

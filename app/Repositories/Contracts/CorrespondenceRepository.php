@@ -76,6 +76,32 @@ interface CorrespondenceRepository
     public function lettersOfStudy(int $studyId): array;
 
     /**
+     * The letters any of these studies appear in, read in one statement: each with how many studies it holds in all
+     * and which of the given studies are among them (the bulk delete deletes a letter only when all of its studies go).
+     *
+     * @param  list<int>  $studyIds
+     * @return list<array{id: int, number: string, date: string, studies: int, study_ids: list<int>}>
+     */
+    public function lettersOfStudies(array $studyIds): array;
+
+    /**
+     * Locks letter rows in id order and returns the ids that still exist, so a letter deleted meanwhile is skipped.
+     *
+     * @param  list<int>  $ids
+     * @return list<int>
+     */
+    public function lockLetters(array $ids): array;
+
+    /**
+     * The numbers of the studies each letter holds besides the given ones, to name them when a letter is only partly selected.
+     *
+     * @param  list<int>  $letterIds
+     * @param  list<int>  $exceptStudyIds
+     * @return array<int, list<string>> numbers by letter id
+     */
+    public function otherStudyNumbers(array $letterIds, array $exceptStudyIds): array;
+
+    /**
      * The letters one humanitarian case appears in, with how many cases each holds: the check before a case's letter
      * is deleted with it (a letter shared with other cases is never deleted). Reads the pivot table, so a caller
      * checks `externalLettersAvailable()` first.

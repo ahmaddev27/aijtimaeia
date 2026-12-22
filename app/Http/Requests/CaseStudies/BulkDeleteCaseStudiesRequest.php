@@ -6,7 +6,6 @@ use App\Services\CaseStudies\BulkCaseStudyDeletionService;
 use App\Services\CaseStudies\CaseStudyDeletionService;
 use App\Support\OwnOriginReferer;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 /**
  * The studies to delete and the one reason. Whether a reason is needed depends on the statuses, which the service
@@ -23,8 +22,8 @@ class BulkDeleteCaseStudiesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'ids' => ['required', 'array', 'min:1', 'max:'.BulkCaseStudyDeletionService::MAX_STUDIES],
-            'ids.*' => ['integer', 'min:1', 'distinct', Rule::exists('case_studies', 'id')->whereNull('deleted_at')],
+            'ids' => ['required', 'array', 'list', 'min:1', 'max:'.BulkCaseStudyDeletionService::MAX_STUDIES],
+            'ids.*' => ['bail', 'integer', 'min:1', 'distinct'],
             'reason' => ['nullable', 'string', 'max:'.CaseStudyDeletionService::REASON_MAX],
         ];
     }
@@ -36,7 +35,6 @@ class BulkDeleteCaseStudiesRequest extends FormRequest
             'ids.required' => __('case_studies.bulk_delete.none_selected'),
             'ids.min' => __('case_studies.bulk_delete.none_selected'),
             'ids.max' => __('case_studies.bulk_delete.too_many', ['max' => BulkCaseStudyDeletionService::MAX_STUDIES]),
-            'ids.*.exists' => __('case_studies.bulk_delete.missing'),
             'reason.max' => __('case_studies.delete.reason_max', ['max' => CaseStudyDeletionService::REASON_MAX]),
         ];
     }

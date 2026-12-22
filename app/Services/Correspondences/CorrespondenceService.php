@@ -123,7 +123,7 @@ class CorrespondenceService
      */
     private function commonGovernorateAndCurrency(Collection $studies, NewCorrespondence $input): array
     {
-        $governorates = $studies->pluck('governorate_id')->unique()->values();
+        $governorates = $studies->pluck('governorate_id')->filter(fn (mixed $id): bool => $id !== null)->unique()->values();
         $currencies = $studies->map(fn (CaseStudy $study): ?Currency => $study->currency)->unique()->values();
 
         $currency = $currencies->first();
@@ -131,7 +131,7 @@ class CorrespondenceService
             throw $this->refused('mixed_currencies');
         }
 
-        $governorateId = $governorates->count() === 1 && $governorates->first() !== null ? (int) $governorates->first() : null;
+        $governorateId = $governorates->count() === 1 ? (int) $governorates->first() : null;
         if ($input->kind === CorrespondenceKind::Individual && $input->governorateId !== null && $input->governorateId !== $governorateId) {
             throw $this->refused('mixed_governorates');
         }

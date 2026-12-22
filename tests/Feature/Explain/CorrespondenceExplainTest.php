@@ -86,11 +86,7 @@ it('reads the eligible studies of a currency in every governorate without a full
 it('reads the lines of a letter with the governorate of each study by primary key', function () {
     $letterId = (int) DB::table('correspondences')->orderBy('id')->value('id');
 
-    $this->assertNoFullScan(DB::table('correspondence_case_studies as pivot')
-        ->leftJoin('case_studies as study', 'study.id', '=', 'pivot.case_study_id')
-        ->where('pivot.correspondence_id', $letterId)
-        ->orderBy('pivot.id')
-        ->select(['pivot.amount', 'study.governorate_id']));
+    $this->assertNoFullScan($this->letters->linesQuery($letterId));
 });
 
 it('lists the letters newest first from the primary key', function () {
@@ -120,6 +116,14 @@ it('reads the lines of one letter through the pair index', function () {
 it('finds the letters of one study through the study index and counts their studies through the pair index', function () {
     $studyId = (int) DB::table('correspondence_case_studies')->min('case_study_id');
     $query = $this->letters->lettersOfStudyQuery($studyId);
+
+    $this->assertAccessPath($query, 'pivot', 'idx_correspondence_case_studies_study', ['ref', 'range']);
+    $this->assertNoFullScan($query);
+});
+
+it('finds the letters of a batch of studies through the study index with no full scan', function () {
+    $ids = DB::table('correspondence_case_studies')->orderBy('id')->limit(100)->pluck('case_study_id')->all();
+    $query = $this->letters->lettersOfStudiesQuery($ids);
 
     $this->assertAccessPath($query, 'pivot', 'idx_correspondence_case_studies_study', ['ref', 'range']);
     $this->assertNoFullScan($query);

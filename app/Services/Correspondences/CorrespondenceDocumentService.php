@@ -37,6 +37,8 @@ class CorrespondenceDocumentService
 
     public function data(Correspondence $letter): CorrespondenceData
     {
+        $rows = $this->letters->lines((int) $letter->getKey());
+
         return new CorrespondenceData(
             kind: $letter->kind,
             outgoingNumber: $letter->outgoing_number.'/'.$letter->outgoing_year,
@@ -49,8 +51,8 @@ class CorrespondenceDocumentService
             totalAmount: $letter->total_amount,
             governorateName: $letter->governorate_name,
             reason: $letter->reason,
-            lines: $this->lines($letter),
-            showGovernorate: self::mixesGovernorates($letter),
+            lines: $this->lines($letter, $rows),
+            showGovernorate: self::mixesGovernorates($letter, $rows),
         );
     }
 
@@ -74,16 +76,26 @@ class CorrespondenceDocumentService
         return CarbonImmutable::parse($date->toDateString(), 'UTC');
     }
 
-    /** A group letter with no governorate of its own lists several, so each line says where it is from. */
-    private static function mixesGovernorates(Correspondence $letter): bool
+    /**
+     * A group letter lists its governorate per line only when its studies come from at least two different ones: no
+     * governorate, or one governorate beside studies with none, is not a mix.
+     *
+     * @param  list<array{governorate_id: int|null}>  $rows
+     */
+    private static function mixesGovernorates(Correspondence $letter, array $rows): bool
     {
-        return $letter->kind === CorrespondenceKind::Group && $letter->governorate_id === null;
+        $known = array_unique(array_filter(array_column($rows, 'governorate_id'), fn (?int $id): bool => $id !== null));
+
+        return $letter->kind === CorrespondenceKind::Group && count($known) >= 2;
     }
 
-    /** @return list<CorrespondenceLine> */
-    private function lines(Correspondence $letter): array
+    /**
+     * @param  list<array{full_name: string, national_id: string, phone: string, gender: string|null, task: string, amount: string, currency: string, governorate_id: int|null}>  $rows
+     * @return list<CorrespondenceLine>
+     */
+    private function lines(Correspondence $letter, array $rows): array
     {
-        $names = self::mixesGovernorates($letter) ? $this->lookups->governorates() : [];
+        $names = self::mixesGovernorates($letter, $rows) ? $this->lookups->governorates() : [];
 
         return array_map(fn (array $row): CorrespondenceLine => new CorrespondenceLine(
             name: $row['full_name'],
@@ -94,6 +106,6 @@ class CorrespondenceDocumentService
             amount: $row['amount'],
             currency: Currency::from($row['currency']),
             governorate: $row['governorate_id'] === null ? null : ($names[$row['governorate_id']] ?? null),
-        ), $this->letters->lines((int) $letter->getKey()));
+        ), $rows);
     }
 }
