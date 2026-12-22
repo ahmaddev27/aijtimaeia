@@ -47,6 +47,16 @@ function exCheck(User $user, UploadedFile $file, array $excluded = []): TestResp
 }
 
 /**
+ * @param  array<int, array<string, string|null>>  $corrections
+ * @param  list<int>  $excluded
+ */
+function exCheckWith(UploadedFile $file, array $corrections, array $excluded): TestResponse
+{
+    return test()->actingAs(exUser())->withHeader('Accept', 'application/json')
+        ->post(route('case-studies.import.preview'), Book::checkFields($file, corrections: $corrections, excluded: $excluded));
+}
+
+/**
  * @param  list<int>  $excluded  what the check was made with, which the token covers
  * @param  list<int>|null  $sent  what the save really carries, when it is not the same
  */
@@ -151,6 +161,8 @@ it('rejects excluded rows that are not a list of data row numbers', function (st
     'a repeated row' => ['[2,2]'],
     'a row that is text' => ['["2"]'],
     'an object' => ['{"a":2}'],
+    'a list of lists' => ['[[2],[3]]'],
+    'an object among numbers' => ['[2,{"a":1}]'],
     'more than a file can have' => [json_encode(range(2, 502))],
 ]);
 
@@ -177,14 +189,24 @@ it('records no excluded rows for a file saved as it was', function () {
         ->and($entry->properties['excluded_row_numbers'])->toBe([]);
 });
 
-it('ignores a row choice and a correction for an excluded row', function () {
+it('ignores a row choice and a correction for an excluded row, everywhere', function () {
     $file = exFile([Book::newPerson(), Book::newPerson(['governorate' => EX_WRONG_PLACE])]);
-    $fields = Book::storeFields($file, corrections: [3 => ['full_name' => 'اسم آخر']], excluded: [3]);
+    $typed = [3 => ['full_name' => 'اسم آخر لا يجب أن يظهر']];
 
+    exCheckWith($file, $typed, [3])->assertOk()->assertJsonPath('ok', true)->assertJsonPath('corrected', []);
+
+    $fields = Book::storeFields($file, corrections: $typed, excluded: [3]);
     test()->actingAs(exUser())->post(route('case-studies.import.store'), [...$fields, 'choices' => [3 => 'file']])->assertSessionHasNoErrors();
 
-    expect(CaseStudy::query()->count())->toBe(1);
+    $entry = Activity::query()->where('event', AuditEvent::Imported->value)->sole();
+    expect(CaseStudy::query()->count())->toBe(1)
+        ->and($entry->properties['corrected_cells'])->toBe(0)
+        ->and($entry->properties['corrected_rows'])->toBe(0);
 });
+
+it('has an Arabic label for every audit detail the exclusion and the corrections add', function (string $key) {
+    expect(trans('audit.details.'.$key))->not->toBe('audit.details.'.$key);
+})->with(['excluded_rows', 'excluded_row_numbers', 'corrected_cells', 'corrected_rows']);
 
 it('keeps the import closed to a user without the permission, exclusions or not', function () {
     $file = exFile([Book::newPerson()]);

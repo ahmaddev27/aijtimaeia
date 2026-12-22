@@ -161,7 +161,7 @@ final class CaseImportWorkbook
         $hash ??= (string) hash_file('sha256', $file->getRealPath());
         $mode = new CaseImportMode($type, $fields['disbursed_on'] ?? null);
 
-        return [...$fields, 'file_sha256' => $hash, 'import_token' => $mode->token($hash, ImportCorrections::fromInput($corrections), new ImportExclusions($excluded))];
+        return [...$fields, 'file_sha256' => $hash, 'import_token' => $mode->token($hash, ImportCorrections::fromInput($corrections)->without(new ImportExclusions($excluded)), new ImportExclusions($excluded))];
     }
 
     /** @param  list<list<mixed>>  $rows */

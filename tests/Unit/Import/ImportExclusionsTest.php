@@ -102,5 +102,7 @@ it('refuses what is not a list of unique data row numbers', function (string $js
     'text' => ['["2"]'],
     'a decimal' => ['[2.5]'],
     'an object' => ['{"a":2}'],
+    'a list of lists' => ['[[2],[3]]'],
+    'an object among numbers' => ['[2,{"a":1}]'],
     'too many rows' => [json_encode(range(2, 502))],
 ]);

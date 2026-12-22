@@ -24,7 +24,7 @@ final class ImportExclusionsRule implements ValidationRule
     /** @param  array<int|string, mixed>  $rows */
     private function valid(array $rows): bool
     {
-        if (! array_is_list($rows) || count($rows) > CaseImportColumns::MAX_ROWS || count(array_unique($rows)) !== count($rows)) {
+        if (! array_is_list($rows) || count($rows) > CaseImportColumns::MAX_ROWS) {
             return false;
         }
 
@@ -34,6 +34,7 @@ final class ImportExclusionsRule implements ValidationRule
             }
         }
 
-        return true;
+        // Only after every item is known to be an int: array_unique would turn a nested array into a string.
+        return count(array_unique($rows)) === count($rows);
     }
 }

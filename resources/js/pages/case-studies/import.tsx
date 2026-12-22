@@ -50,6 +50,7 @@ import {
     excludeRow,
     exclusionsField,
     hasExclusions,
+    refusedFixes,
     restoreRow,
     sameExclusions,
 } from '@/lib/import-exclusions';
@@ -211,7 +212,7 @@ export default function ImportCaseStudies({
             setCheckErrors(refused?.fields ?? {});
             setProblem(
                 refused?.status === 422
-                    ? (refused.fields.corrections ?? null)
+                    ? refusedFixes(refused.fields)
                     : previewFailureMessage(refused?.status ?? 0),
             );
         } finally {

@@ -14,6 +14,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\CaseImportWorkbook as Book;
+use Tests\Support\FakeNationalId;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\GovernorateTestKit as Kit;
 use Tests\Support\IntakeTestKit;
@@ -155,6 +156,8 @@ it('rejects excluded rows that are not a list of data row numbers', function (st
     'a row past the reader limit' => ['[2001]'],
     'a repeated row' => ['[2,2]'],
     'an object' => ['{"a":2}'],
+    'a list of lists' => ['[[2],[3]]'],
+    'an object among numbers' => ['[2,{"a":1}]'],
     'more than a file can have' => [json_encode(range(2, 502))],
 ]);
 
@@ -188,4 +191,15 @@ it('does not flash the excluded rows into the session of a failed save', functio
 
     expect(session()->getOldInput())->toHaveKey('file_sha256')
         ->and(session()->getOldInput())->not->toHaveKey('excluded_rows');
+});
+
+it('does not ask for a choice on an excluded row that differs from the registry', function () {
+    $account = Kit::account();
+    $file = gexFile([gexRow(gexPerson($account)), gexRow(gexPerson($account), ['national_id' => FakeNationalId::withChecksum()])]);
+    $fields = ['file' => $file, 'file_sha256' => (string) hash_file('sha256', $file->getRealPath()), 'excluded_rows' => '[3]'];
+
+    gexCheck($account, $file, [3])->assertOk()->assertJsonPath('ok', true)->assertJsonPath('diffs.rows', []);
+    test()->actingAs($account)->post(route('governorate.cases.import.store'), [...$fields, 'choices' => [3 => 'file']])->assertSessionHasNoErrors();
+
+    expect(MemberRequest::query()->count())->toBe(1);
 });

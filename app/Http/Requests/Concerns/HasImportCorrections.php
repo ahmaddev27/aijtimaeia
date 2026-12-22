@@ -38,7 +38,7 @@ trait HasImportCorrections
 
     public function corrections(): ImportCorrections
     {
-        return ImportCorrections::fromInput((array) $this->validated('corrections', []));
+        return ImportCorrections::fromInput((array) $this->validated('corrections', []))->without($this->exclusions());
     }
 
     public function exclusions(): ImportExclusions

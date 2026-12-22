@@ -50,8 +50,9 @@ it('walks the case-study import from a failed check to leaving the row out and t
     $second = $this->post(route('case-studies.import.preview'), Book::checkFields($file, excluded: [3]))
         ->assertOk()->assertJsonPath('ok', true)->assertJsonPath('summary.rows', 2);
 
-    // The save carries the file hash and the token of that check, which covers the excluded rows.
-    $this->post(route('case-studies.import.store'), Book::storeFields($file, hash: $second->json('file_sha256'), excluded: [3]))
+    // The save carries the file hash and the token the check handed back, which covers the excluded rows.
+    $save = [...Book::checkFields($file, excluded: [3]), 'file_sha256' => $second->json('file_sha256'), 'import_token' => $second->json('import_token')];
+    $this->post(route('case-studies.import.store'), $save)
         ->assertSessionHasNoErrors()->assertRedirect(route('case-studies.import.create'));
     $this->get(route('case-studies.import.create'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('result.count', 2)->where('result.excluded', [3]));

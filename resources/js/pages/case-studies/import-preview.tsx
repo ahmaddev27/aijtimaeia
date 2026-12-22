@@ -346,7 +346,7 @@ export function ImportPreviewPanel({
                               preview.summary.new_people,
                           ) ??
                           `الملف سليم: ${preview.summary.rows} دراسة، منها ${preview.summary.new_people} لأفراد جدد.`)
-                        : 'الملف فيه أخطاء، ولا يُستورد شيء حتى تُصلح كلها.'}
+                        : 'الملف فيه أخطاء، ولا يُستورد شيء حتى تُصلح أو تُستثنى صفوفها.'}
                 </AppAlert>
             )}
             <ImportSenders senders={preview.senders ?? []} />
@@ -360,7 +360,10 @@ export function ImportPreviewPanel({
             {correcting && (
                 <CorrectedList
                     cells={correctedWithoutError(
-                        preview.corrected ?? [],
+                        (preview.corrected ?? []).filter(
+                            (cell) =>
+                                !correcting.exclusion?.rows.includes(cell.row),
+                        ),
                         preview.errors,
                     )}
                     correcting={correcting}

@@ -76,6 +76,16 @@ test.describe('committee import: exclude a failing row', () => {
             name: 'استيراد 1 دراسة',
         });
         await expect(importButton).toBeEnabled();
+
+        // Bringing a row back after a passing check makes that check stale: the save is off until it is made again.
+        await page.getByRole('button', { name: 'إرجاع الصف 3' }).click();
+        await expect(importButton).toBeDisabled();
+        await page.getByRole('button', { name: 'إعادة الفحص' }).click();
+        await expect(page.getByText('الملف فيه أخطاء')).toBeVisible();
+        await exclude.click();
+        await page.getByRole('button', { name: 'إعادة الفحص' }).click();
+        await expect(page.getByText('الملف سليم')).toBeVisible();
+        await expect(importButton).toBeEnabled();
         await importButton.click();
 
         await expect(page.getByText('تم الاستيراد')).toBeVisible();

@@ -81,5 +81,10 @@ export function appendExclusions(data: FormData, excluded: Exclusions): void {
 export function excludedNote(rows: number[] | undefined): string | null {
     return rows === undefined || rows.length === 0
         ? null
-        : `استُثني ${rows.length} صف: ${rows.join('، ')}.`;
+        : `استُثني ${rows.length} صف: ${rows.join('، ')}. لا تُستورد هذه الصفوف من هذا الملف مرة ثانية، فضعها في ملف جديد.`;
+}
+
+/** The message of a check the server refused over the corrections or the excluded rows sent with it, if it is one. */
+export function refusedFixes(fields: Record<string, string>): string | null {
+    return fields.corrections ?? fields.excluded_rows ?? null;
 }

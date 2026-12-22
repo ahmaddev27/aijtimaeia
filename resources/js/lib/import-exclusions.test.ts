@@ -8,6 +8,7 @@ import {
     exclusionsField,
     firstOfEachRow,
     hasExclusions,
+    refusedFixes,
     restoreRow,
     sameExclusions,
     withoutExcluded,
@@ -109,11 +110,21 @@ describe('exclusionsField and appendExclusions', () => {
 
 describe('excludedNote', () => {
     it('says how many rows were left out and which', () => {
-        expect(excludedNote([3, 5])).toBe('استُثني 2 صف: 3، 5.');
+        expect(excludedNote([3, 5])).toBe(
+            'استُثني 2 صف: 3، 5. لا تُستورد هذه الصفوف من هذا الملف مرة ثانية، فضعها في ملف جديد.',
+        );
     });
 
     it('says nothing when none were', () => {
         expect(excludedNote([])).toBeNull();
         expect(excludedNote(undefined)).toBeNull();
+    });
+});
+
+describe('refusedFixes', () => {
+    it('gives the message about the corrections or the excluded rows', () => {
+        expect(refusedFixes({ corrections: 'أ', excluded_rows: 'ب' })).toBe('أ');
+        expect(refusedFixes({ excluded_rows: 'ب' })).toBe('ب');
+        expect(refusedFixes({ file: 'ج' })).toBeNull();
     });
 });
