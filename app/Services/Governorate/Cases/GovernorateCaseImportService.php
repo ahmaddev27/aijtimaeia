@@ -67,7 +67,10 @@ class GovernorateCaseImportService
         });
     }
 
-    /** @param  array<int|string, mixed>  $choices */
+    /**
+     * @param  array<int|string, mixed>  $choices
+     * @return array{count: int, excluded: list<int>}
+     */
     private function write(User $account, int $governorateId, CaseImportPlan $checked, string $hash, array $choices, ImportCorrections $corrections, ImportExclusions $exclusions): array
     {
         $checked->ok() || throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));

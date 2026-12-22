@@ -1,9 +1,9 @@
 import { xsrfToken } from '@/lib/case-study';
 import { appendCorrections } from '@/lib/import-corrections';
 import type { CorrectedCell, Corrections } from '@/lib/import-corrections';
+import type { ImportDiffs } from '@/lib/import-diff';
 import { appendExclusions } from '@/lib/import-exclusions';
 import type { Exclusions } from '@/lib/import-exclusions';
-import type { ImportDiffs } from '@/lib/import-diff';
 import { preview as previewRoute } from '@/routes/case-studies/import';
 
 export type ImportIssue = {
