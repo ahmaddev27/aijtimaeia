@@ -133,9 +133,10 @@ it('shows «عدة محافظات» in the letters list for a mixed letter and t
     $this->actingAs(Corr::user())->get(route('correspondences.index'))
         ->assertInertia(fn ($page) => $page->where('correspondences.data.0.governorate', __('correspondences.several_governorates')));
 
+    Correspondence::query()->delete();
     groupLetter();
     $this->actingAs(Corr::user())->get(route('correspondences.index'))
-        ->assertInertia(fn ($page) => $page->where('correspondences.data.0.governorate', Correspondence::query()->latest('id')->value('governorate_name')));
+        ->assertInertia(fn ($page) => $page->where('correspondences.data.0.governorate', Correspondence::query()->sole()->governorate_name));
 });
 
 it('keeps the printed governorate of each line when a mixed letter is printed again', function () {
