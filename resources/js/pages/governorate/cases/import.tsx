@@ -97,6 +97,7 @@ export default function ImportGovernorateCases({
         const next = event.target.files?.[0] ?? null;
 
         stale();
+
         if (!sameFile(file, next)) {
             setCorrections({});
         }
