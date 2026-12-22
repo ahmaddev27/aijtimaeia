@@ -8,7 +8,6 @@ use App\Http\Requests\ExternalCases\EditExternalCaseRequest;
 use App\Http\Requests\ExternalCases\ExternalCaseIndexRequest;
 use App\Http\Requests\ExternalCases\ShowExternalCaseRequest;
 use App\Http\Requests\ExternalCases\UpdateExternalCaseRequest;
-use App\Models\ExternalCase;
 use App\Services\Correspondences\CorrespondenceService;
 use App\Services\Correspondences\ExternalCaseLetterStateService;
 use App\Services\ExternalCases\ExternalCaseDeletionService;
@@ -39,7 +38,7 @@ class ExternalCaseController extends Controller
                 'update' => $user->can(Permission::ExternalCasesUpdate->value),
                 'delete' => $user->can(Permission::ExternalCasesDelete->value),
                 // Deleting a disbursed case also needs the permission to revert a disbursement (ExternalCasePolicy::delete).
-                'delete_disbursed' => $user->can('deleteDisbursed', ExternalCase::class),
+                'delete_disbursed' => $request->canDeleteDisbursed(),
                 'correspond' => $user->can(Permission::CorrespondencesCreate->value),
                 'view_letters' => $user->can(Permission::CorrespondencesView->value),
                 'disburse' => $user->can(Permission::DisbursementsApprove->value),

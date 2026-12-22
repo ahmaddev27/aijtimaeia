@@ -43,7 +43,7 @@ it('walks an external case from creation to the letter and keeps other governora
 
 it('deletes a disbursed case from its page: the reason is asked, the batch goes with its last case, the audit keeps the facts', function () {
     $governorate = Governorate::factory()->create();
-    $clerk = Ext::clerk($governorate);
+    $clerk = Ext::user(['external_cases.view', 'external_cases.delete', 'disbursements.revert'], $governorate);
     $batch = ExternalCaseBatch::factory()->create(['governorate_id' => $governorate->id]);
     $case = ExternalCase::factory()->disbursed()->create(['governorate_id' => $governorate->id, 'batch_id' => $batch->id]);
 

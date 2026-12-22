@@ -29,7 +29,9 @@ beforeEach(function () {
     Cache::flush();
     FakeViteManifest::install();
     $this->alpha = Governorate::factory()->create();
-    $this->clerk = Ext::user(['external_cases.view', 'external_cases.delete'], $this->alpha);
+    $this->clerk = Ext::user(['external_cases.view', 'external_cases.delete', 'disbursements.revert'], $this->alpha);
+    // Holds the delete permission but not the one to revert a disbursement.
+    $this->plain = Ext::user(['external_cases.view', 'external_cases.delete'], $this->alpha);
 });
 
 afterEach(fn () => FakeViteManifest::remove());
@@ -196,9 +198,9 @@ it('needs the permission to revert a disbursement as well to delete a disbursed 
     $paid = deletableCase($this->alpha, ExternalCaseStatus::Disbursed, ['disbursed_at' => '2026-03-10 09:00:00']);
     $new = deletableCase($this->alpha, ExternalCaseStatus::GovernorateApproved);
     [, [$batched]] = batchOf($this->alpha, ExternalCaseStatus::InBatch);
-    $reverter = Ext::user(['external_cases.view', 'external_cases.delete', 'disbursements.revert'], $this->alpha);
+    $reverter = $this->clerk;
 
-    $this->actingAs($this->clerk)->delete(route('external-cases.destroy', $paid), ['reason' => 'x'])->assertForbidden();
+    $this->actingAs($this->plain)->delete(route('external-cases.destroy', $paid), ['reason' => 'x'])->assertForbidden();
     expect($paid->fresh()->trashed())->toBeFalse();
 
     $this->delete(route('external-cases.destroy', $new))->assertSessionHasNoErrors();
@@ -213,20 +215,20 @@ it('checks the revert permission again on the locked row, for a case disbursed a
     $case = deletableCase($this->alpha, ExternalCaseStatus::GovernorateApproved);
     $case->update(['status' => ExternalCaseStatus::Disbursed, 'disbursed_at' => '2026-03-10 09:00:00']);
 
-    expect(fn () => app(ExternalCaseDeletionService::class)->delete($case->id, $this->clerk, 'x'))->toThrow(AuthorizationException::class);
+    expect(fn () => app(ExternalCaseDeletionService::class)->delete($case->id, $this->plain, 'x'))->toThrow(AuthorizationException::class);
     expect($case->fresh()->trashed())->toBeFalse()->and(Activity::query()->where('event', 'deleted')->count())->toBe(0);
 });
 
 it('tells the list whether a disbursed case may be deleted, with the note for the icon', function () {
-    $reverter = Ext::user(['external_cases.view', 'external_cases.delete', 'disbursements.revert'], $this->alpha);
+    $reverter = $this->clerk;
 
-    $this->actingAs($this->clerk)->get(route('external-cases.index'))->assertInertia(fn ($page) => $page
+    $this->actingAs($this->plain)->get(route('external-cases.index'))->assertInertia(fn ($page) => $page
         ->where('can.delete_disbursed', false)
         ->where('send_notes.delete_needs_revert', __('external_cases.errors.delete_needs_revert')));
     $this->actingAs($reverter)->get(route('external-cases.index'))->assertInertia(fn ($page) => $page->where('can.delete_disbursed', true));
 
     $paid = deletableCase($this->alpha, ExternalCaseStatus::Disbursed, ['disbursed_at' => '2026-03-10 09:00:00']);
-    $this->actingAs($this->clerk)->get(route('external-cases.show', $paid))->assertInertia(fn ($page) => $page->where('can.delete', false));
+    $this->actingAs($this->plain)->get(route('external-cases.show', $paid))->assertInertia(fn ($page) => $page->where('can.delete', false));
     $this->actingAs($reverter)->get(route('external-cases.show', $paid))->assertInertia(fn ($page) => $page->where('can.delete', true));
 });
 
@@ -238,7 +240,7 @@ it('drops the amount of a deleted disbursed case from the dashboard total of its
 
     expect($total())->toBe('150.00');
 
-    $this->actingAs(Ext::user(['external_cases.view', 'external_cases.delete', 'disbursements.revert'], $this->alpha))
+    $this->actingAs($this->clerk)
         ->delete(route('external-cases.destroy', $gone), ['reason' => 'خطأ'])->assertSessionHasNoErrors();
     Cache::flush();
 
