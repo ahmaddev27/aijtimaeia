@@ -26,4 +26,14 @@ final class CaseImportFileException extends RuntimeException
     {
         return new self((string) __('case_study_import.errors.correction_outside_file'));
     }
+
+    public static function exclusionOutsideFile(): self
+    {
+        return new self((string) __('case_study_import.errors.exclusion_outside_file'));
+    }
+
+    public static function allExcluded(): self
+    {
+        return new self((string) __('case_study_import.errors.all_excluded'));
+    }
 }

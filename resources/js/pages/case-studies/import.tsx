@@ -44,6 +44,17 @@ import {
     unchosen,
 } from '@/lib/import-diff';
 import type { Choices } from '@/lib/import-diff';
+import {
+    correctionsWithoutExcluded,
+    excludedNote,
+    excludeRow,
+    exclusionsField,
+    hasExclusions,
+    refusedFixes,
+    restoreRow,
+    sameExclusions,
+} from '@/lib/import-exclusions';
+import type { Exclusions } from '@/lib/import-exclusions';
 import { index } from '@/routes/case-studies';
 import { create, store, template } from '@/routes/case-studies/import';
 import type { BreadcrumbItem } from '@/types';
@@ -60,7 +71,7 @@ type Props = {
 };
 
 const STALE_FIXES =
-    'غيّرت تصحيحات بعد آخر فحص. اضغط «إعادة الفحص» قبل الاستيراد.';
+    'غيّرت تصحيحات أو استثناءات بعد آخر فحص. اضغط «إعادة الفحص» قبل الاستيراد.';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'دراسات الحالة', href: index() },
@@ -74,7 +85,8 @@ function ResultAlert({ result }: { result: ImportResult }) {
                 <span>
                     أُنشئت {result.count} دراسة بأرقام صادر من{' '}
                     <LtrText>{result.first_number}</LtrText> إلى{' '}
-                    <LtrText>{result.last_number}</LtrText>.
+                    <LtrText>{result.last_number}</LtrText>.{' '}
+                    {excludedNote(result.excluded)}
                 </span>
                 <Button asChild variant="outline" className="min-h-11">
                     <Link
@@ -101,6 +113,9 @@ export default function ImportCaseStudies({
     // What the user typed into the fields, and what the last check was made with: the save sends the second.
     const [corrections, setCorrections] = useState<Corrections>({});
     const [checked, setChecked] = useState<Corrections>({});
+    // The rows left out, and the rows the last check left out: the save sends the second.
+    const [excluded, setExcluded] = useState<Exclusions>([]);
+    const [checkedExcluded, setCheckedExcluded] = useState<Exclusions>([]);
     const [inputKey, setInputKey] = useState(0);
     const [checking, setChecking] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -121,13 +136,21 @@ export default function ImportCaseStudies({
     const saved = preview
         ? savedRows(preview.summary.rows, preview.diffs.rows, choices)
         : 0;
-    const changed = !sameCorrections(corrections, checked);
+    // What a row left out was typed for is ignored, so it never makes the check stale.
+    const sent = correctionsWithoutExcluded(corrections, excluded);
+    const changed =
+        !sameCorrections(sent, checked) ||
+        !sameExclusions(excluded, checkedExcluded);
+
+    const canRecheck =
+        hasCorrections(corrections) || hasExclusions(excluded) || changed;
 
     // A new check, file or choice makes the last check stale: the import needs a check of exactly what it sends.
     const stale = () => {
         setPreview(null);
         setChoices({});
         setChecked({});
+        setCheckedExcluded([]);
         setProblem(null);
         setCheckErrors({});
         form.clearErrors();
@@ -141,6 +164,7 @@ export default function ImportCaseStudies({
 
         if (!sameFile(file, next)) {
             setCorrections({});
+            setExcluded([]);
         }
 
         setFile(next);
@@ -152,7 +176,7 @@ export default function ImportCaseStudies({
         setMode(next);
     };
 
-    const runCheck = async (fixes: Corrections) => {
+    const runCheck = async (fixes: Corrections, rows: Exclusions) => {
         const problems = {
             ...modeErrors(mode, today),
             ...(file === null ? { file: 'اختر ملف إكسل.' } : {}),
@@ -172,7 +196,7 @@ export default function ImportCaseStudies({
         setCheckErrors({});
 
         try {
-            const plan = await previewImport(file, mode, fixes);
+            const plan = await previewImport(file, mode, fixes, rows);
 
             setPreview(plan);
             const earlier = preview?.diffs.rows ?? [];
@@ -181,13 +205,14 @@ export default function ImportCaseStudies({
                 keepChoices(before, earlier, plan.diffs.rows),
             );
             setChecked(fixes);
+            setCheckedExcluded(rows);
         } catch (error) {
             const refused = error instanceof PreviewError ? error : null;
 
             setCheckErrors(refused?.fields ?? {});
             setProblem(
                 refused?.status === 422
-                    ? (refused.fields.corrections ?? null)
+                    ? refusedFixes(refused.fields)
                     : previewFailureMessage(refused?.status ?? 0),
             );
         } finally {
@@ -196,7 +221,7 @@ export default function ImportCaseStudies({
     };
 
     // Both buttons read the file with the cells fixed on the page, so typed fixes survive a new check.
-    const recheck = () => runCheck(corrections);
+    const recheck = () => runCheck(sent, excluded);
     const check = recheck;
 
     const run = () => {
@@ -211,6 +236,7 @@ export default function ImportCaseStudies({
             ...modeFields(mode),
             choices: choicesPayload(preview.diffs.rows, choices),
             ...correctionsField(checked),
+            ...exclusionsField(checkedExcluded),
         }));
         form.post(store.url(), {
             forceFormData: true,
@@ -221,6 +247,8 @@ export default function ImportCaseStudies({
                 setChoices({});
                 setCorrections({});
                 setChecked({});
+                setExcluded([]);
+                setCheckedExcluded([]);
                 setInputKey((key) => key + 1);
             },
         });
@@ -318,6 +346,17 @@ export default function ImportCaseStudies({
                                 setCorrections((before) =>
                                     withCorrection(before, row, key, text),
                                 ),
+                            exclusion: {
+                                rows: excluded,
+                                onExclude: (row) =>
+                                    setExcluded((before) =>
+                                        excludeRow(before, row),
+                                    ),
+                                onRestore: (row) =>
+                                    setExcluded((before) =>
+                                        restoreRow(before, row),
+                                    ),
+                            },
                         }}
                     />
                 )}
@@ -344,7 +383,7 @@ export default function ImportCaseStudies({
                     >
                         فحص الملف
                     </Button>
-                    {preview && hasCorrections(corrections) && (
+                    {preview && canRecheck && (
                         <Button
                             type="button"
                             variant="outline"

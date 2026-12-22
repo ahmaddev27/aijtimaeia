@@ -31,6 +31,12 @@ final readonly class ImportCorrections
         return new self($rows);
     }
 
+    /** The corrections without the rows the user left out: what was typed for a row that is not imported is ignored everywhere. */
+    public function without(ImportExclusions $exclusions): self
+    {
+        return new self(array_diff_key($this->rows, array_flip($exclusions->rows)));
+    }
+
     public function isEmpty(): bool
     {
         return $this->rows === [];

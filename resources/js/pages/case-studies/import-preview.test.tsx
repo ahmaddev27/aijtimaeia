@@ -177,3 +177,79 @@ describe('ImportPreviewPanel fields to fix the failed cells', () => {
         expect(screen.queryByText('خلايا صُحّحت (1)')).toBeNull();
     });
 });
+
+describe('ImportPreviewPanel rows left out of the import', () => {
+    function withExclusion(rows: number[] = []) {
+        const onExclude = vi.fn();
+        const onRestore = vi.fn();
+
+        render(
+            <ImportPreviewPanel
+                preview={PREVIEW}
+                correcting={{
+                    allowed: ALLOWED,
+                    corrections: {},
+                    onCorrect: vi.fn(),
+                    exclusion: { rows, onExclude, onRestore },
+                }}
+            />,
+        );
+
+        return { onExclude, onRestore };
+    }
+
+    it('offers no button when the page does not offer exclusion', () => {
+        panel();
+
+        expect(
+            screen.queryAllByRole('button', { name: /استثناء الصف/ }),
+        ).toHaveLength(0);
+    });
+
+    it('offers the button on a row with an error, a row-level error too', () => {
+        withExclusion();
+
+        expect(
+            screen.getAllByRole('button', { name: 'استثناء الصف 2' }),
+        ).not.toHaveLength(0);
+        expect(
+            screen.getAllByRole('button', { name: 'استثناء الصف 5' }),
+        ).not.toHaveLength(0);
+    });
+
+    it('reports the row that is left out', () => {
+        const { onExclude } = withExclusion();
+
+        fireEvent.click(
+            screen.getAllByRole('button', { name: 'استثناء الصف 3' })[0],
+        );
+
+        expect(onExclude).toHaveBeenCalledWith(3);
+    });
+
+    it('moves a row left out from the errors to its own list', () => {
+        withExclusion([3]);
+
+        expect(screen.getByText('صفوف مستثناة (1)')).toBeTruthy();
+        expect(
+            screen.queryAllByRole('button', { name: 'استثناء الصف 3' }),
+        ).toHaveLength(0);
+        expect(screen.queryAllByLabelText(/في الصف 3$/)).toHaveLength(0);
+        expect(screen.getByText('أخطاء تمنع الاستيراد (3)')).toBeTruthy();
+    });
+
+    it('brings the row back with the restore button', () => {
+        const { onRestore } = withExclusion([3]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'إرجاع الصف 3' }));
+
+        expect(onRestore).toHaveBeenCalledWith(3);
+    });
+
+    it('shows no list while no row is left out', () => {
+        withExclusion();
+
+        expect(screen.queryByText(/صفوف مستثناة/)).toBeNull();
+    });
+});
+

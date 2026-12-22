@@ -34,6 +34,17 @@ import {
     unchosen,
 } from '@/lib/import-diff';
 import type { Choices } from '@/lib/import-diff';
+import {
+    correctionsWithoutExcluded,
+    excludedNote,
+    excludeRow,
+    exclusionsField,
+    hasExclusions,
+    refusedFixes,
+    restoreRow,
+    sameExclusions,
+} from '@/lib/import-exclusions';
+import type { Exclusions } from '@/lib/import-exclusions';
 import { ImportPreviewPanel } from '@/pages/case-studies/import-preview';
 import { create, store, template } from '@/routes/governorate/cases/import';
 import type { BreadcrumbItem } from '@/types';
@@ -46,7 +57,7 @@ type Props = {
 };
 
 const STALE_FIXES =
-    'غيّرت تصحيحات بعد آخر فحص. اضغط «إعادة الفحص» قبل الحفظ.';
+    'غيّرت تصحيحات أو استثناءات بعد آخر فحص. اضغط «إعادة الفحص» قبل الحفظ.';
 
 const TITLE = 'استيراد حالات من إكسل';
 
@@ -67,6 +78,9 @@ export default function ImportGovernorateCases({
     // What the user typed into the fields, and what the last check was made with: the save sends the second.
     const [corrections, setCorrections] = useState<Corrections>({});
     const [checked, setChecked] = useState<Corrections>({});
+    // The rows left out, and the rows the last check left out: the save sends the second.
+    const [excluded, setExcluded] = useState<Exclusions>([]);
+    const [checkedExcluded, setCheckedExcluded] = useState<Exclusions>([]);
     const [inputKey, setInputKey] = useState(0);
     const [checking, setChecking] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -80,13 +94,21 @@ export default function ImportGovernorateCases({
     const saved = preview
         ? savedRows(preview.summary.rows, preview.diffs.rows, choices)
         : 0;
-    const changed = !sameCorrections(corrections, checked);
+    // What a row left out was typed for is ignored, so it never makes the check stale.
+    const sent = correctionsWithoutExcluded(corrections, excluded);
+    const changed =
+        !sameCorrections(sent, checked) ||
+        !sameExclusions(excluded, checkedExcluded);
+
+    const canRecheck =
+        hasCorrections(corrections) || hasExclusions(excluded) || changed;
 
     // A new check, file or choice makes the last check stale: the import needs a check of exactly what it sends.
     const stale = () => {
         setPreview(null);
         setChoices({});
         setChecked({});
+        setCheckedExcluded([]);
         setProblem(null);
         setCheckErrors({});
         form.clearErrors();
@@ -100,12 +122,13 @@ export default function ImportGovernorateCases({
 
         if (!sameFile(file, next)) {
             setCorrections({});
+            setExcluded([]);
         }
 
         setFile(next);
     };
 
-    const runCheck = async (fixes: Corrections) => {
+    const runCheck = async (fixes: Corrections, rows: Exclusions) => {
         if (file === null || file.size > MAX_FILE_BYTES) {
             setCheckErrors({
                 file:
@@ -122,7 +145,7 @@ export default function ImportGovernorateCases({
         setCheckErrors({});
 
         try {
-            const plan = await previewCaseImport(file, fixes);
+            const plan = await previewCaseImport(file, fixes, rows);
 
             setPreview(plan);
             const earlier = preview?.diffs.rows ?? [];
@@ -131,13 +154,14 @@ export default function ImportGovernorateCases({
                 keepChoices(before, earlier, plan.diffs.rows),
             );
             setChecked(fixes);
+            setCheckedExcluded(rows);
         } catch (error) {
             const refused = error instanceof PreviewError ? error : null;
 
             setCheckErrors(refused?.fields ?? {});
             setProblem(
                 refused?.status === 422
-                    ? (refused.fields.corrections ?? null)
+                    ? refusedFixes(refused.fields)
                     : previewFailureMessage(refused?.status ?? 0),
             );
         } finally {
@@ -146,7 +170,7 @@ export default function ImportGovernorateCases({
     };
 
     // Both buttons read the file with the cells fixed on the page, so typed fixes survive a new check.
-    const recheck = () => runCheck(corrections);
+    const recheck = () => runCheck(sent, excluded);
     const check = recheck;
 
     const run = () => {
@@ -159,6 +183,7 @@ export default function ImportGovernorateCases({
             file_sha256: preview.file_sha256,
             choices: choicesPayload(preview.diffs.rows, choices),
             ...correctionsField(checked),
+            ...exclusionsField(checkedExcluded),
         }));
         form.post(store.url(), {
             forceFormData: true,
@@ -169,6 +194,8 @@ export default function ImportGovernorateCases({
                 setChoices({});
                 setCorrections({});
                 setChecked({});
+                setExcluded([]);
+                setCheckedExcluded([]);
                 setInputKey((key) => key + 1);
             },
         });
@@ -195,7 +222,7 @@ export default function ImportGovernorateCases({
                 {result && (
                     <AppAlert tone="success" title="تمت الإضافة">
                         أُضيفت {result.count} حالة وهي مقبولة، ويمكن اختيارها
-                        في كتاب جديد.
+                        في كتاب جديد. {excludedNote(result.excluded)}
                     </AppAlert>
                 )}
                 {problem && <AppAlert tone="error">{problem}</AppAlert>}
@@ -230,6 +257,17 @@ export default function ImportGovernorateCases({
                                 setCorrections((before) =>
                                     withCorrection(before, row, key, text),
                                 ),
+                            exclusion: {
+                                rows: excluded,
+                                onExclude: (row) =>
+                                    setExcluded((before) =>
+                                        excludeRow(before, row),
+                                    ),
+                                onRestore: (row) =>
+                                    setExcluded((before) =>
+                                        restoreRow(before, row),
+                                    ),
+                            },
                         }}
                     />
                 )}
@@ -256,7 +294,7 @@ export default function ImportGovernorateCases({
                     >
                         فحص الملف
                     </Button>
-                    {preview && hasCorrections(corrections) && (
+                    {preview && canRecheck && (
                         <Button
                             type="button"
                             variant="outline"
