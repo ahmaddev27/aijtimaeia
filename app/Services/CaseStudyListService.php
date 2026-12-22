@@ -17,7 +17,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 /** What the case-study list screen shows: one page of rows (filtered, sorted from the allow-list) and the filter options. */
 class CaseStudyListService
 {
-    public const PER_PAGE_OPTIONS = [25, 50, 100];
+    public const PER_PAGE_OPTIONS = [25, 50, 100, 200];
 
     public const DEFAULT_PER_PAGE = 50;
 

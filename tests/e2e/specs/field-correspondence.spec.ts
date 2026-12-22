@@ -29,14 +29,14 @@ test.describe('field correspondence from the list (researcher)', () => {
     test.describe.configure({ mode: 'serial' });
     test.use({ storageState: stateFile('researcher') });
 
-    test('locks the selection to one governorate, then clears it when a filter changes', async ({
+    test('lets two governorates be ticked together, then clears the selection when a filter changes', async ({
         page,
     }) => {
         await page.goto('/case-studies?status=disbursed');
         await box(page, field.a1.number).check();
 
-        await expect(box(page, field.b.number)).toBeDisabled();
-        await expect(page.getByText('محافظة غير').first()).toBeVisible();
+        await expect(box(page, field.b.number)).toBeEnabled();
+        await expect(page.getByText('محافظة غير')).toHaveCount(0);
         await expect(box(page, field.a2.number)).toBeEnabled();
         await expect(
             page.getByRole('button', { name: 'إرسال مراسلة (1)' }),

@@ -1,5 +1,5 @@
-/** The most studies one correspondence takes; the server refuses more (CorrespondenceService::MAX_STUDIES). */
-export const MAX_SELECTED = 100;
+/** The most studies one letter or one bulk delete takes; the server refuses more (CorrespondenceService::MAX_STUDIES). */
+export const MAX_SELECTED = 200;
 
 export type SelectableRow = {
     id: number;
@@ -8,98 +8,114 @@ export type SelectableRow = {
     governorate: string | null;
     currency: string | null;
     currency_label: string | null;
+    amount?: string | null;
     status: { value: string; label: string };
-    /** The study's current letter: one letter per study, so a row with one is printed, never ticked. */
+    /** The study's current letter: one letter per study, so a row with one is printed, never lettered again. */
     correspondence?: StudyLetter | null;
 };
 
 export type StudyLetter = { id: number; number: string };
 
-/** Only a disbursed study with a governorate and a currency can join a correspondence (decision of 2026-12-09). */
+/** What the user may do with a ticked study: send a letter, delete it, and delete one that is disbursed. */
+export type SelectionRights = {
+    letter: boolean;
+    delete: boolean;
+    deleteDisbursed: boolean;
+};
+
 export function isDisbursed(row: SelectableRow): boolean {
     return row.status.value === 'disbursed';
 }
 
-function hasScope(row: SelectableRow): boolean {
-    return row.governorate_id !== null && row.currency !== null;
-}
-
-/** A row can join a new letter when it has a scope and no letter yet. */
-function canJoin(row: SelectableRow): boolean {
-    return hasScope(row) && !row.correspondence;
-}
-
 /**
- * Why a row cannot be ticked now, or null when it can. The first ticked study fixes the governorate and the currency
- * for the rest; a ticked row can always be unticked.
+ * Why one study cannot get a letter on its own, or null: only a disbursed study with a currency and no letter yet can
+ * (decision of 2026-12-09). Its governorate does not matter: a group letter may mix governorates (2026-12-22).
  */
+export function letterBlockedReason(row: SelectableRow): string | null {
+    if (row.currency === null) {
+        return 'لا عملة لهذه الدراسة';
+    }
+
+    return row.correspondence
+        ? `لها مراسلة رقم ${row.correspondence.number}`
+        : null;
+}
+
+function canSendLetter(row: SelectableRow, rights: SelectionRights): boolean {
+    return (
+        rights.letter && isDisbursed(row) && letterBlockedReason(row) === null
+    );
+}
+
+/** The delete rule of the server (CaseStudyPolicy::delete): a disbursed study also needs the permission to revert. */
+function canDelete(row: SelectableRow, rights: SelectionRights): boolean {
+    return isDisbursed(row) ? rights.deleteDisbursed : rights.delete;
+}
+
+/** A row can be ticked when the user may send a letter for it or delete it. */
+export function isTickable(
+    row: SelectableRow,
+    rights: SelectionRights,
+): boolean {
+    return canSendLetter(row, rights) || canDelete(row, rights);
+}
+
+/** Why a row cannot be ticked now, or null when it can. A ticked row can always be unticked. */
 export function blockedReason(
     row: SelectableRow,
     chosen: SelectableRow[],
+    rights: SelectionRights,
 ): string | null {
-    if (chosen.some((other) => other.id === row.id)) {
+    if (contains(chosen, row.id)) {
         return null;
     }
 
-    if (!hasScope(row)) {
-        return 'لا محافظة أو عملة لهذه الدراسة';
-    }
-
-    if (row.correspondence) {
-        return `لها مراسلة رقم ${row.correspondence.number}`;
-    }
-
-    if (chosen.length === 0) {
+    if (!isTickable(row, rights)) {
         return null;
     }
 
-    const first = chosen[0];
-
-    if (chosen.length >= MAX_SELECTED) {
-        return `الحد الأقصى ${MAX_SELECTED} دراسة في المراسلة`;
-    }
-
-    if (row.governorate_id !== first.governorate_id) {
-        return `محافظة غير ${first.governorate ?? 'المحافظة المختارة'}`;
-    }
-
-    if (row.currency !== first.currency) {
-        return `عملة غير ${first.currency_label ?? 'العملة المختارة'}`;
-    }
-
-    return null;
+    return chosen.length >= MAX_SELECTED
+        ? `الحد الأقصى ${MAX_SELECTED} دراسة في المرة الواحدة`
+        : null;
 }
 
 function contains(list: SelectableRow[], id: number): boolean {
     return list.some((row) => row.id === id);
 }
 
-/** The ticked rows, or else the first row that could be ticked: what the others must match. */
-function scopeOf<T extends SelectableRow>(rows: T[], chosen: T[]): T[] {
-    if (chosen.length > 0) {
-        return chosen;
+/**
+ * Why «إرسال مراسلة» is off for these ticked studies, or null when a letter can be made: every one must be a
+ * disbursed study with no letter yet, and all in one currency (the letter has one total). Governorates may differ.
+ */
+export function sendBlockedReason(chosen: SelectableRow[]): string | null {
+    if (chosen.some((row) => !isDisbursed(row))) {
+        return 'المراسلة للدراسات «تم الصرف» فقط؛ ألغِ تحديد غيرها.';
     }
 
-    const first = rows.find((row) => isDisbursed(row) && canJoin(row));
+    const lettered = chosen.find((row) => row.correspondence);
 
-    return first === undefined ? [] : [first];
+    if (lettered?.correspondence) {
+        return `للدراسة ${lettered.number} مراسلة رقم ${lettered.correspondence.number}؛ ألغِ تحديدها.`;
+    }
+
+    if (chosen.some((row) => row.currency === null)) {
+        return 'لدراسة محددة لا عملة؛ ألغِ تحديدها.';
+    }
+
+    return new Set(chosen.map((row) => row.currency)).size > 1
+        ? 'العملات مختلفة؛ لا تُجمع عملتان في مراسلة واحدة.'
+        : null;
 }
 
-/** The rows of a page that «تحديد الكل» would tick: disbursed, matching the scope, in the room that is left. */
+/** The rows of a page that «تحديد الكل» would tick: the tickable ones not ticked yet, in the room that is left. */
 export function pickablePageRows<T extends SelectableRow>(
     rows: T[],
     chosen: T[],
+    rights: SelectionRights,
 ): T[] {
-    const scope = scopeOf(rows, chosen);
-
     return rows
-        .filter(
-            (row) =>
-                isDisbursed(row) &&
-                !contains(chosen, row.id) &&
-                blockedReason(row, scope) === null,
-        )
-        .slice(0, MAX_SELECTED - chosen.length);
+        .filter((row) => !contains(chosen, row.id) && isTickable(row, rights))
+        .slice(0, Math.max(0, MAX_SELECTED - chosen.length));
 }
 
 /** The ticked rows after «تحديد الكل» is switched on or off for this page. */
@@ -107,22 +123,55 @@ export function togglePageSelection<T extends SelectableRow>(
     rows: T[],
     chosen: T[],
     checked: boolean,
+    rights: SelectionRights,
 ): T[] {
     if (!checked) {
         return chosen.filter((other) => !contains(rows, other.id));
     }
 
-    return [...chosen, ...pickablePageRows(rows, chosen)];
+    return [...chosen, ...pickablePageRows(rows, chosen, rights)];
 }
 
 /** The header box is on when every row this page could add is already ticked, and there is one ticked here. */
 export function pageFullyChosen(
     rows: SelectableRow[],
     chosen: SelectableRow[],
+    rights: SelectionRights,
 ): boolean {
     const here = rows.some((row) => contains(chosen, row.id));
 
-    return here && pickablePageRows(rows, chosen).length === 0;
+    return here && pickablePageRows(rows, chosen, rights).length === 0;
+}
+
+/** What a bulk delete tells the user first: how many, and how many of them were paid, with the total per currency. */
+export type DeleteSummary = {
+    count: number;
+    disbursed: number;
+    /** The amounts of the disbursed ones, summed per currency (never across currencies). */
+    totals: { currency: string; amount: string }[];
+};
+
+/** Sums to two decimals; a bulk delete holds at most 200 studies, so floats stay exact enough once rounded to cents. */
+export function summarizeDelete(chosen: SelectableRow[]): DeleteSummary {
+    const paid = chosen.filter(isDisbursed);
+    const cents = new Map<string, number>();
+
+    for (const row of paid) {
+        const label = row.currency_label ?? '';
+        cents.set(
+            label,
+            (cents.get(label) ?? 0) + Math.round(Number(row.amount ?? 0) * 100),
+        );
+    }
+
+    return {
+        count: chosen.length,
+        disbursed: paid.length,
+        totals: [...cents.entries()].map(([currency, total]) => ({
+            currency,
+            amount: (total / 100).toFixed(2),
+        })),
+    };
 }
 
 const NOT_A_FILTER = ['page', 'per_page', 'sort', 'dir'];

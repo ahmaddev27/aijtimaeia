@@ -16,5 +16,6 @@ final readonly class CorrespondenceLine
         public string $task,
         public string $amount,
         public Currency $currency,
+        public ?string $governorate = null,
     ) {}
 }

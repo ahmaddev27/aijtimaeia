@@ -71,11 +71,13 @@ export default function CorrespondenceCreate({
             }).filter(([, value]) => value !== null && value !== ''),
         ) as Record<string, string | number>;
 
-    const pickScope = (key: string) => (value: string | null) => {
-        // Studies of another governorate or currency can never join this letter.
+    // Studies of another currency can never join this letter; the governorate only narrows the list: a letter may mix them.
+    const pickCurrency = (value: string | null) => {
         setChosen([]);
-        go(query({ [key]: value, page: null }));
+        go(query({ currency: value, page: null }));
     };
+    const pickGovernorate = (value: string | null) =>
+        go(query({ governorate_id: value, page: null }));
 
     const active = [filters.governorate_id, filters.currency, filters.q].filter(
         Boolean,
@@ -116,7 +118,6 @@ export default function CorrespondenceCreate({
         form.transform((data) => ({
             ...data,
             study_ids: chosen.map((row) => row.id),
-            governorate_id: filters.governorate_id,
             currency: filters.currency,
         }));
         form.post(store.url());
@@ -130,7 +131,7 @@ export default function CorrespondenceCreate({
             <PageContainer>
                 <PageHeader
                     title="مراسلة جماعية جديدة"
-                    description="اختر المحافظة والعملة، ثم الدراسات «تم الصرف». كل الدراسات في المراسلة من محافظة واحدة وبعملة واحدة. الدراسة التي لها مراسلة لا تظهر هنا؛ اطبعها من قائمة الدراسات."
+                    description="اختر العملة، ثم الدراسات «تم الصرف». كل الدراسات في المراسلة بعملة واحدة، ويجوز أن تكون من أكثر من محافظة (والمحافظة هنا للتصفية فقط). الدراسة التي لها مراسلة لا تظهر هنا؛ اطبعها من قائمة الدراسات."
                 />
 
                 {error && <AppAlert tone="error">{error}</AppAlert>}
@@ -148,15 +149,15 @@ export default function CorrespondenceCreate({
                         label="المحافظة"
                         value={filters.governorate_id ?? undefined}
                         options={toOptions(options.governorates)}
-                        allLabel="اختر المحافظة"
-                        onChange={pickScope('governorate_id')}
+                        allLabel="كل المحافظات"
+                        onChange={pickGovernorate}
                     />
                     <FilterSelect
                         label="العملة"
                         value={filters.currency ?? undefined}
                         options={options.currencies}
                         allLabel="اختر العملة"
-                        onChange={pickScope('currency')}
+                        onChange={pickCurrency}
                     />
                     <FilterText
                         label="بحث بالاسم أو الهوية أو الجوال"
@@ -171,7 +172,7 @@ export default function CorrespondenceCreate({
                 {candidates === null ? (
                     <EmptyState
                         kind="none"
-                        title="اختر المحافظة والعملة لعرض الدراسات"
+                        title="اختر العملة لعرض الدراسات"
                     />
                 ) : rows.length === 0 && !busy ? (
                     <EmptyState kind="none" title="لا توجد دراسات «تم الصرف» مؤهلة" />
@@ -191,6 +192,7 @@ export default function CorrespondenceCreate({
                                     </Th>
                                     <Th>رقم الصادر</Th>
                                     <Th className="min-w-56">الاسم</Th>
+                                    <Th>المحافظة</Th>
                                     <Th>رقم الهوية</Th>
                                     <Th>رقم الجوال</Th>
                                     <Th>المبلغ</Th>
@@ -212,6 +214,7 @@ export default function CorrespondenceCreate({
                                             <LtrText>{row.number}</LtrText>
                                         </Td>
                                         <Td>{row.name ?? '—'}</Td>
+                                        <Td>{row.governorate ?? '—'}</Td>
                                         <Td>
                                             <LtrText>
                                                 {row.national_id ?? '—'}
@@ -248,6 +251,7 @@ export default function CorrespondenceCreate({
                                         </span>
                                         <span className="text-sm text-muted-foreground">
                                             <LtrText>{row.number}</LtrText> ·{' '}
+                                            {row.governorate ?? '—'} ·{' '}
                                             {row.amount_text}
                                         </span>
                                     </div>

@@ -30,7 +30,7 @@ class EloquentCorrespondenceStudyRepository implements CorrespondenceStudyReposi
 
     public function __construct(private readonly PersonSearchRepository $persons) {}
 
-    public function eligiblePage(int $governorateId, Currency $currency, SearchQuery $person, int $perPage): LengthAwarePaginator
+    public function eligiblePage(?int $governorateId, Currency $currency, SearchQuery $person, int $perPage): LengthAwarePaginator
     {
         return $this->pageQuery($governorateId, $currency, $person)->paginate($perPage)->withQueryString();
     }
@@ -40,10 +40,10 @@ class EloquentCorrespondenceStudyRepository implements CorrespondenceStudyReposi
      *
      * @return Builder<CaseStudy>
      */
-    public function pageQuery(int $governorateId, Currency $currency, SearchQuery $person): Builder
+    public function pageQuery(?int $governorateId, Currency $currency, SearchQuery $person): Builder
     {
         $query = $this->eligible(CaseStudy::query()->select(self::COLUMNS))
-            ->where('governorate_id', $governorateId)
+            ->when($governorateId !== null, fn (Builder $studies) => $studies->where('governorate_id', $governorateId))
             ->where('currency', $currency->value)
             ->whereNotExists(fn (QueryBuilder $letters) => $this->currentLetterOf($letters));
 

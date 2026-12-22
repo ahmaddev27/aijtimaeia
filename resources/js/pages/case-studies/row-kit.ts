@@ -1,7 +1,7 @@
 import type { ActionRow, RowActionKit } from '@/components/row-actions';
 import { edit, letter, show } from '@/routes/case-studies';
 import { pdf } from '@/routes/correspondences';
-import { blockedReason } from './selection';
+import { letterBlockedReason } from './selection';
 import type { SelectableRow } from './selection';
 
 /** A row of the studies list as its icons read it: the selection rules and the icon rules in one row. */
@@ -22,7 +22,7 @@ export const studyRowKit: RowActionKit<StudyActionRow> = {
         disburse: (id) => show.url(id, { query: { send: 1 } }),
         letterPdf: (letterId) => pdf(letterId).url,
     },
-    askBlocked: (row) => blockedReason(row, []),
+    askBlocked: (row) => letterBlockedReason(row),
     // Edit follows the server's rule (CaseStudyEditService::lockPending): a pending study only.
     changeable: (row) => row.status.value === 'pending',
     // Delete takes any status; a disbursed study also needs the permission to revert a disbursement (CaseStudyPolicy::delete).

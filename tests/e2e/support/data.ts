@@ -93,7 +93,15 @@ export type SeedData = {
     };
     /** Studies for the field-correspondence specs (#280). */
     field_correspondence: Record<
-        'a1' | 'a2' | 'b' | 'pending' | 'pending_ro',
+        | 'a1'
+        | 'a2'
+        | 'b'
+        | 'pending'
+        | 'pending_ro'
+        | 'mix_a'
+        | 'mix_b'
+        | 'del_a'
+        | 'del_b',
         SeededCase
     >;
     /** What the studies sent by governorate A add to its home page (#281): counts and the paid amounts per currency. */

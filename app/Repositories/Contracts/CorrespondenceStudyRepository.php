@@ -15,12 +15,12 @@ use Illuminate\Support\Collection;
 interface CorrespondenceStudyRepository
 {
     /**
-     * One page of the eligible studies of one governorate and one currency, newest first, optionally narrowed
-     * to the persons a name, national id or phone search matches.
+     * One page of the eligible studies of one currency (of one governorate too, when one is given), newest first,
+     * optionally narrowed to the persons a name, national id or phone search matches.
      *
      * @return LengthAwarePaginator<int, CaseStudy>
      */
-    public function eligiblePage(int $governorateId, Currency $currency, SearchQuery $person, int $perPage): LengthAwarePaginator;
+    public function eligiblePage(?int $governorateId, Currency $currency, SearchQuery $person, int $perPage): LengthAwarePaginator;
 
     /**
      * The eligible studies among these ids, locked for the rest of the transaction, so the amounts read here

@@ -109,6 +109,9 @@ const IGNORED_WITHOUT_PERIOD = [
 
 type Query = Record<string, string | number | null | undefined>;
 
+/** The page sizes the server takes (PER_PAGE_OPTIONS of the list service). */
+const PER_PAGE_OPTIONS = [25, 50, 100, 200] as const;
+
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'حالات إنسانية', href: index() },
 ];
@@ -437,6 +440,11 @@ export default function ExternalCasesIndex({
                     page={cases.page}
                     lastPage={cases.last_page}
                     onPage={toPage}
+                    perPage={cases.per_page}
+                    perPageOptions={PER_PAGE_OPTIONS}
+                    onPerPage={(perPage) =>
+                        go(query({ per_page: perPage, page: null }))
+                    }
                 />
             </PageContainer>
             {askedId !== null && (

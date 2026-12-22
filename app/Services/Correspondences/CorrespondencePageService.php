@@ -2,6 +2,7 @@
 
 namespace App\Services\Correspondences;
 
+use App\Enums\CorrespondenceKind;
 use App\Enums\Currency;
 use App\Models\CaseStudy;
 use App\Models\Correspondence;
@@ -41,11 +42,11 @@ class CorrespondencePageService
     }
 
     /**
-     * One page of the eligible studies of a governorate and a currency; a study that already has its letter is not among them.
+     * One page of the eligible studies of a currency, all governorates or one; a study that already has its letter is not among them.
      *
      * @return array<string, mixed>
      */
-    public function candidates(int $governorateId, Currency $currency, ?string $search, int $perPage = self::PER_PAGE): array
+    public function candidates(?int $governorateId, Currency $currency, ?string $search, int $perPage = self::PER_PAGE): array
     {
         $page = $this->studies->eligiblePage($governorateId, $currency, $this->classifier->classify($search), $perPage);
         $items = collect($page->items());
@@ -78,7 +79,7 @@ class CorrespondencePageService
             'date' => $this->presenter->date($letter->letter_date),
             'kind' => $letter->kind->value,
             'kind_label' => $letter->kind->label(),
-            'governorate' => $letter->governorate_name,
+            'governorate' => $letter->governorate_name ?? ($letter->kind === CorrespondenceKind::Group ? __('correspondences.several_governorates') : null),
             'currency_label' => $letter->currency->label(),
             'total_text' => Money::exact($letter->total_amount, $letter->currency),
             'studies_count' => $letter->studies_count,
@@ -97,6 +98,7 @@ class CorrespondencePageService
             'name' => $snapshot['full_name'] ?? null,
             'national_id' => $snapshot['national_id'] ?? null,
             'phone' => $snapshot['phone_primary'] ?? null,
+            'governorate' => $study->governorate_id === null ? null : ($this->lookups->governorates()[$study->governorate_id] ?? null),
             'amount_text' => $study->amount === null || $study->currency === null ? Money::PLACEHOLDER : Money::exact((string) $study->amount, $study->currency),
         ];
     }

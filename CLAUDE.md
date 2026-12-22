@@ -76,7 +76,7 @@ Controllers → Services → Repositories → Models.
 - **Columns:** select explicit columns; never `SELECT *` on large tables.
 - **No queries inside loops.** `Model::preventLazyLoading()` is enabled outside production, so N+1 fails loudly.
 - **Lookup names** (governorates, sectors, regions, org tasks, committees) come from cached id→name maps, not JOINs. A page of 100 people costs 2 queries: rows and count.
-- **Sorting and paging:** sort only by allow-listed indexed columns; page size is at most 100.
+- **Sorting and paging:** sort only by allow-listed indexed columns; page size is at most 200.
 - **Far pages:** use a deferred join (IDs from the index first, then rows by primary key).
 - **Name search:**
   - Uses `search_name`, the name after ArabicNormalizer.

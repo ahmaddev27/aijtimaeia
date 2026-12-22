@@ -22,12 +22,13 @@ use Illuminate\Validation\ValidationException;
  * Creates a correspondence (#247). One transaction: the chosen studies are re-read under a row lock (the client's
  * ids are the only thing trusted, never an amount), the rules are checked on what was read, the outgoing number is
  * reserved last so its lock stays short, and the letter keeps the amounts, the recipient and the signatory as
- * they are now. A group is one governorate and one currency: amounts are never summed across currencies.
+ * they are now. A group is one currency but may mix governorates (the letter goes to the leadership, not to a
+ * governorate; decision of 2026-12-22): amounts are never summed across currencies.
  */
 class CorrespondenceService
 {
     /** A group is one printed table; this also bounds the rows one transaction writes. */
-    public const MAX_STUDIES = 100;
+    public const MAX_STUDIES = 200;
 
     public const MIN_GROUP_STUDIES = 2;
 
@@ -113,8 +114,9 @@ class CorrespondenceService
     }
 
     /**
-     * The one governorate and the one currency of a group. An individual letter takes its study's own values;
-     * a client-sent governorate or currency must agree with what was read.
+     * The one currency of a letter and its governorate: an individual letter takes its study's own, a group takes the
+     * governorate its studies share and none (null) when they come from several. A client-sent currency, or the
+     * governorate of an individual letter, must agree with what was read.
      *
      * @param  Collection<int, CaseStudy>  $studies
      * @return array{0: int|null, 1: Currency}
@@ -129,13 +131,8 @@ class CorrespondenceService
             throw $this->refused('mixed_currencies');
         }
 
-        $isGroup = $input->kind === CorrespondenceKind::Group;
-        if ($isGroup && ($governorates->count() !== 1 || $governorates->first() === null)) {
-            throw $this->refused('mixed_governorates');
-        }
-
-        $governorateId = $governorates->first() === null ? null : (int) $governorates->first();
-        if ($input->governorateId !== null && $input->governorateId !== $governorateId) {
+        $governorateId = $governorates->count() === 1 && $governorates->first() !== null ? (int) $governorates->first() : null;
+        if ($input->kind === CorrespondenceKind::Individual && $input->governorateId !== null && $input->governorateId !== $governorateId) {
             throw $this->refused('mixed_governorates');
         }
         if ($input->currency !== null && $input->currency !== $currency) {

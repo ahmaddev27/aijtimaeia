@@ -37,6 +37,8 @@ Route::middleware(['auth', 'permission:case_studies.export', 'throttle:export'])
 });
 
 Route::middleware(['auth', 'permission:case_studies.delete'])->group(function () {
+    // A fixed path, so «bulk-delete» is never read as an id; the studies travel in the body.
+    Route::post('case-studies/bulk-delete', [CaseStudyController::class, 'bulkDestroy'])->name('case-studies.bulk-destroy');
     Route::delete('case-studies/{caseStudy}', [CaseStudyController::class, 'destroy'])
         ->whereNumber('caseStudy')
         ->name('case-studies.destroy');

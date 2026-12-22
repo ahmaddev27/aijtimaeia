@@ -89,3 +89,73 @@ it('lists the letters and shares the page props', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('correspondences/index')->has('correspondences.data', 1)->where('can.create', true));
 });
+
+/** A group letter of two studies from two governorates, as the create route makes it. */
+function mixedGroupLetter(): Correspondence
+{
+    $ids = [
+        Corr::study(Governorate::factory()->create(['name' => 'محافظة السهل']))->id,
+        Corr::study(Governorate::factory()->create(['name' => 'محافظة الجبل']))->id,
+    ];
+    test()->actingAs(Corr::user())->post(route('correspondences.store'), ['kind' => 'group', 'study_ids' => $ids]);
+    test()->flushSession();
+
+    return Correspondence::query()->sole();
+}
+
+function letterHtml(Correspondence $letter): string
+{
+    return app(CorrespondenceRenderer::class)->html(app(CorrespondenceDocumentService::class)->data($letter->fresh()));
+}
+
+it('prints a mixed letter with no governorate in the sentence and a governorate column', function () {
+    $html = letterHtml(mixedGroupLetter());
+
+    expect($html)->toContain('<th>المحافظة</th>')
+        ->and($html)->toContain('محافظة السهل')
+        ->and($html)->toContain('محافظة الجبل')
+        ->and($html)->not->toContain(' من محافظة ')
+        ->and($html)->toContain('colspan="5"');
+});
+
+it('prints a single-governorate letter exactly as before: the governorate in the sentence and no column', function () {
+    $letter = groupLetter();
+    $name = (string) $letter->governorate_name;
+    $html = letterHtml($letter);
+
+    expect($html)->toContain(' من محافظة '.$name)
+        ->and($html)->not->toContain('<th>المحافظة</th>')
+        ->and($html)->toContain('colspan="4"');
+});
+
+it('shows «عدة محافظات» in the letters list for a mixed letter and the name for a single one', function () {
+    mixedGroupLetter();
+    $this->actingAs(Corr::user())->get(route('correspondences.index'))
+        ->assertInertia(fn ($page) => $page->where('correspondences.data.0.governorate', __('correspondences.several_governorates')));
+
+    Correspondence::query()->delete();
+    groupLetter();
+    $this->actingAs(Corr::user())->get(route('correspondences.index'))
+        ->assertInertia(fn ($page) => $page->where('correspondences.data.0.governorate', Correspondence::query()->sole()->governorate_name));
+});
+
+it('keeps the printed governorate of each line when a mixed letter is printed again', function () {
+    $letter = mixedGroupLetter();
+
+    expect(collect(app(CorrespondenceDocumentService::class)->data($letter)->lines)->pluck('governorate')->sort()->values()->all())
+        ->toBe(['محافظة الجبل', 'محافظة السهل']);
+});
+
+it('offers the studies of every governorate for a currency, or of one governorate when narrowed', function () {
+    $near = Governorate::factory()->create();
+    $far = Governorate::factory()->create();
+    Corr::study($near);
+    Corr::study($far);
+
+    $this->actingAs(Corr::user())->get(route('correspondences.create', ['currency' => 'ILS']))
+        ->assertInertia(fn ($page) => $page->has('candidates.data', 2)->has('candidates.data.0.governorate'));
+    $this->actingAs(Corr::user())->get(route('correspondences.create', ['currency' => 'ILS', 'governorate_id' => $near->id]))
+        ->assertInertia(fn ($page) => $page->has('candidates.data', 1));
+    $this->actingAs(Corr::user())->get(route('correspondences.create'))
+        ->assertInertia(fn ($page) => $page->where('candidates', null));
+});

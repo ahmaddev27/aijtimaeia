@@ -34,6 +34,9 @@ type Query = Record<string, string | number | null | undefined>;
 
 const TITLE = 'كشوف الحالات الإنسانية';
 
+/** The page sizes the server takes (PER_PAGE_OPTIONS of the list service). */
+const PER_PAGE_OPTIONS = [25, 50, 100, 200] as const;
+
 const breadcrumbs: BreadcrumbItem[] = [{ title: TITLE, href: index() }];
 
 /** The query without the empty values, so the URL carries only what is in use. */
@@ -228,6 +231,11 @@ export default function ExternalCaseBatchesIndex({
                     page={batches.page}
                     lastPage={batches.last_page}
                     onPage={(page) => go(query({ page }))}
+                    perPage={batches.per_page}
+                    perPageOptions={PER_PAGE_OPTIONS}
+                    onPerPage={(perPage) =>
+                        go(query({ per_page: perPage, page: null }))
+                    }
                 />
             </PageContainer>
         </AppLayout>

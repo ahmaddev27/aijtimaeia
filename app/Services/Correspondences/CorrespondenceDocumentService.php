@@ -2,10 +2,12 @@
 
 namespace App\Services\Correspondences;
 
+use App\Enums\CorrespondenceKind;
 use App\Enums\Currency;
 use App\Enums\Gender;
 use App\Models\Correspondence;
 use App\Repositories\Contracts\CorrespondenceRepository;
+use App\Services\Lookups\LookupMapCache;
 use App\Services\Pdf\CorrespondenceData;
 use App\Services\Pdf\CorrespondenceLine;
 use App\Services\Pdf\CorrespondenceRenderer;
@@ -16,13 +18,15 @@ use Illuminate\Support\Carbon;
 /**
  * Turns a stored correspondence into its PDF. Everything comes from the letter's own snapshot columns, its pivot
  * rows and the person data frozen on each study, never from the current settings or amounts, so a reprint is the
- * same letter (#247). Nothing is read again from the study, the person or the settings.
+ * same letter (#247). Nothing is read again from the person or the settings; the one exception is the governorate of each
+ * line of a letter that mixes governorates (decision of 2026-12-22), which is the study's own and does not change once it is disbursed.
  */
 class CorrespondenceDocumentService
 {
     public function __construct(
         private readonly CorrespondenceRepository $letters,
         private readonly CorrespondenceRenderer $renderer,
+        private readonly LookupMapCache $lookups,
     ) {}
 
     /** @throws ModelNotFoundException answers 404 */
@@ -46,6 +50,7 @@ class CorrespondenceDocumentService
             governorateName: $letter->governorate_name,
             reason: $letter->reason,
             lines: $this->lines($letter),
+            showGovernorate: self::mixesGovernorates($letter),
         );
     }
 
@@ -69,9 +74,17 @@ class CorrespondenceDocumentService
         return CarbonImmutable::parse($date->toDateString(), 'UTC');
     }
 
+    /** A group letter with no governorate of its own lists several, so each line says where it is from. */
+    private static function mixesGovernorates(Correspondence $letter): bool
+    {
+        return $letter->kind === CorrespondenceKind::Group && $letter->governorate_id === null;
+    }
+
     /** @return list<CorrespondenceLine> */
     private function lines(Correspondence $letter): array
     {
+        $names = self::mixesGovernorates($letter) ? $this->lookups->governorates() : [];
+
         return array_map(fn (array $row): CorrespondenceLine => new CorrespondenceLine(
             name: $row['full_name'],
             nationalId: $row['national_id'],
@@ -80,6 +93,7 @@ class CorrespondenceDocumentService
             task: $row['task'],
             amount: $row['amount'],
             currency: Currency::from($row['currency']),
+            governorate: $row['governorate_id'] === null ? null : ($names[$row['governorate_id']] ?? null),
         ), $this->letters->lines((int) $letter->getKey()));
     }
 }

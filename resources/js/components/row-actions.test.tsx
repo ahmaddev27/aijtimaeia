@@ -108,7 +108,7 @@ const pdf = () =>
     screen.queryByRole('button', { name: 'طباعة دراسة الحالة 5/2026' });
 
 describe('sendState', () => {
-    it('asks here for a disbursed study with a governorate and a currency', () => {
+    it('asks here for a disbursed study with a currency', () => {
         expect(sendState(row(), rules, studyRowKit)).toEqual({ kind: 'ask' });
     });
 
@@ -136,7 +136,8 @@ describe('sendState', () => {
         expect(
             reason({ send_mode: 'disburse' }, { canDisburse: false }),
         ).toBe('يحتاج اعتماد');
-        expect(reason({ governorate_id: null })).toContain('لا محافظة');
+        expect(reason({ currency: null })).toContain('لا عملة');
+        expect(reason({ governorate_id: null })).toBeNull();
     });
 
     it('prints the letter a study already has, whatever the recipient setting', () => {

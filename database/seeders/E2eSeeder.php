@@ -582,7 +582,7 @@ class E2eSeeder extends Seeder
 
     /**
      * Studies for the field-correspondence specs (#280): two disbursed ones of governorate A and one of governorate B, and
-     * two pending ones of A (one for an approver, one for a researcher). They are in dollars, which the monthly budget
+     * two pending ones of A (one for an approver, one for a researcher), a pair of disbursed studies of A and B for the mixed letter, and a pair of pending studies of A and B for the bulk delete (#280, 2026-12-22). They are in dollars, which the monthly budget
      * report (shekels) never counts.
      *
      * @param  array{a: Governorate, b: Governorate}  $governorates
@@ -595,6 +595,10 @@ class E2eSeeder extends Seeder
             'b' => ['منى جابر الجنوبية', $governorates['b'], 63, 'disbursed'],
             'pending' => ['وليد سامي المعلّق', $governorates['a'], 64, 'pending'],
             'pending_ro' => ['لبنى حاتم المنتظرة', $governorates['a'], 65, 'pending'],
+            'mix_a' => ['رائد فؤاد السهلي', $governorates['a'], 66, 'disbursed'],
+            'mix_b' => ['هالة نبيل الجنوبية', $governorates['b'], 67, 'disbursed'],
+            'del_a' => ['عماد صالح الحذفي', $governorates['a'], 68, 'pending'],
+            'del_b' => ['رنا سمير الحذفية', $governorates['b'], 69, 'pending'],
         ];
         $state = [];
 

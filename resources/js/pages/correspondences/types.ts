@@ -26,6 +26,8 @@ export type Candidate = {
     name: string | null;
     national_id: string | null;
     phone: string | null;
+    /** The study's governorate: a letter may mix several, so each row says its own. */
+    governorate: string | null;
     amount_text: string;
 };
 

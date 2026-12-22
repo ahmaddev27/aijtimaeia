@@ -35,7 +35,7 @@ class CorrespondenceController extends Controller
             'min_group' => CorrespondenceService::MIN_GROUP_STUDIES,
             'options' => $pages->options(),
             'filters' => ['governorate_id' => $governorateId, 'currency' => $currency?->value, 'q' => $request->search() ?? ''],
-            'candidates' => $governorateId !== null && $currency !== null
+            'candidates' => $currency !== null
                 ? $pages->candidates($governorateId, $currency, $request->search())
                 : null,
         ]);

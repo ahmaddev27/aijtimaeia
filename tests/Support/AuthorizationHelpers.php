@@ -92,6 +92,7 @@ final class AuthorizationHelpers
             'dashboard stats' => ['dashboard.stats', 'reports.view', []],
             'case studies list' => ['case-studies.index', 'case_studies.view', []],
             'case studies export' => ['case-studies.export', 'case_studies.export', []],
+            'case studies bulk delete' => ['case-studies.bulk-destroy', 'case_studies.delete', []],
             'case study delete' => ['case-studies.destroy', 'case_studies.delete', ['caseStudy' => 999999]],
             'persons report: structure' => ['reports.structure', 'reports.view', []],
             'persons report: tasks' => ['reports.tasks', 'reports.view', []],

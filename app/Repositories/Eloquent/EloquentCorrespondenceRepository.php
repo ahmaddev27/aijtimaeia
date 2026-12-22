@@ -69,16 +69,18 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
 
     public function lines(int $correspondenceId): array
     {
-        $rows = DB::table('correspondence_case_studies')
-            ->where('correspondence_id', $correspondenceId)
-            ->orderBy('id')
-            ->get(['amount', 'currency', 'full_name', 'national_id', 'phone', 'gender', 'task']);
+        // The governorate is the study's own (a mixed letter prints it per line); the join is by primary key.
+        $rows = DB::table('correspondence_case_studies as pivot')
+            ->leftJoin('case_studies as study', 'study.id', '=', 'pivot.case_study_id')
+            ->where('pivot.correspondence_id', $correspondenceId)
+            ->orderBy('pivot.id')
+            ->get(['pivot.amount', 'pivot.currency', 'pivot.full_name', 'pivot.national_id', 'pivot.phone', 'pivot.gender', 'pivot.task', 'study.governorate_id']);
 
         // Only a letter with no study rows can be a humanitarian case's, so a study letter never reads the newer table.
         return $rows->isEmpty() ? $this->externalLines($correspondenceId) : $this->shapeLines($rows);
     }
 
-    /** @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string}> */
+    /** @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string, governorate_id: int|null}> */
     private function externalLines(int $correspondenceId): array
     {
         return $this->shapeLines(DB::table(self::EXTERNAL_PIVOT)
@@ -89,7 +91,7 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
 
     /**
      * @param  Collection<int, stdClass>  $rows
-     * @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string}>
+     * @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string, governorate_id: int|null}>
      */
     private function shapeLines(Collection $rows): array
     {
@@ -102,6 +104,7 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
             'gender' => $row->gender === null ? null : (string) $row->gender,
             // A humanitarian case has no task, so its rows have no such column.
             'task' => (string) ($row->task ?? ''),
+            'governorate_id' => isset($row->governorate_id) ? (int) $row->governorate_id : null,
         ])->all();
     }
 
