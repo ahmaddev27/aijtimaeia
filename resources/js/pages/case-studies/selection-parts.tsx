@@ -21,7 +21,9 @@ export function RowCheckbox<T extends SelectableRow>({
     /** On a card the box sits in a 44px label, the touch target; in a table row a label would open the row. */
     touch?: boolean;
 }) {
-    if (!isTickable(row, rights)) {
+    const tickable = isTickable(row, rights);
+
+    if (!tickable && !(rights.letter && isDisbursed(row))) {
         return null;
     }
 
@@ -30,7 +32,9 @@ export function RowCheckbox<T extends SelectableRow>({
             className={touch ? 'size-6' : undefined}
             aria-label={`تحديد ${row.number}`}
             checked={chosen.some((other) => other.id === row.id)}
-            disabled={blockedReason(row, chosen, rights) !== null}
+            disabled={
+                !tickable || blockedReason(row, chosen, rights) !== null
+            }
             onCheckedChange={(value) => onToggle(row, value === true)}
         />
     );
