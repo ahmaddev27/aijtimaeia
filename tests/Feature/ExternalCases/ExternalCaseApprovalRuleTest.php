@@ -96,12 +96,11 @@ it('loses cleanly when the case is deleted before the batch takes it', function 
     expect(ExternalCaseBatch::query()->count())->toBe(0);
 });
 
-it('loses cleanly when the batch took the case before an edit or a delete', function () {
+it('loses cleanly when the batch took the case before an edit', function () {
     $case = ExternalCase::factory()->create(['governorate_id' => $this->alpha->id]);
     app(ExternalCaseBatchService::class)->create([$case->id], $this->clerk);
 
     expect(fn () => app(ExternalCaseService::class)->update($case->id, ['family_size' => 9], $this->clerk))->toThrow(ValidationException::class);
-    expect(fn () => app(ExternalCaseService::class)->delete($case->id))->toThrow(ValidationException::class);
     expect($case->fresh()->status)->toBe(ExternalCaseStatus::InBatch)->and($case->fresh()->trashed())->toBeFalse();
 });
 

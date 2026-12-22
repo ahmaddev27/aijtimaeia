@@ -104,14 +104,16 @@ it('denies the edit once the case is in a batch', function () {
     expect($case->fresh()->family_size)->toBe(5);
 });
 
-it('refuses the super admin an edit or a delete of a case that is in a batch', function () {
+it('refuses the super admin an edit of a case that is in a batch, and lets them delete it', function () {
     $case = showEditBatchedCase($this->alpha);
     $this->actingAs(AuthorizationHelpers::superAdmin());
 
     $this->put(route('external-cases.update', $case), externalCaseEditBody())->assertSessionHasErrors('status');
-    $this->delete(route('external-cases.destroy', $case))->assertSessionHasErrors('status');
+    expect($case->fresh()->family_size)->toBe(5);
 
-    expect($case->fresh()->family_size)->toBe(5)->and($case->fresh()->trashed())->toBeFalse();
+    $this->delete(route('external-cases.destroy', $case))->assertSessionHasNoErrors();
+
+    expect($case->fresh()->trashed())->toBeTrue();
 });
 
 it('soft-deletes a case that is in no batch and audits it', function () {
