@@ -14,11 +14,16 @@ const ROWS: DiffRow[] = [
     { row: 2, kind: 'name', allowed: ['ours', 'file', 'skip'], fields: [] },
     { row: 3, kind: 'missing', allowed: ['file', 'skip'], fields: [] },
     { row: 4, kind: 'missing', allowed: ['skip'], fields: [] },
+    { row: 5, kind: 'other', allowed: ['ours', 'skip'], fields: [] },
 ];
 
 describe('defaultChoices', () => {
-    it('adds an unknown id when allowed, skips it otherwise, and leaves differing rows to the user', () => {
-        expect(defaultChoices(ROWS)).toEqual({ 3: 'file', 4: 'skip' });
+    it('adds an unknown id when allowed, skips it otherwise, and starts a differing row on the file where allowed', () => {
+        expect(defaultChoices(ROWS)).toEqual({ 2: 'file', 3: 'file', 4: 'skip' });
+    });
+
+    it('leaves a differing row that does not allow the file to the user', () => {
+        expect(defaultChoices(ROWS)[5]).toBeUndefined();
     });
 });
 
@@ -28,7 +33,23 @@ describe('bulkChoices', () => {
             2: 'ours',
             3: 'file',
             4: 'skip',
+            5: 'ours',
         });
+    });
+
+    it('sets the file on the differing rows that allow it and keeps the others as they are', () => {
+        const current: Choices = { 2: 'ours', 3: 'skip', 5: 'skip' };
+
+        expect(bulkChoices(ROWS, 'file', current)).toEqual({
+            2: 'file',
+            3: 'skip',
+            4: 'skip',
+            5: 'skip',
+        });
+    });
+
+    it('leaves a row that allows no file and has no choice without one', () => {
+        expect(bulkChoices(ROWS, 'file')[5]).toBeUndefined();
     });
 
     it('skips every row', () => {
@@ -36,15 +57,16 @@ describe('bulkChoices', () => {
             2: 'skip',
             3: 'skip',
             4: 'skip',
+            5: 'skip',
         });
     });
 });
 
 describe('unchosen', () => {
     it('counts the rows without a choice, or with one the row does not allow', () => {
-        expect(unchosen(ROWS, {})).toBe(3);
-        expect(unchosen(ROWS, { 2: 'file', 3: 'ours', 4: 'skip' })).toBe(1);
-        expect(unchosen(ROWS, { 2: 'file', 3: 'file', 4: 'skip' })).toBe(0);
+        expect(unchosen(ROWS, {})).toBe(4);
+        expect(unchosen(ROWS, { 2: 'file', 3: 'ours', 4: 'skip', 5: 'ours' })).toBe(1);
+        expect(unchosen(ROWS, { 2: 'file', 3: 'file', 4: 'skip', 5: 'skip' })).toBe(0);
     });
 });
 
@@ -82,11 +104,18 @@ describe('keepChoices', () => {
         });
     });
 
+    it('keeps an explicit «بياناتنا» after a re-check instead of the file default', () => {
+        const kept = keepChoices({ 2: 'ours' }, ROWS, ROWS);
+
+        expect(kept[2]).toBe('ours');
+    });
+
     it('drops a choice the row no longer allows and a row that no longer differs', () => {
         const previous: Choices = { 2: 'ours', 4: 'file', 9: 'skip' };
         const kept = keepChoices(previous, ROWS, ROWS);
 
         expect(kept).toEqual({ 2: 'ours', 3: 'file', 4: 'skip' });
+        expect(kept[5]).toBeUndefined();
     });
 
     it('is the defaults when nothing was chosen', () => {
@@ -113,14 +142,14 @@ describe('keepChoices', () => {
         const chose: Choices = { 2: 'file' };
 
         expect(keepChoices(chose, before, before)).toEqual(chose);
-        expect(keepChoices(chose, before, after)).toEqual({});
-        expect(keepChoices(chose, [], before)).toEqual({});
+        expect(keepChoices({ 2: 'ours' }, before, after)).toEqual({ 2: 'file' });
+        expect(keepChoices({ 2: 'ours' }, [], before)).toEqual({ 2: 'file' });
     });
 
     it('asks again when the kind of the row changed', () => {
         const before: DiffRow[] = [ROWS[0]];
         const after: DiffRow[] = [{ ...ROWS[0], kind: 'other' }];
 
-        expect(keepChoices({ 2: 'ours' }, before, after)).toEqual({});
+        expect(keepChoices({ 2: 'ours' }, before, after)).toEqual({ 2: 'file' });
     });
 });

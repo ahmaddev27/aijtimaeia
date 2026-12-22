@@ -48,6 +48,9 @@ class CaseStudyImportService
     /** The audit entry names at most this many senders; the count says how many there were. */
     private const AUDIT_SENDERS = 5;
 
+    /** The person's place: left alone when the study alone takes the file's governorate. */
+    private const PLACE_FIELDS = ['governorate_id' => true, 'sector_id' => true, 'region_id' => true];
+
     /** The columns a disbursement fills; a pending study has none of them. */
     private const DISBURSEMENT_COLUMNS = ['amount', 'currency', 'budget_fund_id', 'budget_governorate_id', 'disbursed_at', 'disbursed_by'];
 
@@ -205,6 +208,7 @@ class CaseStudyImportService
         ($current === null || $current->trashed()) && throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
         $fields = $this->guard->compare($current, $planned->row->person)['blanks'];
         $planned->useFile && $fields += $this->guard->overwrites($current, $planned->row->person);
+        $planned->studyGovernorateId() === null || $fields = array_diff_key($fields, self::PLACE_FIELDS);
 
         return $fields === [] ? $current : $this->people->update($current, $fields);
     }
@@ -237,15 +241,16 @@ class CaseStudyImportService
 
         foreach ($plan->rows as $index => $planned) {
             $person = $people[$index];
+            $studyGovernorate = $planned->studyGovernorateId() ?? (int) $person->governorate_id;
             $rows[] = [
                 ...($planned->row->sender ?? throw $this->fileError(__('case_study_import.errors.not_valid_anymore'))),
-                ...$this->statusColumns($planned->row->study, $person, $mode),
+                ...$this->statusColumns($planned->row->study, $studyGovernorate, $mode),
                 'person_id' => $person->getKey(),
                 'outgoing_number' => $numbers[$index]->number,
                 'outgoing_year' => $numbers[$index]->year,
                 'letter_date' => BusinessTime::fromUtc($moment)->toDateString(),
-                'person_snapshot' => $this->snapshots->build($person, null),
-                'governorate_id' => $person->governorate_id,
+                'person_snapshot' => $this->snapshots->build($person, null, [], $planned->studyGovernorateId()),
+                'governorate_id' => $planned->studyGovernorateId() ?? $person->governorate_id,
                 'created_by' => auth()->id(),
                 'import_id' => $import->id,
             ];
@@ -261,13 +266,13 @@ class CaseStudyImportService
      * @param  array<string, mixed>  $study  the row's amount, currency and budget line
      * @return array<string, mixed>
      */
-    private function statusColumns(array $study, Person $person, CaseImportMode $mode): array
+    private function statusColumns(array $study, int $studyGovernorate, CaseImportMode $mode): array
     {
         if (! $mode->disbursed()) {
             return ['status' => CaseStudyStatus::Pending->value, ...array_fill_keys(self::DISBURSEMENT_COLUMNS, null)];
         }
 
-        $own = $study['budget_governorate_id'] !== null && (int) $study['budget_governorate_id'] === (int) $person->governorate_id;
+        $own = $study['budget_governorate_id'] !== null && (int) $study['budget_governorate_id'] === $studyGovernorate;
 
         return [
             'status' => CaseStudyStatus::Disbursed->value,
@@ -297,6 +302,7 @@ class CaseStudyImportService
             'excluded_rows' => $exclusions->count(),
             'excluded_row_numbers' => $exclusions->rows,
             'overwritten_people' => $plan->overwrites(),
+            'study_governorate_from_file' => $plan->studyGovernorateOverrides(),
             'file_sha256' => $hash,
             'senders_count' => count($names),
             'sender_names' => implode('، ', array_slice($names, 0, self::AUDIT_SENDERS)).(count($names) > self::AUDIT_SENDERS ? '…' : ''),

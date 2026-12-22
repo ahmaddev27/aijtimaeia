@@ -14,7 +14,7 @@ test.describe.configure({ mode: 'serial' });
 test.describe('committee import: a choice for every differing row', () => {
     test.use({ storageState: stateFile('super') });
 
-    test('shows ours against the file, keeps save disabled until chosen, then saves', async ({
+    test('starts on the file data, lets the user switch to ours, and the bulk button sets the file again', async ({
         page,
     }) => {
         const person = data.import_diff.committee;
@@ -58,10 +58,22 @@ test.describe('committee import: a choice for every differing row', () => {
         await expect(card).toContainText(person.name);
         await expect(card).toContainText('اسم آخر في الملف');
         await expect(
+            card.getByRole('radio', { name: 'بيانات الملف' }),
+        ).toBeChecked();
+        await expect(
             page.getByRole('button', { name: 'استيراد 1 دراسة' }),
-        ).toBeDisabled();
+        ).toBeEnabled();
 
-        await card.getByRole('radio', { name: 'بيانات الملف' }).check();
+        await card.getByRole('radio', { name: 'بياناتنا' }).check();
+        await expect(
+            card.getByRole('radio', { name: 'بياناتنا' }),
+        ).toBeChecked();
+
+        await page.getByRole('button', { name: 'بيانات الملف للكل' }).click();
+        await expect(
+            card.getByRole('radio', { name: 'بيانات الملف' }),
+        ).toBeChecked();
+
         await page.getByRole('button', { name: 'استيراد 1 دراسة' }).click();
 
         await expect(page.getByText('تم الاستيراد')).toBeVisible();

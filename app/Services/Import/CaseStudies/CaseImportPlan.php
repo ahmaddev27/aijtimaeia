@@ -53,6 +53,12 @@ final readonly class CaseImportPlan
         return count(array_filter($this->rows, fn (CaseImportPlanRow $row): bool => $row->useFile && $row->person !== null));
     }
 
+    /** @return int how many studies take the file's governorate while the person keeps their place */
+    public function studyGovernorateOverrides(): int
+    {
+        return count(array_filter($this->rows, fn (CaseImportPlanRow $row): bool => $row->studyGovernorateId() !== null));
+    }
+
     /** @return array{counts: array<string, int>, rows: list<array<string, mixed>>} the differing rows and their count by kind (personal values are shown to the signed-in user only) */
     private function diffPreview(): array
     {

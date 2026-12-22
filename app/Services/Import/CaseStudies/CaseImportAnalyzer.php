@@ -128,7 +128,10 @@ class CaseImportAnalyzer
         $errors = [...$this->missingForPerson($row, $person), ...$this->hierarchy($row, $this->effective($person, $compared['blanks']))];
         $warnings = $this->history($row, $counts[$person->id] ?? null);
 
-        return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, $person, $compared['blanks'], $this->difference($row, $person, $compared, $canUpdate))];
+        $diff = $this->difference($row, $person, $compared, $canUpdate);
+        $fileGovernorate = $diff?->studyGovernorateOnly ? $this->id($row->person, 'governorate_id') : null;
+
+        return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, $person, $compared['blanks'], $diff, $fileGovernorate)];
     }
 
     /**
@@ -140,7 +143,25 @@ class CaseImportAnalyzer
             return null;
         }
 
-        return $this->differences->differing($row, $person, $compared['differing'], $canUpdate && $this->fileKeepsHierarchy($row, $person, $compared));
+        $studyOnly = $this->studyGovernorateOnly($row, $person, $compared);
+
+        return $this->differences->differing($row, $person, $compared['differing'], $canUpdate && ($studyOnly || $this->fileKeepsHierarchy($row, $person, $compared)), $studyOnly);
+    }
+
+    /**
+     * The governorate of the file differs and cannot go to the person, because their sector and region belong to the
+     * old governorate (owner request 2026-12-22): then «بيانات الملف» records the study on the file's governorate and
+     * leaves the person's place as it is. The file's own place must still be consistent.
+     *
+     * @param  array{blanks: array<string, mixed>, differing: list<string>}  $compared
+     */
+    private function studyGovernorateOnly(CaseImportRow $row, Person $person, array $compared): bool
+    {
+        if (! in_array('governorate_id', $compared['differing'], true) || $this->fileKeepsHierarchy($row, $person, $compared)) {
+            return false;
+        }
+
+        return $this->lookups->consistent($this->id($row->person, 'governorate_id'), $this->id($row->person, 'sector_id'), $this->id($row->person, 'region_id'));
     }
 
     /**

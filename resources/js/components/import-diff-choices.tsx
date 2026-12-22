@@ -68,6 +68,12 @@ function DiffCard({
                 الصف {row.row} - {KIND_LABELS[row.kind]}
             </p>
             <Values row={row} />
+            {row.study_governorate_only && (
+                <p className="text-sm text-muted-foreground">
+                    تُسجَّل الدراسة على محافظة الملف، ويبقى الشخص بمحافظته في
+                    الهيكل.
+                </p>
+            )}
             <fieldset className="flex flex-wrap gap-2">
                 <legend className="sr-only">اختيار الصف {row.row}</legend>
                 {row.allowed.map((option) => (
@@ -132,6 +138,17 @@ export function ImportDiffChoices({ diffs, choices, onChange }: Props) {
                     type="button"
                     variant="outline"
                     className="min-h-11"
+                    icon={actionIcons.confirm}
+                    onClick={() =>
+                        onChange(bulkChoices(diffs.rows, 'file', choices))
+                    }
+                >
+                    بيانات الملف للكل
+                </Button>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11"
                     icon={actionIcons.cancel}
                     onClick={() => onChange(bulkChoices(diffs.rows, 'skip'))}
                 >
@@ -141,8 +158,8 @@ export function ImportDiffChoices({ diffs, choices, onChange }: Props) {
             {diffs.counts.missing > 0 && (
                 <p className="text-sm text-muted-foreground">
                     الهويات غير الموجودة في الهيكل ({diffs.counts.missing})
-                    تبقى على اختيارها الظاهر في بطاقتها، ولا يغيّره «بياناتنا
-                    للصفوف المختلفة».
+                    تبقى على اختيارها الظاهر في بطاقتها، ولا يغيّرها «بياناتنا
+                    للصفوف المختلفة» ولا «بيانات الملف للكل».
                 </p>
             )}
             <ul className="space-y-3">

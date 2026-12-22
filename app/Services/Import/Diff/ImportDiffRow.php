@@ -11,12 +11,14 @@ final readonly class ImportDiffRow
     /**
      * @param  list<ImportChoice>  $allowed
      * @param  list<array{field: string, label: string, ours: string|null, file: string|null}>  $fields
+     * @param  bool  $studyGovernorateOnly  «بيانات الملف» puts the study on the file's governorate and leaves the person's place alone
      */
     public function __construct(
         public int $row,
         public ImportDiffKind $kind,
         public array $allowed,
         public array $fields,
+        public bool $studyGovernorateOnly = false,
     ) {}
 
     public function allows(ImportChoice $choice): bool
@@ -37,7 +39,7 @@ final readonly class ImportDiffRow
         return $this->allows(ImportChoice::File) ? ImportChoice::File : ImportChoice::Skip;
     }
 
-    /** @return array{row: int, kind: string, allowed: list<string>, fields: list<array{field: string, label: string, ours: string|null, file: string|null}>} */
+    /** @return array{row: int, kind: string, allowed: list<string>, fields: list<array{field: string, label: string, ours: string|null, file: string|null}>, study_governorate_only: bool} */
     public function toArray(): array
     {
         return [
@@ -45,6 +47,7 @@ final readonly class ImportDiffRow
             'kind' => $this->kind->value,
             'allowed' => array_map(fn (ImportChoice $choice): string => $choice->value, $this->allowed),
             'fields' => $this->fields,
+            'study_governorate_only' => $this->studyGovernorateOnly,
         ];
     }
 }

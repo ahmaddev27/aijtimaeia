@@ -15,6 +15,8 @@ export type DiffRow = {
     kind: DiffKind;
     allowed: ImportChoice[];
     fields: DiffField[];
+    /** «بيانات الملف» records the study on the file's governorate and leaves the person's place alone. */
+    study_governorate_only?: boolean;
 };
 
 export type ImportDiffs = {
@@ -46,12 +48,13 @@ export function choiceLabel(kind: DiffKind, choice: ImportChoice): string {
 
 /**
  * What the page picks before the user does: an id outside the registry is added as a new person when the import may
- * add it (the committee's behaviour since #253) and skipped otherwise; a row that differs waits for the user.
+ * add it (the committee's behaviour since #253) and skipped otherwise; a row that differs starts on «بيانات الملف»
+ * where it allows it (owner request 2026-12-22), and waits for the user where it does not.
  */
 export function defaultChoices(rows: DiffRow[]): Choices {
     return Object.fromEntries(
         rows
-            .filter((row) => row.kind === 'missing')
+            .filter((row) => row.kind === 'missing' || row.allowed.includes('file'))
             .map((row) => [
                 row.row,
                 row.allowed.includes('file') ? 'file' : 'skip',
@@ -94,20 +97,38 @@ export function keepChoices(
 
 /**
  * «بياناتنا للصفوف المختلفة» keeps the registry as it is: the rows that differ take ours, and an unknown id keeps its default.
- * «تخطي الكل» skips every row.
+ * «بيانات الملف للكل» sets the file's values on the differing rows that allow it; the others, and the unknown ids,
+ * keep their current choice. «تخطي الكل» skips every row.
  */
 export function bulkChoices(
     rows: DiffRow[],
-    choice: 'ours' | 'skip',
+    choice: 'ours' | 'file' | 'skip',
+    current: Choices = {},
 ): Choices {
     const fallback = defaultChoices(rows);
 
     return Object.fromEntries(
-        rows.map((row) => [
-            row.row,
-            choice === 'ours' ? (fallback[row.row] ?? 'ours') : 'skip',
-        ]),
+        rows.map((row) => [row.row, bulkChoice(row, choice, current, fallback)]),
     );
+}
+
+function bulkChoice(
+    row: DiffRow,
+    choice: 'ours' | 'file' | 'skip',
+    current: Choices,
+    fallback: Choices,
+): ImportChoice | undefined {
+    if (choice === 'skip') {
+        return 'skip';
+    }
+
+    if (choice === 'ours') {
+        return row.kind === 'missing' ? fallback[row.row] : 'ours';
+    }
+
+    const keeps = row.kind === 'missing' || !row.allowed.includes('file');
+
+    return keeps ? (current[row.row] ?? fallback[row.row]) : 'file';
 }
 
 /** How many differing rows still wait for a choice; the save stays disabled until this is zero. */
