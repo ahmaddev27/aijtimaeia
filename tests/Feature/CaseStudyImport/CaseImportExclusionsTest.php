@@ -123,7 +123,7 @@ it('refuses to import when every row is excluded', function () {
 
     exCheck(exUser(), $file, [2, 3])->assertOk()->assertJsonPath('ok', false)
         ->assertJsonPath('file_errors.0', __('case_study_import.errors.all_excluded'));
-    exSave(exUser(), $file, [2, 3])->assertSessionHasErrors('file');
+    exSave(exUser(), $file, [2, 3])->assertInvalid(['file']);
 
     expect(CaseStudy::query()->count())->toBe(0);
 });

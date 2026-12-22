@@ -103,7 +103,7 @@ it('keeps blocking the save while a row that is not excluded has an error', func
     $account = Kit::account();
     $file = gexFile([gexRow(gexPerson($account), ['housing_type' => GEX_WRONG_HOUSING]), gexRow(gexPerson($account), ['family_size' => 0])]);
 
-    gexSave($account, $file, [2])->assertSessionHasErrors('file');
+    gexSave($account, $file, [2])->assertInvalid(['file']);
 
     expect(MemberRequest::query()->count())->toBe(0);
 });
@@ -126,7 +126,7 @@ it('refuses to import when every row is excluded', function () {
 
     gexCheck($account, $file, [2])->assertOk()->assertJsonPath('ok', false)
         ->assertJsonPath('file_errors.0', __('case_study_import.errors.all_excluded'));
-    gexSave($account, $file, [2])->assertSessionHasErrors('file');
+    gexSave($account, $file, [2])->assertInvalid(['file']);
 
     expect(MemberRequest::query()->count())->toBe(0);
 });
@@ -184,7 +184,7 @@ it('does not flash the excluded rows into the session of a failed save', functio
     $account = Kit::account();
     $file = gexFile([gexRow(gexPerson($account), ['housing_type' => GEX_WRONG_HOUSING]), gexRow(gexPerson($account), ['family_size' => 0])]);
 
-    gexSave($account, $file, [2])->assertSessionHasErrors('file');
+    gexSave($account, $file, [2])->assertInvalid(['file']);
 
     expect(session()->getOldInput())->toHaveKey('file_sha256')
         ->and(session()->getOldInput())->not->toHaveKey('excluded_rows');
