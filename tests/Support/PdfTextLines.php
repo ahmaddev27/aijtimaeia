@@ -34,7 +34,10 @@ final class PdfTextLines
     /** @return list<string> the uncompressed streams of the PDF */
     private static function contents(string $pdf): array
     {
-        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $streams);
+        // Only the single "\n" mPDF writes before endstream may be dropped: a "\r?" here also ate a compressed
+        // stream's last byte whenever it was 0x0D (about 1 in 256, varying with the random fake ids), so the
+        // stream no longer inflated and the page text vanished.
+        preg_match_all('/stream\r?\n(.*?)\nendstream/s', $pdf, $streams);
 
         return array_values(array_filter(array_map(fn (string $stream): string|false => @gzuncompress($stream), $streams[1]), is_string(...)));
     }
