@@ -2,6 +2,7 @@ import { AppAlert } from '@/components/app-alert';
 import { ListTable, Td, Th } from '@/components/list-table';
 import { MobileList } from '@/components/mobile-list';
 import { Button } from '@/components/ui/button';
+import { actionIcons } from '@/lib/action-icons';
 import type { ImportIssue, ImportPreview } from '@/lib/case-study-import';
 import { correctedWithoutError, shownText } from '@/lib/import-corrections';
 import type {
@@ -86,6 +87,7 @@ function ExcludeButton({
             type="button"
             variant="outline"
             className="min-h-11"
+            icon={actionIcons.revoke}
             aria-label={`استثناء الصف ${row}`}
             onClick={() => onExclude(row)}
         >
@@ -300,6 +302,7 @@ function ExcludedList({ exclusion }: { exclusion: Exclusion }) {
                             type="button"
                             variant="outline"
                             className="min-h-11"
+                            icon={actionIcons.revert}
                             aria-label={`إرجاع الصف ${row}`}
                             onClick={() => exclusion.onRestore(row)}
                         >
