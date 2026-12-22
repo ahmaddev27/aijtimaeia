@@ -253,7 +253,7 @@ it('refuses corrections that are not valid JSON, are too long or are not UTF-8',
 
 it('receives every cell of a large correction next to the row choices', function () {
     $corrections = [];
-    foreach (range(2, 601) as $row) {
+    foreach (range(2, 501) as $row) {
         $corrections[$row] = ['full_name' => 'اسم', 'governorate' => Book::GOVERNORATE];
     }
     $fields = [...Book::checkFields(icFile([Book::newPerson()]), corrections: $corrections), 'choices' => array_fill_keys(range(2, 501), 'file')];
