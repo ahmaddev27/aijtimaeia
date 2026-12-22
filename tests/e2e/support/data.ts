@@ -80,7 +80,7 @@ export type SeedData = {
     other_letter: { id: number; number: string };
     /** Registry members the import specs of #264 upload a different name for, one per import. */
     import_diff: Record<
-        'committee' | 'portal' | 'portal_fix',
+        'committee' | 'portal' | 'portal_fix' | 'portal_exclude',
         { name: string; national_id: string }
     >;
     /** Tickets with a history (#230): one used by a member with a request, one revoked after failed attempts. */

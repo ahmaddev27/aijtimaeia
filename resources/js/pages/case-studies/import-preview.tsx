@@ -1,6 +1,7 @@
 import { AppAlert } from '@/components/app-alert';
 import { ListTable, Td, Th } from '@/components/list-table';
 import { MobileList } from '@/components/mobile-list';
+import { Button } from '@/components/ui/button';
 import type { ImportIssue, ImportPreview } from '@/lib/case-study-import';
 import { correctedWithoutError, shownText } from '@/lib/import-corrections';
 import type {
@@ -8,6 +9,7 @@ import type {
     CorrectedCell,
     Corrections,
 } from '@/lib/import-corrections';
+import { firstOfEachRow, withoutExcluded } from '@/lib/import-exclusions';
 import { ImportCorrectionField } from './import-correction-field';
 import { ImportSenders } from './import-senders';
 
@@ -16,6 +18,15 @@ export type Correcting = {
     allowed: AllowedLists;
     corrections: Corrections;
     onCorrect: (row: number, key: string, text: string) => void;
+    /** Leaving a failing row out of the import; leave out where the page does not offer it. */
+    exclusion?: Exclusion;
+};
+
+/** The rows left out so far and how to leave one out or bring it back. */
+export type Exclusion = {
+    rows: number[];
+    onExclude: (row: number) => void;
+    onRestore: (row: number) => void;
 };
 
 type IssuesProps = {
@@ -62,12 +73,36 @@ function IssueFix({
     );
 }
 
+/** Leaves the whole row of the issue out of the import. */
+function ExcludeButton({
+    row,
+    onExclude,
+}: {
+    row: number;
+    onExclude: (row: number) => void;
+}) {
+    return (
+        <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            aria-label={`استثناء الصف ${row}`}
+            onClick={() => onExclude(row)}
+        >
+            استثناء الصف
+        </Button>
+    );
+}
+
 function IssueCard({
     issue,
     correcting,
+    onExclude,
 }: {
     issue: ImportIssue;
     correcting?: Correcting;
+    /** Given only on the first issue of a row, which is where the row can be left out. */
+    onExclude?: (row: number) => void;
 }) {
     return (
         <li className="flex flex-col gap-2 rounded-xl border p-4 text-sm">
@@ -86,12 +121,27 @@ function IssueCard({
                     <IssueFix issue={issue} correcting={correcting} />
                 </>
             )}
+            {onExclude && (
+                <ExcludeButton row={issue.row} onExclude={onExclude} />
+            )}
         </li>
     );
 }
 
 /** The errors or the warnings of the check: a table from md up, cards on a phone. */
-function IssueList({ title, tone, issues, total, correcting }: IssuesProps) {
+function IssueList({
+    title,
+    tone,
+    issues: listed,
+    total: listedTotal,
+    correcting,
+}: IssuesProps) {
+    const exclusion = correcting?.exclusion;
+    // A row left out no longer counts: it waits in its own list until the next check drops its issues for good.
+    const issues = exclusion ? withoutExcluded(listed, exclusion.rows) : listed;
+    const total = listedTotal - (listed.length - issues.length);
+    const firsts = exclusion ? firstOfEachRow(issues) : new Set<ImportIssue>();
+
     if (issues.length === 0) {
         return null;
     }
@@ -110,6 +160,7 @@ function IssueList({ title, tone, issues, total, correcting }: IssuesProps) {
                         {correcting && <Th>القيمة الحالية</Th>}
                         <Th>الملاحظة</Th>
                         {correcting && <Th>التصحيح</Th>}
+                        {exclusion && <Th>استثناء</Th>}
                     </tr>
                 </thead>
                 <tbody>
@@ -127,6 +178,18 @@ function IssueList({ title, tone, issues, total, correcting }: IssuesProps) {
                                     />
                                 </Td>
                             )}
+                            {exclusion && (
+                                <Td>
+                                    {firsts.has(issue) ? (
+                                        <ExcludeButton
+                                            row={issue.row}
+                                            onExclude={exclusion.onExclude}
+                                        />
+                                    ) : (
+                                        '-'
+                                    )}
+                                </Td>
+                            )}
                         </tr>
                     ))}
                 </tbody>
@@ -138,6 +201,9 @@ function IssueList({ title, tone, issues, total, correcting }: IssuesProps) {
                         key={issueId(issue)}
                         issue={issue}
                         correcting={correcting}
+                        onExclude={
+                            firsts.has(issue) ? exclusion?.onExclude : undefined
+                        }
                     />
                 )}
             />
@@ -206,6 +272,46 @@ function CorrectedList({
     );
 }
 
+const EXCLUDED_NOTE =
+    'لا تُستورد هذه الصفوف ولا تُفحص. أعد الفحص بعد أي تغيير قبل الحفظ.';
+
+/** The rows left out of the import, each with a button that brings it back. */
+function ExcludedList({ exclusion }: { exclusion: Exclusion }) {
+    if (exclusion.rows.length === 0) {
+        return null;
+    }
+
+    return (
+        <section className="space-y-3" aria-label="صفوف مستثناة">
+            <AppAlert
+                tone="info"
+                title={`صفوف مستثناة (${exclusion.rows.length})`}
+            >
+                {EXCLUDED_NOTE}
+            </AppAlert>
+            <ul className="space-y-3">
+                {exclusion.rows.map((row) => (
+                    <li
+                        key={row}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm"
+                    >
+                        <span className="font-bold">الصف {row}</span>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11"
+                            aria-label={`إرجاع الصف ${row}`}
+                            onClick={() => exclusion.onRestore(row)}
+                        >
+                            إرجاع
+                        </Button>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
 /** What the check found, from the server's answer only: the file itself is not shown or kept. */
 export function ImportPreviewPanel({
     preview,
@@ -260,6 +366,9 @@ export function ImportPreviewPanel({
                         preview.errors_total === preview.errors.length
                     }
                 />
+            )}
+            {correcting?.exclusion && (
+                <ExcludedList exclusion={correcting.exclusion} />
             )}
             <IssueList
                 title="تنبيهات"
