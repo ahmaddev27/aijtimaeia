@@ -2,6 +2,8 @@ import { xsrfToken } from '@/lib/case-study';
 import { appendCorrections } from '@/lib/import-corrections';
 import type { CorrectedCell, Corrections } from '@/lib/import-corrections';
 import type { ImportDiffs } from '@/lib/import-diff';
+import { appendExclusions } from '@/lib/import-exclusions';
+import type { Exclusions } from '@/lib/import-exclusions';
 import { preview as previewRoute } from '@/routes/case-studies/import';
 
 export type ImportIssue = {
@@ -34,6 +36,8 @@ export type ImportPreview = {
     senders?: ImportSender[];
     /** The cells the user corrected, echoed so they stay on the page after they pass. */
     corrected?: CorrectedCell[];
+    /** The rows the user left out, echoed. */
+    excluded?: number[];
     file_sha256: string;
     /** Covers the file with the type and day it was checked with; the import sends it back. */
     import_token?: string;
@@ -89,6 +93,8 @@ export type ImportResult = {
     count: number;
     first_number: string;
     last_number: string;
+    /** The Excel rows the user left out of this import. */
+    excluded?: number[];
 };
 
 /** The check was refused: `fields` holds the validation messages by field name, empty for any other status. */
@@ -134,11 +140,12 @@ export function firstMessages(body: ErrorBody | null): Record<string, string> {
     );
 }
 
-/** The file, the choice and the cells fixed on the page are all the check sends: each row carries its own sender. */
+/** The file, the choice, the cells fixed on the page and the rows left out are all the check sends: each row carries its own sender. */
 export function importFormData(
     file: File,
     mode?: ImportMode,
     corrections: Corrections = {},
+    excluded: Exclusions = [],
 ): FormData {
     const data = new FormData();
     data.append('file', file);
@@ -147,6 +154,7 @@ export function importFormData(
         data.append(name, value),
     );
     appendCorrections(data, corrections);
+    appendExclusions(data, excluded);
 
     return data;
 }
@@ -156,6 +164,7 @@ export async function previewImport(
     file: File,
     mode?: ImportMode,
     corrections: Corrections = {},
+    excluded: Exclusions = [],
     signal?: AbortSignal,
 ): Promise<ImportPreview> {
     const response = await fetch(previewRoute.url(), {
@@ -166,7 +175,7 @@ export async function previewImport(
             'X-Requested-With': 'XMLHttpRequest',
             'X-XSRF-TOKEN': xsrfToken(),
         },
-        body: importFormData(file, mode, corrections),
+        body: importFormData(file, mode, corrections, excluded),
         signal,
     });
 

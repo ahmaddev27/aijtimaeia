@@ -3,6 +3,8 @@ import type { ImportPreview } from '@/lib/case-study-import';
 import { firstMessages, PreviewError } from '@/lib/case-study-import';
 import { appendCorrections } from '@/lib/import-corrections';
 import type { Corrections } from '@/lib/import-corrections';
+import { appendExclusions } from '@/lib/import-exclusions';
+import type { Exclusions } from '@/lib/import-exclusions';
 import { lookup } from '@/routes/governorate/cases';
 import { preview as previewRoute } from '@/routes/governorate/cases/import';
 
@@ -19,7 +21,11 @@ export type CaseLookup = {
     missing: ('gender' | 'marital_status')[];
 };
 
-export type CaseImportResult = { count: number };
+export type CaseImportResult = {
+    count: number;
+    /** The Excel rows the user left out of this import. */
+    excluded?: number[];
+};
 
 const JSON_HEADERS = {
     Accept: 'application/json',
@@ -57,10 +63,12 @@ export async function lookupCase(nationalId: string): Promise<CaseLookup> {
 export async function previewCaseImport(
     file: File,
     corrections: Corrections = {},
+    excluded: Exclusions = [],
 ): Promise<ImportPreview> {
     const body = new FormData();
     body.append('file', file);
     appendCorrections(body, corrections);
+    appendExclusions(body, excluded);
 
     const response = await fetch(previewRoute.url(), {
         method: 'POST',

@@ -22,6 +22,7 @@ use App\Services\Import\CaseStudies\CaseImportPlanRow;
 use App\Services\Import\CaseStudies\CaseImportReader;
 use App\Services\Import\CaseStudies\CaseImportResult;
 use App\Services\Import\CaseStudies\ImportCorrections;
+use App\Services\Import\CaseStudies\ImportExclusions;
 use App\Services\Import\Diff\ImportDiffChoices;
 use App\Support\ArabicDate;
 use App\Support\BusinessTime;
@@ -66,17 +67,17 @@ class CaseStudyImportService
     /**
      * Reads and checks the file without writing anything.
      *
-     * @return array{hash: string, token: string, plan: CaseImportPlan} the SHA-256 of the file and the token of the file with the chosen mode and the corrections are what the confirm request must send back
+     * @return array{hash: string, token: string, plan: CaseImportPlan} the SHA-256 of the file and the token of the file with the chosen mode, the corrections and the excluded rows are what the confirm request must send back
      */
-    public function preview(string $path, CaseImportMode $mode, ImportCorrections $corrections): array
+    public function preview(string $path, CaseImportMode $mode, ImportCorrections $corrections, ImportExclusions $exclusions): array
     {
         $hash = $this->hash($path);
         $before = $this->imports->findByHash($hash);
 
         return [
             'hash' => $hash,
-            'token' => $mode->token($hash, $corrections),
-            'plan' => $before === null ? $this->analyze($path, $mode, $corrections) : CaseImportPlan::fileFailed($this->alreadyImported($before)),
+            'token' => $mode->token($hash, $corrections, $exclusions),
+            'plan' => $before === null ? $this->analyze($path, $mode, $corrections, $exclusions) : CaseImportPlan::fileFailed($this->alreadyImported($before)),
         ];
     }
 
@@ -85,38 +86,38 @@ class CaseStudyImportService
      *
      * @throws ValidationException when the file or the chosen type and date changed since the preview, the file was imported before, has an error, a differing row has no choice, or another import of the user is running
      */
-    public function import(string $path, string $expectedHash, array $choices, CaseImportMode $mode, string $token, ImportCorrections $corrections): CaseImportResult
+    public function import(string $path, string $expectedHash, array $choices, CaseImportMode $mode, string $token, ImportCorrections $corrections, ImportExclusions $exclusions): CaseImportResult
     {
         $lock = Cache::lock('case-study-import:user:'.auth()->id(), self::LOCK_SECONDS);
         $lock->get() || throw $this->fileError(__('case_study_import.errors.already_running'));
 
         try {
-            return $this->run($path, $expectedHash, $choices, $mode, $token, $corrections);
+            return $this->run($path, $expectedHash, $choices, $mode, $token, $corrections, $exclusions);
         } finally {
             $lock->release();
         }
     }
 
     /** @param  array<int|string, mixed>  $choices */
-    private function run(string $path, string $expectedHash, array $choices, CaseImportMode $mode, string $token, ImportCorrections $corrections): CaseImportResult
+    private function run(string $path, string $expectedHash, array $choices, CaseImportMode $mode, string $token, ImportCorrections $corrections, ImportExclusions $exclusions): CaseImportResult
     {
         $hash = $this->hash($path);
         hash_equals($expectedHash, $hash) || throw $this->fileError(__('case_study_import.errors.hash_mismatch'));
-        hash_equals($mode->token($hash, $corrections), $token) || throw $this->fileError(__('case_study_import.errors.mode_mismatch'));
+        hash_equals($mode->token($hash, $corrections, $exclusions), $token) || throw $this->fileError(__('case_study_import.errors.mode_mismatch'));
 
-        return DB::transaction(function () use ($path, $hash, $choices, $mode, $corrections): CaseImportResult {
+        return DB::transaction(function () use ($path, $hash, $choices, $mode, $corrections, $exclusions): CaseImportResult {
             $before = $this->imports->findByHash($hash);
             $before === null || throw $this->fileError($this->alreadyImported($before));
-            $plan = $this->analyze($path, $mode, $corrections);
+            $plan = $this->analyze($path, $mode, $corrections, $exclusions);
             $plan->ok() || throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
             $chosen = $this->choices->resolve($plan, $choices);
             $chosen->rows !== [] || throw $this->fileError(__('case_study_import.errors.all_skipped'));
 
-            return $this->write($chosen, $hash, count($plan->rows) - count($chosen->rows), $mode, $corrections);
+            return $this->write($chosen, $hash, count($plan->rows) - count($chosen->rows), $mode, $corrections, $exclusions);
         });
     }
 
-    private function write(CaseImportPlan $plan, string $hash, int $skipped, CaseImportMode $mode, ImportCorrections $corrections): CaseImportResult
+    private function write(CaseImportPlan $plan, string $hash, int $skipped, CaseImportMode $mode, ImportCorrections $corrections, ImportExclusions $exclusions): CaseImportResult
     {
         $people = $this->writePeople($plan);
         $moment = CarbonImmutable::now();
@@ -125,10 +126,10 @@ class CaseStudyImportService
 
         $this->imports->insertStudies($this->studyRows($plan, $people, $numbers, $import, $moment, $mode));
         $this->recordStudies($this->imports->studiesOfImport($import->id), $mode);
-        $this->audit->event(AuditLogName::CaseStudy, AuditEvent::Imported, $import, $this->auditProperties($plan, $hash, $skipped, $mode, $corrections));
+        $this->audit->event(AuditLogName::CaseStudy, AuditEvent::Imported, $import, $this->auditProperties($plan, $hash, $skipped, $mode, $corrections, $exclusions));
         DataVersion::bumpAfterCommit();
 
-        return new CaseImportResult($import->id, count($numbers), $numbers[0]->display(), $numbers[count($numbers) - 1]->display());
+        return new CaseImportResult($import->id, count($numbers), $numbers[0]->display(), $numbers[count($numbers) - 1]->display(), $exclusions->rows);
     }
 
     /**
@@ -281,7 +282,7 @@ class CaseStudyImportService
     /**
      * @return array<string, mixed> counts, the file hash and the sender names (committee or party names): no person data
      */
-    private function auditProperties(CaseImportPlan $plan, string $hash, int $skipped, CaseImportMode $mode, ImportCorrections $corrections): array
+    private function auditProperties(CaseImportPlan $plan, string $hash, int $skipped, CaseImportMode $mode, ImportCorrections $corrections, ImportExclusions $exclusions): array
     {
         $names = array_values(array_unique(array_map(fn (CaseImportPlanRow $planned): string => (string) ($planned->row->sender['sender_name'] ?? ''), $plan->rows)));
 
@@ -293,6 +294,8 @@ class CaseStudyImportService
             'skipped_rows' => $skipped,
             'corrected_cells' => $corrections->cellCount(),
             'corrected_rows' => $corrections->rowCount(),
+            'excluded_rows' => $exclusions->count(),
+            'excluded_row_numbers' => $exclusions->rows,
             'overwritten_people' => $plan->overwrites(),
             'file_sha256' => $hash,
             'senders_count' => count($names),
@@ -300,10 +303,10 @@ class CaseStudyImportService
         ];
     }
 
-    private function analyze(string $path, CaseImportMode $mode, ImportCorrections $corrections): CaseImportPlan
+    private function analyze(string $path, CaseImportMode $mode, ImportCorrections $corrections, ImportExclusions $exclusions): CaseImportPlan
     {
         try {
-            $sheet = $corrections->apply($this->reader->read($path));
+            $sheet = $exclusions->apply($corrections->apply($this->reader->read($path)));
         } catch (CaseImportFileException $e) {
             return CaseImportPlan::fileFailed($e->getMessage());
         }

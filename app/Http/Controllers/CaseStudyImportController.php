@@ -62,16 +62,17 @@ class CaseStudyImportController extends Controller
     public function preview(PreviewCaseImportRequest $request, CaseStudyImportService $service): JsonResponse
     {
         $corrections = $request->corrections();
-        $checked = $service->preview($request->filePath(), $request->mode(), $corrections);
+        $exclusions = $request->exclusions();
+        $checked = $service->preview($request->filePath(), $request->mode(), $corrections, $exclusions);
 
-        $echo = ['corrected' => $corrections->cells(), 'file_sha256' => $checked['hash'], 'import_token' => $checked['token']];
+        $echo = ['corrected' => $corrections->cells(), 'excluded' => $exclusions->rows, 'file_sha256' => $checked['hash'], 'import_token' => $checked['token']];
 
         return response()->json([...$checked['plan']->toPreview(), ...$echo], 200, self::NO_STORE);
     }
 
     public function store(StoreCaseImportRequest $request, CaseStudyImportService $service): RedirectResponse
     {
-        $result = $service->import($request->filePath(), $request->fileHash(), $request->choices(), $request->mode(), $request->importToken(), $request->corrections());
+        $result = $service->import($request->filePath(), $request->fileHash(), $request->choices(), $request->mode(), $request->importToken(), $request->corrections(), $request->exclusions());
 
         return redirect()->route('case-studies.import.create')->with('import_result', $result->toArray())->header('Cache-Control', 'no-store');
     }

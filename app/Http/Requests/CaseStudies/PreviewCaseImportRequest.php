@@ -44,6 +44,7 @@ class PreviewCaseImportRequest extends FormRequest
                 'required', 'date_format:Y-m-d', 'after:2000-01-01', 'before_or_equal:'.BusinessTime::today()->toDateString(),
             ],
             ...$this->correctionRules(),
+            ...$this->exclusionRules(),
         ];
     }
 

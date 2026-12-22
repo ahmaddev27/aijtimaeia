@@ -22,7 +22,7 @@ class PreviewGovernorateCaseImportRequest extends FormRequest
     /** @return array<string, ValidationRule|array<mixed>|string> */
     public function rules(): array
     {
-        return ['file' => ['required', 'file', 'extensions:xlsx', 'mimetypes:'.self::SHEET_TYPES, 'max:2048'], ...$this->correctionRules()];
+        return ['file' => ['required', 'file', 'extensions:xlsx', 'mimetypes:'.self::SHEET_TYPES, 'max:2048'], ...$this->correctionRules(), ...$this->exclusionRules()];
     }
 
     /** @return list<string> */
