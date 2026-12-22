@@ -65,6 +65,22 @@ it('streams the template with the sheet to fill, the instructions and the allowe
         ->and(StorageSnapshot::files())->toBe($storage);
 });
 
+it('lists every governorate and every active fund under «جهة الصرف» in the allowed values', function () {
+    $governorate = Governorate::factory()->create();
+    [$fund] = Kit::seedFunds();
+    app(LookupMapCache::class)->forgetAll();
+
+    $response = $this->actingAs(Form::user(['case_studies.import']))->get(route('case-studies.import.template'))->assertOk();
+    $allowed = templateSheets($response->streamedContent())['القيم المسموحة'];
+    $sourceColumn = array_search('جهة الصرف (المحافظات والبنود)', $allowed[0], true);
+    $governorateColumn = array_search('المحافظات (عمود المحافظة)', $allowed[0], true);
+
+    expect($sourceColumn)->toBeInt()
+        ->and($governorateColumn)->toBeInt()
+        ->and(collect($allowed)->skip(1)->pluck($sourceColumn)->filter()->all())->toContain($governorate->name, $fund->name)
+        ->and(collect($allowed)->skip(1)->pluck($governorateColumn)->filter()->all())->toContain($governorate->name)->not->toContain($fund->name);
+});
+
 it('audits the template download as an export of the template', function () {
     $this->actingAs(Form::user(['case_studies.import']))->get(route('case-studies.import.template'))->assertOk()->streamedContent();
 

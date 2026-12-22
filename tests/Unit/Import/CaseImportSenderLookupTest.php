@@ -5,10 +5,11 @@ use App\Repositories\Contracts\CaseStudyImportRepository;
 use App\Services\Import\CaseStudies\CaseImportLookups;
 use App\Services\Lookups\LookupMapCache;
 
-function senderLookups(array $active): CaseImportLookups
+function senderLookups(array $active, array $governorates = []): CaseImportLookups
 {
     $cache = Mockery::mock(LookupMapCache::class);
     $cache->shouldReceive('activeCommittees')->andReturn($active);
+    $cache->shouldReceive('governorates')->andReturn($governorates);
 
     return new CaseImportLookups($cache, Mockery::mock(CaseStudyImportRepository::class));
 }
@@ -30,4 +31,22 @@ it('does not guess when two active committees have the same normalised name', fu
 
     expect($lookups->sender('لجنة التوأم'))->toBeNull()
         ->and($lookups->sender('جهة أخرى'))->not->toBeNull();
+});
+
+it('keeps a governorate written as the sender under the registry name, with or without «محافظة» and spaces', function () {
+    $lookups = senderLookups([7 => 'لجنة أبو التجربة'], [3 => 'السهل', 4 => 'وادي الندى']);
+    $other = fn (string $name): array => ['sender_type' => CaseStudySenderType::Other->value, 'sender_committee_id' => null, 'sender_name' => $name];
+
+    expect($lookups->sender('محافظة السهل'))->toBe($other('السهل'))
+        ->and($lookups->sender('محافظه  وادي الندى'))->toBe($other('وادي الندى'))
+        ->and($lookups->sender('محافظة واديالندى'))->toBe($other('وادي الندى'))
+        ->and($lookups->sender('وادي الندى'))->toBe($other('وادي الندى'))
+        ->and($lookups->sender('محافظة الغيمة'))->toBe($other('محافظة الغيمة'));
+});
+
+it('prefers an active committee over a governorate of the same name', function () {
+    $sender = senderLookups([7 => 'السهل'], [3 => 'السهل'])->sender('السهل');
+
+    expect($sender['sender_type'])->toBe(CaseStudySenderType::Committee->value)
+        ->and($sender['sender_committee_id'])->toBe(7);
 });
