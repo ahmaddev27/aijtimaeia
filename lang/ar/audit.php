@@ -87,6 +87,7 @@ return [
         'file_sha256' => 'بصمة الملف',
         'skipped_rows' => 'صفوف تُخطيت',
         'overwritten_people' => 'أفراد حُدّثت بياناتهم من الملف',
+        'study_governorate_from_file' => 'دراسات سُجّلت على محافظة الملف دون نقل الشخص',
         'sender_name' => 'الجهة المرسلة',
         'senders_count' => 'عدد الجهات المرسلة',
         'sender_names' => 'الجهات المرسلة',

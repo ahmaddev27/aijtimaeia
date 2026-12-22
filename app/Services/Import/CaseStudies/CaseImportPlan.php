@@ -50,7 +50,13 @@ final readonly class CaseImportPlan
     /** @return int how many registry people take the file's values */
     public function overwrites(): int
     {
-        return count(array_filter($this->rows, fn (CaseImportPlanRow $row): bool => $row->useFile && $row->person !== null));
+        return count(array_filter($this->rows, fn (CaseImportPlanRow $row): bool => $row->overwritesPerson()));
+    }
+
+    /** @return int how many studies take the file's governorate while the person keeps their place */
+    public function studyGovernorateOverrides(): int
+    {
+        return count(array_filter($this->rows, fn (CaseImportPlanRow $row): bool => $row->studyGovernorateId() !== null));
     }
 
     /** @return array{counts: array<string, int>, rows: list<array<string, mixed>>} the differing rows and their count by kind (personal values are shown to the signed-in user only) */

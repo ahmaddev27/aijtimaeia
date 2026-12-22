@@ -23,10 +23,12 @@ class PersonSnapshotBuilder
 
     /**
      * @param  array<string, mixed>  $written  the person's fields as they were written for this study, with the snapshot's keys
+     * @param  int|null  $studyGovernorateId  a study recorded on another governorate than the person's: the sector and region (the person's) are then left out
      * @return array<string, string|null>
      */
-    public function build(Person $person, ?string $taskTitle, array $written = []): array
+    public function build(Person $person, ?string $taskTitle, array $written = [], ?int $studyGovernorateId = null): array
     {
+        $elsewhere = $studyGovernorateId !== null && $studyGovernorateId !== (int) $person->governorate_id;
         $snapshot = [
             'national_id' => $person->national_id ?? $person->national_id_raw,
             'id_status' => $person->id_status->value,
@@ -36,9 +38,9 @@ class PersonSnapshotBuilder
             'marital_status' => $person->marital_status?->value,
             'address' => $person->address,
             'phone_primary' => $person->phone_primary,
-            'governorate' => $this->lookups->governorates()[$person->governorate_id] ?? null,
-            'sector' => $this->lookups->sectors()[$person->sector_id][0] ?? null,
-            'region' => $this->lookups->regions()[$person->region_id][0] ?? null,
+            'governorate' => $this->lookups->governorates()[$elsewhere ? $studyGovernorateId : $person->governorate_id] ?? null,
+            'sector' => $elsewhere ? null : ($this->lookups->sectors()[$person->sector_id][0] ?? null),
+            'region' => $elsewhere ? null : ($this->lookups->regions()[$person->region_id][0] ?? null),
             'task_title' => $taskTitle,
         ];
 

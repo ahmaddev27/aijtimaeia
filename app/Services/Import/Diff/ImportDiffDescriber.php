@@ -34,8 +34,9 @@ class ImportDiffDescriber
     /**
      * @param  list<string>  $differing  the person fields that have a value in the registry and a different one in the file
      * @param  bool  $canUseFile  false when writing the file's values would break a rule (the place hierarchy) or the user may not update people
+     * @param  bool  $studyGovernorateOnly  the file's governorate goes to the study only, the person keeps their place
      */
-    public function differing(CaseImportRow $row, Person $person, array $differing, bool $canUseFile): ImportDiffRow
+    public function differing(CaseImportRow $row, Person $person, array $differing, bool $canUseFile, bool $studyGovernorateOnly = false): ImportDiffRow
     {
         $kind = in_array('full_name', $differing, true) ? ImportDiffKind::Name : ImportDiffKind::Other;
         $allowed = $canUseFile ? [ImportChoice::Ours, ImportChoice::File, ImportChoice::Skip] : [ImportChoice::Ours, ImportChoice::Skip];
@@ -46,7 +47,7 @@ class ImportDiffDescriber
             'file' => $this->display($field, $row->person[$field] ?? null),
         ], $differing);
 
-        return new ImportDiffRow($row->number, $kind, $allowed, $fields);
+        return new ImportDiffRow($row->number, $kind, $allowed, $fields, $studyGovernorateOnly);
     }
 
     private function display(string $field, mixed $value): ?string

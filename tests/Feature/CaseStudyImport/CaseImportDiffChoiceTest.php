@@ -191,7 +191,7 @@ it('ignores a file choice for a row that does not differ', function () {
         ->and(Activity::query()->where('log_name', AuditLogName::Person->value)->where('event', AuditEvent::Updated->value)->count())->toBe(0);
 });
 
-it('does not offer the file for a place that would break the hierarchy', function () {
+it('offers the file for a governorate that would break the hierarchy, as a study-only governorate', function () {
     $governorate = Governorate::factory()->create();
     $sector = Sector::factory()->create(['governorate_id' => $governorate->id]);
     $other = Governorate::factory()->create();
@@ -201,9 +201,9 @@ it('does not offer the file for a place that would break the hierarchy', functio
 
     $row = dcCheck(dcUser(), $file)->assertOk()->assertJsonPath('ok', true)->json('diffs.rows.0');
 
-    expect($row['allowed'])->toBe(['ours', 'skip'])
+    expect($row['allowed'])->toBe(['ours', 'file', 'skip'])
+        ->and($row['study_governorate_only'])->toBeTrue()
         ->and($row['fields'][0])->toMatchArray(['label' => 'المحافظة', 'ours' => $governorate->name, 'file' => $other->name]);
-    dcSave(dcUser(), $file, [2 => 'file'])->assertInvalid('file');
 });
 
 it('audits the import with counts of skipped and overwritten rows and no person data', function () {
