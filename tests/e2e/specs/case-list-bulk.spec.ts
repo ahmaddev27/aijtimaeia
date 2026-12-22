@@ -70,4 +70,31 @@ test.describe('case list bulk actions and page size (manager)', () => {
         await expect(page).toHaveURL(/per_page=200/);
         await expect(page).toHaveURL(/status=disbursed/);
     });
+
+    for (const [width, height] of [
+        [1280, 720],
+        [360, 740],
+    ]) {
+        test(`the page-size list opens inside the window at the bottom of the page (${width}px)`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height });
+            await page.goto('/case-studies?per_page=25');
+            await page.evaluate(() =>
+                window.scrollTo(0, document.body.scrollHeight),
+            );
+
+            const trigger = page.getByRole('combobox', {
+                name: 'عدد الصفوف في الصفحة',
+            });
+            await trigger.scrollIntoViewIfNeeded();
+            await trigger.click();
+
+            const option = page.getByRole('option', { name: '200 صف' });
+            await expect(option).toBeInViewport();
+            await option.click();
+
+            await expect(page).toHaveURL(/per_page=200/);
+        });
+    }
 });
