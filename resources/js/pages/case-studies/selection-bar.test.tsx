@@ -60,4 +60,49 @@ describe('SelectionBar', () => {
             '/admin/letter-settings',
         );
     });
+
+    it('shows «حذف المحدد» next to the send button, and delete stays on while the letter is blocked', () => {
+        setPageProps({ auth: { permissions: [] } });
+        const onSend = vi.fn();
+        const onDelete = vi.fn();
+        render(
+            <SelectionBar
+                count={3}
+                busy={false}
+                recipientSet
+                canDelete
+                sendBlocked="العملات مختلفة؛ لا تُجمع عملتان في مراسلة واحدة."
+                onSend={onSend}
+                onDelete={onDelete}
+                onClear={vi.fn()}
+            />,
+        );
+
+        expect((send() as HTMLButtonElement).disabled).toBe(true);
+        expect(screen.getByRole('note').textContent).toContain('العملات');
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'حذف المحدد (3)' }),
+        );
+
+        expect(onDelete).toHaveBeenCalledTimes(1);
+        expect(onSend).not.toHaveBeenCalled();
+    });
+
+    it('has no delete button for a user who may not delete', () => {
+        setPageProps({ auth: { permissions: [] } });
+        render(
+            <SelectionBar
+                count={1}
+                busy={false}
+                recipientSet
+                onSend={vi.fn()}
+                onClear={vi.fn()}
+            />,
+        );
+
+        expect(
+            screen.queryByRole('button', { name: /^حذف المحدد/ }),
+        ).toBeNull();
+    });
 });

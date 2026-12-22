@@ -8,7 +8,7 @@ use App\Support\NumericText;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** The «مراسلة جماعية جديدة» screen: a governorate and a currency, then a page of the eligible studies and a search. */
+/** The «مراسلة جماعية جديدة» screen: a currency (and a governorate to narrow the list, never a lock), then a page of the eligible studies and a search. */
 class CorrespondenceCandidatesRequest extends FormRequest
 {
     public function authorize(): bool

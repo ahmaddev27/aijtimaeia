@@ -126,12 +126,15 @@ it('sorts by letter_date or id only and refuses any other column', function () {
     }
 });
 
-it('caps the page size at 100', function () {
+it('caps the page size at 200', function () {
     $viewer = listViewer();
 
     $this->actingAs($viewer)->getJson(route('case-studies.index', ['per_page' => 500]))->assertUnprocessable();
-    $this->actingAs($viewer)->get(route('case-studies.index', ['per_page' => 100]))
-        ->assertInertia(fn (Assert $page) => $page->where('studies.per_page', 100));
+
+    foreach ([100, 200] as $size) {
+        $this->actingAs($viewer)->get(route('case-studies.index', ['per_page' => $size]))
+            ->assertInertia(fn (Assert $page) => $page->where('studies.per_page', $size));
+    }
 });
 
 it('rejects a bad filter', function () {

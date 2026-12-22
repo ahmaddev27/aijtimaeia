@@ -19,7 +19,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
  */
 class ExternalCaseListService
 {
-    public const PER_PAGE_OPTIONS = [25, 50, 100];
+    public const PER_PAGE_OPTIONS = [25, 50, 100, 200];
 
     public const DEFAULT_PER_PAGE = 50;
 

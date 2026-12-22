@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Enums\CaseStudyStatus;
 use App\Enums\Permission;
+use App\Http\Requests\CaseStudies\BulkDeleteCaseStudiesRequest;
 use App\Http\Requests\CaseStudies\CaseStudyExportRequest;
 use App\Http\Requests\CaseStudies\CaseStudyIndexRequest;
 use App\Http\Requests\CaseStudies\DestroyCaseStudyRequest;
 use App\Http\Requests\CaseStudies\UpdateCaseStudyRequest;
+use App\Services\CaseStudies\BulkCaseStudyDeletionService;
 use App\Services\CaseStudies\CaseStudyDeletionService;
 use App\Services\CaseStudyEditService;
 use App\Services\CaseStudyListService;
@@ -93,6 +95,13 @@ class CaseStudyController extends Controller
         $deletion->delete($caseStudy, $request->user() ?? abort(401), $request->validated('reason'));
 
         return redirect($request->landingUrl())->with('status', __('case_studies.deleted'));
+    }
+
+    public function bulkDestroy(BulkDeleteCaseStudiesRequest $request, BulkCaseStudyDeletionService $deletion): RedirectResponse
+    {
+        $count = $deletion->delete($request->studyIds(), $request->user() ?? abort(401), $request->reason());
+
+        return redirect($request->landingUrl())->with('status', __('case_studies.bulk_delete.done', ['count' => $count]));
     }
 
     public function export(CaseStudyExportRequest $request, ExportManager $exports, CaseStudiesExport $definition): StreamedResponse

@@ -115,15 +115,19 @@ it('refuses a soft-deleted study', function () {
         ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.unavailable')]);
 });
 
-it('rejects a group where one of three studies is from another governorate', function () {
+it('creates one group letter for studies of several governorates, with no governorate on it', function () {
     $governorate = Governorate::factory()->create();
     $first = Corr::study($governorate);
     $second = Corr::study($governorate);
     $stranger = Corr::study(Governorate::factory()->create());
 
-    postCorrespondence($this, Corr::user(), ['kind' => 'group', 'study_ids' => [$first->id, $second->id, $stranger->id]])
-        ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.mixed_governorates')]);
-    expect(Correspondence::query()->count())->toBe(0);
+    postCorrespondence($this, Corr::user(), ['kind' => 'group', 'study_ids' => [$first->id, $second->id, $stranger->id]])->assertRedirect();
+
+    $letter = Correspondence::query()->sole();
+    expect($letter->governorate_id)->toBeNull()
+        ->and($letter->governorate_name)->toBeNull()
+        ->and($letter->studies_count)->toBe(3)
+        ->and($letter->total_amount)->toBe('900.00');
 });
 
 it('adds fractions exactly', function () {
@@ -160,13 +164,30 @@ it('creates a group with a total per currency and keeps the amounts of each stud
         ->and($letter->studies_count)->toBe(2);
 });
 
-it('rejects a group from two governorates', function () {
-    $first = Corr::study(Governorate::factory()->create());
-    $second = Corr::study(Governorate::factory()->create());
+it('keeps the governorate of a group whose studies share one', function () {
+    $governorate = Governorate::factory()->create();
+    $first = Corr::study($governorate);
+    $second = Corr::study($governorate);
 
-    postCorrespondence($this, Corr::user(), ['kind' => 'group', 'study_ids' => [$first->id, $second->id]])
+    postCorrespondence($this, Corr::user(), ['kind' => 'group', 'study_ids' => [$first->id, $second->id]])->assertRedirect();
+
+    expect(Correspondence::query()->sole()->governorate_id)->toBe($governorate->id);
+});
+
+it('refuses an individual letter whose sent governorate differs from the study', function () {
+    $study = Corr::study(Governorate::factory()->create());
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id], 'governorate_id' => Governorate::factory()->create()->id])
         ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.mixed_governorates')]);
     expect(Correspondence::query()->count())->toBe(0);
+});
+
+it('takes up to 200 studies in a group and refuses 201', function () {
+    $user = Corr::user();
+    $over = array_fill(0, 201, 1);
+
+    postCorrespondence($this, $user, ['kind' => 'group', 'study_ids' => $over])
+        ->assertSessionHasErrors(['study_ids' => __('correspondences.errors.too_many', ['max' => 200])]);
 });
 
 it('rejects a group with two currencies', function () {

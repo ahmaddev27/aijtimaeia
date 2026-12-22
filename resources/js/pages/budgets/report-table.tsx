@@ -119,7 +119,7 @@ function Card({ row, total }: { row: ReportRow; total: boolean }) {
 export function ReportTable({ report }: { report: BudgetReport }) {
     return (
         <section aria-label="تقرير الموازنة الشهري" className="space-y-2">
-            <div className="hidden overflow-x-auto rounded-lg md:block">
+            <div className="relative hidden overflow-x-auto rounded-lg md:block">
                 <table
                     aria-label="جدول الموازنة الشهرية"
                     className="w-full border-collapse text-sm"

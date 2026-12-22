@@ -7,10 +7,14 @@ import { cn } from '@/lib/utils';
 /**
  * The table of a list page: from md up, a sticky header. The frame is only as tall as the
  * window (minus the header, the filters and the pager) so the wheel scrolls the page first.
+ *
+ * The frame is `relative` on purpose: the `sr-only` notes inside a row (an off icon's reason) are absolutely
+ * positioned, and without a positioned frame their containing block is the whole page. A note of a row far down
+ * the scrolled frame then sits below the pager and stretches the page into an empty area, the longer the more rows.
  */
 export function ListTable({ children }: { children: ReactNode }) {
     return (
-        <div className="hidden max-h-[calc(100dvh-13rem)] overflow-auto rounded-xl border bg-card shadow md:block">
+        <div className="relative hidden max-h-[calc(100dvh-13rem)] overflow-auto rounded-xl border bg-card shadow md:block">
             <table className="w-full text-sm">{children}</table>
         </div>
     );

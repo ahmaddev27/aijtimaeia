@@ -41,6 +41,7 @@ import { create as importCreate } from '@/routes/case-studies/import';
 import { store as storeCorrespondence } from '@/routes/correspondences';
 import type { BreadcrumbItem } from '@/types';
 import { LetterDownload } from '../correspondences/letter-download';
+import { BulkDeleteDialog } from './bulk-delete-dialog';
 import { CorrespondenceConfirmDialog } from './correspondence-confirm-dialog';
 import { DeleteStudyDialog } from './delete-study-dialog';
 import { MonthlySheetDialog } from './monthly-sheet-dialog';
@@ -49,8 +50,10 @@ import { CaseStudySearchBox } from './search-box';
 import {
     filterScopeKey,
     pageFullyChosen,
+    sendBlockedReason,
     togglePageSelection,
 } from './selection';
+import type { SelectionRights } from './selection';
 import { RowCheckbox, RowNote, SelectionBar } from './selection-parts';
 
 type Row = {
@@ -118,6 +121,9 @@ type Props = {
     print?: number | null;
 };
 
+/** The page sizes the server takes (CaseStudyListService::PER_PAGE_OPTIONS). */
+const PER_PAGE_OPTIONS = [25, 50, 100, 200] as const;
+
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'دراسات الحالة', href: index() },
 ];
@@ -127,6 +133,7 @@ const CREATOR_CELL = 'max-[85rem]:hidden';
 
 type Selection = {
     chosen: Row[];
+    rights: SelectionRights;
     onToggle: (row: Row, checked: boolean) => void;
 };
 
@@ -156,6 +163,7 @@ function RowCard({
                         touch
                         row={row}
                         chosen={selection.chosen}
+                        rights={selection.rights}
                         onToggle={selection.onToggle}
                     />
                 )}
@@ -172,7 +180,13 @@ function RowCard({
             </div>
             <div>
                 {row.person_name ?? '—'}
-                {selection && <RowNote row={row} chosen={selection.chosen} />}
+                {selection && (
+                    <RowNote
+                        row={row}
+                        chosen={selection.chosen}
+                        rights={selection.rights}
+                    />
+                )}
             </div>
             <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
                 <span>{row.governorate ?? '—'}</span>
@@ -234,6 +248,7 @@ export default function CaseStudiesIndex({
     // The same for the study the delete icon was pressed on.
     const [deletingId, setDeletingId] = useState<number | null>(null);
     const deleting = studies.data.find((row) => row.id === deletingId);
+    const [bulkDeleting, setBulkDeleting] = useState(false);
     const [sheetOpen, setSheetOpen] = useState(false);
     const [sending, setSending] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -299,8 +314,15 @@ export default function CaseStudiesIndex({
                 ? [...chosen, row]
                 : chosen.filter((other) => other.id !== row.id),
         );
-    const selection: Selection | null = can.correspond
-        ? { chosen, onToggle: toggle }
+    // A row can be ticked for a letter or for a delete: a user with either permission gets the tick boxes.
+    const rights: SelectionRights = {
+        letter: can.correspond,
+        delete: can.delete,
+        deleteDisbursed: can.delete_disbursed,
+    };
+    const selectable = can.correspond || can.delete;
+    const selection: Selection | null = selectable
+        ? { chosen, rights, onToggle: toggle }
         : null;
 
     const rules: RowActionRules = {
@@ -359,7 +381,7 @@ export default function CaseStudiesIndex({
                 {
                     kind: 'group',
                     study_ids: chosen.map((row) => row.id),
-                    governorate_id: first.governorate_id,
+                    // The letter may mix governorates (2026-12-22); the currency is the one thing they share.
                     currency: first.currency,
                     return: 'back',
                 },
@@ -564,7 +586,7 @@ export default function CaseStudiesIndex({
                 {busy ? (
                     <TableSkeleton
                         rows={Math.min(studies.per_page, 20)}
-                        columns={(can.correspond ? 8 : 7) + (actions ? 1 : 0)}
+                        columns={(selectable ? 8 : 7) + (actions ? 1 : 0)}
                     />
                 ) : studies.data.length === 0 ? (
                     <EmptyState
@@ -592,13 +614,14 @@ export default function CaseStudiesIndex({
                         <ListTable>
                             <thead>
                                 <tr>
-                                    {can.correspond && (
+                                    {selectable && (
                                         <Th className="w-12">
                                             <Checkbox
                                                 aria-label="تحديد كل دراسات الصفحة"
                                                 checked={pageFullyChosen(
                                                     studies.data,
                                                     chosen,
+                                                    rights,
                                                 )}
                                                 onCheckedChange={(value) =>
                                                     setChosen(
@@ -606,6 +629,7 @@ export default function CaseStudiesIndex({
                                                             studies.data,
                                                             chosen,
                                                             value === true,
+                                                            rights,
                                                         ),
                                                     )
                                                 }
@@ -642,6 +666,7 @@ export default function CaseStudiesIndex({
                                                 <RowCheckbox
                                                     row={row}
                                                     chosen={chosen}
+                                                    rights={rights}
                                                     onToggle={toggle}
                                                 />
                                             </Td>
@@ -660,6 +685,7 @@ export default function CaseStudiesIndex({
                                                 <RowNote
                                                     row={row}
                                                     chosen={chosen}
+                                                    rights={rights}
                                                 />
                                             )}
                                         </Td>
@@ -717,7 +743,11 @@ export default function CaseStudiesIndex({
                         count={chosen.length}
                         busy={sending}
                         recipientSet={recipientSet}
+                        canSend={can.correspond}
+                        canDelete={can.delete}
+                        sendBlocked={sendBlockedReason(chosen)}
                         onSend={send}
+                        onDelete={() => setBulkDeleting(true)}
                         onClear={() => setChosen([])}
                     />
                 )}
@@ -728,6 +758,11 @@ export default function CaseStudiesIndex({
                     page={studies.page}
                     lastPage={studies.last_page}
                     onPage={toPage}
+                    perPage={studies.per_page}
+                    perPageOptions={PER_PAGE_OPTIONS}
+                    onPerPage={(perPage) =>
+                        go(query({ per_page: perPage, page: null }))
+                    }
                 />
             </PageContainer>
             {chosen.length === 1 && (
@@ -743,6 +778,17 @@ export default function CaseStudiesIndex({
                     studyId={askedId}
                     open
                     onOpenChange={(open) => !open && setAskedId(null)}
+                />
+            )}
+            {bulkDeleting && chosen.length > 0 && (
+                <BulkDeleteDialog
+                    chosen={chosen}
+                    open
+                    onOpenChange={(open) => !open && setBulkDeleting(false)}
+                    onDone={() => {
+                        setBulkDeleting(false);
+                        setChosen([]);
+                    }}
                 />
             )}
             {deleting && (

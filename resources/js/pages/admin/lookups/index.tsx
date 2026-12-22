@@ -173,7 +173,7 @@ export default function LookupsIndex(props: Props) {
                     <div
                         aria-busy={busy}
                         className={cn(
-                            'overflow-x-auto rounded-xl border transition-opacity',
+                            'relative overflow-x-auto rounded-xl border transition-opacity',
                             busy && 'opacity-60',
                         )}
                     >

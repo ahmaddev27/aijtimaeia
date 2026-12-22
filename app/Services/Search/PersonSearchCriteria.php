@@ -9,7 +9,7 @@ final readonly class PersonSearchCriteria
 {
     public const SORTS = ['full_name', 'national_id', 'id'];
 
-    public const PER_PAGE_OPTIONS = [25, 50, 100];
+    public const PER_PAGE_OPTIONS = [25, 50, 100, 200];
 
     public const DEFAULT_SORT = 'full_name';
 

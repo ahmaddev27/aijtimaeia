@@ -69,20 +69,23 @@
 
     <table class="lines">
         <thead>
-            <tr><th>م</th><th>الاسم</th><th>رقم الهوية</th><th>رقم الجوال</th><th>المبلغ</th></tr>
+            <tr><th>م</th><th>الاسم</th>@if ($data->showGovernorate)<th>المحافظة</th>@endif<th>رقم الهوية</th><th>رقم الجوال</th><th>المبلغ</th></tr>
         </thead>
         <tbody>
         @foreach ($data->lines as $index => $line)
             <tr>
                 <td>{!! $ltr->ltr((string) ($index + 1)) !!}</td>
                 <td class="name">{{ $line->name }}</td>
+            @if ($data->showGovernorate)
+                <td>{{ $line->governorate }}</td>
+            @endif
                 <td>{!! $ltr->ltr($line->nationalId) !!}</td>
                 <td>{!! $ltr->ltr($line->phone) !!}</td>
                 <td class="amount">{!! $ltr->money(\App\Support\Money::exact($line->amount, $line->currency)) !!}</td>
             </tr>
         @endforeach
             <tr class="total">
-                <td colspan="4">الإجمالي</td>
+                <td colspan="{{ $data->showGovernorate ? 5 : 4 }}">الإجمالي</td>
                 <td>{!! $ltr->money(\App\Support\Money::exact($data->totalAmount, $data->currency)) !!}</td>
             </tr>
         </tbody>

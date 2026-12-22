@@ -74,6 +74,25 @@ it('reads the eligible studies of a governorate and a currency without a full sc
     'a name' => ['سامر النموذجي'],
 ]);
 
+it('reads the eligible studies of a currency in every governorate without a full scan', function (?string $search) {
+    $person = app(SearchQueryClassifier::class)->classify($search);
+
+    $this->assertNoFullScan($this->studies->pageQuery(null, Currency::Usd, $person));
+})->with([
+    'no search' => [null],
+    'a name' => ['سامر النموذجي'],
+]);
+
+it('reads the lines of a letter with the governorate of each study by primary key', function () {
+    $letterId = (int) DB::table('correspondences')->orderBy('id')->value('id');
+
+    $this->assertNoFullScan(DB::table('correspondence_case_studies as pivot')
+        ->leftJoin('case_studies as study', 'study.id', '=', 'pivot.case_study_id')
+        ->where('pivot.correspondence_id', $letterId)
+        ->orderBy('pivot.id')
+        ->select(['pivot.amount', 'study.governorate_id']));
+});
+
 it('lists the letters newest first from the primary key', function () {
     $this->assertNoFullScan($this->letters->listQuery()->limit(25));
 });

@@ -43,7 +43,7 @@ interface CorrespondenceRepository
      * of the study or the person is read again, so a reprint never changes. A letter of a humanitarian case has no
      * study rows and is read from its own pivot, only then, so a study letter never touches the newer table.
      *
-     * @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string}>
+     * @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string, governorate_id: int|null}> the governorate is the study's own, read for a letter that mixes governorates
      */
     public function lines(int $correspondenceId): array;
 

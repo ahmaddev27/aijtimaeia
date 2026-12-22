@@ -145,7 +145,7 @@ export default function RolesIndex({ roles, groups, grantable }: Props) {
                         }
                     />
                 ) : (
-                    <div className="max-h-[calc(100dvh-13rem)] overflow-auto rounded-xl border">
+                    <div className="relative max-h-[calc(100dvh-13rem)] overflow-auto rounded-xl border">
                         <table className="w-full caption-bottom text-sm">
                             <TableHeader>
                                 <TableRow>

@@ -56,7 +56,7 @@ export type SearchState = {
     perPage: number;
 };
 
-export const PER_PAGE_OPTIONS = [25, 50, 100] as const;
+export const PER_PAGE_OPTIONS = [25, 50, 100, 200] as const;
 
 export const DEFAULT_SORT = 'full_name';
 
