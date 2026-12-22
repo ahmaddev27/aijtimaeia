@@ -173,7 +173,7 @@ it('names the row of a duplicate and an open request, and lists an id outside th
         ->and($messages[5])->toBe(__('governorate_cases.errors.open_request'))
         ->and($messages[6])->toBe(__('case_study_import.errors.duplicate_id', ['row' => 2]))
         ->and($response->json('diffs.counts'))->toBe(['missing' => 2, 'name' => 0, 'other' => 0])
-        ->and($response->json('diffs.rows.0'))->toBe(['row' => 3, 'kind' => 'missing', 'allowed' => ['skip'], 'fields' => []]);
+        ->and($response->json('diffs.rows.0'))->toBe(['row' => 3, 'kind' => 'missing', 'allowed' => ['skip'], 'fields' => [], 'study_governorate_only' => false]);
 });
 
 it('asks for the gender the registry lacks, from the file', function () {
