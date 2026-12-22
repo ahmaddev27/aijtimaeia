@@ -263,12 +263,7 @@ export default function ExternalCaseShow({
                     <div className="flex w-full flex-wrap gap-2 sm:ms-auto sm:w-auto">
                         {correspondence && (
                             <CaseCorrespondenceButton
-                                row={{
-                    id: row.id,
-                    status: row.status.value,
-                    amount: row.amount,
-                    currency_label: row.currency_label,
-                }}
+                                caseId={row.id}
                                 correspondence={correspondence}
                             />
                         )}
@@ -343,7 +338,12 @@ export default function ExternalCaseShow({
                 </div>
             </PageContainer>
             <DeleteCaseDialog
-                caseId={row.id}
+                row={{
+                    id: row.id,
+                    status: row.status.value,
+                    amount: row.amount,
+                    currency_label: row.currency_label,
+                }}
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}
             />
