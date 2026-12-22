@@ -30,7 +30,7 @@ class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements Dedic
     protected const INSTRUCTION_KEYS = ['column', 'required', 'format', 'allowed', 'example'];
 
     /** In the order of the lists of `allowedRows()`: the columns of the sheet follow the lists, not this list. */
-    protected const ALLOWED_KEYS = ['governorate', 'fund', 'marital_status', 'gender', 'currency', 'committee'];
+    protected const ALLOWED_KEYS = ['governorate', 'disbursement_source', 'marital_status', 'gender', 'currency', 'committee'];
 
     public function __construct(protected readonly LookupMapCache $lookups, protected readonly BudgetFundRepository $funds) {}
 
@@ -144,9 +144,11 @@ class CaseStudyImportTemplateExport extends ExcelOnlyDefinition implements Dedic
     /** @return list<list<string|null>> the lists side by side, one value per row */
     private function allowedRows(): array
     {
+        $governorates = array_values($this->lookups->governorates());
         $lists = array_values(array_intersect_key([
-            'governorate' => array_values($this->lookups->governorates()),
-            'fund' => $this->funds->active()->map(fn (BudgetFund $fund): string => $fund->name)->values()->all(),
+            'governorate' => $governorates,
+            // A «جهة الصرف» is a governorate or a fund, so its column lists both, in the order of the disbursement dialog.
+            'disbursement_source' => [...$governorates, ...$this->funds->active()->map(fn (BudgetFund $fund): string => $fund->name)->values()->all()],
             'housing_type' => array_map(fn (HousingType $case): string => $case->label(), HousingType::cases()),
             'marital_status' => array_map(fn (MaritalStatus $case): string => $case->label(), MaritalStatus::cases()),
             'gender' => array_map(fn (Gender $case): string => $case->label(), Gender::cases()),
