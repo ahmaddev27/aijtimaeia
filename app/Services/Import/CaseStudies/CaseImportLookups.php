@@ -75,9 +75,22 @@ class CaseImportLookups
      */
     public function budgetSource(string $text): ?array
     {
-        $found = $this->budgetSources()[ArabicNormalizer::forSearch($text)] ?? false;
+        $key = ArabicNormalizer::forSearch($text);
+        $found = $this->budgetSources()[$key] ?? $this->budgetSources()[self::governorateKey($key)] ?? false;
 
         return $found === false ? null : $found;
+    }
+
+    /**
+     * Files write a governorate as «محافظة X» and with or without the space inside a two-word name, while the
+     * registry keeps the bare name. So a governorate is compared without a leading «محافظة» and without spaces.
+     */
+    public static function governorateKey(string $normalized): string
+    {
+        $prefix = ArabicNormalizer::forSearch('محافظة');
+        $bare = (string) preg_replace('/^'.preg_quote($prefix, '/').'\s*(?=\S)/u', '', $normalized);
+
+        return (string) preg_replace('/\s+/u', '', $bare);
     }
 
     /** A sector must belong to the governorate and a region to the sector; a missing level skips its check. */
@@ -97,10 +110,10 @@ class CaseImportLookups
             $this->budgetSources = [];
             $active = $this->repository->activeBudgetSources();
             foreach ($active['funds'] as $id => $name) {
-                $this->addBudgetSource($name, ['budget_fund_id' => $id, 'budget_governorate_id' => null]);
+                $this->addBudgetSource(ArabicNormalizer::forSearch($name), ['budget_fund_id' => $id, 'budget_governorate_id' => null]);
             }
             foreach ($active['governorates'] as $id => $name) {
-                $this->addBudgetSource($name, ['budget_fund_id' => null, 'budget_governorate_id' => $id]);
+                $this->addBudgetSource(self::governorateKey(ArabicNormalizer::forSearch($name)), ['budget_fund_id' => null, 'budget_governorate_id' => $id]);
             }
         }
 
@@ -108,9 +121,8 @@ class CaseImportLookups
     }
 
     /** @param  array{budget_fund_id: int|null, budget_governorate_id: int|null}  $line */
-    private function addBudgetSource(string $name, array $line): void
+    private function addBudgetSource(string $key, array $line): void
     {
-        $key = ArabicNormalizer::forSearch($name);
         $this->budgetSources[$key] = isset($this->budgetSources[$key]) ? false : $line;
     }
 
@@ -135,7 +147,8 @@ class CaseImportLookups
         if ($key === '') {
             return null;
         }
-        $id = $this->aliases()[$type][$scope ?? -1][$key] ?? $this->aliases()[$type][0][$key] ?? $this->byName($type, $scope, $key);
+        $nameKey = $type === LookupResolver::GOVERNORATE ? self::governorateKey($key) : $key;
+        $id = $this->aliases()[$type][$scope ?? -1][$key] ?? $this->aliases()[$type][0][$key] ?? $this->byName($type, $scope, $nameKey);
         $id === null && $errors[$column] = (string) __('case_study_import.errors.unknown_value');
 
         return $id;
@@ -170,7 +183,7 @@ class CaseImportLookups
         if ($this->names !== null) {
             return $this->names;
         }
-        $this->names = [LookupResolver::GOVERNORATE => [-1 => $this->normalized($this->cache->governorates())]];
+        $this->names = [LookupResolver::GOVERNORATE => [-1 => $this->governorateKeys($this->cache->governorates())]];
         $this->names[LookupResolver::SECTOR] = $this->grouped($this->cache->sectors());
         $this->names[LookupResolver::REGION] = $this->grouped($this->cache->regions());
 
@@ -178,17 +191,20 @@ class CaseImportLookups
     }
 
     /**
+     * Two governorates with the same key are left out, so nothing is guessed.
+     *
      * @param  array<int, string>  $names
      * @return array<string, int>
      */
-    private function normalized(array $names): array
+    private function governorateKeys(array $names): array
     {
         $map = [];
         foreach ($names as $id => $name) {
-            $map[ArabicNormalizer::forSearch($name)] = $id;
+            $key = self::governorateKey(ArabicNormalizer::forSearch($name));
+            $map[$key] = isset($map[$key]) ? false : $id;
         }
 
-        return $map;
+        return array_filter($map, fn (int|false $id): bool => $id !== false);
     }
 
     /**

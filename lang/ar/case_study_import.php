@@ -42,7 +42,7 @@ return [
             'marital_status' => ['required' => 'person_blank', 'format' => 'من القائمة', 'allowed' => 'متزوج، أعزب، أرمل، مطلق (أو المؤنث)', 'example' => 'متزوج'],
             'phone_primary' => ['required' => 'optional', 'format' => 'رقم جوال فلسطيني', 'allowed' => '', 'example' => '05xxxxxxxx'],
             'address' => ['required' => 'optional', 'format' => 'نص حتى 255 حرفًا', 'allowed' => '', 'example' => 'العنوان بالتفصيل'],
-            'governorate' => ['required' => 'always', 'format' => 'اسم من قائمة المحافظات', 'allowed' => 'انظر ورقة القيم المسموحة', 'example' => ''],
+            'governorate' => ['required' => 'always', 'format' => 'اسم من قائمة المحافظات، ويُقبل مسبوقًا بكلمة «محافظة»', 'allowed' => 'انظر ورقة القيم المسموحة', 'example' => ''],
             'amount' => ['required' => 'disbursed', 'format' => 'رقم موجب بكسرين عشريين كحد أقصى', 'allowed' => '', 'example' => '500'],
             'currency' => ['required' => 'disbursed', 'format' => 'من القائمة', 'allowed' => 'دولار، شيكل', 'example' => 'شيكل'],
             'disbursement_source' => ['required' => 'disbursed_optional', 'format' => 'البند أو المحافظة التي صُرف المبلغ من رصيدها', 'allowed' => 'اسم محافظة أو بند من عمود «جهة الصرف» في ورقة القيم المسموحة. إذا تُرك فارغًا فالصرف من رصيد محافظة الدراسة', 'example' => ''],
