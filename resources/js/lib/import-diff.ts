@@ -54,7 +54,9 @@ export function choiceLabel(kind: DiffKind, choice: ImportChoice): string {
 export function defaultChoices(rows: DiffRow[]): Choices {
     return Object.fromEntries(
         rows
-            .filter((row) => row.kind === 'missing' || row.allowed.includes('file'))
+            .filter(
+                (row) => row.kind === 'missing' || row.allowed.includes('file'),
+            )
             .map((row) => [
                 row.row,
                 row.allowed.includes('file') ? 'file' : 'skip',
@@ -108,7 +110,11 @@ export function bulkChoices(
     const fallback = defaultChoices(rows);
 
     return Object.fromEntries(
-        rows.map((row) => [row.row, bulkChoice(row, choice, current, fallback)]),
+        rows.flatMap((row) => {
+            const picked = bulkChoice(row, choice, current, fallback);
+
+            return picked === undefined ? [] : [[row.row, picked]];
+        }),
     );
 }
 
