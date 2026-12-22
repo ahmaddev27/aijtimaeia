@@ -4,10 +4,11 @@ import {
     choiceLabel,
     choicesPayload,
     defaultChoices,
+    keepChoices,
     savedRows,
     unchosen,
 } from '@/lib/import-diff';
-import type { DiffRow } from '@/lib/import-diff';
+import type { Choices, DiffRow } from '@/lib/import-diff';
 
 const ROWS: DiffRow[] = [
     { row: 2, kind: 'name', allowed: ['ours', 'file', 'skip'], fields: [] },
@@ -69,5 +70,57 @@ describe('choiceLabel', () => {
         expect(choiceLabel('name', 'file')).toBe('بيانات الملف');
         expect(choiceLabel('name', 'ours')).toBe('بياناتنا');
         expect(choiceLabel('name', 'skip')).toBe('تخطي الصف');
+    });
+});
+
+describe('keepChoices', () => {
+    it('keeps the choice made for a row whose difference is unchanged', () => {
+        expect(keepChoices({ 2: 'ours', 3: 'skip' }, ROWS, ROWS)).toEqual({
+            2: 'ours',
+            3: 'skip',
+            4: 'skip',
+        });
+    });
+
+    it('drops a choice the row no longer allows and a row that no longer differs', () => {
+        const previous: Choices = { 2: 'ours', 4: 'file', 9: 'skip' };
+        const kept = keepChoices(previous, ROWS, ROWS);
+
+        expect(kept).toEqual({ 2: 'ours', 3: 'file', 4: 'skip' });
+    });
+
+    it('is the defaults when nothing was chosen', () => {
+        expect(keepChoices({}, ROWS, ROWS)).toEqual(defaultChoices(ROWS));
+    });
+
+    it('asks again when the difference of the row changed after a fix', () => {
+        const field = { field: 'full_name', label: 'الاسم' };
+        const before: DiffRow[] = [
+            {
+                row: 2,
+                kind: 'name',
+                allowed: ['ours', 'file', 'skip'],
+                fields: [{ ...field, ours: 'اسم أ', file: 'اسم ب' }],
+            },
+        ];
+        const after: DiffRow[] = [
+            {
+                ...before[0],
+                fields: [{ ...field, ours: 'اسم أ', file: 'اسم ج' }],
+            },
+        ];
+
+        const chose: Choices = { 2: 'file' };
+
+        expect(keepChoices(chose, before, before)).toEqual(chose);
+        expect(keepChoices(chose, before, after)).toEqual({});
+        expect(keepChoices(chose, [], before)).toEqual({});
+    });
+
+    it('asks again when the kind of the row changed', () => {
+        const before: DiffRow[] = [ROWS[0]];
+        const after: DiffRow[] = [{ ...ROWS[0], kind: 'other' }];
+
+        expect(keepChoices({ 2: 'ours' }, before, after)).toEqual({});
     });
 });

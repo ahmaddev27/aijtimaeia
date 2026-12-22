@@ -32,7 +32,8 @@ class CaseImportAnalyzer
             return CaseImportPlan::fileFailed(...$columns['errors']);
         }
 
-        $rows = $this->parseRows($sheet, $columns['map'], $mode);
+        $cells = $sheet->keyed($columns['map']);
+        $rows = $this->parseRows($cells, $mode);
         [$people, $counts] = $this->registry($rows);
         $errors = [];
         $warnings = [];
@@ -51,22 +52,18 @@ class CaseImportAnalyzer
             $key === null || $seen[$key] ??= $row->number;
         }
 
-        return new CaseImportPlan([], $errors, $warnings, $planned);
+        return new CaseImportPlan([], CaseImportIssue::annotate($errors, $cells), $warnings, $planned);
     }
 
     /**
-     * @param  array<int, string>  $map  column index => key
+     * @param  array<int, array<string, mixed>>  $cells  Excel row number => column key => cell
      * @return list<CaseImportRow>
      */
-    private function parseRows(CaseImportSheet $sheet, array $map, CaseImportMode $mode): array
+    private function parseRows(array $cells, CaseImportMode $mode): array
     {
         $parsed = [];
 
-        foreach ($sheet->rows as $number => $cells) {
-            $byKey = [];
-            foreach ($map as $index => $key) {
-                $byKey[$key] = $cells[$index] ?? null;
-            }
+        foreach ($cells as $number => $byKey) {
             $parsed[] = $this->parser->parse($number, $byKey, $mode);
         }
 

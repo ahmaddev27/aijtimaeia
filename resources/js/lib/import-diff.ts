@@ -59,6 +59,39 @@ export function defaultChoices(rows: DiffRow[]): Choices {
     );
 }
 
+/** The same difference: the same kind, and the same fields with the same values on both sides. */
+function sameDifference(a: DiffRow, b: DiffRow): boolean {
+    return (
+        a.kind === b.kind &&
+        JSON.stringify(a.fields) === JSON.stringify(b.fields)
+    );
+}
+
+/**
+ * After a re-check: the defaults, with the choice the user made kept only for a row whose difference is exactly what
+ * they chose on. A row whose difference changed (a fix altered what the file says) must be chosen again.
+ */
+export function keepChoices(
+    previous: Choices,
+    before: DiffRow[],
+    rows: DiffRow[],
+): Choices {
+    const kept = rows.filter((row) => {
+        const seen = before.find((old) => old.row === row.row);
+
+        return (
+            seen !== undefined &&
+            sameDifference(seen, row) &&
+            row.allowed.includes(previous[row.row] as ImportChoice)
+        );
+    });
+
+    return {
+        ...defaultChoices(rows),
+        ...Object.fromEntries(kept.map((row) => [row.row, previous[row.row]])),
+    };
+}
+
 /**
  * «بياناتنا للصفوف المختلفة» keeps the registry as it is: the rows that differ take ours, and an unknown id keeps its default.
  * «تخطي الكل» skips every row.

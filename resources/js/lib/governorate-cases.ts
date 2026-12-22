@@ -1,6 +1,8 @@
 import { xsrfToken } from '@/lib/case-study';
 import type { ImportPreview } from '@/lib/case-study-import';
 import { firstMessages, PreviewError } from '@/lib/case-study-import';
+import { appendCorrections } from '@/lib/import-corrections';
+import type { Corrections } from '@/lib/import-corrections';
 import { lookup } from '@/routes/governorate/cases';
 import { preview as previewRoute } from '@/routes/governorate/cases/import';
 
@@ -52,9 +54,13 @@ export async function lookupCase(nationalId: string): Promise<CaseLookup> {
 }
 
 /** Sends the file to be checked. Nothing is stored by the server, and the answer is never cached. */
-export async function previewCaseImport(file: File): Promise<ImportPreview> {
+export async function previewCaseImport(
+    file: File,
+    corrections: Corrections = {},
+): Promise<ImportPreview> {
     const body = new FormData();
     body.append('file', file);
+    appendCorrections(body, corrections);
 
     const response = await fetch(previewRoute.url(), {
         method: 'POST',

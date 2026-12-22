@@ -96,7 +96,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // A failed validation flashes the old input into the session; person identifiers never go there (dotted
         // names cover the nested `person` payload of the case, external-case and member-request forms).
         $exceptions->dontFlash([
-            'national_id', 'full_name', 'name', 'phone', 'phone_primary', 'phone_secondary',
+            'corrections', 'national_id', 'full_name', 'name', 'phone', 'phone_primary', 'phone_secondary',
             'person.national_id', 'person.full_name', 'person.name', 'person.phone', 'person.phone_primary', 'person.phone_secondary',
         ]);
 

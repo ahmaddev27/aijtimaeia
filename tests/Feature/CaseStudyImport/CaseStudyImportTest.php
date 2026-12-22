@@ -331,7 +331,7 @@ it('needs a sender in every row, within 150 characters and as plain text', funct
 
     expect(array_map(fn (array $e): array => [$e['row'], $e['column']], $errors))->toBe([[2, 'الجهة المرسلة'], [3, 'الجهة المرسلة'], [4, 'الجهة المرسلة']])
         ->and($errors[0]['message'])->toBe('القيمة مطلوبة.')
-        ->and(json_encode($errors, JSON_UNESCAPED_UNICODE))->not->toContain('<b>');
+        ->and(json_encode(array_column($errors, 'message'), JSON_UNESCAPED_UNICODE))->not->toContain('<b>');
     sendFile(importer(), $file)->assertInvalid(['file']);
     expect(CaseStudy::query()->count())->toBe(0);
 });

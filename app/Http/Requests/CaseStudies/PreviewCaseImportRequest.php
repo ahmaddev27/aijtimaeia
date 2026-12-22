@@ -4,6 +4,8 @@ namespace App\Http\Requests\CaseStudies;
 
 use App\Enums\CaseImportType;
 use App\Enums\Permission;
+use App\Http\Requests\Concerns\HasImportCorrections;
+use App\Services\Import\CaseStudies\CaseImportColumns;
 use App\Services\Import\CaseStudies\CaseImportMode;
 use App\Support\BusinessTime;
 use Illuminate\Foundation\Http\FormRequest;
@@ -15,6 +17,8 @@ use Illuminate\Validation\Rule;
  */
 class PreviewCaseImportRequest extends FormRequest
 {
+    use HasImportCorrections;
+
     private const SHEET_TYPES = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/zip';
 
     public function authorize(): bool
@@ -39,7 +43,14 @@ class PreviewCaseImportRequest extends FormRequest
                 'exclude_unless:import_type,'.CaseImportType::Disbursed->value,
                 'required', 'date_format:Y-m-d', 'after:2000-01-01', 'before_or_equal:'.BusinessTime::today()->toDateString(),
             ],
+            ...$this->correctionRules(),
         ];
+    }
+
+    /** @return list<string> */
+    protected function correctableKeys(): array
+    {
+        return CaseImportColumns::TEMPLATE;
     }
 
     /** @return array<string, string> */

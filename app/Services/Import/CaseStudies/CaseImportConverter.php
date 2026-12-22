@@ -60,6 +60,18 @@ final class CaseImportConverter
         return is_float($cell) && floor($cell) === $cell && abs($cell) < 1e15 ? sprintf('%.0f', $cell) : (string) $cell;
     }
 
+    /** The text of a cell as the page shows it for a correction: a date as year-month-day, a number without float noise, nothing for an empty or non-text cell. */
+    public static function shown(mixed $cell): ?string
+    {
+        $text = match (true) {
+            $cell instanceof DateTimeInterface => $cell->format('Y-m-d'),
+            is_int($cell), is_float($cell), is_string($cell) => trim(self::plain($cell)),
+            default => '',
+        };
+
+        return $text === '' ? null : mb_substr($text, 0, 5000);
+    }
+
     /** An id that lost its leading zeros in Excel (one to eight digits) is padded back to nine. */
     public static function nationalId(mixed $cell): NationalIdResult
     {

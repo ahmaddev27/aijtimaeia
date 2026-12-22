@@ -12,6 +12,7 @@ use App\Services\Export\ExportActor;
 use App\Services\Export\ExportCriteria;
 use App\Services\Export\ExportFormat;
 use App\Services\Export\ExportManager;
+use App\Services\Import\CaseStudies\ImportAllowedValues;
 use App\Support\BusinessTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -26,11 +27,12 @@ class CaseStudyImportController extends Controller
     private const NO_STORE = ['Cache-Control' => 'no-store'];
 
     /** The same page shows the result after an import: the counts and the number range come from the flash, never from the file. */
-    public function create(Request $request): SymfonyResponse
+    public function create(Request $request, ImportAllowedValues $allowed): SymfonyResponse
     {
         $response = Inertia::render('case-studies/import', [
             'result' => $request->session()->get('import_result'),
             'types' => $this->types($request),
+            'allowed' => $allowed->lists(ImportAllowedValues::CASE_STUDY_KEYS),
             'today' => BusinessTime::today()->toDateString(),
         ])->toResponse($request);
         $response->headers->set('Cache-Control', 'no-store');
@@ -59,14 +61,17 @@ class CaseStudyImportController extends Controller
 
     public function preview(PreviewCaseImportRequest $request, CaseStudyImportService $service): JsonResponse
     {
-        $checked = $service->preview($request->filePath(), $request->mode());
+        $corrections = $request->corrections();
+        $checked = $service->preview($request->filePath(), $request->mode(), $corrections);
 
-        return response()->json([...$checked['plan']->toPreview(), 'file_sha256' => $checked['hash'], 'import_token' => $checked['token']], 200, self::NO_STORE);
+        $echo = ['corrected' => $corrections->cells(), 'file_sha256' => $checked['hash'], 'import_token' => $checked['token']];
+
+        return response()->json([...$checked['plan']->toPreview(), ...$echo], 200, self::NO_STORE);
     }
 
     public function store(StoreCaseImportRequest $request, CaseStudyImportService $service): RedirectResponse
     {
-        $result = $service->import($request->filePath(), $request->fileHash(), $request->choices(), $request->mode(), $request->importToken());
+        $result = $service->import($request->filePath(), $request->fileHash(), $request->choices(), $request->mode(), $request->importToken(), $request->corrections());
 
         return redirect()->route('case-studies.import.create')->with('import_result', $result->toArray())->header('Cache-Control', 'no-store');
     }

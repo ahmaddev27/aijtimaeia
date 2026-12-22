@@ -6,6 +6,7 @@ use App\Enums\CaseImportType;
 use App\Models\Governorate;
 use App\Services\Import\CaseStudies\CaseImportColumns;
 use App\Services\Import\CaseStudies\CaseImportMode;
+use App\Services\Import\CaseStudies\ImportCorrections;
 use App\Services\Lookups\LookupMapCache;
 use Illuminate\Http\UploadedFile;
 use OpenSpout\Common\Entity\Cell;
@@ -129,27 +130,34 @@ final class CaseImportWorkbook
     }
 
     /**
-     * What the check posts: the file and the type (and the day of a disbursed file).
+     * What the check posts: the file and the type (and the day of a disbursed file), and the cells fixed on the page as the one JSON field the page sends.
      *
+     * @param  array<int, array<string, string|null>>  $corrections  Excel row number => column key => text
      * @return array<string, mixed>
      */
-    public static function checkFields(UploadedFile $file, CaseImportType $type = CaseImportType::Pending, ?string $on = null): array
+    public static function checkFields(UploadedFile $file, CaseImportType $type = CaseImportType::Pending, ?string $on = null, array $corrections = []): array
     {
-        return ['file' => $file, 'import_type' => $type->value, ...($type === CaseImportType::Disbursed ? ['disbursed_on' => $on ?? '2026-02-10'] : [])];
+        return [
+            'file' => $file,
+            'import_type' => $type->value,
+            ...($type === CaseImportType::Disbursed ? ['disbursed_on' => $on ?? '2026-02-10'] : []),
+            ...($corrections === [] ? [] : ['corrections' => json_encode($corrections, JSON_UNESCAPED_UNICODE)]),
+        ];
     }
 
     /**
      * What the import posts: the check's fields and the hash and token the check returned for them.
      *
+     * @param  array<int, array<string, string|null>>  $corrections  Excel row number => column key => text
      * @return array<string, mixed>
      */
-    public static function storeFields(UploadedFile $file, CaseImportType $type = CaseImportType::Pending, ?string $on = null, ?string $hash = null): array
+    public static function storeFields(UploadedFile $file, CaseImportType $type = CaseImportType::Pending, ?string $on = null, ?string $hash = null, array $corrections = []): array
     {
-        $fields = self::checkFields($file, $type, $on);
+        $fields = self::checkFields($file, $type, $on, $corrections);
         $hash ??= (string) hash_file('sha256', $file->getRealPath());
         $mode = new CaseImportMode($type, $fields['disbursed_on'] ?? null);
 
-        return [...$fields, 'file_sha256' => $hash, 'import_token' => $mode->token($hash)];
+        return [...$fields, 'file_sha256' => $hash, 'import_token' => $mode->token($hash, ImportCorrections::fromInput($corrections))];
     }
 
     /** @param  list<list<mixed>>  $rows */

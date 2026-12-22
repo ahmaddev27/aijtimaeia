@@ -45,14 +45,17 @@ class CaseImportController extends Controller
 
     public function preview(PreviewGovernorateCaseImportRequest $request, GovernorateCaseImportService $service): JsonResponse
     {
-        $checked = $service->preview($request->user(), $request->filePath());
+        $corrections = $request->corrections();
+        $checked = $service->preview($request->user(), $request->filePath(), $corrections);
 
-        return response()->json([...$checked['plan']->toPreview(), 'file_sha256' => $checked['hash']], 200, self::NO_STORE);
+        $echo = ['corrected' => $corrections->cells(), 'file_sha256' => $checked['hash']];
+
+        return response()->json([...$checked['plan']->toPreview(), ...$echo], 200, self::NO_STORE);
     }
 
     public function store(StoreGovernorateCaseImportRequest $request, GovernorateCaseImportService $service): RedirectResponse
     {
-        $count = $service->import($request->user(), $request->filePath(), $request->fileHash(), $request->choices());
+        $count = $service->import($request->user(), $request->filePath(), $request->fileHash(), $request->choices(), $request->corrections());
 
         return to_route('governorate.cases.import.create')->with('import_result', ['count' => $count])->header('Cache-Control', 'no-store');
     }
