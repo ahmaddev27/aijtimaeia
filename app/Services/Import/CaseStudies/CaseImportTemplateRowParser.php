@@ -26,7 +26,7 @@ class CaseImportTemplateRowParser
         $study = $this->money($number, $cells, $mode, $issues);
         $sender = $this->sender($number, $cells, $issues);
 
-        return new CaseImportRow($number, $id, $person, $study, $issues, $sender);
+        return new CaseImportRow($number, $id, $person, $study, $issues, $sender, $sender === null ? null : $this->lookups->senderKind($sender));
     }
 
     /**

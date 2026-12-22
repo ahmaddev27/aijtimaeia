@@ -142,6 +142,25 @@ it('warns about a pending study, previous letters and a new person, and lists a 
         ->and($json['diffs']['rows'][1])->toMatchArray(['row' => 3, 'kind' => 'missing', 'allowed' => ['file', 'skip'], 'fields' => []]);
 });
 
+it('refuses a new person whose id fails the check and only warns for a person already in the registry under it', function () {
+    $known = filledPerson(['national_id' => FakeNationalId::withChecksum(false)]);
+    $file = importFile([
+        Book::newPerson(['national_id' => FakeNationalId::withChecksum(false)]),
+        Book::newPerson(['national_id' => $known->national_id, 'full_name' => $known->full_name]),
+    ]);
+
+    $json = checkFile(importer(), $file)->assertOk()->assertJsonPath('ok', false)->json();
+    $errors = collect($json['errors']);
+
+    expect($errors->pluck('row')->all())->toBe([2])
+        ->and($errors->first()['column'])->toBe('رقم الهوية')
+        ->and($errors->first()['message'])->toContain('لا يجتاز التحقق')
+        ->and(collect($json['warnings'])->where('row', 3)->pluck('message')->implode('|'))->toContain('لا يجتاز التحقق');
+
+    sendFile(importer(), $file)->assertSessionHasErrors();
+    expect(CaseStudy::query()->count())->toBe(0);
+});
+
 it('turns a missing required column into a file level error', function () {
     $header = array_values(array_diff(Book::headers(), ['المحافظة']));
     $file = Book::upload([Book::row(Book::newPerson())], $header);
@@ -276,6 +295,21 @@ it('keeps another text as an other sender, trimmed, and shows each row with how 
     expect($studies->pluck('sender_type')->all())->toBe([CaseStudySenderType::Committee, CaseStudySenderType::Other, CaseStudySenderType::Committee])
         ->and($studies->pluck('sender_committee_id')->all())->toBe([$committee->id, null, $committee->id])
         ->and($studies->pluck('sender_name')->all())->toBe(['لجنة المطابقة', 'جهة حرة', 'لجنة المطابقة']);
+});
+
+it('shows a governorate written as the sender as a governorate in the check and keeps it as another sender', function () {
+    Governorate::factory()->create(['name' => 'السهل', 'name_normalized' => 'السهل']);
+    app(LookupMapCache::class)->forgetAll();
+    $file = importFile([Book::newPerson(['sender' => 'محافظة السهل']), Book::newPerson(['sender' => 'جهة حرة'])]);
+
+    checkFile(importer(), $file)->assertOk()->assertJsonPath('ok', true)->assertJsonPath('senders', [
+        ['row' => 2, 'name' => 'السهل', 'kind' => 'governorate'],
+        ['row' => 3, 'name' => 'جهة حرة', 'kind' => 'other'],
+    ]);
+
+    sendFile(importer(), $file)->assertSessionHasNoErrors();
+
+    expect(CaseStudy::query()->orderBy('outgoing_number')->pluck('sender_type')->all())->toBe([CaseStudySenderType::Other, CaseStudySenderType::Other]);
 });
 
 it('never links the name of an inactive committee', function () {

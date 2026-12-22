@@ -111,8 +111,8 @@ class CaseImportAnalyzer
         foreach (['full_name', 'gender', 'marital_status'] as $key) {
             isset($row->person[$key]) || $this->hasIssue($row, $key) || $errors[] = CaseImportIssue::forColumn($row->number, $key, (string) __('case_study_import.errors.required_new_person'));
         }
-        $errors = [...$errors, ...$this->hierarchy($row, $row->person)];
-        $warnings = [new CaseImportIssue($row->number, null, (string) __('case_study_import.warnings.new_person')), ...$this->idWarnings($row)];
+        $errors = [...$errors, ...$this->hierarchy($row, $row->person), ...$this->newPersonIdErrors($row)];
+        $warnings = [new CaseImportIssue($row->number, null, (string) __('case_study_import.warnings.new_person'))];
 
         return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, null, $this->guard->submitted($row->person), $this->differences->missing($row, $canCreate))];
     }
@@ -215,6 +215,19 @@ class CaseImportAnalyzer
         ($count['previous'] ?? 0) > 0 && $warnings[] = new CaseImportIssue($row->number, null, (string) __('case_study_import.warnings.previous_letters', ['count' => $count['previous']]));
 
         return $warnings;
+    }
+
+    /**
+     * A new person is never added with a number that fails the check (owner request 2026-12-22): the registry would
+     * keep a wrong id. A person already in the registry under that number keeps the warning of idWarnings().
+     *
+     * @return list<CaseImportIssue>
+     */
+    private function newPersonIdErrors(CaseImportRow $row): array
+    {
+        return $this->idWarnings($row) === [] || $this->hasIssue($row, 'national_id')
+            ? []
+            : [CaseImportIssue::forColumn($row->number, 'national_id', (string) __('case_study_import.errors.id_not_valid_new_person'))];
     }
 
     /** @return list<CaseImportIssue> */

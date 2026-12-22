@@ -8,11 +8,11 @@ export type ImportIssue = {
     message: string;
 };
 
-/** The sender of one row and how it was understood: a committee of the system, or a free text. */
+/** The sender of one row and how it was understood: a committee of the system, a governorate, or a free text. */
 export type ImportSender = {
     row: number;
     name: string;
-    kind: 'committee' | 'other';
+    kind: 'committee' | 'governorate' | 'other';
 };
 
 export type ImportPreview = {
