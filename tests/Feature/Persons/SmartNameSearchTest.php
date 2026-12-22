@@ -97,7 +97,7 @@ it('does not let injected operators widen the match', function () {
 it('gives the member-request search the same matching', function () {
     $governorate = Governorate::factory()->create();
     foreach ([SMART_NAMES['plain'], SMART_NAMES['abu']] as $name) {
-        MemberRequest::factory()->create(['governorate_id' => $governorate->id, 'full_name' => $name, 'search_name' => ArabicNormalizer::forSearch($name)]);
+        MemberRequest::factory()->added()->create(['governorate_id' => $governorate->id, 'full_name' => $name, 'search_name' => ArabicNormalizer::forSearch($name)]);
     }
 
     expect(smartMemberRequestNames('احمد جبر'))->toBe([SMART_NAMES['plain'], SMART_NAMES['abu']])
