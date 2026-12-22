@@ -184,12 +184,7 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
         }
 
         foreach ($terms->likeWords as $word) {
-            [$start, $inside] = NameSearchTerms::likePatterns($word);
-            $query->where(fn (Builder $name) => $name
-                ->where('persons.search_name', 'like', $start)
-                ->orWhere('persons.search_name', 'like', $inside)
-                ->orWhere('persons.other_search_names', 'like', $start)
-                ->orWhere('persons.other_search_names', 'like', $inside));
+            NameSearchTerms::whereLikeWord($query, $word, ['persons.search_name', 'persons.other_search_names']);
         }
     }
 

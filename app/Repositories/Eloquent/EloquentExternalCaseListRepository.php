@@ -87,8 +87,7 @@ class EloquentExternalCaseListRepository implements ExternalCaseListRepository
         }
 
         foreach ($terms->likeWords as $word) {
-            [$start, $inside] = NameSearchTerms::likePatterns($word);
-            $query->where(fn (Builder $name) => $name->where('search_name', 'like', $start)->orWhere('search_name', 'like', $inside));
+            NameSearchTerms::whereLikeWord($query, $word, ['search_name']);
         }
 
         return $query;

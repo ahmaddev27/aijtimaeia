@@ -16,6 +16,7 @@ export type SeedData = {
     committees: { a: string };
     persons: Record<
         | 'hamza'
+        | 'abu'
         | 'second'
         | 'edit'
         | 'create'

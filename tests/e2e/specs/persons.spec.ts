@@ -56,6 +56,15 @@ test.describe('persons search and details (researcher)', () => {
         await expectFound(page, data.persons.hamza.name);
     });
 
+    test('finds an «ابو» family name by its second part', async ({ page }) => {
+        // The seeded name is «جميل نبيل ابو ظريف»: first name plus the part after «ابو» must find it.
+        await searchPersons(page, 'جميل ظريف');
+        await expectFound(page, data.persons.abu.name);
+
+        await page.locator('#person-search').fill('جميل ابو ظريف');
+        await expectFound(page, data.persons.abu.name);
+    });
+
     test('finds a person by a spelling of the name that only another file holds', async ({
         page,
     }) => {

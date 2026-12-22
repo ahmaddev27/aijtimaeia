@@ -198,6 +198,7 @@ class E2eSeeder extends Seeder
             'repeat_form' => ['سهى جابر الناقصة', $governorates['a']],
             'list_delete' => ['فادي هشام العابر', $governorates['a']],
             'paid_delete' => ['وسيم عادل المنصرف', $governorates['a']],
+            'abu' => ['جميل نبيل ابو ظريف', $governorates['a']],
         ];
         $persons = [];
 
