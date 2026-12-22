@@ -13,6 +13,11 @@ use Illuminate\Contracts\Validation\ValidationRule;
  */
 final class ImportCorrectionsRule implements ValidationRule
 {
+    /** A page sends all its corrections as ONE JSON field: a field per cell would pass PHP's max_input_vars and be dropped. */
+    private const MAX_JSON_BYTES = 1_000_000;
+
+    private const MAX_DEPTH = 4;
+
     private const MAX_CELLS = 6000;
 
     private const MAX_LENGTH = 5000;
@@ -21,6 +26,29 @@ final class ImportCorrectionsRule implements ValidationRule
 
     /** @param  list<string>  $keys  the column keys of the import's template */
     public function __construct(private readonly array $keys) {}
+
+    /**
+     * The corrections field as the page sends it, JSON text, turned into the rows it holds. Anything else, too long or
+     * not valid JSON becomes `false`, which the rule refuses with the same message as every other bad correction.
+     */
+    public static function decode(mixed $raw): mixed
+    {
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        if (! is_string($raw) || strlen($raw) > self::MAX_JSON_BYTES) {
+            return false;
+        }
+
+        try {
+            $rows = json_decode($raw, true, self::MAX_DEPTH, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return false;
+        }
+
+        return is_array($rows) ? $rows : false;
+    }
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
@@ -62,6 +90,6 @@ final class ImportCorrectionsRule implements ValidationRule
 
     private function validText(mixed $text): bool
     {
-        return $text === null || (is_string($text) && mb_strlen($text) <= self::MAX_LENGTH);
+        return $text === null || (is_string($text) && mb_check_encoding($text, 'UTF-8') && mb_strlen($text) <= self::MAX_LENGTH);
     }
 }

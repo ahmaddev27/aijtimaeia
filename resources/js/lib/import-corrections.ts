@@ -87,14 +87,35 @@ export function correctedWithoutError(
     );
 }
 
-/** Adds the corrections to a multipart request as `corrections[row][key]`. */
+/**
+ * The corrections as ONE field holding JSON, or nothing for none. A field per cell would run into PHP's max_input_vars
+ * together with the row choices, and PHP drops the fields past it without a word.
+ */
+export function correctionsField(
+    corrections: Corrections,
+): { corrections: string } | Record<string, never> {
+    return hasCorrections(corrections)
+        ? { corrections: JSON.stringify(corrections) }
+        : {};
+}
+
+/** Adds the corrections to a multipart request as the one `corrections` field; add it after the other fields. */
 export function appendCorrections(
     data: FormData,
     corrections: Corrections,
 ): void {
-    Object.entries(corrections).forEach(([row, cells]) =>
-        Object.entries(cells).forEach(([key, text]) =>
-            data.append(`corrections[${row}][${key}]`, text),
-        ),
+    Object.entries(correctionsField(corrections)).forEach(([name, value]) =>
+        data.append(name, value),
+    );
+}
+
+/** The same file again (name, size and last change), so what was typed for it still fits. */
+export function sameFile(a: File | null, b: File | null): boolean {
+    return (
+        a !== null &&
+        b !== null &&
+        a.name === b.name &&
+        a.size === b.size &&
+        a.lastModified === b.lastModified
     );
 }

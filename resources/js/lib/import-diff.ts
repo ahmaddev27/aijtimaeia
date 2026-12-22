@@ -59,11 +59,32 @@ export function defaultChoices(rows: DiffRow[]): Choices {
     );
 }
 
-/** After a new check: the defaults, with the choice the user already made kept for each row that still differs and still allows it. */
-export function keepChoices(previous: Choices, rows: DiffRow[]): Choices {
-    const kept = rows.filter((row) =>
-        row.allowed.includes(previous[row.row] as ImportChoice),
+/** The same difference: the same kind, and the same fields with the same values on both sides. */
+function sameDifference(a: DiffRow, b: DiffRow): boolean {
+    return (
+        a.kind === b.kind &&
+        JSON.stringify(a.fields) === JSON.stringify(b.fields)
     );
+}
+
+/**
+ * After a re-check: the defaults, with the choice the user made kept only for a row whose difference is exactly what
+ * they chose on. A row whose difference changed (a fix altered what the file says) must be chosen again.
+ */
+export function keepChoices(
+    previous: Choices,
+    before: DiffRow[],
+    rows: DiffRow[],
+): Choices {
+    const kept = rows.filter((row) => {
+        const seen = before.find((old) => old.row === row.row);
+
+        return (
+            seen !== undefined &&
+            sameDifference(seen, row) &&
+            row.allowed.includes(previous[row.row] as ImportChoice)
+        );
+    });
 
     return {
         ...defaultChoices(rows),

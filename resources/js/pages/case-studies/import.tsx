@@ -30,8 +30,10 @@ import type {
     ImportType,
 } from '@/lib/case-study-import';
 import {
+    correctionsField,
     hasCorrections,
     sameCorrections,
+    sameFile,
     withCorrection,
 } from '@/lib/import-corrections';
 import type { AllowedLists, Corrections } from '@/lib/import-corrections';
@@ -121,20 +123,26 @@ export default function ImportCaseStudies({
         : 0;
     const changed = !sameCorrections(corrections, checked);
 
-    // A new file makes the last check stale: the import needs a check of exactly what it sends.
+    // A new check, file or choice makes the last check stale: the import needs a check of exactly what it sends.
     const stale = () => {
         setPreview(null);
         setChoices({});
-        setCorrections({});
         setChecked({});
         setProblem(null);
         setCheckErrors({});
         form.clearErrors();
     };
 
+    // The typed fixes belong to the file they were typed for: they go only when a different file is chosen.
     const pick = (event: ChangeEvent<HTMLInputElement>) => {
+        const next = event.target.files?.[0] ?? null;
+
         stale();
-        setFile(event.target.files?.[0] ?? null);
+        if (!sameFile(file, next)) {
+            setCorrections({});
+        }
+
+        setFile(next);
     };
 
     // The check holds for the type and the day it was made with: changing either makes it stale.
@@ -166,7 +174,11 @@ export default function ImportCaseStudies({
             const plan = await previewImport(file, mode, fixes);
 
             setPreview(plan);
-            setChoices((before) => keepChoices(before, plan.diffs.rows));
+            const earlier = preview?.diffs.rows ?? [];
+
+            setChoices((before) =>
+                keepChoices(before, earlier, plan.diffs.rows),
+            );
             setChecked(fixes);
         } catch (error) {
             const refused = error instanceof PreviewError ? error : null;
@@ -182,14 +194,9 @@ export default function ImportCaseStudies({
         }
     };
 
-    // «فحص الملف» reads the file as it is; «إعادة الفحص» reads it with the cells fixed on the page.
-    const check = () => {
-        stale();
-
-        return runCheck({});
-    };
-
+    // Both buttons read the file with the cells fixed on the page, so typed fixes survive a new check.
     const recheck = () => runCheck(corrections);
+    const check = recheck;
 
     const run = () => {
         if (file === null || preview === null) {
@@ -202,7 +209,7 @@ export default function ImportCaseStudies({
             import_token: preview.import_token,
             ...modeFields(mode),
             choices: choicesPayload(preview.diffs.rows, choices),
-            corrections: checked,
+            ...correctionsField(checked),
         }));
         form.post(store.url(), {
             forceFormData: true,

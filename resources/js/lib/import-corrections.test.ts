@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
     appendCorrections,
     correctedWithoutError,
+    correctionsField,
     hasCorrections,
     isNumericKey,
     listFor,
     sameCorrections,
+    sameFile,
     shownText,
     suggestionsFor,
     withCorrection,
@@ -123,19 +125,17 @@ describe('correctedWithoutError', () => {
 });
 
 describe('appendCorrections', () => {
-    it('names each cell as corrections[row][key]', () => {
+    it('sends all the cells as one JSON field', () => {
         const data = new FormData();
-
-        appendCorrections(data, {
+        const fixes = {
             2: { governorate: 'محافظة أ' },
             5: { amount: '100', gender: '' },
-        });
+        };
 
-        expect([...data.entries()]).toEqual([
-            ['corrections[2][governorate]', 'محافظة أ'],
-            ['corrections[5][amount]', '100'],
-            ['corrections[5][gender]', ''],
-        ]);
+        appendCorrections(data, fixes);
+
+        expect([...data.keys()]).toEqual(['corrections']);
+        expect(JSON.parse(String(data.get('corrections')))).toEqual(fixes);
     });
 
     it('adds nothing for no corrections', () => {
@@ -144,5 +144,27 @@ describe('appendCorrections', () => {
         appendCorrections(data, {});
 
         expect([...data.keys()]).toEqual([]);
+        expect(correctionsField({})).toEqual({});
+    });
+});
+
+describe('sameFile', () => {
+    const make = (name: string, body: string, lastModified: number) =>
+        new File([body], name, { lastModified });
+
+    it('is the same file when name, size and change time match', () => {
+        const first = make('a.xlsx', 'xy', 5);
+        const again = make('a.xlsx', 'zw', 5);
+
+        expect(sameFile(first, again)).toBe(true);
+    });
+
+    it('is another file when anything differs, or one is missing', () => {
+        const base = make('a.xlsx', 'xy', 5);
+
+        expect(sameFile(base, make('b.xlsx', 'xy', 5))).toBe(false);
+        expect(sameFile(base, make('a.xlsx', 'xyz', 5))).toBe(false);
+        expect(sameFile(base, make('a.xlsx', 'xy', 6))).toBe(false);
+        expect(sameFile(null, base)).toBe(false);
     });
 });

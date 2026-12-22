@@ -61,9 +61,10 @@ class CaseStudyImportController extends Controller
 
     public function preview(PreviewCaseImportRequest $request, CaseStudyImportService $service): JsonResponse
     {
-        $checked = $service->preview($request->filePath(), $request->mode(), $request->corrections());
+        $corrections = $request->corrections();
+        $checked = $service->preview($request->filePath(), $request->mode(), $corrections);
 
-        $echo = ['corrected' => $request->corrections()->cells(), 'file_sha256' => $checked['hash'], 'import_token' => $checked['token']];
+        $echo = ['corrected' => $corrections->cells(), 'file_sha256' => $checked['hash'], 'import_token' => $checked['token']];
 
         return response()->json([...$checked['plan']->toPreview(), ...$echo], 200, self::NO_STORE);
     }

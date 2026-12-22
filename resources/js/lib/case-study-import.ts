@@ -142,11 +142,11 @@ export function importFormData(
 ): FormData {
     const data = new FormData();
     data.append('file', file);
-    appendCorrections(data, corrections);
 
     Object.entries(mode ? modeFields(mode) : {}).forEach(([name, value]) =>
         data.append(name, value),
     );
+    appendCorrections(data, corrections);
 
     return data;
 }

@@ -56,7 +56,18 @@ function gxPerson(User $account, array $attributes = []): Person
 function gxCheck(User $account, UploadedFile $file, array $corrections = []): TestResponse
 {
     return test()->actingAs($account)->withHeader('Accept', 'application/json')
-        ->post(route('governorate.cases.import.preview'), ['file' => $file, ...($corrections === [] ? [] : ['corrections' => $corrections])]);
+        ->post(route('governorate.cases.import.preview'), ['file' => $file, ...gxField($corrections)]);
+}
+
+/**
+ * The corrections as the one JSON field the page sends.
+ *
+ * @param  array<int, array<string, string|null>>  $corrections
+ * @return array<string, string>
+ */
+function gxField(array $corrections): array
+{
+    return $corrections === [] ? [] : ['corrections' => (string) json_encode($corrections, JSON_UNESCAPED_UNICODE)];
 }
 
 /** @param  array<int, array<string, string|null>>  $corrections */
@@ -64,7 +75,7 @@ function gxSave(User $account, UploadedFile $file, array $corrections = []): Tes
 {
     return test()->actingAs($account)->post(route('governorate.cases.import.store'), [
         'file' => $file, 'file_sha256' => (string) hash_file('sha256', $file->getRealPath()),
-        ...($corrections === [] ? [] : ['corrections' => $corrections]),
+        ...gxField($corrections),
     ]);
 }
 
@@ -144,5 +155,24 @@ it('offers the page the values each list column accepts', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('allowed.gender', ['ذكر', 'أنثى'])
             ->has('allowed.housing_type')->has('allowed.marital_status')->has('allowed.currency')
-            ->missing('allowed.governorate'));
+            ->missing('allowed.governorate')->missing('allowed.committee')->missing('allowed.disbursement_source'));
+});
+
+it('does not flash the corrections, which hold names and ids, into the session of a failed save', function () {
+    $account = Kit::account();
+    $file = gxFile([gxRow(gxPerson($account), ['housing_type' => GX_WRONG_HOUSING])]);
+
+    gxSave($account, $file, [2 => ['case_description' => 'وصف لا يجب أن يبقى في الجلسة']])->assertSessionHasErrors('file');
+
+    expect(session()->getOldInput())->toHaveKey('file_sha256')
+        ->and(session()->getOldInput())->not->toHaveKey('corrections');
+});
+
+it('refuses corrections that are not valid JSON', function () {
+    $account = Kit::account();
+    $file = gxFile([gxRow(gxPerson($account))]);
+
+    test()->actingAs($account)->withHeader('Accept', 'application/json')
+        ->post(route('governorate.cases.import.preview'), ['file' => $file, 'corrections' => "{\"2\":{\"case_description\":\"\xB1\"}}"])
+        ->assertUnprocessable()->assertJsonValidationErrors('corrections');
 });

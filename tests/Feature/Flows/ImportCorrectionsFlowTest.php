@@ -85,10 +85,10 @@ it('walks the governorate import from a failed check to the fix on the page and 
         ->assertInertia(fn (Assert $page) => $page->has('allowed.housing_type'));
     $this->withHeader('Accept', 'application/json')->post(route('governorate.cases.import.preview'), ['file' => $file])
         ->assertOk()->assertJsonPath('ok', false)->assertJsonPath('errors.0.key', 'housing_type');
-    $this->post(route('governorate.cases.import.preview'), ['file' => $file, 'corrections' => $fix])
+    $this->post(route('governorate.cases.import.preview'), ['file' => $file, 'corrections' => json_encode($fix, JSON_UNESCAPED_UNICODE)])
         ->assertOk()->assertJsonPath('ok', true);
 
-    $this->post(route('governorate.cases.import.store'), ['file' => $file, 'file_sha256' => $hash, 'corrections' => $fix])
+    $this->post(route('governorate.cases.import.store'), ['file' => $file, 'file_sha256' => $hash, 'corrections' => json_encode($fix, JSON_UNESCAPED_UNICODE)])
         ->assertSessionHasNoErrors()->assertRedirect(route('governorate.cases.import.create'));
 
     expect(MemberRequest::query()->sole()->housing_type)->toBe(HousingType::Owned);

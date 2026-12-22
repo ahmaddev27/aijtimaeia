@@ -45,9 +45,10 @@ class CaseImportController extends Controller
 
     public function preview(PreviewGovernorateCaseImportRequest $request, GovernorateCaseImportService $service): JsonResponse
     {
-        $checked = $service->preview($request->user(), $request->filePath(), $request->corrections());
+        $corrections = $request->corrections();
+        $checked = $service->preview($request->user(), $request->filePath(), $corrections);
 
-        $echo = ['corrected' => $request->corrections()->cells(), 'file_sha256' => $checked['hash']];
+        $echo = ['corrected' => $corrections->cells(), 'file_sha256' => $checked['hash']];
 
         return response()->json([...$checked['plan']->toPreview(), ...$echo], 200, self::NO_STORE);
     }

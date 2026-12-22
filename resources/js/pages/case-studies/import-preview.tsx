@@ -145,22 +145,34 @@ function IssueList({ title, tone, issues, total, correcting }: IssuesProps) {
     );
 }
 
+const PASSED_NOTE = 'مرّت هذه الخلايا من الفحص. يمكنك تعديلها ثم إعادة الفحص.';
+const EDITED_NOTE =
+    'هذه الخلايا التي عدّلتها. لا يعني ذلك أنها صحيحة، فأعد الفحص قبل الحفظ.';
+
 /** The cells the user fixed that now pass the check: they stay here so they can still be revised before the save. */
 function CorrectedList({
     cells,
     correcting,
+    passed,
 }: {
     cells: CorrectedCell[];
     correcting: Correcting;
+    /** The check read the whole file and listed every error, so a cell without an error did pass. */
+    passed: boolean;
 }) {
     if (cells.length === 0) {
         return null;
     }
 
+    const label = passed ? 'خلايا صُحّحت' : 'خلايا عدّلتها';
+
     return (
-        <section className="space-y-3" aria-label="خلايا صُحّحت">
-            <AppAlert tone="success" title={`خلايا صُحّحت (${cells.length})`}>
-                مرّت هذه الخلايا من الفحص. يمكنك تعديلها ثم إعادة الفحص.
+        <section className="space-y-3" aria-label={label}>
+            <AppAlert
+                tone={passed ? 'success' : 'info'}
+                title={`${label} (${cells.length})`}
+            >
+                {passed ? PASSED_NOTE : EDITED_NOTE}
             </AppAlert>
             <ul className="space-y-3">
                 {cells.map((cell) => (
@@ -243,6 +255,10 @@ export function ImportPreviewPanel({
                         preview.errors,
                     )}
                     correcting={correcting}
+                    passed={
+                        preview.file_errors.length === 0 &&
+                        preview.errors_total === preview.errors.length
+                    }
                 />
             )}
             <IssueList

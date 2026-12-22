@@ -130,7 +130,7 @@ final class CaseImportWorkbook
     }
 
     /**
-     * What the check posts: the file and the type (and the day of a disbursed file), and the cells fixed on the page.
+     * What the check posts: the file and the type (and the day of a disbursed file), and the cells fixed on the page as the one JSON field the page sends.
      *
      * @param  array<int, array<string, string|null>>  $corrections  Excel row number => column key => text
      * @return array<string, mixed>
@@ -141,7 +141,7 @@ final class CaseImportWorkbook
             'file' => $file,
             'import_type' => $type->value,
             ...($type === CaseImportType::Disbursed ? ['disbursed_on' => $on ?? '2026-02-10'] : []),
-            ...($corrections === [] ? [] : ['corrections' => $corrections]),
+            ...($corrections === [] ? [] : ['corrections' => json_encode($corrections, JSON_UNESCAPED_UNICODE)]),
         ];
     }
 

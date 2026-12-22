@@ -27,28 +27,34 @@ class ImportAllowedValues
     public function __construct(private readonly LookupMapCache $lookups, private readonly BudgetFundRepository $funds) {}
 
     /**
+     * Only the asked lists are built, so a page never queries the funds or committees it does not offer.
+     *
      * @param  list<string>  $keys
-     * @return array<string, list<string>> column key => allowed values, in the order the lists are defined here
+     * @return array<string, list<string>> column key => allowed values, in the order of the keys
      */
     public function lists(array $keys): array
     {
-        return array_intersect_key($this->all(), array_flip($keys));
+        $builders = $this->builders();
+        $lists = [];
+        foreach ($keys as $key) {
+            isset($builders[$key]) && $lists[$key] = $builders[$key]();
+        }
+
+        return $lists;
     }
 
-    /** @return array<string, list<string>> */
-    private function all(): array
+    /** @return array<string, \Closure(): list<string>> */
+    private function builders(): array
     {
-        $governorates = array_values($this->lookups->governorates());
-
         return [
-            'governorate' => $governorates,
+            'governorate' => fn (): array => array_values($this->lookups->governorates()),
             // A «جهة الصرف» is a governorate or a fund, so its column lists both, in the order of the disbursement dialog.
-            'disbursement_source' => [...$governorates, ...$this->funds->active()->map(fn (BudgetFund $fund): string => $fund->name)->values()->all()],
-            'housing_type' => $this->labels(HousingType::cases()),
-            'marital_status' => $this->labels(MaritalStatus::cases()),
-            'gender' => $this->labels(Gender::cases()),
-            'currency' => $this->labels(Currency::cases()),
-            'committee' => array_values($this->lookups->activeCommittees()),
+            'disbursement_source' => fn (): array => [...array_values($this->lookups->governorates()), ...$this->funds->active()->map(fn (BudgetFund $fund): string => $fund->name)->values()->all()],
+            'housing_type' => fn (): array => $this->labels(HousingType::cases()),
+            'marital_status' => fn (): array => $this->labels(MaritalStatus::cases()),
+            'gender' => fn (): array => $this->labels(Gender::cases()),
+            'currency' => fn (): array => $this->labels(Currency::cases()),
+            'committee' => fn (): array => array_values($this->lookups->activeCommittees()),
         ];
     }
 

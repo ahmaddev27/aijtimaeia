@@ -14,7 +14,13 @@ trait HasImportCorrections
     /** @return array<string, array<int, mixed>> */
     protected function correctionRules(): array
     {
-        return ['corrections' => ['bail', 'nullable', 'array', new ImportCorrectionsRule($this->correctableKeys())]];
+        return ['corrections' => ['bail', 'nullable', new ImportCorrectionsRule($this->correctableKeys())]];
+    }
+
+    /** The page sends the corrections as one JSON text; the rest of the request sees them as the rows they hold. */
+    protected function prepareForValidation(): void
+    {
+        $this->has('corrections') && $this->merge(['corrections' => ImportCorrectionsRule::decode($this->input('corrections'))]);
     }
 
     public function corrections(): ImportCorrections

@@ -54,7 +54,7 @@ function icCheck(User $user, UploadedFile $file, array $corrections = []): TestR
 function icSave(User $user, UploadedFile $file, array $corrections = [], ?array $sent = null): TestResponse
 {
     $fields = Book::storeFields($file, corrections: $corrections);
-    $sent === null || $fields['corrections'] = $sent;
+    $sent === null || $fields['corrections'] = json_encode($sent, JSON_UNESCAPED_UNICODE);
 
     return test()->actingAs($user)->post(route('case-studies.import.store'), $fields);
 }
@@ -215,4 +215,50 @@ it('offers the page the values each list column accepts', function () {
             ->where('allowed.gender', ['ذكر', 'أنثى'])
             ->has('allowed.disbursement_source')->has('allowed.committee')->has('allowed.marital_status')->has('allowed.currency')
             ->missing('allowed.housing_type'));
+});
+
+it('does not flash the corrections, which hold names and ids, into the session of a failed save', function () {
+    $file = icFile([Book::newPerson(['governorate' => IC_WRONG_PLACE])]);
+
+    icSave(icUser(), $file, [2 => ['full_name' => 'اسم لا يجب أن يبقى في الجلسة']])->assertSessionHasErrors('file');
+
+    expect(session()->getOldInput())->toHaveKey('import_type')
+        ->and(session()->getOldInput())->not->toHaveKey('corrections');
+});
+
+it('reads the corrections from the one JSON field the page sends', function () {
+    $file = icFile([Book::newPerson(['governorate' => IC_WRONG_PLACE])]);
+    $fields = Book::checkFields($file);
+
+    $fields['corrections'] = json_encode([2 => ['governorate' => Book::GOVERNORATE]], JSON_UNESCAPED_UNICODE);
+    test()->actingAs(icUser())->withHeader('Accept', 'application/json')->post(route('case-studies.import.preview'), $fields)
+        ->assertOk()->assertJsonPath('ok', true);
+
+    $fields['corrections'] = ['2' => ['governorate' => Book::GOVERNORATE]];
+    test()->actingAs(icUser())->withHeader('Accept', 'application/json')->post(route('case-studies.import.preview'), $fields)
+        ->assertUnprocessable()->assertJsonValidationErrors('corrections');
+});
+
+it('refuses corrections that are not valid JSON, are too long or are not UTF-8', function (string $sent) {
+    $fields = [...Book::checkFields(icFile([Book::newPerson()])), 'corrections' => $sent];
+
+    test()->actingAs(icUser())->withHeader('Accept', 'application/json')->post(route('case-studies.import.preview'), $fields)
+        ->assertUnprocessable()->assertJsonValidationErrors('corrections');
+})->with([
+    'text that is not JSON' => ['{2: nope'],
+    'JSON that is a number' => ['5'],
+    'a byte that is not UTF-8' => ["{\"2\":{\"full_name\":\"\xB1\"}}"],
+    'more than the limit' => [str_repeat('a', 1_000_001)],
+]);
+
+it('receives every cell of a large correction next to the row choices', function () {
+    $corrections = [];
+    foreach (range(2, 601) as $row) {
+        $corrections[$row] = ['full_name' => 'اسم', 'governorate' => Book::GOVERNORATE];
+    }
+    $fields = [...Book::checkFields(icFile([Book::newPerson()]), corrections: $corrections), 'choices' => array_fill_keys(range(2, 501), 'file')];
+
+    // Row 2 exists; the others lie outside the file, which the check reports only if it received them.
+    test()->actingAs(icUser())->withHeader('Accept', 'application/json')->post(route('case-studies.import.preview'), $fields)
+        ->assertOk()->assertJsonPath('file_errors.0', __('case_study_import.errors.correction_outside_file'));
 });

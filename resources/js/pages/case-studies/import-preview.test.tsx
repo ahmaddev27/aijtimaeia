@@ -155,4 +155,25 @@ describe('ImportPreviewPanel fields to fix the failed cells', () => {
             screen.getAllByRole('group', { name: 'تصحيح المحافظة في الصف 3' }),
         ).toHaveLength(1);
     });
+
+    it('claims no pass when the list of errors was cut short', () => {
+        const cut: ImportPreview = {
+            ...PREVIEW,
+            errors: [],
+            errors_total: 40,
+            corrected: [
+                {
+                    row: 3,
+                    key: 'governorate',
+                    column: 'المحافظة',
+                    value: 'محافظة أ',
+                },
+            ],
+        };
+
+        panel({}, vi.fn(), cut);
+
+        expect(screen.getByText('خلايا عدّلتها (1)')).toBeTruthy();
+        expect(screen.queryByText('خلايا صُحّحت (1)')).toBeNull();
+    });
 });

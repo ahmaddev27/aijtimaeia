@@ -1,5 +1,6 @@
 <?php
 
+use App\Rules\ImportCorrectionsRule;
 use App\Services\Import\CaseStudies\CaseImportColumns;
 use App\Services\Import\CaseStudies\CaseImportFileException;
 use App\Services\Import\CaseStudies\CaseImportSheet;
@@ -94,4 +95,23 @@ it('counts the corrected cells and rows and lists them with their headers', func
 
 it('reads a value that is not text as an empty cell', function () {
     expect(ImportCorrections::fromInput([2 => ['amount' => 5]])->rows)->toBe([2 => ['amount' => null]]);
+});
+
+it('refuses a correction text that is not valid UTF-8 instead of failing later', function () {
+    $failed = false;
+
+    (new ImportCorrectionsRule(['full_name']))->validate('corrections', [2 => ['full_name' => "\xB1\x31"]], function () use (&$failed): void {
+        $failed = true;
+    });
+
+    expect($failed)->toBeTrue();
+});
+
+it('reads the JSON field and turns anything else into a refusal', function () {
+    expect(ImportCorrectionsRule::decode(null))->toBeNull()
+        ->and(ImportCorrectionsRule::decode(''))->toBeNull()
+        ->and(ImportCorrectionsRule::decode('{"2":{"full_name":"x"}}'))->toBe([2 => ['full_name' => 'x']])
+        ->and(ImportCorrectionsRule::decode('[[[[[1]]]]]'))->toBeFalse()
+        ->and(ImportCorrectionsRule::decode('nope'))->toBeFalse()
+        ->and(ImportCorrectionsRule::decode(['2' => []]))->toBeFalse();
 });
