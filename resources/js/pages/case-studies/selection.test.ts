@@ -188,6 +188,30 @@ describe('summarizeDelete', () => {
         ]);
     });
 
+    it('adds nothing for a paid study with no amount', () => {
+        const summary = summarizeDelete([
+            row(1, { amount: null }),
+            row(2, { amount: '10.00' }),
+        ]);
+
+        const alone = summarizeDelete([row(1, { amount: null })]);
+
+        expect(summary.totals).toEqual([{ currency: 'شيكل', amount: '10.00' }]);
+        expect(alone.totals).toEqual([{ currency: 'شيكل', amount: '0.00' }]);
+    });
+
+    it('counts each letter of the paid studies once', () => {
+        const letter = { id: 7, number: '7/2026' };
+        const summary = summarizeDelete([
+            row(1, { correspondence: letter }),
+            row(2, { correspondence: letter }),
+            row(3, { correspondence: { id: 8, number: '8/2026' } }),
+            row(4),
+        ]);
+
+        expect(summary.letters).toBe(2);
+    });
+
     it('has no totals when nothing is paid', () => {
         expect(summarizeDelete([pending(1)]).totals).toEqual([]);
     });

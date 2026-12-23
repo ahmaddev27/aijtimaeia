@@ -63,6 +63,18 @@ describe('describeBulkDelete', () => {
         expect(text).toContain('الموازنة');
     });
 
+    it('says how many letters will be deleted, counting a shared one once', () => {
+        const letter = { id: 7, number: '7/2026' };
+        const text = describeBulkDelete(
+            summarizeDelete([
+                row(1, { correspondence: letter }),
+                row(2, { correspondence: letter }),
+            ]),
+        );
+
+        expect(text).toContain('عدد المراسلات التي ستُحذف: 1');
+    });
+
     it('says nothing about money when none is paid', () => {
         const text = describeBulkDelete(summarizeDelete([pending(1)]));
 

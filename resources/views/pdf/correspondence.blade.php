@@ -77,7 +77,7 @@
                 <td>{!! $ltr->ltr((string) ($index + 1)) !!}</td>
                 <td class="name">{{ $line->name }}</td>
             @if ($data->showGovernorate)
-                <td>{{ $line->governorate }}</td>
+                <td>{{ $line->governorate ?? '—' }}</td>
             @endif
                 <td>{!! $ltr->ltr($line->nationalId) !!}</td>
                 <td>{!! $ltr->ltr($line->phone) !!}</td>

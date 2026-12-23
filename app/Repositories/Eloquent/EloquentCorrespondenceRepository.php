@@ -69,15 +69,23 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
 
     public function lines(int $correspondenceId): array
     {
-        // The governorate is the study's own (a mixed letter prints it per line); the join is by primary key.
-        $rows = DB::table('correspondence_case_studies as pivot')
-            ->leftJoin('case_studies as study', 'study.id', '=', 'pivot.case_study_id')
-            ->where('pivot.correspondence_id', $correspondenceId)
-            ->orderBy('pivot.id')
-            ->get(['pivot.amount', 'pivot.currency', 'pivot.full_name', 'pivot.national_id', 'pivot.phone', 'pivot.gender', 'pivot.task', 'study.governorate_id']);
+        $rows = $this->linesQuery($correspondenceId)->get();
 
         // Only a letter with no study rows can be a humanitarian case's, so a study letter never reads the newer table.
         return $rows->isEmpty() ? $this->externalLines($correspondenceId) : $this->shapeLines($rows);
+    }
+
+    /**
+     * The statement of `lines()`, public so the EXPLAIN test reads the plan of the real query. The governorate is the
+     * study's own (a mixed letter prints it per line); the join is by primary key.
+     */
+    public function linesQuery(int $correspondenceId): QueryBuilder
+    {
+        return DB::table('correspondence_case_studies as pivot')
+            ->leftJoin('case_studies as study', 'study.id', '=', 'pivot.case_study_id')
+            ->where('pivot.correspondence_id', $correspondenceId)
+            ->orderBy('pivot.id')
+            ->select(['pivot.amount', 'pivot.currency', 'pivot.full_name', 'pivot.national_id', 'pivot.phone', 'pivot.gender', 'pivot.task', 'study.governorate_id']);
     }
 
     /** @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string, governorate_id: int|null}> */
@@ -167,6 +175,72 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
                 DB::table('correspondence_case_studies as sibling')->selectRaw('count(*)')->whereColumn('sibling.correspondence_id', 'letter.id'),
                 'studies',
             );
+    }
+
+    public function lettersOfStudies(array $studyIds): array
+    {
+        if ($studyIds === []) {
+            return [];
+        }
+
+        $letters = [];
+        foreach ($this->lettersOfStudiesQuery($studyIds)->get() as $row) {
+            $letters[(int) $row->id] ??= [
+                'id' => (int) $row->id,
+                'number' => $row->outgoing_number.'/'.$row->outgoing_year,
+                'date' => (string) $row->letter_date,
+                'studies' => (int) $row->studies,
+                'study_ids' => [],
+            ];
+            $letters[(int) $row->id]['study_ids'][] = (int) $row->case_study_id;
+        }
+
+        return array_values($letters);
+    }
+
+    /**
+     * The statement of `lettersOfStudies()`, public so the EXPLAIN test reads the plan of the real query: the study
+     * index finds the pivot rows, the pair index counts each letter's studies.
+     *
+     * @param  list<int>  $studyIds
+     */
+    public function lettersOfStudiesQuery(array $studyIds): QueryBuilder
+    {
+        return DB::table('correspondence_case_studies as pivot')
+            ->join('correspondences as letter', 'letter.id', '=', 'pivot.correspondence_id')
+            ->whereIn('pivot.case_study_id', $studyIds)
+            ->select(['pivot.case_study_id', 'letter.id', 'letter.outgoing_number', 'letter.outgoing_year', 'letter.letter_date'])
+            ->selectSub(
+                DB::table('correspondence_case_studies as sibling')->selectRaw('count(*)')->whereColumn('sibling.correspondence_id', 'letter.id'),
+                'studies',
+            )
+            ->orderBy('pivot.case_study_id');
+    }
+
+    public function lockLetters(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return Correspondence::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+    }
+
+    public function otherStudyNumbers(array $letterIds, array $exceptStudyIds): array
+    {
+        $numbers = [];
+        $rows = DB::table('correspondence_case_studies as pivot')
+            ->join('case_studies as study', 'study.id', '=', 'pivot.case_study_id')
+            ->whereIn('pivot.correspondence_id', $letterIds)
+            ->whereNotIn('pivot.case_study_id', $exceptStudyIds)
+            ->orderBy('pivot.id')
+            ->get(['pivot.correspondence_id', 'study.outgoing_number', 'study.outgoing_year']);
+
+        foreach ($rows as $row) {
+            $numbers[(int) $row->correspondence_id][] = $row->outgoing_number.'/'.$row->outgoing_year;
+        }
+
+        return $numbers;
     }
 
     /** The statement of `lettersOfExternalCase()`, public so the EXPLAIN test reads the plan of the real query. */

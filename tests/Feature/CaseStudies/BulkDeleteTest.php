@@ -153,7 +153,11 @@ it('validates the ids: required, a list, distinct, existing and at most 200', fu
     'empty' => [['ids' => []], 'ids'],
     'not a list' => [['ids' => 'x'], 'ids'],
     'a word' => [['ids' => ['x']], 'ids.0'],
-    'a missing study' => [['ids' => [999999]], 'ids.0'],
+    'a missing study' => [['ids' => [999999]], 'ids'],
+    'a nested list' => [['ids' => [[1]]], 'ids.0'],
+    'a nested object' => [['ids' => [['a' => 1]]], 'ids.0'],
+    'an object' => [['ids' => ['a' => 1]], 'ids'],
+    'zero' => [['ids' => [0]], 'ids.0'],
     'a repeated id' => [['ids' => [1, 1]], 'ids.0'],
     'too many' => [['ids' => range(1, 201)], 'ids'],
     'a reason that is too long' => [['ids' => [1], 'reason' => str_repeat('ا', 501)], 'reason'],
@@ -171,7 +175,7 @@ it('refuses a study that is already deleted', function () {
     $gone = CaseStudy::factory()->create();
     $gone->delete();
 
-    bulkDelete($this, bulkDeleter(), [$gone->id])->assertUnprocessable()->assertJsonValidationErrors(['ids.0']);
+    bulkDelete($this, bulkDeleter(), [$gone->id])->assertUnprocessable()->assertJsonValidationErrors(['ids']);
 });
 
 it('answers 403 without the delete permission', function () {
@@ -181,4 +185,66 @@ it('answers 403 without the delete permission', function () {
     bulkDelete($this, User::factory()->create()->givePermissionTo('case_studies.view'), [$study->id])->assertForbidden();
 
     expect(CaseStudy::query()->find($study->id))->not->toBeNull();
+});
+
+function bulkGroupLetter(int $number, CaseStudy ...$studies): Correspondence
+{
+    $letter = bulkLetterOf($number, $studies[0]);
+
+    foreach (array_slice($studies, 1) as $study) {
+        DB::table('correspondence_case_studies')->insert([
+            'correspondence_id' => $letter->id, 'case_study_id' => $study->id, 'amount' => '20.00', 'currency' => 'ILS', 'full_name' => 'اسم', 'national_id' => 'x',
+        ]);
+    }
+
+    return $letter;
+}
+
+it('deletes a group letter together with all of its studies and lists it once in the audit', function () {
+    $governorate = Governorate::factory()->create();
+    $first = Kit::study($governorate->id, Currency::Ils, '10.00');
+    $second = Kit::study($governorate->id, Currency::Ils, '20.00');
+    $letter = bulkGroupLetter(9, $first, $second);
+
+    bulkDelete($this, bulkDeleter(), [$second->id, $first->id], ['reason' => 'سبب'])->assertRedirect();
+
+    $listed = Activity::query()->where('event', 'deleted')->get()
+        ->flatMap(fn (Activity $row) => (array) ($row->properties['letters'] ?? []));
+
+    expect(CaseStudy::query()->count())->toBe(0)
+        ->and(Correspondence::query()->find($letter->id))->toBeNull()
+        ->and(DB::table('correspondence_case_studies')->count())->toBe(0)
+        ->and(Activity::query()->where('event', 'deleted')->count())->toBe(2)
+        ->and($listed)->toHaveCount(1);
+});
+
+it('refuses a letter that is only partly selected, names the other studies and changes nothing', function () {
+    $governorate = Governorate::factory()->create();
+    $first = Kit::study($governorate->id, Currency::Ils, '10.00');
+    $second = Kit::study($governorate->id, Currency::Ils, '20.00');
+    $third = Kit::study($governorate->id, Currency::Ils, '30.00');
+    $letter = bulkGroupLetter(9, $first, $second, $third);
+
+    $response = bulkDelete($this, bulkDeleter(), [$first->id, $second->id], ['reason' => 'سبب'])->assertUnprocessable();
+
+    expect($response->json('errors.ids.0'))->toContain('9/2026')
+        ->and($response->json('errors.ids.0'))->toContain($third->outgoing_number.'/'.$third->outgoing_year)
+        ->and(CaseStudy::query()->count())->toBe(3)
+        ->and(Correspondence::query()->find($letter->id))->not->toBeNull()
+        ->and(Activity::query()->where('event', 'deleted')->count())->toBe(0);
+});
+
+it('reads the letters of the whole batch in one statement, not one per study', function () {
+    $governorate = Governorate::factory()->create();
+    $studies = collect(range(1, 5))->map(fn (int $n) => Kit::study($governorate->id, Currency::Ils, '10.00'));
+    $studies->each(fn (CaseStudy $study, int $i) => bulkLetterOf(20 + $i, $study));
+    $user = bulkDeleter();
+    DB::enableQueryLog();
+
+    bulkDelete($this, $user, $studies->pluck('id')->all(), ['reason' => 'سبب'])->assertRedirect();
+
+    $reads = collect(DB::getQueryLog())->filter(fn (array $q): bool => str_contains($q['query'], 'correspondence_case_studies') && str_starts_with($q['query'], 'select'));
+    DB::disableQueryLog();
+
+    expect($reads)->toHaveCount(1);
 });

@@ -149,6 +149,8 @@ export type DeleteSummary = {
     disbursed: number;
     /** The amounts of the disbursed ones, summed per currency (never across currencies). */
     totals: { currency: string; amount: string }[];
+    /** How many different letters the paid ones hold: the letters a delete takes with it, if all their studies go. */
+    letters: number;
 };
 
 /** Sums to two decimals; a bulk delete holds at most 200 studies, so floats stay exact enough once rounded to cents. */
@@ -164,9 +166,16 @@ export function summarizeDelete(chosen: SelectableRow[]): DeleteSummary {
         );
     }
 
+    const letters = new Set(
+        paid.flatMap((row) =>
+            row.correspondence ? [row.correspondence.id] : [],
+        ),
+    );
+
     return {
         count: chosen.length,
         disbursed: paid.length,
+        letters: letters.size,
         totals: [...cents.entries()].map(([currency, total]) => ({
             currency,
             amount: (total / 100).toFixed(2),

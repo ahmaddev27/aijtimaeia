@@ -19,7 +19,11 @@ export function describeBulkDelete(summary: DeleteSummary): string {
         return base;
     }
 
-    return `${base} منها ${summary.disbursed} «تم الصرف»: ستعود مبالغها إلى الموازنة التي صُرفت منها في شهر الصرف نفسه، وتُحذف معها مراسلاتها.`;
+    const paid = `${base} منها ${summary.disbursed} «تم الصرف»: ستعود مبالغها إلى الموازنة التي صُرفت منها في شهر الصرف نفسه، وتُحذف معها مراسلاتها.`;
+
+    return summary.letters === 0
+        ? paid
+        : `${paid} عدد المراسلات التي ستُحذف: ${summary.letters}.`;
 }
 
 /**
