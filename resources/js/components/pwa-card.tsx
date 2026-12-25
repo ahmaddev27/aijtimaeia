@@ -14,6 +14,7 @@ import type { PwaAction } from '@/lib/pwa-status';
 export const PWA_CARDS = {
     update: {
         title: 'تحديث جديد متوفر',
+        ordered: false,
         lines: ['نسخة أحدث من النظام جاهزة. احفظ عملك ثم حدّث.'],
         primary: {
             label: 'تحديث الآن',
@@ -28,6 +29,7 @@ export const PWA_CARDS = {
     },
     install: {
         title: 'تثبيت التطبيق',
+        ordered: false,
         lines: ['ثبّت النظام على جهازك ليفتح كتطبيق مستقل.'],
         primary: {
             label: 'تثبيت',
@@ -42,9 +44,10 @@ export const PWA_CARDS = {
     },
     ios: {
         title: 'إضافة إلى الشاشة الرئيسية',
+        ordered: true,
         lines: [
-            '1. اضغط زر المشاركة في المتصفح.',
-            '2. اختر «إضافة إلى الشاشة الرئيسية».',
+            'اضغط زر المشاركة في المتصفح.',
+            'اختر «إضافة إلى الشاشة الرئيسية».',
         ],
         primary: {
             label: 'فهمت',
@@ -55,15 +58,29 @@ export const PWA_CARDS = {
     },
 };
 
+function CardLines({ action }: { action: PwaAction }) {
+    const { ordered, lines } = PWA_CARDS[action];
+
+    if (ordered) {
+        return (
+            <ol className="list-inside list-decimal space-y-1">
+                {lines.map((line) => (
+                    <li key={line}>{line}</li>
+                ))}
+            </ol>
+        );
+    }
+
+    return lines.map((line) => <p key={line}>{line}</p>);
+}
+
 /** The card's text; a warning joins it when reloading now would drop typed input. */
 export function PwaCardText({ action }: { action: PwaAction }) {
     const dirty = useHasDirtyForm();
 
     return (
         <div className="grid gap-1 text-start text-sm text-muted-foreground">
-            {PWA_CARDS[action].lines.map((line) => (
-                <p key={line}>{line}</p>
-            ))}
+            <CardLines action={action} />
             {action === 'update' && dirty && (
                 <p className="font-medium text-amber-700 dark:text-amber-400">
                     في هذه الصفحة تعديلات لم تُحفظ بعد.

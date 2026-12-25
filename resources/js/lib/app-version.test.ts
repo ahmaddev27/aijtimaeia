@@ -100,6 +100,16 @@ describe('watchForNewBuild', () => {
         expect(onNewBuild).toHaveBeenCalledOnce();
     });
 
+    it('checks by itself while the tab stays visible', async () => {
+        const check = vi.fn(async () => false);
+        const stop = watchForNewBuild(check, vi.fn());
+
+        await vi.advanceTimersByTimeAsync(60_000);
+        stop();
+
+        expect(check).toHaveBeenCalledOnce();
+    });
+
     it('stays quiet while the tab is hidden and after it is stopped', async () => {
         const check = vi.fn(async () => false);
         const stop = watchForNewBuild(check, vi.fn());
@@ -110,6 +120,7 @@ describe('watchForNewBuild', () => {
         stop();
         page.visibilityState = 'visible';
         becomeVisible();
+        await vi.advanceTimersByTimeAsync(VERSION_CHECK_INTERVAL_MS);
 
         expect(check).not.toHaveBeenCalled();
     });

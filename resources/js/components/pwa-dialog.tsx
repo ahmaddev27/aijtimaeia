@@ -20,7 +20,8 @@ import type { PwaAction } from '@/lib/pwa-status';
 
 /**
  * There is no `DialogTrigger` (the card opens from the header, a menu, a notice or the settings), so the element
- * that had the focus is remembered here and gets it back.
+ * that had the focus is remembered here and gets it back. A notice or a menu item is gone by then (as is the header
+ * trigger after «لاحقاً»), so the trigger and then the page itself stand in for it.
  */
 function useReturnFocus() {
     const opener = useRef<HTMLElement | null>(null);
@@ -30,15 +31,18 @@ function useReturnFocus() {
             opener.current = document.activeElement as HTMLElement | null;
         },
         restore: (event: Event) => {
-            const fallback = document.querySelector<HTMLElement>(
-                '[data-test="pwa-trigger"]',
-            );
-            const target = opener.current?.isConnected
-                ? opener.current
-                : fallback;
+            const opened = opener.current;
+            const usable =
+                opened?.isConnected && opened !== document.body ? opened : null;
+            const target =
+                usable ??
+                document.querySelector<HTMLElement>(
+                    '[data-test="pwa-trigger"]',
+                ) ??
+                document.getElementById('main');
 
             event.preventDefault();
-            target?.focus();
+            target?.focus({ preventScroll: true });
         },
     };
 }

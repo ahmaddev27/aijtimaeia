@@ -64,12 +64,10 @@ function update(patch: Partial<PwaSnapshot>): void {
     listeners.forEach((listener) => listener());
 }
 
+/** Merged into what is stored now, so a tab opened earlier does not undo a choice made in another one. */
 function remember(patch: Partial<PwaDismissals>): void {
     update(patch);
-
-    const { installSnoozedUntil, iosHintSeen, installAnnounced } = snapshot;
-
-    saveDismissals({ installSnoozedUntil, iosHintSeen, installAnnounced });
+    saveDismissals({ ...loadDismissals(), ...patch });
 }
 
 export function subscribePwaStatus(listener: () => void): () => void {

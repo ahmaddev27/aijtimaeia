@@ -12,7 +12,11 @@ const PHONE = { width: 360, height: 740 };
 const IPHONE_AGENT =
     'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 
-type Probe = Window & { installPrompted?: boolean; stayed?: boolean };
+type Probe = Window & {
+    installPrompted?: boolean;
+    stayed?: boolean;
+    workerCalls?: number;
+};
 
 const trigger = (page: Page) => page.locator('[data-test="pwa-trigger"]');
 const section = (page: Page) =>
@@ -23,8 +27,9 @@ async function openSettings(page: Page) {
     await expect(section(page)).toBeVisible();
 }
 
+/** Answers false when the app took the event over. */
 async function offerInstall(page: Page) {
-    await page.evaluate(() => {
+    return page.evaluate(() => {
         const event = Object.assign(
             new Event('beforeinstallprompt', { cancelable: true }),
             {
@@ -37,7 +42,7 @@ async function offerInstall(page: Page) {
             },
         );
 
-        window.dispatchEvent(event);
+        return window.dispatchEvent(event);
     });
 }
 
@@ -57,12 +62,21 @@ async function deployNewBuild(page: Page) {
     await becomeVisible(page);
 }
 
-/** Looks for a new build and waits for the answer. */
+/** Looks for a new build and waits until the page had time to apply the answer. */
 async function checkForBuild(page: Page) {
     const answered = page.waitForResponse(MANIFEST);
 
     await becomeVisible(page);
     await (await answered).finished();
+    // A second read of the same file settles after the page's own, then two frames let it render.
+    await page.evaluate(async () => {
+        await (
+            await fetch('/build/manifest.json', { cache: 'no-store' })
+        ).json();
+        await new Promise((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(done)),
+        );
+    });
 }
 
 const closeNotice = (page: Page) =>
@@ -312,8 +326,8 @@ test.describe('pwa widget on an iPhone', () => {
             name: 'إضافة إلى الشاشة الرئيسية',
         });
         await expect(
-            dialog.getByText('1. اضغط زر المشاركة في المتصفح.'),
-        ).toBeVisible();
+            dialog.getByRole('listitem').first(),
+        ).toHaveText('اضغط زر المشاركة في المتصفح.');
         await expect(
             dialog.getByRole('button', { name: 'تثبيت' }),
         ).toHaveCount(0);
@@ -328,17 +342,27 @@ test.describe('pwa widget on an iPhone', () => {
 
 test.describe('public request link', () => {
     test('has no widget, manifest or service worker', async ({ page }) => {
-        await page.goto(`${PUBLIC}/`);
+        await page.addInitScript(() => {
+            const probe = window as Probe;
+            probe.workerCalls = 0;
+            navigator.serviceWorker.register = () => {
+                probe.workerCalls = (probe.workerCalls ?? 0) + 1;
+
+                return Promise.reject(new Error('not on the public link'));
+            };
+        });
+        const response = await page.goto(`${PUBLIC}/`);
         await page.waitForLoadState('load');
-        await offerInstall(page);
+
+        // The real form is on screen, so the absences below are not those of an error page.
+        expect(response?.status()).toBe(200);
+        await expect(page.locator('#national-id')).toBeVisible();
+        expect(await offerInstall(page)).toBe(true);
 
         await expect(trigger(page)).toHaveCount(0);
         await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
-        expect(
-            await page.evaluate(
-                async () =>
-                    (await navigator.serviceWorker.getRegistrations()).length,
-            ),
-        ).toBe(0);
+        expect(await page.evaluate(() => (window as Probe).workerCalls)).toBe(
+            0,
+        );
     });
 });

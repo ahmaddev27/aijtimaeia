@@ -11,7 +11,8 @@ const INSTALL_LABELS = {
     ios: 'إضافة التطبيق إلى الشاشة الرئيسية',
 };
 
-const DOT = 'absolute end-2 top-2 size-2 rounded-full bg-primary';
+const DOT =
+    'absolute end-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-background';
 
 function UpdateTrigger({ quiet }: { quiet: boolean }) {
     return (

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { VERSION_CHECK_INTERVAL_MS } from './app-version';
 import { DISMISSALS_KEY } from './pwa-dismissals';
 import type * as PwaStatus from './pwa-status';
 
@@ -151,6 +152,19 @@ describe('install offer', () => {
     });
 });
 
+describe('after it is stopped', () => {
+    it('no longer listens for the install event', async () => {
+        const store = await start();
+        stop?.();
+        const event = installEvent();
+
+        target.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(false);
+        expect(action(store)).toBeNull();
+    });
+});
+
 describe('iOS hint', () => {
     beforeEach(() => {
         vi.stubGlobal('navigator', { userAgent: 'iPhone', maxTouchPoints: 5 });
@@ -204,6 +218,18 @@ describe('storage', () => {
         expect(action(store)).toBeNull();
     });
 
+    it('keeps what another tab stored meanwhile', async () => {
+        const store = await start();
+        stored.set(DISMISSALS_KEY, JSON.stringify({ installSnoozedUntil: 5 }));
+
+        store.markAnnounced('install');
+
+        expect(JSON.parse(stored.get(DISMISSALS_KEY) ?? '')).toMatchObject({
+            installSnoozedUntil: 5,
+            installAnnounced: true,
+        });
+    });
+
     it('holds flags and timestamps only', async () => {
         const store = await start();
 
@@ -240,6 +266,21 @@ describe('update', () => {
 
         return store;
     }
+
+    it('asks the server at most once per interval', async () => {
+        const fetcher = vi.fn<typeof fetch>(async () => new Response('{}'));
+        await start({ entryUrl: RUNNING, fetcher });
+        const becomeVisible = () =>
+            page.dispatchEvent(new Event('visibilitychange'));
+
+        becomeVisible();
+        becomeVisible();
+        expect(fetcher).toHaveBeenCalledOnce();
+
+        time += VERSION_CHECK_INTERVAL_MS;
+        becomeVisible();
+        expect(fetcher).toHaveBeenCalledTimes(2);
+    });
 
     it('wins over the install offer', async () => {
         const store = await startWithNewBuild();

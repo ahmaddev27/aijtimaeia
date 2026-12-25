@@ -5,6 +5,7 @@ import {
     fireEvent,
     render,
     screen,
+    waitFor,
     within,
 } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -36,6 +37,8 @@ async function setup({ userAgent = DESKTOP, newBuild = false } = {}) {
     const { TooltipProvider } = await import('@/components/ui/tooltip');
     const { markFormDirty } = await import('@/hooks/use-dirty-forms');
     const menu = await import('@/components/ui/dropdown-menu');
+    const { ConfirmContext } = await import('@/hooks/use-confirm');
+    const { useUnsavedChanges } = await import('@/hooks/use-unsaved-changes');
 
     stop = store.startPwaStatus({
         entryUrl: newBuild
@@ -69,8 +72,30 @@ async function setup({ userAgent = DESKTOP, newBuild = false } = {}) {
         </menu.DropdownMenu>
     );
 
-    return { store, mount, openMenu, markFormDirty, PwaAppSection };
+    function Form({ dirty }: { dirty: boolean }) {
+        useUnsavedChanges(dirty);
+
+        return null;
+    }
+
+    const guardedForm = (dirty: boolean) => (
+        <ConfirmContext.Provider value={async () => true}>
+            <Form dirty={dirty} />
+        </ConfirmContext.Provider>
+    );
+
+    return {
+        store,
+        mount,
+        openMenu,
+        guardedForm,
+        markFormDirty,
+        PwaAppSection,
+    };
 }
+
+/** The page behind the header, as the app layout renders it. */
+const main = <main key="main" id="main" tabIndex={-1} />;
 
 function offerInstall() {
     const event = Object.assign(new Event('beforeinstallprompt'), {
@@ -105,6 +130,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     stop();
+    vi.useRealTimers();
     vi.restoreAllMocks();
 });
 
@@ -154,8 +180,11 @@ describe('PwaWidget', () => {
         mount();
         openCard();
 
-        card().getByText('1. اضغط زر المشاركة في المتصفح.');
-        card().getByText('2. اختر «إضافة إلى الشاشة الرئيسية».');
+        const steps = card().getAllByRole('listitem');
+        expect(steps.map((step) => step.textContent)).toEqual([
+            'اضغط زر المشاركة في المتصفح.',
+            'اختر «إضافة إلى الشاشة الرئيسية».',
+        ]);
         expect(card().queryByRole('button', { name: 'تثبيت' })).toBeNull();
 
         press('فهمت');
@@ -222,6 +251,64 @@ describe('PwaWidget', () => {
         offerInstall();
 
         expect(screen.queryByText('ثبّت النظام على جهازك')).toBeNull();
+    });
+});
+
+describe('focus after the card closes', () => {
+    it('moves to the page when the trigger is gone', async () => {
+        const { mount } = await setup();
+        mount(main);
+        offerInstall();
+        openCard();
+
+        press('لاحقاً');
+
+        await waitFor(() => expect(document.activeElement?.id).toBe('main'));
+    });
+
+    it('moves to the trigger when the notice that opened it is gone', async () => {
+        const { mount } = await setup({ newBuild: true });
+        mount(main);
+        await findUpdate();
+        const action = screen.getByRole('button', { name: 'تحديث' });
+        act(() => action.focus());
+        fireEvent.click(action);
+
+        press('لاحقاً');
+
+        await waitFor(() => expect(document.activeElement).toBe(trigger()));
+    });
+});
+
+describe('the notice and the warning go away', () => {
+    it('takes the notice away after about 12 seconds', async () => {
+        const { mount } = await setup();
+        mount();
+        vi.useFakeTimers();
+        offerInstall();
+
+        act(() => {
+            vi.advanceTimersByTime(11_000);
+        });
+        screen.getByText('ثبّت النظام على جهازك');
+        act(() => {
+            vi.advanceTimersByTime(1_000);
+        });
+
+        expect(screen.queryByText('ثبّت النظام على جهازك')).toBeNull();
+    });
+
+    it('drops the warning once the guarded form is saved or left', async () => {
+        const { mount, guardedForm } = await setup({ newBuild: true });
+        mount();
+        const form = render(guardedForm(true));
+        await findUpdate();
+        openCard();
+        card().getByText('في هذه الصفحة تعديلات لم تُحفظ بعد.');
+
+        form.rerender(guardedForm(false));
+
+        expect(card().queryByText(/تعديلات لم تُحفظ/)).toBeNull();
     });
 });
 
