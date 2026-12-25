@@ -1,0 +1,51 @@
+# TEMPORARY. Regenerates composer.lock on GitHub for this branch only, because nothing but git runs on the
+# developer machine. It is removed again in a later commit, before the pull request is opened, and must never
+# reach main.
+name: Lock refresh (temporary)
+
+on:
+  push:
+    branches: [fix/deps-security-audit]
+
+permissions:
+  contents: read
+
+jobs:
+  locks:
+    name: Regenerate composer.lock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2.41.0
+        with:
+          php-version: '8.4'
+          extensions: redis, pdo_mysql, intl, zip, gd
+          coverage: none
+          tools: composer:v2
+
+      # One transitive package, pinned to the fixed patch release: nothing else may move.
+      - name: Composer lock (security fix) and audit
+        run: |
+          set -euo pipefail
+          composer update spomky-labs/pki-framework --with spomky-labs/pki-framework:1.6.5 --no-install --no-scripts --no-plugins --no-audit --no-interaction --no-progress 2>&1 | tee composer-update.log
+          composer audit --locked 2>&1 | tee composer-audit.log
+
+      - name: Lock diff
+        if: always()
+        run: |
+          set -euo pipefail
+          git diff --stat -- composer.lock package-lock.json 2>&1 | tee lock-diff.log
+
+      - name: Upload the lock file and the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: locks
+          path: |
+            composer.lock
+            *.log
+          retention-days: 1
