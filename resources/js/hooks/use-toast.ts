@@ -1,9 +1,23 @@
 import { usePage } from '@inertiajs/react';
+import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
-export type ToastTone = 'success' | 'error';
+export type ToastTone = 'success' | 'error' | 'info';
 
-export type ToastItem = { id: number; tone: ToastTone; message: string };
+export type ToastAction = {
+    label: string;
+    icon: LucideIcon;
+    onSelect: () => void;
+};
+
+/** A notice may carry one button and stay longer than a flash message. */
+type NoticeOptions = { action?: ToastAction; duration?: number };
+
+export type ToastItem = NoticeOptions & {
+    id: number;
+    tone: ToastTone;
+    message: string;
+};
 
 type Listener = () => void;
 
@@ -27,14 +41,20 @@ const subscribe = (listener: Listener) => {
 export const toast = {
     success: (message: string) => push('success', message),
     error: (message: string) => push('error', message),
+    notice: (message: string, options: NoticeOptions) =>
+        push('info', message, options),
     dismiss: (id: number) => emit(items.filter((item) => item.id !== id)),
     clear: () => emit([]),
 };
 
-function push(tone: ToastTone, message: string): number {
+function push(
+    tone: ToastTone,
+    message: string,
+    options: NoticeOptions = {},
+): number {
     const id = nextId++;
 
-    emit([...items, { id, tone, message }]);
+    emit([...items, { id, tone, message, ...options }]);
 
     return id;
 }
