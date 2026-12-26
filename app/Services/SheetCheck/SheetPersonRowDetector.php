@@ -20,7 +20,9 @@ final class SheetPersonRowDetector
     /** An ID cell with fewer digits cannot name anybody. */
     private const ID_DIGITS = 5;
 
-    private const TOTAL_WORDS = ['المجموع', 'مجموع', 'الاجمالي', 'اجمالي'];
+    private const TOTAL_WORDS = [
+        'المجموع', 'مجموع', 'الاجمالي', 'اجمالي', 'العدد', 'عدد', 'المبلغ', 'مبلغ', 'المتبقي', 'الرصيد',
+    ];
 
     /** A whole cell only: «اعتماد» is a first name, and a name may start like a title. */
     private const SIGNATURES = [
@@ -101,6 +103,7 @@ final class SheetPersonRowDetector
 
     /**
      * In a numbered list, a short unnumbered text with no ID and no payment data beside it is a note, not a person.
+     * Words in the amount column are not payment data: notes often run into it.
      *
      * @param  list<mixed>  $row
      */
@@ -110,7 +113,14 @@ final class SheetPersonRowDetector
             && $this->cells->blank($this->cell($row, $columns->serial))
             && $this->cells->digitCount($this->cell($row, $columns->id)) < self::ID_DIGITS
             && count(explode(' ', (string) $name)) < 3
-            && ! $this->holdsAny($row, [$columns->governorate, $columns->amount, $columns->date]);
+            && ! $this->holdsAny($row, [$columns->governorate, $columns->date])
+            && ! $this->holdsAmount($this->cell($row, $columns->amount));
+    }
+
+    /** A lone «?» marks an amount still unknown, so the row stays a person. */
+    private function holdsAmount(mixed $cell): bool
+    {
+        return $this->cells->digitCount($cell) > 0 || $this->cells->text($cell) === '?';
     }
 
     /**

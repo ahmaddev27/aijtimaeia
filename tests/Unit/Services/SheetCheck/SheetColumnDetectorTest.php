@@ -125,6 +125,38 @@ it('never takes a serial column as the ID', function () {
         ->and($columns->name)->toBe(1);
 });
 
+it('keeps the serial column of a list that was sorted after numbering', function () {
+    $columns = detectSheetColumns([
+        1 => ['الرقم', 'الاسم'],
+        2 => [3, 'سامر خالد التجريبي'],
+        3 => [1, 'هدى سالم المثال'],
+        4 => [2, 'رامي وليد النموذج'],
+    ]);
+
+    expect($columns->serial)->toBe(0);
+});
+
+it('prefers the serial header that counts up over one that does not', function () {
+    $columns = detectSheetColumns([
+        1 => ['الرقم', 'م', 'الاسم'],
+        2 => [5012, 1, 'سامر خالد التجريبي'],
+        3 => [4877, 2, 'هدى سالم المثال'],
+        4 => [6120, 3, 'رامي وليد النموذج'],
+    ]);
+
+    expect($columns->serial)->toBe(1);
+});
+
+it('never takes a column of text as the serial, whatever its header says', function () {
+    $columns = detectSheetColumns([
+        1 => ['الرقم', 'الاسم'],
+        2 => ['ب/12', 'سامر خالد التجريبي'],
+        3 => ['ب/13', 'هدى سالم المثال'],
+    ]);
+
+    expect($columns->serial)->toBeNull();
+});
+
 it('does not take a repeated place or sender text as the name', function () {
     $columns = detectSheetColumns([
         1 => ['محافظة السهل', 'سامر خالد التجريبي'],

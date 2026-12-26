@@ -86,6 +86,36 @@ it('keeps a short unnumbered name that has payment data', function () {
         ->and(array_column($parsed['ignored'], 'row'))->toBe([2]);
 });
 
+it('does not take the count under the list as a person', function () {
+    $parsed = parseSheetRows([
+        1 => [1, 'سامر خالد التجريبي', null, 100, 'دولار', '01-03-2025'],
+        2 => [null, 'العدد الكلي', null, 111],
+    ], ['serial' => 0, 'name' => 1, 'amount' => 3, 'currency' => 4, 'date' => 5]);
+
+    expect(array_column($parsed['rows'], 'row'))->toBe([1])
+        ->and(array_column($parsed['ignored'], 'row'))->toBe([2]);
+});
+
+it('ignores a short unnumbered text with only words in the amount column', function () {
+    $parsed = parseSheetRows([
+        1 => [1, 'سامر خالد التجريبي', 100],
+        2 => [null, 'تنبيه أول', 'يتم الصرف بعد مراجعة اللجنة'],
+    ], ['serial' => 0, 'name' => 1, 'amount' => 2]);
+
+    expect(array_column($parsed['rows'], 'row'))->toBe([1])
+        ->and(array_column($parsed['ignored'], 'row'))->toBe([2]);
+});
+
+it('keeps a short unnumbered name whose amount cell is payment data', function (string $amount) {
+    $parsed = parseSheetRows([
+        1 => [1, 'سامر خالد التجريبي', 100],
+        2 => [null, 'هدى المثال', $amount],
+    ], ['serial' => 0, 'name' => 1, 'amount' => 2]);
+
+    expect(array_column($parsed['rows'], 'row'))->toBe([1, 2])
+        ->and($parsed['ignored'])->toBe([]);
+})->with(['50 دينار', '?']);
+
 it('treats the rows before the first table row as titles only without a header', function () {
     $table = parseSheetRows([
         1 => ['كشف تجريبي'],

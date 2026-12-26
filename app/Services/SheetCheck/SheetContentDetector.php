@@ -69,9 +69,12 @@ final class SheetContentDetector
     {
         $ranked = [];
         foreach ($free as $column) {
-            $byHeader = $this->headers->matches('serial', $header[$column] ?? null);
-            if ($this->counts($rows, $column, $byHeader)) {
-                $ranked[$column] = [(int) $byHeader];
+            $numbers = $this->wholeNumbers($rows, $column);
+            // A sheet sorted after numbering no longer counts up, so its header is enough.
+            $byHeader = $numbers !== [] && $this->headers->matches('serial', $header[$column] ?? null);
+            $countsUp = $this->countsUp($numbers);
+            if ($byHeader || $countsUp) {
+                $ranked[$column] = [(int) $byHeader, (int) $countsUp];
             }
         }
 
@@ -203,11 +206,10 @@ final class SheetContentDetector
     }
 
     /**
-     * Whether the column counts the rows: whole numbers that mostly go up by one.
-     *
      * @param  array<int, list<mixed>>  $rows
+     * @return list<int> the numbers of the column, none when too many filled cells hold something else
      */
-    private function counts(array $rows, int $column, bool $byHeader): bool
+    private function wholeNumbers(array $rows, int $column): array
     {
         $filled = 0;
         $numbers = [];
@@ -218,7 +220,14 @@ final class SheetContentDetector
                 preg_match('/^\d{1,6}$/', $text) === 1 && $numbers[] = (int) $text;
             }
         }
-        if ($numbers === [] || count($numbers) < 0.8 * $filled) {
+
+        return count($numbers) < 0.8 * $filled ? [] : $numbers;
+    }
+
+    /** @param  list<int>  $numbers */
+    private function countsUp(array $numbers): bool
+    {
+        if (count($numbers) < 2) {
             return false;
         }
         $steps = 0;
@@ -226,6 +235,6 @@ final class SheetContentDetector
             $steps += (int) ($numbers[$i] - $numbers[$i - 1] === 1);
         }
 
-        return count($numbers) === 1 ? $byHeader : $steps >= 0.8 * (count($numbers) - 1);
+        return $steps >= 0.8 * (count($numbers) - 1);
     }
 }
