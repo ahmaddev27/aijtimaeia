@@ -7,10 +7,12 @@ use App\Models\Governorate;
 use App\Services\DisbursementService;
 use App\Services\Reports\CaseStudyReportFilters;
 use App\Services\Reports\DisbursementReportService;
+use App\Support\DataVersion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\AuthorizationHelpers;
+use Tests\Support\EditStudyKit as Edit;
 use Tests\Support\FakeViteManifest;
 
 require_once __DIR__.'/CaseStudyReportHelpers.php';
@@ -100,4 +102,18 @@ it('does not count a study reverted through the disbursement service, and drops 
     $disbursements->revert($study->id, $actor, 'سبب التراجع');
 
     expect($service->report($filters)['totals']['count'])->toBe(0);
+});
+
+it('shows the corrected amount in the cached report after a disbursed study is edited', function () {
+    $study = CaseStudy::factory()->disbursed()->create(['amount' => 100]);
+    $admin = AuthorizationHelpers::superAdmin();
+    $service = app(DisbursementReportService::class);
+    $filters = new CaseStudyReportFilters(now()->subDay()->toDateString(), now()->addDay()->toDateString());
+    expect($service->report($filters)['totals']['count'])->toBe(1);
+    $before = DataVersion::current();
+
+    Edit::save($admin, $study, Edit::money($admin, $study, ['amount' => '200']))->assertSessionHasNoErrors();
+
+    expect(DataVersion::current())->toBeGreaterThan($before)
+        ->and((string) json_encode($service->report($filters)))->toContain('200.00')->not->toContain('100.00');
 });

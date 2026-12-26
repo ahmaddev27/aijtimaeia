@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\AuthorizationHelpers;
+use Tests\Support\EditStudyKit as Edit;
+use Tests\Support\FakeViteManifest;
 use Tests\Support\StorageSnapshot;
 
 uses(RefreshDatabase::class);
@@ -251,4 +254,18 @@ it('writes no print entry when the letter could not be built', function () {
     $this->actingAs(printer())->get(route('case-studies.letter', $study))->assertRedirect();
 
     expect(Activity::query()->where('event', AuditEvent::Exported->value)->count())->toBe(0);
+});
+
+it('lists the corrected amount of an earlier disbursed study on the next letter', function () {
+    FakeViteManifest::install();
+    $person = Person::factory()->create();
+    $first = CaseStudy::factory()->for($person)->disbursed()->create(['amount' => 100, 'currency' => 'ILS', 'person_snapshot' => snapshot()]);
+    $second = CaseStudy::factory()->for($person)->create(['person_snapshot' => snapshot()]);
+    $admin = AuthorizationHelpers::superAdmin();
+
+    Edit::save($admin, $first, Edit::money($admin, $first, ['amount' => '200']))->assertSessionHasNoErrors();
+
+    $html = app(CaseStudyLetterRenderer::class)->html(app(CaseStudyLetterService::class)->data($second->fresh()));
+    expect($html)->toContain('<span dir="ltr">200</span> شيكل');
+    FakeViteManifest::remove();
 });

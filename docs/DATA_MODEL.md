@@ -636,7 +636,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 قيود التطبيق (CaseStudyService، وليست قيود DB):
 - `rent_amount` و`rent_currency` معاً أو لا شيء، وإلزاميان فقط عند `rented`.
 - `status = disbursed` يتطلب `disbursed_at/by`؛ `rejected` يتطلب `rejected_at/by/rejection_reason`.
-- التعديل مسموح فقط عندما `status = pending`.
+- التعديل مسموح عندما `status` = `pending` أو `disbursed` (`CaseStudyStatus::isEditable()`)، ولا تُعدَّل المرفوضة (SRS FR-CS-09 وFR-CS-11). تعديل `amount` و`currency` و`budget_fund_id` و`budget_governorate_id` و`disbursed_at` لدراسة مصروفة يحتاج صلاحيتي الصرف والتراجع، تحت قفل الصف وبمطابقة بصمة المال؛ و`disbursed_by` لا يتغير، و`budget_governorate_id` المساوي لـ `governorate_id` يُخزَّن NULL.
 - الحذف (soft) مسموح في أي حالة بصلاحية `case_studies.delete`، ولـ `disbursed` مع `disbursements.revert` أيضاً (SRS FR-CS-10). حذف دراسة مصروفة يحذف نهائياً مراسلتها (وصفوف `correspondence_case_studies` بالـ cascade) في المعاملة نفسها، ويخرج مبلغها من صرف شهر `disbursed_at` لأن استعلامات الصرف تستثني `deleted_at`؛ لا تغيير في المخطط. رقم الصادر المحذوف لا يُعاد استخدامه: `uq_case_studies_outgoing` يشمل الصفوف المحذوفة، و`last_number` لا ينقص أبداً.
 - `housing_type` و`case_description` و`family_size` إلزامية في النموذج (يفرضها `StoreCaseStudyRequest` ونموذج التعديل) وقابلة للفراغ في القاعدة لأن الاستيراد لا يحملها. المبلغ والعملة لا يُطلبان عند الإنشاء.
 - انتقالات الحالة المسموحة: القسم 4.6.
@@ -687,9 +687,9 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 - ترويسة الكتاب (`header_mode`/`header_image`) و`paper_size` تُطبَّق وقت الطباعة (من الإعدادات الحالية)، وكذلك الموقِّع: كلها تُقرأ دائماً من الإعدادات الحالية ولا تُنسخ إلى الدراسة. قرار صاحب المنتج بتاريخ 2026-11-26 (افتراض 26 في SRS). حُذفت الأعمدة `recipient_name` و`recipient_title` و`signatory_name` من `case_studies`. وحُذف المرسل إليه من كتاب الدراسة (قرار صاحب المنتج بتاريخ 2026-12-07، #202) ثم أُعيد في المراسلة فقط (#247) بالمفتاحين `letter.recipient_*` نفسيهما.
 
 ### 3.10.1 `correspondences` و`correspondence_case_studies` (المراسلات، #247)
-`correspondences`: `kind` (`individual` | `group`)، `outgoing_number` و`outgoing_year` (فريد معاً، من تسلسل `document_sequences` نفسه)، `letter_date`، `governorate_id` (قد يكون NULL في الفردية)، `currency`، `total_amount` DECIMAL(14,2)، `studies_count`، `reason` (للفردية فقط: سبب الكتاب المجمَّد عند الإنشاء من وصف حالة الدراسة عبر `LetterReason`، فلا تغيّره إعادة الطباعة؛ والمراسلات الأقدم تحمل ما كُتب وقتها)، لقطة الأطراف `recipient_name` و`recipient_title` و`signatory_name` و`signatory_title`، وعمودا `second_signatory_name` و`second_signatory_title` لم يعودا مستعملين (أُلغي الموقّع الثاني في 2026-12-16)، `created_by`، والطوابع. فهارس: `uq_correspondences_outgoing`، المحافظة، المنشئ.
+`correspondences`: `kind` (`individual` | `group`)، `outgoing_number` و`outgoing_year` (فريد معاً، من تسلسل `document_sequences` نفسه)، `letter_date`، `governorate_id` (قد يكون NULL في الفردية)، `currency`، `total_amount` DECIMAL(14,2)، `studies_count`، `reason` (للفردية فقط: سبب الكتاب المجمَّد عند الإنشاء من وصف حالة الدراسة عبر `LetterReason`، فلا تغيّره إعادة الطباعة؛ والمراسلات الأقدم تحمل ما كُتب وقتها؛ ويُعاد كتابته فقط عند تغيير وصف دراسة مصروفة وكان السبب هو المشتق من الوصف القديم)، لقطة الأطراف `recipient_name` و`recipient_title` و`signatory_name` و`signatory_title`، وعمودا `second_signatory_name` و`second_signatory_title` لم يعودا مستعملين (أُلغي الموقّع الثاني في 2026-12-16)، `created_by`، والطوابع. فهارس: `uq_correspondences_outgoing`، المحافظة، المنشئ.
 
-`correspondence_case_studies`: `correspondence_id` (cascade) و`case_study_id` (restrict) و`amount` و`currency` لقطة وقت الإنشاء. فريد على الزوج `uq_correspondence_case_studies_pair`، وفهرس `idx_correspondence_case_studies_study` لإيجاد المراسلات السابقة لدراسة.
+`correspondence_case_studies`: `correspondence_id` (cascade) و`case_study_id` (restrict) و`amount` و`currency` لقطة وقت الإنشاء، تتحدّث مع `total_amount` عند تعديل دراسة مصروفة لمراسلتها الحالية وحدها (SRS FR-LTR-11)، دون رقم الصادر أو التاريخ أو الأطراف؛ وتُختم `correspondences.updated_at` إن صار تاريخ صرفها بعد `created_at`. فريد على الزوج `uq_correspondence_case_studies_pair`، وفهرس `idx_correspondence_case_studies_study` لإيجاد المراسلات السابقة لدراسة.
 
 إعادة الطباعة تقرأ هذين الجدولين ولقطة الشخص في الدراسة فقط.
 
@@ -1724,7 +1724,8 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 |---|---|
 | `person` | إنشاء، تعديل (الحقول المتغيرة فقط: قديم وجديد، `logOnlyDirty`)، حذف، استعادة |
 | `person_view` | عرض تفاصيل شخص (**يُسجَّل بـ Job طابور `low`**): الموضوع والمستخدم والوقت فقط، بلا حقول |
-| `case_study` | إنشاء، تعديل، تغيير حالة (مع السبب)، حذف |
+| `case_study` | إنشاء، تعديل، تغيير حالة (مع السبب)، حذف. تعديل دراسة مصروفة يحفظ القديم والجديد للأعمدة المتغيرة (ومنها `amount` و`currency` والبند و`disbursed_at`)، و`properties.person_fields` بأسماء مفاتيح `person_snapshot` المتغيرة دون قيمها |
+| `correspondence` | إنشاء وطباعة وحذف. `updated` عند تحديثها بتعديل دراسة مصروفة (FR-LTR-11): ما تغيّر من `total_amount` و`currency` و`reason` و`amount` (سطر الدراسة)، مع `properties.case_study_id` و`person_fields` بالأسماء فقط |
 | `export` | نوع التصدير، الصيغة، الأعمدة، عدد الصفوف، **مفاتيح الفلاتر فقط** (والنص الحر يُسجَّل كطول فقط) |
 | `auth` | دخول ناجح/فاشل (اسم المستخدم المحاول لا يُسجَّل إن لم يكن موجوداً)، خروج، قفل |
 | `user` | إنشاء، تعطيل، إعادة كلمة سر، تغيير الأدوار والصلاحيات |
@@ -1775,7 +1776,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 - يُبنى من الشخص **بعد** تحديث بياناته (إن كان الزرّ «تعديل البيانات وإنشاء دراسة حالة») داخل نفس الـ transaction.
 - الجنس وتاريخ الميلاد والحالة الاجتماعية والعنوان والجوال: قيمة السجل هي الغالبة، والفارغ فيه يُكمَل مما كُتب لهذه الدراسة (#370): من طلب العضو عند إرسال كتاب المحافظة، ومن لقطة الدراسة نفسها عند تعديلها، ومن لقطة الدراسة المكرَّرة في «صرف جديد». السجل نفسه لا يتغير.
 - أسماء المحافظة والقاطع والمنطقة تُخزَّن **نصاً** (لا معرّفات) ليبقى الكتاب ثابتاً حتى لو أُعيدت تسمية القيمة المرجعية.
-- يُقرأ فقط لتوليد الكتاب والتفاصيل. لا يُعدَّل بعد الإنشاء إلا مع تعديل الدراسة وهي `pending`.
+- يُقرأ فقط لتوليد الكتاب والتفاصيل. لا يُعدَّل بعد الإنشاء إلا مع تعديل الدراسة وهي `pending` أو `disbursed` (لا تُعدَّل لقطة المرفوضة). وإن انتقل الشخص إلى محافظة أخرى وبقيت الدراسة على محافظتها القديمة، تبقى قيمتا `sector` و`region` من اللقطة القديمة. المقارنة مفتاحاً مفتاحاً (MySQL يعيد ترتيب مفاتيح JSON، والمفتاح الناقص يساوي null).
 - لا يُدخل إلى `activity_log` ولا إلى قوائم الدراسات (تُعرض منه عند فتح التفاصيل أو الـ PDF فقط).
 - إن كانت هوية الشخص مفقودة أو غير صالحة: `national_id = national_id ?? national_id_raw` مع `id_status`؛ ويُسمح بإنشاء الدراسة مع تحذير (SRS افتراض 32).
 - **جدول «الكتب السابقة» داخل الكتاب** (SRS افتراض 5 و6): كتب الشخص الحية (غير المحذوفة) ذات `id` أصغر من الدراسة الحالية، بكل الحالات، وآخر 50. الجدول يُبنى حياً بالحالة الحالية، والاسم من `person_snapshot` لكل كتاب سابق، ويُطبع المبلغ مع عملته.

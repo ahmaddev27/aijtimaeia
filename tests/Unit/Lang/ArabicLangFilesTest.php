@@ -65,7 +65,11 @@ it('resolves every dynamically built translation key', function (string $prefix,
         'applied', 'key', 'action', 'fields', 'exempt', 'roles', 'permissions', 'resolution', 'status', 'person_id', 'batch', 'batch_deleted',
     ]],
     'external case delete errors' => ['external_cases.errors', ['delete_needs_revert']],
-    'case study edit errors' => ['case_studies.errors', ['not_pending_update', 'delete_needs_revert']],
+    'case study edit errors' => ['case_studies.errors', [
+        'not_pending_update', 'delete_needs_revert', 'disbursement_changed', 'money_not_disbursed',
+        'letter_day', 'letter_day_currency', 'letter_currency',
+    ]],
+    'case study edit flashes' => ['case_studies', ['updated', 'updated_letter']],
     'case study permission errors' => ['case_study_create.errors', ['update_forbidden', 'create_person_forbidden']],
     'person update messages' => ['person_update', [
         'unsupported_field', 'full_name_required', 'national_id_invalid', 'national_id_taken', 'phone_invalid',

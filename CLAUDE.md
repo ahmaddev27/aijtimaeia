@@ -86,7 +86,8 @@ Controllers → Services → Repositories → Models.
 - **Bulk writes:** chunks of 1000 with `upsert`, one transaction per chunk. Never `upsert` a FULLTEXT-indexed column (`persons.search_name`, `other_names`, `other_search_names`): MySQL 8.4 re-indexes only the last row of the statement. Use `App\Support\BulkUpdateByKey` (#385).
 - **Outgoing number (رقم الصادر):** generated with `lockForUpdate` on `document_sequences` inside a short transaction. It is unique on `(outgoing_number, outgoing_year)`.
 - **Row locks on writes:** a person edit or delete first re-reads the person with `lockById` inside its transaction, and runs its checks, diff and audit on that locked row.
-- **Case-study snapshot:** a pending study's `person_snapshot` is rebuilt from the locked person on every edit (FR-LTR-09). A disbursed or rejected study's snapshot never changes.
+- **Case-study snapshot:** a pending or disbursed study's `person_snapshot` is rebuilt from the locked person on every edit (FR-LTR-09). A rejected study cannot be edited, so its snapshot never changes.
+- **Editing a disbursed study (FR-CS-11, FR-LTR-11):** money (amount, currency, budget line, date) also needs `disbursements.approve` and `disbursements.revert`, is checked in the service under the row lock and is guarded by a digest of the money as read; study data is last-write-wins. The study's current letter is refreshed in the same transaction under the same number and date. The first amount then lives only in the audit log.
 
 ## 5. Caching and queues
 - **Search cache:** only the page's IDs and the total count, for 5 minutes. The key holds a hash of the filters and the current data version. Rows are always fetched fresh.

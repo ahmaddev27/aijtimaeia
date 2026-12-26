@@ -61,8 +61,10 @@ class AuditLogger
      *
      * @param  array<string, mixed>  $old
      * @param  array<string, mixed>  $new
+     * @param  list<string>  $personFields  fields of a kept copy of a person that changed too, by name only: their values never enter the log
+     * @param  array<string, mixed>  $properties  more facts to keep with the entry
      */
-    public function updated(AuditLogName $log, Model $subject, array $old, array $new): void
+    public function updated(AuditLogName $log, Model $subject, array $old, array $new, array $personFields = [], array $properties = []): void
     {
         $changed = array_keys(array_filter(
             $this->scrub($new),
@@ -70,14 +72,16 @@ class AuditLogger
             ARRAY_FILTER_USE_BOTH,
         ));
 
-        if ($changed === []) {
+        if ($changed === [] && $personFields === []) {
             return;
         }
 
-        $this->write($log, AuditEvent::Updated, $subject, [
+        $changes = $changed === [] ? [] : [
             'old' => array_intersect_key($old, array_flip($changed)),
             'attributes' => array_intersect_key($new, array_flip($changed)),
-        ]);
+        ];
+
+        $this->write($log, AuditEvent::Updated, $subject, $changes, $personFields === [] ? $properties : [...$properties, 'person_fields' => $personFields]);
     }
 
     /**

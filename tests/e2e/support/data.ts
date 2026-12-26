@@ -31,7 +31,8 @@ export type SeedData = {
         | 'repeat'
         | 'repeat_form'
         | 'list_delete'
-        | 'paid_delete',
+        | 'paid_delete'
+        | 'paid_edit',
         SeededPerson
     >;
     case_studies: Record<
@@ -46,9 +47,12 @@ export type SeedData = {
         | 'repeat'
         | 'repeat_form'
         | 'list_delete'
-        | 'paid_delete',
+        | 'paid_delete'
+        | 'paid_edit',
         SeededCase
     >;
+    /** The individual letter of the study `paid_edit`, made by the seeder. */
+    paid_edit_letter: { number: string };
     external_cases: Record<
         | 'a'
         | 'b'

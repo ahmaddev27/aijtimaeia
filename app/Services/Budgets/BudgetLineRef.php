@@ -31,6 +31,15 @@ final readonly class BudgetLineRef
         };
     }
 
+    /**
+     * The governorate chosen for a payment as it is stored and shown: the record's own one is no choice at all. Some rows
+     * hold it because an approval stores what it was sent, so a reader applies the rule as well as a writer.
+     */
+    public static function chosen(?int $chosenGovernorateId, ?int $ownGovernorateId): ?int
+    {
+        return $chosenGovernorateId === $ownGovernorateId ? null : $chosenGovernorateId;
+    }
+
     public function key(): string
     {
         return $this->fundId !== null ? 'f'.$this->fundId : 'g'.$this->governorateId;

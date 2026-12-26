@@ -22,3 +22,13 @@ it('charges a record to its fund first, else to its governorate, else to nothing
     'fund only' => [null, 2, 'f2'],
     'neither' => [null, null, null],
 ]);
+
+it('reads a chosen governorate that is the own one as no chosen line', function (?int $chosen, ?int $own, ?int $expected) {
+    expect(BudgetLineRef::chosen($chosen, $own))->toBe($expected);
+})->with([
+    'another governorate' => [3, 4, 3],
+    'the own one' => [3, 3, null],
+    'none chosen' => [null, 3, null],
+    'no own governorate' => [3, null, 3],
+    'neither' => [null, null, null],
+]);

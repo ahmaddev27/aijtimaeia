@@ -13,7 +13,10 @@ use App\Services\Pdf\CaseStudyLetterRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\AuthorizationHelpers;
 use Tests\Support\CaseStudyFormInput as Form;
+use Tests\Support\EditStudyKit as Edit;
+use Tests\Support\FakeViteManifest;
 
 uses(RefreshDatabase::class);
 
@@ -194,4 +197,20 @@ it('lets a pending study keep a committee that was deactivated, but offers no in
 
     $other = CaseStudy::factory()->create();
     $this->putJson(route('case-studies.update', $other), $body)->assertUnprocessable()->assertJsonValidationErrors('sender_committee_id');
+});
+
+it('asks a disbursed study that has no sender for one, also when only its amount is corrected', function () {
+    FakeViteManifest::install();
+    $study = CaseStudy::factory()->disbursed()->create();
+    $admin = AuthorizationHelpers::superAdmin();
+    $money = Edit::money($admin, $study, ['amount' => '150']);
+    $body = ['family_size' => '5', 'housing_type' => 'owned', 'case_description' => 'وصف الحالة'];
+
+    $this->actingAs($admin)->putJson(route('case-studies.update', $study), $body + $money)
+        ->assertUnprocessable()->assertJsonValidationErrors('sender_type');
+    expect($study->fresh()->amount)->toBe('100.00');
+
+    Edit::save($admin, $study, $money)->assertSessionHasNoErrors();
+    expect($study->fresh()->amount)->toBe('150.00')->and($study->fresh()->sender_name)->toBe('جهة تجريبية');
+    FakeViteManifest::remove();
 });

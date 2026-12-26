@@ -12,6 +12,7 @@ use App\Models\CaseStudyImport;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyImportRepository;
 use App\Services\Audit\AuditLogger;
+use App\Services\Budgets\BudgetLineRef;
 use App\Services\CaseStudies\FilledFieldGuard;
 use App\Services\CaseStudies\PersonSnapshotBuilder;
 use App\Services\Import\CaseStudies\CaseImportAnalyzer;
@@ -235,13 +236,14 @@ class CaseStudyImportService
     private function studyRows(CaseImportPlan $plan, array $people, array $numbers, CaseStudyImport $import, CarbonImmutable $moment, CaseImportMode $mode): array
     {
         $rows = [];
+        $disbursedAt = $mode->disbursed() ? $mode->disbursedAt() : null;
 
         foreach ($plan->rows as $index => $planned) {
             $person = $people[$index];
             $studyGovernorate = $planned->studyGovernorateId() ?? (int) $person->governorate_id;
             $rows[] = [
                 ...($planned->row->sender ?? throw $this->fileError(__('case_study_import.errors.not_valid_anymore'))),
-                ...$this->statusColumns($planned->row->study, $studyGovernorate, $mode),
+                ...$this->statusColumns($planned->row->study, $studyGovernorate, $disbursedAt),
                 'person_id' => $person->getKey(),
                 'outgoing_number' => $numbers[$index]->number,
                 'outgoing_year' => $numbers[$index]->year,
@@ -261,22 +263,23 @@ class CaseStudyImportService
      * writes. A budget line that names the study's own governorate is stored as the empty line, as the form does.
      *
      * @param  array<string, mixed>  $study  the row's amount, currency and budget line
+     * @param  CarbonImmutable|null  $disbursedAt  the one payment moment of the whole file; null for a file of pending studies
      * @return array<string, mixed>
      */
-    private function statusColumns(array $study, int $studyGovernorate, CaseImportMode $mode): array
+    private function statusColumns(array $study, int $studyGovernorate, ?CarbonImmutable $disbursedAt): array
     {
-        if (! $mode->disbursed()) {
+        if ($disbursedAt === null) {
             return ['status' => CaseStudyStatus::Pending->value, ...array_fill_keys(self::DISBURSEMENT_COLUMNS, null)];
         }
 
-        $own = $study['budget_governorate_id'] !== null && (int) $study['budget_governorate_id'] === $studyGovernorate;
+        $chosen = $study['budget_governorate_id'] === null ? null : (int) $study['budget_governorate_id'];
 
         return [
             'status' => CaseStudyStatus::Disbursed->value,
             'updated_by' => auth()->id(),
             ...DisbursementService::disbursedFields(
                 (int) auth()->id(), (string) $study['amount'], (string) $study['currency'], $study['budget_fund_id'],
-                $own ? null : $study['budget_governorate_id'], $mode->disbursedAt(),
+                BudgetLineRef::chosen($chosen, $studyGovernorate), $disbursedAt,
             ),
         ];
     }

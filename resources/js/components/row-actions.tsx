@@ -44,7 +44,7 @@ export type RowActionKit<Row extends ActionRow> = {
     askBlocked: (row: Row) => string | null;
     /** The server's rule for edit and delete: whether this row may still be changed. */
     changeable: (row: Row) => boolean;
-    /** Where delete follows another rule than edit (a disbursed study may be deleted, not edited); defaults to `changeable`. */
+    /** Where delete follows another rule than edit (deleting a disbursed record needs one more permission); defaults to `changeable`. */
     deletable?: (row: Row, rules: RowActionRules) => boolean;
 };
 

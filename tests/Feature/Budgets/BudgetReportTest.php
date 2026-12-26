@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\AuthorizationHelpers;
 use Tests\Support\BudgetTestKit as Kit;
+use Tests\Support\EditStudyKit as Edit;
 use Tests\Support\FakeViteManifest;
 
 uses(RefreshDatabase::class);
@@ -284,4 +285,45 @@ it('refuses a bad month or currency', function (array $query, string $field) {
 
 it('answers 403 on the report page without budgets.view', function () {
     $this->actingAs(Kit::user('reports.view'))->get(route('budgets.index'))->assertForbidden();
+});
+
+it('follows a corrected amount into the month and into the carry-over of the next', function () {
+    $this->travelTo(Edit::local('2026-03-20 12:00:00'));
+    Kit::monthly($this->alphaLine, Currency::Ils, '1000.00', '2026-03');
+    $study = Kit::study($this->alpha->id, Currency::Ils, '100.00', '2026-03-10 09:00:00');
+    $admin = AuthorizationHelpers::superAdmin();
+
+    Edit::save($admin, $study, Edit::money($admin, $study, ['amount' => '150']))->assertSessionHasNoErrors();
+    Cache::flush();
+
+    expect(budgetFigures(budgetRow($this->alphaLine->key())))->toMatchArray(['spent' => '150.00', 'remaining' => '850.00'])
+        ->and(budgetRow($this->alphaLine->key(), '2026-04')['carried'])->toBe('850.00');
+});
+
+it('moves a payment out of its month when its day is corrected into the next', function (bool $onFund) {
+    $this->travelTo(Edit::local('2026-12-20 12:00:00'));
+    $line = $onFund ? Kit::fundLine(Kit::CENTRAL) : $this->alphaLine;
+    Kit::monthly($line, Currency::Ils, '1000.00', '2026-11');
+    $study = Kit::study($this->alpha->id, Currency::Ils, '400.00', Edit::stored('2026-11-30 10:00:00'), $line->fundId);
+    $admin = AuthorizationHelpers::superAdmin();
+    Cache::flush();
+    expect(budgetRow($line->key(), '2026-11')['spent'])->toBe('400.00');
+
+    Edit::save($admin, $study, Edit::money($admin, $study, ['disbursed_on' => '2026-12-01']))->assertSessionHasNoErrors();
+    Cache::flush();
+
+    expect(budgetRow($line->key(), '2026-11')['spent'])->toBe('0.00')
+        ->and(budgetRow($line->key(), '2026-12'))->toMatchArray(['carried' => '1000.00', 'spent' => '400.00']);
+})->with(['a governorate line' => [false], 'a fund' => [true]]);
+
+it('keeps a study paid late in UTC in the next business month when it is saved unchanged', function () {
+    $this->travelTo(Edit::local('2026-12-20 12:00:00'));
+    $study = Kit::study($this->alpha->id, Currency::Ils, '250.00', '2026-11-30 22:30:00');
+    $admin = AuthorizationHelpers::superAdmin();
+
+    Edit::save($admin, $study, Edit::money($admin, $study))->assertSessionHasNoErrors();
+    Cache::flush();
+
+    expect(budgetRow($this->alphaLine->key(), '2026-12')['spent'])->toBe('250.00')
+        ->and(budgetRow($this->alphaLine->key(), '2026-11')['spent'] ?? '0.00')->toBe('0.00');
 });

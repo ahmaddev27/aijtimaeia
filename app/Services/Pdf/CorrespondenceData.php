@@ -7,8 +7,8 @@ use App\Enums\Currency;
 use Carbon\CarbonInterface;
 
 /**
- * Everything the correspondence prints. It comes only from the stored snapshots of the letter and of its studies,
- * never from the current settings or the current amounts, so a reprint never changes.
+ * Everything the correspondence prints. It comes only from what the letter itself stores, never from the current
+ * settings or the current amounts, so a reprint changes only after an edit of one of its studies refreshed the letter.
  */
 final readonly class CorrespondenceData
 {

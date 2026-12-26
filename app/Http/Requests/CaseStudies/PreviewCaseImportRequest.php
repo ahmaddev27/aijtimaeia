@@ -5,9 +5,9 @@ namespace App\Http\Requests\CaseStudies;
 use App\Enums\CaseImportType;
 use App\Enums\Permission;
 use App\Http\Requests\Concerns\HasImportCorrections;
+use App\Services\CaseStudies\CaseStudyFieldRules;
 use App\Services\Import\CaseStudies\CaseImportColumns;
 use App\Services\Import\CaseStudies\CaseImportMode;
-use App\Support\BusinessTime;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -39,10 +39,7 @@ class PreviewCaseImportRequest extends FormRequest
         return [
             'file' => ['required', 'file', 'extensions:xlsx', 'mimetypes:'.self::SHEET_TYPES, 'max:2048'],
             'import_type' => ['required', Rule::enum(CaseImportType::class)],
-            'disbursed_on' => [
-                'exclude_unless:import_type,'.CaseImportType::Disbursed->value,
-                'required', 'date_format:Y-m-d', 'after:2000-01-01', 'before_or_equal:'.BusinessTime::today()->toDateString(),
-            ],
+            'disbursed_on' => ['exclude_unless:import_type,'.CaseImportType::Disbursed->value, ...CaseStudyFieldRules::disbursedOnRules()],
             ...$this->correctionRules(),
             ...$this->exclusionRules(),
         ];
@@ -64,10 +61,7 @@ class PreviewCaseImportRequest extends FormRequest
             'file.max' => (string) __('case_study_import.errors.file_size'),
             'import_type.required' => (string) __('case_study_import.errors.type_required'),
             'import_type.enum' => (string) __('case_study_import.errors.type_required'),
-            'disbursed_on.required' => (string) __('case_study_import.errors.date_required'),
-            'disbursed_on.date_format' => (string) __('case_study_import.errors.date_invalid'),
-            'disbursed_on.after' => (string) __('case_study_import.errors.date_invalid'),
-            'disbursed_on.before_or_equal' => (string) __('case_study_import.errors.date_future'),
+            ...CaseStudyFieldRules::disbursedOnMessages(),
         ];
     }
 

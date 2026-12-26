@@ -75,7 +75,12 @@ type Study = {
     signatory: string;
     created_by: string | null;
     created_at: string | null;
-    disbursement: { at: string | null; by: string | null } | null;
+    /** `at` is a day; `line` is the name of the «البند» it is charged to. */
+    disbursement: {
+        at: string | null;
+        by: string | null;
+        line: string | null;
+    } | null;
     rejection: {
         at: string | null;
         by: string | null;
@@ -199,6 +204,9 @@ function AmountSection({ study }: { study: Study }) {
                         />
                     }
                 />
+                {study.disbursement && (
+                    <DetailField label="البند" value={study.disbursement.line} />
+                )}
                 <DetailField
                     label="الحالة"
                     value={
@@ -303,7 +311,8 @@ export default function CaseStudyShow({
 }: Props) {
     const [confirmDelete, setConfirmDelete] = useState(false);
 
-    const pending = study.status === 'pending';
+    // A rejected study stays closed until the rejection is reverted (CaseStudyStatus::isEditable).
+    const editable = study.status !== 'rejected';
     // Any status may be deleted; a disbursed study also needs the permission to revert a disbursement.
     const deletable =
         can_delete && (study.status !== 'disbursed' || can_delete_disbursed);
@@ -358,7 +367,7 @@ export default function CaseStudyShow({
                                 repeat={repeat}
                                 budget={repeat_budget}
                             />}
-                        {pending && can_update && (
+                        {editable && can_update && (
                             <Button
                                 asChild
                                 variant="outline"

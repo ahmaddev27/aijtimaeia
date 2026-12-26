@@ -14,6 +14,8 @@ use App\Enums\ImportRunStatus;
 use App\Enums\LookupType;
 use App\Enums\Permission;
 use App\Enums\RoleName;
+use App\Support\BusinessTime;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Lang;
 
 /**
@@ -79,7 +81,7 @@ class AuditChangeTranslator
         $text = is_scalar($item) ? (string) $item : (string) json_encode($item, JSON_UNESCAPED_UNICODE);
 
         return match ($key) {
-            'fields', 'filter_keys', 'columns' => $this->label($text),
+            'fields', 'filter_keys', 'columns', 'person_fields' => $this->label($text),
             'granted', 'revoked', 'permissions' => Permission::tryFrom($text)?->label() ?? $this->legacy('permissions', $text),
             'roles' => RoleName::tryFrom($text)?->label() ?? $text,
             default => $text,
@@ -96,10 +98,17 @@ class AuditChangeTranslator
             'resolution' => DataReviewResolution::tryFrom($raw)?->label(),
             'housing_type' => HousingType::tryFrom($raw)?->label(),
             'sender_type' => CaseStudySenderType::tryFrom($raw)?->label(),
-            'rent_currency' => Currency::tryFrom($raw)?->label(),
+            'currency', 'rent_currency' => Currency::tryFrom($raw)?->label(),
+            'disbursed_at' => $this->businessDay($raw),
             'letter.header_mode' => Lang::has("audit.header_modes.$raw") ? (string) trans("audit.header_modes.$raw") : null,
             default => null,
         };
+    }
+
+    /** The day of a stored moment, as the study page shows a payment; a text that is no moment stays as it is. */
+    private function businessDay(string $moment): ?string
+    {
+        return strtotime($moment) === false ? null : BusinessTime::fromUtc(CarbonImmutable::parse($moment))->format('d-m-Y');
     }
 
     private function status(string $value, ?AuditSubjectType $subject): ?string

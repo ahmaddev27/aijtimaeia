@@ -11,6 +11,7 @@ use App\Http\Requests\CaseStudies\DestroyCaseStudyRequest;
 use App\Http\Requests\CaseStudies\UpdateCaseStudyRequest;
 use App\Services\CaseStudies\BulkCaseStudyDeletionService;
 use App\Services\CaseStudies\CaseStudyDeletionService;
+use App\Services\CaseStudies\DisbursementCorrectionService;
 use App\Services\CaseStudyEditService;
 use App\Services\CaseStudyListService;
 use App\Services\Correspondences\CorrespondenceService;
@@ -71,23 +72,29 @@ class CaseStudyController extends Controller
         ]);
     }
 
-    /** Only a pending study opens for editing; any other one goes back to its page with the reason. */
-    public function edit(Request $request, CaseStudyEditService $editor, int $caseStudy): Response|RedirectResponse
+    /** A pending and a disbursed study open for editing; a rejected one goes back to its page with the reason. */
+    public function edit(Request $request, CaseStudyEditService $editor, DisbursementCorrectionService $disbursements, int $caseStudy): Response|RedirectResponse
     {
         $data = $editor->formData($caseStudy) ?? abort(404);
 
-        if ($data['status'] !== CaseStudyStatus::Pending->value) {
-            return $this->toStudyPage($request, $caseStudy)->with('status', __('case_studies.errors.not_pending_update'));
+        if (! CaseStudyStatus::from($data['status'])->isEditable()) {
+            return $this->toStudyPage($request, $caseStudy)->with('error', __('case_studies.errors.not_pending_update'));
         }
 
-        return Inertia::render('case-studies/edit', ['study' => $data, 'options' => $editor->formOptions((int) $data['values']['sender_committee_id'] ?: null)]);
+        return Inertia::render('case-studies/edit', [
+            'study' => $data,
+            'options' => $editor->formOptions((int) $data['values']['sender_committee_id'] ?: null),
+            // The payment that was made, with its own permission; null while the study is pending.
+            'disbursement' => $disbursements->forForm($caseStudy, $request->user() ?? abort(401)),
+        ]);
     }
 
     public function update(UpdateCaseStudyRequest $request, CaseStudyEditService $editor, int $caseStudy): RedirectResponse
     {
-        $editor->update($caseStudy, $request->fields());
+        $letter = $editor->update($caseStudy, $request->fields(), $request->user() ?? abort(401), $request->correction());
 
-        return $this->toStudyPage($request, $caseStudy)->with('status', __('case_studies.updated'));
+        return $this->toStudyPage($request, $caseStudy)
+            ->with('status', $letter === null ? __('case_studies.updated') : __('case_studies.updated_letter', ['letter' => $letter]));
     }
 
     public function destroy(DestroyCaseStudyRequest $request, CaseStudyDeletionService $deletion, int $caseStudy): RedirectResponse

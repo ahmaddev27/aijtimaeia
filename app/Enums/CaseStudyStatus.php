@@ -30,4 +30,10 @@ enum CaseStudyStatus: string implements HasArabicLabel
             self::Disbursed, self::Rejected => $to === self::Pending,
         };
     }
+
+    /** A pending and a disbursed study can be edited; a rejected one goes back to pending first (the admin revert). */
+    public function isEditable(): bool
+    {
+        return $this !== self::Rejected;
+    }
 }

@@ -61,7 +61,9 @@ Route::middleware(['auth', 'permission:case_studies.view'])->group(function () {
     Route::get('case-studies/{caseStudy}', [CaseStudyShowController::class, 'show'])->middleware('throttle:details')->whereNumber('caseStudy')->name('case-studies.show');
 });
 
+// The edit page shows one person's case, so it counts as a details page. A save can move a payment, so it shares the
+// limiter of the disbursements; the money itself needs two more permissions (CaseStudyPolicy::editDisbursement).
 Route::middleware(['auth', 'permission:case_studies.update'])->group(function () {
-    Route::get('case-studies/{caseStudy}/edit', [CaseStudyController::class, 'edit'])->whereNumber('caseStudy')->name('case-studies.edit');
-    Route::put('case-studies/{caseStudy}', [CaseStudyController::class, 'update'])->whereNumber('caseStudy')->name('case-studies.update');
+    Route::get('case-studies/{caseStudy}/edit', [CaseStudyController::class, 'edit'])->middleware('throttle:details')->whereNumber('caseStudy')->name('case-studies.edit');
+    Route::put('case-studies/{caseStudy}', [CaseStudyController::class, 'update'])->middleware('throttle:disbursement-write')->whereNumber('caseStudy')->name('case-studies.update');
 });

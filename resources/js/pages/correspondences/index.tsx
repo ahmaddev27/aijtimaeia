@@ -83,7 +83,7 @@ export default function CorrespondencesIndex({
             <PageContainer>
                 <PageHeader
                     title={TITLE}
-                    description="كتب طلب الصرف الفردية والجماعية. تُعاد طباعة كل مراسلة كما أُنشئت، حتى لو تغيّر المبلغ أو المرسل إليه بعدها."
+                    description="كتب طلب الصرف الفردية والجماعية. تعديل دراسة تم صرفها يُحدِّث مراسلتها بنفس رقمها، أما تغيير المرسل إليه فلا يغيّر ما أُنشئ قبله."
                     actions={
                         can.create &&
                         (recipientSet ? (
