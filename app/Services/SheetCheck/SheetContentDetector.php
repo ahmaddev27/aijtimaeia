@@ -89,7 +89,7 @@ final class SheetContentDetector
         $largest = max(array_map(fn (array $entry): int => $entry[1]['filled'], $pool));
         $ranked = [];
         foreach ($pool as $column => [$score, $profile]) {
-            if ($largest <= 2 * $profile['filled']) {
+            if (2 * $profile['filled'] >= $largest) {
                 $ranked[$column] = [$score, $profile['nameLike'], $profile['long'] / max(1, $profile['nameLike'])];
             }
         }
@@ -172,10 +172,11 @@ final class SheetContentDetector
     private function looksLikeIds(array $profile): bool
     {
         $numbers = $profile['nine'] + $profile['short'];
+        $fitting = $profile['valid'] + $profile['short'];
 
         return $numbers > 0
             && $numbers >= 0.6 * $profile['filled']
-            && $profile['valid'] + $profile['short'] >= 0.7 * $numbers
+            && $fitting >= 0.7 * $numbers
             && ! $this->readsAsPhones($profile, 0.5);
     }
 
