@@ -2,14 +2,17 @@
 
 use App\Enums\SavedListKind;
 use App\Enums\SavedListLinkSource;
+use App\Enums\SavedListWaitReason;
 use App\Models\CaseStudy;
 use App\Models\ExternalCase;
 use App\Models\ExternalPerson;
 use App\Models\Governorate;
 use App\Models\Person;
 use App\Models\SavedList;
+use App\Services\SavedListRowService;
 use App\Services\SavedLists\SavedListAidReader;
 use App\Services\SavedListService;
+use App\Support\ArabicNormalizer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\CaseStudyFormInput;
 
@@ -91,4 +94,26 @@ it('sends no aid to a user who may not see case studies', function () {
 
     expect($props['rows']['data'][0]['aid'])->toBeNull()
         ->and($props['can']['aid'])->toBeFalse();
+});
+
+it('does not say that a payment led to a person to a user who may not see case studies', function () {
+    $name = 'سلوى منير العنابي';
+    $person = Person::factory()->create(['full_name' => $name, 'search_name' => ArabicNormalizer::forSearch($name)]);
+    $paidAs = 'نادر بسام وليد الطويل';
+    CaseStudy::factory()->disbursed()->create([
+        'person_id' => $person->id,
+        'disbursed_at' => '2026-03-10 09:00:00',
+        'person_snapshot' => ['full_name' => $paidAs, 'national_id' => $person->national_id],
+    ]);
+    $list = aidList([]);
+    $row = $list->rows()->create([
+        'saved_list_file_id' => $list->files()->value('id'), 'row_number' => 2, 'name' => $paidAs,
+        'search_name' => ArabicNormalizer::forSearch($paidAs), 'wait_reason' => SavedListWaitReason::PossibleSame,
+    ]);
+
+    $offered = fn (string $permission): array => app(SavedListRowService::class)
+        ->candidates($list->id, $row->id, CaseStudyFormInput::user([$permission]))['candidates'];
+
+    expect(array_column($offered('case_studies.view'), 'relation', 'id'))->toBe([$person->id => 'اسمه وقت الصرف'])
+        ->and(array_column($offered('persons.view'), 'relation', 'id'))->toBe([$person->id => null]);
 });

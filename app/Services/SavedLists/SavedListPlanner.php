@@ -2,6 +2,7 @@
 
 namespace App\Services\SavedLists;
 
+use App\Enums\Permission;
 use App\Enums\SavedListKind;
 use App\Enums\SheetNameRelation;
 use App\Models\SavedListRow;
@@ -86,13 +87,15 @@ final class SavedListPlanner
     public function lookAt(SheetRow $row, User $user): array
     {
         $people = $this->finder->find([$row], $user, true);
+        $seesAid = $user->can(Permission::CaseStudiesView->value);
         $candidates = [];
         $outside = [];
 
         foreach ($this->sorted($row, $people) as ['known' => $known, 'relation' => $relation, 'holds_id' => $holds]) {
             $entity = $known->entity;
             if (str_starts_with($entity->ref, 'p:')) {
-                $candidates[] = ['person_id' => (int) $entity->personId, 'relation' => $relation, 'holds_id' => $holds, 'deleted' => $entity->deleted];
+                $shown = $seesAid || ! $relation?->tellsOfPayment() ? $relation : null;
+                $candidates[] = ['person_id' => (int) $entity->personId, 'relation' => $shown, 'holds_id' => $holds, 'deleted' => $entity->deleted];
             } else {
                 // Nothing of a record the user may not see leaves the server, not even how close its name is.
                 $outside[] = ['name' => $entity->offerable ? $entity->name : null, 'relation' => $entity->offerable ? $relation : null, 'holds_id' => $holds];

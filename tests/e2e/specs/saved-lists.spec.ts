@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { stateFile } from '../support/accounts';
+import { capture } from '../support/capture';
 import { seed } from '../support/data';
 import { fakeNationalId } from '../support/fake-id';
 import { buildXlsx } from '../support/xlsx';
@@ -43,21 +44,25 @@ const overflow = (page: Page) =>
 test.describe('saved lists (system manager)', () => {
     test.use({ storageState: stateFile('manager') });
 
-    test('previews at 360px without scrolling sideways', async ({ page }) => {
+    test('previews at 360px without scrolling sideways', async ({
+        page,
+    }, testInfo) => {
         await page.setViewportSize({ width: 360, height: 740 });
         await preview(page);
 
         expect(await overflow(page)).toBeLessThanOrEqual(0);
+        await capture(page, testInfo, 'saved-list-preview-phone', true);
     });
 
     test('saves a list, confirms a row and marks the person', async ({
         page,
-    }) => {
+    }, testInfo) => {
         const { known, near } = data.saved_lists;
         const listName = `كشف المتصفح ${Date.now()}`;
 
         await preview(page);
         await page.getByLabel('اسم الكشف').fill(listName);
+        await capture(page, testInfo, 'saved-list-preview-desktop', true);
         await page.getByRole('button', { name: 'حفظ الكشف' }).click();
         const dialog = page.getByRole('alertdialog');
         await expect(dialog).toContainText(
@@ -70,14 +75,17 @@ test.describe('saved lists (system manager)', () => {
         await expect(
             page.getByRole('heading', { name: listName }),
         ).toBeVisible();
+        await capture(page, testInfo, 'saved-list-show-desktop', true);
 
         await page.setViewportSize({ width: 360, height: 740 });
+        await capture(page, testInfo, 'saved-list-show-phone', true);
         await page.getByRole('button', { name: 'تأكيد، السطر 3' }).click();
         const choose = page.getByRole('button', {
             name: `هذا هو: ${near.name}`,
         });
         await expect(choose).toBeVisible();
         expect(await overflow(page)).toBeLessThanOrEqual(0);
+        await capture(page, testInfo, 'saved-list-settle-phone');
         await choose.click();
         await expect(
             page.getByRole('button', { name: 'تأكيد، السطر 3' }),
@@ -87,9 +95,11 @@ test.describe('saved lists (system manager)', () => {
         await page.goto(`/persons/${known.id}`);
         await expect(page.getByText('شهيد', { exact: true })).toBeVisible();
         await expect(page.getByText('05-03-2024').first()).toBeVisible();
+        await capture(page, testInfo, 'saved-list-person-phone');
 
         await page.goto(`/case-studies/create?person=${known.id}`);
         await expect(page.getByText('صاحب هذا الملف مسجل شهيداً')).toBeVisible();
+        await capture(page, testInfo, 'saved-list-case-form-phone', true);
     });
 });
 

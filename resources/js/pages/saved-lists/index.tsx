@@ -151,7 +151,7 @@ export default function SavedListsIndex({ lists, canManage }: Props) {
                 )}
 
                 <ListPager
-                    noun="الكشوف"
+                    noun="الكشوفات"
                     total={lists.total}
                     page={lists.page}
                     lastPage={lists.last_page}
