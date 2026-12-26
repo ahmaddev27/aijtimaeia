@@ -20,8 +20,8 @@ use Illuminate\Support\Carbon;
 
 /**
  * Turns a stored study into the letter. The person's name, national id, gender and marital status come from the
- * study's frozen `person_snapshot` (keys full_name, national_id, gender, marital_status), never from the live
- * person row, so a printed letter does not change later (FR-LTR-09). The signatory is the opposite:
+ * study's own `person_snapshot` (keys full_name, national_id, gender, marital_status), never from the live person row,
+ * so a printed letter changes only when the study itself is edited (FR-LTR-09). The signatory is the opposite:
  * it always comes from the current letter settings (product owner decision, 2026-11-26). The current amount is never read here.
  */
 class CaseStudyLetterService

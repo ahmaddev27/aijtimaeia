@@ -58,7 +58,7 @@ const rules: RowActionRules = {
         needs_approval: 'يحتاج اعتماد',
         letter_not_viewable: 'لا صلاحية عرض المراسلات',
         not_eligible: 'لا مراسلة',
-        not_pending_update: 'لا تعديل بعد الصرف',
+        not_pending_update: 'لا تعديل لمرفوضة',
         delete_needs_revert: 'لا حذف بعد الصرف',
     },
 };
@@ -269,18 +269,11 @@ describe('RowActions edit and delete', () => {
         expect(inertia.router.visit).not.toHaveBeenCalled();
     });
 
-    it('turns both off, with the reason, for a study that is not pending', () => {
+    it('edits a disbursed study, which needs the revert permission to be deleted', () => {
         const onDelete = vi.fn();
         draw(row(), {}, vi.fn(), onDelete);
 
-        const off = screen.getByRole('button', {
-            name: 'تعديل دراسة الحالة 5/2026',
-        }) as HTMLButtonElement;
-
-        expect(off.disabled).toBe(true);
-        expect(off.parentElement?.getAttribute('title')).toBe(
-            'لا تعديل بعد الصرف',
-        );
+        expect(edit().getAttribute('href')).toBe('/case-studies/5/edit');
         fireEvent.click(remove());
         expect(onDelete).not.toHaveBeenCalled();
         expect(remove().parentElement?.getAttribute('title')).toBe(
@@ -288,18 +281,26 @@ describe('RowActions edit and delete', () => {
         );
     });
 
-    it('lets a disbursed study be deleted, not edited, once the user may revert a disbursement', () => {
+    it('lets a disbursed study be deleted once the user may revert a disbursement', () => {
         const onDelete = vi.fn();
         draw(row(), { canDeleteDisbursed: true }, vi.fn(), onDelete);
+
+        fireEvent.click(remove());
+
+        expect(onDelete).toHaveBeenCalledWith(5);
+    });
+
+    it('turns edit off, with the reason, for a rejected study', () => {
+        draw(row({ status: { value: 'rejected', label: 'مرفوضة' } }));
 
         const off = screen.getByRole('button', {
             name: 'تعديل دراسة الحالة 5/2026',
         }) as HTMLButtonElement;
 
-        fireEvent.click(remove());
-
-        expect(onDelete).toHaveBeenCalledWith(5);
         expect(off.disabled).toBe(true);
+        expect(off.parentElement?.getAttribute('title')).toBe(
+            'لا تعديل لمرفوضة',
+        );
     });
 
     it('lets a rejected study be deleted without the revert permission', () => {

@@ -16,3 +16,11 @@ it('allows exactly the transitions of the status table', function (CaseStudyStat
     'rejected to disbursed' => [CaseStudyStatus::Rejected, CaseStudyStatus::Disbursed, false],
     'rejected to rejected' => [CaseStudyStatus::Rejected, CaseStudyStatus::Rejected, false],
 ]);
+
+it('lets a pending and a disbursed study be edited, never a rejected one', function (CaseStudyStatus $status, bool $editable) {
+    expect($status->isEditable())->toBe($editable);
+})->with([
+    'pending' => [CaseStudyStatus::Pending, true],
+    'disbursed' => [CaseStudyStatus::Disbursed, true],
+    'rejected' => [CaseStudyStatus::Rejected, false],
+]);

@@ -104,3 +104,17 @@ it('converts a stored UTC moment in summer', function () {
     expect($local->toDateString())->toBe('2025-07-11')
         ->and($local->format('H:i'))->toBe('00:30');
 });
+
+it('takes midday of a day in the business zone, and now when midday has not come', function (string $now, string $day, string $expected) {
+    freezeUtc($now);
+
+    $moment = CarbonImmutable::instance(BusinessTime::middayOrNow($day))->utc();
+
+    expect($moment->toDateTimeString())->toBe($expected);
+})->with([
+    'a past day in winter' => ['2025-01-20 08:00:00', '2025-01-10', '2025-01-10 10:00:00'],
+    'a past day in summer' => ['2025-07-20 08:00:00', '2025-07-10', '2025-07-10 09:00:00'],
+    'today before midday' => ['2025-01-10 06:30:00', '2025-01-10', '2025-01-10 06:30:00'],
+    'today after midday' => ['2025-01-10 15:00:00', '2025-01-10', '2025-01-10 10:00:00'],
+    'already the next business day' => ['2025-01-10 22:30:00', '2025-01-11', '2025-01-10 22:30:00'],
+]);

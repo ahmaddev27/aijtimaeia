@@ -29,6 +29,17 @@ class CaseStudyPolicy
     }
 
     /**
+     * Correcting the money of a disbursed study (amount, currency, line, date) is a revert and a new disbursement in
+     * one step, so it needs both permissions besides the one to edit. No study is needed: the service checks the status.
+     */
+    public function editDisbursement(User $user): bool
+    {
+        return $user->can(Permission::CaseStudiesUpdate->value)
+            && $user->can(Permission::DisbursementsRevert->value)
+            && $user->can(Permission::DisbursementsApprove->value);
+    }
+
+    /**
      * A disbursed study takes back money that was paid out, so it needs the permission to revert a disbursement as
      * well as the one to delete; a pending or rejected study needs the delete permission only.
      */

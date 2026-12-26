@@ -104,6 +104,7 @@ export function BudgetLineField({
                 options={options}
                 onValueChange={onChange}
                 emptyLabel={governorate ?? 'بدون بند'}
+                aria-invalid={!!error}
             />
             {!governorate && value === '' && (
                 <p role="note" className="mt-1 text-sm text-muted-foreground">

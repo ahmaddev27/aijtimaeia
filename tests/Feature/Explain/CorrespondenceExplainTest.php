@@ -128,3 +128,22 @@ it('finds the letters of a batch of studies through the study index with no full
     $this->assertAccessPath($query, 'pivot', 'idx_correspondence_case_studies_study', ['ref', 'range']);
     $this->assertNoFullScan($query);
 });
+
+it('reads the letters of one study with its own line through the study index, newest first', function () {
+    $studyId = (int) DB::table('correspondence_case_studies')->min('case_study_id');
+    $query = $this->letters->lettersWithLineQuery($studyId);
+    $expected = DB::table('correspondence_case_studies')->where('case_study_id', $studyId)->orderByDesc('correspondence_id')->pluck('correspondence_id');
+
+    $this->assertUsesIndex($query, 'idx_correspondence_case_studies_study');
+    $this->assertNoFullScan($query);
+    $this->assertNoFullScan((clone $query)->lockForUpdate());
+    expect($query->get())->toHaveCount($expected->count());
+});
+
+it('reaches one study line of one letter through the pair index', function () {
+    $row = DB::table('correspondence_case_studies')->orderByDesc('id')->first();
+    $query = DB::table('correspondence_case_studies')
+        ->where('correspondence_id', $row->correspondence_id)->where('case_study_id', $row->case_study_id);
+
+    $this->assertAccessPath($query, 'correspondence_case_studies', 'uq_correspondence_case_studies_pair', ['const', 'ref', 'range']);
+});

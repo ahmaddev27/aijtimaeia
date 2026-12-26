@@ -20,10 +20,10 @@ final readonly class CaseImportMode
         return $this->type === CaseImportType::Disbursed;
     }
 
-    /** Midday of the chosen day in the business zone, so the month of the sheet is the chosen one whatever the zone offset. */
+    /** One moment for the whole file: read it once, because before midday of the chosen day it is the current time. */
     public function disbursedAt(): CarbonImmutable
     {
-        return BusinessTime::startOfDayUtc((string) $this->disbursedOn)->addHours(12);
+        return BusinessTime::middayOrNow((string) $this->disbursedOn);
     }
 
     /** The corrections and the excluded rows are part of the token too: the import must run on exactly what the check showed. */

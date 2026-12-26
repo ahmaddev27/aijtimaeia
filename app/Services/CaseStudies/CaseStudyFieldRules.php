@@ -11,6 +11,7 @@ use App\Models\Committee;
 use App\Support\BusinessTime;
 use App\Support\NumericText;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 
 /**
  * The validation of the fields of a case study (FR-CS-04), kept in one place so the create and the edit requests
@@ -60,7 +61,7 @@ final class CaseStudyFieldRules
 
         return [
             'sender_type' => ['required', Rule::enum(CaseStudySenderType::class)],
-            'sender_committee_id' => ["required_if:sender_type,{$committee}", 'nullable', 'integer', Rule::exists(Committee::class, 'id')->where(fn ($group) => $group->where(fn ($either) => $either->where('is_active', true)->when($keepCommitteeId, fn ($q) => $q->orWhere('id', $keepCommitteeId))))],
+            'sender_committee_id' => ["required_if:sender_type,{$committee}", 'nullable', 'integer', self::activeOr(Committee::class, $keepCommitteeId)],
             'sender_name' => ["required_if:sender_type,{$other}", 'nullable', 'string', 'max:150', 'not_regex:/[<>\p{Cc}]/u'],
         ];
     }
@@ -99,13 +100,46 @@ final class CaseStudyFieldRules
      * The «البند» the disbursement is charged to: an active fund, an active governorate, or neither for the record's own
      * governorate (#276, #359). A fund and a governorate together are refused.
      *
+     * @param  int|null  $keepFundId  a correction also accepts the fund the study is already charged to, even if it was switched off since
+     * @param  int|null  $keepGovernorateId  the same for a governorate
      * @return array<string, array<int, mixed>>
      */
-    public static function budgetLineRules(): array
+    public static function budgetLineRules(?int $keepFundId = null, ?int $keepGovernorateId = null): array
     {
         return [
-            'budget_fund_id' => ['nullable', 'integer', Rule::exists('budget_funds', 'id')->where('is_active', true)],
-            'budget_governorate_id' => ['nullable', 'integer', Rule::exists('governorates', 'id')->where('is_active', true), 'prohibits:budget_fund_id'],
+            'budget_fund_id' => ['nullable', 'integer', self::activeOr('budget_funds', $keepFundId)],
+            'budget_governorate_id' => ['nullable', 'integer', self::activeOr('governorates', $keepGovernorateId), 'prohibits:budget_fund_id'],
+        ];
+    }
+
+    /**
+     * An active row, or the one the record already points to. The «or» is grouped, so it never escapes the rule's own id condition.
+     *
+     * @param  string  $table  a table name or a model class
+     */
+    private static function activeOr(string $table, ?int $keepId): Exists
+    {
+        return Rule::exists($table, 'id')->where(fn ($group) => $group->where(fn ($either) => $either->where('is_active', true)->when($keepId, fn ($q) => $q->orWhere('id', $keepId))));
+    }
+
+    /**
+     * The day a payment was made, picked without an hour: not in the future of the business zone.
+     *
+     * @return array<int, mixed>
+     */
+    public static function disbursedOnRules(): array
+    {
+        return ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before_or_equal:'.BusinessTime::today()->toDateString()];
+    }
+
+    /** @return array<string, string> */
+    public static function disbursedOnMessages(): array
+    {
+        return [
+            'disbursed_on.required' => (string) __('case_study_import.errors.date_required'),
+            'disbursed_on.date_format' => (string) __('case_study_import.errors.date_invalid'),
+            'disbursed_on.after' => (string) __('case_study_import.errors.date_invalid'),
+            'disbursed_on.before_or_equal' => (string) __('case_study_import.errors.date_future'),
         ];
     }
 
@@ -157,6 +191,6 @@ final class CaseStudyFieldRules
     /** @return array<string, string> the Arabic field names of both lists */
     public static function attributes(): array
     {
-        return (array) __('case_study_create.attributes') + ['budget_fund_id' => 'البند', 'budget_governorate_id' => 'البند'];
+        return (array) __('case_study_create.attributes') + ['budget_fund_id' => 'البند', 'budget_governorate_id' => 'البند', 'disbursed_on' => 'تاريخ الصرف'];
     }
 }

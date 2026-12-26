@@ -19,6 +19,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\AuthorizationHelpers;
+use Tests\Support\EditStudyKit as Edit;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\GovernorateTestKit as Kit;
 use Tests\Support\IntakeTestKit;
@@ -319,4 +320,19 @@ it('never counts a proposal in the disbursement report', function () {
 
     expect($report['totals']['count'])->toBe(1)
         ->and(collect($report['totals']['currencies'])->pluck('total', 'currency')->all())->toBe(['USD' => '0.00', 'ILS' => '100.00']);
+});
+
+it('tells the governorate the corrected amount and keeps the proposal', function () {
+    $account = Kit::account();
+    [$letter, $studies] = sentProposals($account);
+    $admin = AuthorizationHelpers::superAdmin();
+    $this->actingAs($admin)->post(route('disbursements.approve', $studies[0]), ['amount' => '100.00', 'currency' => 'ILS'])
+        ->assertSessionHasNoErrors();
+
+    Edit::save($admin, $studies[0], Edit::money($admin, $studies[0], ['amount' => '80']))->assertSessionHasNoErrors();
+
+    expect($studies[0]->fresh()->amount)->toBe('80.00')->and($studies[0]->fresh()->proposed_amount)->toBe('100.00');
+    $this->flushSession();
+    $this->actingAs($account)->get(route('governorate.letters.show', $letter->id))
+        ->assertInertia(fn (Assert $page) => $page->where('letter.names.0.result', ['status' => 'changed', 'label' => 'عُدّل إلى 80 شيكل']));
 });

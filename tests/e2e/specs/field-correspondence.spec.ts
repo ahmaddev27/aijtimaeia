@@ -321,16 +321,14 @@ test.describe('row actions of the studies list (manager)', () => {
         await expect(page).toHaveURL(/per_page=25/);
     });
 
-    test('a disbursed study has its edit icon off and its delete icon on for a user who may revert', async ({
+    test('a disbursed study has both its edit and delete icons on for a user who may revert', async ({
         page,
     }) => {
         await page.goto('/case-studies?status=disbursed');
 
         await expect(
-            page
-                .getByRole('button', { name: /^تعديل دراسة الحالة/ })
-                .first(),
-        ).toBeDisabled();
+            page.getByRole('link', { name: /^تعديل دراسة الحالة/ }).first(),
+        ).toBeVisible();
         await expect(
             page.getByRole('button', { name: /^حذف دراسة الحالة/ }).first(),
         ).toBeEnabled();

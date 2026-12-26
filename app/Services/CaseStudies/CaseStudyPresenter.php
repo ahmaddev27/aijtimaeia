@@ -6,6 +6,8 @@ use App\Enums\Gender;
 use App\Enums\IdStatus;
 use App\Enums\MaritalStatus;
 use App\Models\CaseStudy;
+use App\Services\Budgets\BudgetLineOptionsService;
+use App\Services\Budgets\BudgetLineRef;
 use App\Services\SettingsService;
 use App\Support\BusinessTime;
 use App\Support\OutgoingNumber;
@@ -20,7 +22,10 @@ class CaseStudyPresenter
 {
     private const DATE_FORMAT = 'd-m-Y';
 
-    public function __construct(private readonly SettingsService $settings) {}
+    public function __construct(
+        private readonly SettingsService $settings,
+        private readonly BudgetLineOptionsService $lines,
+    ) {}
 
     /**
      * One line of the duplicate alert (FR-CS-02): number, date, amount with its currency and status.
@@ -71,7 +76,9 @@ class CaseStudyPresenter
             'created_by' => $study->creator?->name,
             'created_at' => $this->dateTime($study->created_at),
             'disbursement' => $study->disbursed_at === null ? null : [
-                'at' => $this->dateTime($study->disbursed_at), 'by' => $study->disburser?->name,
+                'at' => $this->day($study->disbursed_at),
+                'by' => $study->disburser?->name,
+                'line' => $this->lines->nameOf(BudgetLineRef::charged($study->governorate_id, $study->budget_fund_id, $study->budget_governorate_id)),
             ],
             'rejection' => $study->rejected_at === null ? null : [
                 'at' => $this->dateTime($study->rejected_at), 'by' => $study->rejecter?->name, 'reason' => $study->rejection_reason,
@@ -140,8 +147,22 @@ class CaseStudyPresenter
     /** A moment in the business timezone (dd-mm-yyyy HH:mm), or null when there is none. */
     public function dateTime(CarbonInterface|string|null $moment): ?string
     {
+        return $this->inBusinessZone($moment, self::DATE_FORMAT.' H:i');
+    }
+
+    /**
+     * The day of a moment in the business timezone (dd-mm-yyyy), or null when there is none. A payment shows only its
+     * day: when the day was picked (an import, a correction) the stored hour is one nobody entered.
+     */
+    public function day(CarbonInterface|string|null $moment): ?string
+    {
+        return $this->inBusinessZone($moment, self::DATE_FORMAT);
+    }
+
+    private function inBusinessZone(CarbonInterface|string|null $moment, string $format): ?string
+    {
         $moment = $moment === null ? null : Carbon::make($moment);
 
-        return $moment === null ? null : BusinessTime::fromUtc($moment)->format(self::DATE_FORMAT.' H:i');
+        return $moment === null ? null : BusinessTime::fromUtc($moment)->format($format);
     }
 }

@@ -32,3 +32,28 @@ it('freezes the lookup names as text and uses the raw id when the id is not soun
             'phone_primary', 'governorate', 'sector', 'region', 'task_title',
         ]);
 });
+
+it('keeps the sector and region of the old snapshot when the person moved out of the study governorate', function (bool $same) {
+    $old = Governorate::factory()->create();
+    $person = Person::factory()->create(['governorate_id' => Governorate::factory()->create()->id]);
+    $written = ['governorate' => $same ? $old->name : 'محافظة أخرى', 'sector' => 'قاطع تجريبي', 'region' => 'منطقة تجريبية'];
+
+    $snapshot = app(PersonSnapshotBuilder::class)->build($person, null, $written, $old->id);
+
+    expect($snapshot['governorate'])->toBe($old->name)
+        ->and($snapshot['sector'])->toBe($same ? 'قاطع تجريبي' : null)
+        ->and($snapshot['region'])->toBe($same ? 'منطقة تجريبية' : null);
+})->with(['the snapshot names the study governorate' => [true], 'it names another one' => [false]]);
+
+it('names the person fields two snapshots hold differently', function (array $old, array $new, array $fields) {
+    expect(PersonSnapshotBuilder::changedFields($old, $new))->toBe($fields);
+})->with([
+    'the same in another key order' => [['gender' => 'male', 'sector' => 'أ'], ['sector' => 'أ', 'gender' => 'male'], []],
+    'a missing key and an empty one' => [[], ['address' => null], []],
+    'lookup names map to their columns' => [
+        ['governorate' => 'أ', 'sector' => 'ب', 'region' => 'ج'],
+        ['governorate' => 'د', 'sector' => null, 'region' => 'ه'],
+        ['governorate_id', 'sector_id', 'region_id'],
+    ],
+    'the task title is not a field of the person' => [['task_title' => 'أ'], ['task_title' => 'ب'], []],
+]);

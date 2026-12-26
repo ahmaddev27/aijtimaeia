@@ -30,6 +30,7 @@ use Tests\Support\BudgetTestKit as Kit;
 use Tests\Support\CaseImportWorkbook as Book;
 use Tests\Support\CaseStudyFormInput as Form;
 use Tests\Support\CorrespondenceHelpers as Corr;
+use Tests\Support\EditStudyKit as Edit;
 use Tests\Support\FakeViteManifest;
 
 uses(RefreshDatabase::class);
@@ -277,4 +278,45 @@ it('prints the fixed reason on the correspondence of an imported disbursed study
         ->assertSessionHasNoErrors();
 
     expect(Correspondence::query()->sole()->reason)->toBe(CorrespondencePhraseBuilder::DEFAULT_REASON);
+});
+
+it('keeps one moment, never in the future, for an import dated today and made before midday', function () {
+    Corr::recipient();
+    $this->travelTo(Edit::local('2026-12-05 08:30:00'));
+    saveDisbursed(disbursingImporter(), disbursedFile([Book::disbursedPerson(), Book::disbursedPerson()]), '2026-12-05')
+        ->assertSessionHasNoErrors();
+
+    expect(CaseStudy::query()->get()->map(fn (CaseStudy $study): string => Edit::paidAt($study))->unique()->values()->all())
+        ->toBe([Edit::stored('2026-12-05 08:30:00')]);
+
+    $study = CaseStudy::query()->orderBy('id')->firstOrFail();
+    $this->travelTo(Edit::local('2026-12-05 09:10:00'));
+    $clerk = Edit::clerk();
+    $letter = Edit::letter($clerk, $study);
+
+    Edit::save($clerk, $study, Edit::money($clerk, $study, ['amount' => '175']))->assertSessionHasNoErrors();
+
+    expect($letter->fresh()->total_amount)->toBe('175.00')->and(Edit::line($letter, $study)->amount)->toBe('175.00');
+    $this->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id]])
+        ->assertSessionHasErrors('study_ids');
+});
+
+it('fixes the amount of an imported study without inventing its empty fields, and still refuses the same file', function () {
+    $importer = disbursingImporter();
+    $file = disbursedFile([Book::disbursedPerson()]);
+    saveDisbursed($importer, $file)->assertSessionHasNoErrors();
+    $study = CaseStudy::query()->sole();
+    $editor = Edit::editor();
+
+    Edit::save($editor, $study, Edit::money($editor, $study, ['amount' => '200']), [
+        'family_size' => '', 'housing_type' => '', 'case_description' => '',
+    ])->assertSessionHasNoErrors();
+
+    $fresh = $study->fresh();
+    expect($fresh->amount)->toBe('200.00')
+        ->and($fresh->family_size)->toBeNull()
+        ->and($fresh->housing_type)->toBeNull()
+        ->and($fresh->case_description)->toBeNull();
+    saveDisbursed($importer, $file)->assertInvalid('file');
+    expect(CaseStudy::query()->count())->toBe(1);
 });

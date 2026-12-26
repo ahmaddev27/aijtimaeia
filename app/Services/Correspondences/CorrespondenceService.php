@@ -22,8 +22,9 @@ use Illuminate\Validation\ValidationException;
  * Creates a correspondence (#247). One transaction: the chosen studies are re-read under a row lock (the client's
  * ids are the only thing trusted, never an amount), the rules are checked on what was read, the outgoing number is
  * reserved last so its lock stays short, and the letter keeps the amounts, the recipient and the signatory as
- * they are now. A group is one currency but may mix governorates (the letter goes to the leadership, not to a
- * governorate; decision of 2026-12-22): amounts are never summed across currencies.
+ * they are now (only the edit of a disbursed study changes its own row and the total: LetterRefreshService). A group
+ * is one currency but may mix governorates (the letter goes to the leadership, not to a governorate; decision of
+ * 2026-12-22): amounts are never summed across currencies.
  */
 class CorrespondenceService
 {
@@ -145,9 +146,9 @@ class CorrespondenceService
     /** The individual sentence is gendered, so a study with no recorded gender is refused instead of guessed. */
     private function assertGenderKnown(?CaseStudy $study): void
     {
-        $snapshot = $study === null ? [] : $this->snapshotOf($study);
+        $gender = $study === null ? null : StudyLetterLine::of($study)->gender;
 
-        Gender::tryFrom((string) ($snapshot['gender'] ?? '')) !== null || throw $this->refused('gender_missing');
+        Gender::tryFrom((string) $gender) !== null || throw $this->refused('gender_missing');
     }
 
     /** @param Collection<int, CaseStudy> $studies */
@@ -168,7 +169,7 @@ class CorrespondenceService
         return $this->issuer->isRecipientSet();
     }
 
-    /** Frozen on the letter, so a reprint never changes; a group letter has no reason. */
+    /** Kept on the letter, so a reprint reads nothing of the study; a group letter has no reason. */
     private function reasonFor(NewCorrespondence $input, ?CaseStudy $study): ?string
     {
         return $input->kind === CorrespondenceKind::Group ? null : LetterReason::from($study?->case_description);
@@ -180,31 +181,10 @@ class CorrespondenceService
      */
     private function pivotRows(Collection $studies): array
     {
-        return $studies->map(function (CaseStudy $study): array {
-            $person = $this->snapshotOf($study);
-
-            return [
-                'case_study_id' => (int) $study->getKey(),
-                'amount' => (string) $study->amount,
-                'currency' => (string) $study->currency?->value,
-                'full_name' => (string) ($person['full_name'] ?? ''),
-                'national_id' => (string) ($person['national_id'] ?? ''),
-                'phone' => $this->nullable($person['phone_primary'] ?? null),
-                'gender' => $this->nullable($person['gender'] ?? null),
-                'task' => $this->nullable($person['task_title'] ?? null),
-            ];
-        })->values()->all();
-    }
-
-    /** @return array<string, mixed> */
-    private function snapshotOf(CaseStudy $study): array
-    {
-        return (array) $study->getAttribute('person_snapshot');
-    }
-
-    private function nullable(mixed $value): ?string
-    {
-        return $value === null || $value === '' ? null : (string) $value;
+        return $studies->map(fn (CaseStudy $study): array => [
+            'case_study_id' => (int) $study->getKey(),
+            ...StudyLetterLine::of($study)->columns(),
+        ])->values()->all();
     }
 
     private function refused(string $key): ValidationException

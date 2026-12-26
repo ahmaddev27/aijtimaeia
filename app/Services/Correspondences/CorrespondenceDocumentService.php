@@ -14,12 +14,13 @@ use App\Services\Pdf\CorrespondenceRenderer;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Turns a stored correspondence into its PDF. Everything comes from the letter's own snapshot columns, its pivot
- * rows and the person data frozen on each study, never from the current settings or amounts, so a reprint is the
- * same letter (#247). Nothing is read again from the person or the settings; the one exception is the governorate of each
- * line of a letter that mixes governorates (decision of 2026-12-22), which is the study's own and does not change once it is disbursed.
+ * Turns a stored correspondence into its PDF. Everything comes from the letter's own columns and its pivot rows, never
+ * from the current settings, the person or the study, so a reprint is the same letter (#247) until an edit of one of its
+ * studies refreshes it (LetterRefreshService). The one exception is the governorate of each line of a letter that mixes
+ * governorates (decision of 2026-12-22), which is the study's own and does not change once it is disbursed.
  */
 class CorrespondenceDocumentService
 {
@@ -37,7 +38,10 @@ class CorrespondenceDocumentService
 
     public function data(Correspondence $letter): CorrespondenceData
     {
-        $rows = $this->letters->lines((int) $letter->getKey());
+        $id = (int) $letter->getKey();
+
+        // One snapshot of both tables: an edit of a study writes its row and the total, and a PDF must not mix old and new.
+        [$letter, $rows] = DB::transaction(fn (): array => [$this->find($id), $this->letters->lines($id)]);
 
         return new CorrespondenceData(
             kind: $letter->kind,

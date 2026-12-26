@@ -2,9 +2,13 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\CorrespondenceKind;
 use App\Models\Correspondence;
 use App\Repositories\Contracts\CorrespondenceRepository;
+use App\Services\Correspondences\StudyCorrespondence;
+use App\Services\Correspondences\StudyLetterLine;
 use App\Support\CurrentLetter;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -175,6 +179,61 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
                 DB::table('correspondence_case_studies as sibling')->selectRaw('count(*)')->whereColumn('sibling.correspondence_id', 'letter.id'),
                 'studies',
             );
+    }
+
+    public function lettersWithLine(int $studyId, bool $lock = false): array
+    {
+        $query = $this->lettersWithLineQuery($studyId);
+        $lock && $query->lockForUpdate();
+
+        return $query->get()->map(fn (stdClass $row): StudyCorrespondence => new StudyCorrespondence(
+            id: (int) $row->id,
+            number: $row->outgoing_number.'/'.$row->outgoing_year,
+            kind: CorrespondenceKind::from((string) $row->kind),
+            currency: (string) $row->currency,
+            totalAmount: (string) $row->total_amount,
+            reason: $row->reason === null ? null : (string) $row->reason,
+            createdAt: CarbonImmutable::parse((string) $row->created_at, 'UTC'),
+            updatedAt: CarbonImmutable::parse((string) $row->updated_at, 'UTC'),
+            lineId: (int) $row->line_id,
+            line: new StudyLetterLine(
+                amount: (string) $row->line_amount,
+                currency: (string) $row->line_currency,
+                fullName: (string) $row->full_name,
+                nationalId: (string) $row->national_id,
+                phone: $row->phone === null ? null : (string) $row->phone,
+                gender: $row->gender === null ? null : (string) $row->gender,
+                task: $row->task === null ? null : (string) $row->task,
+            ),
+        ))->values()->all();
+    }
+
+    /**
+     * The statement of `lettersWithLine()`, public so the EXPLAIN test reads the plan of the real query: the study index
+     * finds the study's own rows, each letter is read by primary key.
+     */
+    public function lettersWithLineQuery(int $studyId): QueryBuilder
+    {
+        return DB::table('correspondence_case_studies as pivot')
+            ->join('correspondences as letter', 'letter.id', '=', 'pivot.correspondence_id')
+            ->where('pivot.case_study_id', $studyId)
+            ->orderByDesc('letter.id')
+            ->select([
+                'letter.id', 'letter.kind', 'letter.outgoing_number', 'letter.outgoing_year', 'letter.currency', 'letter.total_amount',
+                'letter.reason', 'letter.created_at', 'letter.updated_at',
+                'pivot.id as line_id', 'pivot.amount as line_amount', 'pivot.currency as line_currency',
+                'pivot.full_name', 'pivot.national_id', 'pivot.phone', 'pivot.gender', 'pivot.task',
+            ]);
+    }
+
+    public function updateStudyLine(int $lineId, array $values): void
+    {
+        DB::table('correspondence_case_studies')->where('id', $lineId)->update($values);
+    }
+
+    public function updateLetter(int $letterId, array $values): void
+    {
+        Correspondence::query()->whereKey($letterId)->update($values);
     }
 
     public function lettersOfStudies(array $studyIds): array

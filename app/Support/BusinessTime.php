@@ -74,6 +74,15 @@ final class BusinessTime
         return self::day($date)->addDay()->startOfDay()->utc();
     }
 
+    /**
+     * The moment stored for a day that was picked without an hour: 12:00 of the day in the business zone, so its month is
+     * the chosen one whatever the zone offset, and never after now, so a payment entered this morning is not in the future.
+     */
+    public static function middayOrNow(string $date): CarbonImmutable
+    {
+        return self::day($date)->setTime(12, 0)->utc()->min(CarbonImmutable::now('UTC')->startOfSecond());
+    }
+
     /** @throws InvalidArgumentException when the text is not a `Y-m-d` day: callers validate it first */
     private static function day(string $date): CarbonImmutable
     {

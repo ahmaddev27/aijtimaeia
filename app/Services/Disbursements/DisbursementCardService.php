@@ -53,8 +53,8 @@ class DisbursementCardService
             'creator' => $study->creator?->name,
             'created_at' => $this->presenter->dateTime($this->carbon($study->getAttribute('created_at'))),
             'letter_date' => $this->presenter->date($this->carbon($study->getAttribute('letter_date'))) ?? '',
-            'disbursed' => $this->outcome($study, 'disbursed_at', $study->disburser?->name),
-            'rejected' => $this->outcome($study, 'rejected_at', $study->rejecter?->name, $study->rejection_reason),
+            'disbursed' => $this->outcome($this->presenter->day($this->carbon($study->getAttribute('disbursed_at'))), $study->disburser?->name),
+            'rejected' => $this->outcome($this->presenter->dateTime($this->carbon($study->getAttribute('rejected_at'))), $study->rejecter?->name, $study->rejection_reason),
             'previous_letters' => $this->previousLetters($study),
             'actions' => $actions,
             // Only someone who can disburse the letter is told how much is left in the budget; it is a warning, never a block.
@@ -92,15 +92,9 @@ class DisbursementCardService
     }
 
     /** @return array<string, string|null>|null who and when (and why), or null when the study has no such outcome */
-    private function outcome(CaseStudy $study, string $column, ?string $by, ?string $reason = null): ?array
+    private function outcome(?string $at, ?string $by, ?string $reason = null): ?array
     {
-        $at = $study->getAttribute($column);
-
-        if (! $at instanceof CarbonInterface) {
-            return null;
-        }
-
-        return ['by' => $by, 'at' => $this->presenter->dateTime($at)] + ($reason === null ? [] : ['reason' => $reason]);
+        return $at === null ? null : ['by' => $by, 'at' => $at] + ($reason === null ? [] : ['reason' => $reason]);
     }
 
     /** Only real dates reach the presenter, as before: any other value shows as empty. */

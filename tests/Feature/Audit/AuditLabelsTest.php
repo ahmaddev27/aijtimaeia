@@ -6,6 +6,7 @@ use App\Enums\AuditSubjectType;
 use App\Enums\LookupType;
 use App\Enums\Permission;
 use App\Enums\RoleName;
+use App\Models\BudgetFund;
 use App\Models\Committee;
 use App\Models\DocumentSequence;
 use App\Models\Setting;
@@ -120,6 +121,13 @@ it('shows roles by their Arabic names and keeps a custom role as typed', functio
 it('shows granted permissions by their Arabic labels', function () {
     expect(detailsOf(['granted' => ['persons.view', 'audit.view']]))
         ->toBe(['صلاحيات أُضيفت: '.Permission::PersonsView->label().'، '.Permission::AuditView->label()]);
+});
+
+it('shows the fund of a payment by its name, also one that was switched off, and an unknown one by its number', function () {
+    $fund = BudgetFund::query()->create(['name' => 'صندوق اختبار', 'sort_order' => 90, 'is_active' => false]);
+
+    expect(detailsOf(['budget_fund_id' => $fund->id]))->toBe(['البند (الصندوق): صندوق اختبار'])
+        ->and(detailsOf(['budget_fund_id' => $fund->id + 1000]))->toBe(['البند (الصندوق): '.($fund->id + 1000)]);
 });
 
 it('shows revoked permissions by their Arabic labels', function () {

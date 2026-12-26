@@ -21,6 +21,9 @@ use Illuminate\Validation\ValidationException;
  */
 class CaseStudyRepeatService
 {
+    /** A deadlock with an edit of another study of the same person runs the repeat once more instead of failing it. */
+    private const DEADLOCK_ATTEMPTS = 2;
+
     public function __construct(
         private readonly CaseStudyRepository $studies,
         private readonly PersonRepository $persons,
@@ -45,7 +48,7 @@ class CaseStudyRepeatService
             ));
 
             return $this->disbursements->approve((int) $copy->getKey(), $actor, $amount, $currency, $budgetFundId, $budgetGovernorateId);
-        });
+        }, self::DEADLOCK_ATTEMPTS);
     }
 
     /** The source, then the person, then the person's disbursements: the same lock order as the creation that follows. */

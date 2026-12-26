@@ -75,7 +75,8 @@ const STAFF_DETAILS = [
     ['person-details', '/persons', /^\/persons\/(\d+)$/, (m) => `/persons/${m[1]}`],
     ['person-edit', '/persons', /^\/persons\/(\d+)$/, (m) => `/persons/${m[1]}/edit`],
     ['case-study-details', '/case-studies', /^\/case-studies\/(\d+)$/, (m) => `/case-studies/${m[1]}`],
-    ['case-study-edit', '/case-studies', /^\/case-studies\/(\d+)$/, (m) => `/case-studies/${m[1]}/edit`],
+    // A disbursed study: its edit page is the longest one, with the notice and the money section.
+    ['case-study-edit', '/case-studies?status=disbursed', /^\/case-studies\/(\d+)$/, (m) => `/case-studies/${m[1]}/edit`],
     ['disbursement-card', '/case-studies', /^\/case-studies\/(\d+)$/, (m) => `/disbursements/${m[1]}`],
     ['external-case-details', '/external-cases', /^\/external-cases\/(\d+)$/, (m) => `/external-cases/${m[1]}`],
     ['external-case-edit', '/external-cases', /^\/external-cases\/(\d+)$/, (m) => `/external-cases/${m[1]}/edit`],

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\AccountType;
 use App\Enums\BudgetEntryKind;
+use App\Enums\CorrespondenceKind;
 use App\Enums\Currency;
 use App\Enums\ExternalCaseStatus;
 use App\Enums\Gender;
@@ -27,6 +28,8 @@ use App\Models\MemberRequest;
 use App\Models\Person;
 use App\Models\SourceRecord;
 use App\Models\User;
+use App\Services\Correspondences\CorrespondenceService;
+use App\Services\Correspondences\NewCorrespondence;
 use App\Services\Intake\TicketCodeCodec;
 use App\Services\Persons\PersonOtherNamesService;
 use App\Services\SettingsService;
@@ -78,6 +81,7 @@ class E2eSeeder extends Seeder
         $this->seedExternalCases($governorates, $admin);
         $this->seedIntake($governorates);
         $this->seedLetterRecipient();
+        $this->seedPaidEditStudy($persons['paid_edit'], $admin);
         $this->seedMemberRequests($governorates);
         $this->seedBudgets($governorates['a'], $admin);
         $this->seedImportDiffPeople($governorates['a']);
@@ -94,6 +98,26 @@ class E2eSeeder extends Seeder
             SettingsService::RECIPIENT_NAME => 'مستلم تجريبي',
             SettingsService::RECIPIENT_TITLE => 'منصب تجريبي',
         ], null);
+    }
+
+    /**
+     * The study the edit spec corrects after its disbursement, with its own individual letter. It is in dollars, which
+     * the monthly budget report in shekels never counts.
+     */
+    private function seedPaidEditStudy(Person $person, User $admin): void
+    {
+        $study = $this->study($person, 95, 'disbursed', $admin, [
+            'sender_type' => 'other', 'sender_name' => 'جهة التعديل التجريبية',
+        ]);
+        $study->forceFill(['amount' => 120, 'currency' => Currency::Usd])->save();
+
+        $letter = app(CorrespondenceService::class)->create(
+            new NewCorrespondence(CorrespondenceKind::Individual, [$study->id]),
+            $admin,
+        );
+
+        $this->state['case_studies']['paid_edit'] = ['id' => $study->id, 'number' => $study->outgoing_number];
+        $this->state['paid_edit_letter'] = ['number' => $letter->outgoing_number.'/'.$letter->outgoing_year];
     }
 
     private function guardDatabase(): void
@@ -198,6 +222,7 @@ class E2eSeeder extends Seeder
             'repeat_form' => ['سهى جابر الناقصة', $governorates['a']],
             'list_delete' => ['فادي هشام العابر', $governorates['a']],
             'paid_delete' => ['وسيم عادل المنصرف', $governorates['a']],
+            'paid_edit' => ['باسم هاني المصحَّح', $governorates['a']],
             'abu' => ['جميل نبيل ابو ظريف', $governorates['a']],
         ];
         $persons = [];

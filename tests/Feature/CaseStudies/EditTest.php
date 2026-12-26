@@ -7,11 +7,13 @@ use App\Models\Person;
 use App\Models\User;
 use App\Services\CaseStudies\CaseStudyLetterService;
 use App\Services\Pdf\CaseStudyLetterRenderer;
+use App\Support\BusinessTime;
 use App\Support\DataVersion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\AuthorizationHelpers;
 use Tests\Support\CaseStudyFormInput;
 
 uses(RefreshDatabase::class);
@@ -54,20 +56,21 @@ it('opens the edit form of a pending study with its current values', function ()
             ->has('options.housing_types'));
 });
 
-it('sends a disbursed or rejected study back to its page when the form is opened', function (string $state) {
-    $study = CaseStudy::factory()->{$state}()->create();
+it('sends a rejected study back to its page with the refusal as an error when the form is opened', function () {
+    $study = CaseStudy::factory()->rejected()->create();
 
     $this->actingAs(studyEditor(['case_studies.update', 'case_studies.view']))->get(route('case-studies.edit', $study))
         ->assertRedirect(route('case-studies.show', $study))
-        ->assertSessionHas('status', __('case_studies.errors.not_pending_update'));
-})->with(['disbursed', 'rejected']);
+        ->assertSessionHas('error', __('case_studies.errors.not_pending_update'))
+        ->assertSessionMissing('status');
+});
 
 it('sends an editor without case_studies.view back to where they came from, not to a page that would 403', function () {
-    $study = CaseStudy::factory()->disbursed()->create();
+    $study = CaseStudy::factory()->rejected()->create();
 
     $this->actingAs(studyEditor())->from('/dashboard')->get(route('case-studies.edit', $study))
         ->assertRedirect('/dashboard')
-        ->assertSessionHas('status', __('case_studies.errors.not_pending_update'));
+        ->assertSessionHas('error', __('case_studies.errors.not_pending_update'));
 });
 
 it('sends an editor without case_studies.view to the dashboard after saving when there is no previous page', function () {
@@ -160,19 +163,19 @@ it('keeps the governorate of a disbursed study whose person moved', function () 
     $before = $study->governorate_id;
     $study->person->update(['governorate_id' => Governorate::factory()->create()->id]);
 
-    $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody())->assertSessionHasErrors('status');
+    $this->actingAs(studyEditor())->put(route('case-studies.update', $study), editBody())->assertSessionHasNoErrors();
 
-    expect($study->fresh()->governorate_id)->toBe($before);
+    expect($study->fresh()->governorate_id)->toBe($before)->and($study->fresh()->case_description)->toBe('وصف معدّل');
 });
 
-it('keeps the snapshot when the edit is refused because the study is no longer pending', function (string $state) {
-    $study = CaseStudy::factory()->{$state}()->create(['person_snapshot' => ['full_name' => 'الاسم وقت الكتابة']]);
+it('keeps the snapshot when the edit of a rejected study is refused', function () {
+    $study = CaseStudy::factory()->rejected()->create(['person_snapshot' => ['full_name' => 'الاسم وقت الكتابة']]);
     $study->person->update(['full_name' => 'اسم آخر بعد الكتابة']);
 
     $this->actingAs(studyEditor())->putJson(route('case-studies.update', $study), editBody())->assertUnprocessable();
 
     expect($study->fresh()->person_snapshot)->toBe(['full_name' => 'الاسم وقت الكتابة']);
-})->with(['disbursed', 'rejected']);
+});
 
 it('clears the rent when the housing type stops being rented', function () {
     $study = CaseStudy::factory()->create(['housing_type' => 'rented', 'rent_amount' => 100, 'rent_currency' => 'USD']);
@@ -182,8 +185,8 @@ it('clears the rent when the housing type stops being rented', function () {
     expect($study->fresh()->rent_amount)->toBeNull()->and($study->fresh()->rent_currency)->toBeNull();
 });
 
-it('refuses to update a disbursed or a rejected study with an Arabic message', function (string $state) {
-    $study = CaseStudy::factory()->{$state}()->create();
+it('refuses to update a rejected study with an Arabic message', function () {
+    $study = CaseStudy::factory()->rejected()->create();
 
     $this->actingAs(studyEditor())->putJson(route('case-studies.update', $study), editBody())
         ->assertUnprocessable()
@@ -191,7 +194,38 @@ it('refuses to update a disbursed or a rejected study with an Arabic message', f
 
     expect($study->fresh()->family_size)->toBe(5)
         ->and(Activity::query()->where('event', 'updated')->count())->toBe(0);
-})->with(['disbursed', 'rejected']);
+});
+
+it('refuses a rejected study also to the super admin, whom the policies never stop', function () {
+    $study = CaseStudy::factory()->rejected()->create();
+
+    $this->actingAs(AuthorizationHelpers::superAdmin())->putJson(route('case-studies.update', $study), editBody())
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.status.0', __('case_studies.errors.not_pending_update'));
+    $this->get(route('case-studies.edit', $study))
+        ->assertRedirect(route('case-studies.show', $study))
+        ->assertSessionHas('error', __('case_studies.errors.not_pending_update'));
+
+    expect($study->fresh()->family_size)->toBe(5)
+        ->and(Activity::query()->where('event', 'updated')->count())->toBe(0);
+});
+
+it('takes no money for a pending study, and saves it without the money', function () {
+    $study = CaseStudy::factory()->create();
+    $money = [
+        'amount' => '999', 'currency' => 'USD', 'budget_fund_id' => null, 'budget_governorate_id' => null,
+        'disbursed_on' => BusinessTime::today()->toDateString(), 'disbursement_seen' => str_repeat('a', 64),
+    ];
+    $user = studyEditor(['case_studies.update', 'disbursements.approve', 'disbursements.revert']);
+
+    $this->actingAs($user)->putJson(route('case-studies.update', $study), editBody() + $money)
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.status.0', __('case_studies.errors.money_not_disbursed'));
+    expect($study->fresh()->amount)->toBeNull()->and($study->fresh()->family_size)->toBe(5);
+
+    $this->put(route('case-studies.update', $study), editBody())->assertSessionHasNoErrors();
+    expect($study->fresh()->family_size)->toBe(7)->and($study->fresh()->amount)->toBeNull();
+});
 
 it('validates the study fields with the create rules', function () {
     $study = CaseStudy::factory()->create();
