@@ -1609,6 +1609,18 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | Q15 | مصادر شخص | `WHERE person_id = ?` | `idx_source_records_person` | `type=ref` |
 | Q16 | الأسماء البديلة | `WHERE type = ? AND scope_id = ? AND alias_normalized = ?` | `uq_lookup_aliases_scope` | `type=const` |
 | Q17 | شاشة التدقيق | `WHERE created_at BETWEEN ? AND ? [AND log_name = ? [AND event = ?]] [AND causer_id = ?] ORDER BY id DESC LIMIT ?` (الفترة دائماً مطبّقة؛ «نوع العملية» = `log_name` + `event`) | `activity_log (log_name, created_at)`، `causer_id`، `created_at` | `type=range`/`ref`، بلا `ALL` |
+| Q21 | فحص الكشوفات: خطوة على سجل الهيكل (مع المحذوفين) | `SELECT id, search_name, other_names, national_id_raw, deleted_at FROM persons WHERE id > ? ORDER BY id LIMIT 5000` | `PRIMARY` | `type=range` |
+| Q22 | فحص الكشوفات: خطوة على أشخاص الحالات الإنسانية | `SELECT id, national_id, search_name FROM external_persons WHERE id > ? AND deleted_at IS NULL ORDER BY id LIMIT 5000` | `PRIMARY` | `type=range` |
+| Q23 | فحص الكشوفات: أشخاص بالهوية (دفعات 1000، مع المحذوفين) | `SELECT <cols> FROM persons WHERE national_id IN (?, ...)` | `uq_persons_national_id` | `type=range` |
+| Q24 | فحص الكشوفات: أشخاص بالمعرّف | `SELECT <cols> FROM persons WHERE id IN (?, ...)` | `PRIMARY` | `type=range` |
+| Q25 | فحص الكشوفات: أشخاص الحالات الإنسانية بالهوية | `SELECT <cols> FROM external_persons WHERE national_id IN (?, ...)` | `uq_external_persons_national_id` | `type=range` |
+| Q26 | فحص الكشوفات: أشخاص الحالات الإنسانية بالمعرّف | `SELECT <cols> FROM external_persons WHERE id IN (?, ...)` | `PRIMARY` | `type=range` |
+| Q27 | فحص الكشوفات: دراسات أشخاص (كل الحالات) | `SELECT <cols> FROM case_studies WHERE person_id IN (?, ...) AND deleted_at IS NULL` | `idx_case_studies_person_status` | `type=range`/`ref` |
+| Q28 | فحص الكشوفات: حالات أشخاص إنسانيين (كل الحالات، وحصر العرض في PHP) | `SELECT <cols> FROM external_cases WHERE external_person_id IN (?, ...) AND deleted_at IS NULL` | `idx_external_cases_person_status` | `type=range`/`ref` |
+| Q29 | فحص الكشوفات: كل المستلمين بالاسم والهوية المجمَّدين | `SELECT person_id, <الاسم والهوية من person_snapshot> FROM case_studies WHERE status = 'disbursed' AND deleted_at IS NULL` | `idx_case_studies_status_created` | `type=ref` |
+| Q30 | فحص الكشوفات: كل مستلمي الحالات الإنسانية | `SELECT external_person_id, <الحقلان المجمَّدان> FROM external_cases WHERE status = 'disbursed' AND deleted_at IS NULL` | `idx_external_cases_status_letter_date` | `type=ref` |
+
+**فحص الكشوفات (FR-SC، Q21-Q30، الاختبار `tests/Feature/Explain/SheetCheckExplainTest.php`):** خطوات Q21 تقرأ سجل الهيكل **كله عمداً** بالمفتاح الأساسي (5000 صف للجملة، وهو استثناء من حد الصفحة لأنها ليست صفحة)، والمطابقة كلها (الأسماء والكتابات الأخرى والهوية الخام) تجري في PHP، فلا يدخل اسم من الملف في نص SQL. من `person_snapshot` لا يخرج من القاعدة إلا الاسم والهوية. لا كاش، والقراءات تُعاد مع كل فحص وتنزيل.
 
 ### 7.2 صفحة النتائج (التسلسل)
 
@@ -1724,7 +1736,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 |---|---|
 | `person` | إنشاء، تعديل (الحقول المتغيرة فقط: قديم وجديد، `logOnlyDirty`)، حذف، استعادة |
 | `person_view` | عرض تفاصيل شخص (**يُسجَّل بـ Job طابور `low`**): الموضوع والمستخدم والوقت فقط، بلا حقول |
-| `case_study` | إنشاء، تعديل، تغيير حالة (مع السبب)، حذف. تعديل دراسة مصروفة يحفظ القديم والجديد للأعمدة المتغيرة (ومنها `amount` و`currency` والبند و`disbursed_at`)، و`properties.person_fields` بأسماء مفاتيح `person_snapshot` المتغيرة دون قيمها |
+| `case_study` | إنشاء، تعديل، تغيير حالة (مع السبب)، حذف. تعديل دراسة مصروفة يحفظ القديم والجديد للأعمدة المتغيرة (ومنها `amount` و`currency` والبند و`disbursed_at`)، و`properties.person_fields` بأسماء مفاتيح `person_snapshot` المتغيرة دون قيمها. و`checked` (فحص الكشوفات): قيد واحد لكل فحص قرأ أشخاصاً، بالأعداد فقط (`rows`، `people`، `received`، `not_received`، `review`، `not_found`، `duplicates`، `amount_differs`، `date_differs`، `ignored`)، دون اسم أو هوية أو اسم ملف أو بصمة؛ وتنزيل نتيجته قيد `export` (`sheet_check`، أعداد الأوراق) |
 | `correspondence` | إنشاء وطباعة وحذف. `updated` عند تحديثها بتعديل دراسة مصروفة (FR-LTR-11): ما تغيّر من `total_amount` و`currency` و`reason` و`amount` (سطر الدراسة)، مع `properties.case_study_id` و`person_fields` بالأسماء فقط |
 | `export` | نوع التصدير، الصيغة، الأعمدة، عدد الصفوف، **مفاتيح الفلاتر فقط** (والنص الحر يُسجَّل كطول فقط) |
 | `auth` | دخول ناجح/فاشل (اسم المستخدم المحاول لا يُسجَّل إن لم يكن موجوداً)، خروج، قفل |

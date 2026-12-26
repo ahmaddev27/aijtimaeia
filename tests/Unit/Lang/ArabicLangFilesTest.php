@@ -63,6 +63,13 @@ it('resolves every dynamically built translation key', function (string $prefix,
     'audit details' => ['audit.details', [
         'ip', 'table', 'filter_keys', 'text_lengths', 'rows', 'granted', 'revoked', 'type', 'format', 'columns', 'refused',
         'applied', 'key', 'action', 'fields', 'exempt', 'roles', 'permissions', 'resolution', 'status', 'person_id', 'batch', 'batch_deleted',
+        'people', 'received', 'not_received', 'review', 'not_found', 'duplicates', 'amount_differs', 'date_differs', 'ignored',
+    ]],
+    'sheet check receipt types' => ['sheet_check.types', ['study', 'external']],
+    'sheet check sheets' => ['sheet_check.export.sheets', ['received', 'not_received', 'review']],
+    'sheet check columns' => ['sheet_check.export.columns', [
+        'serial', 'row', 'file_name', 'registry_name', 'national_id', 'file_id', 'governorate', 'sector', 'region', 'task',
+        'count', 'dates', 'amounts', 'numbers', 'types', 'reason', 'review_reason', 'candidates', 'notes',
     ]],
     'external case delete errors' => ['external_cases.errors', ['delete_needs_revert']],
     'case study edit errors' => ['case_studies.errors', [

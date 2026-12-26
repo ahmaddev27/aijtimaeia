@@ -24,6 +24,7 @@ final class FakeViteManifest
             'resources/js/pages/incoming-letters/index.tsx', 'resources/js/pages/incoming-letters/show.tsx', 'resources/js/pages/incoming-letters/request.tsx',
             'resources/js/pages/settings/appearance.tsx', 'resources/js/pages/settings/profile.tsx',
             'resources/js/pages/budgets/index.tsx', 'resources/js/pages/budgets/governorate.tsx', 'resources/js/pages/budgets/monthly.tsx', 'resources/js/pages/budgets/funds.tsx',
+            'resources/js/pages/sheet-check/index.tsx',
             'resources/js/intake.tsx', 'resources/js/pages/intake/start.tsx', 'resources/js/pages/intake/form.tsx', 'resources/js/pages/intake/done.tsx'];
         $manifest = [];
 

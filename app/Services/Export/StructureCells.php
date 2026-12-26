@@ -19,6 +19,8 @@ class StructureCells
 {
     public const COLUMN_COUNT = 4;
 
+    private const CHUNK = 1000;
+
     public function __construct(
         private readonly CaseStudyListRepository $studies,
         private readonly LookupMapCache $lookups,
@@ -41,6 +43,28 @@ class StructureCells
         return array_map(
             fn (CaseStudy $study): array => $this->cells($maps, $study->governorate_id, $people[$study->person_id] ?? null, $study->task_title),
             $studies,
+        );
+    }
+
+    /**
+     * For a list that has people but no study of its own to read the governorate or the task from.
+     *
+     * @param  list<int|null>  $personIds  null = nobody of the registry: four empty cells
+     * @return list<list<string|null>> one four-cell row per id, in the order given
+     */
+    public function forPeople(array $personIds): array
+    {
+        $people = [];
+
+        foreach (array_chunk(array_values(array_unique(array_filter($personIds, is_int(...)))), self::CHUNK) as $ids) {
+            $people += $this->studies->personContacts($ids);
+        }
+
+        $maps = $this->maps();
+
+        return array_map(
+            fn (?int $id): array => $this->cells($maps, null, $id === null ? null : ($people[$id] ?? null), null),
+            $personIds,
         );
     }
 
