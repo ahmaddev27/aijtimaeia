@@ -49,6 +49,7 @@ dataset('relatives', [
     'the father of a son named after his grandfather' => ['محمد سالم النجار', 'سالم محمد النجار'],
     'an uncle' => ['محمد سالم احمد النجار', 'محمد احمد سالم النجار'],
     'an uncle with one name more' => ['محمد سالم احمد النجار', 'محمد احمد سالم علي النجار'],
+    'an uncle with one name more and names that look alike' => ['سالم محمد احمد النجار', 'سالم احمد محمد علي النجار'],
 ]);
 
 it('A: asks when the ID is a relative\'s and somebody else has the name of the row', function (string $name, string $holder) {

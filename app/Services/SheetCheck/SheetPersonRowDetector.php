@@ -117,10 +117,10 @@ final class SheetPersonRowDetector
             && ! $this->holdsAmount($this->cell($row, $columns->amount));
     }
 
-    /** A lone «?» marks an amount still unknown, so the row stays a person. */
+    /** A lone question mark stands for an amount still unknown, so the row stays a person. */
     private function holdsAmount(mixed $cell): bool
     {
-        return $this->cells->digitCount($cell) > 0 || $this->cells->text($cell) === '?';
+        return $this->cells->digitCount($cell) > 0 || in_array($this->cells->text($cell), ['?', '؟'], true);
     }
 
     /**

@@ -87,7 +87,8 @@ final class SheetPoolFinder
         foreach ($externals as $external) {
             $id = (int) $external->id;
             if (! isset($pool->externalRefs[$id])) {
-                $personId = $registry[(string) $external->national_id] ?? $pool->rawIds[(string) $external->national_id][0] ?? null;
+                $nationalId = (string) $external->national_id;
+                $personId = $registry[$nationalId] ?? $this->byRawId($pool, $nationalId)[0] ?? null;
                 $ref = $personId === null ? 'e:'.$id : SheetPoolPeople::personRef($personId);
                 $pool->externalRefs[$id] = $ref;
                 $pool->externalIds[$ref][] = $id;
@@ -123,8 +124,7 @@ final class SheetPoolFinder
     {
         $holders = [];
         foreach ($ids as $id) {
-            $found = array_map(fn (string $raw): array => $pool->rawIds[$raw] ?? [], $this->rawForms($id));
-            foreach (array_merge(...$found) as $personId) {
+            foreach ($this->byRawId($pool, $id) as $personId) {
                 $holders[$personId] = $id;
             }
         }
@@ -132,6 +132,12 @@ final class SheetPoolFinder
         foreach ($this->repository->personsByIds(array_keys($holders)) as $person) {
             $pool->addHolder($holders[(int) $person->id], SheetPoolPeople::personRef((int) $person->id), (string) $person->search_name);
         }
+    }
+
+    /** @return list<int> the registry people whose ID is only kept as raw text */
+    private function byRawId(SheetPoolPeople $pool, string $id): array
+    {
+        return array_merge(...array_map(fn (string $raw): array => $pool->rawIds[$raw] ?? [], $this->rawForms($id)));
     }
 
     /** @return non-empty-list<string> the ID as raw text may hold it: spreadsheets drop the zeros in front */

@@ -98,8 +98,7 @@ final class SheetNameMatcher
             SheetNameRelation::Exact => true,
             SheetNameRelation::SameWords => $one === $other || $one === self::familyFirst($other) || $other === self::familyFirst($one),
             SheetNameRelation::Spelling => $one[0] === $other[0],
-            SheetNameRelation::Contained => $one[0] === $other[0]
-                && self::inOrder($one, $other, fn (string $a, string $b): bool => $a === $b || $this->alike($a, $b)),
+            SheetNameRelation::Contained => $one[0] === $other[0] && $this->sameOrder($one, $other),
             default => false,
         };
     }
@@ -195,21 +194,49 @@ final class SheetNameMatcher
     }
 
     /**
+     * Only a word without an equal one may be a slip of the pen: «محمد» and «احمد» are alike, and two names that hold
+     * both of them the other way round are two relatives.
+     *
+     * @param  list<string>  $one
+     * @param  list<string>  $other
+     */
+    private function sameOrder(array $one, array $other): bool
+    {
+        [$short, $long] = self::byLength($one, $other);
+        [$shortLeft, $longLeft] = self::leftovers($short, $long);
+
+        $same = fn (string $a, string $b): bool => $a === $b
+            || (in_array($a, $shortLeft, true) && in_array($b, $longLeft, true) && $this->alike($a, $b));
+
+        return self::inOrder($short, $long, $same);
+    }
+
+    /**
      * Whether the words of the shorter name stand in the longer one in the same order.
      *
      * @param  list<string>  $one
      * @param  list<string>  $other
-     * @param  callable(string, string): bool  $same
+     * @param  callable(string, string): bool  $same  asked with a word of the shorter name first
      */
     private static function inOrder(array $one, array $other, callable $same): bool
     {
-        [$short, $long] = count($one) <= count($other) ? [$one, $other] : [$other, $one];
+        [$short, $long] = self::byLength($one, $other);
         $found = 0;
         foreach ($long as $word) {
             $found += (int) (isset($short[$found]) && $same($short[$found], $word));
         }
 
         return $found === count($short);
+    }
+
+    /**
+     * @param  list<string>  $one
+     * @param  list<string>  $other
+     * @return array{list<string>, list<string>} the shorter one first
+     */
+    private static function byLength(array $one, array $other): array
+    {
+        return count($one) <= count($other) ? [$one, $other] : [$other, $one];
     }
 
     /**

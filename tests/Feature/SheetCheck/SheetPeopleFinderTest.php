@@ -151,6 +151,22 @@ it('finds an ID whose leading zeros the registry lost', function (string $id, st
     'seven digits kept' => ['001234566', '1234566'], // @fake-pii
 ]);
 
+it('joins a humanitarian record to the registry person whose ID lost its leading zeros', function () {
+    $person = Person::factory()->create([
+        'full_name' => 'محمد احمد الخطيب',
+        'national_id' => null,
+        'national_id_raw' => '12345674',
+        'id_status' => 'invalid_format',
+    ]);
+    $external = finderExternal('محمد احمد الخطيب', '012345674'); // @fake-pii
+    finderCase($external, Governorate::factory()->create()->id);
+
+    $result = finderCheck([finderRow(2, 'محمد احمد الخطيب', '012345674')], finderSeesAll())[0]; // @fake-pii
+
+    expect($result->status)->toBe(SheetCheckStatus::Received)
+        ->and($result->person?->ref)->toBe('p:'.$person->id);
+});
+
 it('never reads «لم يستلم» for a humanitarian payment the user may not see', function (bool $mayView) {
     $governorateId = Governorate::factory()->create()->id;
     $external = finderExternal('محمد احمد الخطيب');
