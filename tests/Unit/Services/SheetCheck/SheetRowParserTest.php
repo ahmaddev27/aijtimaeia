@@ -114,7 +114,7 @@ it('keeps a short unnumbered name whose amount cell is payment data', function (
 
     expect(array_column($parsed['rows'], 'row'))->toBe([1, 2])
         ->and($parsed['ignored'])->toBe([]);
-})->with(['50 دينار', '?']);
+})->with(['50 دينار', '?', '؟']);
 
 it('treats the rows before the first table row as titles only without a header', function () {
     $table = parseSheetRows([
