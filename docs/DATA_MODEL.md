@@ -1706,7 +1706,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | Q29 | فحص الكشوفات: كل المستلمين بالاسم والهوية المجمَّدين | `SELECT person_id, <الاسم والهوية من person_snapshot> FROM case_studies WHERE status = 'disbursed' AND deleted_at IS NULL` | `idx_case_studies_status_created` | `type=ref` |
 | Q30 | فحص الكشوفات: كل مستلمي الحالات الإنسانية | `SELECT external_person_id, <الحقلان المجمَّدان> FROM external_cases WHERE status = 'disbursed' AND deleted_at IS NULL` | `idx_external_cases_status_letter_date` | `type=ref` |
 | Q31 | الكشوفات المحفوظة: قائمة الكشوفات وأعداد صفحتها | `SELECT * FROM saved_lists ORDER BY id DESC LIMIT ?` ثم تجميع `saved_list_rows WHERE saved_list_id IN (...)` | `PRIMARY` و`idx_saved_list_rows_list` | `type=index`/`range`/`ref` |
-| Q32 | أسطر كشف بترتيبها (صفحة، ودفعات 500 للتنزيل) | `SELECT * FROM saved_list_rows WHERE saved_list_id = ? [AND id > ?] ORDER BY id LIMIT ?` | `idx_saved_list_rows_list` | `type=ref`/`range` |
+| Q32 | أسطر كشف بترتيبها (صفحة، ودفعات 500 للتنزيل) | `SELECT * FROM saved_list_rows WHERE saved_list_id = ? [AND id > ?] ORDER BY id LIMIT ?` | `idx_saved_list_rows_list` (وحده أو مع `PRIMARY`) | `type=ref`/`range`/`index_merge` |
 | Q33 | الأسطر المعلقة في كشف | `... WHERE saved_list_id = ? AND wait_reason IS NOT NULL` | `idx_saved_list_rows_waiting` | `type=range` |
 | Q34 | أسطر الشهداء لشخص (علامة «شهيد») | `saved_list_rows JOIN saved_lists WHERE person_id = ? AND saved_lists.kind = 'martyrs'` | `idx_saved_list_rows_person` ثم `PRIMARY` | `type=ref` و`eq_ref` |
 | Q35 | هل حُفظت الورقة | `SELECT * FROM saved_list_files WHERE file_sha256 = ? AND sheet_index = ?` | `uq_saved_list_files_sheet` | `type=const` |

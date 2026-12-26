@@ -127,7 +127,7 @@ final class EloquentSavedListRepository implements SavedListRepository
             }
 
             yield $rows;
-            $after = (int) $rows->last()?->getKey();
+            $after = (int) $rows->last()->getKey();
         } while ($rows->count() === self::CHUNK);
     }
 
