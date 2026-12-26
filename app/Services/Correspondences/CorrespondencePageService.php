@@ -13,8 +13,10 @@ use App\Repositories\Contracts\CorrespondenceStudyRepository;
 use App\Services\CaseStudies\CaseStudyPresenter;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\Search\SearchQueryClassifier;
+use App\Support\GovernorateAccess;
 use App\Support\Money;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 /**
  * What the correspondence screens show: the list of letters and the studies a new group may take. Names come from
@@ -37,7 +39,7 @@ class CorrespondencePageService
     {
         $page = $this->letters->paginate($perPage);
         $items = collect($page->items());
-        $editable = $this->editableIds($items->map(fn (Correspondence $letter): int => (int) $letter->getKey())->all(), $viewer);
+        $editable = $this->editableIds($items, $viewer);
 
         return [
             ...$this->paging($page),
@@ -50,18 +52,31 @@ class CorrespondencePageService
 
     /**
      * The letters of this page the viewer may open for editing: a humanitarian one (no study rows) also needs the right
-     * to view those cases.
+     * to view its case, governorate included.
      *
-     * @param  list<int>  $ids
+     * @param  Collection<int, Correspondence>  $letters
      * @return array<int, int> the allowed ids as keys
      */
-    private function editableIds(array $ids, User $viewer): array
+    private function editableIds(Collection $letters, User $viewer): array
     {
         if (! $viewer->can(Permission::CorrespondencesCreate->value)) {
             return [];
         }
 
-        return array_flip($viewer->can(Permission::ExternalCasesView->value) ? $ids : $this->letters->lettersWithStudies($ids));
+        $idOf = fn (Correspondence $letter): int => (int) $letter->getKey();
+        $withStudies = array_flip($this->letters->lettersWithStudies($letters->map($idOf)->values()->all()));
+        $editable = $letters->filter(
+            fn (Correspondence $letter): bool => isset($withStudies[$idOf($letter)]) || $this->mayViewCaseOf($viewer, $letter),
+        );
+
+        return array_flip($editable->map($idOf)->values()->all());
+    }
+
+    /** The list's copy of ExternalCasePolicy::view, so no link leads to a 403. */
+    private function mayViewCaseOf(User $viewer, Correspondence $letter): bool
+    {
+        return $viewer->can(Permission::ExternalCasesView->value)
+            && GovernorateAccess::permits($viewer, Permission::ExternalCasesAllGovernorates, (int) $letter->governorate_id);
     }
 
     /**

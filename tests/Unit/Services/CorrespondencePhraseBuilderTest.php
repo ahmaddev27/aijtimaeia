@@ -63,6 +63,8 @@ it('writes the amount in words with the currency word', function (string $amount
     ['20000', Currency::Ils, 'عشرون ألف شيكل'],
     ['20500', Currency::Ils, 'عشرون ألفاً وخمسمائة شيكل'],
     ['200000', Currency::Ils, 'مائتا ألف شيكل'],
+    ['101000', Currency::Ils, 'مائة ألف وألف شيكل'],
+    ['102000', Currency::Usd, 'مائة ألف وألفا دولار'],
     ['1500.50', Currency::Ils, 'ألف وخمسمائة شيكل وخمسون من مئة'],
     ['300.50', Currency::Ils, 'ثلاثمائة شيكل وخمسون من مئة'],
     ['1000000000', Currency::Ils, null],

@@ -333,8 +333,10 @@ it('offers the edit link in the list per row', function () {
         'can_edit',
     );
 
+    $permissions = ['correspondences.view', 'correspondences.create', 'external_cases.view'];
     expect($flags(Corr::user()))->toBe([true, false])
-        ->and($flags(Corr::user(['correspondences.view', 'correspondences.create', 'external_cases.view'])))->toBe([true, true])
+        ->and($flags(Ext::user($permissions, $governorate)))->toBe([true, true])
+        ->and($flags(Ext::user($permissions, Governorate::factory()->create())))->toBe([true, false])
         ->and($flags(Corr::user(['correspondences.view'])))->toBe([false, false]);
 });
 

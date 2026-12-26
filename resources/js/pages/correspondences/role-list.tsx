@@ -34,12 +34,19 @@ function RoleRow({
     const id = `letter-role-${line.id}`;
 
     return (
-        <li className="grid gap-2 p-3 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_minmax(0,2fr)_minmax(0,2fr)_minmax(0,4fr)] md:items-start">
+        <li className="grid gap-2 p-3 md:grid-cols-[minmax(0,3fr)_minmax(6rem,2fr)_minmax(0,2fr)_minmax(0,2fr)_minmax(0,4fr)] md:items-start">
             <span className="font-bold break-words">{line.name}</span>
             <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm text-muted-foreground md:contents">
-                <span>
-                    <LtrText>{line.national_id || 'غير مسجّل'}</LtrText>
-                </span>
+                <div>
+                    <div>
+                        <LtrText>
+                            {line.national_id || 'الهوية غير مسجّلة'}
+                        </LtrText>
+                    </div>
+                    <div>
+                        <LtrText>{line.phone || 'الجوال غير مسجّل'}</LtrText>
+                    </div>
+                </div>
                 <span>{line.governorate ?? '—'}</span>
                 <span>{line.amount_text}</span>
             </div>
