@@ -1,0 +1,208 @@
+<?php
+
+namespace App\Services\SavedLists;
+
+use App\Enums\SheetNameRelation;
+use App\Models\Person;
+use App\Models\SavedList;
+use App\Models\SavedListRow;
+use App\Services\Lookups\LookupMapCache;
+use App\Services\SheetCheck\SheetCheckPresenter;
+use App\Services\SheetCheck\SheetRow;
+use App\Support\BusinessTime;
+
+/** The saved lists as the pages and the JSON answers read them. */
+class SavedListPresenter
+{
+    /** How many rows of each kind the preview shows. */
+    private const SAMPLE = 50;
+
+    public function __construct(private readonly LookupMapCache $lookups) {}
+
+    /**
+     * The first rows that will be tied to somebody: the preview needs the names of their people.
+     *
+     * @return list<SavedListVerdict>
+     */
+    public function linkedSample(SavedListPlan $plan): array
+    {
+        return $this->sample($plan, SavedListVerdict::LINK, SavedListVerdict::SAME);
+    }
+
+    /**
+     * @param  array<int, array{full_name: string}>  $cards  the people of linkedSample(), by id
+     * @return array<string, mixed>
+     */
+    public function preview(SavedListPlan $plan, array $cards, ?SavedList $savedIn): array
+    {
+        $file = $plan->file;
+
+        return [
+            'file_sha256' => $plan->fileHash,
+            'token' => $plan->token,
+            'sheets' => $file->sheets,
+            'sheet' => $file->sheet,
+            'other_sheets' => $file->otherSheets,
+            'columns' => [
+                'header_row' => $file->columns->headerRow,
+                'chosen' => $file->columns->chosen(),
+                'list' => $file->columns->list,
+            ],
+            'needs_columns' => ! $file->columns->usable(),
+            'summary' => $plan->summary(),
+            'samples' => $this->samples($plan, $cards),
+            'ignored' => $file->ignored,
+            'unread' => $this->unreadDates($file->rows),
+            'saved_in' => $savedIn === null ? null : ['id' => (int) $savedIn->getKey(), 'name' => $savedIn->name],
+        ];
+    }
+
+    /**
+     * @param  array{rows: int, people: int, waiting: int}  $counts
+     * @return array<string, mixed>
+     */
+    public function listItem(SavedList $list, array $counts): array
+    {
+        return [
+            'id' => (int) $list->getKey(),
+            'name' => $list->name,
+            'kind' => ['value' => $list->kind->value, 'label' => $list->kind->label()],
+            'rows' => $counts['rows'],
+            'people' => $counts['people'],
+            'waiting' => $counts['waiting'],
+            'created_by' => $list->creator?->name,
+            'created_at' => $list->created_at === null ? '' : BusinessTime::fromUtc($list->created_at)->format('d-m-Y'),
+        ];
+    }
+
+    /**
+     * @param  array{count: int, last_date: string|null, hidden: bool}|null  $aid  null when not shown or nobody is tied
+     * @return array<string, mixed>
+     */
+    public function row(SavedListRow $row, ?array $aid): array
+    {
+        $date = $row->event_date?->format('Y-m-d');
+
+        return [
+            'id' => (int) $row->getKey(),
+            'row_number' => $row->row_number,
+            'name' => $row->name,
+            'national_id_text' => $row->national_id_text,
+            'phone_text' => $row->phone_text,
+            'event_date' => $date,
+            'event_date_label' => SheetCheckPresenter::day($date),
+            'event_date_text' => $row->event_date_text,
+            'task_text' => $row->task_text,
+            'governorate_text' => $row->governorate_text,
+            'cut' => $row->cut_fields ?? [],
+            'wait' => $row->wait_reason === null ? null : ['value' => $row->wait_reason->value, 'label' => $row->wait_reason->label()],
+            'link' => $row->link_source === null ? null : ['value' => $row->link_source->value, 'label' => $row->link_source->label()],
+            'person' => $row->person === null ? null : $this->person($row->person),
+            'aid' => $aid === null ? null : [...$aid, 'last_date' => SheetCheckPresenter::day($aid['last_date'])],
+        ];
+    }
+
+    /**
+     * @param  array{id: int, full_name: string, national_id: string|null, national_id_raw: string|null, birth_date: string|null, phone_primary: string|null, governorate_id: int|null, deleted_at: string|null}  $card
+     * @return array{person_id: int, name: string, national_id: string|null, birth_date: string|null, phone: string|null, governorate: string|null, deleted: bool}
+     */
+    public function card(array $card): array
+    {
+        $governorate = $card['governorate_id'];
+
+        return [
+            'person_id' => $card['id'],
+            'name' => $card['full_name'],
+            'national_id' => $card['national_id'] ?? $card['national_id_raw'],
+            'birth_date' => SheetCheckPresenter::day($card['birth_date']),
+            'phone' => $card['phone_primary'],
+            'governorate' => $governorate === null ? null : ($this->lookups->governorates()[$governorate] ?? null),
+            'deleted' => $card['deleted_at'] !== null,
+        ];
+    }
+
+    /**
+     * @param  array{candidates: list<array{person_id: int, relation: SheetNameRelation|null, holds_id: bool, deleted: bool}>, outside: list<array{name: string|null, relation: SheetNameRelation|null, holds_id: bool}>, more: int}  $look
+     * @param  array<int, array{id: int, full_name: string, national_id: string|null, national_id_raw: string|null, birth_date: string|null, phone_primary: string|null, governorate_id: int|null, deleted_at: string|null}>  $cards
+     * @return array{candidates: list<array<string, mixed>>, outside: list<array{name: string|null, relation: string|null}>, more: int}
+     */
+    public function candidates(array $look, array $cards): array
+    {
+        return [
+            'candidates' => array_map(fn (array $candidate): array => [
+                ...$this->card($cards[$candidate['person_id']]),
+                'relation' => $candidate['relation']?->label(),
+                'holds_id' => $candidate['holds_id'],
+            ], $look['candidates']),
+            'outside' => array_map(fn (array $outside): array => [
+                'name' => $outside['name'],
+                'relation' => $outside['relation']?->label(),
+            ], $look['outside']),
+            'more' => $look['more'],
+        ];
+    }
+
+    /** @return array{id: int, name: string, national_id: string|null, deleted: bool} */
+    private function person(Person $person): array
+    {
+        return [
+            'id' => (int) $person->getKey(),
+            'name' => $person->full_name,
+            'national_id' => $person->national_id ?? $person->national_id_raw,
+            'deleted' => $person->trashed(),
+        ];
+    }
+
+    /**
+     * @param  array<int, array{full_name: string}>  $cards
+     * @return array<string, list<array<string, int|string|null>>>
+     */
+    private function samples(SavedListPlan $plan, array $cards): array
+    {
+        // A repeated row follows an added one, whose person has no id yet: the name is the one of that row.
+        $names = [];
+        foreach ($plan->verdicts as $verdict) {
+            $names[$verdict->row->row] = $verdict->row->name;
+        }
+
+        return [
+            'linked' => array_map(fn (SavedListVerdict $verdict): array => [
+                'row' => $verdict->row->row,
+                'name' => $verdict->row->name,
+                'person' => $verdict->personId === null ? (string) $names[$verdict->sameAsRow] : ($cards[$verdict->personId]['full_name'] ?? ''),
+            ], $this->linkedSample($plan)),
+            'added' => array_map(fn (SavedListVerdict $verdict): array => [
+                'row' => $verdict->row->row,
+                'name' => $verdict->row->name,
+                'national_id' => $verdict->row->id,
+            ], $this->sample($plan, SavedListVerdict::ADD)),
+            'waiting' => array_map(fn (SavedListVerdict $verdict): array => [
+                'row' => $verdict->row->row,
+                'name' => $verdict->row->name,
+                'reason' => $verdict->reason?->label(),
+            ], $this->sample($plan, SavedListVerdict::WAIT)),
+        ];
+    }
+
+    /** @return list<SavedListVerdict> */
+    private function sample(SavedListPlan $plan, string ...$outcomes): array
+    {
+        $matching = array_filter($plan->verdicts, fn (SavedListVerdict $verdict): bool => in_array($verdict->outcome, $outcomes, true));
+
+        return array_slice(array_values($matching), 0, self::SAMPLE);
+    }
+
+    /**
+     * @param  list<SheetRow>  $rows
+     * @return list<array{row: int, name: string|null, text: string}>
+     */
+    private function unreadDates(array $rows): array
+    {
+        $unread = array_filter($rows, fn (SheetRow $row): bool => $row->dateText !== null && $row->date === null);
+
+        return array_map(
+            fn (SheetRow $row): array => ['row' => $row->row, 'name' => $row->name, 'text' => (string) $row->dateText],
+            array_slice(array_values($unread), 0, self::SAMPLE),
+        );
+    }
+}

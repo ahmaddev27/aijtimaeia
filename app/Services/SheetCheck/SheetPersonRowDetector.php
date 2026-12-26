@@ -113,7 +113,7 @@ final class SheetPersonRowDetector
             && $this->cells->blank($this->cell($row, $columns->serial))
             && $this->cells->digitCount($this->cell($row, $columns->id)) < self::ID_DIGITS
             && count(explode(' ', (string) $name)) < 3
-            && ! $this->holdsAny($row, [$columns->governorate, $columns->date])
+            && ! $this->holdsAny($row, [$columns->governorate, $columns->date, ...array_values($columns->extra)])
             && ! $this->holdsAmount($this->cell($row, $columns->amount));
     }
 

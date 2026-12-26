@@ -27,6 +27,10 @@ final readonly class SheetRow
      * @param  string|null  $amount  a decimal string
      * @param  string|null  $currency  a value of App\Enums\Currency
      * @param  string|null  $date  Y-m-d
+     * @param  string|null  $phoneText  the phone cell as written
+     * @param  string|null  $taskText  the task cell as written
+     * @param  string|null  $dateText  the date cell as written, also when it could not be read
+     * @param  string|null  $governorateText  the governorate cell as written, also when no governorate has that name
      */
     public function __construct(
         public int $row,
@@ -40,5 +44,9 @@ final readonly class SheetRow
         public ?string $amount = null,
         public ?string $currency = null,
         public ?string $date = null,
+        public ?string $phoneText = null,
+        public ?string $taskText = null,
+        public ?string $dateText = null,
+        public ?string $governorateText = null,
     ) {}
 }

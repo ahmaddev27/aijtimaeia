@@ -192,6 +192,22 @@ final class AuthorizationHelpers
             'sheet-check.index',
             'sheet-check.check',
             'sheet-check.export',
+            // Two to five permissions: tests/Feature/SavedLists/SavedListRoutesTest.php.
+            'saved-lists.index',
+            'saved-lists.create',
+            'saved-lists.preview',
+            'saved-lists.store',
+            'saved-lists.show',
+            'saved-lists.update',
+            'saved-lists.destroy',
+            'saved-lists.export',
+            'saved-lists.rows.candidates',
+            'saved-lists.rows.search',
+            'saved-lists.rows.link',
+            'saved-lists.rows.add',
+            'saved-lists.rows.unlink',
+            'saved-lists.rows.update',
+            'saved-lists.rows.destroy',
         ];
     }
 

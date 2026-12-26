@@ -1,0 +1,131 @@
+<?php
+
+use App\Services\SavedLists\SavedListRowMatcher;
+use App\Services\SavedLists\SavedListVerdict;
+use App\Support\ArabicNormalizer;
+use Tests\Support\SheetRules;
+
+const LIST_ID_A = '900000001'; // @fake-pii
+const LIST_ID_B = '900000019'; // @fake-pii
+const LIST_ID_C = '900000027'; // @fake-pii
+const LIST_PHONE = '0590000001'; // @fake-pii
+const LIST_OTHER_PHONE = '0590000002'; // @fake-pii
+const LIST_FULL = 'محمد احمد سالم النجار';
+const LIST_LONGER = 'محمد احمد سالم علي النجار';
+
+/**
+ * The people are numbered from 1 in the order given: `p:` of the registry unless `ref` says otherwise. An ID of a
+ * person makes them its holder; `frozen_id` is one only their paid records hold.
+ *
+ * @param  list<array<string, mixed>>  $registry
+ * @param  array<string, mixed>  $row
+ */
+function savedAnswer(array $registry, array $row): string
+{
+    $known = $holders = $frozenIds = $phones = [];
+    foreach ($registry as $at => $spec) {
+        $id = $at + 1;
+        $person = SheetRules::person($id, $spec['name'], $spec['paid'] ?? false, [
+            'ref' => ($spec['outside'] ?? false) ? "e:{$id}" : "p:{$id}",
+            'nationalId' => $spec['id'] ?? null,
+            'governorate' => $spec['governorate'] ?? null,
+            'deleted' => $spec['deleted'] ?? false,
+            'frozen' => $spec['frozen'] ?? [],
+        ]);
+        $known[] = $person;
+        isset($spec['id']) && $holders[$spec['id']][] = $person->entity->ref;
+        isset($spec['frozen_id']) && $frozenIds[$spec['frozen_id']][] = $person->entity->ref;
+        isset($spec['phone']) && $phones[$id] = [$spec['phone']];
+    }
+
+    $sheetRow = SheetRules::row(2, $row['name'] ?? null, $row['id'] ?? null, $row);
+    $people = SheetRules::people([$sheetRow], $known, $holders, $frozenIds, [$sheetRow->key => $row['more'] ?? 0]);
+    $deleted = array_fill_keys(array_map(ArabicNormalizer::forSearch(...), $row['deleted_names'] ?? []), true);
+    $verdict = app(SavedListRowMatcher::class)->match($sheetRow, $people, $phones, $deleted);
+
+    return match ($verdict->outcome) {
+        SavedListVerdict::LINK => "link:{$verdict->source?->value}:{$verdict->personId}",
+        SavedListVerdict::WAIT => (string) $verdict->reason?->value,
+        default => $verdict->outcome,
+    };
+}
+
+it('answers the examples of the rules', function (array $registry, array $row, string $expected) {
+    expect(savedAnswer($registry, $row))->toBe($expected);
+})->with([
+    'another first name without IDs' => [[['name' => 'محمد سالم علي النجار']], ['name' => 'احمد سالم علي النجار'], 'possible_same'],
+    'another first name and another ID' => [[['name' => 'محمد سالم علي النجار', 'id' => LIST_ID_A]], ['name' => 'احمد سالم علي النجار', 'id' => LIST_ID_B], 'new'],
+    'a different first name' => [[['name' => 'محمد سالم علي النجار']], ['name' => 'وليد سالم علي النجار'], 'new'],
+    'the first two names swapped' => [[['name' => 'احمد محمد سالم النجار', 'id' => LIST_ID_A]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'id_other_name'],
+    'another second name' => [[['name' => 'محمد محمد سالم النجار', 'id' => LIST_ID_A]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'id_other_name'],
+    'the same name and ID' => [[['name' => LIST_FULL, 'id' => LIST_ID_A]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'link:id:1'],
+    'a longer name that nobody has exactly' => [[['name' => LIST_LONGER, 'id' => LIST_ID_A]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'link:id:1'],
+    'a longer name while another has it exactly' => [[['name' => LIST_LONGER, 'id' => LIST_ID_A], ['name' => LIST_FULL]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'namesake'],
+    'two namesakes and another governorate' => [[['name' => LIST_FULL, 'id' => LIST_ID_A, 'governorate' => 1], ['name' => LIST_FULL]], ['name' => LIST_FULL, 'id' => LIST_ID_A, 'governorate' => 2], 'namesake'],
+    'a cousin order with another ID' => [[['name' => 'سالم محمد النجار', 'id' => LIST_ID_A]], ['name' => 'محمد سالم النجار', 'id' => LIST_ID_B], 'new'],
+    'a cousin order without IDs' => [[['name' => 'سالم محمد النجار']], ['name' => 'محمد سالم النجار'], 'possible_same'],
+    'the same name with another ID' => [[['name' => LIST_FULL, 'id' => LIST_ID_A]], ['name' => LIST_FULL, 'id' => LIST_ID_B], 'possible_same'],
+    'the same name and the ID of the living one' => [[['name' => LIST_FULL, 'id' => LIST_ID_A]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'link:id:1'],
+    'the same name and phone' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], ['name' => LIST_FULL, 'phoneText' => LIST_PHONE], 'link:phone:1'],
+    'two words nobody has' => [[], ['name' => 'نادر الطويل'], 'short_name'],
+    'an ID of somebody else' => [[['name' => 'وليد حمدان', 'id' => LIST_ID_A]], ['name' => 'نادر بسام الطويل', 'id' => LIST_ID_A], 'id_other_name'],
+    'near names left out' => [[], ['name' => LIST_FULL, 'more' => 290], 'possible_same'],
+    'a new name' => [[], ['name' => 'نادر بسام الطويل', 'id' => LIST_ID_A], 'new'],
+    'a name that was cut' => [[], ['name' => str_repeat('نادر ', 40).'الطويل'], 'name_cut'],
+    'a new name with a date that was not read' => [[], ['name' => 'نادر بسام الطويل', 'dateText' => '2024'], 'new'],
+]);
+
+it('says why a row waits', function (array $registry, array $row, string $expected) {
+    expect(savedAnswer($registry, $row))->toBe($expected);
+})->with([
+    'no name' => [[], ['id' => LIST_ID_A], 'no_name'],
+    'bad check digit' => [[], ['name' => LIST_FULL, 'id' => LIST_ID_A, 'idState' => 'bad_check'], 'bad_id'],
+    'unusable ID' => [[], ['name' => LIST_FULL, 'idState' => 'unusable'], 'bad_id'],
+    'two records with the ID' => [[['name' => LIST_FULL, 'id' => LIST_ID_A], ['name' => LIST_FULL, 'id' => LIST_ID_A]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'id_shared'],
+    'a deleted holder' => [[['name' => LIST_FULL, 'id' => LIST_ID_A, 'deleted' => true]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'id_deleted'],
+    'a holder outside the registry' => [[['name' => LIST_FULL, 'id' => LIST_ID_A, 'outside' => true]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'needs_check'],
+    'an ID only in paid records' => [[['name' => 'وليد حمدان', 'frozen_id' => LIST_ID_A, 'paid' => true]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'id_other_name'],
+    'only a name outside the registry' => [[['name' => LIST_FULL, 'outside' => true]], ['name' => LIST_FULL], 'needs_check'],
+    'two with the name' => [[['name' => LIST_FULL], ['name' => LIST_FULL]], ['name' => LIST_FULL], 'namesake'],
+    'a deleted record with the name' => [[], ['name' => LIST_FULL, 'deleted_names' => [LIST_FULL]], 'deleted_same_name'],
+    'a name in paid records' => [[['name' => 'وليد حمدان', 'frozen' => [LIST_FULL], 'paid' => true]], ['name' => LIST_FULL], 'possible_same'],
+    'a similar recipient with the same start' => [[['name' => 'محمد احمد سالم الخطيب', 'paid' => true]], ['name' => LIST_FULL], 'possible_same'],
+    'a similar person who was not paid' => [[['name' => 'محمد احمد وليد الخطيب']], ['name' => LIST_FULL], 'new'],
+    'same first and last with the second name' => [[['name' => 'محمد احمد وليد النجار']], ['name' => LIST_FULL], 'possible_same'],
+    'same first and last with another second name' => [[['name' => 'محمد وليد نادر النجار']], ['name' => LIST_FULL], 'new'],
+]);
+
+it('ties an ID holder among namesakes only when nothing speaks against them', function (array $holder, array $row, string $expected) {
+    $holder += ['name' => LIST_FULL, 'id' => LIST_ID_A];
+    $row += ['name' => LIST_FULL, 'id' => LIST_ID_A];
+
+    expect(savedAnswer([$holder, ['name' => LIST_FULL]], $row))->toBe($expected);
+})->with([
+    'nothing on either side' => [[], [], 'link:id:1'],
+    'the same governorate' => [['governorate' => 1], ['governorate' => 1], 'link:id:1'],
+    'no governorate on the row' => [['governorate' => 1], [], 'link:id:1'],
+    'no governorate on the person' => [[], ['governorate' => 1], 'link:id:1'],
+    'the same phone' => [['phone' => LIST_PHONE], ['phoneText' => LIST_PHONE], 'link:id:1'],
+    'no phone on the row' => [['phone' => LIST_PHONE], [], 'link:id:1'],
+    'no phone on the person' => [[], ['phoneText' => LIST_PHONE], 'link:id:1'],
+    'another phone' => [['phone' => LIST_PHONE], ['phoneText' => LIST_OTHER_PHONE], 'namesake'],
+]);
+
+it('ties by name and phone only the one person with the full name', function (array $registry, array $row, string $expected) {
+    $row += ['name' => LIST_FULL, 'phoneText' => LIST_PHONE];
+
+    expect(savedAnswer($registry, $row))->toBe($expected);
+})->with([
+    'nobody' => [[], [], 'new'],
+    'one' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], [], 'link:phone:1'],
+    'two' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE], ['name' => LIST_FULL, 'phone' => LIST_PHONE]], [], 'namesake'],
+    'the second phone of the row' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], ['phoneText' => LIST_OTHER_PHONE.' / '.LIST_PHONE], 'link:phone:1'],
+    'another phone' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], ['phoneText' => LIST_OTHER_PHONE], 'possible_same'],
+    'no phone on the row' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], ['phoneText' => null], 'possible_same'],
+    'no phone on the person' => [[['name' => LIST_FULL]], [], 'possible_same'],
+    'no ID on the person' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], ['id' => LIST_ID_B], 'link:phone:1'],
+    'another ID' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE, 'id' => LIST_ID_A]], ['id' => LIST_ID_B], 'possible_same'],
+    'a wrong ID on the row' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE, 'id' => LIST_ID_A]], ['id' => LIST_ID_C, 'idState' => 'bad_check'], 'link:phone:1'],
+    'only outside the registry' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE, 'outside' => true]], [], 'needs_check'],
+    'two words' => [[['name' => 'نادر الطويل', 'phone' => LIST_PHONE]], ['name' => 'نادر الطويل'], 'possible_same'],
+]);

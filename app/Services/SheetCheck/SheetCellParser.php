@@ -7,12 +7,16 @@ use App\Enums\IdStatus;
 use App\Services\CaseStudies\CaseStudyFieldRules;
 use App\Services\Import\CaseStudies\CaseImportConverter;
 use App\Support\ArabicNormalizer;
+use App\Support\BusinessTime;
 use App\Support\NationalId;
 use App\Support\NumericText;
 
 /** What one cell of an uploaded list says: its text, a name, an ID, an amount, a currency or a date. */
 final class SheetCellParser
 {
+    /** The earliest date a saved list can mean. */
+    private const LIST_DATES_FROM = '1948-01-01';
+
     /** Words and signs that may stand beside a number without changing it. */
     private const CURRENCY_NOISE = '/\$|₪|دولار[اً]*|[أا]مريكي[اً]*|شيكل[اً]*|شيقل[اً]*|شواكل|usd|ils|nis/iu';
 
@@ -96,6 +100,28 @@ final class SheetCellParser
         $value = CaseImportConverter::date($cell)->value;
 
         return is_string($value) ? $value : null;
+    }
+
+    /**
+     * The date of a saved list, `Y-m-d`: also `yyyy-mm-dd` text. Null before 1948 or in the future, so a bare year
+     * typed as a number, which Excel reads as a day of 1905, stays unread.
+     */
+    public function listDate(mixed $cell): ?string
+    {
+        $date = $this->yearFirst($cell) ?? $this->date($cell);
+
+        return $date !== null && $date >= self::LIST_DATES_FROM && $date <= BusinessTime::today()->toDateString() ? $date : null;
+    }
+
+    private function yearFirst(mixed $cell): ?string
+    {
+        $text = is_string($cell) ? trim(NumericText::prepare($cell)) : '';
+        if (preg_match('/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/', $text, $parts) !== 1) {
+            return null;
+        }
+        [, $year, $month, $day] = array_map(intval(...), $parts);
+
+        return checkdate($month, $day, $year) ? sprintf('%04d-%02d-%02d', $year, $month, $day) : null;
     }
 
     /** Seven or eight digits count as an ID only when the check digit fits once the lost zeros are back. */

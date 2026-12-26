@@ -16,8 +16,6 @@ final class SheetColumnDetector
 
     private const SAMPLE_LENGTH = 50;
 
-    private const OPTIONAL = ['governorate', 'amount', 'currency', 'date'];
-
     public function __construct(
         private readonly SheetCellParser $cells,
         private readonly SheetHeaderDetector $headers,
@@ -25,22 +23,25 @@ final class SheetColumnDetector
     ) {}
 
     /** @param  array<string, int>  $forced  role => zero-based column, SheetColumns::NONE for «none» (SheetCheckOptions::$columns) */
-    public function detect(RawSheet $sheet, array $forced = []): SheetColumns
+    public function detect(RawSheet $sheet, array $forced = [], ?SheetProfileColumns $profile = null): SheetColumns
     {
-        $headerRow = $this->headers->headerRow($sheet);
+        $profile ??= SheetProfileColumns::payments();
+        $headerRow = $this->headers->headerRow($sheet, $profile);
         $header = $headerRow === null ? [] : $sheet->rows[$headerRow];
         $body = array_filter($sheet->rows, fn (int $number): bool => $number > ($headerRow ?? 0), ARRAY_FILTER_USE_KEY);
         $sample = array_slice($body, 0, self::SAMPLE_ROWS, true);
         $free = $this->freeColumns($sheet->width, $forced);
 
-        $id = $this->choose('id', $sheet->width, $forced, fn (): ?int => $this->content->idColumn($sample, $header, $free));
+        $id = $this->choose('id', $sheet->width, $forced, fn (): ?int => $this->content->idColumn($sample, $header, $free, $profile));
         $free = $this->without($free, $id);
-        $name = $this->choose('name', $sheet->width, $forced, fn (): ?int => $this->content->nameColumn($sample, $header, $free));
+        $name = $this->choose('name', $sheet->width, $forced, fn (): ?int => $this->content->nameColumn($sample, $header, $free, $profile));
         $free = $this->without($free, $name);
         $people = $this->peopleRows($sample, $name, $id);
-        $serial = $this->content->serialColumn($people, $header, $free);
+        $serial = $this->content->serialColumn($people, $header, $free, $profile);
         $free = $this->without($free, $serial);
-        $optional = $this->optionalColumns($people, $header, $free, $sheet->width, $forced, $name ?? $id ?? 0);
+        // In a saved list one filled cell is enough, wherever it stands: what a column holds is kept, not weighed.
+        $rows = $profile->isList() ? $body : $people;
+        $optional = $this->optionalColumns($rows, $header, $free, $sheet->width, $forced, $name ?? $id ?? 0, $profile);
 
         return new SheetColumns(
             $headerRow,
@@ -48,10 +49,11 @@ final class SheetColumnDetector
             $id,
             $serial,
             $optional['governorate'],
-            $optional['amount'],
-            $optional['currency'],
+            $optional['amount'] ?? null,
+            $optional['currency'] ?? null,
             $optional['date'],
             $this->columnList($header, $body, $sheet->width),
+            array_diff_key($optional, array_flip(SheetColumns::ROLES)),
         );
     }
 
@@ -112,17 +114,17 @@ final class SheetColumnDetector
     }
 
     /**
-     * @param  array<int, list<mixed>>  $people
+     * @param  array<int, list<mixed>>  $rows
      * @param  list<mixed>  $header
      * @param  list<int>  $free
      * @param  array<string, int>  $forced
-     * @return array<string, int|null> by role of self::OPTIONAL
+     * @return array<string, int|null> by optional role of the profile
      */
-    private function optionalColumns(array $people, array $header, array $free, int $width, array $forced, int $anchor): array
+    private function optionalColumns(array $rows, array $header, array $free, int $width, array $forced, int $anchor, SheetProfileColumns $profile): array
     {
         $chosen = [];
-        foreach (self::OPTIONAL as $role) {
-            $chosen[$role] = $this->choose($role, $width, $forced, fn (): ?int => $this->byHeader($role, $people, $header, $free, $anchor));
+        foreach ($profile->optionalRoles() as $role) {
+            $chosen[$role] = $this->choose($role, $width, $forced, fn (): ?int => $this->byHeader($role, $rows, $header, $free, $anchor, $profile));
             $free = $this->without($free, $chosen[$role]);
         }
 
@@ -130,28 +132,36 @@ final class SheetColumnDetector
     }
 
     /**
-     * @param  array<int, list<mixed>>  $people
+     * @param  array<int, list<mixed>>  $rows
      * @param  list<mixed>  $header
      * @param  list<int>  $free
      */
-    private function byHeader(string $role, array $people, array $header, array $free, int $anchor): ?int
+    private function byHeader(string $role, array $rows, array $header, array $free, int $anchor, SheetProfileColumns $profile): ?int
     {
-        $matching = array_filter($free, fn (int $column): bool => $this->headers->matches($role, $header[$column] ?? null)
-            && $this->filledEnough($role, $people, $column));
+        $matching = array_filter($free, fn (int $column): bool => $this->headedAs($role, $header[$column] ?? null, $profile)
+            && $this->filledEnough($role, $rows, $column, $profile));
         usort($matching, fn (int $a, int $b): int => [abs($a - $anchor), $a] <=> [abs($b - $anchor), $b]);
 
         return $matching[0] ?? null;
     }
 
-    /**
-     * Half of the rows at least, which leaves a side table out; an amount column must also hold numbers.
-     *
-     * @param  array<int, list<mixed>>  $people
-     */
-    private function filledEnough(string $role, array $people, int $column): bool
+    /** A saved list keeps what it reads about a person, so «جوال الزوجة» must not pass for their own phone. */
+    private function headedAs(string $role, mixed $header, SheetProfileColumns $profile): bool
     {
-        $filled = array_filter(array_column($people, $column), fn (mixed $cell): bool => ! $this->cells->blank($cell));
-        if ($filled === [] || 2 * count($filled) < count($people)) {
+        return $this->headers->matches($role, $header, $profile)
+            && ! ($profile->isList() && $this->headers->aboutOtherPerson($header));
+    }
+
+    /**
+     * For the sheet check half of the rows at least, which leaves a side table out; an amount column must also hold
+     * numbers.
+     *
+     * @param  array<int, list<mixed>>  $rows
+     */
+    private function filledEnough(string $role, array $rows, int $column, SheetProfileColumns $profile): bool
+    {
+        $filled = array_filter(array_column($rows, $column), fn (mixed $cell): bool => ! $this->cells->blank($cell));
+        if ($filled === [] || (! $profile->isList() && 2 * count($filled) < count($rows))) {
             return false;
         }
         if ($role !== 'amount') {

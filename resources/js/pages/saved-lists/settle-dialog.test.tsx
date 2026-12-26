@@ -1,0 +1,187 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ConfirmProvider } from '@/components/confirm-provider';
+import '@/test/dom';
+import type { Candidates, ListRow } from '@/lib/saved-lists';
+import { inertia, resetInertia } from '@/test/inertia';
+import { SettleDialog } from './settle-dialog';
+
+vi.mock('@inertiajs/react', async () =>
+    (await import('@/test/inertia')).inertiaMock(),
+);
+vi.mock('@/routes/saved-lists', () => ({ preview: {}, store: {} }));
+vi.mock('@/routes/saved-lists/rows', () => ({
+    candidates: { url: () => '/candidates' },
+    search: { url: () => '/search' },
+    link: { url: () => '/link' },
+    add: { url: () => '/add' },
+}));
+vi.mock('@/routes/persons', () => ({
+    show: { url: (id: number) => `/persons/${id}` },
+}));
+vi.mock('@/routes/case-studies', () => ({ lookupPerson: {} }));
+
+beforeEach(resetInertia);
+
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
+
+const row: ListRow = {
+    id: 4,
+    row_number: 3,
+    name: 'اسم تجريبي معلق',
+    national_id_text: null,
+    phone_text: null,
+    event_date: null,
+    event_date_label: null,
+    event_date_text: null,
+    task_text: null,
+    governorate_text: null,
+    cut: [],
+    wait: { value: 'possible_same', label: 'قد يكون مسجلاً في الهيكل' },
+    link: null,
+    person: null,
+    aid: null,
+};
+
+const candidates = (over: Partial<Candidates> = {}): Candidates => ({
+    candidates: [
+        {
+            person_id: 9,
+            name: 'مرشح تجريبي',
+            national_id: null,
+            birth_date: null,
+            phone: null,
+            governorate: null,
+            deleted: false,
+            relation: 'الاسم نفسه',
+            holds_id: false,
+        },
+    ],
+    outside: [],
+    more: 0,
+    add: { with_id: true, without_id: false, holder: null, blocked: null },
+    ...over,
+});
+
+async function open(answer: Candidates) {
+    const fetchSpy = vi
+        .fn()
+        .mockResolvedValueOnce(new Response(JSON.stringify(answer)));
+    vi.stubGlobal('fetch', fetchSpy);
+    render(
+        <ConfirmProvider>
+            <SettleDialog
+                listId={1}
+                row={row}
+                dateLabel="التاريخ"
+                onClose={() => {}}
+            />
+        </ConfirmProvider>,
+    );
+    await screen.findByRole('heading', { name: 'أقرب الأسماء في الهيكل' });
+
+    return fetchSpy;
+}
+
+const click = (name: string) =>
+    fireEvent.click(screen.getByRole('button', { name }));
+
+describe('SettleDialog', () => {
+    it('links the row to the chosen record', async () => {
+        await open(candidates());
+
+        click('هذا هو: مرشح تجريبي');
+
+        expect(inertia.router.put).toHaveBeenCalledWith(
+            '/link',
+            { person_id: 9 },
+            expect.anything(),
+        );
+    });
+
+    it('asks again before a new record when a name is near', async () => {
+        await open(candidates());
+
+        click('شخص جديد');
+        expect(inertia.router.post).not.toHaveBeenCalled();
+        fireEvent.click(await screen.findByRole('button', { name: 'إضافة' }));
+
+        await vi.waitFor(() =>
+            expect(inertia.router.post).toHaveBeenCalledWith(
+                '/add',
+                { with_id: true, confirmed: false },
+                expect.anything(),
+            ),
+        );
+    });
+
+    it('names the holder before adding without the ID', async () => {
+        await open(
+            candidates({
+                add: {
+                    with_id: false,
+                    without_id: true,
+                    holder: 'صاحب الرقم التجريبي',
+                    blocked: null,
+                },
+            }),
+        );
+
+        expect(screen.queryByRole('button', { name: 'شخص جديد' })).toBeNull();
+        click('شخص جديد بدون رقم الهوية');
+        expect(
+            await screen.findByText(/مسجل لـ «صاحب الرقم التجريبي»/),
+        ).toBeTruthy();
+        click('إضافة');
+
+        await vi.waitFor(() =>
+            expect(inertia.router.post).toHaveBeenCalledWith(
+                '/add',
+                { with_id: false, confirmed: true },
+                expect.anything(),
+            ),
+        );
+    });
+
+    it('says why nothing can be added and that no name is near', async () => {
+        await open(
+            candidates({
+                candidates: [],
+                add: {
+                    with_id: false,
+                    without_id: false,
+                    holder: null,
+                    blocked: 'لا يمكن إضافة هذا الاسم: الاسم ناقص',
+                },
+            }),
+        );
+
+        expect(screen.getByText('لا يوجد اسم قريب')).toBeTruthy();
+        expect(
+            screen.getByText('لا يمكن إضافة هذا الاسم: الاسم ناقص'),
+        ).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /شخص جديد/ })).toBeNull();
+    });
+
+    it('searches the registry with the text in the body', async () => {
+        const fetchSpy = await open(candidates());
+        fetchSpy.mockResolvedValueOnce(
+            new Response(JSON.stringify({ results: [], hint: null })),
+        );
+
+        fireEvent.change(screen.getByLabelText('ابحث في الهيكل'), {
+            target: { value: 'تجريبي' },
+        });
+        click('بحث');
+
+        expect(await screen.findByText('لا توجد نتائج في الهيكل')).toBeTruthy();
+        expect(fetchSpy.mock.calls[1][0]).toBe('/search');
+        expect((fetchSpy.mock.calls[1][1] as { body: string }).body).toBe(
+            JSON.stringify({ q: 'تجريبي' }),
+        );
+    });
+});

@@ -16,6 +16,8 @@ enum Permission: string implements HasArabicLabel
     case PersonsDelete = 'persons.delete';
     case PersonsExport = 'persons.export';
     case PersonsViewSources = 'persons.view_sources';
+    case SavedListsView = 'saved_lists.view';
+    case SavedListsManage = 'saved_lists.manage';
 
     case CaseStudiesView = 'case_studies.view';
     case CaseStudiesCreate = 'case_studies.create';
@@ -76,6 +78,8 @@ enum Permission: string implements HasArabicLabel
             self::PersonsDelete => 'حذف شخص',
             self::PersonsExport => 'تصدير الهيكل',
             self::PersonsViewSources => 'عرض مصادر البيانات',
+            self::SavedListsView => 'عرض الكشوفات المحفوظة',
+            self::SavedListsManage => 'إدارة الكشوفات المحفوظة',
             self::CaseStudiesView => 'عرض الدراسات',
             self::CaseStudiesCreate => 'إنشاء دراسة',
             self::CaseStudiesUpdate => 'تعديل دراسة',
@@ -124,7 +128,7 @@ enum Permission: string implements HasArabicLabel
     public function group(): PermissionGroup
     {
         return match (true) {
-            str_starts_with($this->value, 'persons.') => PermissionGroup::Persons,
+            str_starts_with($this->value, 'persons.'), str_starts_with($this->value, 'saved_lists.') => PermissionGroup::Persons,
             str_starts_with($this->value, 'case_studies.'), str_starts_with($this->value, 'correspondences.') => PermissionGroup::CaseStudies,
             str_starts_with($this->value, 'disbursements.') => PermissionGroup::Disbursements,
             str_starts_with($this->value, 'external_cases.') => PermissionGroup::ExternalCases,

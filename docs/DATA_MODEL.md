@@ -47,6 +47,10 @@ erDiagram
     org_tasks ||--o{ person_roles : "resolved task"
     committees ||--o{ person_roles : "member of"
     persons ||--o{ case_studies : "subject of"
+    saved_lists ||--o{ saved_list_files : "read from"
+    saved_lists ||--o{ saved_list_rows : "holds"
+    saved_list_files ||--o{ saved_list_rows : "wrote"
+    persons |o--o{ saved_list_rows : "is meant by"
     governorates ||--o{ case_studies : "reporting"
     users ||--o{ persons : "created or updated"
     users ||--o{ case_studies : "created or disbursed or rejected"
@@ -897,6 +901,50 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 ---
 
+### 3.19 الكشوفات المحفوظة (`saved_lists` و`saved_list_files` و`saved_list_rows`)
+
+الكشف المحفوظ وأوراقه وأسطره كما كتبها الملف (FR-SL). لا حذف soft، ولا تدخل في نسخة البيانات، ولا عمود محافظة أو مهمة مرجعي فيها.
+
+**`saved_lists`**
+
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| `name` | `string(150)` | اسم الكشف |
+| `name_key` | `string(150)` `utf8mb4_bin` | الاسم بعد التوحيد؛ فريد `uq_saved_lists_name` |
+| `kind` | `string(20)` `ascii_bin` | `SavedListKind`، ولا يتغير بعد الحفظ |
+| `created_by` | FK `SET NULL` | `idx_saved_lists_created_by` |
+
+**`saved_list_files`**
+
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| `saved_list_id` | FK `CASCADE` | `idx_saved_list_files_list` |
+| `file_sha256`, `sheet_index` | `char(64)` و`unsigned smallint` | فريد معاً `uq_saved_list_files_sheet`: الورقة تُحفظ مرة واحدة |
+| `file_name` | `string(190)` | |
+| `rows_count`, `ignored_count` | `unsigned int` | |
+| `created_by` | FK `SET NULL` | `idx_saved_list_files_created_by` |
+
+**`saved_list_rows`**
+
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| `saved_list_id` | FK `CASCADE` | `idx_saved_list_rows_list` |
+| `saved_list_file_id` | FK `CASCADE` | فريد مع `row_number`: `uq_saved_list_rows_row` |
+| `row_number` | `unsigned int` | سطر Excel |
+| `name`, `search_name` | `string(190)` null و`string(255)` | الاسم كما في الملف، وصيغة البحث |
+| `national_id`, `national_id_text`, `phone_text` | `string` null | الرقم المقروء، ونصا الملف |
+| `event_date`, `event_date_text` | `date` null و`string(40)` null | |
+| `task_text`, `governorate_text` | `string` null | |
+| `cut_fields` | `json` null | أسماء الأعمدة التي قُص نصها |
+| `person_id` | FK `RESTRICT`، null | `idx_saved_list_rows_person` |
+| `link_source`, `wait_reason` | `string` `ascii_bin` null | `SavedListLinkSource` و`SavedListWaitReason` |
+
+قاعدة: `person_id` فارغ ⇔ `link_source` فارغ ⇔ `wait_reason` غير فارغ. لا فريد على (الكشف، الشخص)، فقد يتكرر الشخص في كشف. الفهرس `idx_saved_list_rows_waiting` (`saved_list_id`, `wait_reason`). علامة «شهيد» تُشتق من الأسطر المربوطة في كشوفات `martyrs` ولا تُخزَّن.
+
+الـ migrations: `2026_12_26_100001_create_saved_lists_tables` (ثلاثة جداول جديدة، بلا تغيير جدول قائم) و`2026_12_26_100002_add_saved_lists_permissions` (بيانات فقط).
+
+---
+
 ## 4. الـ Enums
 
 كلها `string` backed enums تحت `App\Enums`، وفي كل واحد `label(): string` يعيد النص العربي. الأعمدة المقابلة `VARCHAR` (القسم 2.5). كل enum له اختبار وحدة يتأكد أن لكل case تسمية غير فارغة.
@@ -1039,6 +1087,41 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | `disbursed`، `rejected` | `in_batch` (تراجع الأدمن بسبب) |
 
 لا قرار للمحافظة بعد #365: الحالة تُنشأ `governorate_approved` ويكتب الكود المرحلة صراحةً عند الإدخال، والقيمة الافتراضية للعمود `status` هي `governorate_approved`. القيمتان القديمتان `pending_governorate` و`governorate_declined` لم تعودا في الـ enum، وحوّلهما الـ migration `2026_12_24_100002` إلى `governorate_approved` بتحديث واحد دون المساس بـ `updated_at`. التعديل والحذف مسموحان فقط وهي `governorate_approved` وبلا كشف (`batch_id` فارغ)، والفحص يُعاد على الصف المقفول داخل الـ transaction. قيد التدقيق القديم يبقى بقيمه القديمة وتُعرض تسميتها بالعربية.
+
+### 4.13 `App\Enums\SavedListKind`
+
+| القيمة | التسمية | تسمية عمود التاريخ |
+|---|---|---|
+| `martyrs` | شهداء | تاريخ الاستشهاد |
+| `general` | عام | التاريخ |
+
+### 4.14 `App\Enums\SavedListLinkSource`
+
+| القيمة | التسمية |
+|---|---|
+| `id` | برقم الهوية |
+| `phone` | بالاسم والجوال |
+| `added` | أضافه هذا الكشف |
+| `user` | ربط يدوي |
+
+### 4.15 `App\Enums\SavedListWaitReason`
+
+| القيمة | التسمية |
+|---|---|
+| `no_name` | السطر بلا اسم |
+| `name_cut` | الاسم طويل جداً وقُص |
+| `short_name` | الاسم أقل من ثلاثة أسماء |
+| `bad_id` | رقم الهوية غير صحيح |
+| `id_other_name` | رقم الهوية مسجل باسم مختلف |
+| `id_shared` | أكثر من سجل بهذا الرقم |
+| `id_deleted` | صاحب رقم الهوية محذوف من الهيكل |
+| `namesake` | يوجد أكثر من سجل بهذا الاسم |
+| `possible_same` | قد يكون مسجلاً في الهيكل |
+| `needs_check` | يحتاج تأكيداً قبل الإضافة |
+| `deleted_same_name` | يوجد سجل محذوف بالاسم نفسه |
+| `repeated_in_file` | مكرر في الملف |
+| `add_failed` | تعذرت الإضافة إلى الهيكل |
+| `unlinked` | فُك الربط |
 
 ---
 
@@ -1622,6 +1705,16 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | Q28 | فحص الكشوفات: حالات أشخاص إنسانيين (كل الحالات، وحصر العرض في PHP) | `SELECT <cols> FROM external_cases WHERE external_person_id IN (?, ...) AND deleted_at IS NULL` | `idx_external_cases_person_status` | `type=range`/`ref` |
 | Q29 | فحص الكشوفات: كل المستلمين بالاسم والهوية المجمَّدين | `SELECT person_id, <الاسم والهوية من person_snapshot> FROM case_studies WHERE status = 'disbursed' AND deleted_at IS NULL` | `idx_case_studies_status_created` | `type=ref` |
 | Q30 | فحص الكشوفات: كل مستلمي الحالات الإنسانية | `SELECT external_person_id, <الحقلان المجمَّدان> FROM external_cases WHERE status = 'disbursed' AND deleted_at IS NULL` | `idx_external_cases_status_letter_date` | `type=ref` |
+| Q31 | الكشوفات المحفوظة: قائمة الكشوفات وأعداد صفحتها | `SELECT * FROM saved_lists ORDER BY id DESC LIMIT ?` ثم تجميع `saved_list_rows WHERE saved_list_id IN (...)` | `PRIMARY` و`idx_saved_list_rows_list` | `type=index`/`range`/`ref` |
+| Q32 | أسطر كشف بترتيبها (صفحة، ودفعات 500 للتنزيل) | `SELECT * FROM saved_list_rows WHERE saved_list_id = ? [AND id > ?] ORDER BY id LIMIT ?` | `idx_saved_list_rows_list` | `type=ref`/`range` |
+| Q33 | الأسطر المعلقة في كشف | `... WHERE saved_list_id = ? AND wait_reason IS NOT NULL` | `idx_saved_list_rows_waiting` | `type=range` |
+| Q34 | أسطر الشهداء لشخص (علامة «شهيد») | `saved_list_rows JOIN saved_lists WHERE person_id = ? AND saved_lists.kind = 'martyrs'` | `idx_saved_list_rows_person` ثم `PRIMARY` | `type=ref` و`eq_ref` |
+| Q35 | هل حُفظت الورقة | `SELECT * FROM saved_list_files WHERE file_sha256 = ? AND sheet_index = ?` | `uq_saved_list_files_sheet` | `type=const` |
+| Q36 | هل الاسم مستعمل | `SELECT 1 FROM saved_lists WHERE name_key = ?` | `uq_saved_lists_name` | `type=const` |
+| Q37 | محذوفون بالاسم نفسه (دفعات) | `SELECT search_name FROM persons WHERE (deleted_at IS NOT NULL) = 1 AND search_name IN (...)` | `idx_persons_is_deleted` | `type=ref` |
+| Q38 | جوالات وبطاقات أشخاص بالمعرّف | `SELECT <cols> FROM persons WHERE id IN (?, ...)` | `PRIMARY` | `type=range` |
+
+**الكشوفات المحفوظة (FR-SL، Q31-Q38، الاختبار `tests/Feature/Explain/SavedListExplainTest.php` لـ Q31-Q37):** البحث داخل الكشف بتسعة أرقام على `national_id`، وإلا بكل كلمة في `search_name`، محصوراً بـ `saved_list_id`. قراءات المطابقة نفسها هي قراءات فحص الكشوفات (Q21-Q30).
 
 **فحص الكشوفات (FR-SC، Q21-Q30، الاختبار `tests/Feature/Explain/SheetCheckExplainTest.php`):** خطوات Q21 تقرأ سجل الهيكل **كله عمداً** بالمفتاح الأساسي (5000 صف للجملة، وهو استثناء من حد الصفحة لأنها ليست صفحة)، والمطابقة كلها (الأسماء والكتابات الأخرى والهوية الخام) تجري في PHP، فلا يدخل اسم من الملف في نص SQL. من `person_snapshot` لا يخرج من القاعدة إلا الاسم والهوية. لا كاش، والقراءات تُعاد مع كل فحص وتنزيل.
 
@@ -1745,6 +1838,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `auth` | دخول ناجح/فاشل (اسم المستخدم المحاول لا يُسجَّل إن لم يكن موجوداً)، خروج، قفل |
 | `user` | إنشاء، تعطيل، إعادة كلمة سر، تغيير الأدوار والصلاحيات |
 | `settings` | تعديل (بلا قيمة صورة الترويسة) |
+| `person` (موضوع «كشف محفوظ») | حفظ كشف (`imported`) بنوعه وأعداده، وتعديل اسمه (قديم وجديد)، وربط سطر أو إضافته أو فك ربطه أو حذفه أو تعديل تاريخه (الإجراء ورقم السطر والسجل)، وحذف الكشف (الأعداد). لا اسم أي شخص. الأشخاص المضافون لهم قيد `created` العادي |
 | `lookup` | تعديل قيم مرجعية |
 | `data_review` | حل مراجعة |
 | `import` | بداية ونهاية تشغيلة (الأعداد فقط) |

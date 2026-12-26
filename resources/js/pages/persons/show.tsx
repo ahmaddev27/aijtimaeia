@@ -28,9 +28,11 @@ import { usePartialPage } from '@/hooks/use-partial-page';
 import { useQueryTab } from '@/hooks/use-query-tab';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
+import type { Martyr } from '@/lib/case-study';
 import { index as reviewsIndex } from '@/routes/admin/data-reviews';
 import { create as createCaseStudy } from '@/routes/case-studies';
 import { destroy, edit, index, show } from '@/routes/persons';
+import { show as savedListShow } from '@/routes/saved-lists';
 import type { Auth, BreadcrumbItem } from '@/types';
 import type { PageErrors } from '@/types/ui';
 import { CaseStudiesTab } from './case-studies-tab';
@@ -63,6 +65,7 @@ type Person = {
     source: string;
     created_at: string | null;
     updated_at: string | null;
+    martyr?: Martyr | null;
 };
 
 type SourceEntry = {
@@ -102,7 +105,46 @@ const PERSON_TABS: readonly TabKey[] = [
     'sources',
 ];
 
-function DataTab({ person }: { person: Person }) {
+function MartyrLists({
+    lists,
+    canOpen,
+}: {
+    lists: Martyr['lists'];
+    canOpen: boolean;
+}) {
+    return (
+        <ul className="space-y-1">
+            {lists.map((list) => (
+                <li key={list.id} className="break-words">
+                    {canOpen ? (
+                        <Link
+                            href={savedListShow.url(list.id)}
+                            className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+                        >
+                            {list.name}
+                        </Link>
+                    ) : (
+                        list.name
+                    )}
+                    {list.date && (
+                        <>
+                            {' '}
+                            (<bdi dir="ltr">{list.date}</bdi>)
+                        </>
+                    )}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+function DataTab({
+    person,
+    canOpenLists,
+}: {
+    person: Person;
+    canOpenLists: boolean;
+}) {
     return (
         <div className="grid gap-4 lg:grid-cols-2">
             <DetailSection title="الهوية والتواصل" icon={IdCard}>
@@ -165,6 +207,23 @@ function DataTab({ person }: { person: Person }) {
                         label="كشف النثرية"
                         value={yesNo(person.in_allowance_list)}
                     />
+                    {person.martyr && (
+                        <>
+                            <DetailField
+                                label="تاريخ الاستشهاد"
+                                value={person.martyr.date ?? 'غير مسجل'}
+                            />
+                            <DetailField
+                                label="الكشف"
+                                value={
+                                    <MartyrLists
+                                        lists={person.martyr.lists}
+                                        canOpen={canOpenLists}
+                                    />
+                                }
+                            />
+                        </>
+                    )}
                 </DetailGrid>
             </DetailSection>
             <DetailSection
@@ -367,6 +426,7 @@ export default function PersonShow({
                     {person.needs_review && (
                         <Badge variant="danger">بحاجة مراجعة</Badge>
                     )}
+                    {person.martyr && <Badge variant="warning">شهيد</Badge>}
                     <div className="flex flex-wrap gap-2 sm:ms-auto">
                         {canCreateCaseStudy && (
                             <Button asChild className="min-h-11">
@@ -420,7 +480,12 @@ export default function PersonShow({
                 />
 
                 <div role="tabpanel" id={tabPanelId('person', tab)}>
-                    {tab === 'data' && <DataTab person={person} />}
+                    {tab === 'data' && (
+                        <DataTab
+                            person={person}
+                            canOpenLists={can('saved_lists.view')}
+                        />
+                    )}
                     {tab === 'roles' && (
                         <RolesTab
                             personId={person.id}

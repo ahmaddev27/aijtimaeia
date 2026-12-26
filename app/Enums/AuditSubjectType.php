@@ -21,6 +21,7 @@ use App\Models\MemberRequest;
 use App\Models\OrgTask;
 use App\Models\Person;
 use App\Models\Region;
+use App\Models\SavedList;
 use App\Models\Sector;
 use App\Models\Setting;
 use App\Models\User;
@@ -52,6 +53,7 @@ enum AuditSubjectType: string implements HasArabicLabel
     case MemberRequest = 'member_request';
     case BudgetEntry = 'budget_entry';
     case BudgetFund = 'budget_fund';
+    case SavedList = 'saved_list';
 
     public function label(): string
     {
@@ -79,6 +81,7 @@ enum AuditSubjectType: string implements HasArabicLabel
             self::MemberRequest => 'طلب عضو',
             self::BudgetEntry => 'حركة موازنة',
             self::BudgetFund => 'صندوق موازنة',
+            self::SavedList => 'كشف محفوظ',
         };
     }
 
@@ -109,6 +112,7 @@ enum AuditSubjectType: string implements HasArabicLabel
             self::MemberRequest => MemberRequest::class,
             self::BudgetEntry => GovernorateBudgetEntry::class,
             self::BudgetFund => BudgetFund::class,
+            self::SavedList => SavedList::class,
         };
     }
 

@@ -27,6 +27,8 @@ const STAFF_SCREENS = [
     ['case-studies-create', '/case-studies/create'],
     ['case-studies-import', '/case-studies/import'],
     ['sheet-check', '/sheet-check'],
+    ['saved-lists', '/saved-lists'],
+    ['saved-lists-create', '/saved-lists/create'],
     ['disbursements-lookup', '/disbursements'],
     ['disbursements-pending', '/disbursements/pending'],
     ['correspondences-list', '/correspondences'],
@@ -175,9 +177,12 @@ function inspectPage({ minTarget, tolerance }) {
         })
         .map((el) => describe(el));
     window.scrollTo(0, 0);
+    const trail = document.querySelector('[data-slot=breadcrumb-list]');
+    const header = trail?.closest('header');
 
     return {
         covered,
+        trailBreaksOut: Boolean(header && trail.getBoundingClientRect().height > header.clientHeight),
         scrollWidth: root.scrollWidth,
         innerWidth: window.innerWidth,
         wide,
@@ -201,6 +206,10 @@ function problemsOf(result) {
         if (NUMERIC_FIELD.test(field.label) && field.inputmode !== 'numeric' && !isPersonsSearch) {
             problems.push(`numeric field without inputmode=numeric: ${field.what}`);
         }
+    }
+
+    if (result.trailBreaksOut) {
+        problems.push('the page trail does not fit in the header');
     }
 
     for (const what of result.covered) {

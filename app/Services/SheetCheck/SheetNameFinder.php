@@ -17,15 +17,16 @@ final class SheetNameFinder
      * @param  array<string, string>  $names  ref => the living names, one per line
      * @param  array<string, list<string>>  $frozen  ref => names frozen in paid records
      * @param  array<string, true>  $paid  by ref
+     * @param  bool  $nearForEveryName  also look for near names of a name that somebody has exactly
      */
-    public function find(array $keys, array $names, array $frozen, array $paid): SheetRelatedPeople
+    public function find(array $keys, array $names, array $frozen, array $paid, bool $nearForEveryName = false): SheetRelatedPeople
     {
         $found = new SheetRelatedPeople;
         $index = new SheetNameIndex($this->matcher, $keys);
         $this->paid($found, $index, $names, $frozen, $paid);
         $held = $this->exact($found, $index, $names);
 
-        $rest = array_values(array_filter($keys, fn (string $key): bool => ! isset($held[$key])));
+        $rest = array_values(array_filter($keys, fn (string $key): bool => $nearForEveryName || ! isset($held[$key])));
         if ($rest !== []) {
             $this->near($found, new SheetNameIndex($this->matcher, $rest), $names, $paid);
         }

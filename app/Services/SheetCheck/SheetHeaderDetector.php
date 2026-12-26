@@ -32,22 +32,15 @@ final class SheetHeaderDetector
 
     private const SERIAL_SIGN = '#';
 
-    /** Role => words or phrases a header may hold. */
-    private const WORDS = [
-        'id' => ['الهوية', 'هوية', 'الرقم الوطني', 'رقم الوطنية', 'ID'],
-        'governorate' => ['المحافظة', 'محافظة'],
-        'amount' => ['المبلغ', 'مبلغ', 'القيمة', 'قيمة'],
-        'currency' => ['العملة', 'عملة'],
-        'date' => ['التاريخ', 'تاريخ'],
-    ];
+    private const DATE_WORDS = ['التاريخ', 'تاريخ'];
 
     private const NOT_A_PAYMENT_DATE = ['الميلاد', 'ميلاد'];
 
     /** @var array<string, string> phrase => its search form: the same lists are compared with every row of the sheet */
     private array $forms = [];
 
-    /** @param  string  $role  'serial' or a key of SheetColumns::ROLES other than 'name' */
-    public function matches(string $role, mixed $cell): bool
+    /** @param  string  $role  'serial' or a role of the profile other than 'name' */
+    public function matches(string $role, mixed $cell, ?SheetProfileColumns $profile = null): bool
     {
         $key = $this->key($cell);
         if ($role === 'serial') {
@@ -57,7 +50,7 @@ final class SheetHeaderDetector
             return false;
         }
 
-        return $this->holds($key, self::WORDS[$role] ?? []);
+        return $this->holds($key, ($profile ?? SheetProfileColumns::payments())->words($role));
     }
 
     /** 2 = a name header as it is usually written, 1 = it says «اسم», 0 = nothing, -1 = it is about somebody else. */
@@ -79,12 +72,13 @@ final class SheetHeaderDetector
     }
 
     /** The Excel row number of the header, or null when the sheet has none. */
-    public function headerRow(RawSheet $sheet): ?int
+    public function headerRow(RawSheet $sheet, ?SheetProfileColumns $profile = null): ?int
     {
+        $profile ??= SheetProfileColumns::payments();
         $top = array_slice($sheet->rows, 0, self::SCAN_ROWS, true);
 
         return $this->firstRow($top, fn (array $cells): bool => $this->hasListedHeader($cells))
-            ?? $this->firstRow($top, fn (array $cells): bool => $this->countHeaderWords($cells) >= 2);
+            ?? $this->firstRow($top, fn (array $cells): bool => $this->countHeaderWords($cells, $profile) >= 2);
     }
 
     /**
@@ -115,23 +109,24 @@ final class SheetHeaderDetector
     }
 
     /** @param  list<mixed>  $cells */
-    private function countHeaderWords(array $cells): int
+    private function countHeaderWords(array $cells, SheetProfileColumns $profile): int
     {
-        return count(array_filter($cells, fn (mixed $cell): bool => $this->isHeaderWord($cell)));
+        return count(array_filter($cells, fn (mixed $cell): bool => $this->isHeaderWord($cell, $profile)));
     }
 
     /** A cell with digits is data or a title with a date, never a header. */
-    private function isHeaderWord(mixed $cell): bool
+    private function isHeaderWord(mixed $cell, SheetProfileColumns $profile): bool
     {
         $key = $this->key($cell);
         if (preg_match('/\d/', $key) === 1) {
             return false;
         }
-        if ($this->holds($key, self::NAME_WORDS)) {
+        // A martyrs list takes only its own date column, but any date heading still shows where the header is.
+        if ($this->holds($key, self::NAME_WORDS) || ($profile->isList() && $this->holds($key, self::DATE_WORDS))) {
             return true;
         }
-        foreach (['serial', ...array_keys(self::WORDS)] as $role) {
-            if ($this->matches($role, $cell)) {
+        foreach (['serial', ...array_diff($profile->roles(), ['name'])] as $role) {
+            if ($this->matches($role, $cell, $profile)) {
                 return true;
             }
         }

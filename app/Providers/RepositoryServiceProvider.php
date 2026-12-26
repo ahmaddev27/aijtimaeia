@@ -38,6 +38,7 @@ use App\Repositories\Contracts\PersonRepository;
 use App\Repositories\Contracts\PersonRoleRepository;
 use App\Repositories\Contracts\PersonSearchRepository;
 use App\Repositories\Contracts\RoleRepository;
+use App\Repositories\Contracts\SavedListRepository;
 use App\Repositories\Contracts\SettingsRepository;
 use App\Repositories\Contracts\SheetCheckRepository;
 use App\Repositories\Contracts\UserRepository;
@@ -77,6 +78,7 @@ use App\Repositories\Eloquent\EloquentPersonRepository;
 use App\Repositories\Eloquent\EloquentPersonRoleRepository;
 use App\Repositories\Eloquent\EloquentPersonSearchRepository;
 use App\Repositories\Eloquent\EloquentRoleRepository;
+use App\Repositories\Eloquent\EloquentSavedListRepository;
 use App\Repositories\Eloquent\EloquentSettingsRepository;
 use App\Repositories\Eloquent\EloquentSheetCheckRepository;
 use App\Repositories\Eloquent\EloquentUserRepository;
@@ -133,6 +135,7 @@ class RepositoryServiceProvider extends ServiceProvider
         CorrespondenceRepository::class => EloquentCorrespondenceRepository::class,
         CorrespondenceStudyRepository::class => EloquentCorrespondenceStudyRepository::class,
         SheetCheckRepository::class => EloquentSheetCheckRepository::class,
+        SavedListRepository::class => EloquentSavedListRepository::class,
     ];
 
     /** Contracts that remember an answer for one request, so every service of the request shares one instance. */

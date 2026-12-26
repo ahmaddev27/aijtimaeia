@@ -24,6 +24,21 @@ it('puts the right limiter on each route that had none', function (string $route
     'sheet check page' => ['sheet-check.index', 'sheet-check'],
     'sheet check' => ['sheet-check.check', 'sheet-check'],
     'sheet check download' => ['sheet-check.export', 'export'],
+    'saved lists page' => ['saved-lists.index', 'details'],
+    'saved list create page' => ['saved-lists.create', 'details'],
+    'saved list preview' => ['saved-lists.preview', 'saved-lists'],
+    'saved list save' => ['saved-lists.store', 'saved-lists'],
+    'saved list page' => ['saved-lists.show', 'details'],
+    'saved list rename' => ['saved-lists.update', 'details'],
+    'saved list delete' => ['saved-lists.destroy', 'details'],
+    'saved list download' => ['saved-lists.export', 'export'],
+    'saved list candidates' => ['saved-lists.rows.candidates', 'saved-lists'],
+    'saved list search' => ['saved-lists.rows.search', 'search'],
+    'saved list link' => ['saved-lists.rows.link', 'details'],
+    'saved list add' => ['saved-lists.rows.add', 'details'],
+    'saved list unlink' => ['saved-lists.rows.unlink', 'details'],
+    'saved list row date' => ['saved-lists.rows.update', 'details'],
+    'saved list row removal' => ['saved-lists.rows.destroy', 'details'],
 ]);
 
 it('no longer gives the data review export its own 10 a minute limit', function () {

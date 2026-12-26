@@ -207,7 +207,7 @@ it('pages the change history', function () {
             ->loadDeferredProps('history', fn (Assert $p) => $p->has('history.data', 5)->where('history.page', 2)->where('history.has_more', false)));
 });
 
-it('loads the first page in at most three queries', function () {
+it('loads the first page in at most four queries', function () {
     Queue::fake();
     $governorate = Governorate::factory()->create();
     $person = Person::factory()->create(['governorate_id' => $governorate->id]);
@@ -227,7 +227,7 @@ it('loads the first page in at most three queries', function () {
     DB::enableQueryLog();
     $this->get(route('persons.show', $person))->assertOk();
 
-    expect(count(DB::getQueryLog()))->toBeLessThanOrEqual(3);
+    expect(count(DB::getQueryLog()))->toBeLessThanOrEqual(4);
 });
 
 it('says why the person needs review: open types with counts, and the ID status', function () {

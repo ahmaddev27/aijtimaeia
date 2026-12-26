@@ -19,18 +19,18 @@ final class SheetContentDetector
      * @param  list<mixed>  $header  cells of the header row, empty without one
      * @param  list<int>  $free  columns that may still be taken
      */
-    public function idColumn(array $rows, array $header, array $free): ?int
+    public function idColumn(array $rows, array $header, array $free, ?SheetProfileColumns $profile = null): ?int
     {
         $ranked = [];
         foreach ($free as $column) {
             if ($this->headers->aboutOtherPerson($header[$column] ?? null)) {
                 continue;
             }
-            $profile = $this->profile($rows, $column);
-            $byHeader = $this->headers->matches('id', $header[$column] ?? null)
-                && $profile['filled'] > 0 && ! $this->readsAsPhones($profile, 0.8);
-            if ($byHeader || $this->looksLikeIds($profile)) {
-                $ranked[$column] = [(int) $byHeader, $profile['valid']];
+            $stats = $this->profile($rows, $column);
+            $byHeader = $this->headers->matches('id', $header[$column] ?? null, $profile)
+                && $stats['filled'] > 0 && ! $this->readsAsPhones($stats, 0.8);
+            if ($byHeader || $this->looksLikeIds($stats)) {
+                $ranked[$column] = [(int) $byHeader, $stats['valid']];
             }
         }
 
@@ -42,15 +42,16 @@ final class SheetContentDetector
      * @param  list<mixed>  $header
      * @param  list<int>  $free
      */
-    public function nameColumn(array $rows, array $header, array $free): ?int
+    public function nameColumn(array $rows, array $header, array $free, ?SheetProfileColumns $profile = null): ?int
     {
+        $profile ??= SheetProfileColumns::payments();
         $pool = [];
         foreach ($free as $column) {
             $score = $this->headers->nameScore($header[$column] ?? null);
-            $profile = $this->profile($rows, $column);
-            $listed = $score === 2 && $profile['filled'] > 0;
-            if ($score >= 0 && ($listed || ($this->looksLikeNames($profile) && ! $this->headedOtherwise($header[$column] ?? null)))) {
-                $pool[$column] = [$score, $profile];
+            $stats = $this->profile($rows, $column);
+            $listed = $score === 2 && $stats['filled'] > 0;
+            if ($score >= 0 && ($listed || ($this->looksLikeNames($stats) && ! $this->headedOtherwise($header[$column] ?? null, $profile)))) {
+                $pool[$column] = [$score, $stats];
             }
         }
         if ($pool === []) {
@@ -65,13 +66,13 @@ final class SheetContentDetector
      * @param  list<mixed>  $header
      * @param  list<int>  $free
      */
-    public function serialColumn(array $rows, array $header, array $free): ?int
+    public function serialColumn(array $rows, array $header, array $free, ?SheetProfileColumns $profile = null): ?int
     {
         $ranked = [];
         foreach ($free as $column) {
             $numbers = $this->wholeNumbers($rows, $column);
             // A sheet sorted after numbering no longer counts up, so its header is enough.
-            $byHeader = $numbers !== [] && $this->headers->matches('serial', $header[$column] ?? null);
+            $byHeader = $numbers !== [] && $this->headers->matches('serial', $header[$column] ?? null, $profile);
             $countsUp = $this->countsUp($numbers);
             if ($byHeader || $countsUp) {
                 $ranked[$column] = [(int) $byHeader, (int) $countsUp];
@@ -117,10 +118,10 @@ final class SheetContentDetector
         return $winner;
     }
 
-    private function headedOtherwise(mixed $header): bool
+    private function headedOtherwise(mixed $header, SheetProfileColumns $profile): bool
     {
-        foreach (['serial', 'id', 'governorate', 'amount', 'currency', 'date'] as $role) {
-            if ($this->headers->matches($role, $header)) {
+        foreach (['serial', ...array_diff($profile->roles(), ['name'])] as $role) {
+            if ($this->headers->matches($role, $header, $profile)) {
                 return true;
             }
         }
