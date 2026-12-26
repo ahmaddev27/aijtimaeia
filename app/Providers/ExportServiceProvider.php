@@ -20,6 +20,7 @@ use App\Services\Export\Definitions\IntakeTicketsExport;
 use App\Services\Export\Definitions\ListReportExport;
 use App\Services\Export\Definitions\PendingCaseStudiesExport;
 use App\Services\Export\Definitions\PersonsExport;
+use App\Services\Export\Definitions\SheetCheckResultExport;
 use App\Services\Export\Definitions\StructureReportExport;
 use App\Services\Export\Definitions\TaskReportExport;
 use App\Services\Export\ExportDefinition;
@@ -52,6 +53,7 @@ class ExportServiceProvider extends ServiceProvider
         IntakeTicketsExport::class,
         IntakeTicketLogExport::class,
         BudgetReportExport::class,
+        SheetCheckResultExport::class,
     ];
 
     public function register(): void

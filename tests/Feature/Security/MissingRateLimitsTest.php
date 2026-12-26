@@ -21,6 +21,9 @@ it('puts the right limiter on each route that had none', function (string $route
     'case study import template' => ['case-studies.import.template', 'case-study-import'],
     'case study import preview' => ['case-studies.import.preview', 'case-study-import'],
     'case study import store' => ['case-studies.import.store', 'case-study-import'],
+    'sheet check page' => ['sheet-check.index', 'sheet-check'],
+    'sheet check' => ['sheet-check.check', 'sheet-check'],
+    'sheet check download' => ['sheet-check.export', 'export'],
 ]);
 
 it('no longer gives the data review export its own 10 a minute limit', function () {

@@ -88,6 +88,7 @@ class E2eSeeder extends Seeder
         $this->seedTicketHistory($governorates['a'], $admin);
         $this->seedFieldCorrespondence($governorates, $admin);
         $this->seedGovernorateHome($governorates['a'], $admin);
+        $this->seedSheetCheck($governorates['a'], $admin);
         $this->writeState();
     }
 
@@ -653,6 +654,37 @@ class E2eSeeder extends Seeder
         $rejected->forceFill(['governorate_id' => null, 'sender_governorate_id' => $governorate->id])->save();
 
         $this->state['governorate_home'] = ['disbursed' => 3, 'rejected' => 1, 'ils' => '250.00', 'usd' => '40.00'];
+    }
+
+    /**
+     * The people of the sheet-check spec: one paid once, one with no study, and two namesakes of whom one was paid. The
+     * studies are old, in dollars and on no governorate, so no month, budget line or letter of another spec counts them.
+     */
+    private function seedSheetCheck(Governorate $governorate, User $admin): void
+    {
+        $person = fn (string $name): Person => $this->createPerson($name, $governorate);
+        $paid = $person('غسان رفيق النعناعي');
+        $unpaid = $person('نبيلة شوقي الزعتري');
+        $twin = $person('مروان طلال الفستقي');
+        $person('مروان طلال الفستقي');
+
+        $this->state['sheet_check'] = [
+            'paid' => ['name' => $paid->full_name, 'number' => $this->sheetCheckStudy($paid, 190, $admin)->outgoing_number],
+            'unpaid' => ['name' => $unpaid->full_name],
+            'twin' => ['name' => $twin->full_name, 'national_id' => $twin->national_id],
+        ];
+        $this->sheetCheckStudy($twin, 191, $admin);
+    }
+
+    private function sheetCheckStudy(Person $person, int $offset, User $admin): CaseStudy
+    {
+        $study = $this->study($person, $offset, 'disbursed', $admin);
+        $study->forceFill([
+            'amount' => 120, 'currency' => Currency::Usd, 'governorate_id' => null,
+            'disbursed_at' => '2025-03-10 09:00:00', 'created_at' => '2025-03-01 09:00:00',
+        ])->save();
+
+        return $study;
     }
 
     private function writeState(): void

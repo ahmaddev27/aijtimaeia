@@ -35,6 +35,8 @@ return [
             'time' => 'medium', 'created_at' => 'medium', 'used_at' => 'medium', 'revoked_at' => 'medium', 'last_failed_at' => 'medium', 'revoker' => 'text',
             'column' => 'medium', 'format' => 'text', 'allowed' => 'text', 'example' => 'text', 'housing_type' => 'medium', 'marital_status' => 'medium', 'task_title' => 'text', 'housing_condition' => 'text', 'case_description' => 'text',
             'studies' => 'medium', 'external' => 'medium', 'spent' => 'medium',
+            'file_name' => 'text', 'registry_name' => 'text', 'notes' => 'text', 'reason' => 'text', 'review_reason' => 'text', 'candidates' => 'text',
+            'dates' => 'medium', 'amounts' => 'medium', 'numbers' => 'medium', 'types' => 'medium',
         ],
     ],
 

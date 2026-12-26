@@ -102,6 +102,8 @@ final class ArabicNumberWords
             $count === 200 => 'مائتا '.$forms[0],
             $tail >= 3 && $tail <= 10 => self::belowThousand($count).' '.$forms[2],
             $tail >= 11 => self::belowThousand($count).' '.$forms[0].'اً',
+            // One and two are never a number before their noun: they are said as a second noun after the hundreds.
+            $tail === 1 || $tail === 2 => self::scaled($count - $tail, $forms).' و'.$forms[$tail - 1],
             default => self::belowThousand($count).' '.$forms[0],
         };
     }

@@ -26,6 +26,7 @@ const STAFF_SCREENS = [
     ['case-studies-list', '/case-studies'],
     ['case-studies-create', '/case-studies/create'],
     ['case-studies-import', '/case-studies/import'],
+    ['sheet-check', '/sheet-check'],
     ['disbursements-lookup', '/disbursements'],
     ['disbursements-pending', '/disbursements/pending'],
     ['correspondences-list', '/correspondences'],

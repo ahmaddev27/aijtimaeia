@@ -242,6 +242,15 @@ describe('the fields', () => {
         expect(inertia.router.put).not.toHaveBeenCalled();
     });
 
+    it('shows the phone of each name, or says it is missing', () => {
+        const phone = '0590000001'; // @fake-pii
+        const lines = [{ ...line(11), phone }, line(12)];
+        render(<EditCorrespondence {...group()} lines={lines} />);
+
+        expect(screen.getByText(phone)).toBeTruthy();
+        expect(screen.getAllByText('الجوال غير مسجّل')).toHaveLength(1);
+    });
+
     it('ties a refusal to its own line', () => {
         setPageProps({ errors: { 'roles.12': 'الصفة طويلة' } });
         render(<EditCorrespondence {...group()} />);

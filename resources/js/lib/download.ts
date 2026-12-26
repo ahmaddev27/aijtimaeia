@@ -1,3 +1,5 @@
+import { xsrfToken } from '@/lib/case-study';
+
 export type DownloadResult =
     | { ok: true; blob: Blob; filename: string }
     | { ok: false; message: string; confirmUrl?: string };
@@ -64,17 +66,8 @@ async function readConfirmUrl(response: Response): Promise<string | undefined> {
     }
 }
 
-/**
- * Reads the file in the background instead of navigating the window to it, so a refusal (the hourly export limit, a lost
- * session, no permission, a password to confirm) becomes a message and the page, its filters and its draft stay. The browser holds the bytes only
- * until they are saved; the server stores nothing. A real file always carries an attachment header, so a login page that a
- * redirect answers with is not saved as a file.
- */
-export async function fetchDownload(href: string): Promise<DownloadResult> {
-    const response = await fetch(href, {
-        credentials: 'same-origin',
-        headers: { Accept: '*/*', 'X-Requested-With': 'XMLHttpRequest' },
-    });
+/** The file of an attachment answer, or the message of a refusal. */
+async function downloadResult(response: Response): Promise<DownloadResult> {
     const disposition = response.headers.get('Content-Disposition');
 
     if (response.status === 423) {
@@ -96,6 +89,64 @@ export async function fetchDownload(href: string): Promise<DownloadResult> {
         blob: await response.blob(),
         filename: filenameFromDisposition(disposition) ?? FALLBACK_NAME,
     };
+}
+
+/**
+ * Reads the file in the background instead of navigating the window to it, so a refusal (the hourly export limit, a lost
+ * session, no permission, a password to confirm) becomes a message and the page, its filters and its draft stay. The browser holds the bytes only
+ * until they are saved; the server stores nothing. A real file always carries an attachment header, so a login page that a
+ * redirect answers with is not saved as a file.
+ */
+export async function fetchDownload(href: string): Promise<DownloadResult> {
+    const response = await fetch(href, {
+        credentials: 'same-origin',
+        headers: { Accept: '*/*', 'X-Requested-With': 'XMLHttpRequest' },
+    });
+
+    return downloadResult(response);
+}
+
+/** The first field message of a refused upload, or undefined for any other body. */
+async function readFieldMessage(
+    response: Response,
+): Promise<string | undefined> {
+    try {
+        const body = (await response.json()) as {
+            errors?: Record<string, string[]>;
+        };
+
+        return Object.values(body.errors ?? {})[0]?.[0];
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * fetchDownload for a file that is built from an upload: the body carries the upload again, so a refused field is
+ * answered with its own message.
+ */
+export async function postDownload(
+    href: string,
+    body: FormData,
+): Promise<DownloadResult> {
+    const response = await fetch(href, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-XSRF-TOKEN': xsrfToken(),
+        },
+        body,
+    });
+
+    if (response.status === 422) {
+        const message = await readFieldMessage(response);
+
+        return { ok: false, message: message ?? downloadErrorMessage(422) };
+    }
+
+    return downloadResult(response);
 }
 
 /** iOS Safari starts reading the object URL after the click returns and saves an empty file when it is revoked at once. */

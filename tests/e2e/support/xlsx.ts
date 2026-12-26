@@ -106,3 +106,94 @@ export function buildXlsx(sheetName: string, rows: string[][]): Buffer {
         'xl/worksheets/sheet1.xml': sheetXml(rows),
     });
 }
+
+/** The files of a zip by name, read through its central directory. */
+function unzipFiles(zip: Buffer): Map<string, string> {
+    const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+    const files = new Map<string, string>();
+    let at = zip.readUInt32LE(end + 16);
+
+    for (let left = zip.readUInt16LE(end + 10); left > 0; left--) {
+        const nameLength = zip.readUInt16LE(at + 28);
+        const local = zip.readUInt32LE(at + 42);
+        const start =
+            local +
+            30 +
+            zip.readUInt16LE(local + 26) +
+            zip.readUInt16LE(local + 28);
+        const data = zip.subarray(start, start + zip.readUInt32LE(at + 20));
+        const raw =
+            zip.readUInt16LE(at + 10) === 8 ? zlib.inflateRawSync(data) : data;
+
+        files.set(
+            zip.toString('utf8', at + 46, at + 46 + nameLength),
+            raw.toString('utf8'),
+        );
+        at +=
+            46 +
+            nameLength +
+            zip.readUInt16LE(at + 30) +
+            zip.readUInt16LE(at + 32);
+    }
+
+    return files;
+}
+
+function unescapeXml(value: string): string {
+    return value
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#0?39;/g, "'")
+        .replace(/&amp;/g, '&');
+}
+
+/** The text of every `<t>` run of a piece of sheet XML. */
+function textOf(xml: string): string {
+    const runs = [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)];
+
+    return unescapeXml(runs.map((run) => run[1]).join(''));
+}
+
+function cellText(attributes: string, body: string, shared: string[]): string {
+    if (attributes.includes('t="inlineStr"')) {
+        return textOf(body);
+    }
+
+    const value = body.match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? '';
+
+    return attributes.includes('t="s"')
+        ? (shared[Number(value)] ?? '')
+        : unescapeXml(value);
+}
+
+/** The worksheets of a downloaded workbook in tab order, each row as the texts of its cells. */
+export function readXlsx(file: Buffer): { name: string; rows: string[][] }[] {
+    const files = unzipFiles(file);
+    const shared = [
+        ...(files.get('xl/sharedStrings.xml') ?? '').matchAll(
+            /<si>([\s\S]*?)<\/si>/g,
+        ),
+    ].map((item) => textOf(item[1]));
+    const names = [
+        ...(files.get('xl/workbook.xml') ?? '').matchAll(
+            /<sheet [^>]*?name="([^"]*)"/g,
+        ),
+    ];
+
+    return names.map((match, index) => {
+        const xml = files.get(`xl/worksheets/sheet${index + 1}.xml`) ?? '';
+        const rows = [...xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)];
+
+        return {
+            name: unescapeXml(match[1]),
+            rows: rows.map((row) =>
+                [
+                    ...row[1].matchAll(
+                        /<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,
+                    ),
+                ].map((cell) => cellText(cell[1], cell[2] ?? '', shared)),
+            ),
+        };
+    });
+}

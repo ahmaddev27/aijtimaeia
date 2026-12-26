@@ -343,3 +343,22 @@
 | التحديث مع تعديلات غير محفوظة: البطاقة تنبّه والمتصفح يسأل قبل المغادرة والمكتوب يبقى (#424) | سلبي | مدير النظام | Playwright: `pwa-widget.spec.ts` |
 | رابط الطلبات العام: لا أداة ولا manifest ولا service worker (#424) | سلبي | عضو (زائر) | Playwright: `pwa-widget.spec.ts` |
 | دورة حياة service worker مثبّتة: `registerType` و`injectRegister` و`skipWaiting` و`clientsClaim` (#424) | إيجابي | النظام | Vitest: `scripts/pwa-config.test.ts` |
+
+## 11. فحص الكشوفات (FR-SC)
+
+| السيناريو | النوع | الدور | التغطية |
+|---|---|---|---|
+| كشف بأسماء فقط: «يحتاج تأكيد» لتشابه الأسماء، ثم اختيار الشخص وإعادة الفحص، ثم تنزيل الورقتين، مع قيود التدقيق بالأعداد | إيجابي | من يملك صلاحيتي العرض والتصدير | Pest: `Flows/SheetCheckFlowTest.php` |
+| المتصفح: رفع الكشف واختيار المرشح والتنزيل، وعرض 360px بلا تمرير أفقي وأهداف 44px، والوضع الليلي ولوحة المفاتيح | إيجابي | من يملك صلاحيتي العرض والتصدير | Playwright: `sheet-check.spec.ts` |
+| 403 بلا `case_studies.view` أو `persons.view`، والتنزيل بلا `case_studies.export`، وحساب المحافظة والزائر | سلبي | مستخدم ناقص الصلاحية | Pest: `SheetCheck/SheetCheckRoutesTest.php` + Playwright: `sheet-check.spec.ts` |
+| لا شيء يُحفظ على القرص، `no-store`، بصمة ملف مختلفة 422، وما لا يُعرض من الحالات الإنسانية لا يظهر في الرد | سلبي | — | Pest: `SheetCheck/SheetCheckRoutesTest.php` |
+| ملف Excel: ورقتان وثالثة عند «يحتاج تأكيد»، العناوين، الهويات نص، الترتيب، وقيد تصدير واحد | إيجابي | من يملك التصدير | Pest: `SheetCheck/SheetCheckExportTest.php` |
+| قراءة الملف (ورقة مخفية، خلايا مدمجة ومعادلات وتواريخ، تجاوز الحدود، ملف تالف أو فارغ) ومعرفة الأعمدة والأسطر | إيجابي وسلبي | — | Pest: `SheetCheck/SheetFileReaderTest.php` و`Unit/Services/SheetCheck/SheetColumnDetectorTest.php` و`SheetRowParserTest.php` |
+| المطابقة: الهوية والاسم وقرب الأسماء والمستلم المشابه والحالات المحجوبة والمكرر، والسجلان وأسماء الدراسة المجمَّدة | إيجابي وسلبي | — | Pest: `Unit/Services/SheetCheck/SheetRowResolverTest.php` و`SheetNameMatcherTest.php` و`SheetNameIndexTest.php` و`SheetRelatedPeopleTest.php` و`SheetCheck/SheetPeopleFinderTest.php` |
+| الهوية تحسم أولاً: اسم العائلة أولاً يُربط، والأب وابنه لا يُخلطان، ومن له الاسم تماماً يغلب اسماً يخالفه بحرف | إيجابي وسلبي | — | Pest: `Unit/Services/SheetCheck/SheetRowResolverTest.php` و`SheetNameMatcherTest.php` |
+| اسم أقصر أو أطول باسم في الوسط بلا هوية: يُربط عند شخص واحد، ويبقى سؤالاً عند محافظة أخرى أو شخص ثانٍ أو هوية أو اسم من كلمتين | إيجابي وسلبي | — | Pest: `Unit/Services/SheetCheck/SheetRowResolverTest.php` و`SheetNameMatcherTest.php` |
+| هوية صحيحة لا يحملها أحد والمستلم مسجَّل بهوية صحيحة أخرى: «يحتاج تأكيد» | سلبي | — | Pest: `Unit/Services/SheetCheck/SheetRowResolverTest.php` |
+| هوية سقطت أصفارها من السجل تُعرف، ومن اسمه اسم السطر لا يزاحمه الأقارب في العشرة القريبة | إيجابي | — | Pest: `SheetCheck/SheetPeopleFinderTest.php` و`Unit/Services/SheetCheck/SheetRelatedPeopleTest.php` |
+| التكرار: سطر ثالث يُقارن بكل ما سبق، والأب وابنه تحت هوية غير مسجلة شخصان، واختيار المستخدم لا يغيّر بيانات السطر المحسوب | إيجابي وسلبي | — | Pest: `Unit/Services/SheetCheck/SheetDuplicateResolverTest.php` |
+| كل قراءات الفحص بفهرس (Q21-Q30) | إيجابي | النظام | Pest: `Explain/SheetCheckExplainTest.php` |
+| الشاشة: تصحيح الأعمدة، وزر التحديث بعد الاختيار، وتنبيه المراجعة قبل التنزيل، وترقيم النتائج | إيجابي | — | Vitest: `sheet-check/index.test.tsx` و`sheet-check.test.ts` و`download.test.ts` |

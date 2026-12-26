@@ -188,6 +188,10 @@ final class AuthorizationHelpers
             'external-case-batches.store',
             'correspondences.store',
             'external-cases.export',
+            // Two and three permissions: tests/Feature/SheetCheck/SheetCheckRoutesTest.php.
+            'sheet-check.index',
+            'sheet-check.check',
+            'sheet-check.export',
         ];
     }
 

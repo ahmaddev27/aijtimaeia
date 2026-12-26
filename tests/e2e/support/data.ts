@@ -108,6 +108,12 @@ export type SeedData = {
         | 'del_b',
         SeededCase
     >;
+    /** The people of the sheet-check spec: paid once, never paid, and the paid one of two namesakes. */
+    sheet_check: {
+        paid: { name: string; number: number };
+        unpaid: { name: string };
+        twin: { name: string; national_id: string };
+    };
     /** What the studies sent by governorate A add to its home page (#281): counts and the paid amounts per currency. */
     governorate_home: {
         disbursed: number;

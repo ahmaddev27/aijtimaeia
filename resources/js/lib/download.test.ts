@@ -3,6 +3,7 @@ import {
     downloadErrorMessage,
     fetchDownload,
     filenameFromDisposition,
+    postDownload,
 } from '@/lib/download';
 
 const respond = (init: ResponseInit, body = 'x', redirected = false) => {
@@ -85,5 +86,55 @@ describe('fetchDownload', () => {
         const result = await fetchDownload('/export');
 
         expect(result.ok).toBe(false);
+    });
+});
+
+describe('postDownload', () => {
+    const upload = () => {
+        vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=abc' });
+
+        return new FormData();
+    };
+
+    it('posts the body with the token and returns the file', async () => {
+        respond({
+            status: 200,
+            headers: { 'Content-Disposition': 'attachment; filename="s.xlsx"' },
+        });
+        const body = upload();
+
+        const result = await postDownload('/export', body);
+
+        expect(result.ok && result.filename).toBe('s.xlsx');
+        expect(fetch).toHaveBeenCalledWith(
+            '/export',
+            expect.objectContaining({
+                method: 'POST',
+                body,
+                headers: expect.objectContaining({ 'X-XSRF-TOKEN': 'abc' }),
+            }),
+        );
+    });
+
+    it('shows the message of a refused field', async () => {
+        respond(
+            { status: 422 },
+            JSON.stringify({ errors: { file: ['تغيّر الملف.'] } }),
+        );
+
+        const result = await postDownload('/export', upload());
+
+        expect(result).toEqual({ ok: false, message: 'تغيّر الملف.' });
+    });
+
+    it('turns a refusal into a message instead of a file', async () => {
+        respond({ status: 429 });
+
+        const result = await postDownload('/export', upload());
+
+        expect(result).toEqual({
+            ok: false,
+            message: downloadErrorMessage(429),
+        });
     });
 });

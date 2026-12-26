@@ -98,6 +98,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->dontFlash([
             'corrections', 'excluded_rows', 'national_id', 'full_name', 'name', 'phone', 'phone_primary', 'phone_secondary',
             'person.national_id', 'person.full_name', 'person.name', 'person.phone', 'person.phone_primary', 'person.phone_secondary',
+            // The sheet check: which person each row of an uploaded list means.
+            'choices',
         ]);
 
         // Laravel turns TokenMismatchException into an HTTP 419 before render callbacks run.

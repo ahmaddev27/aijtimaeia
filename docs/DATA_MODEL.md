@@ -1612,6 +1612,18 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | Q18 | أدوار عدة أشخاص دفعة واحدة (صفة أسطر المراسلة، حتى 200) | `WHERE person_id IN (…) ORDER BY person_id, id` | `uq_person_roles_unique` (بادئة) | `type=range`/`ref`، بلا `ALL` |
 | Q19 | أسطر مراسلة واحدة لصفحتها وحفظها (FR-LTR-12) | `correspondence_case_studies LEFT JOIN case_studies LEFT JOIN persons WHERE correspondence_id = ? ORDER BY id` (الحفظ بـ `FOR UPDATE OF` لأسطر المراسلة وحدها) | `uq_correspondence_case_studies_pair` ثم PK | `type=ref`/`eq_ref` |
 | Q20 | أيّ مراسلات الصفحة لها دراسات (رابط «تعديل وطباعة») | `SELECT DISTINCT correspondence_id FROM correspondence_case_studies WHERE correspondence_id IN (…)` | `uq_correspondence_case_studies_pair` | `type=range`/`index`، `Using index` |
+| Q21 | فحص الكشوفات: خطوة على سجل الهيكل (مع المحذوفين) | `SELECT id, search_name, other_names, national_id_raw, deleted_at FROM persons WHERE id > ? ORDER BY id LIMIT 5000` | `PRIMARY` | `type=range` |
+| Q22 | فحص الكشوفات: خطوة على أشخاص الحالات الإنسانية | `SELECT id, national_id, search_name FROM external_persons WHERE id > ? AND deleted_at IS NULL ORDER BY id LIMIT 5000` | `PRIMARY` | `type=range` |
+| Q23 | فحص الكشوفات: أشخاص بالهوية (دفعات 1000، مع المحذوفين) | `SELECT <cols> FROM persons WHERE national_id IN (?, ...)` | `uq_persons_national_id` | `type=range` |
+| Q24 | فحص الكشوفات: أشخاص بالمعرّف | `SELECT <cols> FROM persons WHERE id IN (?, ...)` | `PRIMARY` | `type=range` |
+| Q25 | فحص الكشوفات: أشخاص الحالات الإنسانية بالهوية | `SELECT <cols> FROM external_persons WHERE national_id IN (?, ...)` | `uq_external_persons_national_id` | `type=range` |
+| Q26 | فحص الكشوفات: أشخاص الحالات الإنسانية بالمعرّف | `SELECT <cols> FROM external_persons WHERE id IN (?, ...)` | `PRIMARY` | `type=range` |
+| Q27 | فحص الكشوفات: دراسات أشخاص (كل الحالات) | `SELECT <cols> FROM case_studies WHERE person_id IN (?, ...) AND deleted_at IS NULL` | `idx_case_studies_person_status` | `type=range`/`ref` |
+| Q28 | فحص الكشوفات: حالات أشخاص إنسانيين (كل الحالات، وحصر العرض في PHP) | `SELECT <cols> FROM external_cases WHERE external_person_id IN (?, ...) AND deleted_at IS NULL` | `idx_external_cases_person_status` | `type=range`/`ref` |
+| Q29 | فحص الكشوفات: كل المستلمين بالاسم والهوية المجمَّدين | `SELECT person_id, <الاسم والهوية من person_snapshot> FROM case_studies WHERE status = 'disbursed' AND deleted_at IS NULL` | `idx_case_studies_status_created` | `type=ref` |
+| Q30 | فحص الكشوفات: كل مستلمي الحالات الإنسانية | `SELECT external_person_id, <الحقلان المجمَّدان> FROM external_cases WHERE status = 'disbursed' AND deleted_at IS NULL` | `idx_external_cases_status_letter_date` | `type=ref` |
+
+**فحص الكشوفات (FR-SC، Q21-Q30، الاختبار `tests/Feature/Explain/SheetCheckExplainTest.php`):** خطوات Q21 تقرأ سجل الهيكل **كله عمداً** بالمفتاح الأساسي (5000 صف للجملة، وهو استثناء من حد الصفحة لأنها ليست صفحة)، والمطابقة كلها (الأسماء والكتابات الأخرى والهوية الخام) تجري في PHP، فلا يدخل اسم من الملف في نص SQL. من `person_snapshot` لا يخرج من القاعدة إلا الاسم والهوية. لا كاش، والقراءات تُعاد مع كل فحص وتنزيل.
 
 ### 7.2 صفحة النتائج (التسلسل)
 
@@ -1727,7 +1739,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 |---|---|
 | `person` | إنشاء، تعديل (الحقول المتغيرة فقط: قديم وجديد، `logOnlyDirty`)، حذف، استعادة |
 | `person_view` | عرض تفاصيل شخص (**يُسجَّل بـ Job طابور `low`**): الموضوع والمستخدم والوقت فقط، بلا حقول |
-| `case_study` | إنشاء، تعديل، تغيير حالة (مع السبب)، حذف. تعديل دراسة مصروفة يحفظ القديم والجديد للأعمدة المتغيرة (ومنها `amount` و`currency` والبند و`disbursed_at`)، و`properties.person_fields` بأسماء مفاتيح `person_snapshot` المتغيرة دون قيمها |
+| `case_study` | إنشاء، تعديل، تغيير حالة (مع السبب)، حذف. تعديل دراسة مصروفة يحفظ القديم والجديد للأعمدة المتغيرة (ومنها `amount` و`currency` والبند و`disbursed_at`)، و`properties.person_fields` بأسماء مفاتيح `person_snapshot` المتغيرة دون قيمها. و`checked` (فحص الكشوفات): قيد واحد لكل فحص قرأ أشخاصاً، بالأعداد فقط (`rows`، `people`، `received`، `not_received`، `review`، `not_found`، `duplicates`، `amount_differs`، `date_differs`، `ignored`)، دون اسم أو هوية أو اسم ملف أو بصمة؛ وتنزيل نتيجته قيد `export` (`sheet_check`، أعداد الأوراق) |
 | `correspondence` | إنشاء وطباعة وحذف. `updated` عند تحديثها بتعديل دراسة مصروفة (FR-LTR-11): ما تغيّر من `total_amount` و`currency` و`reason` و`amount` (سطر الدراسة)، مع `properties.case_study_id` و`person_fields` بالأسماء فقط. و`updated` عند «حفظ وطباعة» من صفحة المراسلة (FR-LTR-12)، قيد واحد لكل حفظ غيّر مطبوعاً: الفردية `reason` و`task_title` قبل وبعد، والجماعية `properties.roles_changed` (عدد)، وأسماء حقول الشخص المملوءة في `person_fields`؛ بلا اسم أو هوية أو جوال |
 | `export` | نوع التصدير، الصيغة، الأعمدة، عدد الصفوف، **مفاتيح الفلاتر فقط** (والنص الحر يُسجَّل كطول فقط) |
 | `auth` | دخول ناجح/فاشل (اسم المستخدم المحاول لا يُسجَّل إن لم يكن موجوداً)، خروج، قفل |
