@@ -2,6 +2,8 @@
 
 namespace App\Services\SheetCheck;
 
+use App\Enums\SheetNameRelation;
+
 /**
  * The comparison of the sheet's names with the names in memory. Paid people are compared with every name of the sheet,
  * everybody else only with the names nobody has exactly.
@@ -90,22 +92,43 @@ final class SheetNameFinder
                 continue;
             }
 
-            $closest = [];
-            foreach (explode("\n", $joined) as $name) {
-                $words = $this->matcher->words($name);
-                foreach ($index->proposals($words) as $key) {
-                    $relation = $this->matcher->relationOfWords($index->words($key), $words);
-                    if ($relation !== null && (! isset($closest[$key]) || $relation->rank() < $closest[$key]->rank())) {
-                        $closest[$key] = $relation;
-                    }
-                }
-            }
-
+            [$closest, $own] = $this->relations($index, explode("\n", $joined));
             foreach ($closest as $key => $relation) {
                 if (! $found->has((string) $key, $ref)) {
-                    $found->addNear((string) $key, $ref, $relation);
+                    $found->addNear((string) $key, $ref, $relation, isset($own[$key]));
                 }
             }
         }
+    }
+
+    /**
+     * How one person stands to the names of the sheet.
+     *
+     * @param  list<string>  $names  of the person
+     * @return array{array<array-key, SheetNameRelation>, array<array-key, true>} the closest relation, and the names that read as their own
+     */
+    private function relations(SheetNameIndex $index, array $names): array
+    {
+        $closest = [];
+        $own = [];
+        foreach ($names as $name) {
+            $words = $this->matcher->words($name);
+            foreach ($index->proposals($words) as $key) {
+                $relation = $this->matcher->relationOfWords($index->words($key), $words);
+                if ($relation === null) {
+                    continue;
+                }
+
+                if (! isset($closest[$key]) || $relation->rank() < $closest[$key]->rank()) {
+                    $closest[$key] = $relation;
+                }
+
+                if ($this->matcher->ownWords($relation, $index->words($key), $words)) {
+                    $own[$key] = true;
+                }
+            }
+        }
+
+        return [$closest, $own];
     }
 }

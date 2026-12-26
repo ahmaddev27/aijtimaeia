@@ -355,5 +355,10 @@
 | ملف Excel: ورقتان وثالثة عند «يحتاج تأكيد»، العناوين، الهويات نص، الترتيب، وقيد تصدير واحد | إيجابي | من يملك التصدير | Pest: `SheetCheck/SheetCheckExportTest.php` |
 | قراءة الملف (ورقة مخفية، خلايا مدمجة ومعادلات وتواريخ، تجاوز الحدود، ملف تالف أو فارغ) ومعرفة الأعمدة والأسطر | إيجابي وسلبي | — | Pest: `SheetCheck/SheetFileReaderTest.php` و`Unit/Services/SheetCheck/SheetColumnDetectorTest.php` و`SheetRowParserTest.php` |
 | المطابقة: الهوية والاسم وقرب الأسماء والمستلم المشابه والحالات المحجوبة والمكرر، والسجلان وأسماء الدراسة المجمَّدة | إيجابي وسلبي | — | Pest: `Unit/Services/SheetCheck/SheetRowResolverTest.php` و`SheetNameMatcherTest.php` و`SheetNameIndexTest.php` و`SheetRelatedPeopleTest.php` و`SheetCheck/SheetPeopleFinderTest.php` |
+| الهوية تحسم أولاً: اسم العائلة أولاً يُربط، والأب وابنه لا يُخلطان، ومن له الاسم تماماً يغلب اسماً يخالفه بحرف | إيجابي وسلبي | — | Pest: `Unit/Services/SheetCheck/SheetRowResolverTest.php` و`SheetNameMatcherTest.php` |
+| اسم أقصر أو أطول باسم في الوسط بلا هوية: يُربط عند شخص واحد، ويبقى سؤالاً عند محافظة أخرى أو شخص ثانٍ أو هوية أو اسم من كلمتين | إيجابي وسلبي | — | Pest: `Unit/Services/SheetCheck/SheetRowResolverTest.php` و`SheetNameMatcherTest.php` |
+| هوية صحيحة لا يحملها أحد والمستلم مسجَّل بهوية صحيحة أخرى: «يحتاج تأكيد» | سلبي | — | Pest: `Unit/Services/SheetCheck/SheetRowResolverTest.php` |
+| هوية سقطت أصفارها من السجل تُعرف، ومن اسمه اسم السطر لا يزاحمه الأقارب في العشرة القريبة | إيجابي | — | Pest: `SheetCheck/SheetPeopleFinderTest.php` و`Unit/Services/SheetCheck/SheetRelatedPeopleTest.php` |
+| التكرار: سطر ثالث يُقارن بكل ما سبق، والأب وابنه تحت هوية غير مسجلة شخصان، واختيار المستخدم لا يغيّر بيانات السطر المحسوب | إيجابي وسلبي | — | Pest: `Unit/Services/SheetCheck/SheetDuplicateResolverTest.php` |
 | كل قراءات الفحص بفهرس (Q21-Q30) | إيجابي | النظام | Pest: `Explain/SheetCheckExplainTest.php` |
 | الشاشة: تصحيح الأعمدة، وزر التحديث بعد الاختيار، وتنبيه المراجعة قبل التنزيل، وترقيم النتائج | إيجابي | — | Vitest: `sheet-check/index.test.tsx` و`sheet-check.test.ts` و`download.test.ts` |

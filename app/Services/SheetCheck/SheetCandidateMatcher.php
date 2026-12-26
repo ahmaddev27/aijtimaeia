@@ -21,26 +21,22 @@ final class SheetCandidateMatcher
     /** Whether the name of a row reads as this person's own. */
     public function ownName(string $key, SheetKnownEntity $known): bool
     {
-        foreach ($known->allNames() as $name) {
-            if ($this->sameName($key, $name)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($known->allNames(), fn (string $name): bool => $this->sameName($key, $name));
     }
 
-    /**
-     * Whether two names read as one person's: equal, or a slip or a shorter form with the same first word. Another first
-     * word may mean a brother or the father, and only the outer words in common a cousin.
-     */
+    /** The person's own name without a changed letter, which could be all that tells two relatives apart. */
+    public function ownLetters(string $key, SheetKnownEntity $known): bool
+    {
+        return array_any(
+            $known->allNames(),
+            fn (string $name): bool => $this->sameName($key, $name) && $this->names->sameLetters($key, $name),
+        );
+    }
+
+    /** Whether two names read as one person's. */
     public function sameName(string $key, string $name): bool
     {
-        return match ($this->names->relation($key, $name)) {
-            SheetNameRelation::Exact, SheetNameRelation::SameWords => true,
-            SheetNameRelation::Spelling, SheetNameRelation::Contained => $this->firstWord($key) === $this->firstWord($name),
-            default => false,
-        };
+        return $this->names->ownWords($this->names->relation($key, $name), $this->names->words($key), $this->names->words($name));
     }
 
     /**

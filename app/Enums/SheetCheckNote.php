@@ -50,7 +50,7 @@ enum SheetCheckNote: string implements HasArabicLabel
             self::IdInvalid => 'رقم الهوية في الملف غير صحيح',
             self::SameNameNone => 'أكثر من شخص بهذا الاسم، ولم يستلم أي منهم',
             self::Deleted => 'محذوف من السجل',
-            self::OtherSpelling => 'مسجل باسم آخر',
+            self::OtherSpelling => 'الاسم في السجل مكتوب بشكل آخر',
             self::ChosenByUser => 'حسب اختيارك',
             self::ChosenNone => 'اخترت: لا أحد منهم',
             self::GovernorateUsed => 'حُدد حسب المحافظة',

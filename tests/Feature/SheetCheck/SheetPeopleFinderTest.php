@@ -140,6 +140,17 @@ it('finds an ID that is only kept as raw text', function () {
     expect($result->person?->ref)->toBe('p:'.$person->id);
 });
 
+it('finds an ID whose leading zeros the registry lost', function (string $id, string $raw) {
+    $person = Person::factory()->create(['national_id' => null, 'national_id_raw' => $raw, 'id_status' => 'invalid_format']);
+
+    $result = finderCheck([finderRow(2, null, $id)], finderUser())[0];
+
+    expect($result->person?->ref)->toBe('p:'.$person->id);
+})->with([
+    'eight digits kept' => ['012345674', '12345674'], // @fake-pii
+    'seven digits kept' => ['001234566', '1234566'], // @fake-pii
+]);
+
 it('never reads «لم يستلم» for a humanitarian payment the user may not see', function (bool $mayView) {
     $governorateId = Governorate::factory()->create()->id;
     $external = finderExternal('محمد احمد الخطيب');

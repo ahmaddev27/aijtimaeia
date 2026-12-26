@@ -16,24 +16,27 @@ final class SheetIdResolver
     /** @param  non-empty-list<SheetKnownEntity>  $holders */
     public function resolve(SheetDraftEntity $draft, array $holders, SheetPeople $people): void
     {
-        if (count($holders) > 1) {
-            $this->conflict($draft, $holders, [], 0);
+        $visible = array_values(array_filter($holders, fn (SheetKnownEntity $holder): bool => $holder->entity->offerable));
 
-            return;
+        if (count($visible) < count($holders)) {
+            // The same answer whatever the name is: another one would tell who holds the ID.
+            $draft->hidden = true;
+            $this->offer($draft, $visible, $this->candidates->matches($draft->row, $draft->row->key, $people), $people);
+        } elseif (count($holders) > 1) {
+            $this->conflict($draft, $holders, [], $people);
+        } else {
+            $this->single($draft, $holders[0], $people);
         }
+    }
 
-        $holder = $holders[0];
+    private function single(SheetDraftEntity $draft, SheetKnownEntity $holder, SheetPeople $people): void
+    {
         $key = $draft->row->key;
         $ownName = $key === '' || $this->candidates->ownName($key, $holder);
-        $byName = $ownName ? [] : $this->candidates->matches($draft->row, $key, $people);
-        if (! $ownName && $this->contradicts($key, $holder, $byName, $people)) {
-            $this->conflict($draft, $holders, $byName, $people->more($key));
-
-            return;
-        }
-
-        if (! $holder->entity->offerable) {
-            $draft->hidden = true;
+        $sameLetters = $key === '' || $this->candidates->ownLetters($key, $holder);
+        $byName = $sameLetters ? [] : $this->candidates->matches($draft->row, $key, $people);
+        if ($this->contradicts($key, $holder, $ownName, $byName, $people)) {
+            $this->conflict($draft, [$holder], $byName, $people);
 
             return;
         }
@@ -50,20 +53,22 @@ final class SheetIdResolver
     }
 
     /**
-     * The name has nothing to do with the holder, or it is somebody else's own: the ID may be a relative's.
+     * The name has nothing to do with the holder, or it is somebody else's own: the ID may be a relative's. A holder
+     * whose own name it is, but for a letter, gives way only to somebody who has it letter by letter.
      *
+     * @param  bool  $ownName  the row's name reads as the holder's own
      * @param  array<string, SheetMatchEntity>  $byName  who the name leads to
      */
-    private function contradicts(string $key, SheetKnownEntity $holder, array $byName, SheetPeople $people): bool
+    private function contradicts(string $key, SheetKnownEntity $holder, bool $ownName, array $byName, SheetPeople $people): bool
     {
         unset($byName[$holder->entity->ref]);
         $namesakes = array_filter(
             $byName,
             fn (SheetMatchEntity $match): bool => ($match->entity->offerable || $match->entity->paid())
-                && $this->candidates->ownName($key, $people->get($match->entity->ref)),
+                && ($ownName ? $match->exact() : $this->candidates->ownName($key, $people->get($match->entity->ref))),
         );
 
-        return $namesakes !== [] || $this->candidates->closest($key, $holder) === null;
+        return $namesakes !== [] || (! $ownName && $this->candidates->closest($key, $holder) === null);
     }
 
     /** Somebody else was paid under this very name, or with this ID on the record. */
@@ -92,16 +97,36 @@ final class SheetIdResolver
      *
      * @param  list<SheetKnownEntity>  $holders
      * @param  array<string, SheetMatchEntity>  $byName  who the name leads to
-     * @param  int  $more  near people the name leads to that were not kept
      */
-    private function conflict(SheetDraftEntity $draft, array $holders, array $byName, int $more): void
+    private function conflict(SheetDraftEntity $draft, array $holders, array $byName, SheetPeople $people): void
     {
-        foreach ($holders as $holder) {
-            $byName[$holder->entity->ref] = new SheetMatchEntity($holder->entity, SheetNameRelation::IdHolder);
-        }
-
         $draft->hidden = $this->guard->anyHidden($byName);
         $draft->review(SheetCheckNote::IdNameConflict);
+        $this->offer($draft, $holders, $byName, $people);
+    }
+
+    /**
+     * @param  list<SheetKnownEntity>  $holders
+     * @param  array<string, SheetMatchEntity>  $byName  who the name leads to
+     */
+    private function offer(SheetDraftEntity $draft, array $holders, array $byName, SheetPeople $people): void
+    {
+        $more = $byName === [] ? 0 : $people->more($draft->row->key);
+        foreach ($holders as $holder) {
+            $ref = $holder->entity->ref;
+            $more -= (int) ($more > 0 && ! isset($byName[$ref]) && $this->countedAsMore($draft->row->key, $holder));
+            $byName[$ref] = new SheetMatchEntity($holder->entity, SheetNameRelation::IdHolder);
+        }
+
         $this->guard->offer($draft, $byName, $more);
+    }
+
+    /** Whether the finder left this holder out as one near person too many. */
+    private function countedAsMore(string $key, SheetKnownEntity $holder): bool
+    {
+        $person = $holder->entity;
+
+        return $person->personId !== null && ! $person->deleted && ! $person->paid()
+            && $this->candidates->closest($key, $holder) !== null;
     }
 }

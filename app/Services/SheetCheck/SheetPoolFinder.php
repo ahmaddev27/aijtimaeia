@@ -3,6 +3,7 @@
 namespace App\Services\SheetCheck;
 
 use App\Repositories\Contracts\SheetCheckRepository;
+use App\Support\NationalId;
 use stdClass;
 
 /** The passes over both registries: every living name, and who holds the IDs of the sheet. */
@@ -122,7 +123,8 @@ final class SheetPoolFinder
     {
         $holders = [];
         foreach ($ids as $id) {
-            foreach ($pool->rawIds[$id] ?? [] as $personId) {
+            $found = array_map(fn (string $raw): array => $pool->rawIds[$raw] ?? [], $this->rawForms($id));
+            foreach (array_merge(...$found) as $personId) {
                 $holders[$personId] = $id;
             }
         }
@@ -130,5 +132,14 @@ final class SheetPoolFinder
         foreach ($this->repository->personsByIds(array_keys($holders)) as $person) {
             $pool->addHolder($holders[(int) $person->id], SheetPoolPeople::personRef((int) $person->id), (string) $person->search_name);
         }
+    }
+
+    /** @return non-empty-list<string> the ID as raw text may hold it: spreadsheets drop the zeros in front */
+    private function rawForms(string $id): array
+    {
+        $short = ltrim($id, '0');
+        $lostZeros = $short !== $id && in_array(strlen($short), [7, 8], true) && NationalId::hasValidChecksum($id);
+
+        return $lostZeros ? [$id, $short] : [$id];
     }
 }

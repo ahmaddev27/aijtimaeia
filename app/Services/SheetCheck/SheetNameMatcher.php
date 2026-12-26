@@ -84,6 +84,50 @@ final class SheetNameMatcher
         };
     }
 
+    /**
+     * Whether two names that relate this way read as one person's: their words stand in one order, or the family name
+     * was put first. A son named after his grandfather has exactly his father's words in another order; another first
+     * word may mean a brother or the father, and only the outer words in common a cousin.
+     *
+     * @param  list<string>  $one  canonical words
+     * @param  list<string>  $other  canonical words
+     */
+    public function ownWords(?SheetNameRelation $relation, array $one, array $other): bool
+    {
+        return match ($relation) {
+            SheetNameRelation::Exact => true,
+            SheetNameRelation::SameWords => $one === $other || $one === self::familyFirst($other) || $other === self::familyFirst($one),
+            SheetNameRelation::Spelling => $one[0] === $other[0],
+            SheetNameRelation::Contained => $one[0] === $other[0]
+                && self::inOrder($one, $other, fn (string $a, string $b): bool => $a === $b || $this->alike($a, $b)),
+            default => false,
+        };
+    }
+
+    /** Whether no letter had to change between two names: one holds every word of the other. */
+    public function sameLetters(string $one, string $other): bool
+    {
+        [$oneLeft, $otherLeft] = self::leftovers($this->words($one), $this->words($other));
+
+        return $oneLeft === [] || $otherLeft === [] || self::solid($one) === self::solid($other);
+    }
+
+    /**
+     * Whether one name is the other with a name or more left out of its middle. The words are taken as written: «ابو»
+     * or «ال» may be all that tells two families apart.
+     */
+    public function shortens(string $one, string $other): bool
+    {
+        $a = explode(' ', $one);
+        $b = explode(' ', $other);
+
+        return count($a) !== count($b)
+            && min(count($a), count($b)) >= 3
+            && $a[0] === $b[0]
+            && end($a) === end($b)
+            && self::inOrder($a, $b, fn (string $x, string $y): bool => $x === $y);
+    }
+
     /** Weaker than every relation: only ever used to ask about a person who was paid. */
     public function similar(string $sheetKey, string $knownKey): bool
     {
@@ -148,6 +192,35 @@ final class SheetNameMatcher
         }
 
         return false;
+    }
+
+    /**
+     * Whether the words of the shorter name stand in the longer one in the same order.
+     *
+     * @param  list<string>  $one
+     * @param  list<string>  $other
+     * @param  callable(string, string): bool  $same
+     */
+    private static function inOrder(array $one, array $other, callable $same): bool
+    {
+        [$short, $long] = count($one) <= count($other) ? [$one, $other] : [$other, $one];
+        $found = 0;
+        foreach ($long as $word) {
+            $found += (int) (isset($short[$found]) && $same($short[$found], $word));
+        }
+
+        return $found === count($short);
+    }
+
+    /**
+     * @param  list<string>  $words
+     * @return list<string>
+     */
+    private static function familyFirst(array $words): array
+    {
+        $family = array_pop($words);
+
+        return $family === null ? [] : [$family, ...$words];
     }
 
     /**
