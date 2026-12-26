@@ -13,6 +13,8 @@ type Props = {
     preview: Preview;
     /** Grows with every answer: each one moves the focus back here. */
     version: number;
+    /** What the date of this kind of list is called, when no column of the file was taken for it. */
+    missingDate: string | null;
 };
 
 type Line = { row: number; text: ReactNode };
@@ -132,6 +134,10 @@ function AlreadySaved({ list }: { list: Ref }) {
     );
 }
 
+/** A number or a date keeps its own order; words written in the cell keep theirs. */
+const cellText = (text: string): ReactNode =>
+    /\p{L}/u.test(text) ? text : <LtrText>{text}</LtrText>;
+
 /** What the file has that will not be saved as written, so that nothing disappears silently. */
 function Unread({ preview }: { preview: Preview }) {
     const { summary, ignored, unread } = preview;
@@ -143,7 +149,7 @@ function Unread({ preview }: { preview: Preview }) {
                 total={summary.ignored}
                 lines={ignored.map((item) => ({
                     row: item.row,
-                    text: item.text,
+                    text: cellText(item.text),
                 }))}
             />
             <Lines
@@ -151,7 +157,11 @@ function Unread({ preview }: { preview: Preview }) {
                 total={summary.unread_dates}
                 lines={unread.map((item) => ({
                     row: item.row,
-                    text: `${item.name ?? '—'}، المكتوب: ${item.text}`,
+                    text: (
+                        <>
+                            {item.name ?? '—'}، المكتوب: {cellText(item.text)}
+                        </>
+                    ),
                 }))}
             />
             {summary.cut > 0 && (
@@ -163,7 +173,7 @@ function Unread({ preview }: { preview: Preview }) {
     );
 }
 
-export function PreviewSummary({ preview, version }: Props) {
+export function PreviewSummary({ preview, version, missingDate }: Props) {
     const heading = useRef<HTMLHeadingElement>(null);
     const { summary, saved_in: savedIn } = preview;
 
@@ -183,19 +193,24 @@ export function PreviewSummary({ preview, version }: Props) {
             </h2>
             {savedIn && <AlreadySaved list={savedIn} />}
             <p className="text-sm">
-                عدد الأسماء في الملف: {formatNumber(summary.rows)}. لم يُحفظ شيء
-                بعد.
+                عدد الأسماء في الملف: {formatNumber(summary.rows)}.
+                {savedIn === null && ' لم يُحفظ شيء بعد.'}
             </p>
             <Groups preview={preview} />
             {summary.rows === 0 && (
                 <AppAlert tone="error">لا يوجد في الملف أي اسم</AppAlert>
             )}
-            {summary.rows > 0 && summary.added === 0 && (
+            {savedIn === null && summary.rows > 0 && summary.added === 0 && (
                 <AppAlert tone="info">
                     لا يوجد اسم جديد ليضاف إلى الهيكل. سيُحفظ الكشف فقط.
                 </AppAlert>
             )}
-            {summary.waiting > 0 && (
+            {savedIn === null && summary.rows > 0 && missingDate !== null && (
+                <AppAlert tone="warning">
+                    {`لم نجد عمود ${missingDate}، فسيُحفظ الكشف بلا تواريخ. إن كان التاريخ في الملف، اضغط «تعديل» واختر عموده.`}
+                </AppAlert>
+            )}
+            {savedIn === null && summary.waiting > 0 && (
                 <AppAlert tone="warning">
                     يمكن تأكيد الأسماء المعلقة بعد الحفظ
                 </AppAlert>

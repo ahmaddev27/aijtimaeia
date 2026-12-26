@@ -22,6 +22,8 @@ final class EloquentSavedListRepository implements SavedListRepository
 {
     private const CHUNK = 500;
 
+    private const ROWS_INDEX = 'idx_saved_list_rows_list';
+
     private const CARD_COLUMNS = [
         'id', 'full_name', 'national_id', 'national_id_raw', 'birth_date', 'phone_primary', 'governorate_id', 'deleted_at',
     ];
@@ -117,11 +119,17 @@ final class EloquentSavedListRepository implements SavedListRepository
             ->all();
     }
 
+    // idx_saved_list_rows_list, forced: «id > ?» lets MySQL cross it with the primary key, and then it sorts every row of the list again.
     public function rowsInChunks(int $listId): iterable
     {
         $after = 0;
         do {
-            $rows = $this->rowsOf($listId)->with('person')->where('id', '>', $after)->orderBy('id')->limit(self::CHUNK)->get();
+            $rows = $this->rowsOf($listId)->forceIndex(self::ROWS_INDEX)
+                ->with('person')
+                ->where('id', '>', $after)
+                ->orderBy('id')
+                ->limit(self::CHUNK)
+                ->get();
             if ($rows->isEmpty()) {
                 return;
             }

@@ -140,6 +140,65 @@ it('finds a person for a row by the ID', function () {
     expect(array_column($found['results'], 'person_id'))->toBe([$person->id]);
 });
 
+it('lists nobody for a text the search cannot read, and says why', function (string $q, string $error) {
+    $row = actionRow();
+    actionPerson();
+
+    expect($this->service->search($row->saved_list_id, $row->id, $q))
+        ->toBe(['results' => [], 'hint' => __("persons.errors.{$error}")]);
+})->with([
+    'one letter' => ['م', 'name_too_short'],
+    'fourteen digits' => ['12345678901234', 'invalid_number'], // @fake-pii
+]);
+
+it('says how many more there are than the first 25 it shows', function () {
+    $row = actionRow();
+    foreach (range(1, 26) as $number) {
+        actionPerson(['national_id' => '7100000'.sprintf('%02d', $number)]);
+    }
+
+    $found = $this->service->search($row->saved_list_id, $row->id, '7100000');
+
+    expect($found['results'])->toHaveCount(25)
+        ->and($found['hint'])->toBe(__('saved_lists.search.more', ['shown' => 25, 'total' => '26']));
+});
+
+it('gives no hint when every match is shown', function () {
+    $row = actionRow();
+    actionPerson(['national_id' => '710000001']); // @fake-pii
+
+    expect($this->service->search($row->saved_list_id, $row->id, '7100000')['hint'])->toBeNull();
+});
+
+it('empties the cell as written together with a date the user empties', function () {
+    $row = actionRow(['event_date' => '2024-03-05', 'event_date_text' => '05-03-2024']);
+
+    $this->service->changeDate($row->saved_list_id, $row->id, null);
+
+    $shown = app(SavedListService::class)->show($row->saved_list_id, ['q' => null, 'status' => null, 'aid' => null, 'per_page' => 50], $this->user);
+    expect($row->fresh()->event_date)->toBeNull()
+        ->and($row->fresh()->event_date_text)->toBeNull()
+        ->and($shown['rows']['data'][0]['event_date_text'])->toBeNull();
+});
+
+it('keeps an unread text when a row without a date is saved without one', function () {
+    $row = actionRow(['event_date_text' => '2024']);
+
+    $this->service->changeDate($row->saved_list_id, $row->id, null);
+
+    expect($row->fresh()->event_date_text)->toBe('2024')
+        ->and(actionAudit($row))->toBe([]);
+});
+
+it('asks to open the row again when nobody holds its ID any more', function () {
+    $id = FakeNationalId::withChecksum();
+    $row = actionRow(['national_id' => $id, 'national_id_text' => $id]);
+
+    expect(actionErrors(fn () => $this->service->addPerson($row->saved_list_id, $row->id, false, true, $this->user)))
+        ->toBe(['row' => [__('saved_lists.errors.row_stale')]])
+        ->and(Person::query()->count())->toBe(0);
+});
+
 it('unties, redates and removes a row, and leaves the person', function () {
     $person = actionPerson();
     $row = actionRow(['person_id' => $person->id, 'link_source' => SavedListLinkSource::Id, 'wait_reason' => null]);

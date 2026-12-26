@@ -227,7 +227,7 @@ it('keeps numbers and ordinary text untouched', function () {
 it('audits an export that breaks halfway with the rows that were written', function () {
     $broken = new class extends ExcelStreamWriter
     {
-        public function write(string $output, array $columns, array $columnKeys, iterable $rows, array $textColumns = [], ?TableStyle $style = null, int $totalRows = 0): int
+        public function write(string $output, array $columns, array $columnKeys, iterable $rows, array $textColumns = [], ?TableStyle $style = null, int $totalRows = 0, ?string $sheetName = null): int
         {
             foreach ($rows as $index => $row) {
                 if ($index === 2) {

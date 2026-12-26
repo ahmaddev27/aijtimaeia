@@ -42,6 +42,27 @@ it('takes only the date of martyrdom for a list of martyrs', function () {
     expect(detectListColumns($rows)->date)->toBe(2);
 });
 
+it('takes the date of martyrdom, never its place, cause or age', function (array $headings, ?int $expected) {
+    $columns = detectListColumns([
+        1 => ['الاسم', ...$headings],
+        2 => ['نادر بسام الطويل', ...array_fill(0, count($headings), '01-03-2024')],
+    ]);
+
+    expect($columns->date)->toBe($expected);
+})->with([
+    'the place before the date' => [['مكان الاستشهاد', 'تاريخ الاستشهاد'], 2],
+    'the cause before the date' => [['سبب الاستشهاد', 'تاريخ الاستشهاد'], 2],
+    'the place after the date' => [['تاريخ الاستشهاد', 'مكان الاستشهاد'], 1],
+    'a date heading before a nearer bare one' => [['الاستشهاد', 'تاريخ الاستشهاد'], 2],
+    'the word alone' => [['الاستشهاد'], 1],
+    'a date and a place in one' => [['تاريخ ومكان الاستشهاد'], 1],
+    'a place and a date in one' => [['مكان وتاريخ الاستشهاد'], 1],
+    'the other word for it' => [['مكان الارتقاء', 'تاريخ الارتقاء'], 2],
+    'the place alone' => [['مكان الاستشهاد'], null],
+    'the cause alone' => [['سبب الاستشهاد'], null],
+    'the age alone' => [['العمر عند الاستشهاد'], null],
+]);
+
 it('never takes a date of birth as the date of a general list', function () {
     $columns = detectListColumns([
         1 => ['الاسم', 'تاريخ الميلاد'],
@@ -67,9 +88,9 @@ it('keeps a column that few rows fill', function () {
         ]);
 });
 
-it('skips the phone of somebody else', function () {
+it('skips the phone of somebody else', function (string $heading) {
     $rows = [
-        1 => ['الاسم', 'جوال الزوجة', 'رقم الجوال'],
+        1 => ['الاسم', $heading, 'رقم الجوال'],
         2 => ['نادر بسام الطويل', FakePhone::local(), FakePhone::local()],
     ];
 
@@ -78,7 +99,16 @@ it('skips the phone of somebody else', function () {
     $rows[1][2] = 'ملاحظات';
 
     expect(detectListColumns($rows)->column('phone'))->toBeNull();
-});
+})->with(['جوال الزوجة', 'جوال ولي الأمر', 'رقم جوال الوالد', 'هاتف العائلة', 'جوال الأهل', 'جوال ذوي الشهيد']);
+
+it('takes the phone of the member himself, however it is headed', function (string $heading) {
+    $columns = detectListColumns([
+        1 => ['الاسم', $heading],
+        2 => ['نادر بسام الطويل', FakePhone::local()],
+    ]);
+
+    expect($columns->column('phone'))->toBe(1);
+})->with(['الجوال', 'رقم جوال الشهيد', 'جوال الأخ']);
 
 it('reads the date of a list', function (mixed $cell, ?string $expected) {
     expect(app(SheetCellParser::class)->listDate($cell))->toBe($expected);

@@ -119,7 +119,7 @@ function MartyrLists({
                     {canOpen ? (
                         <Link
                             href={savedListShow.url(list.id)}
-                            className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+                            className="inline-flex min-h-11 items-center [overflow-wrap:anywhere] text-primary underline-offset-4 hover:underline"
                         >
                             {list.name}
                         </Link>

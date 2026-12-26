@@ -7,6 +7,7 @@ import { actionIcons } from '@/lib/action-icons';
 import { formatNumber } from '@/lib/format';
 import type { ListRow } from '@/lib/saved-lists';
 import { show as personShow } from '@/routes/persons';
+import { FileNumber } from './file-value';
 
 export type RowActions = {
     onSettle: (row: ListRow) => void;
@@ -33,9 +34,6 @@ function Value({ label, children }: { label: string; children: ReactNode }) {
     );
 }
 
-const number = (value: string | null) =>
-    value ? <LtrText>{value}</LtrText> : '—';
-
 function EventDate({ row }: { row: ListRow }) {
     if (row.event_date_label) {
         return <LtrText>{row.event_date_label}</LtrText>;
@@ -51,8 +49,12 @@ function EventDate({ row }: { row: ListRow }) {
 function FileValues({ row, dateLabel }: { row: ListRow; dateLabel: string }) {
     return (
         <dl className="grid grid-cols-2 gap-2 text-sm md:grid-cols-5">
-            <Value label="الهوية">{number(row.national_id_text)}</Value>
-            <Value label="الجوال">{number(row.phone_text)}</Value>
+            <Value label="الهوية">
+                <FileNumber value={row.national_id_text} />
+            </Value>
+            <Value label="الجوال">
+                <FileNumber value={row.phone_text} />
+            </Value>
             <Value label={dateLabel}>
                 <EventDate row={row} />
             </Value>

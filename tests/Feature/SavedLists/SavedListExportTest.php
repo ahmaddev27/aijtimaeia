@@ -12,6 +12,7 @@ use App\Models\SavedList;
 use App\Models\SavedListRow;
 use App\Models\User;
 use App\Services\Lookups\LookupMapCache;
+use App\Services\SavedListRowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use OpenSpout\Reader\XLSX\Reader;
 use Spatie\Activitylog\Models\Activity;
@@ -49,8 +50,8 @@ function slExportLinked(Person $person, array $values = []): array
     return ['name' => $person->full_name, 'person_id' => $person->id, 'link_source' => SavedListLinkSource::Id, ...$values];
 }
 
-/** @return list<list<mixed>> every row, padded to the width of the heading row */
-function slExportRows(User $user, SavedList $list): array
+/** @return array{string, list<list<mixed>>} the name of the worksheet and every row, padded to the heading row */
+function slExportSheet(User $user, SavedList $list): array
 {
     $response = test()->actingAs($user)->get(route('saved-lists.export', $list->id))->assertOk();
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
@@ -60,8 +61,10 @@ function slExportRows(User $user, SavedList $list): array
     $reader = new Reader;
     $reader->open($path);
     $rows = [];
+    $name = '';
 
     foreach ($reader->getSheetIterator() as $sheet) {
+        $name = $sheet->getName();
         foreach ($sheet->getRowIterator() as $row) {
             $rows[] = array_pad($row->toArray(), count($rows[0] ?? []), '');
         }
@@ -70,8 +73,42 @@ function slExportRows(User $user, SavedList $list): array
     $reader->close();
     unlink($path);
 
-    return $rows;
+    return [$name, $rows];
 }
+
+/** @return list<list<mixed>> */
+function slExportRows(User $user, SavedList $list): array
+{
+    return slExportSheet($user, $list)[1];
+}
+
+it('names the worksheet after the list, as far as Excel allows', function (string $name, string $expected) {
+    $list = slExportList([]);
+    $list->update(['name' => $name]);
+
+    expect(slExportSheet(slExportUser(), $list)[0])->toBe($expected);
+})->with([
+    'a plain name' => ['كشف التنزيل', 'كشف التنزيل'],
+    'forbidden characters' => ["'كشف [أ]: ب/ج\\د?*'", 'كشف أ بجد'],
+    'more than 31 characters' => [str_repeat('س', 30).' ص', str_repeat('س', 30)],
+    'only forbidden characters' => ["[]:*?/\\'", 'الكشف'],
+]);
+
+it('shows the ID the registry keeps as it was written', function () {
+    $person = Person::factory()->create(['national_id' => null, 'national_id_raw' => '12345']);
+
+    $rows = slExportRows(slExportUser(), slExportList([slExportLinked($person)]));
+
+    expect($rows[1][10])->toBe('12345');
+});
+
+it('writes no date for a row whose date the user emptied', function () {
+    $list = slExportList([['name' => 'نادر الطويل', 'event_date' => '2024-03-05', 'event_date_text' => '05-03-2024', 'wait_reason' => SavedListWaitReason::ShortName]]);
+
+    app(SavedListRowService::class)->changeDate($list->id, (int) $list->rows()->value('id'), null);
+
+    expect(slExportRows(slExportUser(), $list)[1][4])->toBe('');
+});
 
 it('writes what the file said beside what the registry holds, row by row', function () {
     $governorate = Governorate::factory()->create(['name' => 'محافظة التنزيل التجريبية', 'name_normalized' => 'محافظة التنزيل التجريبية']);

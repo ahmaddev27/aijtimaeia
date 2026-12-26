@@ -120,6 +120,28 @@ const set = (selector: string, value: string) =>
         target: { value },
     });
 
+const fileInput = () => document.querySelector('#sheet-file')!;
+
+const actionBar = () => document.querySelector('[data-sticky-actions]')!;
+
+const button = (name: string) =>
+    screen.getByRole<HTMLButtonElement>('button', { name });
+
+const bodyOf = (fetchSpy: ReturnType<typeof vi.fn>, call: number) =>
+    (fetchSpy.mock.calls[call][1] as { body: FormData }).body;
+
+/** A sheet with two columns, so that another one can be picked. */
+const twoColumns = () =>
+    preview({
+        columns: {
+            ...preview().columns,
+            list: [
+                { index: 0, letter: 'A', header: 'الاسم', samples: [] },
+                { index: 1, letter: 'B', header: 'الاسم الكامل', samples: [] },
+            ],
+        },
+    });
+
 function renderPage() {
     render(
         <SavedListCreate
@@ -214,7 +236,9 @@ describe('SavedListCreate', () => {
         expect(screen.getByRole('alertdialog').textContent).toContain(
             'سيُضاف إلى الهيكل: 1. سيُربط بسجلات موجودة: 1.',
         );
-        fireEvent.click(confirmButton());
+        const confirm = confirmButton();
+        fireEvent.click(confirm);
+        fireEvent.click(confirm);
 
         await waitFor(() =>
             expect(inertia.router.visit).toHaveBeenCalledWith('/saved-lists/7'),
@@ -242,13 +266,21 @@ describe('SavedListCreate', () => {
         ).toBeTruthy();
     });
 
-    it('asks for a new check when the result is stale', async () => {
+    it('asks for a new check when the result is stale and keeps the columns set by hand', async () => {
         const message = 'تغيرت النتيجة منذ الفحص. افحص الملف مرة أخرى';
-        await checked(
-            json(preview()),
+        const fetchSpy = await checked(
+            json(twoColumns()),
+            json(twoColumns()),
             json({ errors: { token: [message] } }, 422),
+            json(twoColumns()),
         );
         set('#list-name', 'كشف تجريبي');
+        fireEvent.click(button('تعديل'));
+        set('#sheet-column-name', '1');
+        fireEvent.click(button('افحص حسب اختياري'));
+        await waitFor(() =>
+            expect(saveButton()).toHaveProperty('disabled', false),
+        );
 
         fireEvent.click(saveButton());
         fireEvent.click(confirmButton());
@@ -257,6 +289,194 @@ describe('SavedListCreate', () => {
         expect(
             screen.queryByRole('heading', { name: 'نتيجة الفحص' }),
         ).toBeNull();
+
+        fireEvent.click(button('فحص الأسماء'));
+        await screen.findByRole('heading', { name: 'نتيجة الفحص' });
+        expect(bodyOf(fetchSpy, 3).get('name_column')).toBe('1');
+    });
+
+    it('holds both buttons while a picked column is not applied', async () => {
+        const warning = /غيّرت الورقة أو الأعمدة/;
+        await checked(json(twoColumns()));
+        fireEvent.click(button('تعديل'));
+
+        set('#sheet-column-name', '1');
+
+        expect(screen.getByText(warning).getAttribute('role')).toBe('status');
+        expect(button('فحص الأسماء').disabled).toBe(true);
+        expect(button('حفظ الكشف').disabled).toBe(true);
+
+        set('#sheet-column-name', '0');
+
+        expect(screen.queryByText(warning)).toBeNull();
+        expect(button('فحص الأسماء').disabled).toBe(false);
+        expect(button('حفظ الكشف').disabled).toBe(false);
+    });
+
+    it('frees the buttons when the panel is closed with a picked column', async () => {
+        await checked(json(twoColumns()));
+        fireEvent.click(button('تعديل'));
+        set('#sheet-column-name', '1');
+
+        fireEvent.click(button('تعديل'));
+
+        expect(button('حفظ الكشف').disabled).toBe(false);
+    });
+
+    it('says that the file may have changed when a check gets no answer', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
+        );
+        renderPage();
+        set('#list-kind', 'martyrs');
+        const input = fileInput();
+        fireEvent.change(input, { target: { files: [upload] } });
+
+        fireEvent.click(button('فحص الأسماء'));
+
+        expect(
+            await screen.findByText(/قراءة الملف. اختر الملف من جديد/),
+        ).toBeTruthy();
+        expect(fileInput()).not.toBe(input);
+    });
+
+    it('empties the file and says where to look when a save gets no answer', async () => {
+        const fetchSpy = await checked(json(preview()));
+        fetchSpy.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+        set('#list-name', 'كشف تجريبي');
+        const input = fileInput();
+
+        fireEvent.click(saveButton());
+        fireEvent.click(confirmButton());
+
+        expect(
+            await screen.findByText(/لم يُحفظ، وبعدها اختر الملف من جديد/),
+        ).toBeTruthy();
+        expect(fileInput()).not.toBe(input);
+    });
+
+    it('shows a refused save inside the action bar', async () => {
+        const message = 'يجري حفظ آخر الآن. حاول بعد قليل';
+        await checked(
+            json(preview()),
+            json({ errors: { save: [message] } }, 422),
+        );
+        set('#list-name', 'كشف تجريبي');
+        const input = fileInput();
+
+        fireEvent.click(saveButton());
+        fireEvent.click(confirmButton());
+
+        await screen.findByText(message);
+        expect(actionBar().textContent).toContain(message);
+        expect(fileInput()).toBe(input);
+    });
+
+    it('shows a refusal of the file under its field', async () => {
+        const message = 'تغير الملف منذ الفحص. أعد اختياره';
+        await checked(
+            json(preview()),
+            json({ errors: { file: [message] } }, 422),
+        );
+        set('#list-name', 'كشف تجريبي');
+
+        fireEvent.click(saveButton());
+        fireEvent.click(confirmButton());
+
+        await screen.findByText(message);
+        expect(actionBar().textContent).not.toContain(message);
+    });
+
+    it('stays where the user went when the save ends after he left', async () => {
+        const fetchSpy = await checked(json(preview()));
+        let answer: (response: Response) => void = () => {};
+        fetchSpy.mockReturnValueOnce(
+            new Promise<Response>((resolve) => {
+                answer = resolve;
+            }),
+        );
+        set('#list-name', 'كشف تجريبي');
+        fireEvent.click(saveButton());
+        fireEvent.click(confirmButton());
+
+        cleanup();
+        answer(new Response(JSON.stringify({ redirect: '/saved-lists/7' })));
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        expect(inertia.router.visit).not.toHaveBeenCalled();
+    });
+
+    it('shows dates and numbers that could not be read in their own order', async () => {
+        await checked(
+            json(
+                preview({
+                    summary: {
+                        ...preview().summary,
+                        unread_dates: 1,
+                        ignored: 1,
+                    },
+                    unread: [
+                        { row: 2, name: 'اسم تجريبي', text: '2030-01-01' },
+                    ],
+                    ignored: [{ row: 9, text: '5 - 2031-01-01' }],
+                }),
+            ),
+        );
+
+        for (const text of ['2030-01-01', '5 - 2031-01-01']) {
+            expect(screen.getByText(text).getAttribute('dir')).toBe('ltr');
+        }
+    });
+
+    it('warns that a list of martyrs would be saved without its dates', async () => {
+        await checked(json(preview()));
+
+        expect(
+            screen.getByText(/لم نجد عمود تاريخ الاستشهاد، فسيُحفظ الكشف بلا/),
+        ).toBeTruthy();
+        expect(screen.getByText(/عمود الجوال: بدون/)).toBeTruthy();
+    });
+
+    it('does not warn when the date was found, and names its column', async () => {
+        const { columns } = preview();
+        await checked(
+            json(
+                preview({
+                    columns: {
+                        ...columns,
+                        list: [
+                            ...columns.list,
+                            {
+                                index: 1,
+                                letter: 'B',
+                                header: 'تاريخ الاستشهاد',
+                                samples: [],
+                            },
+                        ],
+                        chosen: { ...columns.chosen, date: 1 },
+                    },
+                }),
+            ),
+        );
+
+        expect(screen.queryByText(/لم نجد عمود تاريخ/)).toBeNull();
+        expect(
+            screen.getByText(/عمود تاريخ الاستشهاد: B \(تاريخ الاستشهاد\)/),
+        ).toBeTruthy();
+    });
+
+    it('does not ask a general list for a date', async () => {
+        const fetchSpy = vi.fn().mockReturnValueOnce(json(preview()));
+        vi.stubGlobal('fetch', fetchSpy);
+        renderPage();
+        set('#list-kind', 'general');
+        fireEvent.change(fileInput(), { target: { files: [upload] } });
+
+        fireEvent.click(button('فحص الأسماء'));
+        await screen.findByRole('heading', { name: 'نتيجة الفحص' });
+
+        expect(screen.queryByText(/لم نجد عمود التاريخ/)).toBeNull();
     });
 
     it('does not offer to save a sheet that is saved already', async () => {
@@ -266,5 +486,10 @@ describe('SavedListCreate', () => {
 
         expect(screen.getByText(/محفوظة في كشف «/)).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'حفظ الكشف' })).toBeNull();
+        expect(screen.queryByText(/لم يُحفظ شيء بعد/)).toBeNull();
+        expect(
+            screen.queryByText('يمكن تأكيد الأسماء المعلقة بعد الحفظ'),
+        ).toBeNull();
+        expect(unsaved).toHaveBeenLastCalledWith(false);
     });
 });

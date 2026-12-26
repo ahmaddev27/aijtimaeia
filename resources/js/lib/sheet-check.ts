@@ -233,10 +233,14 @@ export function fileProblem(
     return file.size > maxBytes ? tooLargeMessage(maxBytes) : null;
 }
 
+/** A browser refuses to send a file that changed on disk, which looks the same as a lost connection. */
+export const UNSENT_FILE_MESSAGE =
+    'تعذّر الاتصال بالخادم أو قراءة الملف. اختر الملف من جديد ثم حاول مرة أخرى.';
+
 /** The message of a failed check that is not about one field. A thrown value without a status never reached the server. */
 export function sheetErrorMessage(error: unknown, maxBytes: number): string {
     if (!(error instanceof PreviewError)) {
-        return 'تعذّر الاتصال بالخادم أو قراءة الملف. اختر الملف من جديد ثم حاول مرة أخرى.';
+        return UNSENT_FILE_MESSAGE;
     }
 
     if ([401, 419, 423].includes(error.status)) {

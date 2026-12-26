@@ -114,6 +114,6 @@ it('does not say that a payment led to a person to a user who may not see case s
     $offered = fn (string $permission): array => app(SavedListRowService::class)
         ->candidates($list->id, $row->id, CaseStudyFormInput::user([$permission]))['candidates'];
 
-    expect(array_column($offered('case_studies.view'), 'relation', 'id'))->toBe([$person->id => 'اسمه وقت الصرف'])
-        ->and(array_column($offered('persons.view'), 'relation', 'id'))->toBe([$person->id => null]);
+    expect(array_column($offered('case_studies.view'), 'relation', 'person_id'))->toBe([$person->id => 'اسمه وقت الصرف'])
+        ->and(array_column($offered('persons.view'), 'relation', 'person_id'))->toBe([$person->id => null]);
 });

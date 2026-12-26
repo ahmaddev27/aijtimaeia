@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmProvider } from '@/components/confirm-provider';
 import '@/test/dom';
-import type { Candidates, ListRow } from '@/lib/saved-lists';
+import type { Candidates, ListRow, Search } from '@/lib/saved-lists';
 import { inertia, resetInertia } from '@/test/inertia';
 import { SettleDialog } from './settle-dialog';
 
@@ -86,6 +86,12 @@ async function open(answer: Candidates) {
 
     return fetchSpy;
 }
+
+type Write = {
+    onStart: () => void;
+    onError: (errors: Record<string, string>) => void;
+    onFinish: () => void;
+};
 
 const click = (name: string) =>
     fireEvent.click(screen.getByRole('button', { name }));
@@ -183,5 +189,51 @@ describe('SettleDialog', () => {
         expect((fetchSpy.mock.calls[1][1] as { body: string }).body).toBe(
             JSON.stringify({ q: 'تجريبي' }),
         );
+    });
+
+    const search = async (result: Search) => {
+        const fetchSpy = await open(candidates({ candidates: [] }));
+        fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify(result)));
+        fireEvent.change(screen.getByLabelText('ابحث في الهيكل'), {
+            target: { value: 'تجريبي' },
+        });
+        click('بحث');
+        await screen.findByText(result.hint ?? '');
+    };
+
+    it('shows the hint together with the results', async () => {
+        await search({
+            results: [candidates().candidates[0]],
+            hint: 'تظهر أول 25 نتيجة من 130.',
+        });
+
+        expect(
+            screen.getByRole('button', { name: 'هذا هو: مرشح تجريبي' }),
+        ).toBeTruthy();
+    });
+
+    it('does not add «no results» to an empty answer with a hint', async () => {
+        await search({ results: [], hint: 'اكتب اسماً أطول.' });
+
+        expect(screen.queryByText('لا توجد نتائج في الهيكل')).toBeNull();
+    });
+
+    it('brings a refused write into view and lets it be sent again', async () => {
+        const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+        inertia.router.put.mockImplementation((...args: unknown[]) => {
+            const options = args[2] as Write;
+            options.onStart();
+            options.onError({ person_id: 'هذا السجل محذوف أو غير موجود' });
+            options.onFinish();
+        });
+        await open(candidates());
+
+        click('هذا هو: مرشح تجريبي');
+
+        expect(screen.getByText('هذا السجل محذوف أو غير موجود')).toBeTruthy();
+        expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+        click('هذا هو: مرشح تجريبي');
+        expect(inertia.router.put).toHaveBeenCalledTimes(2);
+        scroll.mockRestore();
     });
 });

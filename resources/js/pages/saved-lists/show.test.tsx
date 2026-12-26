@@ -88,6 +88,7 @@ function renderPage(
         export: true,
         aid: true,
     },
+    at: { page: number; total: number } = { page: 1, total: rows.length },
 ) {
     render(
         <ConfirmProvider>
@@ -114,10 +115,10 @@ function renderPage(
                 filters={{ q: null, status: null, aid: null, per_page: 50 }}
                 rows={{
                     data: rows,
-                    page: 1,
+                    page: at.page,
                     last_page: 1,
                     per_page: 50,
-                    total: rows.length,
+                    total: at.total,
                 }}
                 can={can}
             />
@@ -161,6 +162,16 @@ describe('SavedListShow', () => {
 
         expect(screen.getByText('محذوف من الهيكل')).toBeTruthy();
         expect(screen.queryByRole('link', { name: /سجل تجريبي/ })).toBeNull();
+    });
+
+    it('asks for the last page when this one is past it', () => {
+        renderPage([], undefined, { page: 2, total: 50 });
+
+        expect(inertia.router.get).toHaveBeenCalledWith(
+            '/saved-lists/1',
+            { per_page: 50, page: 1 },
+            expect.anything(),
+        );
     });
 
     it('asks before a row is removed', async () => {

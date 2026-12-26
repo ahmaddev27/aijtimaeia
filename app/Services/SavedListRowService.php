@@ -62,8 +62,14 @@ class SavedListRowService
     public function search(int $list, int $row, string $q): array
     {
         $this->lists->findRow($list, $row);
+        $query = $this->classifier->classify($q);
+        // The search itself would list the whole registry for a text it cannot read.
+        if ($query->type->isRejected()) {
+            return ['results' => [], 'hint' => (string) __("persons.errors.{$query->type->value}")];
+        }
+
         $found = $this->people->search(new PersonSearchCriteria(
-            $this->classifier->classify($q),
+            $query,
             new PersonSearchFilters,
             perPage: self::SEARCH_PER_PAGE,
         ));
@@ -72,8 +78,16 @@ class SavedListRowService
 
         return [
             'results' => array_map(fn (int $id): array => $this->presenter->card($cards[$id]), $ids),
-            'hint' => $found->hint,
+            'hint' => $found->hint ?? $this->moreHint(count($ids), $found->total),
         ];
+    }
+
+    /** Somebody who is not told of the other matches takes the person for absent and adds a duplicate. */
+    private function moreHint(int $shown, int $total): ?string
+    {
+        return $total > $shown
+            ? (string) __('saved_lists.search.more', ['shown' => $shown, 'total' => number_format($total)])
+            : null;
     }
 
     /** @throws ValidationException when the row is already tied or the person is gone */
@@ -132,7 +146,9 @@ class SavedListRowService
                 return;
             }
 
-            $this->lists->updateRow($locked, ['event_date' => $date]);
+            // A text without a date reads as «could not be read», so an emptied date takes the cell as written with it.
+            $values = $date === null ? ['event_date' => null, 'event_date_text' => null] : ['event_date' => $date];
+            $this->lists->updateRow($locked, $values);
             $this->record($locked, 'date', $locked->person_id);
         });
     }
@@ -203,7 +219,7 @@ class SavedListRowService
         }
 
         // Nobody holds the ID any more: what the user was shown is out of date.
-        $inRegistry || $this->holder($look['outside']) !== null || throw $this->refusal('row', 'stale');
+        $inRegistry || $this->holder($look['outside']) !== null || throw $this->refusal('row', 'row_stale');
         $confirmed || throw $this->refusal('row', 'confirm');
     }
 

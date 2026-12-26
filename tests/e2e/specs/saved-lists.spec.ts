@@ -87,6 +87,8 @@ test.describe('saved lists (system manager)', () => {
         expect(await overflow(page)).toBeLessThanOrEqual(0);
         await capture(page, testInfo, 'saved-list-settle-phone');
         await choose.click();
+        // The open dialog hides the row's button too, so only a closed one proves the save.
+        await expect(page.getByRole('dialog')).toBeHidden();
         await expect(
             page.getByRole('button', { name: 'تأكيد، السطر 3' }),
         ).toBeHidden();

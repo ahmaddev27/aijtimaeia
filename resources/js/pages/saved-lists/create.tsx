@@ -137,9 +137,62 @@ function SaveConfirmation({
     );
 }
 
+/** The buttons, with what stops them or went wrong right above, where the user is looking. */
+function ListActions({
+    upload,
+    columnsDirty,
+    onSave,
+}: {
+    upload: Upload;
+    columnsDirty: boolean;
+    onSave: () => void;
+}) {
+    const { busy, errors } = upload;
+    const preview = upload.result?.preview;
+
+    return (
+        <FormActions sticky>
+            {errors.general && (
+                <div className="w-full">
+                    <AppAlert tone="error">{errors.general}</AppAlert>
+                </div>
+            )}
+            {columnsDirty && (
+                <p role="status" className="w-full text-sm font-medium">
+                    غيّرت الورقة أو الأعمدة. اضغط «افحص حسب اختياري» أولاً.
+                </p>
+            )}
+            <Button
+                type="button"
+                variant={preview ? 'outline' : 'default'}
+                className="min-h-11"
+                icon={actionIcons.search}
+                loading={busy === 'preview'}
+                disabled={busy === 'save' || columnsDirty}
+                onClick={upload.check}
+            >
+                فحص الأسماء
+            </Button>
+            {preview && canSave(preview) && (
+                <Button
+                    type="button"
+                    className="min-h-11"
+                    icon={actionIcons.save}
+                    loading={busy === 'save'}
+                    disabled={busy === 'preview' || columnsDirty}
+                    onClick={onSave}
+                >
+                    حفظ الكشف
+                </Button>
+            )}
+        </FormActions>
+    );
+}
+
 export default function SavedListCreate({ maxBytes, maxRows, kinds }: Props) {
     const upload = useListUpload(maxBytes);
     const [confirming, setConfirming] = useState(false);
+    const [columnsDirty, setColumnsDirty] = useState(false);
     const { result, busy, errors } = upload;
     const preview = result?.preview;
     const megabytes = Math.floor(maxBytes / (1024 * 1024));
@@ -163,10 +216,6 @@ export default function SavedListCreate({ maxBytes, maxRows, kinds }: Props) {
                     title={TITLE}
                     description="ارفع ملف Excel فيه الأسماء، وافحصه، ثم احفظه باسم."
                 />
-
-                {errors.general && (
-                    <AppAlert tone="error">{errors.general}</AppAlert>
-                )}
 
                 <ListFields upload={upload} kinds={kinds} />
                 <FileCard
@@ -192,38 +241,29 @@ export default function SavedListCreate({ maxBytes, maxRows, kinds }: Props) {
                         labels={columnLabels(dateLabel)}
                         response={result.preview}
                         busy={busy !== null}
+                        namesEveryColumn
                         onApply={upload.applyColumns}
+                        onDraft={setColumnsDirty}
                     />
                 )}
                 {result && preview && !preview.needs_columns && (
-                    <PreviewSummary preview={preview} version={result.version} />
+                    <PreviewSummary
+                        preview={preview}
+                        version={result.version}
+                        missingDate={
+                            upload.kind === 'martyrs' &&
+                            preview.columns.chosen.date === null
+                                ? dateLabel
+                                : null
+                        }
+                    />
                 )}
 
-                <FormActions sticky>
-                    <Button
-                        type="button"
-                        variant={preview ? 'outline' : 'default'}
-                        className="min-h-11"
-                        icon={actionIcons.search}
-                        loading={busy === 'preview'}
-                        disabled={busy === 'save'}
-                        onClick={upload.check}
-                    >
-                        فحص الأسماء
-                    </Button>
-                    {preview && canSave(preview) && (
-                        <Button
-                            type="button"
-                            className="min-h-11"
-                            icon={actionIcons.save}
-                            loading={busy === 'save'}
-                            disabled={busy === 'preview'}
-                            onClick={askToSave}
-                        >
-                            حفظ الكشف
-                        </Button>
-                    )}
-                </FormActions>
+                <ListActions
+                    upload={upload}
+                    columnsDirty={columnsDirty}
+                    onSave={askToSave}
+                />
 
                 {preview && (
                     <SaveConfirmation

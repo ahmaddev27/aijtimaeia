@@ -83,14 +83,18 @@ export function DateDialog({
     dateLabel: string;
     onClose: () => void;
 }) {
-    const [date, setDate] = useState(row.event_date ?? '');
     const save = useDialogSave(onClose);
 
-    const submit = (event: FormEvent) => {
+    // Read from the form, not from state: the picker reports complete dates only, and a half-typed
+    // one must reach the server so that it is refused instead of erasing the stored date.
+    const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        const typed = String(
+            new FormData(event.currentTarget).get('event_date') ?? '',
+        );
         router.patch(
             updateRow.url({ list: listId, row: row.id }),
-            { event_date: date === '' ? null : date },
+            { event_date: typed === '' ? null : typed },
             save.options,
         );
     };
@@ -112,9 +116,9 @@ export function DateDialog({
             >
                 <DatePicker
                     id="row-date"
-                    value={date}
+                    name="event_date"
+                    defaultValue={row.event_date}
                     notAfterToday
-                    onValueChange={setDate}
                 />
             </FormField>
         </FormDialog>

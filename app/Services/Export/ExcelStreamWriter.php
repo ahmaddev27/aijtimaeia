@@ -35,12 +35,14 @@ class ExcelStreamWriter
      * @param  list<int>  $textColumns  zero-based columns kept as text (national ID, phone): the leading zero survives
      * @param  TableStyle|null  $style  the opt-in colours of a coloured export; null keeps the shared look
      * @param  int  $totalRows  how many of the last rows are total rows (they get the style's total look)
+     * @param  string|null  $sheetName  the name of the worksheet (HasSheetName); null keeps the default one
      * @return int the number of data rows written
      */
-    public function write(string $output, array $columns, array $columnKeys, iterable $rows, array $textColumns = [], ?TableStyle $style = null, int $totalRows = 0): int
+    public function write(string $output, array $columns, array $columnKeys, iterable $rows, array $textColumns = [], ?TableStyle $style = null, int $totalRows = 0, ?string $sheetName = null): int
     {
         $writer = new Writer($this->options($columnKeys, $style?->borderColor));
         $writer->openToFile($output);
+        $sheetName === null || $writer->getCurrentSheet()->setName($sheetName);
         $writer->getCurrentSheet()->setSheetView((new SheetView)->withRightToLeft(true)->withFreezeRow(2));
 
         $count = $style === null

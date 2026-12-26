@@ -140,16 +140,24 @@ final class SheetColumnDetector
     {
         $matching = array_filter($free, fn (int $column): bool => $this->headedAs($role, $header[$column] ?? null, $profile)
             && $this->filledEnough($role, $rows, $column, $profile));
-        usort($matching, fn (int $a, int $b): int => [abs($a - $anchor), $a] <=> [abs($b - $anchor), $b]);
+        // A heading that says it is a date beats a nearer one that only shares a word with it.
+        $rank = fn (int $column): array => [
+            $role === 'date' && ! $this->headers->saysDate($header[$column] ?? null),
+            abs($column - $anchor),
+            $column,
+        ];
+        usort($matching, fn (int $a, int $b): int => $rank($a) <=> $rank($b));
 
         return $matching[0] ?? null;
     }
 
-    /** A saved list keeps what it reads about a person, so «جوال الزوجة» must not pass for their own phone. */
+    /** A saved list keeps what it reads about a person, so «جوال الزوجة» or «جوال ولي الأمر» must not pass for their own phone. */
     private function headedAs(string $role, mixed $header, SheetProfileColumns $profile): bool
     {
         return $this->headers->matches($role, $header, $profile)
-            && ! ($profile->isList() && $this->headers->aboutOtherPerson($header));
+            && ! ($profile->isList() && $this->headers->aboutOtherPerson($header))
+            && ! ($role === 'phone' && $this->headers->aboutRelative($header))
+            && ! ($role === 'date' && $this->headers->aboutSomethingElseThanDate($header));
     }
 
     /**

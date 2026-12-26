@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { FormField, FormGrid } from '@/components/form-field';
 import { OptionSelect } from '@/components/option-select';
@@ -40,6 +40,10 @@ type Props<R extends string> = {
     roles?: readonly R[];
     labels?: Record<string, string>;
     title?: string;
+    /** For a screen that stores what it reads: every column is named, not only the name and the ID. */
+    namesEveryColumn?: boolean;
+    /** Told whether what is picked here differs from what was read and is not applied yet. */
+    onDraft?: (dirty: boolean) => void;
 };
 
 function columnLabel(column: SheetColumn): string {
@@ -84,9 +88,11 @@ function readAs(response: ColumnsReading, role: string): string {
 function ReadingLines({
     response,
     labels,
+    more,
 }: {
     response: ColumnsReading;
     labels: Record<string, string>;
+    more: readonly string[];
 }) {
     const sheet = response.sheets.find((item) => item.index === response.sheet);
     const others = response.other_sheets.map((name) => `«${name}»`).join('، ');
@@ -98,6 +104,17 @@ function ReadingLines({
                 {readAs(response, 'name')}، {labels.id}:{' '}
                 {readAs(response, 'id')}.
             </p>
+            {more.length > 0 && (
+                <p>
+                    {more
+                        .map(
+                            (role) =>
+                                `${labels[role]}: ${readAs(response, role)}`,
+                        )
+                        .join('، ')}
+                    .
+                </p>
+            )}
             {others !== '' && (
                 <p className="font-medium">
                     فحصنا الورقة «{sheet?.name}» فقط، ولم تُفحص الأوراق: {others}
@@ -113,7 +130,10 @@ function ReadingLines({
     );
 }
 
-type FormProps<R extends string> = Omit<Props<R>, 'title'> & {
+type FormProps<R extends string> = Omit<
+    Props<R>,
+    'title' | 'namesEveryColumn'
+> & {
     roles: readonly R[];
     labels: Record<string, string>;
 };
@@ -124,11 +144,14 @@ function ColumnsForm<R extends string>({
     onApply,
     roles,
     labels,
+    onDraft,
 }: FormProps<R>) {
     const [read] = useState(() => draftOf(response, roles));
     const [draft, setDraft] = useState(read);
     const [sheet, setSheet] = useState(String(response.sheet));
     const otherSheet = sheet !== String(response.sheet);
+    const dirty =
+        otherSheet || roles.some((role) => draft[role] !== read[role]);
     const options = [
         { value: String(NO_COLUMN), label: 'بدون' },
         ...response.columns.list.map((column) => ({
@@ -136,6 +159,13 @@ function ColumnsForm<R extends string>({
             label: columnLabel(column),
         })),
     ];
+
+    useEffect(() => {
+        onDraft?.(dirty);
+
+        // A panel that goes away takes its draft with it.
+        return () => onDraft?.(false);
+    }, [dirty, onDraft]);
 
     return (
         <div className="space-y-4">
@@ -206,6 +236,7 @@ export function ColumnsPanel<R extends string>({
     roles = COLUMN_ROLES as readonly string[] as readonly R[],
     labels = ROLE_LABELS,
     title = 'كيف قرأنا الملف',
+    namesEveryColumn = false,
     ...props
 }: Props<R>) {
     const { response } = props;
@@ -239,7 +270,17 @@ export function ColumnsPanel<R extends string>({
                     لم نتعرف على عمود الاسم أو الهوية. اختره من القائمة أدناه.
                 </AppAlert>
             )}
-            <ReadingLines response={response} labels={labels} />
+            <ReadingLines
+                response={response}
+                labels={labels}
+                more={
+                    namesEveryColumn
+                        ? roles.filter(
+                              (role) => role !== 'name' && role !== 'id',
+                          )
+                        : []
+                }
+            />
             <div id={formId}>
                 {open && (
                     <ColumnsForm {...props} roles={roles} labels={labels} />

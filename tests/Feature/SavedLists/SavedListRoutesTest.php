@@ -286,7 +286,7 @@ it('refuses to save or to add while another save runs', function () {
 
     slHttpSave($user, slHttpFile(['ماهر وسيم البرتقالي']), ['name' => 'كشف آخر'])
         ->assertUnprocessable()
-        ->assertJsonPath('errors.file.0', __('saved_lists.errors.busy'));
+        ->assertJsonPath('errors.save.0', __('saved_lists.errors.busy'));
     $this->actingAs($user)->postJson(route('saved-lists.rows.add', $ids), ['with_id' => true])
         ->assertUnprocessable()
         ->assertJsonPath('errors.row.0', __('saved_lists.errors.busy'));
@@ -320,6 +320,18 @@ it('validates what it is sent', function (string $method, string $route, array $
     'a date in the future' => ['patch', 'saved-lists.rows.update', ['event_date' => '2999-01-01'], 'event_date'],
     'a date of another shape' => ['patch', 'saved-lists.rows.update', ['event_date' => '01-05-2024'], 'event_date'],
 ]);
+
+it('asks for a whole date in plain words and keeps the stored one', function (string $typed) {
+    $user = slHttpUser();
+    $row = slHttpWaiting($user);
+    $row->update(['event_date' => '2024-03-05']);
+
+    $this->actingAs($user)->patchJson(route('saved-lists.rows.update', slHttpIds($row)), ['event_date' => $typed])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.event_date.0', __('saved_lists.errors.event_date_format'));
+
+    expect($row->refresh()->event_date?->format('Y-m-d'))->toBe('2024-03-05');
+})->with(['a year alone' => '2024', 'a day that does not exist' => '2024-02-31']);
 
 it('refuses an upload without a file or a kind', function (string $route) {
     $this->actingAs(slHttpUser())->postJson(route($route))

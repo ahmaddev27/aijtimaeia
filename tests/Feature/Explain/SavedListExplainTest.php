@@ -78,11 +78,8 @@ it('reads the rows of a list through the index of the list', function () {
 
     $sent = $this->sentQueries(fn () => iterator_to_array($this->repository->rowsInChunks($this->listIds[10])));
     $chunk = savedListStatement($sent, '/from `saved_list_rows`/');
-    $plan = $this->explainRows($chunk['query'], $chunk['bindings'])[0];
-    // «id > ?» is a condition on the key, so MySQL may cross the index of the list with it. Both plans read this list only.
-    expect($plan->key)->toBeIn(['idx_saved_list_rows_list', 'idx_saved_list_rows_list,PRIMARY'])
-        ->and($plan->type)->toBeIn(['ref', 'range', 'index_merge'])
-        ->and((string) $plan->Extra)->not->toContain('filesort');
+    $this->assertAccessPath($chunk['query'], 'saved_list_rows', 'idx_saved_list_rows_list', ['ref', 'range'], $chunk['bindings']);
+    expect((string) $this->explainRows($chunk['query'], $chunk['bindings'])[0]->Extra)->not->toContain('filesort');
 });
 
 it('finds the waiting rows of a list through their own index', function () {

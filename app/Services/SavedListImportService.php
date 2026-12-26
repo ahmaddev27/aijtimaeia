@@ -62,7 +62,7 @@ class SavedListImportService
      */
     public function save(string $path, string $name, SavedListKind $kind, SheetCheckOptions $options, string $token, string $fileName, User $user): SavedList
     {
-        return $this->writer->exclusively('file', function () use ($path, $name, $kind, $options, $token, $fileName, $user): SavedList {
+        return $this->writer->exclusively('save', function () use ($path, $name, $kind, $options, $token, $fileName, $user): SavedList {
             $plan = $this->plan($path, $kind, $options, $user);
             $this->assertHasRows($plan);
             $key = $this->savedLists->freeNameKey($name);

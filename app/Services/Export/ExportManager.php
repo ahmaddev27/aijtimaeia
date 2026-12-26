@@ -174,6 +174,7 @@ class ExportManager
             $definition->textColumns($criteria),
             $definition instanceof HasTableStyle ? $definition->tableStyle($criteria) : null,
             count($totals),
+            $definition instanceof HasSheetName ? $definition->sheetName($criteria) : null,
         );
     }
 

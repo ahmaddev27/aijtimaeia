@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     leaveWithoutWarning,
     useUnsavedChanges,
@@ -14,7 +14,11 @@ import {
     saveList,
 } from '@/lib/saved-lists';
 import type { ListKind, ListRole, Preview } from '@/lib/saved-lists';
-import { fileProblem, tooLargeMessage } from '@/lib/sheet-check';
+import {
+    fileProblem,
+    tooLargeMessage,
+    UNSENT_FILE_MESSAGE,
+} from '@/lib/sheet-check';
 import type { SheetSetup } from '@/lib/sheet-check';
 
 type Errors = {
@@ -41,8 +45,18 @@ export function useListUpload(maxBytes: number) {
     const [errors, setErrors] = useState<Errors>({});
     const saving = useRef(false);
     const version = useRef(0);
+    const mounted = useRef(false);
 
-    useUnsavedChanges(result !== null);
+    useEffect(() => {
+        mounted.current = true;
+
+        return () => {
+            mounted.current = false;
+        };
+    }, []);
+
+    // A sheet that is saved already cannot be saved again, so leaving it loses nothing.
+    useUnsavedChanges(result !== null && result.preview.saved_in === null);
 
     const showErrors = (next: Errors) => {
         setErrors(next);
@@ -75,17 +89,21 @@ export function useListUpload(maxBytes: number) {
         setErrors((before) => ({ ...before, name: undefined }));
     };
 
+    /** An emptied input fires again when the same file is picked after it was edited. */
+    const emptyFileInput = () => setInputKey((key) => key + 1);
+
     const failPreview = (thrown: unknown) => {
         const fields = thrown instanceof PreviewError ? thrown.fields : {};
 
-        // An emptied input fires again when the same file is picked after it was edited.
         if (fields.file || !(thrown instanceof PreviewError)) {
-            setInputKey((key) => key + 1);
+            emptyFileInput();
         }
 
         if (fields.file) {
             showErrors({ file: fields.file });
-        } else if (thrown instanceof PreviewError && thrown.status === 413) {
+        } else if (!(thrown instanceof PreviewError)) {
+            showErrors({ general: UNSENT_FILE_MESSAGE });
+        } else if (thrown.status === 413) {
             showErrors({ file: tooLargeMessage(maxBytes) });
         } else {
             showErrors({ general: listErrorMessage(thrown) });
@@ -151,26 +169,31 @@ export function useListUpload(maxBytes: number) {
 
     const failSave = (thrown: unknown) => {
         if (!(thrown instanceof PreviewError)) {
+            emptyFileInput();
             // The answer may be lost after the server saved, so a blind retry is not offered.
             showErrors({
                 general:
-                    'تعذّر الاتصال بالخادم. افتح قائمة الكشوفات المحفوظة وتأكد أن الكشف لم يُحفظ قبل إعادة المحاولة.',
+                    'تعذّر الاتصال بالخادم. افتح قائمة الكشوفات المحفوظة وتأكد أن الكشف لم يُحفظ، وبعدها اختر الملف من جديد ثم حاول مرة أخرى.',
             });
 
             return;
         }
 
-        const { name: nameError, token } = thrown.fields;
+        const { name: nameError, file: fileError, token } = thrown.fields;
 
+        // Only the answer is out of date: what was set by hand still belongs to this file.
         if (token) {
-            forget();
+            setResult(null);
         }
 
-        showErrors(
-            nameError
-                ? { name: nameError }
-                : { general: listErrorMessage(thrown) },
-        );
+        if (nameError) {
+            showErrors({ name: nameError });
+        } else if (fileError) {
+            emptyFileInput();
+            showErrors({ file: fileError });
+        } else {
+            showErrors({ general: listErrorMessage(thrown) });
+        }
     };
 
     const save = async () => {
@@ -191,14 +214,20 @@ export function useListUpload(maxBytes: number) {
         form.append('name', name.trim());
         form.append('token', result.preview.token);
 
+        // A user who left the page is filling another one: a late answer must not pull him away.
         try {
             const { redirect } = await saveList(form);
+
             // The button stays busy until the next page replaces this one.
-            leaveWithoutWarning(() => router.visit(redirect));
+            if (mounted.current) {
+                leaveWithoutWarning(() => router.visit(redirect));
+            }
         } catch (thrown) {
-            saving.current = false;
-            setBusy(null);
-            failSave(thrown);
+            if (mounted.current) {
+                saving.current = false;
+                setBusy(null);
+                failSave(thrown);
+            }
         }
     };
 

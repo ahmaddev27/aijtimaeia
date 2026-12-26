@@ -6,22 +6,25 @@ use App\Enums\AuditSubjectType;
 use App\Enums\Permission;
 use App\Enums\SavedListKind;
 use App\Models\Person;
+use App\Models\SavedList;
 use App\Models\SavedListRow;
 use App\Models\User;
 use App\Repositories\Contracts\SavedListRepository;
 use App\Services\Export\DedicatedRouteExport;
 use App\Services\Export\ExcelOnlyDefinition;
 use App\Services\Export\ExportCriteria;
+use App\Services\Export\HasSheetName;
 use App\Services\Export\StructureCells;
 use App\Services\SavedLists\SavedListAidReader;
 use App\Services\SheetCheck\SheetCheckPresenter;
 use Illuminate\Database\Eloquent\Collection;
+use WeakMap;
 
 /**
  * One saved list as a workbook: every row in the order it was saved, whatever the screen filtered, with what the file
  * wrote beside what the registry holds. The aid columns are there only for a user who may see case studies.
  */
-class SavedListExport extends ExcelOnlyDefinition implements DedicatedRouteExport
+class SavedListExport extends ExcelOnlyDefinition implements DedicatedRouteExport, HasSheetName
 {
     public const KEY = 'saved_list';
 
@@ -37,11 +40,23 @@ class SavedListExport extends ExcelOnlyDefinition implements DedicatedRouteExpor
 
     private const FILTER_LABEL = 'رقم الكشف';
 
+    /** What Excel refuses in the name of a worksheet, and the most characters it takes. */
+    private const SHEET_NAME_FORBIDDEN = [':', '\\', '/', '?', '*', '[', ']'];
+
+    private const SHEET_NAME_LENGTH = 31;
+
+    private const SHEET_NAME_RESERVED = 'History';
+
+    /** @var WeakMap<ExportCriteria, SavedList> the list of one export is read once for its headings and its name */
+    private WeakMap $found;
+
     public function __construct(
         private readonly SavedListRepository $lists,
         private readonly StructureCells $structure,
         private readonly SavedListAidReader $aid,
-    ) {}
+    ) {
+        $this->found = new WeakMap;
+    }
 
     public static function forList(int $listId): ExportCriteria
     {
@@ -80,9 +95,22 @@ class SavedListExport extends ExcelOnlyDefinition implements DedicatedRouteExpor
 
     public function columns(ExportCriteria $criteria): array
     {
-        $kind = $this->lists->find((int) $criteria->query)->kind;
+        return array_values($this->headings($this->columnKeys($criteria), $this->listOf($criteria)->kind));
+    }
 
-        return array_values($this->headings($this->columnKeys($criteria), $kind));
+    public function sheetName(ExportCriteria $criteria): string
+    {
+        $name = str_replace(self::SHEET_NAME_FORBIDDEN, '', $this->listOf($criteria)->name);
+        // Trimmed after the cut, which can leave a space or an apostrophe at the end.
+        $name = trim(mb_substr(trim($name, " '"), 0, self::SHEET_NAME_LENGTH), " '");
+        $refused = $name === '' || strcasecmp($name, self::SHEET_NAME_RESERVED) === 0;
+
+        return $refused ? (string) __('saved_lists.export.sheet') : $name;
+    }
+
+    private function listOf(ExportCriteria $criteria): SavedList
+    {
+        return $this->found[$criteria] ??= $this->lists->find((int) $criteria->query);
     }
 
     public function columnKeys(ExportCriteria $criteria): array
@@ -172,7 +200,7 @@ class SavedListExport extends ExcelOnlyDefinition implements DedicatedRouteExpor
             $this->state($person),
             $row->link_source?->label() ?? $row->wait_reason?->label(),
             $person?->full_name,
-            $person?->national_id,
+            $person?->national_id ?? $person?->national_id_raw,
         ];
     }
 

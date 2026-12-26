@@ -9,6 +9,7 @@ import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useLastPageRedirect } from '@/hooks/use-last-page-redirect';
 import { useListVisit } from '@/hooks/use-list-visit';
 import AppLayout from '@/layouts/app-layout';
 import { formatNumber } from '@/lib/format';
@@ -32,7 +33,7 @@ const HEADERS = [
 ];
 
 const LINK_CLASS =
-    'inline-flex min-h-11 min-w-11 items-center font-medium break-words text-primary underline-offset-4 hover:underline';
+    'inline-flex min-h-11 min-w-11 items-center font-medium [overflow-wrap:anywhere] text-primary underline-offset-4 hover:underline';
 
 function KindBadge({ kind }: { kind: ListItem['kind'] }) {
     return <Badge variant="neutral">{kind.label}</Badge>;
@@ -105,6 +106,9 @@ function NewListButton() {
 
 export default function SavedListsIndex({ lists, canManage }: Props) {
     const { go } = useListVisit(index.url());
+    const toPage = (page: number) => go({ page });
+
+    useLastPageRedirect(lists.page, lists.last_page, lists.total, toPage);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -112,7 +116,7 @@ export default function SavedListsIndex({ lists, canManage }: Props) {
             <PageContainer>
                 <PageHeader
                     title={TITLE}
-                    description="كشوف أسماء محفوظة من ملفات Excel."
+                    description="كشوفات أسماء محفوظة من ملفات Excel."
                     actions={canManage && <NewListButton />}
                 />
 
@@ -155,7 +159,7 @@ export default function SavedListsIndex({ lists, canManage }: Props) {
                     total={lists.total}
                     page={lists.page}
                     lastPage={lists.last_page}
-                    onPage={(page) => go({ page })}
+                    onPage={toPage}
                 />
             </PageContainer>
         </AppLayout>

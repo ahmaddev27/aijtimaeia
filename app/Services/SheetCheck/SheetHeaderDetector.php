@@ -32,9 +32,19 @@ final class SheetHeaderDetector
 
     private const SERIAL_SIGN = '#';
 
-    private const DATE_WORDS = ['التاريخ', 'تاريخ'];
+    /** The joined forms are for «مكان وتاريخ الاستشهاد». */
+    private const DATE_WORDS = ['التاريخ', 'تاريخ', 'والتاريخ', 'وتاريخ'];
 
     private const NOT_A_PAYMENT_DATE = ['الميلاد', 'ميلاد'];
+
+    /** «مكان الاستشهاد» holds the word of the date and tells a place, a cause or an age. */
+    private const PLACE_CAUSE_OR_AGE = ['مكان', 'المكان', 'سبب', 'السبب', 'عمر', 'العمر'];
+
+    /** Whose phone a list of martyrs often writes. */
+    private const RELATIVES = [
+        'ولي', 'الولي', 'الوصي', 'وصي', 'المعيل', 'معيل', 'ذوي', 'الاهل', 'اهل', 'العائلة', 'عائلة', 'الاقارب', 'اقارب', 'قريب',
+        'الوالد', 'والد', 'الوالدة', 'والدة', 'الاب', 'اب', 'الابن', 'ابن', 'الابنة', 'ابنة',
+    ];
 
     /** @var array<string, string> phrase => its search form: the same lists are compared with every row of the sheet */
     private array $forms = [];
@@ -69,6 +79,22 @@ final class SheetHeaderDetector
     public function aboutOtherPerson(mixed $cell): bool
     {
         return $this->holds($this->key($cell), self::OTHER_PERSON);
+    }
+
+    public function aboutRelative(mixed $cell): bool
+    {
+        return $this->holds($this->key($cell), self::RELATIVES);
+    }
+
+    public function saysDate(mixed $cell): bool
+    {
+        return $this->holds($this->key($cell), self::DATE_WORDS);
+    }
+
+    /** «تاريخ ومكان الاستشهاد» is still a date. */
+    public function aboutSomethingElseThanDate(mixed $cell): bool
+    {
+        return ! $this->saysDate($cell) && $this->holds($this->key($cell), self::PLACE_CAUSE_OR_AGE);
     }
 
     /** The Excel row number of the header, or null when the sheet has none. */

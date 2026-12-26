@@ -20,7 +20,7 @@ final readonly class SheetProfileColumns
     private const TASK_WORDS = ['المهمة', 'مهمة'];
 
     /** A martyrs list also writes other dates, so a bare «تاريخ» says nothing there. */
-    private const MARTYRDOM_WORDS = ['الاستشهاد', 'استشهاد'];
+    private const MARTYRDOM_WORDS = ['الاستشهاد', 'استشهاد', 'الارتقاء', 'ارتقاء'];
 
     /**
      * @param  array<string, list<string>>  $words  role => words or phrases a header may hold; the name is told by its own rules

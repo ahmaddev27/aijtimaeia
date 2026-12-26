@@ -5,11 +5,13 @@ import { DownloadButton } from '@/components/download-button';
 import { EmptyState } from '@/components/empty-state';
 import { FilterBar, FilterSelect, FilterText } from '@/components/filter-bar';
 import { ListPager } from '@/components/list-pager';
+import { LtrText } from '@/components/ltr-text';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/hooks/use-confirm';
+import { useLastPageRedirect } from '@/hooks/use-last-page-redirect';
 import { useListVisit } from '@/hooks/use-list-visit';
 import type { ListQuery } from '@/hooks/use-list-visit';
 import AppLayout from '@/layouts/app-layout';
@@ -156,6 +158,9 @@ export default function SavedListShow({
 }: Props) {
     const [open, setOpen] = useState<Open>(null);
     const view = useRowFilters(list.id, filters);
+    useLastPageRedirect(rows.page, rows.last_page, rows.total, (page) =>
+        view.filter({ page }),
+    );
     const removal = useConfirmedDelete();
     const { errors } = usePage<{ errors: PageErrors }>().props;
     const failure = errors.row ?? errors.person_id;
@@ -198,8 +203,18 @@ export default function SavedListShow({
             <Head title={list.name} />
             <PageContainer>
                 <PageHeader
-                    title={list.name}
-                    description={`أنشأه ${list.created_by ?? '—'} بتاريخ ${list.created_at}. أسطر لم تُقرأ عند الحفظ: ${formatNumber(list.ignored_count)}.`}
+                    title={
+                        <span className="[overflow-wrap:anywhere]">
+                            {list.name}
+                        </span>
+                    }
+                    description={
+                        <>
+                            أنشأه {list.created_by ?? '—'} بتاريخ{' '}
+                            <LtrText>{list.created_at}</LtrText>. أسطر لم تُقرأ
+                            عند الحفظ: {formatNumber(list.ignored_count)}.
+                        </>
+                    }
                     actions={
                         <>
                             <Badge variant="neutral">{list.kind.label}</Badge>

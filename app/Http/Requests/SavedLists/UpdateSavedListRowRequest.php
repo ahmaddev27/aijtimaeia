@@ -20,6 +20,12 @@ class UpdateSavedListRowRequest extends FormRequest
     }
 
     /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['event_date.date_format' => (string) __('saved_lists.errors.event_date_format')];
+    }
+
+    /** @return array<string, string> */
     public function attributes(): array
     {
         return (array) __('saved_lists.attributes');

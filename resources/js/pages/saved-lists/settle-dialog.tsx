@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { LtrText } from '@/components/ltr-text';
 import { CardSkeleton } from '@/components/skeletons';
@@ -25,6 +25,7 @@ import {
 import type { Candidates, Card, ListRow, Search } from '@/lib/saved-lists';
 import { show as personShow } from '@/routes/persons';
 import { add, link } from '@/routes/saved-lists/rows';
+import { FileNumber } from './file-value';
 
 type Props = {
     listId: number;
@@ -56,24 +57,47 @@ function useRowWrite(onDone: () => void) {
     return { busy, error, options };
 }
 
-function RowValues({ row, dateLabel }: { row: ListRow; dateLabel: string }) {
-    const values = [
-        ['الاسم في الملف', row.name],
-        ['الهوية', row.national_id_text],
-        ['الجوال', row.phone_text],
-        [dateLabel, row.event_date_label ?? row.event_date_text],
-        ['المهمة', row.task_text],
-        ['المحافظة', row.governorate_text],
-    ];
+/** The pressed button may be far below: a refusal brings itself into view. */
+function WriteError({ message }: { message: string }) {
+    const box = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        box.current?.scrollIntoView({ block: 'nearest' });
+    }, [message]);
 
     return (
+        <div ref={box}>
+            <AppAlert tone="error">{message}</AppAlert>
+        </div>
+    );
+}
+
+function RowValue({ label, children }: { label: string; children: ReactNode }) {
+    return (
+        <div className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="break-words">{children}</dd>
+        </div>
+    );
+}
+
+function RowValues({ row, dateLabel }: { row: ListRow; dateLabel: string }) {
+    return (
         <dl className="grid grid-cols-2 gap-2 rounded-lg bg-muted/50 p-3 text-sm">
-            {values.map(([label, value]) => (
-                <div key={label} className="min-w-0">
-                    <dt className="text-xs text-muted-foreground">{label}</dt>
-                    <dd className="break-words">{value ?? '—'}</dd>
-                </div>
-            ))}
+            <RowValue label="الاسم في الملف">{row.name ?? '—'}</RowValue>
+            <RowValue label="الهوية">
+                <FileNumber value={row.national_id_text} />
+            </RowValue>
+            <RowValue label="الجوال">
+                <FileNumber value={row.phone_text} />
+            </RowValue>
+            <RowValue label={dateLabel}>
+                <FileNumber
+                    value={row.event_date_label ?? row.event_date_text}
+                />
+            </RowValue>
+            <RowValue label="المهمة">{row.task_text ?? '—'}</RowValue>
+            <RowValue label="المحافظة">{row.governorate_text ?? '—'}</RowValue>
         </dl>
     );
 }
@@ -240,9 +264,11 @@ function RegistrySearch({
             </form>
             {error && <AppAlert tone="error">{error}</AppAlert>}
             {found?.hint && (
-                <p className="text-sm text-muted-foreground">{found.hint}</p>
+                <p role="status" className="text-sm text-muted-foreground">
+                    {found.hint}
+                </p>
             )}
-            {found && found.results.length === 0 && (
+            {found && found.results.length === 0 && !found.hint && (
                 <p role="status" className="text-sm">
                     لا توجد نتائج في الهيكل
                 </p>
@@ -396,7 +422,7 @@ export function SettleDialog({ listId, row, dateLabel, onClose }: Props) {
                     </DialogDescription>
                 </DialogHeader>
                 <RowValues row={row} dateLabel={dateLabel} />
-                {write.error && <AppAlert tone="error">{write.error}</AppAlert>}
+                {write.error && <WriteError message={write.error} />}
                 {write.busy && (
                     <p role="status" className="text-sm">
                         يجري الحفظ، انتظر قليلاً.

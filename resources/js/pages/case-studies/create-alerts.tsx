@@ -33,9 +33,11 @@ type Props = {
 function MartyrWarning({ martyr }: { martyr: Martyr }) {
     return (
         <AppAlert tone="warning" title="صاحب هذا الملف مسجل شهيداً">
-            تاريخ الاستشهاد:{' '}
-            {martyr.date ? <LtrText>{martyr.date}</LtrText> : 'غير مسجل'}. قد
-            تكون المساعدة للأسرة.
+            <p>
+                تاريخ الاستشهاد:{' '}
+                {martyr.date ? <LtrText>{martyr.date}</LtrText> : 'غير مسجل'}.
+                قد تكون المساعدة للأسرة.
+            </p>
         </AppAlert>
     );
 }
