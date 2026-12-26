@@ -57,7 +57,8 @@ class EloquentPersonDetailsRepository implements PersonDetailsRepository
     }
 
     /**
-     * The statement of `rolesOfMany()`, public so the EXPLAIN test reads the plan of the real query.
+     * The statement of `rolesOfMany()`, public so the EXPLAIN test reads the plan of the real query. The person comes
+     * first in the order: by the id alone MySQL may walk the whole table along its primary key to save the sort.
      *
      * @param  list<int>  $personIds
      * @return Builder<PersonRole>
@@ -67,6 +68,7 @@ class EloquentPersonDetailsRepository implements PersonDetailsRepository
         return PersonRole::query()
             ->select(['id', 'person_id', 'source', 'title', 'org_task_id', 'committee_id'])
             ->whereIn('person_id', $personIds)
+            ->orderBy('person_id')
             ->orderBy('id');
     }
 

@@ -102,7 +102,7 @@ test.describe('correspondences (researcher)', () => {
         await page.getByRole('button', { name: /^إنشاء المراسلة/ }).click();
         await confirmLetter(page);
 
-        const list = page.getByRole('list', { name: 'صفات الأشخاص' });
+        const list = page.getByRole('list', { name: 'صفات الأسماء' });
         const role = list.getByRole('textbox', {
             name: `صفة ${data.persons.corr_two.name}`,
         });

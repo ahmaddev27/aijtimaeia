@@ -71,7 +71,7 @@ export function RoleList({
     onChange: RoleChange;
 }) {
     return (
-        <ul aria-label="صفات الأشخاص" className="divide-y rounded-lg border">
+        <ul aria-label="صفات الأسماء" className="divide-y rounded-lg border">
             {lines.map((line) => (
                 <RoleRow
                     key={line.id}
