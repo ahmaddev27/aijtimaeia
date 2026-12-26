@@ -16,7 +16,6 @@ use App\Services\Pdf\CorrespondencePhraseBuilder;
 use App\Services\Pdf\CorrespondenceRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\BudgetTestKit as Kit;
-use Tests\Support\CorrespondenceHelpers as Corr;
 use Tests\Support\EditStudyKit as Edit;
 use Tests\Support\FakeViteManifest;
 
