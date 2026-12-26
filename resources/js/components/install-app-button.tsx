@@ -1,34 +1,31 @@
-import { Download } from 'lucide-react';
 import {
     DropdownMenuItem,
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { usePwaInstall } from '@/hooks/use-pwa-install';
+import { usePwaStatus } from '@/hooks/use-pwa-status';
+import { actionIcons } from '@/lib/action-icons';
+import { availableAction, openPwaDialog } from '@/lib/pwa-status';
 
-/** Install entry for the account menu: native prompt where supported, a hint on iOS. */
+/** The account menu's quiet way back to the install or update card. */
 export function InstallAppButton() {
-    const { canInstall, showIosHint, install } = usePwaInstall();
+    const action = availableAction(usePwaStatus());
 
-    if (!canInstall && !showIosHint) {
+    if (!action) {
         return null;
     }
 
+    const isUpdate = action === 'update';
+    const Icon = isUpdate ? actionIcons.update : actionIcons.install;
+
     return (
         <>
-            {canInstall ? (
-                <DropdownMenuItem
-                    className="cursor-pointer"
-                    onSelect={() => void install()}
-                >
-                    <Download className="me-2" />
-                    تثبيت التطبيق
-                </DropdownMenuItem>
-            ) : (
-                <p className="px-2 py-1.5 text-start text-xs text-muted-foreground">
-                    لتثبيت التطبيق: اضغط زر المشاركة ثم «إضافة إلى الشاشة
-                    الرئيسية».
-                </p>
-            )}
+            <DropdownMenuItem
+                className="cursor-pointer"
+                onSelect={() => openPwaDialog(action)}
+            >
+                <Icon className="me-2" />
+                {isUpdate ? 'تحديث التطبيق' : 'تثبيت التطبيق'}
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
         </>
     );

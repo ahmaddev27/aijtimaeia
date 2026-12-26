@@ -11,6 +11,14 @@ describe('workbox config', () => {
         expect(workbox.runtimeCaching ?? []).toEqual([]);
     });
 
+    it('keeps the worker lifecycle and leaves registration to the app', () => {
+        // The update prompt compares builds and reloads on a press only; changing these changes what a tab sees.
+        expect(pwaOptions.registerType).toBe('autoUpdate');
+        expect(pwaOptions.injectRegister).toBe(false);
+        expect(workbox.skipWaiting).toBe(true);
+        expect(workbox.clientsClaim).toBe(true);
+    });
+
     it('never falls back to a cached page for navigations', () => {
         expect(workbox.navigateFallback).toBeUndefined();
     });

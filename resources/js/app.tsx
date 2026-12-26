@@ -10,6 +10,7 @@ import { initializeTheme } from '@/hooks/use-appearance';
 import { toast } from '@/hooks/use-toast';
 import { focusFirstErrorSoon } from '@/lib/form-errors';
 import { registerServiceWorker } from '@/lib/pwa';
+import { startPwaStatus } from '@/lib/pwa-status';
 import {
     NETWORK_ERROR_MESSAGE,
     responseErrorMessage,
@@ -65,6 +66,9 @@ createInertiaApp({
 initializeTheme();
 
 registerServiceWorker();
+
+// A development build has no manifest to compare with.
+startPwaStatus({ entryUrl: import.meta.env.PROD ? import.meta.url : null });
 
 // A response Inertia cannot show as a page: 419 logs in again, anything else gets one Arabic notice
 // instead of the raw error page in a modal.
