@@ -313,12 +313,7 @@ describe('humanitarian cases group', () => {
                 'persons.view',
                 'saved_lists.view',
             ]),
-        ).toEqual([
-            'دراسات الحالة',
-            'فحص الكشوفات',
-            'الكشوفات المحفوظة',
-            'قيد الانتظار',
-        ]);
+        ).toEqual(['دراسات الحالة', 'فحص الكشوفات', 'الكشوفات المحفوظة']);
         expect(titlesOf('case-studies', ['persons.view'])).toBeUndefined();
         expect(titlesOf('case-studies', ['saved_lists.view'])).toBeUndefined();
     });
