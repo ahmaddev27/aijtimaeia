@@ -1609,7 +1609,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | Q15 | مصادر شخص | `WHERE person_id = ?` | `idx_source_records_person` | `type=ref` |
 | Q16 | الأسماء البديلة | `WHERE type = ? AND scope_id = ? AND alias_normalized = ?` | `uq_lookup_aliases_scope` | `type=const` |
 | Q17 | شاشة التدقيق | `WHERE created_at BETWEEN ? AND ? [AND log_name = ? [AND event = ?]] [AND causer_id = ?] ORDER BY id DESC LIMIT ?` (الفترة دائماً مطبّقة؛ «نوع العملية» = `log_name` + `event`) | `activity_log (log_name, created_at)`، `causer_id`، `created_at` | `type=range`/`ref`، بلا `ALL` |
-| Q18 | أدوار عدة أشخاص دفعة واحدة (صفة أسطر المراسلة، حتى 200) | `WHERE person_id IN (…) ORDER BY id` | `uq_person_roles_unique` (بادئة) | `type=range`/`ref`، بلا `ALL` |
+| Q18 | أدوار عدة أشخاص دفعة واحدة (صفة أسطر المراسلة، حتى 200) | `WHERE person_id IN (…) ORDER BY person_id, id` | `uq_person_roles_unique` (بادئة) | `type=range`/`ref`، بلا `ALL` |
 | Q19 | أسطر مراسلة واحدة لصفحتها وحفظها (FR-LTR-12) | `correspondence_case_studies LEFT JOIN case_studies LEFT JOIN persons WHERE correspondence_id = ? ORDER BY id` (الحفظ بـ `FOR UPDATE OF` لأسطر المراسلة وحدها) | `uq_correspondence_case_studies_pair` ثم PK | `type=ref`/`eq_ref` |
 | Q20 | أيّ مراسلات الصفحة لها دراسات (رابط «تعديل وطباعة») | `SELECT DISTINCT correspondence_id FROM correspondence_case_studies WHERE correspondence_id IN (…)` | `uq_correspondence_case_studies_pair` | `type=range`/`index`، `Using index` |
 | Q21 | فحص الكشوفات: خطوة على سجل الهيكل (مع المحذوفين) | `SELECT id, search_name, other_names, national_id_raw, deleted_at FROM persons WHERE id > ? ORDER BY id LIMIT 5000` | `PRIMARY` | `type=range` |
