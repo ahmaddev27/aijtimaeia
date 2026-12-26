@@ -218,7 +218,7 @@ main() {
     trap cleanup EXIT
     "${compose[@]}" config --quiet
     backup_drill_prepare
-    "${compose[@]}" up -d --wait --wait-timeout 240
+    "$repo_root/docker/server/ci-up.sh" "${compose[@]}"
     check_published_ports
     check_non_root
     check_healthy

@@ -142,7 +142,7 @@ jobs:
       - name: Bring the production stack up and migrate
         run: |
           set -euo pipefail
-          "$WORK/dc" up -d --wait --wait-timeout 240
+          docker/server/ci-up.sh "$WORK/dc"
           "$WORK/dc" exec -T app php artisan migrate --force
 
       # The shared data is seeded by main's seeders (the test image is built from main when comparing): the schema at this
