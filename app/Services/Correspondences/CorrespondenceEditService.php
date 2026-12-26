@@ -47,12 +47,12 @@ class CorrespondenceEditService
     {
         // Read before the transaction: only to know which studies to lock first.
         $seen = $this->letters->editableLines($id);
-        $seen !== [] || throw $this->gone($id);
+        $seen !== [] || throw (new ModelNotFoundException)->setModel(Correspondence::class, [$id]);
 
         return DB::transaction(function () use ($id, $input, $actor, $seen): Correspondence {
             $this->lockSubjects($seen, $actor);
             $lines = $this->letters->editableLines($id, lock: true);
-            $letter = $this->letters->lockById($id) ?? throw $this->gone($id);
+            $letter = $this->letters->lockById($id) ?? throw (new ModelNotFoundException)->setModel(Correspondence::class, [$id]);
             $this->assertFits($letter, $lines, $input);
             $this->write($letter, $lines, $input);
 
@@ -197,10 +197,5 @@ class CorrespondenceEditService
         }
 
         return $names;
-    }
-
-    private function gone(int $id): ModelNotFoundException
-    {
-        return (new ModelNotFoundException)->setModel(Correspondence::class, [$id]);
     }
 }

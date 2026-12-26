@@ -99,7 +99,7 @@ final class CorrespondencePhraseBuilder
             $rest === 0 => $this->constructState(ArabicNumberWords::cardinal($whole)).' '.$singular,
             // One and two are never a number before their noun, also after a hundred: the noun itself is repeated.
             $rest <= 2 => $this->countedAmount($whole - $rest, $currency).' و'.$this->countedAmount($rest, $currency),
-            $rest >= 3 && $rest <= 10 => ArabicNumberWords::cardinal($whole).' '.$plural,
+            $rest <= 10 => ArabicNumberWords::cardinal($whole).' '.$plural,
             default => ArabicNumberWords::cardinal($whole).' '.$accusative,
         };
     }

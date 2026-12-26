@@ -39,9 +39,9 @@ class CorrespondenceFormService
      */
     public function page(int $id, User $actor): array
     {
-        $letter = $this->letters->find($id) ?? throw $this->gone($id);
+        $letter = $this->letters->find($id) ?? throw (new ModelNotFoundException)->setModel(Correspondence::class, [$id]);
         $stored = $this->letters->editableLines($id);
-        $stored !== [] || throw $this->gone($id);
+        $stored !== [] || throw (new ModelNotFoundException)->setModel(Correspondence::class, [$id]);
         $this->authorizeCase($stored[0], $actor);
         $lines = $this->defaults->fill($stored);
         $single = $letter->kind === CorrespondenceKind::Individual ? $lines[0] : null;
@@ -140,10 +140,5 @@ class CorrespondenceFormService
         }
 
         return ['url' => route('persons.edit', $line->personId, false)];
-    }
-
-    private function gone(int $id): ModelNotFoundException
-    {
-        return (new ModelNotFoundException)->setModel(Correspondence::class, [$id]);
     }
 }
