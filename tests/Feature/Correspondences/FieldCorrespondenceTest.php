@@ -4,6 +4,7 @@ use App\Enums\CaseStudyStatus;
 use App\Models\CaseStudy;
 use App\Models\Correspondence;
 use App\Models\Governorate;
+use App\Models\User;
 use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\CorrespondenceHelpers as Corr;
@@ -37,42 +38,50 @@ it('refuses an individual letter and a group for a study that is not disbursed',
     expect(Correspondence::query()->count())->toBe(0);
 });
 
-it('lands back on the page that asked, with the print flash', function () {
+/** Makes the study's letter and answers what «رجوع» on its page points to when the browser came from `$referer`. */
+function backFrom(object $test, User $user, string $referer): string
+{
     $study = Corr::study(Governorate::factory()->create());
-    $page = route('case-studies.show', $study);
+    $test->actingAs($user)->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id]]);
+    $letter = Correspondence::query()->sole();
+    $response = $test->actingAs($user)->from($referer)->get(route('correspondences.edit', $letter->id))->assertOk();
 
-    $this->actingAs(Corr::user())->from($page)
-        ->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'return' => 'back'])
-        ->assertRedirect($page)
-        ->assertSessionHas('print', Correspondence::query()->sole()->id);
+    return $response->viewData('page')['props']['back'];
+}
+
+it('lands on the letter\'s page after creating it, wherever it was asked from', function () {
+    $study = Corr::study(Governorate::factory()->create());
+
+    $response = $this->actingAs(Corr::user())->from(route('case-studies.show', $study))
+        ->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id]]);
+
+    $response->assertRedirect(route('correspondences.edit', Correspondence::query()->sole()->id))->assertSessionMissing('print');
 });
 
-it('ignores a foreign or unrelated Referer and uses the letters list instead', function (string $referer) {
-    $study = Corr::study(Governorate::factory()->create());
+it('leads back to the page the letter was asked from', function (string $referer, string $expected) {
+    expect(backFrom($this, Corr::user(), $referer))->toBe($expected);
+})->with([
+    'the studies list with its filters' => ['http://localhost/case-studies?page=2', '/case-studies?page=2'],
+    'a study page' => ['/case-studies/12', '/case-studies/12'],
+    'uppercase host' => ['http://LOCALHOST/case-studies/12?x=1', '/case-studies/12?x=1'],
+    'the humanitarian list' => ['http://localhost/external-cases?status=disbursed', '/external-cases?status=disbursed'],
+    'a humanitarian case page' => ['http://localhost/external-cases/7', '/external-cases/7'],
+    'the letters list' => ['http://localhost/correspondences?page=3', '/correspondences?page=3'],
+]);
 
-    $this->actingAs(Corr::user())->from($referer)
-        ->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'return' => 'back'])
-        ->assertRedirect(route('correspondences.index'));
+it('leads back to the letters list after a foreign or unrelated Referer', function (string $referer) {
+    expect(backFrom($this, Corr::user(), $referer))->toBe(route('correspondences.index', absolute: false));
 })->with([
     'another host' => ['https://evil.test/x'],
     'another host with a study-like path' => ['https://evil.test/case-studies/1'],
     'same host, another page' => ['http://localhost/persons'],
+    'the group picker' => ['http://localhost/correspondences/create'],
+    'other port' => ['http://localhost:8080/case-studies/12'],
+    'other scheme' => ['https://localhost/case-studies/12'],
 ]);
 
-it('keeps a same-host case-studies list address, with its filters', function () {
-    $study = Corr::study(Governorate::factory()->create());
-    $page = route('case-studies.index', ['page' => 2]);
-
-    $this->actingAs(Corr::user())->from($page)
-        ->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'return' => 'back'])
-        ->assertRedirect($page);
-});
-
-it('refuses an unknown return value', function () {
-    $study = Corr::study(Governorate::factory()->create());
-
-    $this->actingAs(Corr::user())->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'return' => 'https://example.test'])
-        ->assertSessionHasErrors('return');
+it('leads a creator who may not view letters back to the dashboard', function () {
+    expect(backFrom($this, Corr::user(['correspondences.create']), 'https://evil.test/x'))->toBe(route('dashboard', absolute: false));
 });
 
 it('gives a disbursed row its current letter, and the governorate id, for a user who may make letters', function () {
@@ -173,28 +182,6 @@ it('still opens and prints a letter whose study was later set back to pending', 
 
     expect(substr($response->streamedContent(), 0, 5))->toBe('%PDF-');
 });
-
-it('keeps an internal case-study path and an uppercase variant of this host', function (string $referer, string $expected) {
-    $study = Corr::study(Governorate::factory()->create());
-
-    $this->actingAs(Corr::user())->from($referer)
-        ->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'return' => 'back'])
-        ->assertRedirect(url($expected));
-})->with([
-    'internal path' => ['/case-studies/12', '/case-studies/12'],
-    'uppercase host' => ['http://LOCALHOST/case-studies/12?x=1', '/case-studies/12?x=1'],
-]);
-
-it('refuses the same host on another port or scheme', function (string $referer) {
-    $study = Corr::study(Governorate::factory()->create());
-
-    $this->actingAs(Corr::user())->from($referer)
-        ->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'return' => 'back'])
-        ->assertRedirect(route('correspondences.index'));
-})->with([
-    'other port' => ['http://localhost:8080/case-studies/12'],
-    'other scheme' => ['https://localhost/case-studies/12'],
-]);
 
 it('tells the list what each row can do about a letter, and who may print and disburse', function () {
     $paid = Corr::study(Governorate::factory()->create());

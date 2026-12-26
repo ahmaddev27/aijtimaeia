@@ -105,8 +105,8 @@ export default function CorrespondenceCreate({
         const confirmed = await confirm({
             title: `إنشاء مراسلة جماعية لعدد ${chosen.length}؟`,
             description:
-                'يُحجز رقم الصادر ولا يمكن إعادة استخدامه. وإذا عُدّلت دراسة تم صرفها بعد ذلك تتحدّث المراسلة بنفس رقمها.',
-            confirmLabel: 'إنشاء وتنزيل',
+                'يُحجز رقم الصادر ولا يمكن إعادة استخدامه. وإذا عُدّلت دراسة تم صرفها بعد ذلك تتحدّث المراسلة بنفس رقمها. في الصفحة التالية يمكنك تعبئة الصفة أو تعديلها قبل الطباعة.',
+            confirmLabel: 'إنشاء ومتابعة',
             confirmIcon: actionIcons.confirm,
             tone: 'warning',
         });

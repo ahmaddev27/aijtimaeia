@@ -5,8 +5,10 @@ namespace App\Repositories\Eloquent;
 use App\Enums\CorrespondenceKind;
 use App\Models\Correspondence;
 use App\Repositories\Contracts\CorrespondenceRepository;
+use App\Services\Correspondences\EditableLetterLine;
 use App\Services\Correspondences\StudyCorrespondence;
 use App\Services\Correspondences\StudyLetterLine;
+use App\Support\BulkUpdateByKey;
 use App\Support\CurrentLetter;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -29,6 +31,8 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
     private const EXTERNAL_PIVOT = 'correspondence_external_cases';
 
     private bool $externalTableFound = false;
+
+    public function __construct(private readonly BulkUpdateByKey $bulk) {}
 
     public function create(array $attributes): Correspondence
     {
@@ -118,6 +122,112 @@ class EloquentCorrespondenceRepository implements CorrespondenceRepository
             'task' => (string) ($row->task ?? ''),
             'governorate_id' => isset($row->governorate_id) ? (int) $row->governorate_id : null,
         ])->all();
+    }
+
+    public function editableLines(int $correspondenceId, bool $lock = false): array
+    {
+        $query = $this->editableLinesQuery($correspondenceId);
+        // `of pivot`: the study is already locked by the caller and the person must not be locked after the line.
+        $lock && $query->lock('for update of pivot');
+        $rows = $query->get();
+
+        if ($rows->isEmpty()) {
+            $query = $this->externalEditableLinesQuery($correspondenceId);
+            $lock && $query->lockForUpdate();
+            $rows = $query->get();
+        }
+
+        return $rows->map(fn (stdClass $row): EditableLetterLine => $this->editableLine($row))->values()->all();
+    }
+
+    /**
+     * The statement of `editableLines()`, public so the EXPLAIN test reads the plan of the real query: the pair index
+     * finds the letter's rows, the study and its person are read by primary key.
+     */
+    public function editableLinesQuery(int $correspondenceId): QueryBuilder
+    {
+        return DB::table('correspondence_case_studies as pivot')
+            ->leftJoin('case_studies as study', 'study.id', '=', 'pivot.case_study_id')
+            ->leftJoin('persons as person', 'person.id', '=', 'study.person_id')
+            ->where('pivot.correspondence_id', $correspondenceId)
+            ->orderBy('pivot.id')
+            ->select([
+                'pivot.id', 'pivot.amount', 'pivot.currency', 'pivot.full_name', 'pivot.national_id', 'pivot.phone', 'pivot.gender', 'pivot.task',
+                'pivot.case_study_id', 'study.person_id', 'study.task_title as study_task', 'study.governorate_id', 'study.deleted_at as study_deleted_at',
+                'person.national_id as person_national_id', 'person.national_id_raw as person_national_id_raw',
+                'person.phone_primary as person_phone', 'person.deleted_at as person_deleted_at',
+            ]);
+    }
+
+    private function externalEditableLinesQuery(int $correspondenceId): QueryBuilder
+    {
+        return DB::table(self::EXTERNAL_PIVOT)
+            ->where('correspondence_id', $correspondenceId)
+            ->orderBy('id')
+            ->select(['id', 'amount', 'currency', 'full_name', 'national_id', 'phone', 'gender', 'external_case_id']);
+    }
+
+    /** A column the humanitarian rows do not have reads as absent. */
+    private function editableLine(stdClass $row): EditableLetterLine
+    {
+        $int = fn (mixed $value): ?int => $value === null ? null : (int) $value;
+        $text = fn (mixed $value): ?string => $value === null ? null : (string) $value;
+        $registryId = (string) ($row->person_national_id ?? $row->person_national_id_raw ?? '');
+
+        return new EditableLetterLine(
+            id: (int) $row->id,
+            amount: (string) $row->amount,
+            currency: (string) $row->currency,
+            fullName: (string) $row->full_name,
+            nationalId: (string) $row->national_id,
+            phone: $text($row->phone),
+            gender: $text($row->gender),
+            task: $text($row->task ?? null),
+            studyId: $int($row->case_study_id ?? null),
+            externalCaseId: $int($row->external_case_id ?? null),
+            personId: $int($row->person_id ?? null),
+            studyTask: ($row->study_task ?? '') === '' ? null : (string) $row->study_task,
+            governorateId: $int($row->governorate_id ?? null),
+            registryNationalId: StudyLetterLine::printableId($registryId),
+            registryPhone: ($row->person_phone ?? '') === '' ? null : (string) $row->person_phone,
+            studyDeleted: ($row->study_deleted_at ?? null) !== null,
+            personDeleted: ($row->person_deleted_at ?? null) !== null,
+        );
+    }
+
+    public function lockById(int $id): ?Correspondence
+    {
+        return Correspondence::query()->select(self::COLUMNS)->lockForUpdate()->find($id);
+    }
+
+    public function writeReason(int $letterId, string $reason): void
+    {
+        // Not through the model: it would stamp `updated_at`.
+        DB::table('correspondences')->where('id', $letterId)->update(['reason' => $reason]);
+    }
+
+    public function updateLineTexts(array $lines): void
+    {
+        $this->bulk->update('correspondence_case_studies', $lines, ['task', 'national_id', 'phone']);
+    }
+
+    public function lettersWithStudies(array $letterIds): array
+    {
+        if ($letterIds === []) {
+            return [];
+        }
+
+        return $this->lettersWithStudiesQuery($letterIds)->pluck('correspondence_id')->map(fn (mixed $id): int => (int) $id)->all();
+    }
+
+    /**
+     * The statement of `lettersWithStudies()`, public so the EXPLAIN test reads the plan of the real query.
+     *
+     * @param  list<int>  $letterIds
+     */
+    public function lettersWithStudiesQuery(array $letterIds): QueryBuilder
+    {
+        return DB::table('correspondence_case_studies')->whereIn('correspondence_id', $letterIds)->select('correspondence_id')->distinct();
     }
 
     public function currentLetters(array $studyIds, bool $lock = false): array

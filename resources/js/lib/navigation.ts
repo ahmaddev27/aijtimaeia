@@ -5,6 +5,7 @@ import {
     ClipboardList,
     Database,
     DatabaseBackup,
+    FileSearch,
     FileText,
     HandCoins,
     Hourglass,
@@ -52,6 +53,7 @@ import {
     disbursements as reportsDisbursements,
 } from '@/routes/reports';
 import { index as rolesIndex } from '@/routes/roles';
+import { index as sheetCheckIndex } from '@/routes/sheet-check';
 import type { NavItem } from '@/types';
 
 export type PermissionNavItem = Omit<NavItem, 'href' | 'icon'> & {
@@ -120,6 +122,14 @@ export const navigationItems: PermissionNavItem[] = [
         href: disbursementsIndex(),
         icon: HandCoins,
         permission: 'disbursements.view',
+    },
+    // Placed after the sections of every role's first four, so the phone tabs do not move.
+    {
+        title: 'فحص الكشوفات',
+        shortTitle: 'الفحص',
+        href: sheetCheckIndex(),
+        icon: FileSearch,
+        permission: ['case_studies.view', 'persons.view'],
     },
     {
         title: 'التقارير',

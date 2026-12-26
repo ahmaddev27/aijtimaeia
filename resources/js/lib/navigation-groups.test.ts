@@ -85,6 +85,7 @@ describe('navigation titles added by later features', () => {
         expect(groupOf('دراسات الحالة')).toBe('case-studies');
         expect(groupOf('الاعتماد والصرف')).toBe('case-studies');
         expect(groupOf('قيد الانتظار')).toBe('case-studies');
+        expect(groupOf('فحص الكشوفات')).toBe('case-studies');
     });
 
     it('puts the humanitarian cases and their batches in their own group', () => {
@@ -288,6 +289,21 @@ describe('humanitarian cases group', () => {
                 'external_cases.view',
             ]),
         ).toEqual(['دراسات الحالة', 'الاعتماد والصرف', 'قيد الانتظار']);
+    });
+
+    it('lists the sheet check after the approval, for both permissions only', () => {
+        const all = ['case_studies.view', 'persons.view', 'disbursements.view'];
+
+        expect(titlesOf('case-studies', all)).toEqual([
+            'دراسات الحالة',
+            'الاعتماد والصرف',
+            'فحص الكشوفات',
+            'قيد الانتظار',
+        ]);
+        expect(titlesOf('case-studies', ['case_studies.view'])).not.toContain(
+            'فحص الكشوفات',
+        );
+        expect(titlesOf('case-studies', ['persons.view'])).toBeUndefined();
     });
 
     it('hides the group from a user without external_cases.view', () => {

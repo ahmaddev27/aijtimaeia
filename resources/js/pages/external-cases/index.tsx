@@ -37,7 +37,6 @@ import {
 } from '@/routes/external-cases';
 import type { BreadcrumbItem } from '@/types';
 import { CorrespondenceConfirmDialog } from '../case-studies/correspondence-confirm-dialog';
-import { LetterDownload } from '../correspondences/letter-download';
 import { DeleteCaseDialog } from './delete-case-dialog';
 import { caseRowKit } from './row-kit';
 import type { CaseActionRow } from './row-kit';
@@ -88,8 +87,6 @@ type Props = {
     /** The words of an icon that is off, so the list keeps no copy of the rules' texts. */
     send_notes: RowActionRules['notes'];
     status?: string | null;
-    /** The id of a letter that was just created from the list: the page downloads its PDF once. */
-    print?: number | null;
 };
 
 type Actions = {
@@ -219,7 +216,6 @@ export default function ExternalCasesIndex({
     recipient_set: recipientSet,
     send_notes: sendNotes,
     status,
-    print,
 }: Props) {
     const { busy, typed, go } = useListVisit(index.url());
     // The case whose icon asked for a letter or a delete: one dialog for the page, not one per row.
@@ -285,7 +281,6 @@ export default function ExternalCasesIndex({
             <Head title="حالات إنسانية" />
             <PageContainer>
                 {status && <AppAlert tone="success">{status}</AppAlert>}
-                <LetterDownload id={print} />
                 <PageHeader
                     title="حالات إنسانية"
                     description="الحالات الإنسانية لأفراد من خارج الهيكل مع حالتها. كل مبلغ يظهر بعملته ولا تُجمع العملتان."

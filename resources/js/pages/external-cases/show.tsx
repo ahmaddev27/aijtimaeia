@@ -25,7 +25,6 @@ import { dashboard } from '@/routes';
 import { show as showBatch } from '@/routes/external-case-batches';
 import { edit, index, letter, show } from '@/routes/external-cases';
 import type { BreadcrumbItem } from '@/types';
-import { LetterDownload } from '../correspondences/letter-download';
 import { CaseCorrespondenceButton } from './correspondence-button';
 import type { CaseCorrespondence } from './correspondence-button';
 import { DeleteCaseDialog } from './delete-case-dialog';
@@ -73,8 +72,6 @@ type Props = {
         print: boolean;
     };
     status: string | null;
-    /** The id of a letter that was just created from this page: it downloads once. */
-    print?: number | null;
 };
 
 const PERSON_FIELDS: [string, string, boolean][] = [
@@ -232,7 +229,6 @@ export default function ExternalCaseShow({
     correspondence,
     can,
     status,
-    print,
 }: Props) {
     const [confirmDelete, setConfirmDelete] = useState(false);
     const breadcrumbs: BreadcrumbItem[] = [
@@ -247,7 +243,6 @@ export default function ExternalCaseShow({
 
             <PageContainer>
                 {status && <AppAlert tone="success">{status}</AppAlert>}
-                <LetterDownload id={print} />
 
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
                     <h1 className="text-xl font-bold tracking-tight">

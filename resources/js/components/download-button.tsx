@@ -20,6 +20,31 @@ export function isTouchDevice(): boolean {
     );
 }
 
+/**
+ * Reads the file in the background and saves it: a refusal shows a message and the page stays, where navigating the
+ * window to the address would replace it with the raw error page. It never rejects.
+ */
+export async function saveDownload(href: string): Promise<void> {
+    try {
+        const result = await fetchDownload(href);
+
+        if (result.ok) {
+            saveBlob(result.blob, result.filename);
+
+            return;
+        }
+
+        toast.error(result.message);
+
+        // A restored «تذكرني» session confirms the password once; the server brings the user back to this page.
+        if (result.confirmUrl) {
+            router.visit(result.confirmUrl);
+        }
+    } catch {
+        toast.error('تعذّر الاتصال، حاول مرة أخرى.');
+    }
+}
+
 type Props = Omit<ComponentProps<typeof Button>, 'onClick' | 'asChild'> & {
     href: string;
     /** Opens the file in a new tab, for a PDF that the browser shows inline. A touch device saves it in place instead. */
@@ -32,28 +57,7 @@ export function DownloadButton({ href, newTab = false, children, ...props }: Pro
 
     useEffect(() => () => clearTimeout(timer.current), []);
 
-    // The file is read in the background: a refusal shows a message and the page stays, where
-    // navigating the window to the address would replace it with the raw error page.
-    const save = async () => {
-        try {
-            const result = await fetchDownload(href);
-
-            if (result.ok) {
-                saveBlob(result.blob, result.filename);
-            } else {
-                toast.error(result.message);
-
-                // A restored «تذكرني» session confirms the password once; the server brings the user back to this page.
-                if (result.confirmUrl) {
-                    router.visit(result.confirmUrl);
-                }
-            }
-        } catch {
-            toast.error('تعذّر الاتصال، حاول مرة أخرى.');
-        } finally {
-            setBusy(false);
-        }
-    };
+    const save = () => saveDownload(href).finally(() => setBusy(false));
 
     const start = () => {
         if (busy) {

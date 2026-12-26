@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Models\PersonRole;
 use App\Models\SourceRecord;
 use App\Repositories\Contracts\PersonDetailsRepository;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\Paginator;
 use Spatie\Activitylog\Models\Activity;
@@ -47,11 +48,28 @@ class EloquentPersonDetailsRepository implements PersonDetailsRepository
 
     public function rolesOf(int $personId): Collection
     {
+        return $this->rolesOfManyQuery([$personId])->get();
+    }
+
+    public function rolesOfMany(array $personIds): Collection
+    {
+        return $this->rolesOfManyQuery($personIds)->get();
+    }
+
+    /**
+     * The statement of `rolesOfMany()`, public so the EXPLAIN test reads the plan of the real query. The person comes
+     * first in the order: by the id alone MySQL may walk the whole table along its primary key to save the sort.
+     *
+     * @param  list<int>  $personIds
+     * @return Builder<PersonRole>
+     */
+    public function rolesOfManyQuery(array $personIds): Builder
+    {
         return PersonRole::query()
             ->select(['id', 'person_id', 'source', 'title', 'org_task_id', 'committee_id'])
-            ->where('person_id', $personId)
-            ->orderBy('id')
-            ->get();
+            ->whereIn('person_id', $personIds)
+            ->orderBy('person_id')
+            ->orderBy('id');
     }
 
     public function history(int $personId, int $page, int $perPage): Paginator
