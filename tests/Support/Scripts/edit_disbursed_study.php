@@ -29,6 +29,8 @@ if (! str_contains((string) config('database.connections.mysql.database'), '_tes
 Queue::fake(); // the dashboard refresh is not under test here
 
 [, $studyId, $userId, $body] = $argv;
+// No request is bound before the kernel handles one, and the guard and route() both need it.
+$app->instance('request', Request::create((string) config('app.url')));
 Auth::setUser(User::query()->findOrFail((int) $userId));
 
 $request = Request::create(
