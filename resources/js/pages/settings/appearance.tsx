@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import { FormSection } from '@/components/form-field';
+import { PwaAppSection } from '@/components/pwa-app-section';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { edit as editAppearance } from '@/routes/appearance';
@@ -25,6 +26,7 @@ export default function Appearance() {
                 >
                     <AppearanceTabs />
                 </FormSection>
+                <PwaAppSection />
             </SettingsLayout>
         </AppLayout>
     );

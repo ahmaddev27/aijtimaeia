@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { useConfirm } from '@/hooks/use-confirm';
+import { markFormDirty } from '@/hooks/use-dirty-forms';
 import { actionIcons } from '@/lib/action-icons';
 import {
     shouldWarnBeforeLeaving,
@@ -63,6 +64,7 @@ export function useUnsavedChanges(dirty: boolean): void {
         }
 
         let active = true;
+        const unmarkDirty = markFormDirty();
 
         // Inertia's `before` event is synchronous, so the visit is cancelled here and sent again
         // (same URL, method, data and options) once the user chooses to leave.
@@ -100,6 +102,7 @@ export function useUnsavedChanges(dirty: boolean): void {
 
         return () => {
             active = false;
+            unmarkDirty();
             removeVisitGuard();
             window.removeEventListener('beforeunload', warnOnClose);
         };

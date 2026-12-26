@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { startDismissTimer, toast, useToasts } from '@/hooks/use-toast';
 import type { ToastItem } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -8,6 +9,7 @@ const TONE_CLASS: Record<ToastItem['tone'], string> = {
     success:
         'border-green-600/40 bg-green-50 text-green-900 dark:bg-green-950 dark:text-green-100',
     error: 'border-red-600/40 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-100',
+    info: 'border-border bg-card text-card-foreground',
 };
 
 function ToastCard({ item }: { item: ToastItem }) {
@@ -18,8 +20,8 @@ function ToastCard({ item }: { item: ToastItem }) {
             return;
         }
 
-        return startDismissTimer(item.id);
-    }, [paused, item.id]);
+        return startDismissTimer(item.id, item.duration);
+    }, [paused, item.id, item.duration]);
 
     return (
         <div
@@ -34,7 +36,22 @@ function ToastCard({ item }: { item: ToastItem }) {
             onFocus={() => setPaused(true)}
             onBlur={() => setPaused(false)}
         >
-            <p className="flex-1">{item.message}</p>
+            <p className="flex-1 self-center">{item.message}</p>
+            {item.action && (
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="-my-1.5 shrink-0"
+                    icon={item.action.icon}
+                    onClick={() => {
+                        toast.dismiss(item.id);
+                        item.action?.onSelect();
+                    }}
+                >
+                    {item.action.label}
+                </Button>
+            )}
             <button
                 type="button"
                 aria-label="إغلاق الإشعار"

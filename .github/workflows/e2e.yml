@@ -165,6 +165,17 @@ jobs:
           tail -n 30 serve.log | cut -c1-300 || true
           tail -n 40 storage/logs/laravel.log 2>/dev/null | cut -c1-300 || true
 
+      # Fake seeded data only: the install and update cards at desktop and phone widths, to review the look (#424).
+      - name: Upload the widget screenshots
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pwa-widget-screens
+          path: tests/e2e/.out/**/pwa-*.png
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 3
+
       - name: Upload the report and traces
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
