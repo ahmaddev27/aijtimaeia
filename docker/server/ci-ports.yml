@@ -1,0 +1,8 @@
+# CI only: laid over docker/compose.prod.yml by the smoke test, the security scan and the load test.
+# Some GitHub machines run a proxy of their own on 127.0.0.2:443. A port that is opened on every address collides with
+# it ("address already in use"); the same two ports on the loopback address do not.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"

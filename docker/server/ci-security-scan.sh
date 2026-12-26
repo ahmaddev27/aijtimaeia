@@ -247,7 +247,7 @@ scan_main() {
     use_scan_host
     trap cleanup EXIT
     "${compose[@]}" config --quiet
-    "$repo_root/docker/server/ci-up.sh" "${compose[@]}"
+    "${compose[@]}" up -d --wait --wait-timeout 240
     check_debug_off
     check_security_headers
     check_dashboards_closed

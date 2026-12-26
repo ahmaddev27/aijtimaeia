@@ -133,7 +133,7 @@ jobs:
             echo "APP_IMAGE_REPO=aijtimaeia"
             echo "IMAGE_TAG=$STACK_TAG"
           } > "$work/.env"
-          printf '#!/usr/bin/env bash\nexec docker compose --env-file "%s/.env" -f "%s/docker/compose.prod.yml" "$@"\n' "$work" "$work" > "$work/dc"
+          printf '#!/usr/bin/env bash\nexec docker compose --env-file "%s/.env" -f "%s/docker/compose.prod.yml" -f "%s/docker/server/ci-ports.yml" "$@"\n' "$work" "$work" "$GITHUB_WORKSPACE" > "$work/dc"
           chmod +x "$work/dc"
           echo "WORK=$work" >> "$GITHUB_ENV"
           echo "LOAD_TEST_PASSWORD=$load_password" >> "$GITHUB_ENV"
@@ -142,7 +142,7 @@ jobs:
       - name: Bring the production stack up and migrate
         run: |
           set -euo pipefail
-          docker/server/ci-up.sh "$WORK/dc"
+          "$WORK/dc" up -d --wait --wait-timeout 240
           "$WORK/dc" exec -T app php artisan migrate --force
 
       # The shared data is seeded by main's seeders (the test image is built from main when comparing): the schema at this
