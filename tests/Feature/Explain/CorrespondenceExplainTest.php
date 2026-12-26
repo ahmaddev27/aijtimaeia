@@ -147,3 +147,17 @@ it('reaches one study line of one letter through the pair index', function () {
 
     $this->assertAccessPath($query, 'correspondence_case_studies', 'uq_correspondence_case_studies_pair', ['const', 'ref', 'range']);
 });
+
+it('reads the lines of a letter for its page by the pair index, the study and person by primary key, also locked', function () {
+    $letterId = (int) DB::table('correspondences')->orderBy('id')->value('id');
+    $query = $this->letters->editableLinesQuery($letterId);
+
+    $this->assertNoFullScan($query);
+    $this->assertNoFullScan((clone $query)->lock('for update of pivot'));
+});
+
+it('finds which letters of a page hold studies through the pair index', function () {
+    $ids = DB::table('correspondences')->orderBy('id')->limit(50)->pluck('id')->all();
+
+    $this->assertNoFullScan($this->letters->lettersWithStudiesQuery($ids));
+});

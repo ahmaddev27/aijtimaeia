@@ -1,14 +1,10 @@
 import { expect, test } from '@playwright/test';
-import type { Page, Response } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
-import { retryDownloadsOn429 } from '../support/downloads';
+import { confirmLetter, saveAndPrint } from '../support/letters';
 
 const field = seed().field_correspondence;
-
-const isCreate = (r: Response) =>
-    r.request().method() === 'POST' &&
-    new URL(r.url()).pathname === '/correspondences';
 
 /** The tick box of a study on the list, found by its number. */
 const box = (page: Page, number: number) =>
@@ -24,18 +20,14 @@ test.describe('case list bulk actions and page size (manager)', () => {
         await box(page, field.mix_b.number).check();
 
         await page.getByRole('button', { name: 'إرسال مراسلة (2)' }).click();
-        await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
-
-        const created = page.waitForResponse(isCreate);
-        const downloaded = page.waitForEvent('download');
-
-        await page.getByRole('button', { name: 'إنشاء وتنزيل' }).click();
-
-        expect((await created).status(), 'create request').toBeLessThan(400);
-        expect((await downloaded).suggestedFilename()).toMatch(/\.pdf$/);
+        await confirmLetter(page);
         await expect(
             page.getByText('تم إنشاء المراسلة رقم').first(),
         ).toBeVisible();
+
+        const download = await saveAndPrint(page);
+
+        expect(download.suggestedFilename()).toMatch(/\.pdf$/);
     });
 
     test('deletes two pending studies in one step', async ({ page }) => {

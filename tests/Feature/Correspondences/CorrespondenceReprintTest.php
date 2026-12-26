@@ -116,17 +116,17 @@ it('prints a mixed letter with no governorate in the sentence and a governorate 
         ->and($html)->toContain('محافظة السهل')
         ->and($html)->toContain('محافظة الجبل')
         ->and($html)->not->toContain(' من محافظة ')
-        ->and($html)->toContain('colspan="5"');
+        ->and($html)->toContain('colspan="6"');
 });
 
-it('prints a single-governorate letter exactly as before: the governorate in the sentence and no column', function () {
+it('prints a single-governorate letter with the governorate in the sentence and no governorate column', function () {
     $letter = groupLetter();
     $name = (string) $letter->governorate_name;
     $html = letterHtml($letter);
 
     expect($html)->toContain(' من محافظة '.$name)
         ->and($html)->not->toContain('<th>المحافظة</th>')
-        ->and($html)->toContain('colspan="4"');
+        ->and($html)->toContain('colspan="5"');
 });
 
 it('shows «عدة محافظات» in the letters list for a mixed letter and the name for a single one', function () {

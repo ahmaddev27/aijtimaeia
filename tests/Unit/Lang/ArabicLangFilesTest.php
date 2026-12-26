@@ -62,7 +62,7 @@ it('resolves every dynamically built translation key', function (string $prefix,
     'data review errors' => ['data_reviews.errors', ['value_missing', 'value_required']],
     'audit details' => ['audit.details', [
         'ip', 'table', 'filter_keys', 'text_lengths', 'rows', 'granted', 'revoked', 'type', 'format', 'columns', 'refused',
-        'applied', 'key', 'action', 'fields', 'exempt', 'roles', 'permissions', 'resolution', 'status', 'person_id', 'batch', 'batch_deleted',
+        'applied', 'key', 'action', 'fields', 'exempt', 'roles', 'permissions', 'resolution', 'status', 'person_id', 'batch', 'batch_deleted', 'roles_changed',
         'people', 'received', 'not_received', 'review', 'not_found', 'duplicates', 'amount_differs', 'date_differs', 'ignored',
     ]],
     'sheet check receipt types' => ['sheet_check.types', ['study', 'external']],

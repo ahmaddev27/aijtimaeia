@@ -46,8 +46,6 @@ class ExternalCaseController extends Controller
             'recipient_set' => $correspondences->isRecipientSet(),
             'send_notes' => [...$letters->notes(), 'delete_needs_revert' => __('external_cases.errors.delete_needs_revert')],
             'status' => $request->session()->get('status'),
-            // The id of a letter that was just created from the list: the page downloads its PDF once.
-            'print' => $request->session()->get('print'),
         ]);
     }
 
@@ -61,8 +59,6 @@ class ExternalCaseController extends Controller
                 'print' => $request->canPrint(),
             ],
             'status' => $request->session()->get('status'),
-            // The id of a letter that was just created from this page: the page downloads its PDF once.
-            'print' => $request->session()->get('print'),
         ]);
     }
 

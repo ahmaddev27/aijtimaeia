@@ -67,8 +67,6 @@ class CaseStudyController extends Controller
                 'delete_needs_revert' => __('case_studies.errors.delete_needs_revert'),
             ],
             'status' => $request->session()->get('status'),
-            // The id of a letter that was just created from the list: the page downloads its PDF once.
-            'print' => $request->session()->get('print'),
         ]);
     }
 

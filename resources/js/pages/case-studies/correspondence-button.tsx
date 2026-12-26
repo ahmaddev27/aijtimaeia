@@ -1,10 +1,13 @@
+import { Link } from '@inertiajs/react';
 import { useState } from 'react';
+import { ActionIcon } from '@/components/action-icon';
 import { DownloadButton } from '@/components/download-button';
 import { LtrText } from '@/components/ltr-text';
 import { Button } from '@/components/ui/button';
 import { actionIcons } from '@/lib/action-icons';
 import type { ComboboxOption } from '@/lib/combobox';
-import { pdf } from '@/routes/correspondences';
+import { edit, pdf } from '@/routes/correspondences';
+import { NOT_VIEWABLE } from '../correspondences/not-viewable';
 import {
     RECIPIENT_UNSET_MESSAGE,
     RecipientHint,
@@ -44,9 +47,10 @@ type StudyFacts = {
     proposed?: ProposedAmount | null;
 };
 
-const NOT_VIEWABLE = 'طباعة المراسلة تحتاج صلاحية عرض المراسلات.';
-
-/** «طباعة المراسلة» with the letter's number beside it, once; off with a reason when the viewer may not print it. */
+/**
+ * «طباعة المراسلة» and «تعديل المراسلة» with the letter's number beside them, once. Printing is off with a reason when
+ * the viewer may not view letters; editing needs only the right to make them, which whoever sees this has.
+ */
 export function PrintLetter({
     letter,
     viewable,
@@ -77,6 +81,12 @@ export function PrintLetter({
                     طباعة المراسلة
                 </Button>
             )}
+            <Button asChild variant="outline" className="min-h-11">
+                <Link href={edit(letter.id)}>
+                    <ActionIcon name="edit" />
+                    تعديل المراسلة
+                </Link>
+            </Button>
             <span className="text-sm text-muted-foreground">
                 رقم <LtrText>{letter.number}</LtrText>
             </span>

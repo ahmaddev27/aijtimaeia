@@ -69,7 +69,7 @@ export function Toaster() {
     const items = useToasts();
 
     return (
-        <div className="pointer-events-none fixed inset-x-4 bottom-20 z-[60] flex flex-col gap-2 md:inset-x-auto md:end-4 md:top-4 md:bottom-auto md:w-96">
+        <div className="pointer-events-none fixed inset-x-4 bottom-20 z-[60] flex flex-col gap-2 max-md:in-[body:has([data-sticky-actions])]:top-4 max-md:in-[body:has([data-sticky-actions])]:bottom-auto md:inset-x-auto md:end-4 md:top-4 md:bottom-auto md:w-96">
             {items.map((item) => (
                 <ToastCard key={item.id} item={item} />
             ))}

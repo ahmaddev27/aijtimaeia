@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\PersonRole;
+use App\Repositories\Eloquent\EloquentPersonDetailsRepository;
 use App\Repositories\Eloquent\EloquentPersonRoleRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\ExplainAssertions;
@@ -24,4 +25,12 @@ it('serves the lookup of one role of a person from the primary key', function ()
 
     $this->assertNoFullScan($query);
     $this->assertUsesIndex($query, 'PRIMARY');
+});
+
+it('reads the roles of many people through the unique role index', function () {
+    $personIds = PersonRole::query()->orderBy('id')->limit(5)->pluck('person_id')->all();
+    $query = (new EloquentPersonDetailsRepository)->rolesOfManyQuery($personIds);
+
+    $this->assertNoFullScan($query);
+    $this->assertUsesIndex($query, 'uq_person_roles_unique');
 });

@@ -4,9 +4,11 @@ use App\Enums\CaseStudyStatus;
 use App\Enums\Currency;
 use App\Models\Correspondence;
 use App\Models\Governorate;
+use App\Models\PersonRole;
 use App\Services\OutgoingNumberService;
 use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\CorrespondenceHelpers as Corr;
 use Tests\Support\FakeViteManifest;
@@ -24,18 +26,40 @@ function postCorrespondence(mixed $test, mixed $user, array $body)
     return $test->actingAs($user)->post(route('correspondences.store'), $body);
 }
 
-it('creates an individual correspondence and redirects to the list with the print flag', function () {
+it('creates an individual correspondence and lands on its page', function () {
     $governorate = Governorate::factory()->create();
     $study = Corr::study($governorate, state: ['case_description' => 'يعاني من مرض مزمن.']);
 
     $response = postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id]]);
 
     $letter = Correspondence::query()->sole();
-    $response->assertRedirect(route('correspondences.index'))->assertSessionHas('print', $letter->id);
+    $response->assertRedirect(route('correspondences.edit', $letter->id))->assertSessionHas('status')->assertSessionMissing('print');
     expect($letter->reason)->toBe('مرض مزمن')
         ->and($letter->total_amount)->toBe('300.00')
         ->and($letter->currency)->toBe(Currency::Ils)
         ->and($letter->studies_count)->toBe(1);
+});
+
+it('stores the study\'s own role, else the registry\'s, on each line', function () {
+    $governorate = Governorate::factory()->create();
+    $own = Corr::study($governorate, state: ['person_snapshot' => ['full_name' => 'اسم تجريبي', 'gender' => 'male', 'task_title' => 'صفة الدراسة']]);
+    $registry = Corr::study($governorate);
+    $none = Corr::study($governorate);
+    PersonRole::factory()->create(['person_id' => $own->person_id, 'title' => 'صفة أخرى']);
+    PersonRole::factory()->create(['person_id' => $registry->person_id, 'title' => 'صفة السجل']);
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'group', 'study_ids' => [$own->id, $registry->id, $none->id]])->assertSessionHasNoErrors();
+
+    expect(DB::table('correspondence_case_studies')->orderBy('case_study_id')->pluck('task')->all())
+        ->toBe(['صفة الدراسة', 'صفة السجل', null]);
+});
+
+it('stores no id number that is too long for the line', function () {
+    $study = Corr::study(state: ['person_snapshot' => ['full_name' => 'اسم تجريبي', 'national_id' => str_repeat('x', 25), 'gender' => 'male']]);
+
+    postCorrespondence($this, Corr::user(), ['kind' => 'individual', 'study_ids' => [$study->id]])->assertSessionHasNoErrors();
+
+    expect(DB::table('correspondence_case_studies')->value('national_id'))->toBe('');
 });
 
 it('takes the reason from the case description and ignores a reason sent by the client', function () {
@@ -287,6 +311,8 @@ it('answers 403 on every route without the permission', function (string $method
     ['GET', 'correspondences.create', []],
     ['POST', 'correspondences.store', []],
     ['GET', 'correspondences.pdf', ['correspondence' => 1]],
+    ['GET', 'correspondences.edit', ['correspondence' => 1]],
+    ['PUT', 'correspondences.update', ['correspondence' => 1]],
 ]);
 
 it('lets a viewer list but not create', function () {

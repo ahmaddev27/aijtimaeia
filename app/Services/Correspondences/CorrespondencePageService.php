@@ -4,8 +4,10 @@ namespace App\Services\Correspondences;
 
 use App\Enums\CorrespondenceKind;
 use App\Enums\Currency;
+use App\Enums\Permission;
 use App\Models\CaseStudy;
 use App\Models\Correspondence;
+use App\Models\User;
 use App\Repositories\Contracts\CorrespondenceRepository;
 use App\Repositories\Contracts\CorrespondenceStudyRepository;
 use App\Services\CaseStudies\CaseStudyPresenter;
@@ -31,14 +33,35 @@ class CorrespondencePageService
     ) {}
 
     /** @return array<string, mixed> */
-    public function list(int $perPage = self::PER_PAGE): array
+    public function list(User $viewer, int $perPage = self::PER_PAGE): array
     {
         $page = $this->letters->paginate($perPage);
+        $items = collect($page->items());
+        $editable = $this->editableIds($items->map(fn (Correspondence $letter): int => (int) $letter->getKey())->all(), $viewer);
 
         return [
             ...$this->paging($page),
-            'data' => collect($page->items())->map(fn (Correspondence $letter): array => $this->row($letter))->values()->all(),
+            'data' => $items->map(fn (Correspondence $letter): array => [
+                ...$this->row($letter),
+                'can_edit' => isset($editable[(int) $letter->getKey()]),
+            ])->values()->all(),
         ];
+    }
+
+    /**
+     * The letters of this page the viewer may open for editing: a humanitarian one (no study rows) also needs the right
+     * to view those cases.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, int> the allowed ids as keys
+     */
+    private function editableIds(array $ids, User $viewer): array
+    {
+        if (! $viewer->can(Permission::CorrespondencesCreate->value)) {
+            return [];
+        }
+
+        return array_flip($viewer->can(Permission::ExternalCasesView->value) ? $ids : $this->letters->lettersWithStudies($ids));
     }
 
     /**

@@ -2,8 +2,13 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
-import { getFile, retryDownloadsOn429 } from '../support/downloads';
+import { getFile } from '../support/downloads';
 import { fakeNationalId } from '../support/fake-id';
+import {
+    confirmLetter,
+    goBackFromLetter,
+    saveAndPrint,
+} from '../support/letters';
 
 const data = seed();
 const CREATE_URL = '/external-cases/create';
@@ -143,18 +148,16 @@ test.describe('external cases row icons (super account)', () => {
         const row = caseRow(page, letterPaid.number);
         await row.getByRole('button', { name: /^إرسال مراسلة للحالة/ }).click();
         await expect(
-            page.getByRole('button', { name: 'إنشاء وتنزيل' }),
+            page.getByRole('button', { name: 'إنشاء ومتابعة' }),
         ).toBeVisible();
 
-        await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
-
-        const downloaded = page.waitForEvent('download');
-        await page.getByRole('button', { name: 'إنشاء وتنزيل' }).click();
-        const download = await downloaded;
+        await confirmLetter(page);
+        const download = await saveAndPrint(page);
 
         expect(download.suggestedFilename()).toMatch(
             /^correspondence-\d+-\d+\.pdf$/,
         );
+        await goBackFromLetter(page);
         await expect(page).toHaveURL(/\/external-cases\?status=disbursed/);
         await expect(
             row.getByRole('button', { name: /^طباعة مراسلة الحالة/ }),

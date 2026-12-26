@@ -7,6 +7,7 @@ use App\Enums\CorrespondenceKind;
 use App\Models\CaseStudy;
 use App\Repositories\Contracts\CorrespondenceRepository;
 use App\Services\Audit\AuditLogger;
+use App\Services\Persons\PersonRoleTitleService;
 use App\Support\BusinessTime;
 use App\Support\MinorUnits;
 use Carbon\CarbonInterface;
@@ -19,13 +20,16 @@ use Illuminate\Validation\ValidationException;
  *
  * What to write comes from comparing the study's row on the letter with the study, never from the fields this edit
  * touched: a day that is put back can make a letter current again that still holds the amount of an earlier payment.
+ *
+ * What a letter holds because somebody typed it stays: its role changes only when this edit changed the study's role and
+ * the letter still has the one the system put there.
  */
 class LetterRefreshService
 {
     /** What each kind of letter prints of a study's row. Anything else is stored without asking for a new print. */
     private const PRINTED = [
-        CorrespondenceKind::Individual->value => ['amount', 'currency', 'full_name', 'gender', 'task'],
-        CorrespondenceKind::Group->value => ['amount', 'currency', 'full_name', 'national_id', 'phone'],
+        CorrespondenceKind::Individual->value => ['amount', 'currency', 'full_name', 'national_id', 'phone', 'gender', 'task'],
+        CorrespondenceKind::Group->value => ['amount', 'currency', 'full_name', 'national_id', 'phone', 'task'],
     ];
 
     /** The columns of the row whose values the audit entry keeps, with their names there. */
@@ -37,6 +41,7 @@ class LetterRefreshService
     public function __construct(
         private readonly CorrespondenceRepository $letters,
         private readonly AuditLogger $audit,
+        private readonly PersonRoleTitleService $titles,
     ) {}
 
     /**
@@ -112,7 +117,7 @@ class LetterRefreshService
 
     private function write(StudyCorrespondence $letter, CaseStudy $study, CaseStudy $before): ?string
     {
-        $line = StudyLetterLine::of($study)->changesFrom($letter->line);
+        $line = [...StudyLetterLine::of($study)->changesFrom($letter->line), ...$this->roleChange($letter, $study, $before)];
         $columns = $this->letterChanges($letter, $line, $study, $before);
 
         if ($line === [] && $columns === [] && $letter->covers($study->disbursed_at)) {
@@ -128,6 +133,24 @@ class LetterRefreshService
         $this->record($letter, $study, $line, $columns);
 
         return $this->printsDifferently($letter, $line, $columns) ? $letter->number : null;
+    }
+
+    /** @return array{task?: string|null} the role to write, when the one on the letter is still the system's */
+    private function roleChange(StudyCorrespondence $letter, CaseStudy $study, CaseStudy $before): array
+    {
+        $own = StudyLetterLine::of($before)->task;
+        $now = StudyLetterLine::of($study)->task;
+        $held = $letter->line->task;
+
+        if ($own === $now) {
+            return [];
+        }
+
+        $registry = $this->titles->titlesOf([(int) $study->person_id])[(int) $study->person_id] ?? null;
+        $systems = $held === null || $held === $own || ($own === null && $held === $registry);
+        $task = $now ?? $registry;
+
+        return $systems && $task !== $held ? ['task' => $task] : [];
     }
 
     /**

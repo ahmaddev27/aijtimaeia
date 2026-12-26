@@ -13,6 +13,7 @@ use App\Repositories\Contracts\CorrespondenceRepository;
 use App\Repositories\Contracts\CorrespondenceStudyRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\CaseStudies\CaseStudyPresenter;
+use App\Services\Persons\PersonRoleTitleService;
 use App\Support\DecimalAmount;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ use Illuminate\Validation\ValidationException;
  * Creates a correspondence (#247). One transaction: the chosen studies are re-read under a row lock (the client's
  * ids are the only thing trusted, never an amount), the rules are checked on what was read, the outgoing number is
  * reserved last so its lock stays short, and the letter keeps the amounts, the recipient and the signatory as
- * they are now (only the edit of a disbursed study changes its own row and the total: LetterRefreshService). A group
+ * they are now (afterwards only the edit of a disbursed study and the letter's own page change it). A group
  * is one currency but may mix governorates (the letter goes to the leadership, not to a governorate; decision of
  * 2026-12-22): amounts are never summed across currencies.
  */
@@ -39,6 +40,7 @@ class CorrespondenceService
         private readonly LetterIssueService $issuer,
         private readonly AuditLogger $audit,
         private readonly CaseStudyPresenter $presenter,
+        private readonly PersonRoleTitleService $titles,
     ) {}
 
     /** @throws ValidationException a study is not eligible, the group is mixed, or the number of studies does not fit the kind */
@@ -58,6 +60,8 @@ class CorrespondenceService
                 $this->assertGenderKnown($studies->first());
             }
 
+            // Before the number is reserved, so its row lock stays short.
+            $rows = $this->pivotRows($studies);
             $letter = $this->issuer->issue(
                 $input->kind,
                 $governorateId,
@@ -68,7 +72,7 @@ class CorrespondenceService
                 $user,
             );
 
-            $this->letters->addStudies((int) $letter->getKey(), $this->pivotRows($studies));
+            $this->letters->addStudies((int) $letter->getKey(), $rows);
             $this->audit->created(AuditLogName::Correspondence, $letter, [
                 'kind' => $input->kind->value,
                 'outgoing_number' => $letter->outgoing_number,
@@ -181,10 +185,23 @@ class CorrespondenceService
      */
     private function pivotRows(Collection $studies): array
     {
+        $roles = $this->registryRoles($studies);
+
         return $studies->map(fn (CaseStudy $study): array => [
             'case_study_id' => (int) $study->getKey(),
-            ...StudyLetterLine::of($study)->columns(),
+            ...StudyLetterLine::of($study, $roles[(int) $study->person_id] ?? null)->columns(),
         ])->values()->all();
+    }
+
+    /**
+     * @param  Collection<int, CaseStudy>  $studies
+     * @return array<int, string|null> by person id, only for the studies with no role of their own
+     */
+    private function registryRoles(Collection $studies): array
+    {
+        $without = $studies->filter(fn (CaseStudy $study): bool => StudyLetterLine::of($study)->task === null);
+
+        return $this->titles->titlesOf($without->map(fn (CaseStudy $study): int => (int) $study->person_id)->unique()->values()->all());
     }
 
     private function refused(string $key): ValidationException

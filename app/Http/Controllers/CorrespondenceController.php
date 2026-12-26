@@ -3,8 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Correspondences\CorrespondenceCandidatesRequest;
+use App\Http\Requests\Correspondences\EditCorrespondenceRequest;
 use App\Http\Requests\Correspondences\ListCorrespondencesRequest;
 use App\Http\Requests\Correspondences\StoreCorrespondenceRequest;
+use App\Http\Requests\Correspondences\UpdateCorrespondenceRequest;
+use App\Services\Correspondences\CorrespondenceEditService;
+use App\Services\Correspondences\CorrespondenceFormService;
 use App\Services\Correspondences\CorrespondencePageService;
 use App\Services\Correspondences\CorrespondenceService;
 use Illuminate\Http\RedirectResponse;
@@ -16,12 +20,9 @@ class CorrespondenceController extends Controller
     public function index(ListCorrespondencesRequest $request, CorrespondencePageService $pages, CorrespondenceService $service): Response
     {
         return Inertia::render('correspondences/index', [
-            'correspondences' => $pages->list(),
+            'correspondences' => $pages->list($request->user()),
             'can' => ['create' => $request->canCreate()],
             'recipient_set' => $service->isRecipientSet(),
-            'status' => $request->session()->get('status'),
-            // The id of a letter that was just created: the page downloads its PDF once.
-            'print' => $request->session()->get('print'),
         ]);
     }
 
@@ -45,12 +46,24 @@ class CorrespondenceController extends Controller
     {
         $letter = $service->create($request->newCorrespondence(), $request->user());
 
-        $redirect = $request->returnsToCaller()
-            ? redirect()->to($request->callerUrl(route('correspondences.index')))
-            : to_route('correspondences.index');
+        return to_route('correspondences.edit', $letter->getKey())
+            ->with('status', __('correspondences.created', ['number' => $letter->outgoing_number.'/'.$letter->outgoing_year]));
+    }
 
-        return $redirect
-            ->with('status', __('correspondences.created', ['number' => $letter->outgoing_number.'/'.$letter->outgoing_year]))
-            ->with('print', $letter->getKey());
+    public function edit(EditCorrespondenceRequest $request, CorrespondenceFormService $form): Response
+    {
+        return Inertia::render('correspondences/edit', [
+            ...$form->page($request->correspondenceId(), $request->user()),
+            'back' => $request->back(),
+            'can' => ['print' => $request->canPrint()],
+        ]);
+    }
+
+    public function update(UpdateCorrespondenceRequest $request, CorrespondenceEditService $service): RedirectResponse
+    {
+        $letter = $service->save($request->correspondenceId(), $request->edited(), $request->user());
+
+        return to_route('correspondences.edit', $letter->getKey())
+            ->with('status', __('correspondences.updated', ['number' => $letter->outgoing_number.'/'.$letter->outgoing_year]));
     }
 }
