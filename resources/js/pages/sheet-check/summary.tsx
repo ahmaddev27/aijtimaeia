@@ -58,7 +58,7 @@ function Ignored({ rows, total }: { rows: IgnoredRow[]; total: number }) {
     return (
         <details className="rounded-lg border px-4">
             <summary className="flex min-h-11 cursor-pointer items-center text-sm text-muted-foreground">
-                أسطر لم نحسبها أشخاصاً (مجموع أو توقيع أو عنوان):{' '}
+                أسطر لم نحسبها مع الأسماء (مجموع أو توقيع أو عنوان):{' '}
                 {formatNumber(total)}
             </summary>
             <ul className="space-y-1 pb-3 text-sm">

@@ -247,7 +247,7 @@ class SheetCheckResultExport extends ExcelOnlyDefinition implements DedicatedRou
     /** @return list<int|string> the count, then the days, amounts, numbers and kinds of the payments in one order */
     private function paymentCells(SheetRowResult $result): array
     {
-        $receipts = SheetCheckPresenter::shown($result->person)?->receipts ?? [];
+        $receipts = SheetCheckPresenter::shown($result->person)->receipts ?? [];
         $joined = fn (callable $value): string => implode('، ', array_map($value, $receipts));
 
         return [

@@ -103,7 +103,7 @@ return [
         'roles_added' => 'أدوار أُضيفت',
         'reviews_opened' => 'بنود مراجعة فُتحت',
         'roles_changed' => 'عدد الصفات المعدّلة',
-        'people' => 'عدد الأشخاص',
+        'people' => 'عدد الأسماء دون المكرر',
         'received' => 'استلم',
         'not_received' => 'لم يستلم',
         'review' => 'يحتاج تأكيد',
