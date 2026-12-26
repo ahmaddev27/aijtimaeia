@@ -40,9 +40,21 @@ updates:
       # The Node types follow the Node major that CI, the image and Laragon run (22), not the newest Node.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
-      # Babel 8 must move together with @babel/plugin-transform-runtime (its 7.x asks for core 7, so npm refuses a
-      # lone core bump); that is a deliberate upgrade by hand, not a weekly PR.
+      # Babel 8 moves by hand, @babel/core and @babel/plugin-transform-runtime together: 7.x of the plugin asks for
+      # core 7 and 8.x asks for core ^8, so npm refuses a lone major bump of either one. It also has to wait for a
+      # babel-plugin-react-compiler release that supports Babel 8 (facebook/react#36868, #37406).
       - dependency-name: "@babel/core"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@babel/plugin-transform-runtime"
+        update-types: ["version-update:semver-major"]
+      # TypeScript 7 is the native compiler: its package no longer exports the JS compiler API, and typescript-eslint
+      # (peer typescript ">=4.8.4 <6.1.0") refuses to load on it, so npm ci and lint both fail. 6.0 needs tsconfig
+      # edits first (baseUrl, types). A TypeScript major is a deliberate upgrade by hand, not a weekly PR.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # The native Rollup binaries are pinned by hand beside rollup 4 (used by workbox-build); a major of the binary
+      # alone is never loaded.
+      - dependency-name: "@rollup/rollup-*"
         update-types: ["version-update:semver-major"]
     groups:
       npm-minor-patch:
