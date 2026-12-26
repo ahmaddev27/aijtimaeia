@@ -27,6 +27,14 @@ interface PersonDetailsRepository
     public function rolesOf(int $personId): Collection;
 
     /**
+     * The roles of many people in one query, in the order they were added.
+     *
+     * @param  list<int>  $personIds
+     * @return Collection<int, PersonRole>
+     */
+    public function rolesOfMany(array $personIds): Collection;
+
+    /**
      * Edit history, newest first (person views are not part of it).
      *
      * @return Paginator<int, Activity>

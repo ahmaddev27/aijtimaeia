@@ -52,6 +52,15 @@ describe('FIELD_LIMITS', () => {
         expect(FIELD_LIMITS.senderName).toBe(maxOf(fields, 'sender_name'));
     });
 
+    it('matches the rules of a letter edit', () => {
+        const edit = php(
+            'app/Http/Requests/Correspondences/UpdateCorrespondenceRequest.php',
+        );
+
+        expect(FIELD_LIMITS.letterReason).toBe(maxOf(edit, 'reason'));
+        expect(FIELD_LIMITS.taskTitle).toBe(maxOf(edit, 'roles.*'));
+    });
+
     it('holds the outgoing number to the digits of its maximum', () => {
         expect(letter).toContain("'max:99999999'");
         expect(FIELD_LIMITS.outgoingNumber).toBe(String(99999999).length);

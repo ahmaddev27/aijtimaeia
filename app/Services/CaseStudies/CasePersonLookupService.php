@@ -6,11 +6,9 @@ use App\Enums\CaseStudyStatus;
 use App\Enums\IdStatus;
 use App\Models\CaseStudy;
 use App\Models\Person;
-use App\Models\PersonRole;
 use App\Repositories\Contracts\CaseStudyRepository;
-use App\Repositories\Contracts\PersonDetailsRepository;
-use App\Services\Lookups\LookupMapCache;
 use App\Services\Persons\PersonIndexService;
+use App\Services\Persons\PersonRoleTitleService;
 use App\Services\Persons\PersonViewService;
 use App\Support\NationalId;
 use Illuminate\Support\Collection;
@@ -26,8 +24,7 @@ class CasePersonLookupService
 
     public function __construct(
         private readonly CaseStudyRepository $studies,
-        private readonly PersonDetailsRepository $details,
-        private readonly LookupMapCache $lookups,
+        private readonly PersonRoleTitleService $titles,
         private readonly PersonIndexService $index,
         private readonly CaseStudyPresenter $presenter,
         private readonly PersonViewService $views,
@@ -79,7 +76,6 @@ class CasePersonLookupService
             return ['state' => 'deleted', 'message' => __('case_study_create.lookup.deleted'), 'id_status' => null];
         }
 
-        $roles = $this->details->rolesOf((int) $person->getKey());
         $limit = (int) config('letter.previous_letters_limit', 50);
 
         return [
@@ -87,7 +83,7 @@ class CasePersonLookupService
             'message' => $this->idWarning($person->id_status),
             'id_status' => $this->statusPayload($person->id_status),
             'person' => $this->personFields($person),
-            'task_title' => $this->taskTitle($roles, $person),
+            'task_title' => $this->titles->titleOf($person),
             'previous_letters' => $this->rows($this->studies->previousForPerson((int) $person->getKey(), PHP_INT_MAX, $limit)->reverse()),
             'pending' => $this->rows($this->studies->ofPersonWithStatus((int) $person->getKey(), CaseStudyStatus::Pending, self::PENDING_LIMIT)),
         ];
@@ -133,26 +129,6 @@ class CasePersonLookupService
             'region_id' => $person->region_id,
             'org_task_id' => $person->org_task_id,
         ];
-    }
-
-    /**
-     * The roles' titles (or their task names) in the order of the roles, without repeats; the person's own task
-     * when there is no role. The user can edit the result.
-     *
-     * @param  Collection<int, PersonRole>  $roles
-     */
-    private function taskTitle(Collection $roles, Person $person): ?string
-    {
-        $tasks = $this->lookups->orgTasks();
-        $titles = $roles
-            ->map(fn (PersonRole $role): ?string => filled($role->title) ? $role->title : ($tasks[$role->org_task_id] ?? null))
-            ->filter()
-            ->unique()
-            ->values();
-
-        $title = $titles->isEmpty() ? ($tasks[$person->org_task_id] ?? null) : $titles->implode('، ');
-
-        return $title === null ? null : mb_substr($title, 0, 255);
     }
 
     /**

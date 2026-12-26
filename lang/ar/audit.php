@@ -102,6 +102,7 @@ return [
         'addresses_filled' => 'عناوين عُبّئت',
         'roles_added' => 'أدوار أُضيفت',
         'reviews_opened' => 'بنود مراجعة فُتحت',
+        'roles_changed' => 'عدد الصفات المعدّلة',
     ],
     'actions' => [
         'set' => 'تعيين',

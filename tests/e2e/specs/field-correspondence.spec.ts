@@ -1,16 +1,17 @@
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
-import type { Download, Page, Response } from '@playwright/test';
+import type { Download, Page } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
 import { retryDownloadsOn429 } from '../support/downloads';
+import {
+    confirmLetter,
+    goBackFromLetter,
+    saveAndPrint,
+} from '../support/letters';
 
 const data = seed();
 const field = data.field_correspondence;
-
-const isCreate = (r: Response) =>
-    r.request().method() === 'POST' &&
-    new URL(r.url()).pathname === '/correspondences';
 
 /** The tick box of a study on the list, found by its number (the aria-label is «تحديد 9060/2026»). */
 const box = (page: Page, number: number) =>
@@ -66,30 +67,20 @@ test.describe('field correspondence from the list (researcher)', () => {
         await box(page, field.a2.number).check();
         await page.getByRole('button', { name: 'إرسال مراسلة (2)' }).click();
         await expect(
-            page.getByRole('button', { name: 'إنشاء وتنزيل' }),
+            page.getByRole('button', { name: 'إنشاء ومتابعة' }),
             'confirm dialog',
         ).toBeVisible();
-
-        await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
-
-        const created = page.waitForResponse(isCreate);
-        const pdfResponse = page.waitForResponse((r) =>
-            /\/correspondences\/\d+\/pdf$/.test(new URL(r.url()).pathname),
-        );
-        const downloaded = page.waitForEvent('download');
-
-        await page.getByRole('button', { name: 'إنشاء وتنزيل' }).click();
-
-        expect((await created).status(), 'create request').toBeLessThan(400);
-        expect((await pdfResponse).status(), 'PDF request').toBe(200);
-
-        const download = await downloaded;
-
-        expectPdf(download, await download.path());
-        await expect(page).toHaveURL(/\/case-studies\?/);
+        await confirmLetter(page);
         await expect(
             page.getByText('تم إنشاء المراسلة رقم').first(),
         ).toBeVisible();
+
+        const download = await saveAndPrint(page);
+
+        expectPdf(download, await download.path());
+
+        await goBackFromLetter(page);
+        await expect(page).toHaveURL(/\/case-studies\?status=disbursed/);
         await expect(box(page, field.a1.number)).not.toBeChecked();
         await expect(page.getByText('مراسلة رقم').first()).toBeVisible();
     });
@@ -154,7 +145,7 @@ test.describe('field correspondence from the list (researcher)', () => {
         await expect(page).toHaveURL(/\/case-studies\?/);
     });
 
-    test('sends an individual correspondence from the row icon and stays on the list', async ({
+    test('sends an individual correspondence from the row icon and comes back to the list', async ({
         page,
     }) => {
         await page.goto('/case-studies?status=disbursed');
@@ -163,26 +154,17 @@ test.describe('field correspondence from the list (researcher)', () => {
                 name: new RegExp(`^إرسال مراسلة للدراسة ${field.b.number}/`),
             })
             .click();
-
-        await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
-
-        const created = page.waitForResponse(isCreate);
-        const pdfResponse = page.waitForResponse((r) =>
-            /\/correspondences\/\d+\/pdf$/.test(new URL(r.url()).pathname),
-        );
-        const downloaded = page.waitForEvent('download');
-
-        await page.getByRole('button', { name: 'إنشاء وتنزيل' }).click();
-
-        expect((await created).status(), 'create request').toBeLessThan(400);
-        expect((await pdfResponse).status(), 'PDF request').toBe(200);
-        const download = await downloaded;
-
-        expectPdf(download, await download.path());
-        await expect(page).toHaveURL(/\/case-studies\?/);
+        await confirmLetter(page);
         await expect(
             page.getByText('تم إنشاء المراسلة رقم').first(),
         ).toBeVisible();
+
+        const download = await saveAndPrint(page);
+
+        expectPdf(download, await download.path());
+
+        await goBackFromLetter(page);
+        await expect(page).toHaveURL(/\/case-studies\?status=disbursed/);
     });
 
     test('opens a pending study for editing from the row icon', async ({
@@ -251,29 +233,17 @@ test.describe('field correspondence from the study page', () => {
                 .click();
 
             await expect(
-                page.getByRole('button', { name: 'إنشاء وتنزيل' }),
+                page.getByRole('button', { name: 'إنشاء ومتابعة' }),
                 'confirm dialog',
             ).toBeVisible();
             await expect(page).toHaveURL(/\/case-studies\/\d+$/);
+            await confirmLetter(page);
 
-            await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
-
-            const created = page.waitForResponse(isCreate);
-            const pdfResponse = page.waitForResponse((r) =>
-                /\/correspondences\/\d+\/pdf$/.test(new URL(r.url()).pathname),
-            );
-            const downloaded = page.waitForEvent('download');
-
-            await page.getByRole('button', { name: 'إنشاء وتنزيل' }).click();
-
-            expect((await created).status(), 'create request').toBeLessThan(
-                400,
-            );
-            expect((await pdfResponse).status(), 'PDF request').toBe(200);
-
-            const download = await downloaded;
+            const download = await saveAndPrint(page);
 
             expectPdf(download, await download.path());
+
+            await goBackFromLetter(page);
             await expect(page).toHaveURL(/\/case-studies\/\d+$/);
             await expect(
                 page.getByRole('button', { name: 'طباعة المراسلة' }),

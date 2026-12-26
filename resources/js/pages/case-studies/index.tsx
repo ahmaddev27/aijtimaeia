@@ -40,7 +40,6 @@ import {
 import { create as importCreate } from '@/routes/case-studies/import';
 import { store as storeCorrespondence } from '@/routes/correspondences';
 import type { BreadcrumbItem } from '@/types';
-import { LetterDownload } from '../correspondences/letter-download';
 import { BulkDeleteDialog } from './bulk-delete-dialog';
 import { CorrespondenceConfirmDialog } from './correspondence-confirm-dialog';
 import { DeleteStudyDialog } from './delete-study-dialog';
@@ -118,7 +117,6 @@ type Props = {
     searchError: string | null;
     send_notes: RowActionRules['notes'];
     status?: string | null;
-    print?: number | null;
 };
 
 /** The page sizes the server takes (CaseStudyListService::PER_PAGE_OPTIONS). */
@@ -237,7 +235,6 @@ export default function CaseStudiesIndex({
     searchError,
     send_notes: sendNotes,
     status,
-    print,
 }: Props) {
     const { busy, typed, go } = useListVisit(index.url());
     const confirm = useConfirm();
@@ -366,8 +363,8 @@ export default function CaseStudiesIndex({
             const confirmed = await confirm({
                 title: `إنشاء مراسلة جماعية لعدد ${chosen.length}؟`,
                 description:
-                    'يُحجز رقم الصادر ولا يمكن إعادة استخدامه. وإذا عُدّلت دراسة تم صرفها بعد ذلك تتحدّث المراسلة بنفس رقمها.',
-                confirmLabel: 'إنشاء وتنزيل',
+                    'يُحجز رقم الصادر ولا يمكن إعادة استخدامه. وإذا عُدّلت دراسة تم صرفها بعد ذلك تتحدّث المراسلة بنفس رقمها. في الصفحة التالية يمكنك تعبئة الصفة أو تعديلها قبل الطباعة.',
+                confirmLabel: 'إنشاء ومتابعة',
                 confirmIcon: actionIcons.confirm,
                 tone: 'warning',
             });
@@ -383,10 +380,10 @@ export default function CaseStudiesIndex({
                     study_ids: chosen.map((row) => row.id),
                     // The letter may mix governorates (2026-12-22); the currency is the one thing they share.
                     currency: first.currency,
-                    return: 'back',
                 },
                 {
-                    preserveScroll: true,
+                    // A refusal keeps the place; the letter's page starts at its top.
+                    preserveScroll: 'errors',
                     onStart: () => {
                         setSending(true);
                         setProblem(null);
@@ -470,7 +467,6 @@ export default function CaseStudiesIndex({
                 />
 
                 {status && <AppAlert tone="success">{status}</AppAlert>}
-                <LetterDownload id={print} />
                 {problem && <AppAlert tone="error">{problem}</AppAlert>}
 
                 {filters.import_id && (

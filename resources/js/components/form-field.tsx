@@ -122,6 +122,7 @@ export function FormGrid({
  * Actions sit at the end side (the left in RTL). Put cancel first in the DOM and the primary
  * action last, so the primary lands at the far end and focus order matches the visual order.
  * The sticky bar sits above the fixed mobile tab bar (4rem plus the safe area) so it never covers inputs.
+ * Its marker moves the toasts of a phone to the top, or they would lie over the buttons.
  */
 export function FormActions({
     sticky = false,
@@ -134,6 +135,7 @@ export function FormActions({
 }) {
     return (
         <div
+            data-sticky-actions={sticky || undefined}
             className={cn(
                 'flex flex-wrap items-center justify-end gap-3',
                 className,

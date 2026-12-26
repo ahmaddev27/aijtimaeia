@@ -15,6 +15,8 @@ export const FIELD_LIMITS = {
     taskTitle: 255,
     housingCondition: 255,
     caseDescription: 5000,
+    /** The text typed on a letter: a description and the introduction the system adds to it. */
+    letterReason: 5100,
     senderName: 150,
     /** `max:99999999` on the outgoing number. */
     outgoingNumber: 8,

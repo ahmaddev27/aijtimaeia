@@ -133,6 +133,8 @@ final class AuthorizationHelpers
             'correspondences list' => ['correspondences.index', 'correspondences.view', []],
             'correspondence create form' => ['correspondences.create', 'correspondences.create', []],
             'correspondence pdf' => ['correspondences.pdf', 'correspondences.view', ['correspondence' => 999999]],
+            'correspondence edit' => ['correspondences.edit', 'correspondences.create', ['correspondence' => 999999]],
+            'correspondence update' => ['correspondences.update', 'correspondences.create', ['correspondence' => 999999]],
         ];
     }
 

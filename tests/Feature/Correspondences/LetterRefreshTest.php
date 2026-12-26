@@ -7,6 +7,7 @@ use App\Enums\IdStatus;
 use App\Models\CaseStudy;
 use App\Models\Correspondence;
 use App\Models\Governorate;
+use App\Models\PersonRole;
 use App\Models\User;
 use App\Repositories\Contracts\CorrespondenceRepository;
 use App\Services\Audit\AuditRowPresenter;
@@ -15,6 +16,7 @@ use App\Services\Lookups\LookupMapCache;
 use App\Services\Pdf\CorrespondencePhraseBuilder;
 use App\Services\Pdf\CorrespondenceRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\BudgetTestKit as Kit;
 use Tests\Support\EditStudyKit as Edit;
 use Tests\Support\FakeViteManifest;
@@ -336,14 +338,16 @@ it('keeps a line gender the registry and the snapshot do not have', function (?s
     expect(Edit::line($letter, $study)->gender)->toBe(Gender::Female->value)->and(Edit::line($letter, $study)->amount)->toBe('150.00');
 })->with(['the snapshot says female' => ['female'], 'the snapshot lost it' => [null]]);
 
-it('empties an id too long for the letter line instead of failing', function () {
+it('keeps the letter\'s id when the new one is too long for the line, instead of failing', function () {
     $study = paidOnTheFifth();
     $letter = letterAt($this, '2026-12-05 09:20:00', $study);
     $study->person->update(['national_id' => null, 'national_id_raw' => str_repeat('x', 25), 'id_status' => IdStatus::InvalidFormat]);
 
     correct($this->clerk, $study, ['amount' => '150'])->assertSessionHasNoErrors();
 
-    expect(Edit::line($letter, $study)->national_id)->toBe('')->and(Edit::line($letter, $study)->amount)->toBe('150.00');
+    // The study now has no printable id, and that never empties what the letter holds.
+    expect(Edit::line($letter, $study)->national_id)->toBe($study->person_snapshot['national_id'])
+        ->and(Edit::line($letter, $study)->amount)->toBe('150.00');
 });
 
 it('rewrites the reason only while the letter still holds the text made from the old description', function () {
@@ -419,4 +423,68 @@ it('saves a paid study that has no letter', function () {
     correct($this->clerk, $study, ['amount' => '150'])->assertSessionHas('status', __('case_studies.updated'));
 
     expect($study->fresh()->amount)->toBe('150.00')->and(Correspondence::query()->count())->toBe(0);
+});
+
+/** Writes a column of the study's row on the letter, as the letter's own page would. */
+function typeOnLine(Correspondence $letter, CaseStudy $study, array $values): void
+{
+    DB::table('correspondence_case_studies')->where('id', Edit::line($letter, $study)->id)->update($values);
+}
+
+it('changes the role on the letter only while it is still the one the system put there', function (?string $registry, ?string $before, ?string $held, ?string $now, ?string $expected) {
+    $study = paidOnTheFifth(state: ['task_title' => $before]);
+    $study->update(['person_snapshot' => [...$study->person_snapshot, 'task_title' => $before]]);
+    if ($registry !== null) {
+        PersonRole::factory()->create(['person_id' => $study->person_id, 'title' => $registry]);
+    }
+    $letter = letterAt($this, '2026-12-05 09:20:00', $study);
+    typeOnLine($letter, $study, ['task' => $held]);
+
+    Edit::save($this->clerk, $study, data: ['task_title' => $now])->assertSessionHasNoErrors();
+
+    expect(Edit::line($letter, $study)->task)->toBe($expected);
+})->with([
+    'never set' => [null, null, null, 'صفة جديدة', 'صفة جديدة'],
+    'still the old role of the study' => [null, 'صفة قديمة', 'صفة قديمة', 'صفة جديدة', 'صفة جديدة'],
+    'still the registry role' => ['صفة السجل', null, 'صفة السجل', 'صفة جديدة', 'صفة جديدة'],
+    'typed on the letter' => ['صفة السجل', 'صفة قديمة', 'صفة مكتوبة', 'صفة جديدة', 'صفة مكتوبة'],
+    'emptied on purpose' => [null, 'صفة قديمة', '', 'صفة جديدة', ''],
+    'the study lost its role' => ['صفة السجل', 'صفة قديمة', 'صفة قديمة', null, 'صفة السجل'],
+    'the study role did not change' => [null, 'صفة قديمة', 'صفة مكتوبة', 'صفة قديمة', 'صفة مكتوبة'],
+]);
+
+it('keeps a role typed on the letter through an edit of the amount', function () {
+    $study = paidOnTheFifth();
+    $letter = letterAt($this, '2026-12-05 09:20:00', $study);
+    typeOnLine($letter, $study, ['task' => 'صفة مكتوبة']);
+
+    correct($this->clerk, $study, ['amount' => '150'])->assertSessionHasNoErrors();
+
+    expect(Edit::line($letter, $study)->task)->toBe('صفة مكتوبة')->and(Edit::line($letter, $study)->amount)->toBe('150.00');
+});
+
+it('never empties the phone or the id on the letter when the study has none', function () {
+    $study = paidOnTheFifth();
+    $letter = letterAt($this, '2026-12-05 09:20:00', $study);
+    $line = (array) Edit::line($letter, $study);
+    $study->person->update(['national_id' => null, 'national_id_raw' => null, 'phone_primary' => null]);
+    $study->update(['person_snapshot' => [...$study->person_snapshot, 'phone_primary' => null]]);
+
+    correct($this->clerk, $study, ['amount' => '150'])->assertSessionHasNoErrors();
+
+    expect(Edit::line($letter, $study)->national_id)->toBe($line['national_id'])
+        ->and(Edit::line($letter, $study)->phone)->toBe($line['phone']);
+});
+
+it('asks for a new print when only the id or the phone of an individual letter changed', function () {
+    $study = paidOnTheFifth();
+    Edit::save($this->clerk, $study)->assertSessionHasNoErrors();
+    $letter = letterAt($this, '2026-12-05 09:20:00', $study);
+    $phone = '0599'.'000222';
+    $study->person->update(['phone_primary' => $phone]);
+
+    Edit::save($this->clerk, $study)
+        ->assertSessionHas('status', __('case_studies.updated_letter', ['letter' => Edit::number($letter)]));
+
+    expect(Edit::line($letter, $study)->phone)->toBe($phone);
 });

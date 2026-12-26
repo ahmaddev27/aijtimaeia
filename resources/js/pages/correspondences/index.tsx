@@ -1,6 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ActionIcon } from '@/components/action-icon';
-import { AppAlert } from '@/components/app-alert';
 import { DownloadButton } from '@/components/download-button';
 import { EmptyState } from '@/components/empty-state';
 import { ListPager } from '@/components/list-pager';
@@ -12,9 +11,8 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
-import { create, index, pdf } from '@/routes/correspondences';
+import { create, edit, index, pdf } from '@/routes/correspondences';
 import type { BreadcrumbItem } from '@/types';
-import { LetterDownload } from './letter-download';
 import { RecipientHint } from './recipient-hint';
 import type { CorrespondenceRow, Paging } from './types';
 
@@ -22,8 +20,6 @@ type Props = {
     correspondences: Paging & { data: CorrespondenceRow[] };
     can: { create: boolean };
     recipient_set: boolean;
-    status?: string | null;
-    print?: number | null;
 };
 
 const TITLE = 'مراسلات الساحة';
@@ -43,7 +39,35 @@ function Reprint({ row }: { row: CorrespondenceRow }) {
     );
 }
 
-function LetterCard({ row }: { row: CorrespondenceRow }) {
+function LetterActions({
+    row,
+    canCreate,
+}: {
+    row: CorrespondenceRow;
+    canCreate: boolean;
+}) {
+    return (
+        <div className="flex flex-wrap gap-2">
+            <Reprint row={row} />
+            {canCreate && row.can_edit && (
+                <Button asChild variant="outline" className="min-h-11">
+                    <Link href={edit(row.id)}>
+                        <ActionIcon name="edit" />
+                        تعديل وطباعة
+                    </Link>
+                </Button>
+            )}
+        </div>
+    );
+}
+
+function LetterCard({
+    row,
+    canCreate,
+}: {
+    row: CorrespondenceRow;
+    canCreate: boolean;
+}) {
     return (
         <li className="flex flex-col gap-2 rounded-xl border p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -64,7 +88,7 @@ function LetterCard({ row }: { row: CorrespondenceRow }) {
                 </span>
                 <span>{row.total_text}</span>
             </div>
-            <Reprint row={row} />
+            <LetterActions row={row} canCreate={canCreate} />
         </li>
     );
 }
@@ -73,10 +97,7 @@ export default function CorrespondencesIndex({
     correspondences,
     can,
     recipient_set: recipientSet,
-    status,
-    print,
 }: Props) {
-
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={TITLE} />
@@ -107,8 +128,6 @@ export default function CorrespondencesIndex({
                 />
 
                 {can.create && !recipientSet && <RecipientHint />}
-                {status && <AppAlert tone="success">{status}</AppAlert>}
-                <LetterDownload id={print} />
 
                 {correspondences.data.length === 0 ? (
                     <EmptyState kind="none" title="لا توجد مراسلات بعد" />
@@ -148,7 +167,10 @@ export default function CorrespondencesIndex({
                                             </LtrText>
                                         </Td>
                                         <Td>
-                                            <Reprint row={row} />
+                                            <LetterActions
+                                                row={row}
+                                                canCreate={can.create}
+                                            />
                                         </Td>
                                     </tr>
                                 ))}
@@ -157,7 +179,11 @@ export default function CorrespondencesIndex({
                         <MobileList
                             items={correspondences.data}
                             renderItem={(row) => (
-                                <LetterCard key={row.id} row={row} />
+                                <LetterCard
+                                    key={row.id}
+                                    row={row}
+                                    canCreate={can.create}
+                                />
                             )}
                             className="flex flex-col gap-3"
                         />

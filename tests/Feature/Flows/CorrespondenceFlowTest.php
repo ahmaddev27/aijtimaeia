@@ -27,9 +27,9 @@ it('walks a group and an individual letter from the picker to the reprint with a
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('correspondences/create')->has('candidates.data', 3));
 
-    $this->actingAs($user)->post(route('correspondences.store'), ['kind' => 'group', 'study_ids' => [$first->id, $second->id]])
-        ->assertRedirect(route('correspondences.index'));
+    $response = $this->actingAs($user)->post(route('correspondences.store'), ['kind' => 'group', 'study_ids' => [$first->id, $second->id]]);
     $group = Correspondence::query()->sole();
+    $response->assertRedirect(route('correspondences.edit', $group->id));
     expect($group->total_amount)->toBe('200.00');
 
     $this->actingAs($user)->get(route('correspondences.create', ['governorate_id' => $governorate->id, 'currency' => 'ILS']))
@@ -65,12 +65,12 @@ it('walks a pending study from its page through the disbursement to its letter, 
 
     $this->actingAs($user)->get($page)->assertInertia(fn ($inertia) => $inertia->where('correspondence.mode', 'create'));
 
-    $this->actingAs($user)->from($page)->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id], 'return' => 'back'])
-        ->assertRedirect($page);
+    $response = $this->actingAs($user)->from($page)->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id]]);
     $letter = Correspondence::query()->sole();
+    $response->assertRedirect(route('correspondences.edit', $letter->id));
 
     $this->actingAs($user)->get($page)
-        ->assertInertia(fn ($inertia) => $inertia->where('print', $letter->id)->where('correspondence.letter.id', $letter->id));
+        ->assertInertia(fn ($inertia) => $inertia->missing('print')->where('correspondence.letter.id', $letter->id));
     expect(substr($this->actingAs($user)->get(route('correspondences.pdf', $letter->id))->assertOk()->streamedContent(), 0, 5))->toBe('%PDF-')
         ->and(Activity::query()->where('log_name', 'case_study')->count())->toBe(1)
         ->and(Activity::query()->where('subject_type', $letter->getMorphClass())->count())->toBeGreaterThanOrEqual(1);

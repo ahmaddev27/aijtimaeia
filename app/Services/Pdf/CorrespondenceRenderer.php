@@ -33,6 +33,8 @@ final class CorrespondenceRenderer
             'date' => ArabicDate::date($data->issuedAt),
             'day' => ArabicDate::dayName($data->issuedAt),
             'isGroup' => $data->kind === CorrespondenceKind::Group,
+            'person' => $data->lines[0] ?? null,
+            'reason' => trim((string) $data->reason),
             'fontFamily' => self::FONT_FAMILY,
             'fontSize' => (int) $this->config->get('letter.font_size_pt'),
             'letterhead' => $this->letters->letterhead(),

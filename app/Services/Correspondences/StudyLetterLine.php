@@ -5,8 +5,8 @@ namespace App\Services\Correspondences;
 use App\Models\CaseStudy;
 
 /**
- * The row of one study on a letter: its amount and its person as the study's own snapshot has them. A new letter and
- * the refresh of an old one both take it from here, so they can never write different values.
+ * The row of one study on a letter as the system makes it: its amount and its person as the study's own snapshot has
+ * them. A new letter and the refresh of an old one both take it from here, so they can never write different values.
  */
 final readonly class StudyLetterLine
 {
@@ -23,20 +23,25 @@ final readonly class StudyLetterLine
         public ?string $task,
     ) {}
 
-    public static function of(CaseStudy $study): self
+    /** @param  string|null  $registryRole  the role the registry has, for a study with none of its own */
+    public static function of(CaseStudy $study, ?string $registryRole = null): self
     {
         $person = (array) $study->getAttribute('person_snapshot');
-        $nationalId = (string) ($person['national_id'] ?? '');
 
         return new self(
             amount: (string) $study->amount,
             currency: (string) $study->currency?->value,
             fullName: (string) ($person['full_name'] ?? ''),
-            nationalId: mb_strlen($nationalId) > self::MAX_NATIONAL_ID ? '' : $nationalId,
+            nationalId: self::printableId((string) ($person['national_id'] ?? '')),
             phone: self::nullable($person['phone_primary'] ?? null),
             gender: self::nullable($person['gender'] ?? null),
-            task: self::nullable($person['task_title'] ?? null),
+            task: self::nullable($person['task_title'] ?? null) ?? $registryRole,
         );
+    }
+
+    public static function printableId(string $nationalId): string
+    {
+        return mb_strlen($nationalId) > self::MAX_NATIONAL_ID ? '' : $nationalId;
     }
 
     /** @return array{amount: string, currency: string, full_name: string, national_id: string, phone: string|null, gender: string|null, task: string|null} the columns of the pivot row */
@@ -54,16 +59,19 @@ final readonly class StudyLetterLine
     }
 
     /**
-     * The columns to write so that the row of `$old` holds this line. A gender the study does not know is left as the
-     * letter has it: the individual sentence is gendered and an empty one would print as a man.
+     * The columns to write so that the row of `$old` holds this line. A gender, ID or phone the study does not know is
+     * left as the letter has it (the individual sentence is gendered and an empty one would print as a man). The role is
+     * not compared here: what a letter holds because somebody typed it stays (LetterRefreshService).
      *
      * @return array<string, string|null>
      */
     public function changesFrom(self $old): array
     {
-        $changes = array_diff_assoc($this->columns(), $old->columns());
+        $unknown = array_filter(
+            ['gender' => $this->gender === null, 'national_id' => $this->nationalId === '', 'phone' => $this->phone === null, 'task' => true],
+        );
 
-        return $this->gender === null ? array_diff_key($changes, ['gender' => null]) : $changes;
+        return array_diff_key(array_diff_assoc($this->columns(), $old->columns()), $unknown);
     }
 
     private static function nullable(mixed $value): ?string
