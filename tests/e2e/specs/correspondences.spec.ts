@@ -11,7 +11,8 @@ import {
 
 const data = seed();
 
-async function expectPdf(download: Download) {
+/** With a name, the file stays in the output folder, so that the print can be looked at. */
+async function expectPdf(download: Download, keepAs?: string) {
     expect(download.suggestedFilename()).toMatch(
         /^correspondence-\d+-\d+\.pdf$/,
     );
@@ -21,6 +22,10 @@ async function expectPdf(download: Download) {
             .subarray(0, 4)
             .toString('latin1'),
     ).toBe('%PDF');
+
+    if (keepAs !== undefined) {
+        await download.saveAs(test.info().outputPath(`letter-${keepAs}.pdf`));
+    }
 }
 
 test.describe('correspondences (researcher)', () => {
@@ -45,7 +50,7 @@ test.describe('correspondences (researcher)', () => {
 
         // The server drops the closing mark, and the box takes what was stored.
         await text.fill('وضع تجريبي أول.');
-        await expectPdf(await saveAndPrint(page));
+        await expectPdf(await saveAndPrint(page), 'individual');
         await expect(text).toHaveValue('وضع تجريبي أول');
         await expect(page.getByText(/محفوظة/).first()).toBeVisible();
 
@@ -55,7 +60,7 @@ test.describe('correspondences (researcher)', () => {
 
         // Cleared: the letter prints dotted lines and the box stays empty.
         await text.fill('');
-        await expectPdf(await saveAndPrint(page));
+        await expectPdf(await saveAndPrint(page), 'dotted');
         await expect(text).toHaveValue('');
 
         await goBackFromLetter(page);
@@ -108,7 +113,7 @@ test.describe('correspondences (researcher)', () => {
         });
 
         await role.fill('متطوع تجريبي');
-        await expectPdf(await saveAndPrint(page));
+        await expectPdf(await saveAndPrint(page), 'group');
         await expect(role).toHaveValue('متطوع تجريبي');
 
         // A phone: nothing scrolls sideways and every name has exactly one field.
