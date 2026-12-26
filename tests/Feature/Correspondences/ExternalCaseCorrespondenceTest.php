@@ -85,29 +85,18 @@ it('takes its number from the series the study letters use', function () {
     expect($numbers)->toHaveCount(2)->and($numbers[1])->toBe($numbers[0] + 1);
 });
 
-it('lands back on the page that asked, with the print flash and the number', function () {
-    $case = letteredCase($this->governorate);
-    $list = route('external-cases.index', ['status' => 'disbursed', 'page' => 1]);
-
-    $this->actingAs(externalLetterUser($this->governorate))->from($list)
-        ->post(route('external-cases.correspondence.store', $case))
-        ->assertRedirect($list)
-        ->assertSessionHas('print', Correspondence::query()->sole()->id)
-        ->assertSessionHas('status');
-});
-
-it('lands on the case page without an acceptable Referer', function (?string $referer) {
+it('lands on the letter\'s page with the number, whichever page asked', function (string $referer) {
     $case = letteredCase($this->governorate);
 
-    $request = $this->actingAs(externalLetterUser($this->governorate));
-    $referer === null || $request->from($referer);
+    $response = $this->actingAs(externalLetterUser($this->governorate))->from($referer)
+        ->post(route('external-cases.correspondence.store', $case));
 
-    $request->post(route('external-cases.correspondence.store', $case))
-        ->assertRedirect(route('external-cases.show', $case));
+    $response->assertRedirect(route('correspondences.edit', Correspondence::query()->sole()->id))
+        ->assertSessionHas('status')
+        ->assertSessionMissing('print');
 })->with([
-    'none' => [null],
+    'the humanitarian list' => ['http://localhost/external-cases?status=disbursed'],
     'another host' => ['https://evil.test/external-cases'],
-    'same host, another page' => ['http://localhost/persons'],
 ]);
 
 it('reprints the letter from its own lines: the person, the amount, no task', function () {

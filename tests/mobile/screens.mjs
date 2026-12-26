@@ -83,6 +83,7 @@ const STAFF_DETAILS = [
     ['external-case-batch-details', '/external-case-batches', /^\/external-case-batches\/(\d+)$/, (m) => m[0]],
     ['incoming-letter-details', '/incoming-letters', /^\/incoming-letters\/(\d+)$/, (m) => m[0]],
     ['incoming-letter-request', '/incoming-letters', /^\/incoming-letters\/(\d+)$/, (m) => m[0], /^\/incoming-letters\/\d+\/requests\/\d+$/],
+    ['correspondence-edit', '/correspondences', /^\/correspondences\/(\d+)\/edit$/, (m) => m[0]],
     ['admin-user-details', '/admin/users', /^\/admin\/users\/(\d+)$/, (m) => m[0]],
     ['budgets-governorate', '/budgets', /^\/budgets\/governorates\/\d+/, (m) => m[0]],
     ['budgets-fund', '/budgets', /^\/budgets\/funds\/\d+/, (m) => m[0]],

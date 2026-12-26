@@ -56,13 +56,56 @@ it('prints the group table with a repeating header and the total row', function 
 
     expect($html)->toContain('الموضوع: مساعدات مالية')
         ->toContain('<thead>')
-        ->toContain('<th>م</th><th>الاسم</th><th>رقم الهوية</th><th>رقم الجوال</th><th>المبلغ</th>')
+        ->toContain('<th>م</th><th>الاسم</th><th>الصفة</th><th>رقم الهوية</th><th>رقم الجوال</th><th>المبلغ</th>')
+        ->toContain('<td>مهمة تجريبية</td>')
+        ->toContain('<td colspan="5">الإجمالي</td>')
         ->toContain('اسم تجريبي 1')
         ->toContain('اسم تجريبي 2')
         ->toContain('الإجمالي')
         ->toContain('من محافظة محافظة تجريبية')
         ->toContain('100.50')
         ->toContain('201');
+});
+
+it('counts the governorate column in the total row, and leaves the cell of a missing role empty', function () {
+    $line = new CorrespondenceLine('اسم تجريبي', '', '', Gender::Male, '', '100.00', Currency::Ils, 'محافظة تجريبية');
+    $html = app(CorrespondenceRenderer::class)->html(new CorrespondenceData(...[
+        ...get_object_vars(correspondenceData(CorrespondenceKind::Group)),
+        'lines' => [$line],
+        'showGovernorate' => true,
+    ]));
+
+    expect($html)->toContain('<th>الصفة</th><th>المحافظة</th>')
+        ->toContain('<td></td>')
+        ->toContain('<td colspan="6">الإجمالي</td>');
+});
+
+it('prints the name, the ID and the phone under the request of the individual letter', function () {
+    $html = app(CorrespondenceRenderer::class)->html(correspondenceData(CorrespondenceKind::Individual));
+
+    expect($html)->toContain('الاسم: <strong>اسم تجريبي 1</strong>')
+        ->toContain('رقم الهوية: <span dir="ltr">100000001</span>') // @fake-pii
+        ->toContain('رقم الجوال: <span dir="ltr">059000001</span>') // @fake-pii
+        ->not->toContain('<table class="blank">')
+        ->and(mb_strpos($html, 'والحياتية.'))->toBeLessThan(mb_strpos($html, 'الاسم: <strong>'))
+        ->and(mb_strpos($html, 'الاسم: <strong>'))->toBeLessThan(mb_strpos($html, 'وتفضلوا'));
+});
+
+it('leaves dotted lines and dots to be filled by pen when the reason and the numbers are missing', function () {
+    $data = new CorrespondenceData(...[
+        ...get_object_vars(correspondenceData(CorrespondenceKind::Individual)),
+        'reason' => '',
+        'lines' => [new CorrespondenceLine('اسم تجريبي', '', '', Gender::Female, '', '100.00', Currency::Ils)],
+    ]);
+    $renderer = app(CorrespondenceRenderer::class);
+    $html = $renderer->html($data);
+
+    expect($html)->toContain('حيث تعاني من الوضع التالي:</div>')
+        ->and(substr_count($html, '<tr><td>&nbsp;</td></tr>'))->toBe(3)
+        ->and($html)->toContain('<div class="body">وتقدمت بطلب مساعدة مالية')
+        ->toContain('رقم الهوية: ......')
+        ->toContain('رقم الجوال: ......')
+        ->and($renderer->render($data))->toStartWith('%PDF');
 });
 
 it('prints the uploaded letterhead in both kinds, with nothing else to choose in the settings', function (CorrespondenceKind $kind) {

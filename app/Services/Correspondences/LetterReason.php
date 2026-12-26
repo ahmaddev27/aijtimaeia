@@ -27,6 +27,17 @@ final class LetterReason
         return $rest === null ? 'الوضع التالي: '.$text : $rest;
     }
 
+    /**
+     * The text typed on the letter's own page: tidied like from(), and no introduction is added. '' (an empty field, or
+     * one that holds only the introduction) prints dotted lines to be filled by pen.
+     */
+    public static function typed(?string $text): string
+    {
+        $rest = (string) preg_replace('/^[يت]عاني\s+من(?:\s+|$)/u', '', self::tidy((string) $text));
+
+        return $rest === 'الوضع التالي' ? '' : $rest;
+    }
+
     /** One line, no stray spaces, no closing punctuation: the sentence supplies its own full stop. */
     private static function tidy(string $text): string
     {

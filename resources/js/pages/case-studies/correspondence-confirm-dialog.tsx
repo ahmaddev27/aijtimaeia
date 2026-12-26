@@ -10,7 +10,7 @@ type Errors = Record<string, string>;
 type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    /** Called once the letter is made, before the page comes back with its PDF. */
+    /** Called once the letter is made, before its page opens. */
     onCreated?: () => void;
 } & (
     | { studyId: number; externalCaseId?: never }
@@ -25,11 +25,7 @@ function request(props: Props): {
     return props.externalCaseId === undefined
         ? {
               url: store.url(),
-              data: {
-                  kind: 'individual',
-                  study_ids: [props.studyId],
-                  return: 'back',
-              },
+              data: { kind: 'individual', study_ids: [props.studyId] },
           }
         : { url: storeExternal.url(props.externalCaseId), data: {} };
 }
@@ -43,7 +39,8 @@ function ConfirmForm(props: Props) {
         const { url, data } = request(props);
 
         router.post(url, data, {
-            preserveScroll: true,
+            // A refusal keeps the place; the letter's page starts at its top.
+            preserveScroll: 'errors',
             onStart: () => setBusy(true),
             onFinish: () => setBusy(false),
             onError: setErrors,
@@ -62,9 +59,9 @@ function ConfirmForm(props: Props) {
             open={open}
             onOpenChange={(next) => !busy && onOpenChange(next)}
             title="إرسال مراسلة"
-            description="تُنشأ مراسلة واحدة بالمبلغ الحالي ويُحجز لها رقم صادر، والسبب من وصف الحالة. بعدها يمكنك طباعتها متى شئت."
-            submitLabel="إنشاء وتنزيل"
-            submitIcon={actionIcons.downloadPdf}
+            description="تُنشأ مراسلة واحدة بالمبلغ الحالي ويُحجز لها رقم صادر، والسبب من وصف الحالة. في الصفحة التالية يمكنك تعديل النص قبل طباعتها."
+            submitLabel="إنشاء ومتابعة"
+            submitIcon={actionIcons.next}
             processing={busy}
             onSubmit={(event) => {
                 event.preventDefault();
@@ -82,8 +79,8 @@ function ConfirmForm(props: Props) {
 
 /**
  * The confirmation before an individual letter: it reserves an outgoing number and is made once per study, so it is
- * asked first. The reason is not typed here; the server takes it from the case description. The form is mounted
- * only while the dialog is open, so every opening starts without an old error.
+ * asked first. The reason is not typed here; the server takes it from the case description and the letter's page
+ * lets it be changed. The form is mounted only while the dialog is open, so every opening starts without an old error.
  */
 export function CorrespondenceConfirmDialog(props: Props) {
     return props.open ? <ConfirmForm {...props} /> : null;

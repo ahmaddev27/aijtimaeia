@@ -8,6 +8,7 @@ use App\Models\Governorate;
 use App\Models\User;
 use App\Repositories\Contracts\CorrespondenceRepository;
 use App\Repositories\Eloquent\EloquentCorrespondenceRepository;
+use App\Support\BulkUpdateByKey;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -232,7 +233,7 @@ it('deletes a case in a batch from the list, and refuses an unknown return value
 describe('before the migration has run', function () {
     beforeEach(function () {
         // The table is still there in the test database; the repository is told it is not, which is all the code asks.
-        $this->app->bind(CorrespondenceRepository::class, fn () => new class extends EloquentCorrespondenceRepository
+        $this->app->bind(CorrespondenceRepository::class, fn () => new class(app(BulkUpdateByKey::class)) extends EloquentCorrespondenceRepository
         {
             public function externalLettersAvailable(): bool
             {
@@ -266,7 +267,7 @@ describe('before the migration has run', function () {
         expect(Correspondence::query()->count())->toBe(0);
     });
 
-    it('still makes, lists and reprints a study letter without reading the table', function () {
+    it('still makes, lists, edits and reprints a study letter without reading the table', function () {
         $study = Corr::study($this->alpha);
         $user = Corr::user(['case_studies.view', 'correspondences.view', 'correspondences.create']);
         $this->actingAs($user);
@@ -278,6 +279,8 @@ describe('before the migration has run', function () {
         $this->get(route('case-studies.index'))->assertOk();
         $this->get(route('case-studies.show', $study))->assertOk();
         $this->get(route('correspondences.pdf', $letter))->assertOk();
+        $this->get(route('correspondences.edit', $letter))->assertOk();
+        $this->put(route('correspondences.update', $letter), ['reason' => 'نص مكتوب'])->assertSessionHasNoErrors();
 
         expect(collect(DB::getQueryLog())->filter(fn (array $q): bool => str_contains($q['query'], 'correspondence_external_cases')))->toBeEmpty();
     });

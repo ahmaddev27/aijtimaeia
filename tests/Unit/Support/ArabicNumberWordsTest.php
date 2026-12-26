@@ -35,3 +35,15 @@ it('uses the genitive after «من»', function (int $count, string $words) {
 it('rejects counts outside 1 to 99', function (int $count) {
     ArabicNumberWords::members($count);
 })->with([0, -1, 100])->throws(InvalidArgumentException::class);
+
+it('writes whole amounts in words', function (int $number, string $words) {
+    expect(ArabicNumberWords::cardinal($number))->toBe($words);
+})->with([
+    [0, 'صفر'], [1, 'واحد'], [25, 'خمسة وعشرون'], [100, 'مائة'], [350, 'ثلاثمائة وخمسون'],
+    [1000, 'ألف'], [2000, 'ألفان'], [3000, 'ثلاثة آلاف'], [11000, 'أحد عشر ألفاً'],
+    [1250, 'ألف ومائتان وخمسون'], [2_000_000, 'مليونان'],
+]);
+
+it('refuses an amount it cannot write', function (int $number) {
+    ArabicNumberWords::cardinal($number);
+})->with([[-1], [ArabicNumberWords::CARDINAL_MAX + 1]])->throws(InvalidArgumentException::class);

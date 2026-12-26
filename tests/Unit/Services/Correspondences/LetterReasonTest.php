@@ -31,3 +31,19 @@ it('keeps a description of 5000 characters whole', function () {
 
     expect(mb_strlen(LetterReason::from('يعاني من '.$text)))->toBe(5000);
 });
+
+it('keeps a typed text as it is, without an introduction', function (?string $typed, string $stored) {
+    expect(LetterReason::typed($typed))->toBe($stored);
+})->with([
+    'plain words' => ["ظروف صحية\n  صعبة.", 'ظروف صحية صعبة'],
+    'its own introduction' => ['الوضع التالي: مرض مزمن', 'الوضع التالي: مرض مزمن'],
+    'starts with يعاني من' => ['يعاني من مرض مزمن،', 'مرض مزمن'],
+    'starts with تعاني من' => ['تعاني من ظروف صعبة', 'ظروف صعبة'],
+    'nothing' => [null, ''],
+    'blank' => ["  \n ", ''],
+    'only the introduction' => ['الوضع التالي:', ''],
+    'only يعاني من' => ['يعاني من', ''],
+    'only تعاني من' => ['تعاني من ', ''],
+    'both introductions' => ['يعاني من الوضع التالي:', ''],
+    'a word that only starts like it' => ['يعاني منذ سنة', 'يعاني منذ سنة'],
+]);

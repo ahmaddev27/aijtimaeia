@@ -11,6 +11,7 @@ vi.mock('@inertiajs/react', async () =>
 );
 vi.mock('@/routes/correspondences', () => ({
     pdf: (id: number) => ({ url: `/correspondences/${id}/pdf` }),
+    edit: (id: number) => ({ url: `/correspondences/${id}/edit` }),
 }));
 vi.mock('../disbursements/approve-dialog', () => ({
     ApproveDialog: ({ open }: { open: boolean }) =>
@@ -44,6 +45,8 @@ const draw = (value: StudyCorrespondence) =>
             <CorrespondenceButton study={study} correspondence={value} />
         </TooltipProvider>,
     );
+
+const editLink = () => screen.getByRole('link', { name: 'تعديل المراسلة' });
 
 describe('CorrespondenceButton opened from the list', () => {
     it('starts with the disbursement dialog open when asked to', () => {
@@ -97,5 +100,17 @@ describe('CorrespondenceButton with a letter', () => {
 
         expect(button.hasAttribute('disabled')).toBe(true);
         expect(button.getAttribute('title')).toContain('صلاحية');
+        expect(editLink().getAttribute('href')).toBe('/correspondences/8/edit');
+    });
+
+    it('links to the page that edits the letter', () => {
+        draw(
+            correspondence({
+                mode: 'create',
+                letter: { id: 8, number: '8/2026' },
+            }),
+        );
+
+        expect(editLink().getAttribute('href')).toBe('/correspondences/8/edit');
     });
 });

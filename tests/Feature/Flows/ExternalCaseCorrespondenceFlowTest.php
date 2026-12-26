@@ -38,8 +38,9 @@ it('walks a humanitarian case from its batch to its letter, its reprint, and a n
 
     $this->post(route('external-disbursements.approve', $case))->assertRedirect();
     $list = route('external-cases.index', ['status' => 'disbursed']);
-    $this->from($list)->post(route('external-cases.correspondence.store', $case))->assertRedirect($list)->assertSessionHas('print');
+    $response = $this->from($list)->post(route('external-cases.correspondence.store', $case));
     $first = Correspondence::query()->sole();
+    $response->assertRedirect(route('correspondences.edit', $first->id));
 
     expect($first->reason)->toBe('مرض مزمن')->and($first->kind->value)->toBe('individual');
     $this->get($list)->assertInertia(fn (Assert $page) => $page

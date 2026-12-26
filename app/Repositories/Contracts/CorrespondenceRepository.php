@@ -3,6 +3,7 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\Correspondence;
+use App\Services\Correspondences\EditableLetterLine;
 use App\Services\Correspondences\StudyCorrespondence;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
@@ -48,6 +49,37 @@ interface CorrespondenceRepository
      * @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string, governorate_id: int|null}> the governorate is the study's own, read for a letter that mixes governorates
      */
     public function lines(int $correspondenceId): array;
+
+    /**
+     * The lines of one correspondence as its page and its save read them, in the order they were added: what the letter
+     * holds and, for a study's line, what the study and its person have today (a soft-deleted study included). With
+     * `$lock` the letter's own rows are locked, and they alone, so the stored values are the latest committed ones. The
+     * caller of a locking read has locked the studies or the case first.
+     *
+     * @return list<EditableLetterLine>
+     */
+    public function editableLines(int $correspondenceId, bool $lock = false): array;
+
+    /** The letter under a row lock until the transaction ends, or null when it is gone. */
+    public function lockById(int $id): ?Correspondence;
+
+    /** Writes the text of a letter without moving `updated_at`: a text edit must never make an old letter current again. */
+    public function writeReason(int $letterId, string $reason): void;
+
+    /**
+     * Writes the role, ID and phone of study lines in one statement.
+     *
+     * @param  list<array{id: int, task: string|null, national_id: string, phone: string|null}>  $lines
+     */
+    public function updateLineTexts(array $lines): void;
+
+    /**
+     * Which of these letters hold studies, in one query; the others are a humanitarian case's.
+     *
+     * @param  list<int>  $letterIds
+     * @return list<int>
+     */
+    public function lettersWithStudies(array $letterIds): array;
 
     /**
      * The current letter of each of these studies, in one query: its latest correspondence made at or after the

@@ -27,8 +27,6 @@ class CaseStudyShowController extends Controller
             'can_delete' => $request->canDelete(),
             'can_delete_disbursed' => $request->canDeleteDisbursed(),
             'status' => $request->session()->get('status'),
-            // The id of a letter that was just created from this page: the page downloads its PDF once.
-            'print' => $request->session()->get('print'),
         ]);
     }
 }

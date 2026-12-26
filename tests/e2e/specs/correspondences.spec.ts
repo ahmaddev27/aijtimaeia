@@ -3,62 +3,79 @@ import { expect, test } from '@playwright/test';
 import type { Download } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
-import { retryDownloadsOn429 } from '../support/downloads';
+import {
+    confirmLetter,
+    goBackFromLetter,
+    saveAndPrint,
+} from '../support/letters';
 
 const data = seed();
 
-function expectPdf(download: Download, path: string) {
+/** With a name, the file stays in the output folder, so that the print can be looked at. */
+async function expectPdf(download: Download, keepAs?: string) {
     expect(download.suggestedFilename()).toMatch(
         /^correspondence-\d+-\d+\.pdf$/,
     );
-    expect(fs.readFileSync(path).subarray(0, 4).toString('latin1')).toBe(
-        '%PDF',
-    );
+    expect(
+        fs
+            .readFileSync(await download.path())
+            .subarray(0, 4)
+            .toString('latin1'),
+    ).toBe('%PDF');
+
+    if (keepAs !== undefined) {
+        await download.saveAs(test.info().outputPath(`letter-${keepAs}.pdf`));
+    }
 }
 
 test.describe('correspondences (researcher)', () => {
     test.describe.configure({ mode: 'serial' });
     test.use({ storageState: stateFile('researcher') });
 
-    test('prints an individual correspondence from the study page', async ({
+    test('edits an individual letter and prints it again under its number', async ({
         page,
     }) => {
+        test.slow();
         await page.goto(`/case-studies/${data.case_studies.corr_one.id}`);
         await page
             .getByRole('button', { name: 'إرسال مراسلة', exact: true })
             .click();
-
-        // Each step is awaited on its own, so a failure names the step (the create, the PDF request or the save).
-        await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
-
-        const created = page.waitForResponse(
-            (r) =>
-                r.request().method() === 'POST' &&
-                new URL(r.url()).pathname === '/correspondences',
-        );
-        const pdfResponse = page.waitForResponse((r) =>
-            /\/correspondences\/\d+\/pdf$/.test(new URL(r.url()).pathname),
-        );
-        const downloaded = page.waitForEvent('download');
-
-        await page.getByRole('button', { name: 'إنشاء وتنزيل' }).click();
-
-        expect((await created).status(), 'create request').toBeLessThan(400);
-        const pdfStatus = (await pdfResponse).status();
-        expect(pdfStatus, 'PDF request').toBe(200);
-
-        const download = await downloaded;
-
-        expectPdf(download, await download.path());
-        await expect(page).toHaveURL(/\/case-studies\/\d+$/);
+        await confirmLetter(page);
         await expect(
             page.getByText('تم إنشاء المراسلة رقم').first(),
         ).toBeVisible();
+
+        const address = page.url();
+        const text = page.getByLabel('تفاصيل الوضع');
+
+        // The server drops the closing mark, and the box takes what was stored.
+        await text.fill('وضع تجريبي أول.');
+        await expectPdf(await saveAndPrint(page), 'individual');
+        await expect(text).toHaveValue('وضع تجريبي أول');
+        await expect(page.getByText(/محفوظة/).first()).toBeVisible();
+
+        await text.fill('وضع تجريبي ثان');
+        await expectPdf(await saveAndPrint(page));
+        await expect(page).toHaveURL(address);
+
+        // Cleared: the letter prints dotted lines and the box stays empty.
+        await text.fill('');
+        await expectPdf(await saveAndPrint(page), 'dotted');
+        await expect(text).toHaveValue('');
+
+        await goBackFromLetter(page);
+        await expect(page).toHaveURL(
+            new RegExp(`/case-studies/${data.case_studies.corr_one.id}$`),
+        );
+        await expect(
+            page.getByRole('link', { name: 'تعديل المراسلة' }),
+        ).toBeVisible();
     });
 
-    test('creates a group correspondence from the picker and reprints it from the list', async ({
+    test('creates a group correspondence from the picker, types a role and reprints it from the list', async ({
         page,
     }) => {
+        test.slow();
         await page.goto('/correspondences/create');
         await page.getByRole('combobox', { name: 'المحافظة' }).click();
         await page.getByRole('option', { name: data.governorates.a }).click();
@@ -88,40 +105,39 @@ test.describe('correspondences (researcher)', () => {
         }
 
         await page.getByRole('button', { name: /^إنشاء المراسلة/ }).click();
-        await expect(
-            page.getByRole('button', { name: 'إنشاء وتنزيل' }),
-            'confirm dialog',
-        ).toBeVisible();
+        await confirmLetter(page);
 
-        // Each step is awaited on its own, so a failure names the step (the create, the PDF request or the save).
-        await retryDownloadsOn429(page, /\/correspondences\/\d+\/pdf/);
+        const list = page.getByRole('list', { name: 'صفات الأسماء' });
+        const role = list.getByRole('textbox', {
+            name: `صفة ${data.persons.corr_two.name}`,
+        });
 
-        const created = page.waitForResponse(
-            (r) =>
-                r.request().method() === 'POST' &&
-                new URL(r.url()).pathname === '/correspondences',
-        );
-        const pdfResponse = page.waitForResponse((r) =>
-            /\/correspondences\/\d+\/pdf$/.test(new URL(r.url()).pathname),
-        );
-        const downloaded = page.waitForEvent('download');
+        await role.fill('متطوع تجريبي');
+        await expectPdf(await saveAndPrint(page), 'group');
+        await expect(role).toHaveValue('متطوع تجريبي');
 
-        await page.getByRole('button', { name: 'إنشاء وتنزيل' }).click();
+        // A phone: nothing scrolls sideways and every name has exactly one field.
+        await page.setViewportSize({ width: 360, height: 740 });
+        await expect(list.getByRole('textbox')).toHaveCount(2);
+        await expect(role).toBeVisible();
+        expect(
+            await page.evaluate(
+                () =>
+                    document.documentElement.scrollWidth -
+                    document.documentElement.clientWidth,
+            ),
+        ).toBeLessThanOrEqual(0);
+        await page.setViewportSize({ width: 1280, height: 720 });
 
-        expect((await created).status(), 'create request').toBeLessThan(400);
-        await expect(page, 'after create').toHaveURL(/\/correspondences$/);
-
-        expect((await pdfResponse).status(), 'PDF request').toBe(200);
-
-        const download = await downloaded;
-
-        expectPdf(download, await download.path());
+        // The picker is not a page to come back to, so the way back is the list of letters.
+        await goBackFromLetter(page);
+        await expect(page).toHaveURL(/\/correspondences$/);
 
         const [again] = await Promise.all([
             page.waitForEvent('download'),
             page.getByRole('button', { name: 'إعادة طباعة' }).first().click(),
         ]);
-        expectPdf(again, await again.path());
+        await expectPdf(again);
     });
 });
 
@@ -130,6 +146,13 @@ test.describe('correspondences (no permission)', () => {
 
     test('shows no correspondences page', async ({ page }) => {
         const response = await page.goto('/correspondences');
+
+        expect(response?.status()).toBe(403);
+    });
+
+    test('refuses the page that edits a letter', async ({ page }) => {
+        // The seeded database holds its first letter before any spec runs.
+        const response = await page.goto('/correspondences/1/edit');
 
         expect(response?.status()).toBe(403);
     });

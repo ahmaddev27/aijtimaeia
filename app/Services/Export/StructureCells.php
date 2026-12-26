@@ -12,7 +12,7 @@ use App\Services\Lookups\LookupMapCache;
  * and task, always in that order. One rule for every export:
  * - governorate: the record's own `governorate_id` (what the filters and reports read), else the person's;
  * - sector and region: the live person;
- * - task: the record's own `task_title` (the one the letter prints), else the person's task name.
+ * - task: the record's own `task_title` (a letter may print another role), else the person's task name.
  * Names come from the cached lookup maps, read once per call; people come from one `whereIn` per chunk.
  */
 class StructureCells

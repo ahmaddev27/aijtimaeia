@@ -17,6 +17,11 @@
         .greeting { margin: 14px 0 2px 0; text-align: center; font-weight: bold; }
         .subject { font-weight: bold; font-size: {{ $fontSize + 2 }}pt; text-align: center; margin: 10px 0; }
         .body { margin: 8px 0; text-align: justify; }
+        table.blank { width: 100%; border-collapse: collapse; margin: 0 0 8px 0; }
+        table.blank td { height: 9mm; border-bottom: 1px dotted #000; padding: 0; }
+        {{-- No widths, like the recipient: mPDF wraps the digits of a cell with a fixed or a percentage width. --}}
+        .person { margin: 10px 0; border-collapse: collapse; }
+        .person td { text-align: right; vertical-align: top; padding: 0 0 0 22px; }
         table.lines { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: {{ $fontSize - 3 }}pt; border: 2px solid #000; }
         table.lines th, table.lines td { border: 1px solid #000; padding: 5px 4px; text-align: center; color: #000; background-color: #FFFFFF; }
         table.lines th { font-weight: bold; background-color: #D9D9D9; }
@@ -69,30 +74,47 @@
 
     <table class="lines">
         <thead>
-            <tr><th>م</th><th>الاسم</th>@if ($data->showGovernorate)<th>المحافظة</th>@endif<th>رقم الهوية</th><th>رقم الجوال</th><th>المبلغ</th></tr>
+            <tr><th>م</th><th>الاسم</th><th>الصفة</th>@if ($data->showGovernorate)<th>المحافظة</th>@endif<th>رقم الهوية</th><th>رقم الجوال</th><th>المبلغ</th></tr>
         </thead>
         <tbody>
         @foreach ($data->lines as $index => $line)
             <tr>
-                <td>{!! $ltr->ltr((string) ($index + 1)) !!}</td>
+                <td nowrap>{!! $ltr->ltr((string) ($index + 1)) !!}</td>
                 <td class="name">{{ $line->name }}</td>
+                <td>{{ $line->task }}</td>
             @if ($data->showGovernorate)
                 <td>{{ $line->governorate ?? '—' }}</td>
             @endif
-                <td>{!! $ltr->ltr($line->nationalId) !!}</td>
-                <td>{!! $ltr->ltr($line->phone) !!}</td>
-                <td class="amount">{!! $ltr->money(\App\Support\Money::exact($line->amount, $line->currency)) !!}</td>
+                <td nowrap>{!! $ltr->ltr($line->nationalId) !!}</td>
+                <td nowrap>{!! $ltr->ltr($line->phone) !!}</td>
+                <td class="amount" nowrap>{!! $ltr->money(\App\Support\Money::exact($line->amount, $line->currency)) !!}</td>
             </tr>
         @endforeach
             <tr class="total">
-                <td colspan="{{ $data->showGovernorate ? 5 : 4 }}">الإجمالي</td>
-                <td>{!! $ltr->money(\App\Support\Money::exact($data->totalAmount, $data->currency)) !!}</td>
+                <td colspan="{{ $data->showGovernorate ? 6 : 5 }}">الإجمالي</td>
+                <td nowrap>{!! $ltr->money(\App\Support\Money::exact($data->totalAmount, $data->currency)) !!}</td>
             </tr>
         </tbody>
     </table>
 @else
     <div class="subject">الموضوع: مساعدة عاجلة.</div>
-    <div class="body">{!! $phrases->individualRequest($data->lines[0], (string) $data->reason) !!}</div>
+    <div class="body">{!! $phrases->individualRequest($person, $reason) !!}</div>
+@if ($reason === '')
+    <table class="blank">
+        <tr><td>&nbsp;</td></tr>
+        <tr><td>&nbsp;</td></tr>
+        <tr><td>&nbsp;</td></tr>
+    </table>
+    <div class="body">{{ $phrases->closingOf($person) }}</div>
+@endif
+
+    <table class="person" align="right">
+        <tr>
+            <td>الاسم: <strong>{{ $person->name }}</strong></td>
+            <td nowrap>رقم الهوية: {!! $phrases->numberOrDots($person->nationalId) !!}</td>
+            <td nowrap>رقم الجوال: {!! $phrases->numberOrDots($person->phone) !!}</td>
+        </tr>
+    </table>
 @endif
 
 <div class="closing">وتفضلوا بقبول فائق الاحترام</div>
