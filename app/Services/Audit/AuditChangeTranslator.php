@@ -14,6 +14,8 @@ use App\Enums\ImportRunStatus;
 use App\Enums\LookupType;
 use App\Enums\Permission;
 use App\Enums\RoleName;
+use App\Models\BudgetFund;
+use App\Repositories\Contracts\BudgetFundRepository;
 use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Lang;
@@ -27,7 +29,13 @@ class AuditChangeTranslator
 {
     private const BOOLEAN_FIELDS = ['is_active', 'exempt', 'intake_open'];
 
-    public function __construct(private readonly PersonChangeTranslator $person) {}
+    /** @var array<int, string>|null the names of the funds by id, read once and only for an entry that holds one */
+    private ?array $fundNames = null;
+
+    public function __construct(
+        private readonly PersonChangeTranslator $person,
+        private readonly BudgetFundRepository $funds,
+    ) {}
 
     public function label(string $field): string
     {
@@ -100,9 +108,18 @@ class AuditChangeTranslator
             'sender_type' => CaseStudySenderType::tryFrom($raw)?->label(),
             'currency', 'rent_currency' => Currency::tryFrom($raw)?->label(),
             'disbursed_at' => $this->businessDay($raw),
+            'budget_fund_id' => $this->fundName((int) $raw),
             'letter.header_mode' => Lang::has("audit.header_modes.$raw") ? (string) trans("audit.header_modes.$raw") : null,
             default => null,
         };
+    }
+
+    /** A fund that was switched off since keeps its name here: the payment was charged to it. */
+    private function fundName(int $id): ?string
+    {
+        $this->fundNames ??= $this->funds->all()->mapWithKeys(fn (BudgetFund $fund): array => [$fund->id => $fund->name])->all();
+
+        return $this->fundNames[$id] ?? null;
     }
 
     /** The day of a stored moment, as the study page shows a payment; a text that is no moment stays as it is. */
