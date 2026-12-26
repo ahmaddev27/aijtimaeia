@@ -89,7 +89,7 @@ final class SheetContentDetector
         $largest = max(array_map(fn (array $entry): int => $entry[1]['filled'], $pool));
         $ranked = [];
         foreach ($pool as $column => [$score, $profile]) {
-            if (2 * $profile['filled'] >= $largest) {
+            if ($largest <= 2 * $profile['filled']) {
                 $ranked[$column] = [$score, $profile['nameLike'], $profile['long'] / max(1, $profile['nameLike'])];
             }
         }
