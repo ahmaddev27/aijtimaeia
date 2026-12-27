@@ -103,6 +103,7 @@ final class SavedListPlanner
             sectorText: $row->sector_text,
             regionText: $row->region_text,
             genderText: $row->gender_text,
+            nameCut: array_intersect(['name', 'search_name'], $row->cut_fields ?? []) !== [],
         );
     }
 

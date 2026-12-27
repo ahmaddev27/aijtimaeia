@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Export\Definitions\SavedListExport;
 use App\Services\Import\CaseStudies\CaseImportLookups;
 use App\Services\SheetCheck\RawSheet;
 use App\Services\SheetCheck\SheetCellParser;
@@ -561,4 +562,28 @@ it('also looks for near names of a name somebody has exactly when asked', functi
 
     expect($finder->find([$key], $names, [], [])->refs()[$key])->toBe(['p:1'])
         ->and($finder->find([$key], $names, [], [], true)->refs()[$key])->toBe(['p:1', 'p:2']);
+});
+
+it('takes no second phone behind somebody the list is not about', function (array $headings) {
+    expect(detectListColumns(listSheetRows($headings))->column('phone_secondary'))->toBeNull();
+})->with([
+    'behind a delegate' => [['اسم المستفيد', 'رقم الهوية', 'اسم المندوب', 'جوال بديل']],
+    'of a sponsor' => [['اسم المستفيد', 'رقم الهوية', 'رقم الجوال', 'جوال بديل الكفيل']],
+]);
+
+it('reads every heading of a second phone', function (string $heading) {
+    expect(detectListColumns(listSheetRows(['الاسم', 'رقم الجوال', $heading]))->column('phone_secondary'))->toBe(2);
+})->with(['جوال آخر', 'جوال ثاني', 'الجوال الثاني', 'جوال بديل']);
+
+it('reads every column our own export of a list wrote from the file', function () {
+    $headings = array_values(app(SavedListExport::class)->columnHeadings());
+    $row = array_pad([
+        '1', 'نادر بسام الطويل', FakeNationalId::withChecksum(), FakePhone::local(), FakePhone::local(), '01-03-2024',
+        'عامل', 'الأفق', 'الربيع', 'الليمون', 'ذكر',
+    ], count($headings), null);
+
+    $columns = detectListColumns([1 => $headings, 2 => $row, 3 => $row]);
+
+    $roles = ['name', 'id', 'phone', 'phone_secondary', 'date', 'task', 'governorate', 'sector', 'region', 'gender'];
+    expect(array_map($columns->column(...), $roles))->toBe(range(1, 10));
 });

@@ -207,6 +207,22 @@ it('leaves only the row of a person who cannot be added waiting', function () {
         ->and(Person::query()->pluck('full_name')->all())->toBe([SAVED_OTHER]);
 });
 
+it('keeps the people added before a failure linked, and audits them', function () {
+    $list = savedListSave($this->user, savedListFile([[SAVED_NEW, '', '', ''], [SAVED_OTHER, '', '', '']]));
+    Person::created(function (Person $person): void {
+        $person->full_name !== SAVED_OTHER || throw new RuntimeException('x');
+    });
+
+    expect(fn () => savedListAddMissing($list, $this->user))->toThrow(RuntimeException::class);
+
+    $rows = savedListRows($list);
+    $entry = Activity::query()->where('event', AuditEvent::Updated->value)->sole();
+    expect($rows[2]->link_source)->toBe(SavedListLinkSource::Added)
+        ->and($rows[3]->person_id)->toBeNull()
+        ->and(Person::query()->pluck('full_name')->all())->toBe([SAVED_NEW])
+        ->and($entry->properties->toArray())->toEqual(['action' => 'add_missing', 'added' => 1, 'linked' => 0, 'left' => 1]);
+});
+
 it('stores nothing when the save breaks half way', function () {
     Activity::creating(fn () => throw new RuntimeException('broken'));
     $path = savedListFile([[SAVED_NEW, '', '', '']]);

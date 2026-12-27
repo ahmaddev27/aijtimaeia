@@ -154,8 +154,8 @@ class SavedListRowService
     }
 
     /**
-     * Corrects what the file wrote. A row that waits is matched again, except one the user unlinked by hand; a linked
-     * one is compared with its person again.
+     * Corrects what the file wrote. A row that waits is matched again, except one the user unlinked by hand. So is one
+     * whose name changes while only the name or the phone tied it. Any other linked one is compared with its person.
      *
      * @param  array<string, string|null>  $values  the texts of TEXTS and event_date, null for empty
      */
@@ -169,10 +169,12 @@ class SavedListRowService
 
         $read = $this->planner->storedRow((clone $stored)->fill($changes));
         // Read outside the transaction, like the candidates of a row.
-        $matched = $this->waitsForMatch($stored) ? $this->planner->match([$read], $user)[0] : null;
+        $renamed = array_key_exists('name', $changes);
+        $matched = $this->needsMatch($stored, $renamed) ? $this->planner->match([$read], $user)[0] : null;
 
-        $this->onRow($list, $row, function (SavedListRow $locked) use ($changes, $read, $matched): void {
-            $this->lists->updateRow($locked, $changes + $this->outcome($locked, $read, $matched));
+        $this->onRow($list, $row, function (SavedListRow $locked) use ($changes, $read, $matched, $renamed): void {
+            $found = $matched !== null && $this->needsMatch($locked, $renamed) ? $matched : null;
+            $this->lists->updateRow($locked, $changes + $this->outcome($locked, $read, $found));
             $this->record($locked, 'edit', $locked->person_id);
         });
     }
@@ -210,27 +212,30 @@ class SavedListRowService
         return $fields === [] ? null : $fields;
     }
 
-    private function waitsForMatch(SavedListRow $row): bool
+    private function needsMatch(SavedListRow $row, bool $renamed): bool
     {
-        return $row->wait_reason !== null && $row->wait_reason !== SavedListWaitReason::Unlinked;
+        if ($row->person_id === null) {
+            return $row->wait_reason !== SavedListWaitReason::Unlinked;
+        }
+
+        return $renamed && in_array($row->link_source, [SavedListLinkSource::Name, SavedListLinkSource::Phone], true);
     }
 
     /**
-     * What the corrected values change about the row's place.
+     * What the corrected values change about the row's place. Without a new match a linked row keeps its person: what
+     * the user did while the registry was read stands.
      *
      * @return array<string, mixed>
      */
     private function outcome(SavedListRow $locked, SheetRow $read, ?SavedListVerdict $matched): array
     {
-        if ($locked->person_id !== null) {
-            return ['diff_fields' => $this->differing($read, $locked->person_id, $locked->link_source)];
-        }
-        // Linked or unlinked while the registry was read: what the user did stands.
-        if ($matched === null || ! $this->waitsForMatch($locked)) {
-            return [];
+        if ($matched === null) {
+            return $locked->person_id === null
+                ? []
+                : ['diff_fields' => $this->differing($read, $locked->person_id, $locked->link_source)];
         }
         if ($matched->personId === null) {
-            return ['wait_reason' => $matched->reason];
+            return ['person_id' => null, 'link_source' => null, 'wait_reason' => $matched->reason, 'diff_fields' => null];
         }
 
         return [

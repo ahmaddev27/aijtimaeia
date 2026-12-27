@@ -64,18 +64,31 @@ class SavedListPersonWriter
     {
         $phones = PhoneNormalizer::extract($row->phoneText);
         $second = PhoneNormalizer::extract($row->phoneSecondaryText)[0] ?? $phones[1] ?? null;
-        $units = $this->lookups->resolve($row->governorateText, $row->sectorText, $row->regionText);
 
         return $this->people->createFromEntry([
             'full_name' => $row->name,
             'phone_primary' => $phones[0] ?? null,
             'phone_secondary' => $second,
-            'governorate_id' => $units['governorate_id'],
-            'sector_id' => $units['sector_id'],
-            'region_id' => $units['region_id'],
+            ...$this->units($row),
             'org_task_id' => $orgTaskId,
             'gender' => CaseImportConverter::gender($row->genderText)->value,
         ], NationalId::inspect($withId ? ($row->id ?? $row->idText) : null), ['source' => PersonSource::Import->value]);
+    }
+
+    /**
+     * A sector outside the governorate, or a region outside the sector, is left empty: it shows as a difference and
+     * must not keep the person out.
+     *
+     * @return array{governorate_id: int|null, sector_id: int|null, region_id: int|null}
+     */
+    private function units(SheetRow $row): array
+    {
+        $found = $this->lookups->resolve($row->governorateText, $row->sectorText, $row->regionText);
+        $governorate = $found['governorate_id'];
+        $sector = $this->lookups->consistent($governorate, $found['sector_id'], null) ? $found['sector_id'] : null;
+        $fits = $sector === $found['sector_id'] && $this->lookups->consistent(null, $sector, $found['region_id']);
+
+        return ['governorate_id' => $governorate, 'sector_id' => $sector, 'region_id' => $fits ? $found['region_id'] : null];
     }
 
     /**

@@ -78,10 +78,26 @@ final class SheetHeaderRowDetector
             fn (mixed $cell): bool => str_ends_with($this->headings->shown($cell), ':'),
         ));
         $usual = $this->usualRow($tables) ?? $this->usualRow($top);
-        $named = $this->firstRow($tables, fn (array $cells): bool => $this->countHeaderWords($cells, $profile) >= 2 && $this->nameHeadings($cells, $profile) !== [])
-            ?? $this->firstRow($tables, fn (array $cells): bool => $this->headsNamesOnly($cells, $profile));
+        $named = $this->namedRow($tables, $profile);
 
         return $named !== null && ($usual === null || $this->headsBefore($named, $usual, $rows, $profile)) ? $named : $usual;
+    }
+
+    /**
+     * «الأطفال | محافظة السهل» in the first row of data reads like a header too, so a row that heads names without
+     * saying «اسم» gives way to one above it that says it.
+     *
+     * @param  array<int, list<mixed>>  $tables
+     */
+    private function namedRow(array $tables, SheetProfileColumns $profile): ?int
+    {
+        $row = $this->firstRow($tables, fn (array $cells): bool => $this->countHeaderWords($cells, $profile) >= 2 && $this->nameHeadings($cells, $profile) !== []);
+        $namesOnly = $this->firstRow($tables, fn (array $cells): bool => $this->headsNamesOnly($cells, $profile));
+        if ($row === null || $namesOnly === null) {
+            return $row ?? $namesOnly;
+        }
+
+        return $namesOnly < $row && ! array_any($tables[$row], $this->saysName(...)) ? $namesOnly : $row;
     }
 
     /**
@@ -107,7 +123,10 @@ final class SheetHeaderRowDetector
             return false;
         }
         if ($usual === $named + 1) {
-            $words = array_filter($rows[$named], fn (mixed $cell): bool => $this->isHeaderWord($cell, $profile));
+            // «ولي الأمر (الاسم والهوية)» is the common heading itself: what stands below it is his.
+            $listed = $this->headers->about($rows[$named][$this->nameHeadings($rows[$named], $profile)[0] ?? 0] ?? null, $profile);
+            $words = array_filter($rows[$named], fn (mixed $cell): bool => $this->isHeaderWord($cell, $profile)
+                && $this->headers->nameScore($cell, $listed) !== -1);
 
             return count($words) >= 2
                 && array_all(array_keys($words), fn (int $column): bool => $this->headings->shown($rows[$usual][$column] ?? null) === '');

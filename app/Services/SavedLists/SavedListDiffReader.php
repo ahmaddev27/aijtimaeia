@@ -15,6 +15,7 @@ use App\Services\SheetCheck\SheetRow;
 use App\Support\ArabicNormalizer;
 use App\Support\NationalId;
 use App\Support\PhoneNormalizer;
+use Closure;
 
 /**
  * Compares the linked rows of a list with their people as they are now. An empty cell of the file is never a
@@ -31,7 +32,7 @@ final class SavedListDiffReader
     ) {}
 
     /**
-     * A name is compared only where something else than the name tied the row: the ID or the user.
+     * A name is compared only where something else than the name tied the row.
      *
      * @param  array<int, array{row: SheetRow, person: int, source: SavedListLinkSource|null}>  $linked
      * @return array<int, list<SavedListDiffVerdict>> under the same keys; none for a deleted person
@@ -47,15 +48,41 @@ final class SavedListDiffReader
         $holders = $this->lists->nationalIdHolders($this->ids($rows));
         $tasks = $this->writer->orgTaskIds(array_map(fn (SheetRow $row): ?string => $row->taskText, $rows));
 
-        return array_map(function (array $link) use ($people, $holders, $tasks): array {
-            $person = $people[$link['person']] ?? null;
-            if ($person === null) {
-                return [];
-            }
-            $named = in_array($link['source'], [SavedListLinkSource::Id, SavedListLinkSource::User], true);
+        $compare = $this->comparer($tasks, $holders);
 
-            return $this->compare($link['row'], $person, $named, $holders, $tasks);
+        return array_map(function (array $link) use ($people, $compare): array {
+            $person = $people[$link['person']] ?? null;
+
+            return $person === null ? [] : $compare($link['row'], $person, $link['source']);
         }, $linked);
+    }
+
+    /**
+     * Compares rows with people already at hand. The lookup maps are read once, here.
+     *
+     * @param  array<string, int>  $tasks  task text => id
+     * @param  array<array-key, int>  $holders  national id => person id
+     * @return Closure(SheetRow, Person, SavedListLinkSource|null): list<SavedListDiffVerdict>
+     */
+    public function comparer(array $tasks, array $holders = []): Closure
+    {
+        $maps = [
+            'governorates' => $this->names->governorates(),
+            'sectors' => $this->names->sectors(),
+            'regions' => $this->names->regions(),
+            'tasks' => $this->names->orgTasks(),
+        ];
+        // A name is compared where the ID or the user tied the row, and for the person that was added from it.
+        $named = [SavedListLinkSource::Id, SavedListLinkSource::User, SavedListLinkSource::Added];
+
+        return fn (SheetRow $row, Person $person, ?SavedListLinkSource $source): array => array_values(array_filter([
+            in_array($source, $named, true) ? $this->name($row, $person) : null,
+            $this->nationalId($row, $person, $holders),
+            ...$this->phones($row, $person),
+            ...$this->units($row, $person, $maps),
+            $this->task($row, $person, $tasks, $maps['tasks']),
+            $this->gender($row, $person),
+        ]));
     }
 
     /** @return list<SavedListDiffVerdict> the differences of one linked row */
@@ -73,23 +100,6 @@ final class SavedListDiffReader
         $ids = array_map(fn (SheetRow $row): ?string => NationalId::inspect($row->id ?? $row->idText)->normalized, $rows);
 
         return array_values(array_unique(array_filter($ids)));
-    }
-
-    /**
-     * @param  array<array-key, int>  $holders  national id => person id
-     * @param  array<string, int>  $tasks  task text => id
-     * @return list<SavedListDiffVerdict>
-     */
-    private function compare(SheetRow $row, Person $person, bool $named, array $holders, array $tasks): array
-    {
-        return array_values(array_filter([
-            $named ? $this->name($row, $person) : null,
-            $this->nationalId($row, $person, $holders),
-            ...$this->phones($row, $person),
-            ...$this->units($row, $person),
-            $this->task($row, $person, $tasks),
-            $this->gender($row, $person),
-        ]));
     }
 
     private function name(SheetRow $row, Person $person): ?SavedListDiffVerdict
@@ -149,15 +159,18 @@ final class SavedListDiffReader
         ];
     }
 
-    /** @return list<SavedListDiffVerdict|null> the governorate, the sector and the region */
-    private function units(SheetRow $row, Person $person): array
+    /**
+     * @param  array{governorates: array<int, string>, sectors: array<int, array{0: string, 1: int}>, regions: array<int, array{0: string, 1: int}>, tasks: array<int, string>}  $maps
+     * @return list<SavedListDiffVerdict|null> the governorate, the sector and the region
+     */
+    private function units(SheetRow $row, Person $person, array $maps): array
     {
         if ($row->governorateText === null && $row->sectorText === null && $row->regionText === null) {
             return [];
         }
-        $governorates = $this->names->governorates();
-        $sectors = array_map(fn (array $sector): string => $sector[0], $this->names->sectors());
-        $regions = array_map(fn (array $region): string => $region[0], $this->names->regions());
+        $governorates = $maps['governorates'];
+        $sectors = array_map(fn (array $sector): string => $sector[0], $maps['sectors']);
+        $regions = array_map(fn (array $region): string => $region[0], $maps['regions']);
         $ids = $this->lookups->resolve(
             $row->governorateText ?? ($governorates[$person->governorate_id ?? 0] ?? null), $row->sectorText, $row->regionText,
         );
@@ -166,8 +179,8 @@ final class SavedListDiffReader
         $region = $this->unit('region', $row->regionText, $ids['region_id'], $person->region_id, $regions);
 
         return [
-            $this->fitting($governorate, $sector, $person->sector_id, 'sector', fn (int $id): bool => $this->lookups->consistent($id, $person->sector_id, null)),
-            $this->fitting($sector, $region, $person->region_id, 'region', fn (int $id): bool => $this->lookups->consistent(null, $id, $person->region_id)),
+            $this->fitting($governorate, $sector, $person->sector_id, 'sector', fn (int $id): bool => ($maps['sectors'][$person->sector_id][1] ?? 0) === $id),
+            $this->fitting($sector, $region, $person->region_id, 'region', fn (int $id): bool => ($maps['regions'][$person->region_id][1] ?? 0) === $id),
             $region,
         ];
     }
@@ -208,12 +221,15 @@ final class SavedListDiffReader
         return new SavedListDiffVerdict($upper->field, $upper->file, $upper->structure, $upper->attributes, $this->why("{$below}_outside"));
     }
 
-    /** @param  array<string, int>  $tasks */
-    private function task(SheetRow $row, Person $person, array $tasks): ?SavedListDiffVerdict
+    /**
+     * @param  array<string, int>  $tasks  task text => id
+     * @param  array<int, string>  $names  id => name
+     */
+    private function task(SheetRow $row, Person $person, array $tasks, array $names): ?SavedListDiffVerdict
     {
         $text = $row->taskText;
         $id = $tasks[(string) $text] ?? null;
-        $held = $person->org_task_id === null ? null : ($this->names->orgTasks()[$person->org_task_id] ?? null);
+        $held = $person->org_task_id === null ? null : ($names[$person->org_task_id] ?? null);
         if ($text === null || ($id !== null && $id === $person->org_task_id)
             || ($held !== null && ArabicNormalizer::forSearch($held) === ArabicNormalizer::forSearch($text))) {
             return null;

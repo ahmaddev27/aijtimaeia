@@ -8,7 +8,6 @@ use App\Services\SheetCheck\SheetKnownEntity;
 use App\Services\SheetCheck\SheetNameMatcher;
 use App\Services\SheetCheck\SheetPeople;
 use App\Services\SheetCheck\SheetRow;
-use App\Support\PhoneNormalizer;
 
 /**
  * Decides one row on its own: tied to a person of the registry, or left for the user. The rules are tried in their
@@ -47,6 +46,7 @@ final class SavedListRowMatcher
     {
         return match (true) {
             $row->key === '' => SavedListWaitReason::NoName,
+            $row->nameCut,
             mb_strlen((string) $row->name) > SavedListPlan::LENGTHS['name']
                 || mb_strlen($row->key) > SavedListPlan::LENGTHS['search_name'] => SavedListWaitReason::NameCut,
             default => null,
@@ -100,7 +100,7 @@ final class SavedListRowMatcher
                 : $this->link($row, $namesakes[0], SavedListLinkSource::Name);
         }
 
-        $mine = PhoneNormalizer::extract($row->phoneText);
+        $mine = $this->rules->phones($row);
         $sharing = array_values(array_filter($namesakes, fn (SheetKnownEntity $known): bool => array_intersect($mine, $phones[$known->entity->personId] ?? []) !== []));
 
         return count($sharing) === 1 && ! $this->contradicts($row, $people, $sharing[0])

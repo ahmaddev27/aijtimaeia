@@ -84,7 +84,13 @@ function Difference({
     );
 }
 
-/** Every field that can be applied starts ticked; what was unticked is kept here. */
+/** Who the person is: the name in the file is often the shorter one, so replacing either takes a tick by the user. */
+const IDENTITY_FIELDS = ['name', 'national_id'];
+
+const replacesIdentity = (item: RowDifference): boolean =>
+    IDENTITY_FIELDS.includes(item.field) && item.structure !== null;
+
+/** The other fields that can be applied start ticked; what is not ticked is kept here. */
 function Choice({
     fields,
     url,
@@ -94,7 +100,9 @@ function Choice({
     url: string;
     write: ReturnType<typeof useRowWrite>;
 }) {
-    const [left, setLeft] = useState<string[]>([]);
+    const [left, setLeft] = useState<string[]>(() =>
+        fields.filter(replacesIdentity).map((item) => item.field),
+    );
     const [pressed, setPressed] = useState<'apply' | 'keep'>('apply');
     const apply = fields
         .filter((item) => item.can_apply && !left.includes(item.field))

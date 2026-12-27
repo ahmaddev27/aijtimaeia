@@ -65,8 +65,9 @@ const difference = (
     ...over,
 });
 
-async function open() {
+async function open(more: RowDifference[] = []) {
     const fields = [
+        ...more,
         difference('region', 'المنطقة'),
         difference('org_task', 'المهمة التنظيمية', { structure: 'قيمة' }),
         difference('sector', 'القاطع', {
@@ -101,6 +102,19 @@ describe('DifferencesDialog', () => {
         click('اعتماد بيانات الملف');
 
         applied(['org_task']);
+    });
+
+    it('replaces a name or an ID of the registry only when the user ticks it', async () => {
+        await open([
+            difference('name', 'الاسم', { structure: 'الاسم الكامل' }),
+            difference('national_id', 'رقم الهوية'),
+        ]);
+
+        const name = screen.getByRole('checkbox', { name: 'الاسم' });
+        expect(name.getAttribute('aria-checked')).toBe('false');
+        click('اعتماد بيانات الملف');
+
+        applied(['national_id', 'region', 'org_task']);
     });
 
     it('keeps the registry as it is', async () => {

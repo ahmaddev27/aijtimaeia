@@ -268,6 +268,7 @@ it('adds the missing and settles the rest of a list from its page', function () 
 
 it('renames and deletes a list and leaves the people', function () {
     $user = slHttpUser([...SL_HTTP_MANAGE, 'persons.delete']);
+    slHttpPerson('سلوى منير العنابي');
     slHttpSave($user, slHttpFile(['سلوى منير العنابي']))->assertOk();
     $list = SavedList::query()->sole();
 

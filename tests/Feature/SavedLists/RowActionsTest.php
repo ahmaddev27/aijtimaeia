@@ -4,12 +4,15 @@ use App\Enums\AuditEvent;
 use App\Enums\PersonSource;
 use App\Enums\SavedListLinkSource;
 use App\Enums\SavedListWaitReason;
+use App\Models\Governorate;
 use App\Models\Person;
+use App\Models\Region;
 use App\Models\SavedList;
 use App\Models\SavedListRow;
 use App\Models\User;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\SavedListRowService;
+use App\Services\SavedLists\SavedListPersonWriter;
 use App\Services\SavedListService;
 use App\Support\ArabicNormalizer;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -17,6 +20,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FakeNationalId;
+use Tests\Support\SheetRules;
 
 uses(RefreshDatabase::class);
 
@@ -282,4 +286,50 @@ it('renames a list to a free name only', function () {
 
     $lists->rename($row->saved_list_id, 'كشف جديد');
     expect($row->savedList()->sole()->name)->toBe('كشف جديد');
+});
+
+it('keeps a cut name cut when another value is edited', function () {
+    $row = actionRow(['cut_fields' => ['name'], 'wait_reason' => SavedListWaitReason::NameCut]);
+
+    actionEdit($row, ['phone_text' => '0590000001']); // @fake-pii
+
+    expect($row->fresh()->wait_reason)->toBe(SavedListWaitReason::NameCut);
+});
+
+it('matches a row tied by name again when its name is corrected', function () {
+    $first = actionPerson();
+    $second = actionPerson([], 'وليد سالم فؤاد الصفار');
+    $row = actionRow([
+        'name' => $first->full_name, 'person_id' => $first->id, 'link_source' => SavedListLinkSource::Name,
+        'wait_reason' => null,
+    ]);
+
+    actionEdit($row, ['name' => $second->full_name]);
+
+    expect($row->fresh()->person_id)->toBe($second->id)
+        ->and($row->fresh()->link_source)->toBe(SavedListLinkSource::Name);
+});
+
+it('keeps the person of a row whose link does not rest on its name, and shows the other name', function (SavedListLinkSource $source) {
+    $person = actionPerson();
+    $row = actionRow([
+        'name' => $person->full_name, 'person_id' => $person->id, 'link_source' => $source, 'wait_reason' => null,
+    ]);
+
+    actionEdit($row, ['name' => ACTION_NAME]);
+
+    expect($row->fresh()->person_id)->toBe($person->id)
+        ->and($row->fresh()->diff_fields)->toBe(['name']);
+})->with([SavedListLinkSource::Id, SavedListLinkSource::User, SavedListLinkSource::Added]);
+
+it('adds a person without the region that is outside their governorate', function () {
+    $governorate = Governorate::factory()->create(['name' => 'الأفق', 'name_normalized' => ArabicNormalizer::forSearch('الأفق')]);
+    Region::factory()->create(['name' => 'الليمون', 'name_normalized' => ArabicNormalizer::forSearch('الليمون')]);
+    $row = SheetRules::row(2, ACTION_NAME, null, ['governorateText' => 'الأفق', 'regionText' => 'الليمون']);
+
+    $person = app(SavedListPersonWriter::class)->add($row, null, false);
+
+    expect($person->governorate_id)->toBe($governorate->id)
+        ->and($person->sector_id)->toBeNull()
+        ->and($person->region_id)->toBeNull();
 });

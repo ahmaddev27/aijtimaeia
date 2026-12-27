@@ -56,5 +56,7 @@ final readonly class SheetRow
         public ?string $sectorText = null,
         public ?string $regionText = null,
         public ?string $genderText = null,
+        /** The name is only the start of what the file wrote. */
+        public bool $nameCut = false,
     ) {}
 }

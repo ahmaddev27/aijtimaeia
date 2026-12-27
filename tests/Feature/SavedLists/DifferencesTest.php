@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Models\SavedList;
 use App\Models\SavedListRow;
 use App\Models\User;
+use App\Repositories\Contracts\SavedListRepository;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\SavedListDifferenceService;
 use App\Support\ArabicNormalizer;
@@ -124,4 +125,16 @@ it('keeps the structure on every row at once', function () {
     expect($this->service->keepAll($this->list->id))->toBe(['count' => 1])
         ->and($row->fresh()->diff_fields)->toBeNull()
         ->and(diffPhone($row))->toBe(PhoneNormalizer::normalize(DIFF_PHONE));
+});
+
+it('notes differences only on rows that are still linked and still differ', function () {
+    $settled = diffRow(2, [], ['diff_fields' => null]);
+    $unlinked = diffRow(3, [], ['person_id' => null, 'link_source' => null, 'wait_reason' => SavedListWaitReason::Unlinked]);
+    $open = diffRow(4, [], []);
+
+    app(SavedListRepository::class)->setDifferences([$settled->id, $unlinked->id, $open->id], ['gender']);
+
+    expect($settled->fresh()->diff_fields)->toBeNull()
+        ->and($unlinked->fresh()->diff_fields)->toBe(['phone_primary'])
+        ->and($open->fresh()->diff_fields)->toBe(['gender']);
 });

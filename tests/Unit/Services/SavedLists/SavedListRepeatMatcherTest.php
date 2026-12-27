@@ -53,3 +53,14 @@ it('adds a person only once', function (array $rows, array $expected) {
     'one ID missing' => [[['محمد سالم علي النجار', REPEAT_ID_A], ['احمد سالم علي النجار']], ['new', 'doubt']],
     'other names' => [[['نادر بسام الطويل'], ['وليد سالم حمدان']], ['new', 'new']],
 ]);
+
+it('compares the phones of both cells', function () {
+    $name = 'نادر بسام الطويل';
+    $rows = [
+        1 => SheetRules::row(1, $name, null, ['phoneText' => '0590000001']), // @fake-pii
+        2 => SheetRules::row(2, $name, null, ['phoneSecondaryText' => '0590000001']), // @fake-pii
+        3 => SheetRules::row(3, $name, null, ['phoneSecondaryText' => '0590000002']), // @fake-pii
+    ];
+
+    expect(app(SavedListRepeatMatcher::class)->group($rows))->toBe([1 => 1, 2 => 1, 3 => null]);
+});

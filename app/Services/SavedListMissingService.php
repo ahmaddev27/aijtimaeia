@@ -6,16 +6,20 @@ use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\SavedListLinkSource;
 use App\Enums\SavedListWaitReason;
+use App\Models\Person;
 use App\Models\SavedList;
 use App\Models\SavedListRow;
 use App\Models\User;
 use App\Repositories\Contracts\SavedListRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\SavedLists\SavedListDiffReader;
+use App\Services\SavedLists\SavedListDiffVerdict;
 use App\Services\SavedLists\SavedListPersonWriter;
 use App\Services\SavedLists\SavedListPlanner;
 use App\Services\SavedLists\SavedListRepeatMatcher;
 use App\Services\SheetCheck\SheetRow;
+use Closure;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -45,10 +49,33 @@ class SavedListMissingService
         return $this->writer->exclusively('list', fn (): array => $this->addRows($list, $user));
     }
 
-    /** @return array{added: int, linked: int, left: int} */
+    /**
+     * The audit is written even when the work stops half way: what was committed until then stays.
+     *
+     * @return array{added: int, linked: int, left: int}
+     */
     private function addRows(SavedList $list, User $user): array
     {
         $rows = $this->lists->rowsWaiting((int) $list->getKey(), SavedListWaitReason::NotInStructure)->values()->all();
+        $done = ['added' => 0, 'linked' => 0, 'left' => count($rows)];
+
+        try {
+            $this->settle($rows, $user, $done);
+        } finally {
+            $this->record($list, $done);
+        }
+
+        return $done;
+    }
+
+    /**
+     * Rows that now mean somebody are tied at once, then the others are added person by person.
+     *
+     * @param  list<SavedListRow>  $rows
+     * @param  array{added: int, linked: int, left: int}  $done
+     */
+    private function settle(array $rows, User $user, array &$done): void
+    {
         $read = array_map($this->planner->storedRow(...), $rows);
         $ties = [];
         $waits = [];
@@ -63,58 +90,70 @@ class SavedListMissingService
                 $waits[$at] = $verdict->reason;
             }
         }
-        $found = count($ties);
-        $added = $this->add($missing, $ties, $waits);
-
         $this->tie($rows, $read, $ties);
         $this->leave($rows, $waits);
-
-        return $this->record($list, ['added' => $added, 'linked' => $found, 'left' => count($rows) - count($ties)]);
+        $done['linked'] = count($ties);
+        $done['left'] -= count($ties);
+        $this->add($rows, $missing, $done);
     }
 
     /**
+     * @param  list<SavedListRow>  $rows
      * @param  array<int, SheetRow>  $missing
-     * @param  array<int, array{int, SavedListLinkSource|null}>  $ties
-     * @param  array<int, SavedListWaitReason|null>  $waits
-     * @return int the people that were added
+     * @param  array{added: int, linked: int, left: int}  $done
      */
-    private function add(array $missing, array &$ties, array &$waits): int
+    private function add(array $rows, array $missing, array &$done): void
     {
         $tasks = $this->writer->orgTaskIds(array_values(array_map(fn (SheetRow $row): ?string => $row->taskText, $missing)));
-        $added = [];
+        $compare = $this->differences->comparer($tasks);
+        $people = [];
+        $waits = [];
 
         foreach ($this->repeats->group($missing) as $at => $first) {
             if ($first === null) {
                 $waits[$at] = SavedListWaitReason::RepeatedInFile;
-
-                continue;
-            }
-            if ($first === $at) {
-                $added[$at] = $this->addPerson($missing[$at], $tasks[(string) $missing[$at]->taskText] ?? null);
-            }
-            if ($added[$first] === null) {
-                $waits[$at] = SavedListWaitReason::AddFailed;
             } else {
-                $ties[$at] = [$added[$first], SavedListLinkSource::Added];
+                $people[$first][$at] = $missing[$at];
             }
         }
-
-        return count(array_filter($added));
+        foreach ($people as $first => $same) {
+            if ($this->addPerson($rows, $same, $tasks[(string) $missing[$first]->taskText] ?? null, $compare)) {
+                $done['added']++;
+                $done['left'] -= count($same);
+            } else {
+                $waits += array_fill_keys(array_keys($same), SavedListWaitReason::AddFailed);
+            }
+        }
+        $this->leave($rows, $waits);
     }
 
-    /** A person the registry refuses leaves only its own rows waiting. */
-    private function addPerson(SheetRow $row, ?int $taskId): ?int
+    /**
+     * The person and their rows are stored together. A person the registry refuses leaves only their own rows waiting.
+     *
+     * @param  list<SavedListRow>  $rows
+     * @param  non-empty-array<int, SheetRow>  $same  the rows of one new person, the first of them first
+     * @param  Closure(SheetRow, Person, SavedListLinkSource|null): list<SavedListDiffVerdict>  $compare
+     */
+    private function addPerson(array $rows, array $same, ?int $taskId, Closure $compare): bool
     {
         try {
-            return (int) $this->writer->add($row, $taskId, true)->getKey();
+            DB::transaction(function () use ($rows, $same, $taskId, $compare): void {
+                $person = $this->writer->add($same[array_key_first($same)], $taskId, true);
+                $found = [];
+                foreach ($same as $at => $row) {
+                    $source = SavedListLinkSource::Added;
+                    $found[$at] = [(int) $person->getKey(), $source, $compare($row, $person, $source)];
+                }
+                $this->store($rows, $found);
+            });
+
+            return true;
         } catch (ValidationException) {
-            return null;
+            return false;
         }
     }
 
     /**
-     * One write for the rows of a person.
-     *
      * @param  list<SavedListRow>  $rows
      * @param  list<SheetRow>  $read
      * @param  array<int, array{int, SavedListLinkSource|null}>  $ties
@@ -126,10 +165,24 @@ class SavedListMissingService
             $linked[$at] = ['row' => $read[$at], 'person' => $personId, 'source' => $source];
         }
 
+        $found = [];
+        foreach ($this->differences->read($linked) as $at => $differences) {
+            $found[$at] = [...$ties[$at], $differences];
+        }
+        $this->store($rows, $found);
+    }
+
+    /**
+     * One write for the rows that get the same values.
+     *
+     * @param  list<SavedListRow>  $rows
+     * @param  array<int, array{int, SavedListLinkSource|null, list<SavedListDiffVerdict>}>  $found
+     */
+    private function store(array $rows, array $found): void
+    {
         $same = [];
-        foreach ($this->differences->read($linked) as $at => $found) {
-            [$personId, $source] = $ties[$at];
-            $fields = array_column($found, 'field');
+        foreach ($found as $at => [$personId, $source, $differences]) {
+            $fields = array_column($differences, 'field');
             $values = [
                 'person_id' => $personId, 'link_source' => $source?->value, 'wait_reason' => null,
                 'diff_fields' => $fields === [] ? null : $fields,
@@ -162,12 +215,9 @@ class SavedListMissingService
      * Counts only: the audit never holds the name of a person.
      *
      * @param  array{added: int, linked: int, left: int}  $counts
-     * @return array{added: int, linked: int, left: int}
      */
-    private function record(SavedList $list, array $counts): array
+    private function record(SavedList $list, array $counts): void
     {
         $this->audit->event(AuditLogName::Person, AuditEvent::Updated, $list, ['action' => 'add_missing', ...$counts]);
-
-        return $counts;
     }
 }

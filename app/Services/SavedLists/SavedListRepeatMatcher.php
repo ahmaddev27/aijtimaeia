@@ -7,7 +7,6 @@ use App\Services\SheetCheck\SheetCandidateMatcher;
 use App\Services\SheetCheck\SheetNameIndex;
 use App\Services\SheetCheck\SheetNameMatcher;
 use App\Services\SheetCheck\SheetRow;
-use App\Support\PhoneNormalizer;
 
 /**
  * A person written twice in one file must not be added twice: every row that is to be added is compared with the
@@ -73,8 +72,8 @@ final class SavedListRepeatMatcher
     /** Under one name, two IDs or two phones that have nothing in common may be two people. */
     private function sameDetails(SheetRow $row, SheetRow $earlier): bool
     {
-        $mine = PhoneNormalizer::extract($row->phoneText);
-        $theirs = PhoneNormalizer::extract($earlier->phoneText);
+        $mine = $this->rules->phones($row);
+        $theirs = $this->rules->phones($earlier);
 
         return ! $this->rules->idsDiffer($this->rules->soundId($row), $this->rules->soundId($earlier))
             && ($mine === [] || $theirs === [] || array_intersect($mine, $theirs) !== []);

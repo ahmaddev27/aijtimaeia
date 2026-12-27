@@ -33,6 +33,9 @@ final readonly class SheetProfileColumns
         'الفعال', 'فعال', 'المتوفر', 'للتواصل', 'واتس', 'واتساب', 'الواتساب', 'الخلوي', 'النقال', 'الأخ', 'أخ', 'ة',
     ];
 
+    /** What the heading of a second phone adds to the words of a phone. */
+    private const SECOND_PHONE_WORDS = ['تيار', 'بديل', 'إضافي', 'آخر', 'ثاني', 'الثاني'];
+
     private const TASK_WORDS = ['المهمة', 'مهمة'];
 
     /** Beside the usual words, so a list of martyrs keeps its date. */
@@ -72,7 +75,10 @@ final readonly class SheetProfileColumns
         $words = [
             'id' => self::PAYMENT_WORDS['id'],
             'phone' => self::PHONE_WORDS,
-            'phone_secondary' => [...HeaderSynonyms::labels('phone_secondary'), 'جوال تيار', 'جوال بديل', 'جوال إضافي'],
+            'phone_secondary' => [
+                ...HeaderSynonyms::labels('phone_secondary'), 'جوال تيار', 'جوال بديل', 'جوال إضافي', 'جوال آخر', 'جوال ثاني',
+                'الجوال الثاني',
+            ],
             'governorate' => self::PAYMENT_WORDS['governorate'],
             'sector' => HeaderSynonyms::labels('sector'),
             'region' => HeaderSynonyms::labels('region'),
@@ -84,6 +90,8 @@ final readonly class SheetProfileColumns
             'name' => self::OWN_NAME_WORDS,
             'id' => self::OWN_ID_WORDS,
             'phone' => self::OWN_PHONE_WORDS,
+            // The words of the role are phrases, so each word the heading may hold is listed here.
+            'phone_secondary' => [...self::PHONE_WORDS, ...self::OWN_PHONE_WORDS, ...self::SECOND_PHONE_WORDS],
             'date' => self::DATE_PARTS,
         ];
         // The date claims first: «تاريخ المهمة» is a date, not a task. A second phone before the first: it says «جوال» too.
@@ -126,7 +134,7 @@ final readonly class SheetProfileColumns
     {
         $beside = $this->beside[$role] ?? null;
         // «هوية المستفيد» beside a plain «الاسم» is his, but not where «اسم الطالب» heads the names.
-        $mayNameThem = ($this->listed ?? []) === [] && in_array($role, ['id', 'phone'], true);
+        $mayNameThem = ($this->listed ?? []) === [] && in_array($role, ['id', 'phone', 'phone_secondary'], true);
 
         return $beside !== null && $mayNameThem ? [...$beside, ...self::PEOPLE] : $beside;
     }

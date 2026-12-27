@@ -64,7 +64,10 @@ final class SavedListStrayRowMatcher
             && PhoneNormalizer::extract($row->phoneText) === []
             && PhoneNormalizer::extract($row->phoneSecondaryText) === []
             && $row->date === null
-            && $row->governorateId === null;
+            && $row->governorateId === null
+            && $row->sectorText === null
+            && $row->regionText === null
+            && $row->genderText === null;
     }
 
     /** @param  list<SavedListVerdict>  $verdicts */

@@ -195,7 +195,9 @@ final class EloquentSavedListRepository implements SavedListRepository
     public function setDifferences(array $rowIds, ?array $fields): void
     {
         foreach (array_chunk($rowIds, self::CHUNK) as $chunk) {
-            SavedListRow::query()->whereIn('id', $chunk)->update(['diff_fields' => $this->encode($fields)]);
+            // A row that another user settled or unlinked meanwhile stays as they left it.
+            SavedListRow::query()->whereIn('id', $chunk)->whereNotNull('person_id')->whereNotNull('diff_fields')
+                ->update(['diff_fields' => $this->encode($fields)]);
         }
     }
 

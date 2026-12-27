@@ -153,6 +153,9 @@ it('takes a row with data for more than a name', function (array $state) {
     'a second phone' => [['phoneSecondaryText' => '0590000002']], // @fake-pii
     'a date' => [['date' => '2024-03-06']],
     'a governorate' => [['governorateId' => 7]],
+    'a sector' => [['sectorText' => 'الربيع']],
+    'a region' => [['regionText' => 'الليمون']],
+    'a gender' => [['genderText' => 'ذكر']],
     'an ID text' => [['idText' => '123', 'idState' => SheetRow::ID_UNUSABLE]],
 ]);
 

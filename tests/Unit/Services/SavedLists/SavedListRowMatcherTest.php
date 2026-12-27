@@ -141,5 +141,7 @@ it('ties by the full name the one person who has exactly it', function (array $r
     'two and one has the phone' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE], ['name' => LIST_FULL]], [], 'link:phone:1'],
     'the second phone of the row' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE], ['name' => LIST_FULL]], ['phoneText' => LIST_OTHER_PHONE.' / '.LIST_PHONE], 'link:phone:1'],
     'only outside the registry' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE, 'outside' => true]], [], 'needs_check'],
+    'the phone in the second cell' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE], ['name' => LIST_FULL]], ['phoneText' => LIST_OTHER_PHONE, 'phoneSecondaryText' => LIST_PHONE], 'link:phone:1'],
+    'a cut name that somebody has' => [[['name' => LIST_FULL]], ['nameCut' => true], 'name_cut'],
     'two words' => [[['name' => 'نادر الطويل', 'phone' => LIST_PHONE]], ['name' => 'نادر الطويل'], 'possible_same'],
 ]);

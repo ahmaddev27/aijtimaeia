@@ -122,6 +122,8 @@ interface SavedListRepository
     public function tieRows(array $rowIds, array $values): void;
 
     /**
+     * A row without a person or without differences is left alone.
+     *
      * @param  list<int>  $rowIds
      * @param  list<string>|null  $fields
      */
