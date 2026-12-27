@@ -19,12 +19,17 @@ final class SheetHeaderDetector
     private const LONE_PEOPLE = [
         'الطالب', 'الطالبة', 'الطلاب', 'اليتيم', 'اليتيمة', 'الأيتام', 'الأرملة', 'الأرامل', 'المريض', 'المريضة', 'المرضى',
         'الجريح', 'الجريحة', 'الجرحى', 'الأسير', 'الأسيرة', 'الأسرى', 'الطفل', 'الطفلة', 'الأطفال', 'الشهيد', 'الشهيدة', 'الشهداء',
+        'المستفيد', 'المستفيدة', 'المستفيد/ة', 'المستفيدين', 'المستفيدون', 'المستفيدات', 'رب الأسرة', 'ربة الأسرة', 'رب العائلة',
+    ];
+
+    /** What makes «اسم الشهيد الحركي» another name than the one he is registered with. */
+    private const OTHER_NAMES = [
+        'الحركي', 'المستعار', 'بالإنجليزية', 'بالإنجليزي', 'باللغة الإنجليزية', 'الإنجليزية', 'الإنجليزي',
     ];
 
     /** The name of the sheet, and what people are called beside their name. */
     private const NOT_A_PERSONS_NAME = [
-        'اسم الكشف', 'اسم الملف', 'اسم القائمة', 'اسم النموذج', 'الحركي', 'الشهرة', 'الكنية', 'اللقب', 'المستعار',
-        'بالإنجليزية', 'بالإنجليزي', 'الإنجليزية', 'الإنجليزي',
+        'اسم الكشف', 'اسم الملف', 'اسم القائمة', 'اسم النموذج', 'الشهرة', 'الكنية', 'اللقب', ...self::OTHER_NAMES,
     ];
 
     /** What has a name or a place without being anybody. */
@@ -32,7 +37,8 @@ final class SheetHeaderDetector
         'المشروع', 'المؤسسة', 'الجمعية', 'الجهة', 'الشركة', 'المحل', 'المتجر', 'المركز', 'المدرسة', 'الروضة', 'الجامعة', 'الكلية',
         'المعهد', 'المستشفى', 'المسجد', 'البنك', 'الفرع', 'المنطقة', 'الحي', 'المخيم', 'المدينة', 'البلدة', 'القرية', 'المحافظة',
         'الشارع', 'الشعبة', 'الكتيبة', 'السرية', 'الفصيل', 'القاطع', 'الوحدة', 'اللجنة', 'القسم', 'الإقليم', 'الصف', 'النادي', 'الدولة',
-        'الوظيفة', 'المهنة', 'العنوان', 'السكن', 'المكان', 'النزوح', 'الإقامة',
+        'الوظيفة', 'المهنة', 'العنوان', 'السكن', 'المكان', 'النزوح', 'الإقامة', 'المنشأة', 'المبادرة', 'التجمع', 'الموقع', 'النقطة',
+        'الدورة', 'البرنامج', 'الفريق', 'المطعم', 'البقالة', 'المصنع', 'الورشة', 'المزرعة', 'العيادة', 'الصيدلية', 'المكتب',
     ];
 
     private const EXACT_IDS = ['الهوية', 'رقم الهوية', 'هوية', 'الرقم الوطني', 'رقم الوطنية', 'ID'];
@@ -98,6 +104,7 @@ final class SheetHeaderDetector
         return match (true) {
             $this->others->isAbout($key, $profile) => -1,
             $this->namesListed('name', $cell, $profile) => 3,
+            $this->opensWithListed($key, $profile) => $this->namesNobody($cell, $profile) ? 2 : 3,
             $this->headings->isOneOf($key, self::EXACT_NAMES) => 2,
             $profile->isList() => $this->listNameScore($cell, $key, $profile),
             default => (int) $this->headings->holds($key, self::NAME_WORDS),
@@ -179,6 +186,17 @@ final class SheetHeaderDetector
                 || $this->headings->saysOnly($key, $this->ownWords($role, $key, $profile)));
     }
 
+    /** «اسم الشهيد كما في البطاقة» is his name, whatever such a heading adds, unless it asks for another name of his. */
+    private function opensWithListed(string $key, SheetProfileColumns $profile): bool
+    {
+        $words = explode(' ', $key, 3);
+
+        return isset($words[1])
+            && $this->headings->saysName($words[0])
+            && $this->headings->isOneOf($words[1], $profile->listed() ?? [])
+            && ! $this->headings->beginsWith($words[2] ?? '', self::OTHER_NAMES);
+    }
+
     /** The heading of names in a saved list, once it is about nobody else and not written as usual. */
     private function listNameScore(mixed $cell, string $key, SheetProfileColumns $profile): int
     {
@@ -195,11 +213,19 @@ final class SheetHeaderDetector
         };
     }
 
-    /** In «هوية الحاضنة» the word after «هوية» tells whose it is, unless it only says which kind of number. */
+    /**
+     * Whether an ID heading names somebody the list is not about: «رقم الهوية (المستفيد)» beside a martyr. In «هوية
+     * الحاضنة» the word after «هوية» tells it, unless that only says which kind of number it is.
+     */
     private function saysWhoseId(string $key, SheetProfileColumns $profile): bool
     {
+        $listed = $profile->listed() ?? [];
+        if ($listed !== [] && ! $this->headings->holds($key, $listed) && $this->headings->holds($key, self::LONE_PEOPLE)) {
+            return true;
+        }
+
         return preg_match('/(?:^| )هويه (\p{L}+)/u', $key, $found) === 1
-            && ! $this->headings->isOneOf($found[1], [...($profile->listed() ?? []), ...($profile->beside('id') ?? []), ...self::ID_KINDS]);
+            && ! $this->headings->isOneOf($found[1], [...$listed, ...($profile->beside('id') ?? []), ...self::ID_KINDS]);
     }
 
     /** @return array<int, string> */

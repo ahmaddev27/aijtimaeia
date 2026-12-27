@@ -5,6 +5,7 @@ import {
     render,
     screen,
     waitFor,
+    within,
 } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -177,8 +178,21 @@ async function checked(...answers: Promise<Response>[]) {
 
 const saveButton = () => screen.getByRole('button', { name: 'حفظ الكشف' });
 
-const confirmButton = () =>
-    screen.getByRole('button', { name: 'حفظ وإضافة 1 إلى الهيكل' });
+const confirmButton = () => button('حفظ وإضافة 1 إلى الهيكل');
+
+const columnsBox = () =>
+    screen.getByRole('checkbox', { name: 'الأعمدة صحيحة' });
+
+/** Opens the save dialog and ticks the columns, so that it can be confirmed. */
+function askToSave() {
+    fireEvent.click(saveButton());
+    fireEvent.click(columnsBox());
+}
+
+const takenLines = () =>
+    within(screen.getByRole('alertdialog'))
+        .getAllByRole('listitem')
+        .map((line) => line.textContent);
 
 describe('SavedListCreate', () => {
     it('asks for the kind and the file before anything is sent', () => {
@@ -232,7 +246,7 @@ describe('SavedListCreate', () => {
         );
         set('#list-name', ' كشف تجريبي ');
 
-        fireEvent.click(saveButton());
+        askToSave();
         expect(screen.getByRole('alertdialog').textContent).toContain(
             'سيُضاف إلى الهيكل: 1. سيُربط بسجلات موجودة: 1.',
         );
@@ -250,6 +264,60 @@ describe('SavedListCreate', () => {
         expect(form.get('file_sha256')).toBe('a'.repeat(64));
     });
 
+    it('keeps the confirmation off until the columns are ticked, on every opening', async () => {
+        const fetchSpy = await checked(json(preview()));
+        set('#list-name', 'كشف تجريبي');
+
+        fireEvent.click(saveButton());
+        expect(confirmButton().disabled).toBe(true);
+        fireEvent.click(columnsBox());
+        expect(confirmButton().disabled).toBe(false);
+
+        fireEvent.click(button('إلغاء'));
+        fireEvent.click(saveButton());
+
+        expect(columnsBox().getAttribute('aria-checked')).toBe('false');
+        expect(confirmButton().disabled).toBe(true);
+        fireEvent.click(confirmButton());
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('names every taken column with its letter, heading and an example', async () => {
+        const { columns } = preview();
+        const column = (
+            index: number,
+            letter: string,
+            header: string | null,
+            samples: string[],
+        ) => ({ index, letter, header, samples });
+        await checked(
+            json(
+                preview({
+                    columns: {
+                        ...columns,
+                        list: [
+                            column(0, 'A', 'الاسم', ['اسم تجريبي']),
+                            column(1, 'B', 'تاريخ الاستشهاد', ['2030-01-01']),
+                            column(2, 'C', null, []),
+                        ],
+                        chosen: { ...columns.chosen, date: 1, task: 2 },
+                    },
+                }),
+            ),
+        );
+        set('#list-name', 'كشف تجريبي');
+
+        fireEvent.click(saveButton());
+
+        expect(takenLines()).toEqual([
+            'الاسم: العمود A (الاسم)، مثال: اسم تجريبي',
+            'الهوية: بدون',
+            'المهمة: العمود C',
+            'تاريخ الاستشهاد: العمود B (تاريخ الاستشهاد)، مثال: 2030-01-01',
+        ]);
+        expect(screen.getByText('2030-01-01').getAttribute('dir')).toBe('ltr');
+    });
+
     it('shows a taken name under its field and keeps the preview', async () => {
         await checked(
             json(preview()),
@@ -257,7 +325,7 @@ describe('SavedListCreate', () => {
         );
         set('#list-name', 'كشف تجريبي');
 
-        fireEvent.click(saveButton());
+        askToSave();
         fireEvent.click(confirmButton());
 
         expect(await screen.findByText('يوجد كشف بهذا الاسم')).toBeTruthy();
@@ -282,7 +350,7 @@ describe('SavedListCreate', () => {
             expect(saveButton()).toHaveProperty('disabled', false),
         );
 
-        fireEvent.click(saveButton());
+        askToSave();
         fireEvent.click(confirmButton());
 
         expect(await screen.findByText(message)).toBeTruthy();
@@ -362,7 +430,7 @@ describe('SavedListCreate', () => {
         set('#list-name', 'كشف تجريبي');
         const input = fileInput();
 
-        fireEvent.click(saveButton());
+        askToSave();
         fireEvent.click(confirmButton());
 
         expect(
@@ -380,7 +448,7 @@ describe('SavedListCreate', () => {
         set('#list-name', 'كشف تجريبي');
         const input = fileInput();
 
-        fireEvent.click(saveButton());
+        askToSave();
         fireEvent.click(confirmButton());
 
         await screen.findByText(message);
@@ -396,7 +464,7 @@ describe('SavedListCreate', () => {
         );
         set('#list-name', 'كشف تجريبي');
 
-        fireEvent.click(saveButton());
+        askToSave();
         fireEvent.click(confirmButton());
 
         await screen.findByText(message);
@@ -412,7 +480,7 @@ describe('SavedListCreate', () => {
             }),
         );
         set('#list-name', 'كشف تجريبي');
-        fireEvent.click(saveButton());
+        askToSave();
         fireEvent.click(confirmButton());
 
         cleanup();

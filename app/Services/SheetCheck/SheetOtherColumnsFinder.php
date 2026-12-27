@@ -33,8 +33,9 @@ final class SheetOtherColumnsFinder
     }
 
     /**
-     * A heading that says «اسم» is somebody however often a name comes back below it: one clerk writes the whole sheet.
-     * Without such a heading places read like names too, so a column behind the listed name is none.
+     * A heading that names somebody is enough, also above cells left empty or filled with first names: whoever they are,
+     * the ID behind them is not the listed person's. One that only says «اسم» needs words below it. Without either, places
+     * read like names too, so a column behind the listed name is none.
      *
      * @param  array<int, list<mixed>>  $rows
      * @param  list<mixed>  $header
@@ -43,18 +44,17 @@ final class SheetOtherColumnsFinder
     {
         $heading = $header[$column] ?? null;
         $key = $this->headings->key($heading);
-        if (! $this->headings->saysName($key) && $this->headers->headsAnotherRole($heading, $profile)) {
+        if ($column > $listed && $this->others->saysMother($key) && ! $this->goesOnWithMother($column, $header, $profile)) {
             return false;
         }
-        if ($column > $listed && $this->others->saysMother($key) && ! $this->goesOnWithMother($column, $listed, $header, $profile)) {
-            return false;
-        }
+        $saysName = $this->headings->saysName($key);
         $stats = $this->content->read($rows, $column, true);
 
         return match (true) {
-            $this->others->names($key, $profile) => $this->content->holdsText($stats),
-            $this->headers->nameScore($heading, $profile) !== 0 => $this->content->holdsNames($stats),
-            default => $column < $listed && ! $this->headers->namesNobody($heading, $profile) && $this->content->looksLikeNames($stats),
+            $this->others->names($key, $profile) => ! $this->content->holdsNumbers($stats),
+            ! $saysName && $this->headers->headsAnotherRole($heading, $profile), $this->headers->namesNobody($heading, $profile) => false,
+            $this->headers->nameScore($heading, $profile) !== 0 => $saysName ? $this->content->holdsText($stats) : $this->content->holdsNames($stats),
+            default => $column < $listed && $this->content->looksLikeNames($stats),
         };
     }
 
@@ -64,15 +64,13 @@ final class SheetOtherColumnsFinder
      *
      * @param  list<mixed>  $header
      */
-    private function goesOnWithMother(int $mother, int $listed, array $header, SheetProfileColumns $profile): bool
+    private function goesOnWithMother(int $mother, array $header, SheetProfileColumns $profile): bool
     {
+        $before = array_slice($header, 0, $mother);
         $behind = array_slice($header, $mother + 1);
-        if (array_any($behind, fn (mixed $cell): bool => $this->others->saysMothersId($this->headings->key($cell)))) {
-            return true;
-        }
-        $between = array_slice($header, $listed + 1, $mother - $listed - 1);
 
-        return array_any($between, fn (mixed $cell): bool => $this->headers->idScore($cell, $profile) >= 2)
-            && array_any($behind, fn (mixed $cell): bool => $this->headers->idScore($cell, $profile) === 2);
+        return array_any($behind, fn (mixed $cell): bool => $this->others->saysMothersId($this->headings->key($cell)))
+            || (array_any($before, fn (mixed $cell): bool => $this->headers->idScore($cell, $profile) >= 1)
+                && array_any($behind, fn (mixed $cell): bool => $this->headers->idScore($cell, $profile) === 2));
     }
 }

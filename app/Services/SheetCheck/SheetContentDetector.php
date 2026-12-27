@@ -87,8 +87,9 @@ final class SheetContentDetector
     /** @param  ColumnStats  $stats */
     private function mayHoldNames(int $score, array $stats, mixed $heading, SheetProfileColumns $profile): bool
     {
-        // «شهيد» may also head a column of yes and no.
-        if (($score === 2 && $stats['filled'] > 0) || ($score === 3 && $stats['nameLike'] > 0)) {
+        // «شهيد» may also head a column of yes and no, so without «اسم» it needs names below it.
+        $clear = $score === 2 || ($score === 3 && $this->headings->saysName($this->headings->key($heading)));
+        if (($clear && $stats['filled'] > 0) || ($score === 3 && $stats['nameLike'] > 0)) {
             return true;
         }
         // In a list «الاسم حسب الهوية» is a name although it says «الهوية».
@@ -100,7 +101,7 @@ final class SheetContentDetector
 
     /**
      * «اسم المستلم» or «اسم الزوج» heads the people of a list when no better heading follows: what else reads like names
-     * there are places and statuses.
+     * there are places, statuses or the children of who heads it.
      *
      * @param  array<int, array{int, ColumnStats}>  $pool  column => header score and what it holds
      * @param  array<int, list<mixed>>  $rows
@@ -119,10 +120,9 @@ final class SheetContentDetector
         if ($column === null) {
             return null;
         }
-        // Behind «اسم الزوج» stands «اسم الزوجة», and the children say «اسم» as well.
-        $most = $this->others->saysSpouse($keys[$column] ?? '') ? 1 : 0;
 
-        return array_all($pool, fn (array $entry, int $other): bool => $other > $column && $entry[0] <= $most) ? $column : null;
+        return array_all($pool, fn (array $entry, int $other): bool => $other > $column
+            && ($entry[0] === 0 || $this->others->saysChildrenOf($keys[$column] ?? '', $keys[$other] ?? ''))) ? $column : null;
     }
 
     /**

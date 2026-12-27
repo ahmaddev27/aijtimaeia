@@ -69,7 +69,38 @@ it('leaves the names behind the last fuller row waiting', function () {
         ->and($applied[2]->row)->toBe($verdicts[2]->row);
 });
 
-it('keeps the names between fuller rows of a list without numbers', function () {
+it('keeps the names between fuller rows of a list without numbers that is mostly names', function () {
+    $verdicts = strayAdds([[], ['date' => '2024-03-05'], [], [], ['date' => '2024-03-06']]);
+
+    expect(strayAnswers($verdicts))->toBe(['new', 'new', 'new', 'new', 'new']);
+});
+
+it('leaves a name waiting in the middle of a list that tells more of the others', function () {
+    $verdicts = strayAdds([['date' => '2024-03-05'], [], ['date' => '2024-03-06']]);
+
+    expect(strayAnswers($verdicts))->toBe(['new', 'name_only', 'new']);
+});
+
+it('leaves numbered signers waiting below rows with data', function () {
+    $verdicts = strayAdds([
+        ['serial' => '1', 'date' => '2024-03-05'],
+        ['serial' => '2', 'date' => '2024-03-06'],
+        ['serial' => '3', 'date' => '2024-03-07'],
+        ['serial' => '1'],
+        ['serial' => '2'],
+    ]);
+
+    expect(strayAnswers($verdicts))->toBe(['new', 'new', 'new', 'name_only', 'name_only']);
+});
+
+it('adds the numbered names of a list that is mostly names', function () {
+    $numbers = [['serial' => '2'], ['serial' => '3'], ['serial' => '4']];
+    $verdicts = strayAdds([['serial' => '1', 'date' => '2024-03-05'], ...$numbers]);
+
+    expect(strayAnswers($verdicts))->toBe(['new', 'new', 'new', 'new']);
+});
+
+it('follows the order of the rows when exactly half of them are names only', function () {
     $verdicts = strayAdds([[], ['date' => '2024-03-05'], [], ['date' => '2024-03-06']]);
 
     expect(strayAnswers($verdicts))->toBe(['new', 'new', 'new', 'new']);
@@ -112,7 +143,6 @@ it('takes a row with data for more than a name', function (array $state) {
 
     expect(strayAnswers($verdicts))->toBe(['new', 'new']);
 })->with([
-    'a serial' => [['serial' => '7']],
     'a phone' => [['phoneText' => '0590000001']], // @fake-pii
     'a date' => [['date' => '2024-03-06']],
     'a governorate' => [['governorateId' => 7]],

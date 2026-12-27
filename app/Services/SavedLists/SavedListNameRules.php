@@ -16,11 +16,15 @@ use App\Support\NationalId;
  */
 final class SavedListNameRules
 {
-    /** In the search form: «شهيد مجهول الهوية», «غير معروف». */
-    private const UNKNOWN = '/(?:^| )(?:مجهول|مجهوله|مجهولين|غير)(?: |$)/u';
+    /** Words of nobody's name, in the search form: «شهيد مجهول الهوية», «لم يتم التعرف عليه». */
+    private const UNKNOWN = '/(?:^| )(?:مجهول|مجهوله|مجهولين|غير|لم|لا|بلا|بدون)(?: |$)/u';
 
     /** In the search form: «زوجة سامر خالد» tells of somebody without giving a name. */
-    private const RELATIVE = '/^(?:طفل|طفله|اطفال|ابن|ابنه|بنت|ابنا|اولاد|زوجه|ارمله|والد|والده) /u';
+    private const RELATIVE = '/^(?:طفل|طفله|اطفال|اطفاله|رضيع|رضيعه|ابن|ابنه|ابنته|بنت|ابنا|اولاد|اولاده'
+        .'|زوجه|زوجته|زوجها|ارمله|ارملته|والد|والده|والدته|ابوالشهيد|شقيق|شقيقه|شقيقته|اخ|اخت|اسره|اسرته|ورثه) /u';
+
+    /** «أم الشهيد سامر خالد» tells of her by him. */
+    private const TOLD_BY_A_MARTYR = '/ (?:الشهيد|الشهيده) /u';
 
     public function __construct(
         private readonly SheetNameMatcher $names,
@@ -31,8 +35,10 @@ final class SavedListNameRules
     public function namesNobody(SheetRow $row): bool
     {
         return preg_match('/[\d:]/u', (string) $row->name) === 1
-            || preg_match(self::UNKNOWN, $row->key) === 1
-            || preg_match(self::RELATIVE, $row->key) === 1;
+            || array_any(
+                [self::UNKNOWN, self::RELATIVE, self::TOLD_BY_A_MARTYR],
+                fn (string $words): bool => preg_match($words, $row->key) === 1,
+            );
     }
 
     /** Whether the holder of the row's ID goes by the row's name, well enough to be tied to it. */

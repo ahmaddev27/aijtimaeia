@@ -68,6 +68,7 @@ test.describe('saved lists (system manager)', () => {
         await expect(dialog).toContainText(
             'سيُضاف إلى الهيكل: 1. سيُربط بسجلات موجودة: 1. سيبقى بانتظار التأكيد: 1.',
         );
+        await dialog.getByRole('checkbox', { name: 'الأعمدة صحيحة' }).check();
         await dialog
             .getByRole('button', { name: 'حفظ وإضافة 1 إلى الهيكل' })
             .click();

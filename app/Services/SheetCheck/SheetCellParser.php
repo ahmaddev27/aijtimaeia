@@ -21,13 +21,15 @@ final class SheetCellParser
     private const NUMBERING = '/^[(\[]?\d{1,4}[)\]]?[\s\-–.\/):]*(?=\p{L})/u';
 
     /**
-     * How a list addresses somebody before the name, with or without a sign behind it: «الشهيد القائد/», «الأخ/ت:». The
-     * last line may be a name as well, so it counts only before such a sign.
+     * How a list addresses somebody before the name, with or without a sign behind it: «الشهيد القائد/», «الأخ/ت:»,
+     * «الشهيد/ة». The last line may be a name as well, so it counts only before such a sign.
      */
     private const ADDRESSES = '/^(?:(?:'
-        .'(?:الشهيد|المرحوم|الفقيد|القائد|المجاهد|المناضل|البطل|ال[أا]سير|الجريح)(?:\/?[ةه])?(?:\s(?:المحرر|الميداني|الطفل|الرضيع|الشاب)[ةه]?)?'
+        .'(?:الشهيد|المرحوم|الفقيد|القائد|المجاهد|المناضل|البطل|ال[أا]سير|الجريح|الطفل|الرضيع|الشاب)'
+        .'(?:\s?\/\s?[ةه](?=[\s\/:.\-–])|[ةه])?(?:\s(?:المحرر|الميداني|الطفل|الرضيع|الشاب)[ةه]?)?'
         .'|ال[أا]خ(?:\/?ت)?|المغفور\sلها?|\(?ب[إا]ذن\sالله(?:\sتعال[ىي])?\)?'
-        .'|(?:السيد(?:\/?[ةه])?|ش(?:هيد[ةه]?)?)(?=\s*[\/:.])'
+        .'|(?:السيد|شهيد)\s?\/\s?[ةه](?=[\s\/:.\-–])'
+        .'|(?:السيد[ةه]?|ش(?:هيد[ةه]?)?)(?=\s*[\/:.])'
         .')(?:\s*[\/:.\-–]+\s*|\s+))+(?=\p{L})/u';
 
     /** Words and signs that may stand beside a number without changing it. */

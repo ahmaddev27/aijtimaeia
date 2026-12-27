@@ -21,6 +21,23 @@ export const LIST_ROLES = [
 
 export type ListRole = (typeof LIST_ROLES)[number];
 
+export const roleNames = (dateLabel: string): Record<ListRole, string> => ({
+    name: 'الاسم',
+    id: 'الهوية',
+    governorate: 'المحافظة',
+    phone: 'الجوال',
+    task: 'المهمة',
+    date: dateLabel,
+});
+
+export const columnLabels = (dateLabel: string): Record<string, string> =>
+    Object.fromEntries(
+        Object.entries(roleNames(dateLabel)).map(([role, name]) => [
+            role,
+            `عمود ${name}`,
+        ]),
+    );
+
 export type ListKind = 'martyrs' | 'general';
 
 export type KindOption = {

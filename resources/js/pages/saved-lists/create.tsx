@@ -18,11 +18,12 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { formatNumber } from '@/lib/format';
-import { LIST_ROLES } from '@/lib/saved-lists';
+import { columnLabels, LIST_ROLES } from '@/lib/saved-lists';
 import type { KindOption, ListKind, Preview } from '@/lib/saved-lists';
 import { ColumnsPanel } from '@/pages/sheet-check/columns-panel';
 import { create, index } from '@/routes/saved-lists';
 import type { BreadcrumbItem } from '@/types';
+import { ColumnsCheck } from './columns-check';
 import { PreviewSummary } from './preview-summary';
 import { useListUpload } from './use-list-upload';
 
@@ -36,15 +37,6 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'الكشوفات المحفوظة', href: index() },
     { title: TITLE, href: create() },
 ];
-
-const columnLabels = (dateLabel: string): Record<string, string> => ({
-    name: 'عمود الاسم',
-    id: 'عمود الهوية',
-    governorate: 'عمود المحافظة',
-    phone: 'عمود الجوال',
-    task: 'عمود المهمة',
-    date: `عمود ${dateLabel}`,
-});
 
 const canSave = (preview: Preview): boolean =>
     !preview.needs_columns &&
@@ -101,17 +93,28 @@ function ListFields({ upload, kinds }: FieldsProps) {
 
 function SaveConfirmation({
     preview,
+    dateLabel,
     open,
     saving,
     onOpenChange,
     onConfirm,
 }: {
     preview: Preview;
+    dateLabel: string;
     open: boolean;
     saving: boolean;
     onOpenChange: (open: boolean) => void;
     onConfirm: () => void;
 }) {
+    const [columnsConfirmed, setColumnsConfirmed] = useState(false);
+    const [wasOpen, setWasOpen] = useState(open);
+
+    // The tick answers for one opening only: reset while rendering, so a stale one is never painted.
+    if (open !== wasOpen) {
+        setWasOpen(open);
+        setColumnsConfirmed(false);
+    }
+
     const { added, linked, waiting, ignored } = preview.summary;
 
     return (
@@ -127,7 +130,14 @@ function SaveConfirmation({
                     ? `حفظ وإضافة ${formatNumber(added)} إلى الهيكل`
                     : 'حفظ الكشف'
             }
+            confirmDisabled={!columnsConfirmed}
         >
+            <ColumnsCheck
+                columns={preview.columns}
+                dateLabel={dateLabel}
+                checked={columnsConfirmed}
+                onCheckedChange={setColumnsConfirmed}
+            />
             {saving && (
                 <p role="status" className="text-sm font-medium">
                     يجري الحفظ. قد يستغرق دقيقة أو أكثر، لا تغلق الصفحة.
@@ -268,6 +278,7 @@ export default function SavedListCreate({ maxBytes, maxRows, kinds }: Props) {
                 {preview && (
                     <SaveConfirmation
                         preview={preview}
+                        dateLabel={dateLabel}
                         open={confirming}
                         saving={busy === 'save'}
                         onOpenChange={setConfirming}

@@ -20,18 +20,25 @@ final class SheetOtherPersonDetector
         'الأبناء', 'أبناء', 'الأولاد', 'أولاد', 'طفل', 'أطفال', 'أفراد', 'الأرملة', 'أرملة', 'أرملته', 'زوجته', 'زوجها',
         'الشقيق', 'شقيق', 'الشقيقة', 'شقيقة', 'شقيقته', 'أخ الشهيد', 'أخو الشهيد', 'أخت الشهيد',
         'الوريث', 'وريث', 'الورثة', 'ورثة', 'الكفيل', 'كفيل', 'الكافل', 'كافل', 'المعيل', 'معيل', 'رب', 'ربة',
-        'الحاضنة', 'الحاضن', 'المرافق', 'المفوض', 'المستلمة', 'الوكيلة', 'مقدم', 'المتقدم', 'صاحب',
+        'الحاضنة', 'حاضنة', 'الحاضن', 'حاضن', 'المرافق', 'المفوض', 'المستلمة', 'الوكيلة', 'مقدم', 'المتقدم', 'صاحب',
     ];
+
+    /** Beside the name of any grown-up these are his children, a single «الطفل» only beside a husband or a wife. */
+    private const CHILDREN = ['الأبناء', 'أبناء', 'الأولاد', 'أولاد', 'الأطفال', 'أطفال'];
+
+    private const CHILD = ['الابن', 'ابن', 'الابنة', 'ابنة', 'الطفل', 'طفل', 'الطفلة', 'طفلة', 'البنت', 'بنت'];
 
     /** «والدة» is left out: without its dots «والده», his father, reads the same. */
     private const MOTHER = ['الأم', 'أم', 'الوالدة', 'والدته'];
 
     private const MOTHERS_ID = ['هويتها', 'هوية الأم', 'هوية الوالدة', 'هوية والدته'];
 
-    /** Whoever hands the aid over or writes the sheet: a phone behind their name is not the family's. */
+    /** Whoever pays, hands the aid over or writes the sheet: a phone behind their name is not the family's. */
     private const STRANGERS = [
-        'المندوب', 'مندوب', 'المندوبة', 'المستلم', 'المستلمة', 'الوكيل', 'وكيل', 'الوكيلة', 'بواسطة', 'الموظف', 'موظف',
-        'الباحث', 'الباحثة', 'باحث', 'المدخل', 'مدخل', 'المنسق', 'منسق', 'المشرف', 'مشرف', 'المسجل',
+        'المندوب', 'مندوب', 'المندوبة', 'المستلم', 'مستلم', 'المستلمة', 'الوكيل', 'وكيل', 'الوكيلة', 'بواسطة', 'الموظف', 'موظف',
+        'الباحث', 'الباحثة', 'باحث', 'المدخل', 'مدخل', 'المنسق', 'منسق', 'المشرف', 'مشرف', 'المسجل', 'المسؤول', 'مسؤول',
+        'المسئول', 'مسئول', 'المدير', 'مدير', 'رئيس', 'المعلم', 'الطبيب', 'الكفيل', 'كفيل', 'الكافل', 'كافل', 'المتطوع', 'متطوع',
+        'المتابع', 'متابع', 'جهة الاتصال', 'جهة التواصل',
     ];
 
     public function __construct(private readonly SheetHeadingParser $headings) {}
@@ -45,15 +52,17 @@ final class SheetOtherPersonDetector
     /** Whether the column writes who that is: «عنوان الزوجة» only tells something of her. */
     public function names(string $key, SheetProfileColumns $profile): bool
     {
-        $others = $this->others($key, $profile);
+        $somebody = [...$this->others($key, $profile), ...$this->strangers($profile)];
 
-        return $this->headings->beginsWith($key, [...$others, ...$this->strangers($profile)])
-            || ($this->headings->saysName($key) && $this->headings->holds($key, $others));
+        return $this->headings->beginsWith($key, $somebody)
+            || ($this->headings->saysName($key) && $this->headings->holds($key, $somebody));
     }
 
-    public function saysSpouse(string $key): bool
+    /** Whether a heading tells of the children of whom the other one names. */
+    public function saysChildrenOf(string $parent, string $key): bool
     {
-        return $this->headings->holds($key, self::SPOUSES);
+        return $this->headings->holds($key, self::CHILDREN)
+            || ($this->headings->holds($parent, self::SPOUSES) && $this->headings->holds($key, self::CHILD));
     }
 
     public function saysMother(string $key): bool

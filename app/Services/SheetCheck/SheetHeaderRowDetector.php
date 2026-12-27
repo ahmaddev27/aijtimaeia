@@ -20,14 +20,23 @@ final class SheetHeaderRowDetector
         $top = array_slice($sheet->rows, 0, self::SCAN_ROWS, true);
         if ($profile->isList()) {
             $top = array_filter($top, fn (array $cells): bool => ! $this->holdsLongNumber($cells));
-        }
-        $usual = $this->firstRow($top, fn (array $cells): bool => array_any($cells, $this->headers->isUsual(...)));
-        $named = $profile->isList() ? $this->namedRow($top, $profile) : null;
-        if ($named !== null && ($usual === null || $this->headsBefore($named, $usual, $top, $profile))) {
-            return $named;
+
+            return $this->listRow($sheet->rows, $top, $profile) ?? $this->rowOfWords($top, $profile);
         }
 
-        return $usual ?? $this->firstRow($top, fn (array $cells): bool => $this->countHeaderWords($cells, $profile) >= 2);
+        return $this->usualRow($top) ?? $this->rowOfWords($top, $profile);
+    }
+
+    /** @param  array<int, list<mixed>>  $rows */
+    private function usualRow(array $rows): ?int
+    {
+        return $this->firstRow($rows, fn (array $cells): bool => array_any($cells, $this->headers->isUsual(...)));
+    }
+
+    /** @param  array<int, list<mixed>>  $rows */
+    private function rowOfWords(array $rows, SheetProfileColumns $profile): ?int
+    {
+        return $this->firstRow($rows, fn (array $cells): bool => $this->countHeaderWords($cells, $profile) >= 2);
     }
 
     /**
@@ -56,19 +65,28 @@ final class SheetHeaderRowDetector
     }
 
     /**
-     * The row of a saved list that heads its names. «المحافظة: السهل» above a table is a form and heads nothing.
+     * The row of a saved list that heads its names. Forms, contacts and signatures may stand around it, so where the
+     * list knows whom it is about, «اسم الشهيد» heads it wherever it stands.
      *
-     * @param  array<int, list<mixed>>  $top
+     * @param  array<int, list<mixed>>  $rows  the whole sheet
+     * @param  array<int, list<mixed>>  $top  the rows among which the header is looked for
      */
-    private function namedRow(array $top, SheetProfileColumns $profile): ?int
+    private function listRow(array $rows, array $top, SheetProfileColumns $profile): ?int
     {
-        $rows = array_filter($top, fn (array $cells): bool => ! array_any(
+        // «المحافظة:» beside its value is a form and heads nothing.
+        $tables = array_filter($top, fn (array $cells): bool => ! array_any(
             $cells,
             fn (mixed $cell): bool => str_ends_with($this->headings->shown($cell), ':'),
         ));
+        $clear = $this->firstRow($tables, fn (array $cells): bool => $this->countFilled($cells) > 1 && $this->bestNameScore($cells, $profile) === 3);
+        if ($clear !== null) {
+            return $clear;
+        }
+        $usual = $this->usualRow($tables) ?? $this->usualRow($top);
+        $named = $this->firstRow($tables, fn (array $cells): bool => $this->countHeaderWords($cells, $profile) >= 2 && $this->nameHeadings($cells, $profile) !== [])
+            ?? $this->firstRow($tables, fn (array $cells): bool => $this->headsNamesOnly($cells, $profile));
 
-        return $this->firstRow($rows, fn (array $cells): bool => $this->countHeaderWords($cells, $profile) >= 2 && $this->nameHeadings($cells, $profile) !== [])
-            ?? $this->firstRow($rows, fn (array $cells): bool => $this->headsNamesOnly($cells, $profile));
+        return $named !== null && ($usual === null || $this->headsBefore($named, $usual, $rows, $profile)) ? $named : $usual;
     }
 
     /**
@@ -79,34 +97,36 @@ final class SheetHeaderRowDetector
      */
     private function headsNamesOnly(array $cells, SheetProfileColumns $profile): bool
     {
-        $filled = array_filter($cells, fn (mixed $cell): bool => $this->headings->shown($cell) !== '');
-
-        return $this->bestNameScore($cells, $profile) >= (count($filled) > 1 ? 1 : 3);
+        return $this->bestNameScore($cells, $profile) >= ($this->countFilled($cells) > 1 ? 1 : 3);
     }
 
     /**
-     * Whether the row that heads the names stands before the usual one because that one belongs to something else: to a
-     * second table, to signatures, or to what is told of the guardian below a common heading.
+     * Whether the row that heads the names comes before the usual one because that one belongs to something else: to what
+     * is told of the guardian below a common heading, or to a table that is no longer than the first, such as signatures.
      *
-     * @param  array<int, list<mixed>>  $top
+     * @param  array<int, list<mixed>>  $rows
      */
-    private function headsBefore(int $named, int $usual, array $top, SheetProfileColumns $profile): bool
+    private function headsBefore(int $named, int $usual, array $rows, SheetProfileColumns $profile): bool
     {
         if ($named >= $usual) {
             return false;
         }
-        $words = $this->countHeaderWords($top[$named], $profile);
-        if ($words > $this->countHeaderWords($top[$usual], $profile)) {
-            return true;
-        }
-        if ($usual > $named + 1) {
-            return $this->bestNameScore($top[$named], $profile) >= 2;
-        }
+        if ($usual === $named + 1) {
+            $words = array_filter($rows[$named], fn (mixed $cell): bool => $this->isHeaderWord($cell, $profile));
 
-        return $words >= 2 && array_any(
-            $this->nameHeadings($top[$named], $profile),
-            fn (int $column): bool => $this->headings->shown($top[$usual][$column] ?? null) === '',
-        );
+            return count($words) >= 2
+                && array_all(array_keys($words), fn (int $column): bool => $this->headings->shown($rows[$usual][$column] ?? null) === '');
+        }
+        $between = array_filter(array_keys($rows), fn (int $number): bool => $number > $named && $number < $usual);
+        $after = array_filter(array_keys($rows), fn (int $number): bool => $number > $usual);
+
+        return count($between) >= count($after);
+    }
+
+    /** @param  list<mixed>  $cells */
+    private function countFilled(array $cells): int
+    {
+        return count(array_filter($cells, fn (mixed $cell): bool => $this->headings->shown($cell) !== ''));
     }
 
     /**
@@ -141,6 +161,7 @@ final class SheetHeaderRowDetector
 
         return $score > 0
             && ! $this->holdsDigit($key)
+            && ! $this->holdsValue($cell, $profile)
             && ($this->saysName($cell) || str_starts_with($key, 'ال') || ($score === 3 && $this->headings->saysName($key)));
     }
 
@@ -153,7 +174,7 @@ final class SheetHeaderRowDetector
     /** A cell with digits is data or a title with a date, never a header. */
     private function isHeaderWord(mixed $cell, SheetProfileColumns $profile): bool
     {
-        if ($this->holdsDigit($this->headings->key($cell))) {
+        if ($this->holdsDigit($this->headings->key($cell)) || $this->holdsValue($cell, $profile)) {
             return false;
         }
 
@@ -166,6 +187,12 @@ final class SheetHeaderRowDetector
     private function saysName(mixed $cell): bool
     {
         return $this->headings->holds($this->headings->key($cell), self::NAME_WORDS);
+    }
+
+    /** «اسم المشرف: سامر خالد» above a list is a form line in one cell. */
+    private function holdsValue(mixed $cell, SheetProfileColumns $profile): bool
+    {
+        return $profile->isList() && preg_match('/:\s*\S/u', $this->headings->shown($cell)) === 1;
     }
 
     private function holdsDigit(string $key): bool

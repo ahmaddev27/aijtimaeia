@@ -74,6 +74,8 @@ it('answers the examples of the rules', function (array $registry, array $row, s
     'a name that was cut' => [[], ['name' => str_repeat('نادر ', 40).'الطويل'], 'name_cut'],
     'a new name with a date that was not read' => [[], ['name' => 'نادر بسام الطويل', 'dateText' => '2024'], 'new'],
     'a word that only holds «غير»' => [[], ['name' => 'نادر الصغير الطويل'], 'new'],
+    'a name that begins with «أم»' => [[], ['name' => 'أم كلثوم سالم المثال'], 'new'],
+    'a family name «الشهيد» at the end' => [[], ['name' => 'سامر خالد الشهيد'], 'new'],
     'an unknown name that the holder of the ID has' => [[['name' => 'شهيد مجهول الهوية', 'id' => LIST_ID_A]], ['name' => 'شهيد مجهول الهوية', 'id' => LIST_ID_A], 'link:id:1'],
 ]);
 
@@ -101,6 +103,13 @@ it('says why a row waits', function (array $registry, array $row, string $expect
     'an unknown martyr' => [[], ['name' => 'شهيد مجهول الهوية'], 'needs_check'],
     'a name that says it is not known' => [[], ['name' => 'غير معروف الاسم الكامل'], 'needs_check'],
     'a relative without a name' => [[], ['name' => 'زوجة سامر خالد التجريبي'], 'needs_check'],
+    'somebody not recognised' => [[], ['name' => 'لم يتم التعرف عليه'], 'needs_check'],
+    'no name in words' => [[], ['name' => 'لا يوجد اسم'], 'needs_check'],
+    'the family of a martyr' => [[], ['name' => 'أسرة الشهيد نادر الطويل'], 'needs_check'],
+    'the mother of a martyr' => [[], ['name' => 'أم الشهيد نادر الطويل'], 'needs_check'],
+    'the brother of a martyr' => [[], ['name' => 'شقيق الشهيد نادر الطويل'], 'needs_check'],
+    'the heirs of a martyr' => [[], ['name' => 'ورثة الشهيد نادر الطويل'], 'needs_check'],
+    'a wife and children' => [[], ['name' => 'زوجته وأطفاله الثلاثة'], 'needs_check'],
 ]);
 
 it('ties an ID holder among namesakes only when nothing speaks against them', function (array $holder, array $row, string $expected) {

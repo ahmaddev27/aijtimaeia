@@ -17,7 +17,7 @@ final class SheetContentReader
 
     /**
      * @param  array<int, list<mixed>>  $rows
-     * @param  bool  $list  in a saved list «الشهيد/» before a name is no part of it
+     * @param  bool  $list  in a saved list «الشهيد/» before a name is no part of it, and «-» says that there is nothing
      * @return ColumnStats
      */
     public function read(array $rows, int $column, bool $list = false): array
@@ -26,7 +26,7 @@ final class SheetContentReader
         $names = [];
         foreach ($rows as $cells) {
             $cell = $cells[$column] ?? null;
-            if ($this->cells->blank($cell)) {
+            if ($this->cells->blank($cell) || ($list && $this->saysNothing($cell))) {
                 continue;
             }
             $stats['filled']++;
@@ -94,6 +94,17 @@ final class SheetContentReader
     public function holdsText(array $stats): bool
     {
         return $stats['lettered'] > 0 && $stats['lettered'] >= 0.6 * $stats['filled'];
+    }
+
+    /** @param  ColumnStats  $stats */
+    public function holdsNumbers(array $stats): bool
+    {
+        return $stats['lettered'] < 0.6 * $stats['filled'];
+    }
+
+    private function saysNothing(mixed $cell): bool
+    {
+        return preg_match('/[\p{L}\p{N}]/u', (string) $this->cells->text($cell)) !== 1;
     }
 
     /** @return list<string> the words of a cell that reads as a full name, else nothing */
