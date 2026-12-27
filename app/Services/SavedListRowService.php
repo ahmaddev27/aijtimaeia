@@ -293,8 +293,6 @@ class SavedListRowService
         return $left === $cut ? [] : ['cut_fields' => $left === [] ? null : $left];
     }
 
-
-
     /** @return string|null the error key when nobody can be added from this row */
     private function blocked(SavedListRow $row): ?string
     {
