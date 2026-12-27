@@ -2,6 +2,8 @@
 
 namespace App\Repositories\Contracts;
 
+use App\Enums\SavedListWaitReason;
+use App\Models\Person;
 use App\Models\SavedList;
 use App\Models\SavedListFile;
 use App\Models\SavedListRow;
@@ -11,13 +13,14 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
  * The saved lists and the reads their matching needs. Every method is set-based: none is called per row of a file.
- * In the counts, «linked» is a row tied to a person that the list did not add, «added» one that it did and «waiting»
- * one without a person, so rows = linked + added + waiting.
+ * In the counts, «ok» is a row tied to a person it agrees with, «differs» one tied to a person it differs from,
+ * «missing» one that waits because the structure lacks its person and «choose» one that waits for any other reason,
+ * so rows = ok + differs + missing + choose.
  */
 interface SavedListRepository
 {
     /**
-     * Newest first (by id), each with `creator` and with rows_count, waiting_count and people_count (distinct people).
+     * Newest first (by id), each with `creator` and with the counts of counts() as rows_count, differs_count and so on.
      *
      * @return LengthAwarePaginator<int, SavedList>
      */
@@ -35,7 +38,7 @@ interface SavedListRepository
     /** With `savedList`; null when this worksheet of this file was never saved. */
     public function fileOf(string $sha256, int $sheetIndex): ?SavedListFile;
 
-    /** @param  array<string, mixed>  $attributes  name, name_key, kind, created_by */
+    /** @param  array<string, mixed>  $attributes  name, name_key, created_by */
     public function create(array $attributes): SavedList;
 
     /** @param  array<string, mixed>  $attributes  the columns of saved_list_files but saved_list_id */
@@ -43,20 +46,20 @@ interface SavedListRepository
 
     /**
      * Written in chunks of 500, in the order given, with the timestamps. Every row holds the same keys: the columns of
-     * saved_list_rows but id and the timestamps; cut_fields is a list or null and is encoded here.
+     * saved_list_rows but id and the timestamps; cut_fields and diff_fields are lists or null and are encoded here.
      *
      * @param  list<array<string, mixed>>  $rows
      */
     public function insertRows(array $rows): void;
 
-    /** @return array{rows: int, linked: int, added: int, waiting: int, people: int} people = distinct persons */
+    /** @return array{rows: int, ok: int, differs: int, missing: int, choose: int, people: int} people = distinct persons */
     public function counts(int $listId): array;
 
     /**
      * The rows in the order they were saved (by id), each with `person` (deleted people included).
      *
      * @param  string|null  $q  nine digits match national_id, else every word must be in search_name
-     * @param  'linked'|'waiting'|'added'|null  $status  as in the counts
+     * @param  'ok'|'differs'|'missing'|'choose'|null  $status  as in the counts
      * @param  list<int>|null  $onlyRowIds  null = no restriction, an empty list = no row
      * @return LengthAwarePaginator<int, SavedListRow>
      */
@@ -97,11 +100,51 @@ interface SavedListRepository
     public function delete(SavedList $list): void;
 
     /**
-     * The rows of the martyrs lists that are tied to the person. `name` is the name of the list, `event_date` Y-m-d.
+     * The rows that wait for this reason, in the order they were saved.
      *
-     * @return list<array{list_id: int, row_id: int, name: string, event_date: string|null}>
+     * @return Collection<int, SavedListRow>
      */
-    public function martyrdomRows(int $personId): array;
+    public function rowsWaiting(int $listId, SavedListWaitReason $reason): Collection;
+
+    /**
+     * The rows that differ from their person, in the order they were saved.
+     *
+     * @return Collection<int, SavedListRow>
+     */
+    public function differingRows(int $listId): Collection;
+
+    /**
+     * Writes the same values on these rows, only on those that still wait.
+     *
+     * @param  list<int>  $rowIds
+     * @param  array<string, mixed>  $values  diff_fields is a list or null and is encoded here
+     */
+    public function tieRows(array $rowIds, array $values): void;
+
+    /**
+     * @param  list<int>  $rowIds
+     * @param  list<string>|null  $fields
+     */
+    public function setDifferences(array $rowIds, ?array $fields): void;
+
+    /** @return int how many rows of the list differed and no longer do */
+    public function clearDifferences(int $listId): int;
+
+    /**
+     * The people who are not deleted, with the columns a row of a file is compared with.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, Person> by id
+     */
+    public function livePeople(array $ids): array;
+
+    /**
+     * Who holds these national ids, deleted people included.
+     *
+     * @param  list<string>  $nationalIds
+     * @return array<array-key, int> national id => person id
+     */
+    public function nationalIdHolders(array $nationalIds): array;
 
     /**
      * Which of these normalised names a soft-deleted person has as search_name.

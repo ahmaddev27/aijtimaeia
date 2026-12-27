@@ -2,6 +2,7 @@
 
 namespace App\Services\SavedLists;
 
+use App\Enums\SavedListWaitReason;
 use App\Enums\SheetNameRelation;
 use App\Models\Person;
 use App\Models\SavedList;
@@ -26,7 +27,7 @@ class SavedListPresenter
      */
     public function linkedSample(SavedListPlan $plan): array
     {
-        return $this->sample($plan, SavedListVerdict::LINK, SavedListVerdict::SAME);
+        return [...$this->sample($plan, 'ok'), ...$this->sample($plan, 'differs')];
     }
 
     /**
@@ -58,7 +59,7 @@ class SavedListPresenter
     }
 
     /**
-     * @param  array{rows: int, people: int, waiting: int}  $counts
+     * @param  array{rows: int, people: int, differs: int, missing: int, choose: int}  $counts
      * @return array<string, mixed>
      */
     public function listItem(SavedList $list, array $counts): array
@@ -66,10 +67,11 @@ class SavedListPresenter
         return [
             'id' => (int) $list->getKey(),
             'name' => $list->name,
-            'kind' => ['value' => $list->kind->value, 'label' => $list->kind->label()],
             'rows' => $counts['rows'],
             'people' => $counts['people'],
-            'waiting' => $counts['waiting'],
+            'differs' => $counts['differs'],
+            'missing' => $counts['missing'],
+            'choose' => $counts['choose'],
             'created_by' => $list->creator?->name,
             'created_at' => $list->created_at === null ? '' : BusinessTime::fromUtc($list->created_at)->format('d-m-Y'),
         ];
@@ -94,12 +96,45 @@ class SavedListPresenter
             'event_date_text' => $row->event_date_text,
             'task_text' => $row->task_text,
             'governorate_text' => $row->governorate_text,
+            'phone_secondary_text' => $row->phone_secondary_text,
+            'sector_text' => $row->sector_text,
+            'region_text' => $row->region_text,
+            'gender_text' => $row->gender_text,
             'cut' => $row->cut_fields ?? [],
+            'status' => $this->status($row),
+            'diff' => array_map(fn (string $field): array => ['field' => $field, 'label' => $this->fieldLabel($field)], $row->diff_fields ?? []),
             'wait' => $row->wait_reason === null ? null : ['value' => $row->wait_reason->value, 'label' => $row->wait_reason->label()],
             'link' => $row->link_source === null ? null : ['value' => $row->link_source->value, 'label' => $row->link_source->label()],
             'person' => $row->person === null ? null : $this->person($row->person),
             'aid' => $aid === null ? null : [...$aid, 'last_date' => SheetCheckPresenter::day($aid['last_date'])],
         ];
+    }
+
+    /** @return array{fields: list<array<string, string|bool|null>>} */
+    public function differences(SavedListDiffVerdict ...$found): array
+    {
+        return ['fields' => array_values(array_map(fn (SavedListDiffVerdict $one): array => [
+            'field' => $one->field,
+            'label' => $this->fieldLabel($one->field),
+            'file' => $one->file,
+            'structure' => $one->structure,
+            'can_apply' => $one->canApply(),
+            'why_not' => $one->whyNot,
+        ], $found))];
+    }
+
+    private function status(SavedListRow $row): string
+    {
+        return match (true) {
+            $row->person_id !== null => ($row->diff_fields ?? []) === [] ? 'ok' : 'differs',
+            $row->wait_reason === SavedListWaitReason::NotInStructure => 'missing',
+            default => 'choose',
+        };
+    }
+
+    private function fieldLabel(string $field): string
+    {
+        return (string) __("saved_lists.fields.{$field}");
     }
 
     /**
@@ -155,39 +190,31 @@ class SavedListPresenter
 
     /**
      * @param  array<int, array{full_name: string}>  $cards
-     * @return array<string, list<array<string, int|string|null>>>
+     * @return array<string, list<array<string, mixed>>>
      */
     private function samples(SavedListPlan $plan, array $cards): array
     {
-        // A repeated row follows an added one, whose person has no id yet: the name is the one of that row.
-        $names = [];
-        foreach ($plan->verdicts as $verdict) {
-            $names[$verdict->row->row] = $verdict->row->name;
-        }
+        $shown = fn (string $status, callable $more): array => array_map(
+            fn (SavedListVerdict $verdict): array => ['row' => $verdict->row->row, 'name' => $verdict->row->name, ...$more($verdict)],
+            $this->sample($plan, $status),
+        );
+        $person = fn (SavedListVerdict $verdict): string => $cards[$verdict->personId]['full_name'] ?? '';
 
         return [
-            'linked' => array_map(fn (SavedListVerdict $verdict): array => [
-                'row' => $verdict->row->row,
-                'name' => $verdict->row->name,
-                'person' => $verdict->personId === null ? (string) $names[$verdict->sameAsRow] : ($cards[$verdict->personId]['full_name'] ?? ''),
-            ], $this->linkedSample($plan)),
-            'added' => array_map(fn (SavedListVerdict $verdict): array => [
-                'row' => $verdict->row->row,
-                'name' => $verdict->row->name,
-                'national_id' => $verdict->row->id,
-            ], $this->sample($plan, SavedListVerdict::ADD)),
-            'waiting' => array_map(fn (SavedListVerdict $verdict): array => [
-                'row' => $verdict->row->row,
-                'name' => $verdict->row->name,
-                'reason' => $verdict->reason?->label(),
-            ], $this->sample($plan, SavedListVerdict::WAIT)),
+            'ok' => $shown('ok', fn (SavedListVerdict $verdict): array => ['person' => $person($verdict)]),
+            'differs' => $shown('differs', fn (SavedListVerdict $verdict): array => [
+                'person' => $person($verdict),
+                'fields' => array_map($this->fieldLabel(...), $verdict->diff),
+            ]),
+            'missing' => $shown('missing', fn (SavedListVerdict $verdict): array => ['national_id' => $verdict->row->id]),
+            'choose' => $shown('choose', fn (SavedListVerdict $verdict): array => ['reason' => (string) $verdict->reason?->label()]),
         ];
     }
 
-    /** @return list<SavedListVerdict> */
-    private function sample(SavedListPlan $plan, string ...$outcomes): array
+    /** @return list<SavedListVerdict> the first rows that will have this status */
+    private function sample(SavedListPlan $plan, string $status): array
     {
-        $matching = array_filter($plan->verdicts, fn (SavedListVerdict $verdict): bool => in_array($verdict->outcome, $outcomes, true));
+        $matching = array_filter($plan->verdicts, fn (SavedListVerdict $verdict): bool => SavedListPlan::status($verdict) === $status);
 
         return array_slice(array_values($matching), 0, self::SAMPLE);
     }

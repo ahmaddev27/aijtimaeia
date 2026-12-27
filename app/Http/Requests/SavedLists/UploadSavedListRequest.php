@@ -2,14 +2,12 @@
 
 namespace App\Http\Requests\SavedLists;
 
-use App\Enums\SavedListKind;
 use App\Http\Requests\Concerns\SheetUploadRules;
 use App\Services\SheetCheck\SheetCheckOptions;
 use App\Services\SheetCheck\SheetProfileColumns;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
-/** The upload of a list to be saved: the file, what it is about and the columns the user chose by hand. */
+/** The upload of a list to be saved: the file and the columns the user chose by hand. */
 class UploadSavedListRequest extends FormRequest
 {
     use SheetUploadRules;
@@ -21,7 +19,6 @@ class UploadSavedListRequest extends FormRequest
     {
         return [
             ...$this->uploadRules($this->roles()),
-            'kind' => ['required', Rule::enum(SavedListKind::class)],
             'file_sha256' => ['nullable', 'string', 'regex:'.self::HASH_PATTERN],
         ];
     }
@@ -53,11 +50,6 @@ class UploadSavedListRequest extends FormRequest
         return (string) $this->file('file')?->getClientOriginalName();
     }
 
-    public function kind(): SavedListKind
-    {
-        return SavedListKind::from((string) $this->validated('kind'));
-    }
-
     public function options(): SheetCheckOptions
     {
         $columns = [];
@@ -77,9 +69,9 @@ class UploadSavedListRequest extends FormRequest
         );
     }
 
-    /** @return list<string> the same columns for every kind; only the words that find the date differ */
+    /** @return list<string> */
     private function roles(): array
     {
-        return SheetProfileColumns::savedList(SavedListKind::General)->roles();
+        return SheetProfileColumns::savedList()->roles();
     }
 }

@@ -54,28 +54,28 @@ it('answers the examples of the rules', function (array $registry, array $row, s
     expect(savedAnswer($registry, $row))->toBe($expected);
 })->with([
     'another first name without IDs' => [[['name' => 'محمد سالم علي النجار']], ['name' => 'احمد سالم علي النجار'], 'possible_same'],
-    'another first name and another ID' => [[['name' => 'محمد سالم علي النجار', 'id' => LIST_ID_A]], ['name' => 'احمد سالم علي النجار', 'id' => LIST_ID_B], 'new'],
-    'a different first name' => [[['name' => 'محمد سالم علي النجار']], ['name' => 'وليد سالم علي النجار'], 'new'],
+    'another first name and another ID' => [[['name' => 'محمد سالم علي النجار', 'id' => LIST_ID_A]], ['name' => 'احمد سالم علي النجار', 'id' => LIST_ID_B], 'not_in_structure'],
+    'a different first name' => [[['name' => 'محمد سالم علي النجار']], ['name' => 'وليد سالم علي النجار'], 'not_in_structure'],
     'the first two names swapped' => [[['name' => 'احمد محمد سالم النجار', 'id' => LIST_ID_A]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'id_other_name'],
     'another second name' => [[['name' => 'محمد محمد سالم النجار', 'id' => LIST_ID_A]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'id_other_name'],
     'the same name and ID' => [[['name' => LIST_FULL, 'id' => LIST_ID_A]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'link:id:1'],
     'a longer name that nobody has exactly' => [[['name' => LIST_LONGER, 'id' => LIST_ID_A]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'link:id:1'],
-    'a longer name while another has it exactly' => [[['name' => LIST_LONGER, 'id' => LIST_ID_A], ['name' => LIST_FULL]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'namesake'],
-    'two namesakes and another governorate' => [[['name' => LIST_FULL, 'id' => LIST_ID_A, 'governorate' => 1], ['name' => LIST_FULL]], ['name' => LIST_FULL, 'id' => LIST_ID_A, 'governorate' => 2], 'namesake'],
-    'a cousin order with another ID' => [[['name' => 'سالم محمد النجار', 'id' => LIST_ID_A]], ['name' => 'محمد سالم النجار', 'id' => LIST_ID_B], 'new'],
+    'a longer name while another has it exactly' => [[['name' => LIST_LONGER, 'id' => LIST_ID_A], ['name' => LIST_FULL]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'link:id:1'],
+    'two namesakes and another governorate' => [[['name' => LIST_FULL, 'id' => LIST_ID_A, 'governorate' => 1], ['name' => LIST_FULL]], ['name' => LIST_FULL, 'id' => LIST_ID_A, 'governorate' => 2], 'link:id:1'],
+    'a cousin order with another ID' => [[['name' => 'سالم محمد النجار', 'id' => LIST_ID_A]], ['name' => 'محمد سالم النجار', 'id' => LIST_ID_B], 'not_in_structure'],
     'a cousin order without IDs' => [[['name' => 'سالم محمد النجار']], ['name' => 'محمد سالم النجار'], 'possible_same'],
     'the same name with another ID' => [[['name' => LIST_FULL, 'id' => LIST_ID_A]], ['name' => LIST_FULL, 'id' => LIST_ID_B], 'possible_same'],
     'the same name and the ID of the living one' => [[['name' => LIST_FULL, 'id' => LIST_ID_A]], ['name' => LIST_FULL, 'id' => LIST_ID_A], 'link:id:1'],
-    'the same name and phone' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], ['name' => LIST_FULL, 'phoneText' => LIST_PHONE], 'link:phone:1'],
+    'the same name and phone' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], ['name' => LIST_FULL, 'phoneText' => LIST_PHONE], 'link:name:1'],
     'two words nobody has' => [[], ['name' => 'نادر الطويل'], 'short_name'],
     'an ID of somebody else' => [[['name' => 'وليد حمدان', 'id' => LIST_ID_A]], ['name' => 'نادر بسام الطويل', 'id' => LIST_ID_A], 'id_other_name'],
     'near names left out' => [[], ['name' => LIST_FULL, 'more' => 290], 'possible_same'],
-    'a new name' => [[], ['name' => 'نادر بسام الطويل', 'id' => LIST_ID_A], 'new'],
+    'a new name' => [[], ['name' => 'نادر بسام الطويل', 'id' => LIST_ID_A], 'not_in_structure'],
     'a name that was cut' => [[], ['name' => str_repeat('نادر ', 40).'الطويل'], 'name_cut'],
-    'a new name with a date that was not read' => [[], ['name' => 'نادر بسام الطويل', 'dateText' => '2024'], 'new'],
-    'a word that only holds «غير»' => [[], ['name' => 'نادر الصغير الطويل'], 'new'],
-    'a name that begins with «أم»' => [[], ['name' => 'أم كلثوم سالم المثال'], 'new'],
-    'a family name «الشهيد» at the end' => [[], ['name' => 'سامر خالد الشهيد'], 'new'],
+    'a new name with a date that was not read' => [[], ['name' => 'نادر بسام الطويل', 'dateText' => '2024'], 'not_in_structure'],
+    'a word that only holds «غير»' => [[], ['name' => 'نادر الصغير الطويل'], 'not_in_structure'],
+    'a name that begins with «أم»' => [[], ['name' => 'أم كلثوم سالم المثال'], 'not_in_structure'],
+    'a family name «الشهيد» at the end' => [[], ['name' => 'سامر خالد الشهيد'], 'not_in_structure'],
     'an unknown name that the holder of the ID has' => [[['name' => 'شهيد مجهول الهوية', 'id' => LIST_ID_A]], ['name' => 'شهيد مجهول الهوية', 'id' => LIST_ID_A], 'link:id:1'],
 ]);
 
@@ -94,9 +94,9 @@ it('says why a row waits', function (array $registry, array $row, string $expect
     'a deleted record with the name' => [[], ['name' => LIST_FULL, 'deleted_names' => [LIST_FULL]], 'deleted_same_name'],
     'a name in paid records' => [[['name' => 'وليد حمدان', 'frozen' => [LIST_FULL], 'paid' => true]], ['name' => LIST_FULL], 'possible_same'],
     'a similar recipient with the same start' => [[['name' => 'محمد احمد سالم الخطيب', 'paid' => true]], ['name' => LIST_FULL], 'possible_same'],
-    'a similar person who was not paid' => [[['name' => 'محمد احمد وليد الخطيب']], ['name' => LIST_FULL], 'new'],
+    'a similar person who was not paid' => [[['name' => 'محمد احمد وليد الخطيب']], ['name' => LIST_FULL], 'not_in_structure'],
     'same first and last with the second name' => [[['name' => 'محمد احمد وليد النجار']], ['name' => LIST_FULL], 'possible_same'],
-    'same first and last with another second name' => [[['name' => 'محمد وليد نادر النجار']], ['name' => LIST_FULL], 'new'],
+    'same first and last with another second name' => [[['name' => 'محمد وليد نادر النجار']], ['name' => LIST_FULL], 'not_in_structure'],
     'a name with a digit' => [[], ['name' => 'شهر يناير 2024'], 'needs_check'],
     'two words with a digit' => [[], ['name' => 'دفعة 2'], 'needs_check'],
     'a name with a colon' => [[], ['name' => 'ملاحظة: يصرف بعد العيد'], 'needs_check'],
@@ -112,37 +112,34 @@ it('says why a row waits', function (array $registry, array $row, string $expect
     'a wife and children' => [[], ['name' => 'زوجته وأطفاله الثلاثة'], 'needs_check'],
 ]);
 
-it('ties an ID holder among namesakes only when nothing speaks against them', function (array $holder, array $row, string $expected) {
+it('ties the one holder of a sound ID whose name fits, whoever else has the name', function (array $holder, array $row) {
     $holder += ['name' => LIST_FULL, 'id' => LIST_ID_A];
     $row += ['name' => LIST_FULL, 'id' => LIST_ID_A];
 
-    expect(savedAnswer([$holder, ['name' => LIST_FULL]], $row))->toBe($expected);
+    expect(savedAnswer([$holder, ['name' => LIST_FULL]], $row))->toBe('link:id:1');
 })->with([
-    'nothing on either side' => [[], [], 'link:id:1'],
-    'the same governorate' => [['governorate' => 1], ['governorate' => 1], 'link:id:1'],
-    'no governorate on the row' => [['governorate' => 1], [], 'link:id:1'],
-    'no governorate on the person' => [[], ['governorate' => 1], 'link:id:1'],
-    'the same phone' => [['phone' => LIST_PHONE], ['phoneText' => LIST_PHONE], 'link:id:1'],
-    'no phone on the row' => [['phone' => LIST_PHONE], [], 'link:id:1'],
-    'no phone on the person' => [[], ['phoneText' => LIST_PHONE], 'link:id:1'],
-    'another phone' => [['phone' => LIST_PHONE], ['phoneText' => LIST_OTHER_PHONE], 'namesake'],
+    'nothing on either side' => [[], []],
+    'another governorate' => [['governorate' => 1], ['governorate' => 2]],
+    'another phone' => [['phone' => LIST_PHONE], ['phoneText' => LIST_OTHER_PHONE]],
 ]);
 
-it('ties by name and phone only the one person with the full name', function (array $registry, array $row, string $expected) {
+it('ties by the full name the one person who has exactly it', function (array $registry, array $row, string $expected) {
     $row += ['name' => LIST_FULL, 'phoneText' => LIST_PHONE];
 
     expect(savedAnswer($registry, $row))->toBe($expected);
 })->with([
-    'nobody' => [[], [], 'new'],
-    'one' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], [], 'link:phone:1'],
-    'two' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE], ['name' => LIST_FULL, 'phone' => LIST_PHONE]], [], 'namesake'],
-    'the second phone of the row' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], ['phoneText' => LIST_OTHER_PHONE.' / '.LIST_PHONE], 'link:phone:1'],
-    'another phone' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], ['phoneText' => LIST_OTHER_PHONE], 'possible_same'],
-    'no phone on the row' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], ['phoneText' => null], 'possible_same'],
-    'no phone on the person' => [[['name' => LIST_FULL]], [], 'possible_same'],
-    'no ID on the person' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], ['id' => LIST_ID_B], 'link:phone:1'],
-    'another ID' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE, 'id' => LIST_ID_A]], ['id' => LIST_ID_B], 'possible_same'],
-    'a wrong ID on the row' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE, 'id' => LIST_ID_A]], ['id' => LIST_ID_C, 'idState' => 'bad_check'], 'link:phone:1'],
+    'nobody' => [[], [], 'not_in_structure'],
+    'one' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], [], 'link:name:1'],
+    'another phone' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], ['phoneText' => LIST_OTHER_PHONE], 'link:name:1'],
+    'no phone on the row' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE]], ['phoneText' => null], 'link:name:1'],
+    'no phone on the person' => [[['name' => LIST_FULL]], [], 'link:name:1'],
+    'no ID on the person' => [[['name' => LIST_FULL]], ['id' => LIST_ID_B], 'link:name:1'],
+    'a wrong ID on the row' => [[['name' => LIST_FULL, 'id' => LIST_ID_A]], ['id' => LIST_ID_C, 'idState' => 'bad_check'], 'link:name:1'],
+    'another ID' => [[['name' => LIST_FULL, 'id' => LIST_ID_A]], ['id' => LIST_ID_B], 'possible_same'],
+    'the ID in other hands' => [[['name' => LIST_FULL], ['name' => 'وليد حمدان', 'id' => LIST_ID_B]], ['id' => LIST_ID_B], 'id_other_name'],
+    'two and no phone tells' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE], ['name' => LIST_FULL, 'phone' => LIST_PHONE]], [], 'namesake'],
+    'two and one has the phone' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE], ['name' => LIST_FULL]], [], 'link:phone:1'],
+    'the second phone of the row' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE], ['name' => LIST_FULL]], ['phoneText' => LIST_OTHER_PHONE.' / '.LIST_PHONE], 'link:phone:1'],
     'only outside the registry' => [[['name' => LIST_FULL, 'phone' => LIST_PHONE, 'outside' => true]], [], 'needs_check'],
     'two words' => [[['name' => 'نادر الطويل', 'phone' => LIST_PHONE]], ['name' => 'نادر الطويل'], 'possible_same'],
 ]);

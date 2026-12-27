@@ -10,21 +10,26 @@ use App\Models\SavedListRow;
 use App\Models\User;
 use App\Repositories\Contracts\SavedListRepository;
 use App\Services\Audit\AuditLogger;
-use App\Services\Import\CaseStudies\CaseImportLookups;
+use App\Services\SavedLists\SavedListDiffReader;
 use App\Services\SavedLists\SavedListPersonWriter;
+use App\Services\SavedLists\SavedListPlan;
 use App\Services\SavedLists\SavedListPlanner;
 use App\Services\SavedLists\SavedListPresenter;
+use App\Services\SavedLists\SavedListVerdict;
 use App\Services\Search\PersonSearchCriteria;
 use App\Services\Search\PersonSearchFilters;
 use App\Services\Search\SearchQueryClassifier;
+use App\Services\SheetCheck\SheetCellParser;
 use App\Services\SheetCheck\SheetNameMatcher;
+use App\Services\SheetCheck\SheetRow;
+use App\Support\ArabicNormalizer;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * One row of a saved list, settled by hand. Every change locks its row, and none of them writes on a person who is
- * already in the registry.
+ * One row of a saved list, worked on by hand. Every change locks its row, and none of them writes on a person who is
+ * already in the registry: SavedListDifferenceService does that.
  */
 class SavedListRowService
 {
@@ -33,6 +38,12 @@ class SavedListRowService
     /** A person is added only under a name of at least two words. */
     private const MIN_NAME_WORDS = 2;
 
+    /** The values of a row that the file wrote as text and the user may correct. */
+    private const TEXTS = [
+        'name', 'national_id_text', 'phone_text', 'phone_secondary_text', 'governorate_text', 'sector_text',
+        'region_text', 'task_text', 'gender_text',
+    ];
+
     public function __construct(
         private readonly SavedListRepository $lists,
         private readonly SavedListPersonWriter $writer,
@@ -40,7 +51,8 @@ class SavedListRowService
         private readonly SavedListPresenter $presenter,
         private readonly PersonSearchService $people,
         private readonly SearchQueryClassifier $classifier,
-        private readonly CaseImportLookups $lookups,
+        private readonly SavedListDiffReader $differences,
+        private readonly SheetCellParser $cells,
         private readonly SheetNameMatcher $names,
         private readonly AuditLogger $audit,
     ) {}
@@ -134,22 +146,34 @@ class SavedListRowService
                 return;
             }
 
-            $this->lists->updateRow($locked, ['person_id' => null, 'link_source' => null, 'wait_reason' => SavedListWaitReason::Unlinked]);
+            $this->lists->updateRow($locked, [
+                'person_id' => null, 'link_source' => null, 'wait_reason' => SavedListWaitReason::Unlinked, 'diff_fields' => null,
+            ]);
             $this->record($locked, 'unlink', $personId);
         });
     }
 
-    public function changeDate(int $list, int $row, ?string $date): void
+    /**
+     * Corrects what the file wrote. A row that waits is matched again, except one the user unlinked by hand; a linked
+     * one is compared with its person again.
+     *
+     * @param  array<string, string|null>  $values  the texts of TEXTS and event_date, null for empty
+     */
+    public function edit(int $list, int $row, array $values, User $user): void
     {
-        $this->onRow($list, $row, function (SavedListRow $locked) use ($date): void {
-            if ($locked->event_date?->format('Y-m-d') === $date) {
-                return;
-            }
+        $stored = $this->lists->findRow($list, $row);
+        $changes = $this->changes($stored, $values);
+        if ($changes === []) {
+            return;
+        }
 
-            // A text without a date reads as «could not be read», so an emptied date takes the cell as written with it.
-            $values = $date === null ? ['event_date' => null, 'event_date_text' => null] : ['event_date' => $date];
-            $this->lists->updateRow($locked, $values);
-            $this->record($locked, 'date', $locked->person_id);
+        $read = $this->planner->storedRow((clone $stored)->fill($changes));
+        // Read outside the transaction, like the candidates of a row.
+        $matched = $this->waitsForMatch($stored) ? $this->planner->match([$read], $user)[0] : null;
+
+        $this->onRow($list, $row, function (SavedListRow $locked) use ($changes, $read, $matched): void {
+            $this->lists->updateRow($locked, $changes + $this->outcome($locked, $read, $matched));
+            $this->record($locked, 'edit', $locked->person_id);
         });
     }
 
@@ -169,8 +193,107 @@ class SavedListRowService
 
     private function tie(SavedListRow $row, int $personId, SavedListLinkSource $source): void
     {
-        $this->lists->updateRow($row, ['person_id' => $personId, 'link_source' => $source, 'wait_reason' => null]);
+        $read = $this->planner->storedRow($row);
+        $this->lists->updateRow($row, [
+            'person_id' => $personId,
+            'link_source' => $source,
+            'wait_reason' => null,
+            'diff_fields' => $this->differing($read, $personId, $source),
+        ]);
     }
+
+    /** @return list<string>|null */
+    private function differing(SheetRow $read, int $personId, ?SavedListLinkSource $source): ?array
+    {
+        $fields = array_column($this->differences->ofRow($read, $personId, $source), 'field');
+
+        return $fields === [] ? null : $fields;
+    }
+
+    private function waitsForMatch(SavedListRow $row): bool
+    {
+        return $row->wait_reason !== null && $row->wait_reason !== SavedListWaitReason::Unlinked;
+    }
+
+    /**
+     * What the corrected values change about the row's place.
+     *
+     * @return array<string, mixed>
+     */
+    private function outcome(SavedListRow $locked, SheetRow $read, ?SavedListVerdict $matched): array
+    {
+        if ($locked->person_id !== null) {
+            return ['diff_fields' => $this->differing($read, $locked->person_id, $locked->link_source)];
+        }
+        // Linked or unlinked while the registry was read: what the user did stands.
+        if ($matched === null || ! $this->waitsForMatch($locked)) {
+            return [];
+        }
+        if ($matched->personId === null) {
+            return ['wait_reason' => $matched->reason];
+        }
+
+        return [
+            'person_id' => $matched->personId,
+            'link_source' => $matched->source,
+            'wait_reason' => null,
+            'diff_fields' => $this->differing($read, $matched->personId, $matched->source),
+        ];
+    }
+
+    /**
+     * The columns that really change, with those that are worked out from them.
+     *
+     * @param  array<string, string|null>  $values
+     * @return array<string, mixed>
+     */
+    private function changes(SavedListRow $row, array $values): array
+    {
+        $changes = [];
+        foreach (self::TEXTS as $column) {
+            if ($values[$column] !== $row->getAttribute($column)) {
+                $changes[$column] = $values[$column];
+            }
+        }
+        if (array_key_exists('name', $changes)) {
+            $changes['search_name'] = mb_substr(ArabicNormalizer::forSearch($changes['name']), 0, SavedListPlan::LENGTHS['search_name']);
+        }
+        if (array_key_exists('national_id_text', $changes)) {
+            $changes['national_id'] = $this->cells->id($changes['national_id_text'])['id'];
+        }
+
+        return $changes + $this->dateChange($row, $values['event_date']) + $this->cutChange($row, $changes);
+    }
+
+    /**
+     * A text without a date reads as «could not be read», so an emptied date takes the cell as written with it.
+     *
+     * @return array<string, string|null>
+     */
+    private function dateChange(SavedListRow $row, ?string $date): array
+    {
+        if ($row->event_date?->format('Y-m-d') === $date) {
+            return [];
+        }
+
+        return $date === null ? ['event_date' => null, 'event_date_text' => null] : ['event_date' => $date];
+    }
+
+    /**
+     * A corrected value is whole again.
+     *
+     * @param  array<string, mixed>  $changes
+     * @return array<string, list<string>|null>
+     */
+    private function cutChange(SavedListRow $row, array $changes): array
+    {
+        $cut = $row->cut_fields ?? [];
+        $left = array_values(array_diff($cut, array_keys($changes)));
+
+        return $left === $cut ? [] : ['cut_fields' => $left === [] ? null : $left];
+    }
+
+
 
     /** @return string|null the error key when nobody can be added from this row */
     private function blocked(SavedListRow $row): ?string
@@ -236,11 +359,10 @@ class SavedListRowService
 
     private function add(SavedListRow $row, bool $withId): int
     {
-        $governorateId = $this->lookups->resolve($row->governorate_text, null, null)['governorate_id'];
         $taskId = $this->writer->orgTaskIds([$row->task_text])[(string) $row->task_text] ?? null;
 
         try {
-            return (int) $this->writer->add($row, $governorateId, $taskId, $withId)->getKey();
+            return (int) $this->writer->add($this->planner->storedRow($row), $taskId, $withId)->getKey();
         } catch (ValidationException $e) {
             // The page shows the errors of the row, not those of the person form's fields.
             throw ValidationException::withMessages(['row' => $e->validator->errors()->first()]);

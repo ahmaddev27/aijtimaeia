@@ -2,7 +2,6 @@
 
 use App\Enums\AuditEvent;
 use App\Enums\Currency;
-use App\Enums\SavedListKind;
 use App\Enums\SavedListLinkSource;
 use App\Enums\SavedListWaitReason;
 use App\Models\CaseStudy;
@@ -22,7 +21,11 @@ uses(RefreshDatabase::class);
 
 beforeEach(fn () => app(LookupMapCache::class)->forgetAll());
 
-const SL_EXPORT_HEADINGS = ['م', 'الاسم في الملف', 'رقم الهوية في الملف', 'الجوال', 'تاريخ الاستشهاد', 'المهمة', 'المحافظة', 'الحالة', 'طريقة الربط أو سبب التعليق', 'الاسم في الهيكل', 'رقم الهوية في الهيكل', 'المحافظة في الهيكل', 'القاطع', 'المنطقة', 'المهمة في الهيكل'];
+const SL_EXPORT_HEADINGS = [
+    'م', 'الاسم في الملف', 'رقم الهوية في الملف', 'الجوال', 'جوال آخر', 'التاريخ', 'المهمة', 'المحافظة', 'القاطع في الملف',
+    'المنطقة في الملف', 'الجنس', 'الحالة', 'طريقة الربط أو سبب التعليق', 'ما يختلف عن الهيكل', 'الاسم في الهيكل',
+    'رقم الهوية في الهيكل', 'المحافظة في الهيكل', 'القاطع', 'المنطقة', 'المهمة في الهيكل',
+];
 
 const SL_EXPORT_AID_HEADINGS = ['عدد المساعدات', 'تاريخ آخر مساعدة', 'ملاحظة'];
 
@@ -34,7 +37,7 @@ function slExportUser(array $extra = []): User
 /** @param  list<array<string, mixed>>  $rows */
 function slExportList(array $rows): SavedList
 {
-    $list = SavedList::query()->create(['name' => 'كشف التنزيل', 'name_key' => 'كشف التنزيل', 'kind' => SavedListKind::Martyrs]);
+    $list = SavedList::query()->create(['name' => 'كشف التنزيل', 'name_key' => 'كشف التنزيل']);
     $file = $list->files()->create(['file_sha256' => str_repeat('a', 64), 'sheet_index' => 0, 'file_name' => 'list.xlsx', 'rows_count' => count($rows)]);
 
     foreach ($rows as $index => $row) {
@@ -99,15 +102,19 @@ it('shows the ID the registry keeps as it was written', function () {
 
     $rows = slExportRows(slExportUser(), slExportList([slExportLinked($person)]));
 
-    expect($rows[1][10])->toBe('12345');
+    expect($rows[1][15])->toBe('12345');
 });
 
 it('writes no date for a row whose date the user emptied', function () {
     $list = slExportList([['name' => 'نادر الطويل', 'event_date' => '2024-03-05', 'event_date_text' => '05-03-2024', 'wait_reason' => SavedListWaitReason::ShortName]]);
 
-    app(SavedListRowService::class)->changeDate($list->id, (int) $list->rows()->value('id'), null);
+    app(SavedListRowService::class)->edit($list->id, (int) $list->rows()->value('id'), [
+        'name' => 'نادر الطويل', 'national_id_text' => null, 'phone_text' => null, 'phone_secondary_text' => null,
+        'governorate_text' => null, 'sector_text' => null, 'region_text' => null, 'task_text' => null,
+        'gender_text' => null, 'event_date' => null,
+    ], slExportUser());
 
-    expect(slExportRows(slExportUser(), $list)[1][4])->toBe('');
+    expect(slExportRows(slExportUser(), $list)[1][5])->toBe('');
 });
 
 it('writes what the file said beside what the registry holds, row by row', function () {
@@ -130,14 +137,17 @@ it('writes what the file said beside what the registry holds, row by row', funct
 
     expect($rows)->toHaveCount(4)
         ->and($rows[0])->toBe(SL_EXPORT_HEADINGS)
-        ->and(array_slice($rows[1], 0, 12))->toBe([
+        ->and(array_slice($rows[1], 0, 17))->toBe([
             1, 'باسم نادر الزيتوني',
             '012345678', // @fake-pii
             '0590000001', // @fake-pii
-            '01-05-2024', 'مهمة تجريبية', 'كما في الملف', 'مربوط', 'برقم الهوية', 'باسم نادر الزيتوني', $linked->national_id, $governorate->name,
+            '', '01-05-2024', 'مهمة تجريبية', 'كما في الملف', '', '', '', 'موجود في الهيكل', 'برقم الهوية', '',
+            'باسم نادر الزيتوني', $linked->national_id, $governorate->name,
         ])
-        ->and(array_slice($rows[2], 0, 11))->toBe([2, 'نادر الطويل', '', '', 'قبل العيد', '', '', 'بانتظار التأكيد', 'الاسم أقل من ثلاثة أسماء', '', ''])
-        ->and($rows[3][7])->toBe('محذوف من الهيكل');
+        ->and(array_slice($rows[2], 0, 16))->toBe([
+            2, 'نادر الطويل', '', '', '', 'قبل العيد', '', '', '', '', '', 'يحتاج اختياراً', 'الاسم أقل من ثلاثة أسماء', '', '', '',
+        ])
+        ->and($rows[3][11])->toBe('محذوف من الهيكل');
 });
 
 it('adds the aid columns only for a user who may see case studies', function () {
@@ -154,9 +164,9 @@ it('adds the aid columns only for a user who may see case studies', function () 
     $rows = slExportRows(slExportUser(['case_studies.view']), $list);
 
     expect($rows[0])->toBe([...SL_EXPORT_HEADINGS, ...SL_EXPORT_AID_HEADINGS])
-        ->and($rows[1][15])->toBe(1)
-        ->and($rows[1][16])->toBe('10-03-2026')
-        ->and(array_slice($rows[2], 15))->toBe(['', '', '']);
+        ->and($rows[1][20])->toBe(1)
+        ->and($rows[1][21])->toBe('10-03-2026')
+        ->and(array_slice($rows[2], 20))->toBe(['', '', '']);
 });
 
 it('audits the download as one export without a name', function () {

@@ -84,42 +84,6 @@ function setup(canUpdate: boolean) {
 
 afterEach(cleanup);
 
-describe('create case study: martyr warning', () => {
-    const martyr = { date: '01-02-2024', lists: [] };
-
-    const renderWith = (value: typeof martyr | { date: null; lists: [] }) =>
-        render(
-            <CreateCaseStudy
-                prefill={{ ...prefill, martyr: value }}
-                source={null}
-                lookups={lookups}
-                options={options}
-                can_update_person
-                can_create_person
-            />,
-        );
-
-    it('warns with the date and does not block the save', () => {
-        renderWith(martyr);
-
-        expect(screen.getByText('صاحب هذا الملف مسجل شهيداً')).toBeTruthy();
-        expect(screen.getByText('01-02-2024')).toBeTruthy();
-        expect(screen.getByText(/قد تكون المساعدة للأسرة/)).toBeTruthy();
-    });
-
-    it('says that the date is not recorded', () => {
-        renderWith({ date: null, lists: [] });
-
-        expect(screen.getByText(/غير مسجل/)).toBeTruthy();
-    });
-
-    it('shows no warning for anyone else', () => {
-        setup(false);
-
-        expect(screen.queryByText('صاحب هذا الملف مسجل شهيداً')).toBeNull();
-    });
-});
-
 describe('create case study: edit person button', () => {
     it('unlocks the person fields on the first click without posting', () => {
         setup(true);

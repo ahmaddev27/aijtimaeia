@@ -911,7 +911,6 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 |---|---|---|
 | `name` | `string(150)` | اسم الكشف |
 | `name_key` | `string(150)` `utf8mb4_bin` | الاسم بعد التوحيد؛ فريد `uq_saved_lists_name` |
-| `kind` | `string(20)` `ascii_bin` | `SavedListKind`، ولا يتغير بعد الحفظ |
 | `created_by` | FK `SET NULL` | `idx_saved_lists_created_by` |
 
 **`saved_list_files`**
@@ -935,13 +934,15 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | `national_id`, `national_id_text`, `phone_text` | `string` null | الرقم المقروء، ونصا الملف |
 | `event_date`, `event_date_text` | `date` null و`string(40)` null | |
 | `task_text`, `governorate_text` | `string` null | |
+| `phone_secondary_text`, `sector_text`, `region_text`, `gender_text` | `string(60)`، `string(100)`، `string(100)`، `string(20)` null | باقي أعمدة الملف كما كُتبت |
 | `cut_fields` | `json` null | أسماء الأعمدة التي قُص نصها |
+| `diff_fields` | `json` null | الحقول التي يختلف فيها السطر المربوط عن الهيكل عند آخر مقارنة؛ الفارغ يعني لا اختلاف أو أنه حُسم. قراءة سطر واحد تحسبها من الحالي |
 | `person_id` | FK `RESTRICT`، null | `idx_saved_list_rows_person` |
 | `link_source`, `wait_reason` | `string` `ascii_bin` null | `SavedListLinkSource` و`SavedListWaitReason` |
 
-قاعدة: `person_id` فارغ ⇔ `link_source` فارغ ⇔ `wait_reason` غير فارغ. لا فريد على (الكشف، الشخص)، فقد يتكرر الشخص في كشف. الفهرس `idx_saved_list_rows_waiting` (`saved_list_id`, `wait_reason`). علامة «شهيد» تُشتق من الأسطر المربوطة في كشوفات `martyrs` ولا تُخزَّن.
+قاعدة: `person_id` فارغ ⇔ `link_source` فارغ ⇔ `wait_reason` غير فارغ. لا فريد على (الكشف، الشخص)، فقد يتكرر الشخص في كشف. الفهرس `idx_saved_list_rows_waiting` (`saved_list_id`, `wait_reason`).
 
-الـ migrations: `2026_12_26_100001_create_saved_lists_tables` (ثلاثة جداول جديدة، بلا تغيير جدول قائم) و`2026_12_26_100002_add_saved_lists_permissions` (بيانات فقط).
+الـ migrations: `2026_12_26_100001_create_saved_lists_tables` (ثلاثة جداول جديدة، بلا تغيير جدول قائم) و`2026_12_26_100002_add_saved_lists_permissions` (بيانات فقط)، ثم `2026_12_28_100001_widen_saved_list_tables` (أعمدة `saved_list_rows` الجديدة، ويصبح `saved_lists.kind` يقبل الفارغ) و`2026_12_28_100002_drop_saved_list_kind` (يُنفَّذ بعد تشغيل الكود الجديد). للكشف اسم فقط، بلا نوع.
 
 ---
 
@@ -1709,7 +1710,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | Q31 | الكشوفات المحفوظة: قائمة الكشوفات وأعداد صفحتها | `SELECT * FROM saved_lists ORDER BY id DESC LIMIT ?` ثم تجميع `saved_list_rows WHERE saved_list_id IN (...)` | `PRIMARY` و`idx_saved_list_rows_list` | `type=index`/`range`/`ref` |
 | Q32 | أسطر كشف بترتيبها (صفحة، ودفعات 500 للتنزيل) | `SELECT * FROM saved_list_rows WHERE saved_list_id = ? [AND id > ?] ORDER BY id LIMIT ?` | `idx_saved_list_rows_list` (مفروض في الدفعات بـ `FORCE INDEX`) | `type=ref`/`range` |
 | Q33 | الأسطر المعلقة في كشف | `... WHERE saved_list_id = ? AND wait_reason IS NOT NULL` | `idx_saved_list_rows_waiting` | `type=range` |
-| Q34 | أسطر الشهداء لشخص (علامة «شهيد») | `saved_list_rows JOIN saved_lists WHERE person_id = ? AND saved_lists.kind = 'martyrs'` | `idx_saved_list_rows_person` ثم `PRIMARY` | `type=ref` و`eq_ref` |
+| Q34 | الأسطر المختلفة عن الهيكل في كشف | `... WHERE saved_list_id = ? AND diff_fields IS NOT NULL` | `idx_saved_list_rows_list` | `type=ref`/`range` |
 | Q35 | هل حُفظت الورقة | `SELECT * FROM saved_list_files WHERE file_sha256 = ? AND sheet_index = ?` | `uq_saved_list_files_sheet` | `type=const` |
 | Q36 | هل الاسم مستعمل | `SELECT 1 FROM saved_lists WHERE name_key = ?` | `uq_saved_lists_name` | `type=const` |
 | Q37 | محذوفون بالاسم نفسه (دفعات) | `SELECT search_name FROM persons WHERE (deleted_at IS NOT NULL) = 1 AND search_name IN (...)` | `idx_persons_is_deleted` | `type=ref` |
@@ -1839,7 +1840,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `auth` | دخول ناجح/فاشل (اسم المستخدم المحاول لا يُسجَّل إن لم يكن موجوداً)، خروج، قفل |
 | `user` | إنشاء، تعطيل، إعادة كلمة سر، تغيير الأدوار والصلاحيات |
 | `settings` | تعديل (بلا قيمة صورة الترويسة) |
-| `person` (موضوع «كشف محفوظ») | حفظ كشف (`imported`) بنوعه وأعداده، وتعديل اسمه (قديم وجديد)، وربط سطر أو إضافته أو فك ربطه أو حذفه أو تعديل تاريخه (الإجراء ورقم السطر والسجل)، وحذف الكشف (الأعداد). لا اسم أي شخص. الأشخاص المضافون لهم قيد `created` العادي |
+| `person` (موضوع «كشف محفوظ») | حفظ كشف (`imported`) بأعداده، وتعديل اسمه (قديم وجديد)، وربط سطر أو إضافته أو فك ربطه أو تعديله أو حذفه، واعتماد بيانات الملف أو إبقاء بيانات الهيكل (الإجراء ورقم السطر والسجل)، والإجراءات الجماعية (الأعداد)، وحذف الكشف (الأعداد). لا اسم أي شخص. الأشخاص المضافون لهم قيد `created` العادي |
 | `lookup` | تعديل قيم مرجعية |
 | `data_review` | حل مراجعة |
 | `import` | بداية ونهاية تشغيلة (الأعداد فقط) |

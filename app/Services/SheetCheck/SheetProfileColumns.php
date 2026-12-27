@@ -2,9 +2,9 @@
 
 namespace App\Services\SheetCheck;
 
-use App\Enums\SavedListKind;
+use App\Services\Import\HeaderSynonyms;
 
-/** Which columns a kind of upload is about, and the words their headers are written with. */
+/** Which columns an upload is about, and the words their headers are written with. */
 final readonly class SheetProfileColumns
 {
     private const PAYMENT_WORDS = [
@@ -35,44 +35,29 @@ final readonly class SheetProfileColumns
 
     private const TASK_WORDS = ['المهمة', 'مهمة'];
 
-    /** A martyrs list also writes other dates, so a bare «تاريخ» says nothing there. */
+    /** Beside the usual words, so a list of martyrs keeps its date. */
     private const MARTYRDOM_WORDS = ['الاستشهاد', 'استشهاد', 'استشهاده', 'استشهادها', 'الارتقاء', 'ارتقاء'];
 
     /** «يوم الاستشهاد» and «ت. الاستشهاد» tell when, «ظروف الاستشهاد» does not. */
     private const DATE_PARTS = ['يوم', 'شهر', 'سنة', 'عام', 'ت'];
 
-    private const MARTYRS = ['الشهيد', 'شهيد', 'الشهيدة', 'شهيدة', 'الشهداء', 'شهداء'];
-
-    /** «اسم الأب الشهيد» is the martyr, «اسم أب الشهيد» and «اسم قائد الشهيد» are not. */
-    private const AROUND_A_MARTYR = [
-        'الأخ', 'الأخت', 'الشقيق', 'الشقيقة', 'الأب', 'الوالد', 'الأم', 'الوالدة', 'الابن', 'الابنة', 'البنت', 'الزوج', 'الزوجة',
-        'الطفل', 'الطفلة', 'الرضيع', 'الشاب', 'القائد', 'البطل', 'المجاهد', 'المفقود', 'المرحوم',
-    ];
-
-    /** Beside a martyr, what follows a column of kinship is about the relative. */
-    private const KINSHIP = ['القرابة', 'قرابة', 'صلة القرابة', 'صلة قرابة', 'درجة القرابة'];
-
-    /** What a general list may call the people in it. */
+    /** What a saved list may call the people in it. */
     private const PEOPLE = ['المستفيد', 'العضو', 'المواطن', 'الجريح', 'الأسير', 'الطالب', 'المريض'];
 
     /**
      * @param  array<string, list<string>>  $words  role => words or phrases a header may hold; the name is told by its own rules
      * @param  list<string>  $optional  the roles taken by their header alone, in the order they claim a column
      * @param  array<string, list<string>>  $beside  role => what else its header may say while it is surely about the listed person
-     * @param  list<string>  $byPlace  the optional roles whose plain header is about the name it stands behind
      * @param  list<string>|null  $listed  the words that name whom the list is about, null as long as nothing has told it
      * @param  list<string>  $around  what a header may add to those words while it is still about them
-     * @param  list<string>  $others  what tells of somebody else in this kind of list only
      */
     private function __construct(
         private array $words,
         private array $optional,
         private bool $list,
         private array $beside = [],
-        private array $byPlace = [],
         private ?array $listed = null,
         private array $around = [],
-        private array $others = [],
     ) {}
 
     /** The columns of the sheet check. */
@@ -82,15 +67,18 @@ final readonly class SheetProfileColumns
     }
 
     /** The columns of a saved list. */
-    public static function savedList(SavedListKind $kind): self
+    public static function savedList(): self
     {
-        $martyrs = $kind === SavedListKind::Martyrs;
         $words = [
             'id' => self::PAYMENT_WORDS['id'],
-            'governorate' => self::PAYMENT_WORDS['governorate'],
             'phone' => self::PHONE_WORDS,
+            'phone_secondary' => [...HeaderSynonyms::labels('phone_secondary'), 'جوال تيار', 'جوال بديل', 'جوال إضافي'],
+            'governorate' => self::PAYMENT_WORDS['governorate'],
+            'sector' => HeaderSynonyms::labels('sector'),
+            'region' => HeaderSynonyms::labels('region'),
             'task' => self::TASK_WORDS,
-            'date' => $martyrs ? self::MARTYRDOM_WORDS : self::PAYMENT_WORDS['date'],
+            'gender' => HeaderSynonyms::labels('gender'),
+            'date' => [...self::PAYMENT_WORDS['date'], ...self::MARTYRDOM_WORDS],
         ];
         $beside = [
             'name' => self::OWN_NAME_WORDS,
@@ -98,27 +86,21 @@ final readonly class SheetProfileColumns
             'phone' => self::OWN_PHONE_WORDS,
             'date' => self::DATE_PARTS,
         ];
-        // The date claims first: «تاريخ المهمة» is a date, not a task.
-        $optional = ['governorate', 'date', 'phone', 'task'];
+        // The date claims first: «تاريخ المهمة» is a date, not a task. A second phone before the first: it says «جوال» too.
+        $optional = ['governorate', 'date', 'phone_secondary', 'phone', 'sector', 'region', 'task', 'gender'];
 
-        // The phone behind the name of a wife is still the family's, but not that of a martyr.
-        return $martyrs
-            ? new self($words, $optional, true, $beside, ['phone'], self::MARTYRS, self::AROUND_A_MARTYR, self::KINSHIP)
-            : new self($words, $optional, true, $beside);
+        return new self($words, $optional, true, $beside);
     }
 
     /**
-     * The same columns after the name header was read: «اسم الأرملة» makes it a list of widows. A kind that tells by
-     * itself whom it is about stays with that.
+     * The same columns after the name header was read: «اسم الأرملة» makes it a list of widows.
      *
      * @param  list<string>  $listed
      * @param  list<string>  $around  what else that header says: «الشهيد» in «اسم أرملة الشهيد»
      */
     public function about(array $listed, array $around): self
     {
-        return $this->listed !== null
-            ? $this
-            : new self($this->words, $this->optional, $this->list, $this->beside, $this->byPlace, $listed, $around, $this->others);
+        return new self($this->words, $this->optional, $this->list, $this->beside, $listed, $around);
     }
 
     /** @return list<string> the name first, then the roles that have header words */
@@ -149,11 +131,6 @@ final readonly class SheetProfileColumns
         return $beside !== null && $mayNameThem ? [...$beside, ...self::PEOPLE] : $beside;
     }
 
-    public function goesByPlace(string $role): bool
-    {
-        return in_array($role, $this->byPlace, true);
-    }
-
     /** @return list<string>|null */
     public function listed(): ?array
     {
@@ -164,12 +141,6 @@ final readonly class SheetProfileColumns
     public function around(): array
     {
         return $this->around;
-    }
-
-    /** @return list<string> */
-    public function others(): array
-    {
-        return $this->others;
     }
 
     public function isList(): bool

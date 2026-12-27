@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Permission;
-use App\Enums\SavedListKind;
 use App\Http\Requests\SavedLists\RenameSavedListRequest;
 use App\Http\Requests\SavedLists\SaveSavedListRequest;
 use App\Http\Requests\SavedLists\ShowSavedListRequest;
@@ -43,17 +42,12 @@ class SavedListController extends Controller
         return $this->page($request, 'saved-lists/create', [
             'maxBytes' => SheetFile::MAX_KILOBYTES * 1024,
             'maxRows' => SheetFile::MAX_PEOPLE,
-            'kinds' => array_map(fn (SavedListKind $kind): array => [
-                'value' => $kind->value,
-                'label' => $kind->label(),
-                'date_label' => $kind->dateLabel(),
-            ], SavedListKind::cases()),
         ]);
     }
 
     public function preview(UploadSavedListRequest $request, SavedListImportService $imports): JsonResponse
     {
-        $preview = $imports->preview($request->filePath(), $request->kind(), $request->options(), $request->user());
+        $preview = $imports->preview($request->filePath(), $request->options(), $request->user());
 
         return response()->json($preview, 200, self::NO_STORE);
     }
@@ -63,7 +57,6 @@ class SavedListController extends Controller
         $list = $imports->save(
             $request->filePath(),
             $request->listName(),
-            $request->kind(),
             $request->options(),
             $request->token(),
             $request->fileName(),

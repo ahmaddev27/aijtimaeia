@@ -9,7 +9,7 @@ use App\Support\PhoneNormalizer;
 
 /**
  * Below a list stand signatures and notes, between its rows the titles of groups, and some of them read like names. A
- * row that says nothing but a name is added only as far as the list itself is written like that.
+ * row that says nothing but a name is offered for adding only as far as the list itself is written like that.
  */
 final class SavedListStrayRowMatcher
 {
@@ -25,7 +25,7 @@ final class SavedListStrayRowMatcher
     public function apply(array $verdicts): array
     {
         foreach ($this->strays($verdicts) as $at => $verdict) {
-            if ($verdict->outcome === SavedListVerdict::ADD) {
+            if ($verdict->reason === SavedListWaitReason::NotInStructure) {
                 $verdicts[$at] = new SavedListVerdict($verdict->row, SavedListVerdict::WAIT, reason: SavedListWaitReason::NameOnly);
             }
         }
@@ -62,6 +62,7 @@ final class SavedListStrayRowMatcher
     {
         return $this->cells->digitCount($row->idText) === 0
             && PhoneNormalizer::extract($row->phoneText) === []
+            && PhoneNormalizer::extract($row->phoneSecondaryText) === []
             && $row->date === null
             && $row->governorateId === null;
     }

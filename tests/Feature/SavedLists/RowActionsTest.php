@@ -2,7 +2,6 @@
 
 use App\Enums\AuditEvent;
 use App\Enums\PersonSource;
-use App\Enums\SavedListKind;
 use App\Enums\SavedListLinkSource;
 use App\Enums\SavedListWaitReason;
 use App\Models\Person;
@@ -33,7 +32,7 @@ const ACTION_NAME = 'نادر بسام وليد الطويل';
 /** A waiting row of its own list. */
 function actionRow(array $attributes = [], string $listName = 'كشف تجريبي'): SavedListRow
 {
-    $list = SavedList::query()->create(['name' => $listName, 'name_key' => ArabicNormalizer::forSearch($listName), 'kind' => SavedListKind::General]);
+    $list = SavedList::query()->create(['name' => $listName, 'name_key' => ArabicNormalizer::forSearch($listName)]);
     $file = $list->files()->create(['file_sha256' => hash('sha256', $listName), 'sheet_index' => 0, 'file_name' => 'list.xlsx']);
     $name = $attributes['name'] ?? ACTION_NAME;
 
@@ -47,6 +46,25 @@ function actionRow(array $attributes = [], string $listName = 'كشف تجريب
 function actionPerson(array $attributes = [], string $name = 'محمد احمد سالم النجار'): Person
 {
     return Person::factory()->create(['full_name' => $name, 'search_name' => ArabicNormalizer::forSearch($name), ...$attributes]);
+}
+
+/**
+ * The row as it stands, with the given values corrected.
+ *
+ * @param  array<string, string|null>  $values
+ */
+function actionEdit(SavedListRow $row, array $values): void
+{
+    $stored = $row->fresh();
+    $now = ['event_date' => $stored->event_date?->format('Y-m-d')];
+    foreach ([
+        'name', 'national_id_text', 'phone_text', 'phone_secondary_text', 'governorate_text', 'sector_text',
+        'region_text', 'task_text', 'gender_text',
+    ] as $column) {
+        $now[$column] = $stored->getAttribute($column);
+    }
+
+    app(SavedListRowService::class)->edit($row->saved_list_id, $row->id, [...$now, ...$values], auth()->user());
 }
 
 /** @param  Closure(): mixed  $action */
@@ -177,7 +195,7 @@ it('gives no hint when every match is shown', function () {
 it('empties the cell as written together with a date the user empties', function () {
     $row = actionRow(['event_date' => '2024-03-05', 'event_date_text' => '05-03-2024']);
 
-    $this->service->changeDate($row->saved_list_id, $row->id, null);
+    actionEdit($row, ['event_date' => null]);
 
     $shown = app(SavedListService::class)->show($row->saved_list_id, ['q' => null, 'status' => null, 'aid' => null, 'per_page' => 50], $this->user);
     expect($row->fresh()->event_date)->toBeNull()
@@ -188,7 +206,7 @@ it('empties the cell as written together with a date the user empties', function
 it('keeps an unread text when a row without a date is saved without one', function () {
     $row = actionRow(['event_date_text' => '2024']);
 
-    $this->service->changeDate($row->saved_list_id, $row->id, null);
+    actionEdit($row, ['event_date' => null]);
 
     expect($row->fresh()->event_date_text)->toBe('2024')
         ->and(actionAudit($row))->toBe([]);
@@ -211,13 +229,27 @@ it('unties, redates and removes a row, and leaves the person', function () {
     expect($row->fresh()->wait_reason)->toBe(SavedListWaitReason::Unlinked)
         ->and($row->fresh()->link_source)->toBeNull();
 
-    $this->service->changeDate($row->saved_list_id, $row->id, '2024-05-01');
+    actionEdit($row, ['event_date' => '2024-05-01']);
     expect($row->fresh()->event_date?->format('Y-m-d'))->toBe('2024-05-01');
 
     $this->service->remove($row->saved_list_id, $row->id);
     expect($row->fresh())->toBeNull()
         ->and($person->fresh()->trashed())->toBeFalse()
-        ->and(array_column(actionAudit($row), 'action'))->toBe(['unlink', 'date', 'remove']);
+        ->and(array_column(actionAudit($row), 'action'))->toBe(['unlink', 'edit', 'remove']);
+});
+
+it('matches a waiting row again once it is corrected, but not one the user unlinked', function () {
+    $person = actionPerson(['national_id' => FakeNationalId::withChecksum()]);
+    $waiting = actionRow(['name' => $person->full_name]);
+    $unlinked = actionRow(['name' => $person->full_name, 'wait_reason' => SavedListWaitReason::Unlinked], 'كشف آخر');
+
+    actionEdit($waiting, ['national_id_text' => $person->national_id]);
+    actionEdit($unlinked, ['national_id_text' => $person->national_id]);
+
+    expect($waiting->fresh()->person_id)->toBe($person->id)
+        ->and($waiting->fresh()->link_source)->toBe(SavedListLinkSource::Id)
+        ->and($unlinked->fresh()->person_id)->toBeNull()
+        ->and($unlinked->fresh()->wait_reason)->toBe(SavedListWaitReason::Unlinked);
 });
 
 it('answers not found for a row of another list', function () {
@@ -237,7 +269,7 @@ it('deletes a list with its rows and nobody else, and records counts only', func
     expect(SavedList::query()->count())->toBe(0)
         ->and(SavedListRow::query()->count())->toBe(0)
         ->and($person->fresh()->trashed())->toBeFalse()
-        ->and($entry->properties->toArray())->toEqual(['rows' => 1, 'linked' => 0, 'added' => 1, 'waiting' => 0]);
+        ->and($entry->properties->toArray())->toEqual(['rows' => 1, 'ok' => 1, 'differs' => 0, 'missing' => 0, 'choose' => 0]);
 });
 
 it('renames a list to a free name only', function () {

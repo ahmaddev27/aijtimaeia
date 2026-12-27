@@ -13,6 +13,7 @@ import { useLastPageRedirect } from '@/hooks/use-last-page-redirect';
 import { useListVisit } from '@/hooks/use-list-visit';
 import AppLayout from '@/layouts/app-layout';
 import { formatNumber } from '@/lib/format';
+import { STATUS_LABELS } from '@/lib/saved-lists';
 import type { ListItem, Paginated } from '@/lib/saved-lists';
 import { create, index, show } from '@/routes/saved-lists';
 import type { BreadcrumbItem } from '@/types';
@@ -25,9 +26,10 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: TITLE, href: index() }];
 
 const HEADERS = [
     'الاسم',
-    'النوع',
     'الأسماء',
-    'بانتظار التأكيد',
+    STATUS_LABELS.differs,
+    STATUS_LABELS.missing,
+    STATUS_LABELS.choose,
     'أنشأه',
     'التاريخ',
 ];
@@ -35,11 +37,7 @@ const HEADERS = [
 const LINK_CLASS =
     'inline-flex min-h-11 min-w-11 items-center font-medium [overflow-wrap:anywhere] text-primary underline-offset-4 hover:underline';
 
-function KindBadge({ kind }: { kind: ListItem['kind'] }) {
-    return <Badge variant="neutral">{kind.label}</Badge>;
-}
-
-function Waiting({ total }: { total: number }) {
+function Open({ total }: { total: number }) {
     return total > 0 ? (
         <Badge variant="warning">{formatNumber(total)}</Badge>
     ) : (
@@ -56,13 +54,16 @@ function ListTableRow({ list }: { list: ListItem }) {
                 </Link>
             </Td>
             <Td>
-                <KindBadge kind={list.kind} />
-            </Td>
-            <Td>
                 <LtrText>{formatNumber(list.rows)}</LtrText>
             </Td>
             <Td>
-                <Waiting total={list.waiting} />
+                <Open total={list.differs} />
+            </Td>
+            <Td>
+                <Open total={list.missing} />
+            </Td>
+            <Td>
+                <Open total={list.choose} />
             </Td>
             <Td>{list.created_by ?? '—'}</Td>
             <Td>
@@ -75,15 +76,14 @@ function ListTableRow({ list }: { list: ListItem }) {
 function ListCard({ list }: { list: ListItem }) {
     return (
         <li className="flex flex-col gap-2 rounded-xl border bg-card p-4 text-card-foreground">
-            <div className="flex items-center justify-between gap-2">
-                <Link href={show.url(list.id)} className={LINK_CLASS}>
-                    {list.name}
-                </Link>
-                <KindBadge kind={list.kind} />
-            </div>
+            <Link href={show.url(list.id)} className={LINK_CLASS}>
+                {list.name}
+            </Link>
             <p className="text-sm">
-                الأسماء: <LtrText>{formatNumber(list.rows)}</LtrText>، بانتظار
-                التأكيد: <Waiting total={list.waiting} />
+                الأسماء: <LtrText>{formatNumber(list.rows)}</LtrText>،{' '}
+                {STATUS_LABELS.differs}: <Open total={list.differs} />،{' '}
+                {STATUS_LABELS.missing}: <Open total={list.missing} />،{' '}
+                {STATUS_LABELS.choose}: <Open total={list.choose} />
             </p>
             <p className="text-sm text-muted-foreground">
                 أنشأه {list.created_by ?? '—'}،{' '}

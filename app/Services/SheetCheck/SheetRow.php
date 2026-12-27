@@ -31,6 +31,10 @@ final readonly class SheetRow
      * @param  string|null  $taskText  the task cell as written
      * @param  string|null  $dateText  the date cell as written, also when it could not be read
      * @param  string|null  $governorateText  the governorate cell as written, also when no governorate has that name
+     * @param  string|null  $phoneSecondaryText  the second phone cell as written
+     * @param  string|null  $sectorText  the sector cell as written
+     * @param  string|null  $regionText  the region cell as written
+     * @param  string|null  $genderText  the gender cell as written
      */
     public function __construct(
         public int $row,
@@ -48,5 +52,9 @@ final readonly class SheetRow
         public ?string $taskText = null,
         public ?string $dateText = null,
         public ?string $governorateText = null,
+        public ?string $phoneSecondaryText = null,
+        public ?string $sectorText = null,
+        public ?string $regionText = null,
+        public ?string $genderText = null,
     ) {}
 }

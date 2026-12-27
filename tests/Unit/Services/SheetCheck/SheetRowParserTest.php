@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\SavedListKind;
 use App\Services\Import\CaseStudies\CaseImportLookups;
 use App\Services\SheetCheck\RawSheet;
 use App\Services\SheetCheck\SheetCheckException;
@@ -190,7 +189,7 @@ it('does not take the title of a group in a saved list for a person', function (
     ];
     $roles = ['header' => 1, 'name' => 0];
 
-    $list = parseSheetRows($rows, $roles, SheetProfileColumns::savedList(SavedListKind::Martyrs));
+    $list = parseSheetRows($rows, $roles, SheetProfileColumns::savedList());
 
     expect(array_column($list['rows'], 'row'))->toBe([2, 4])
         ->and($list['ignored'])->toBe([['row' => 3, 'text' => $title]])
@@ -205,7 +204,7 @@ it('does not take the title of a group in a saved list for a person', function (
 ]);
 
 it('keeps a person of a saved list whose name looks like a title', function (string $name) {
-    $list = parseSheetRows([1 => [$name]], ['name' => 0], SheetProfileColumns::savedList(SavedListKind::Martyrs));
+    $list = parseSheetRows([1 => [$name]], ['name' => 0], SheetProfileColumns::savedList());
 
     expect(array_column($list['rows'], 'name'))->toBe([$name])
         ->and($list['ignored'])->toBe([]);
@@ -218,7 +217,7 @@ it('keeps a person of a saved list whose ID stands beside a name that reads like
     $rows = parseSheetRows(
         [1 => ['حي سالم المثال', FakeNationalId::withChecksum()]],
         ['name' => 0, 'id' => 1],
-        SheetProfileColumns::savedList(SavedListKind::General),
+        SheetProfileColumns::savedList(),
     );
 
     expect($rows['rows'])->toHaveCount(1);
@@ -226,7 +225,7 @@ it('keeps a person of a saved list whose ID stands beside a name that reads like
 
 it('leaves out what a saved list writes before a name', function (string $written) {
     $rows = [1 => [$written]];
-    $list = parseSheetRows($rows, ['name' => 0], SheetProfileColumns::savedList(SavedListKind::Martyrs));
+    $list = parseSheetRows($rows, ['name' => 0], SheetProfileColumns::savedList());
 
     expect($list['rows'][0]->name)->toBe('سامر خالد التجريبي')
         ->and($list['rows'][0]->key)->toBe('سامر خالد التجريبي')
@@ -244,7 +243,7 @@ it('leaves out what a saved list writes before a name', function (string $writte
 ]);
 
 it('keeps every letter of the name behind a form of address', function (string $written, string $name) {
-    $list = parseSheetRows([1 => [$written]], ['name' => 0], SheetProfileColumns::savedList(SavedListKind::Martyrs));
+    $list = parseSheetRows([1 => [$written]], ['name' => 0], SheetProfileColumns::savedList());
 
     expect($list['rows'][0]->name)->toBe($name);
 })->with([
@@ -254,7 +253,7 @@ it('keeps every letter of the name behind a form of address', function (string $
 ]);
 
 it('leaves the names of a saved list as they are written otherwise', function (string $name) {
-    $list = parseSheetRows([1 => [$name]], ['name' => 0], SheetProfileColumns::savedList(SavedListKind::Martyrs));
+    $list = parseSheetRows([1 => [$name]], ['name' => 0], SheetProfileColumns::savedList());
 
     expect($list['rows'][0]->name)->toBe($name);
 })->with([

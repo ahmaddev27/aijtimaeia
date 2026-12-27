@@ -5,7 +5,6 @@ import {
     render,
     screen,
     waitFor,
-    within,
 } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,7 +39,6 @@ vi.mock('@/components/option-select', () => ({
             disabled={props.disabled}
             onChange={(event) => props.onValueChange(event.target.value)}
         >
-            <option value="">—</option>
             {props.options.map((option) => (
                 <option key={option.value} value={option.value}>
                     {option.label}
@@ -58,6 +56,7 @@ vi.mock('@/routes/saved-lists', () => ({
 }));
 vi.mock('@/routes/saved-lists/rows', () => ({
     candidates: {},
+    differences: {},
     search: {},
 }));
 vi.mock('@/routes/case-studies', () => ({ lookupPerson: {} }));
@@ -84,26 +83,39 @@ const preview = (over: Partial<Preview> = {}): Preview => ({
         chosen: {
             name: 0,
             id: null,
-            governorate: null,
             phone: null,
+            phone_secondary: null,
+            governorate: null,
+            sector: null,
+            region: null,
             task: null,
+            gender: null,
             date: null,
         },
     },
     needs_columns: false,
     summary: {
-        rows: 3,
-        linked: 1,
-        added: 1,
-        waiting: 1,
+        rows: 4,
+        ok: 1,
+        differs: 1,
+        missing: 1,
+        choose: 1,
         ignored: 0,
         unread_dates: 0,
         cut: 0,
     },
     samples: {
-        linked: [{ row: 2, name: 'اسم موجود تجريبي', person: 'سجل تجريبي' }],
-        added: [{ row: 3, name: 'اسم جديد تجريبي', national_id: null }],
-        waiting: [{ row: 4, name: 'اسم معلق', reason: 'السطر بلا اسم' }],
+        ok: [{ row: 2, name: 'اسم موجود تجريبي', person: 'سجل تجريبي' }],
+        differs: [
+            {
+                row: 3,
+                name: 'اسم مختلف تجريبي',
+                person: 'سجل آخر تجريبي',
+                fields: ['الجوال'],
+            },
+        ],
+        missing: [{ row: 4, name: 'اسم جديد تجريبي', national_id: null }],
+        choose: [{ row: 5, name: 'اسم معلق', reason: 'السطر بلا اسم' }],
     },
     ignored: [],
     unread: [],
@@ -144,99 +156,60 @@ const twoColumns = () =>
     });
 
 function renderPage() {
-    render(
-        <SavedListCreate
-            maxBytes={5 * 1024 * 1024}
-            maxRows={5000}
-            kinds={[
-                {
-                    value: 'martyrs',
-                    label: 'شهداء',
-                    date_label: 'تاريخ الاستشهاد',
-                },
-                { value: 'general', label: 'عام', date_label: 'التاريخ' },
-            ]}
-        />,
-    );
+    render(<SavedListCreate maxBytes={5 * 1024 * 1024} maxRows={5000} />);
 }
 
-/** Renders, picks the kind and the file, and checks the names. */
+/** Renders, picks the file, and checks the names. */
 async function checked(...answers: Promise<Response>[]) {
     const fetchSpy = vi.fn();
     answers.forEach((answer) => fetchSpy.mockReturnValueOnce(answer));
     vi.stubGlobal('fetch', fetchSpy);
     renderPage();
-    set('#list-kind', 'martyrs');
-    fireEvent.change(document.querySelector('#sheet-file')!, {
-        target: { files: [upload] },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'فحص الأسماء' }));
+    fireEvent.change(fileInput(), { target: { files: [upload] } });
+    fireEvent.click(button('فحص الأسماء'));
     await screen.findByRole('heading', { name: 'نتيجة الفحص' });
 
     return fetchSpy;
 }
 
-const saveButton = () => screen.getByRole('button', { name: 'حفظ الكشف' });
-
-const confirmButton = () => button('حفظ وإضافة 1 إلى الهيكل');
-
-const columnsBox = () =>
-    screen.getByRole('checkbox', { name: 'الأعمدة صحيحة' });
-
-/** Opens the save dialog and ticks the columns, so that it can be confirmed. */
-function askToSave() {
-    fireEvent.click(saveButton());
-    fireEvent.click(columnsBox());
-}
-
-const takenLines = () =>
-    within(screen.getByRole('alertdialog'))
-        .getAllByRole('listitem')
-        .map((line) => line.textContent);
+const save = () => fireEvent.click(button('حفظ الكشف'));
 
 describe('SavedListCreate', () => {
-    it('asks for the kind and the file before anything is sent', () => {
+    it('asks for the file before anything is sent', () => {
         const fetchSpy = vi.fn();
         vi.stubGlobal('fetch', fetchSpy);
         renderPage();
 
-        fireEvent.click(screen.getByRole('button', { name: 'فحص الأسماء' }));
+        fireEvent.click(button('فحص الأسماء'));
 
-        expect(screen.getByText('اختر نوع الكشف.')).toBeTruthy();
         expect(screen.getByText('اختر ملف Excel.')).toBeTruthy();
         expect(fetchSpy).not.toHaveBeenCalled();
     });
 
-    it('shows the preview and guards the page from then on', async () => {
-        const fetchSpy = await checked(json(preview()));
+    it('shows the four results and guards the page from then on', async () => {
+        await checked(json(preview()));
 
-        const form = (fetchSpy.mock.calls[0][1] as { body: FormData }).body;
-        expect(form.get('kind')).toBe('martyrs');
-        expect(screen.getByText('موجود في الهيكل')).toBeTruthy();
-        expect(screen.getByText('سيضاف إلى الهيكل')).toBeTruthy();
-        expect(
-            screen.getByText('يمكن تأكيد الأسماء المعلقة بعد الحفظ'),
-        ).toBeTruthy();
+        for (const label of [
+            'موجود في الهيكل',
+            'بياناته مختلفة',
+            'غير موجود في الهيكل',
+            'يحتاج اختياراً',
+        ]) {
+            expect(screen.getByText(label)).toBeTruthy();
+        }
+
+        expect(screen.getByText(/يختلف: الجوال/)).toBeTruthy();
+        expect(screen.getByText(/الحفظ لا يغير شيئاً في الهيكل/)).toBeTruthy();
         expect(unsaved).toHaveBeenLastCalledWith(true);
     });
 
-    it('drops the preview when the kind changes', async () => {
-        await checked(json(preview()));
+    it('asks for a name before anything is saved', async () => {
+        const fetchSpy = await checked(json(preview()));
 
-        set('#list-kind', 'general');
-
-        expect(
-            screen.queryByRole('heading', { name: 'نتيجة الفحص' }),
-        ).toBeNull();
-    });
-
-    it('asks for a name before the confirmation', async () => {
-        await checked(json(preview()));
-
-        fireEvent.click(saveButton());
+        save();
 
         expect(screen.getByText('اكتب اسماً للكشف')).toBeTruthy();
-        expect(screen.queryByRole('alertdialog')).toBeNull();
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
 
     it('saves once with the token and goes to the list', async () => {
@@ -246,11 +219,7 @@ describe('SavedListCreate', () => {
         );
         set('#list-name', ' كشف تجريبي ');
 
-        askToSave();
-        expect(screen.getByRole('alertdialog').textContent).toContain(
-            'سيُضاف إلى الهيكل: 1. سيُربط بسجلات موجودة: 1.',
-        );
-        const confirm = confirmButton();
+        const confirm = button('حفظ الكشف');
         fireEvent.click(confirm);
         fireEvent.click(confirm);
 
@@ -258,64 +227,11 @@ describe('SavedListCreate', () => {
             expect(inertia.router.visit).toHaveBeenCalledWith('/saved-lists/7'),
         );
         expect(fetchSpy).toHaveBeenCalledTimes(2);
-        const form = (fetchSpy.mock.calls[1][1] as { body: FormData }).body;
+        const form = bodyOf(fetchSpy, 1);
         expect(form.get('name')).toBe('كشف تجريبي');
         expect(form.get('token')).toBe('b'.repeat(64));
         expect(form.get('file_sha256')).toBe('a'.repeat(64));
-    });
-
-    it('keeps the confirmation off until the columns are ticked, on every opening', async () => {
-        const fetchSpy = await checked(json(preview()));
-        set('#list-name', 'كشف تجريبي');
-
-        fireEvent.click(saveButton());
-        expect(confirmButton().disabled).toBe(true);
-        fireEvent.click(columnsBox());
-        expect(confirmButton().disabled).toBe(false);
-
-        fireEvent.click(button('إلغاء'));
-        fireEvent.click(saveButton());
-
-        expect(columnsBox().getAttribute('aria-checked')).toBe('false');
-        expect(confirmButton().disabled).toBe(true);
-        fireEvent.click(confirmButton());
-        expect(fetchSpy).toHaveBeenCalledTimes(1);
-    });
-
-    it('names every taken column with its letter, heading and an example', async () => {
-        const { columns } = preview();
-        const column = (
-            index: number,
-            letter: string,
-            header: string | null,
-            samples: string[],
-        ) => ({ index, letter, header, samples });
-        await checked(
-            json(
-                preview({
-                    columns: {
-                        ...columns,
-                        list: [
-                            column(0, 'A', 'الاسم', ['اسم تجريبي']),
-                            column(1, 'B', 'تاريخ الاستشهاد', ['2030-01-01']),
-                            column(2, 'C', null, []),
-                        ],
-                        chosen: { ...columns.chosen, date: 1, task: 2 },
-                    },
-                }),
-            ),
-        );
-        set('#list-name', 'كشف تجريبي');
-
-        fireEvent.click(saveButton());
-
-        expect(takenLines()).toEqual([
-            'الاسم: العمود A (الاسم)، مثال: اسم تجريبي',
-            'الهوية: بدون',
-            'المهمة: العمود C',
-            'تاريخ الاستشهاد: العمود B (تاريخ الاستشهاد)، مثال: 2030-01-01',
-        ]);
-        expect(screen.getByText('2030-01-01').getAttribute('dir')).toBe('ltr');
+        expect(form.has('kind')).toBe(false);
     });
 
     it('shows a taken name under its field and keeps the preview', async () => {
@@ -325,8 +241,7 @@ describe('SavedListCreate', () => {
         );
         set('#list-name', 'كشف تجريبي');
 
-        askToSave();
-        fireEvent.click(confirmButton());
+        save();
 
         expect(await screen.findByText('يوجد كشف بهذا الاسم')).toBeTruthy();
         expect(
@@ -346,12 +261,9 @@ describe('SavedListCreate', () => {
         fireEvent.click(button('تعديل'));
         set('#sheet-column-name', '1');
         fireEvent.click(button('افحص حسب اختياري'));
-        await waitFor(() =>
-            expect(saveButton()).toHaveProperty('disabled', false),
-        );
+        await waitFor(() => expect(button('حفظ الكشف').disabled).toBe(false));
 
-        askToSave();
-        fireEvent.click(confirmButton());
+        save();
 
         expect(await screen.findByText(message)).toBeTruthy();
         expect(
@@ -412,7 +324,6 @@ describe('SavedListCreate', () => {
             vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
         );
         renderPage();
-        set('#list-kind', 'martyrs');
         const input = fileInput();
         fireEvent.change(input, { target: { files: [upload] } });
 
@@ -430,8 +341,7 @@ describe('SavedListCreate', () => {
         set('#list-name', 'كشف تجريبي');
         const input = fileInput();
 
-        askToSave();
-        fireEvent.click(confirmButton());
+        save();
 
         expect(
             await screen.findByText(/لم يُحفظ، وبعدها اختر الملف من جديد/),
@@ -448,8 +358,7 @@ describe('SavedListCreate', () => {
         set('#list-name', 'كشف تجريبي');
         const input = fileInput();
 
-        askToSave();
-        fireEvent.click(confirmButton());
+        save();
 
         await screen.findByText(message);
         expect(actionBar().textContent).toContain(message);
@@ -464,8 +373,7 @@ describe('SavedListCreate', () => {
         );
         set('#list-name', 'كشف تجريبي');
 
-        askToSave();
-        fireEvent.click(confirmButton());
+        save();
 
         await screen.findByText(message);
         expect(actionBar().textContent).not.toContain(message);
@@ -480,8 +388,7 @@ describe('SavedListCreate', () => {
             }),
         );
         set('#list-name', 'كشف تجريبي');
-        askToSave();
-        fireEvent.click(confirmButton());
+        save();
 
         cleanup();
         answer(new Response(JSON.stringify({ redirect: '/saved-lists/7' })));
@@ -534,56 +441,6 @@ describe('SavedListCreate', () => {
         }
     });
 
-    it('warns that a list of martyrs would be saved without its dates', async () => {
-        await checked(json(preview()));
-
-        expect(
-            screen.getByText(/لم نجد عمود تاريخ الاستشهاد، فسيُحفظ الكشف بلا/),
-        ).toBeTruthy();
-        expect(screen.getByText(/عمود الجوال: بدون/)).toBeTruthy();
-    });
-
-    it('does not warn when the date was found, and names its column', async () => {
-        const { columns } = preview();
-        await checked(
-            json(
-                preview({
-                    columns: {
-                        ...columns,
-                        list: [
-                            ...columns.list,
-                            {
-                                index: 1,
-                                letter: 'B',
-                                header: 'تاريخ الاستشهاد',
-                                samples: [],
-                            },
-                        ],
-                        chosen: { ...columns.chosen, date: 1 },
-                    },
-                }),
-            ),
-        );
-
-        expect(screen.queryByText(/لم نجد عمود تاريخ/)).toBeNull();
-        expect(
-            screen.getByText(/عمود تاريخ الاستشهاد: B \(تاريخ الاستشهاد\)/),
-        ).toBeTruthy();
-    });
-
-    it('does not ask a general list for a date', async () => {
-        const fetchSpy = vi.fn().mockReturnValueOnce(json(preview()));
-        vi.stubGlobal('fetch', fetchSpy);
-        renderPage();
-        set('#list-kind', 'general');
-        fireEvent.change(fileInput(), { target: { files: [upload] } });
-
-        fireEvent.click(button('فحص الأسماء'));
-        await screen.findByRole('heading', { name: 'نتيجة الفحص' });
-
-        expect(screen.queryByText(/لم نجد عمود التاريخ/)).toBeNull();
-    });
-
     it('warns that a second column of names was not read, by its letter', async () => {
         const { columns } = twoColumns();
         await checked(
@@ -619,9 +476,7 @@ describe('SavedListCreate', () => {
         expect(screen.getByText(/محفوظة في كشف «/)).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'حفظ الكشف' })).toBeNull();
         expect(screen.queryByText(/لم يُحفظ شيء بعد/)).toBeNull();
-        expect(
-            screen.queryByText('يمكن تأكيد الأسماء المعلقة بعد الحفظ'),
-        ).toBeNull();
+        expect(screen.queryByText(/الحفظ لا يغير شيئاً/)).toBeNull();
         expect(unsaved).toHaveBeenLastCalledWith(false);
     });
 });

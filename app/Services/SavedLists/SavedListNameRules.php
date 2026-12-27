@@ -11,8 +11,8 @@ use App\Services\SheetCheck\SheetRow;
 use App\Support\NationalId;
 
 /**
- * When the name of a row may be tied to a person, and when a person forbids adding the row as somebody new. A list
- * writes to the registry without anybody looking, so every doubt leaves the row waiting.
+ * When the name of a row may be tied to a person, and when a person forbids calling the row's person absent. Rows are
+ * added in one go without anybody reading them, so every doubt leaves a row waiting.
  */
 final class SavedListNameRules
 {

@@ -21,16 +21,25 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $national_id
  * @property string|null $national_id_text
  * @property string|null $phone_text
+ * @property string|null $phone_secondary_text
  * @property CarbonInterface|null $event_date
  * @property string|null $event_date_text
  * @property string|null $task_text
  * @property string|null $governorate_text
+ * @property string|null $sector_text
+ * @property string|null $region_text
+ * @property string|null $gender_text
  * @property list<string>|null $cut_fields
+ * @property list<string>|null $diff_fields
  * @property int|null $person_id
  * @property SavedListLinkSource|null $link_source
  * @property SavedListWaitReason|null $wait_reason
  */
-#[Fillable(['saved_list_id', 'saved_list_file_id', 'row_number', 'name', 'search_name', 'national_id', 'national_id_text', 'phone_text', 'event_date', 'event_date_text', 'task_text', 'governorate_text', 'cut_fields', 'person_id', 'link_source', 'wait_reason'])]
+#[Fillable([
+    'saved_list_id', 'saved_list_file_id', 'row_number', 'name', 'search_name', 'national_id', 'national_id_text', 'phone_text',
+    'phone_secondary_text', 'event_date', 'event_date_text', 'task_text', 'governorate_text', 'sector_text', 'region_text',
+    'gender_text', 'cut_fields', 'diff_fields', 'person_id', 'link_source', 'wait_reason',
+])]
 class SavedListRow extends Model
 {
     /** @return array<string, string> */
@@ -39,6 +48,7 @@ class SavedListRow extends Model
         return [
             'event_date' => 'date',
             'cut_fields' => 'array',
+            'diff_fields' => 'array',
             'link_source' => SavedListLinkSource::class,
             'wait_reason' => SavedListWaitReason::class,
         ];

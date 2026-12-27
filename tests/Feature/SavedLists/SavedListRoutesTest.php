@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\SavedListKind;
 use App\Models\Person;
 use App\Models\SavedList;
 use App\Models\SavedListRow;
@@ -60,7 +59,7 @@ function slHttpFile(array $names): UploadedFile
 function slHttpSend(User $user, string $route, UploadedFile $file, array $fields = []): TestResponse
 {
     return test()->actingAs($user)->withHeader('Accept', 'application/json')
-        ->post(route($route), ['file' => $file, 'kind' => SavedListKind::General->value, ...$fields]);
+        ->post(route($route), ['file' => $file, ...$fields]);
 }
 
 /**
@@ -85,9 +84,16 @@ function slHttpPerson(string $name): Person
     return Person::factory()->create(['full_name' => $name, 'search_name' => ArabicNormalizer::forSearch($name)]);
 }
 
-/** A saved list with one row that waits because a person of the registry has its name. */
+/** What the page sends for a row: every text, and the date. */
+const SL_HTTP_ROW = [
+    'name' => 'رامي فادي الليموني', 'national_id_text' => null, 'phone_text' => null, 'phone_secondary_text' => null,
+    'governorate_text' => null, 'sector_text' => null, 'region_text' => null, 'task_text' => null, 'gender_text' => null,
+];
+
+/** A saved list with one row that waits because two people of the registry have its name. */
 function slHttpWaiting(User $user): SavedListRow
 {
+    slHttpPerson('رامي فادي الليموني');
     slHttpPerson('رامي فادي الليموني');
     slHttpSave($user, slHttpFile(['رامي فادي الليموني']))->assertOk();
 
@@ -114,8 +120,12 @@ dataset('saved list routes', [
     'link' => ['put', 'saved-lists.rows.link', ['list' => 999999, 'row' => 999999], SL_HTTP_MANAGE],
     'add' => ['post', 'saved-lists.rows.add', ['list' => 999999, 'row' => 999999], SL_HTTP_MANAGE],
     'unlink' => ['delete', 'saved-lists.rows.unlink', ['list' => 999999, 'row' => 999999], SL_HTTP_MANAGE],
-    'row date' => ['patch', 'saved-lists.rows.update', ['list' => 999999, 'row' => 999999], SL_HTTP_MANAGE],
+    'row correction' => ['patch', 'saved-lists.rows.update', ['list' => 999999, 'row' => 999999], SL_HTTP_MANAGE],
     'row removal' => ['delete', 'saved-lists.rows.destroy', ['list' => 999999, 'row' => 999999], SL_HTTP_MANAGE],
+    'add missing' => ['post', 'saved-lists.add-missing', ['list' => 999999], SL_HTTP_MANAGE],
+    'settle all' => ['post', 'saved-lists.settle-all', ['list' => 999999], SL_HTTP_MANAGE],
+    'differences' => ['post', 'saved-lists.rows.differences', ['list' => 999999, 'row' => 999999], SL_HTTP_MANAGE],
+    'settle' => ['put', 'saved-lists.rows.differences.settle', ['list' => 999999, 'row' => 999999], SL_HTTP_MANAGE],
 ]);
 
 it('refuses a user who lacks any one permission of the route', function (string $method, string $route, array $params, array $needed) {
@@ -163,10 +173,7 @@ it('shows the lists and the create page without caching them', function () {
         ->component('saved-lists/create')
         ->where('maxBytes', 5120 * 1024)
         ->where('maxRows', 5000)
-        ->where('kinds', [
-            ['value' => 'martyrs', 'label' => 'شهداء', 'date_label' => 'تاريخ الاستشهاد'],
-            ['value' => 'general', 'label' => 'عام', 'date_label' => 'التاريخ'],
-        ]));
+        ->missing('kinds'));
 });
 
 it('previews in the shape the page reads and writes nothing', function () {
@@ -174,10 +181,10 @@ it('previews in the shape the page reads and writes nothing', function () {
 
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and(array_keys($response->json()))->toEqualCanonicalizing(['file_sha256', 'token', 'sheets', 'sheet', 'other_sheets', 'columns', 'needs_columns', 'summary', 'samples', 'ignored', 'unread', 'saved_in'])
-        ->and(array_keys($response->json('summary')))->toEqualCanonicalizing(['rows', 'linked', 'added', 'waiting', 'ignored', 'unread_dates', 'cut'])
-        ->and(array_keys($response->json('samples')))->toEqualCanonicalizing(['linked', 'added', 'waiting'])
+        ->and(array_keys($response->json('summary')))->toEqualCanonicalizing(['rows', 'ok', 'differs', 'missing', 'choose', 'ignored', 'unread_dates', 'cut'])
+        ->and(array_keys($response->json('samples')))->toEqualCanonicalizing(['ok', 'differs', 'missing', 'choose'])
         ->and(array_keys($response->json('columns.chosen')))->toContain('name', 'id', 'governorate', 'phone', 'task', 'date')
-        ->and($response->json('summary.added'))->toBe(1)
+        ->and($response->json('summary.missing'))->toBe(1)
         ->and(SavedList::query()->count())->toBe(0)
         ->and(Person::query()->count())->toBe(0);
 });
@@ -201,12 +208,14 @@ it('shows one list with its counts, filters, rows and what the user may do', fun
         ->component('saved-lists/show')
         ->where('list.name', 'كشف التجربة')
         ->where('counts.rows', 1)
-        ->where('counts.waiting', 1)
+        ->where('counts.choose', 1)
         // Without case_studies.view the aid filter is not applied and no aid is told.
         ->where('filters.aid', null)
         ->where('filters.per_page', 50)
         ->where('can.aid', false)
-        ->where('rows.data.0.wait.value', 'possible_same')
+        ->where('rows.data.0.wait.value', 'namesake')
+        ->where('rows.data.0.status', 'choose')
+        ->where('rows.data.0.diff', [])
         ->where('rows.data.0.aid', null));
 });
 
@@ -222,6 +231,39 @@ it('answers the candidates and the search of a row as JSON', function () {
         ->and(array_keys($candidates->json('add')))->toEqualCanonicalizing(['with_id', 'without_id', 'holder', 'blocked'])
         ->and($search->headers->get('Cache-Control'))->toContain('no-store')
         ->and(array_keys($search->json()))->toEqualCanonicalizing(['results', 'hint']);
+});
+
+it('tells what differs on a row, settles it and answers in the shape the page reads', function () {
+    $user = slHttpUser();
+    $row = slHttpWaiting($user);
+    $person = Person::query()->orderBy('id')->firstOrFail();
+    $row->update(['person_id' => $person->id, 'link_source' => 'user', 'wait_reason' => null, 'phone_text' => '0590000001']); // @fake-pii
+    $ids = slHttpIds($row);
+
+    $found = $this->actingAs($user)->postJson(route('saved-lists.rows.differences', $ids))->assertOk();
+    expect($found->headers->get('Cache-Control'))->toContain('no-store')
+        ->and(array_keys($found->json('fields.0')))->toEqualCanonicalizing(['field', 'label', 'file', 'structure', 'can_apply', 'why_not']);
+
+    $this->actingAs($user)->from(route('saved-lists.show', $row->saved_list_id))
+        ->put(route('saved-lists.rows.differences.settle', $ids), ['apply' => []])
+        ->assertRedirect(route('saved-lists.show', $row->saved_list_id))
+        ->assertSessionHas('status', __('saved_lists.status.kept'));
+});
+
+it('adds the missing and settles the rest of a list from its page', function () {
+    $user = slHttpUser();
+    slHttpSave($user, slHttpFile(['سلوى منير العنابي']))->assertOk();
+    $list = SavedList::query()->sole();
+    $back = route('saved-lists.show', $list->id);
+
+    $this->actingAs($user)->from($back)->post(route('saved-lists.add-missing', $list->id))
+        ->assertRedirect($back)
+        ->assertSessionHas('status', __('saved_lists.status.added_missing', ['added' => 1, 'linked' => 0, 'left' => 0]));
+    $this->actingAs($user)->from($back)->post(route('saved-lists.settle-all', $list->id), ['mode' => 'keep'])
+        ->assertRedirect($back)
+        ->assertSessionHas('status', __('saved_lists.status.kept_all', ['count' => 0]));
+
+    expect(Person::query()->count())->toBe(1);
 });
 
 it('renames and deletes a list and leaves the people', function () {
@@ -315,10 +357,12 @@ it('validates what it is sent', function (string $method, string $route, array $
     'link without a person' => ['put', 'saved-lists.rows.link', [], 'person_id'],
     'add without saying whether with the ID' => ['post', 'saved-lists.rows.add', [], 'with_id'],
     'search without a term' => ['post', 'saved-lists.rows.search', [], 'q'],
-    'a date left out' => ['patch', 'saved-lists.rows.update', [], 'event_date'],
-    'a date before 1948' => ['patch', 'saved-lists.rows.update', ['event_date' => '1947-12-31'], 'event_date'],
-    'a date in the future' => ['patch', 'saved-lists.rows.update', ['event_date' => '2999-01-01'], 'event_date'],
-    'a date of another shape' => ['patch', 'saved-lists.rows.update', ['event_date' => '01-05-2024'], 'event_date'],
+    'a text left out' => ['patch', 'saved-lists.rows.update', ['event_date' => null], 'name'],
+    'a date left out' => ['patch', 'saved-lists.rows.update', SL_HTTP_ROW, 'event_date'],
+    'a date before 1948' => ['patch', 'saved-lists.rows.update', [...SL_HTTP_ROW, 'event_date' => '1947-12-31'], 'event_date'],
+    'a date in the future' => ['patch', 'saved-lists.rows.update', [...SL_HTTP_ROW, 'event_date' => '2999-01-01'], 'event_date'],
+    'a date of another shape' => ['patch', 'saved-lists.rows.update', [...SL_HTTP_ROW, 'event_date' => '01-05-2024'], 'event_date'],
+    'a field that is not one' => ['put', 'saved-lists.rows.differences.settle', ['apply' => ['source']], 'apply.0'],
 ]);
 
 it('asks for a whole date in plain words and keeps the stored one', function (string $typed) {
@@ -326,17 +370,17 @@ it('asks for a whole date in plain words and keeps the stored one', function (st
     $row = slHttpWaiting($user);
     $row->update(['event_date' => '2024-03-05']);
 
-    $this->actingAs($user)->patchJson(route('saved-lists.rows.update', slHttpIds($row)), ['event_date' => $typed])
+    $this->actingAs($user)->patchJson(route('saved-lists.rows.update', slHttpIds($row)), [...SL_HTTP_ROW, 'event_date' => $typed])
         ->assertUnprocessable()
         ->assertJsonPath('errors.event_date.0', __('saved_lists.errors.event_date_format'));
 
     expect($row->refresh()->event_date?->format('Y-m-d'))->toBe('2024-03-05');
 })->with(['a year alone' => '2024', 'a day that does not exist' => '2024-02-31']);
 
-it('refuses an upload without a file or a kind', function (string $route) {
+it('refuses an upload without a file', function (string $route) {
     $this->actingAs(slHttpUser())->postJson(route($route))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['file', 'kind'])
+        ->assertJsonValidationErrors(['file'])
         ->assertJsonPath('errors.file.0', __('sheet_check.errors.file_required'));
 })->with(['saved-lists.preview', 'saved-lists.store']);
 

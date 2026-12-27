@@ -4,8 +4,7 @@ namespace App\Services\Export\Definitions;
 
 use App\Enums\AuditSubjectType;
 use App\Enums\Permission;
-use App\Enums\SavedListKind;
-use App\Models\Person;
+use App\Enums\SavedListWaitReason;
 use App\Models\SavedList;
 use App\Models\SavedListRow;
 use App\Models\User;
@@ -29,14 +28,15 @@ class SavedListExport extends ExcelOnlyDefinition implements DedicatedRouteExpor
     public const KEY = 'saved_list';
 
     private const KEYS = [
-        'serial', 'file_name', 'file_id', 'phone', 'event_date', 'task', 'governorate', 'status', 'method',
+        'serial', 'file_name', 'file_id', 'phone', 'phone_secondary', 'event_date', 'task', 'governorate', 'file_sector',
+        'file_region', 'gender', 'status', 'method', 'differences',
         'registry_name', 'registry_id', 'structure_governorate', 'sector', 'region', 'structure_task',
     ];
 
     private const AID_KEYS = ['aid_count', 'aid_last', 'note'];
 
-    /** The ID as the file writes it, the phone and the registry's ID, by position in KEYS. */
-    private const TEXT_COLUMNS = [2, 3, 10];
+    /** The ID as the file writes it, the two phones and the registry's ID, by position in KEYS. */
+    private const TEXT_COLUMNS = [2, 3, 4, 15];
 
     private const FILTER_LABEL = 'رقم الكشف';
 
@@ -95,7 +95,7 @@ class SavedListExport extends ExcelOnlyDefinition implements DedicatedRouteExpor
 
     public function columns(ExportCriteria $criteria): array
     {
-        return array_values($this->headings($this->columnKeys($criteria), $this->listOf($criteria)->kind));
+        return array_values($this->headings($this->columnKeys($criteria)));
     }
 
     public function sheetName(ExportCriteria $criteria): string
@@ -168,14 +168,12 @@ class SavedListExport extends ExcelOnlyDefinition implements DedicatedRouteExpor
      * @param  list<string>  $keys
      * @return array<string, string>
      */
-    private function headings(array $keys, ?SavedListKind $kind = null): array
+    private function headings(array $keys): array
     {
         $headings = [];
 
         foreach ($keys as $key) {
-            $headings[$key] = $key === 'event_date'
-                ? ($kind ?? SavedListKind::General)->dateLabel()
-                : (string) __("saved_lists.export.columns.$key");
+            $headings[$key] = (string) __("saved_lists.export.columns.$key");
         }
 
         return $headings;
@@ -185,30 +183,33 @@ class SavedListExport extends ExcelOnlyDefinition implements DedicatedRouteExpor
     private function fileCells(SavedListRow $row): array
     {
         return [
-            $row->name, $row->national_id_text, $row->phone_text,
+            $row->name, $row->national_id_text, $row->phone_text, $row->phone_secondary_text,
             $row->event_date?->format('d-m-Y') ?? $row->event_date_text,
-            $row->task_text, $row->governorate_text,
+            $row->task_text, $row->governorate_text, $row->sector_text, $row->region_text, $row->gender_text,
         ];
     }
 
-    /** @return list<string|null> the state of the row, why, and the person it is tied to */
+    /** @return list<string|null> the state of the row, why, what differs and the person it is tied to */
     private function registryCells(SavedListRow $row): array
     {
         $person = $row->person;
+        $differences = array_map(fn (string $field): string => (string) __("saved_lists.fields.$field"), $row->diff_fields ?? []);
 
         return [
-            $this->state($person),
+            $this->state($row),
             $row->link_source?->label() ?? $row->wait_reason?->label(),
+            $differences === [] ? null : implode('، ', $differences),
             $person?->full_name,
             $person->national_id ?? $person?->national_id_raw,
         ];
     }
 
-    private function state(?Person $person): string
+    private function state(SavedListRow $row): string
     {
         $state = match (true) {
-            $person === null => 'waiting',
-            $person->trashed() => 'deleted',
+            $row->person === null => $row->wait_reason === SavedListWaitReason::NotInStructure ? 'missing' : 'waiting',
+            $row->person->trashed() => 'deleted',
+            ($row->diff_fields ?? []) !== [] => 'differs',
             default => 'linked',
         };
 

@@ -8,42 +8,62 @@ import type {
     SheetSetup,
 } from '@/lib/sheet-check';
 import { preview as previewRoute, store } from '@/routes/saved-lists';
-import { candidates, search } from '@/routes/saved-lists/rows';
+import { candidates, differences, search } from '@/routes/saved-lists/rows';
 
 export const LIST_ROLES = [
     'name',
     'id',
-    'governorate',
     'phone',
+    'phone_secondary',
+    'governorate',
+    'sector',
+    'region',
     'task',
+    'gender',
     'date',
 ] as const;
 
 export type ListRole = (typeof LIST_ROLES)[number];
 
-export const roleNames = (dateLabel: string): Record<ListRole, string> => ({
+const ROLE_NAMES: Record<ListRole, string> = {
     name: 'الاسم',
     id: 'الهوية',
-    governorate: 'المحافظة',
     phone: 'الجوال',
+    phone_secondary: 'جوال آخر',
+    governorate: 'المحافظة',
+    sector: 'القاطع',
+    region: 'المنطقة',
     task: 'المهمة',
-    date: dateLabel,
-});
+    gender: 'الجنس',
+    date: 'التاريخ',
+};
 
-export const columnLabels = (dateLabel: string): Record<string, string> =>
-    Object.fromEntries(
-        Object.entries(roleNames(dateLabel)).map(([role, name]) => [
-            role,
-            `عمود ${name}`,
-        ]),
-    );
+export const COLUMN_LABELS: Record<string, string> = Object.fromEntries(
+    Object.entries(ROLE_NAMES).map(([role, name]) => [role, `عمود ${name}`]),
+);
 
-export type ListKind = 'martyrs' | 'general';
+/** The values of a row that the file wrote as text, with the longest each may be. */
+export const ROW_FIELDS = [
+    { key: 'name', label: 'الاسم في الملف', max: 190 },
+    { key: 'national_id_text', label: 'رقم الهوية', max: 40 },
+    { key: 'phone_text', label: 'الجوال', max: 60 },
+    { key: 'phone_secondary_text', label: 'جوال آخر', max: 60 },
+    { key: 'governorate_text', label: 'المحافظة', max: 100 },
+    { key: 'sector_text', label: 'القاطع', max: 100 },
+    { key: 'region_text', label: 'المنطقة', max: 100 },
+    { key: 'task_text', label: 'المهمة', max: 150 },
+    { key: 'gender_text', label: 'الجنس', max: 20 },
+] as const;
 
-export type KindOption = {
-    value: ListKind;
-    label: string;
-    date_label: string;
+export type RowField = (typeof ROW_FIELDS)[number]['key'];
+
+export type RowStatus = 'ok' | 'differs' | 'missing' | 'choose';
+
+export const STATUS_LABELS: Record<RowStatus, string> = {
+    ok: 'موجود في الهيكل',
+    differs: 'بياناته مختلفة',
+    missing: 'غير موجود في الهيكل',
+    choose: 'يحتاج اختياراً',
 };
 
 export type Ref = { id: number; name: string };
@@ -56,19 +76,26 @@ export type Preview = {
     other_sheets: string[];
     columns: SheetColumns<ListRole>;
     needs_columns: boolean;
-    summary: {
+    summary: Record<RowStatus, number> & {
         rows: number;
-        linked: number;
-        added: number;
-        waiting: number;
         ignored: number;
         unread_dates: number;
         cut: number;
     };
     samples: {
-        linked: { row: number; name: string | null; person: string }[];
-        added: { row: number; name: string; national_id: string | null }[];
-        waiting: { row: number; name: string | null; reason: string }[];
+        ok: { row: number; name: string | null; person: string }[];
+        differs: {
+            row: number;
+            name: string | null;
+            person: string;
+            fields: string[];
+        }[];
+        missing: {
+            row: number;
+            name: string | null;
+            national_id: string | null;
+        }[];
+        choose: { row: number; name: string | null; reason: string }[];
     };
     ignored: IgnoredRow[];
     unread: { row: number; name: string | null; text: string }[];
@@ -78,26 +105,24 @@ export type Preview = {
 export type ListItem = {
     id: number;
     name: string;
-    kind: { value: ListKind; label: string };
     rows: number;
     people: number;
-    waiting: number;
+    differs: number;
+    missing: number;
+    choose: number;
     created_by: string | null;
     created_at: string;
 };
 
-export type ListRow = {
+export type ListRow = Record<RowField, string | null> & {
     id: number;
     row_number: number;
-    name: string | null;
-    national_id_text: string | null;
-    phone_text: string | null;
     event_date: string | null;
     event_date_label: string | null;
     event_date_text: string | null;
-    task_text: string | null;
-    governorate_text: string | null;
     cut: string[];
+    status: RowStatus;
+    diff: { field: string; label: string }[];
     wait: { value: string; label: string } | null;
     link: { value: string; label: string } | null;
     person: {
@@ -107,6 +132,15 @@ export type ListRow = {
         deleted: boolean;
     } | null;
     aid: { count: number; last_date: string | null; hidden: boolean } | null;
+};
+
+export type RowDifference = {
+    field: string;
+    label: string;
+    file: string | null;
+    structure: string | null;
+    can_apply: boolean;
+    why_not: string | null;
 };
 
 export type Card = {
@@ -145,20 +179,17 @@ export type Paginated<T> = {
 
 export type ListUpload = {
     file: File;
-    kind: ListKind;
     setup: SheetSetup<ListRole>;
     fileSha256?: string;
 };
 
 export function buildListForm({
     file,
-    kind,
     setup,
     fileSha256,
 }: ListUpload): FormData {
     const data = new FormData();
     data.append('file', file);
-    data.append('kind', kind);
     appendSheetSetup(data, setup, LIST_ROLES);
 
     if (fileSha256 !== undefined) {
@@ -193,6 +224,9 @@ export const saveList = (form: FormData) =>
 
 export const fetchCandidates = (list: number, row: number) =>
     post<Candidates>(candidates.url({ list, row }));
+
+export const fetchDifferences = (list: number, row: number) =>
+    post<{ fields: RowDifference[] }>(differences.url({ list, row }));
 
 export const searchRegistry = (list: number, row: number, q: string) =>
     post<Search>(search.url({ list, row }), JSON.stringify({ q }), true);

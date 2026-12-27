@@ -83,6 +83,10 @@ final class SheetRowParser
             taskText: $this->cells->text($at($columns->column('task'))),
             dateText: $this->cells->text($at($columns->date)),
             governorateText: $this->cells->text($at($columns->governorate)),
+            phoneSecondaryText: $this->cells->text($at($columns->column('phone_secondary'))),
+            sectorText: $this->cells->text($at($columns->column('sector'))),
+            regionText: $this->cells->text($at($columns->column('region'))),
+            genderText: $this->cells->text($at($columns->column('gender'))),
         );
     }
 

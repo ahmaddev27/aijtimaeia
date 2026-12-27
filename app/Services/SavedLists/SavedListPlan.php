@@ -2,7 +2,7 @@
 
 namespace App\Services\SavedLists;
 
-use App\Enums\SavedListKind;
+use App\Enums\SavedListWaitReason;
 use App\Services\SheetCheck\SheetFile;
 use App\Services\SheetCheck\SheetRow;
 
@@ -21,11 +21,15 @@ final readonly class SavedListPlan
         'event_date_text' => 40,
         'task_text' => 150,
         'governorate_text' => 100,
+        'phone_secondary_text' => 60,
+        'sector_text' => 100,
+        'region_text' => 100,
+        'gender_text' => 20,
     ];
 
     /**
      * @param  list<SavedListVerdict>  $verdicts  one per row of the file, in its order; empty when columns are needed
-     * @param  string  $token  tokenFor() of the other arguments and the kind of the list
+     * @param  string  $token  tokenFor() of the other arguments
      */
     public function __construct(
         public string $fileHash,
@@ -36,38 +40,51 @@ final readonly class SavedListPlan
 
     /**
      * The fingerprint of an answer: the save works the plan out again and refuses it when this differs from what the
-     * user saw. It is the sha256 of the JSON list [file hash, sheet, kind, chosen columns, ignored count,
-     * [[row, outcome, person id, same as row], ...]].
+     * user saw. It is the sha256 of the JSON list [file hash, sheet, chosen columns, ignored count,
+     * [[row, outcome, person id, reason, differing fields], ...]].
      *
      * @param  list<SavedListVerdict>  $verdicts
      */
-    public static function tokenFor(string $fileHash, SheetFile $file, SavedListKind $kind, array $verdicts): string
+    public static function tokenFor(string $fileHash, SheetFile $file, array $verdicts): string
     {
         $answers = array_map(
-            fn (SavedListVerdict $verdict): array => [$verdict->row->row, $verdict->outcome, $verdict->personId, $verdict->sameAsRow],
+            fn (SavedListVerdict $verdict): array => [
+                $verdict->row->row, $verdict->outcome, $verdict->personId, $verdict->reason?->value, $verdict->diff,
+            ],
             $verdicts,
         );
 
         return hash('sha256', json_encode(
-            [$fileHash, $file->sheet, $kind->value, $file->columns->chosen(), $file->ignoredCount, $answers],
+            [$fileHash, $file->sheet, $file->columns->chosen(), $file->ignoredCount, $answers],
             JSON_THROW_ON_ERROR,
         ));
     }
 
+    /** The status a row of this answer will have once saved. */
+    public static function status(SavedListVerdict $verdict): string
+    {
+        return match (true) {
+            $verdict->outcome === SavedListVerdict::LINK => $verdict->diff === [] ? 'ok' : 'differs',
+            $verdict->reason === SavedListWaitReason::NotInStructure => 'missing',
+            default => 'choose',
+        };
+    }
+
     /**
-     * Counts only. rows = linked + added + waiting; a repeated row that follows an added one counts as linked.
+     * Counts only. rows = ok + differs + missing + choose.
      *
-     * @return array{rows: int, linked: int, added: int, waiting: int, ignored: int, unread_dates: int, cut: int}
+     * @return array{rows: int, ok: int, differs: int, missing: int, choose: int, ignored: int, unread_dates: int, cut: int}
      */
     public function summary(): array
     {
-        $outcomes = array_count_values(array_map(fn (SavedListVerdict $verdict): string => $verdict->outcome, $this->verdicts));
+        $statuses = array_count_values(array_map(self::status(...), $this->verdicts));
 
         return [
             'rows' => count($this->verdicts),
-            'linked' => ($outcomes[SavedListVerdict::LINK] ?? 0) + ($outcomes[SavedListVerdict::SAME] ?? 0),
-            'added' => $outcomes[SavedListVerdict::ADD] ?? 0,
-            'waiting' => $outcomes[SavedListVerdict::WAIT] ?? 0,
+            'ok' => $statuses['ok'] ?? 0,
+            'differs' => $statuses['differs'] ?? 0,
+            'missing' => $statuses['missing'] ?? 0,
+            'choose' => $statuses['choose'] ?? 0,
             'ignored' => $this->file->ignoredCount,
             'unread_dates' => $this->countRows(fn (SheetRow $row): bool => $row->dateText !== null && $row->date === null),
             'cut' => $this->countRows($this->loses(...)),
@@ -90,6 +107,10 @@ final readonly class SavedListPlan
             'event_date_text' => $row->dateText,
             'task_text' => $row->taskText,
             'governorate_text' => $row->governorateText,
+            'phone_secondary_text' => $row->phoneSecondaryText,
+            'sector_text' => $row->sectorText,
+            'region_text' => $row->regionText,
+            'gender_text' => $row->genderText,
         ];
 
         foreach ($texts as $column => $text) {

@@ -22,6 +22,8 @@ vi.mock('@/routes/saved-lists', () => ({
     destroy: { url: (id: number) => `/saved-lists/${id}` },
     exportMethod: { url: (id: number) => `/saved-lists/${id}/export` },
     update: { url: (id: number) => `/saved-lists/${id}` },
+    addMissing: { url: (id: number) => `/saved-lists/${id}/missing` },
+    settleAll: { url: (id: number) => `/saved-lists/${id}/differences` },
     preview: {},
     store: {},
 }));
@@ -31,6 +33,7 @@ vi.mock('@/routes/saved-lists/rows', () => {
 
     return {
         candidates: { url },
+        differences: { url },
         search: { url },
         link: { url },
         add: { url },
@@ -39,6 +42,9 @@ vi.mock('@/routes/saved-lists/rows', () => {
         destroy: { url: (args: { row: number }) => `/remove/${args.row}` },
     };
 });
+vi.mock('@/routes/saved-lists/rows/differences', () => ({
+    settle: { url: () => '/settle' },
+}));
 vi.mock('@/routes/persons', () => ({
     show: { url: (id: number) => `/persons/${id}` },
 }));
@@ -57,12 +63,18 @@ const listRow = (id: number, over: Partial<ListRow> = {}): ListRow => ({
     name: `اسم تجريبي ${id}`,
     national_id_text: null,
     phone_text: null,
+    phone_secondary_text: null,
+    sector_text: null,
+    region_text: null,
+    gender_text: null,
     event_date: null,
     event_date_label: null,
     event_date_text: null,
     task_text: null,
     governorate_text: null,
     cut: [],
+    status: 'ok',
+    diff: [],
     wait: null,
     link: null,
     person: null,
@@ -77,7 +89,20 @@ const linked = listRow(2, {
 });
 
 const waiting = listRow(3, {
+    status: 'choose',
     wait: { value: 'possible_same', label: 'قد يكون مسجلاً في الهيكل' },
+});
+
+const missing = listRow(4, {
+    status: 'missing',
+    wait: { value: 'not_in_structure', label: 'غير موجود في الهيكل' },
+});
+
+const differing = listRow(5, {
+    status: 'differs',
+    diff: [{ field: 'phone_primary', label: 'الجوال' }],
+    link: linked.link,
+    person: linked.person,
 });
 
 function renderPage(
@@ -96,20 +121,21 @@ function renderPage(
                 list={{
                     id: 1,
                     name: 'كشف تجريبي',
-                    kind: { value: 'martyrs', label: 'شهداء' },
                     rows: rows.length,
                     people: 1,
-                    waiting: 1,
+                    differs: 1,
+                    missing: 1,
+                    choose: 1,
                     created_by: 'موظف تجريبي',
                     created_at: '26-12-2026',
-                    date_label: 'تاريخ الاستشهاد',
                     ignored_count: 0,
                 }}
                 counts={{
                     rows: rows.length,
-                    linked: 1,
-                    added: 0,
-                    waiting: 1,
+                    ok: 1,
+                    differs: 1,
+                    missing: 1,
+                    choose: 1,
                     people: 1,
                 }}
                 filters={{ q: null, status: null, aid: null, per_page: 50 }}
@@ -131,14 +157,65 @@ const button = (name: string | RegExp) =>
 
 describe('SavedListShow', () => {
     it('offers each row the actions that fit its state', () => {
-        renderPage([linked, waiting]);
+        renderPage([linked, waiting, missing, differing]);
 
         expect(button('فك الربط، السطر 2')).toBeTruthy();
-        expect(button('تأكيد، السطر 2')).toBeNull();
-        expect(button('تأكيد، السطر 3')).toBeTruthy();
+        expect(button('اختيار صاحب الاسم، السطر 2')).toBeNull();
+        expect(button('اختيار صاحب الاسم، السطر 3')).toBeTruthy();
         expect(button('فك الربط، السطر 3')).toBeNull();
+        expect(button('إضافة إلى الهيكل، السطر 4')).toBeTruthy();
+        expect(button('ربط بشخص موجود، السطر 4')).toBeTruthy();
+        expect(button('مراجعة الاختلاف، السطر 5')).toBeTruthy();
+        expect(button('تعديل بيانات السطر، السطر 2')).toBeTruthy();
         expect(screen.getByText('قد يكون مسجلاً في الهيكل')).toBeTruthy();
-        expect(screen.getByText('لا توجد')).toBeTruthy();
+        expect(screen.getByText('يختلف:')).toBeTruthy();
+    });
+
+    it('filters the rows by the pressed count', () => {
+        renderPage([linked]);
+
+        fireEvent.click(button(/^غير موجود في الهيكل/)!);
+
+        expect(inertia.router.get).toHaveBeenCalledWith(
+            '/saved-lists/1',
+            { per_page: 50, status: 'missing' },
+            expect.anything(),
+        );
+    });
+
+    it.each([
+        {
+            name: 'إضافة غير الموجودين إلى الهيكل (1)',
+            confirm: 'إضافة',
+            url: '/saved-lists/1/missing',
+            body: {},
+        },
+        {
+            name: 'إكمال الناقص في الهيكل من الملف',
+            confirm: 'إكمال',
+            url: '/saved-lists/1/differences',
+            body: { mode: 'fill' },
+        },
+        {
+            name: 'إبقاء بيانات الهيكل للكل',
+            confirm: 'إبقاء',
+            url: '/saved-lists/1/differences',
+            body: { mode: 'keep' },
+        },
+    ])('asks before «$name»', async ({ name, confirm, url, body }) => {
+        renderPage([linked]);
+
+        fireEvent.click(button(name)!);
+        expect(inertia.router.post).not.toHaveBeenCalled();
+        fireEvent.click(await screen.findByRole('button', { name: confirm }));
+
+        await vi.waitFor(() =>
+            expect(inertia.router.post).toHaveBeenCalledWith(
+                url,
+                body,
+                expect.anything(),
+            ),
+        );
     });
 
     it('shows no action without the permissions', () => {
@@ -149,7 +226,8 @@ describe('SavedListShow', () => {
             aid: false,
         });
 
-        expect(button(/السطر/)).toBeNull();
+        expect(button(/، السطر/)).toBeNull();
+        expect(button(/إضافة غير الموجودين/)).toBeNull();
         expect(button('حذف الكشف')).toBeNull();
         expect(button('تعديل الاسم')).toBeNull();
         expect(button('تنزيل Excel')).toBeNull();

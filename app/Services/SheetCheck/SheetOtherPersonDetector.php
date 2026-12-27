@@ -91,7 +91,7 @@ final class SheetOtherPersonDetector
         $own = $this->headings->holds($key, $listed) ? [...$listed, ...$profile->around()] : $listed;
 
         return array_diff(
-            $this->headings->forms([...self::OTHER_PERSON, ...self::RELATIVES, ...$profile->others()]),
+            $this->headings->forms([...self::OTHER_PERSON, ...self::RELATIVES]),
             $this->headings->forms($own),
         );
     }
