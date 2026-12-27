@@ -8,6 +8,7 @@ import { formatNumber } from '@/lib/format';
 import type { Preview, Ref } from '@/lib/saved-lists';
 import { KpiTile } from '@/pages/reports/persons/quality-parts';
 import { show } from '@/routes/saved-lists';
+import { FileNumber } from './file-value';
 
 type Props = {
     preview: Preview;
@@ -134,10 +135,6 @@ function AlreadySaved({ list }: { list: Ref }) {
     );
 }
 
-/** A number or a date keeps its own order; words written in the cell keep theirs. */
-const cellText = (text: string): ReactNode =>
-    /\p{L}/u.test(text) ? text : <LtrText>{text}</LtrText>;
-
 /** What the file has that will not be saved as written, so that nothing disappears silently. */
 function Unread({ preview }: { preview: Preview }) {
     const { summary, ignored, unread } = preview;
@@ -149,7 +146,7 @@ function Unread({ preview }: { preview: Preview }) {
                 total={summary.ignored}
                 lines={ignored.map((item) => ({
                     row: item.row,
-                    text: cellText(item.text),
+                    text: <FileNumber value={item.text} />,
                 }))}
             />
             <Lines
@@ -159,7 +156,8 @@ function Unread({ preview }: { preview: Preview }) {
                     row: item.row,
                     text: (
                         <>
-                            {item.name ?? '—'}، المكتوب: {cellText(item.text)}
+                            {item.name ?? '—'}، المكتوب:{' '}
+                            <FileNumber value={item.text} />
                         </>
                     ),
                 }))}

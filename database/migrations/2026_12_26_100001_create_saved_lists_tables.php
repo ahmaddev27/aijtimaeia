@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -11,11 +12,21 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
+    /**
+     * A foreign key locks its parent table for a moment. Behind a long query that lock would wait and hold up everybody
+     * who opens a person, so it gives up after a few seconds instead.
+     */
     public function up(): void
     {
-        $this->createLists();
-        $this->createFiles();
-        $this->createRows();
+        DB::statement('SET SESSION lock_wait_timeout = 5');
+
+        try {
+            $this->createLists();
+            $this->createFiles();
+            $this->createRows();
+        } finally {
+            DB::statement('SET SESSION lock_wait_timeout = DEFAULT');
+        }
     }
 
     public function down(): void

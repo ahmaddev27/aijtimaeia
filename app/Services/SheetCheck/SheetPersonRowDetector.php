@@ -29,11 +29,22 @@ final class SheetPersonRowDetector
         'التوقيع', 'توقيع', 'رئيس اللجنة', 'أمين الصندوق', 'أمين السر', 'المدير المالي', 'المحاسب', 'المدقق', 'ملاحظة', 'ملاحظات',
     ];
 
+    /** How the title of a list or of a group in it begins, with «ال» or without; nobody's name does. */
+    private const TITLE_WORDS = [
+        'كشف', 'قائمة', 'اسم', 'شهداء', 'محافظة', 'قطاع', 'منطقة', 'مدينة', 'بلدة', 'قرية', 'مخيم', 'حي', 'كتيبة', 'شعبة', 'لجنة',
+        'مجموعة', 'عام', 'سنة',
+    ];
+
+    private const LIST_TITLE = 'أسماء الشهداء';
+
     /** @var list<string> */
     private readonly array $totalWords;
 
     /** @var list<string> */
     private readonly array $signatures;
+
+    /** @var list<string> */
+    private readonly array $titleWords;
 
     public function __construct(
         private readonly SheetCellParser $cells,
@@ -41,15 +52,17 @@ final class SheetPersonRowDetector
     ) {
         $this->totalWords = array_map(ArabicNormalizer::forSearch(...), self::TOTAL_WORDS);
         $this->signatures = array_map(ArabicNormalizer::forSearch(...), self::SIGNATURES);
+        $this->titleWords = array_map(ArabicNormalizer::forSearch(...), self::TITLE_WORDS);
     }
 
     /**
      * @param  list<mixed>  $row  the cells of the row
      * @param  list<mixed>  $header  the cells of the header row, empty without one
      * @param  int  $titlesEnd  the rows before this Excel row are titles
+     * @param  bool  $list  a saved list adds whom it does not know, so a title inside it must not pass for a person
      * @return self::PERSON|self::IGNORED|self::SKIP
      */
-    public function kind(int $number, array $row, array $header, SheetColumns $columns, int $titlesEnd): string
+    public function kind(int $number, array $row, array $header, SheetColumns $columns, int $titlesEnd, bool $list = false): string
     {
         if ($number === $columns->headerRow) {
             return self::SKIP;
@@ -67,7 +80,7 @@ final class SheetPersonRowDetector
         if ($name === null && $this->cells->digitCount($idCell) < self::ID_DIGITS) {
             return $this->holdsAny($row, array_values($columns->chosen())) ? self::IGNORED : self::SKIP;
         }
-        if (! $usable && $name !== null && $this->isTotalOrSignature($name)) {
+        if (! $usable && $name !== null && ($this->isTotalOrSignature($name) || ($list && $this->isTitle($name)))) {
             return self::IGNORED;
         }
 
@@ -99,6 +112,14 @@ final class SheetPersonRowDetector
         $first = explode(' ', $key)[0];
 
         return in_array($first, $this->totalWords, true) || in_array($key, $this->signatures, true);
+    }
+
+    private function isTitle(string $name): bool
+    {
+        $key = ArabicNormalizer::forSearch($name);
+
+        return in_array((string) preg_replace('/^ال/u', '', explode(' ', $key)[0]), $this->titleWords, true)
+            || str_starts_with("{$key} ", ArabicNormalizer::forSearch(self::LIST_TITLE).' ');
     }
 
     /**

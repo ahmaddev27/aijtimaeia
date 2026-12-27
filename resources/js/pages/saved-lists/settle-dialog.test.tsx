@@ -67,7 +67,7 @@ const candidates = (over: Partial<Candidates> = {}): Candidates => ({
     ...over,
 });
 
-async function open(answer: Candidates) {
+async function open(answer: Candidates, shown: ListRow = row) {
     const fetchSpy = vi
         .fn()
         .mockResolvedValueOnce(new Response(JSON.stringify(answer)));
@@ -76,7 +76,7 @@ async function open(answer: Candidates) {
         <ConfirmProvider>
             <SettleDialog
                 listId={1}
-                row={row}
+                row={shown}
                 dateLabel="التاريخ"
                 onClose={() => {}}
             />
@@ -97,6 +97,21 @@ const click = (name: string) =>
     fireEvent.click(screen.getByRole('button', { name }));
 
 describe('SettleDialog', () => {
+    it('turns only numbers around, not words the file wrote for them', async () => {
+        await open(candidates(), {
+            ...row,
+            national_id_text: 'لا يوجد 1',
+            event_date_text: '2024/13/01',
+        });
+
+        expect(
+            screen.getByText('لا يوجد 1').closest('[dir="ltr"]'),
+        ).toBeNull();
+        expect(
+            screen.getByText('2024/13/01').closest('[dir="ltr"]'),
+        ).not.toBeNull();
+    });
+
     it('links the row to the chosen record', async () => {
         await open(candidates());
 

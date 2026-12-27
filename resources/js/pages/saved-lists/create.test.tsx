@@ -313,6 +313,21 @@ describe('SavedListCreate', () => {
         expect(button('حفظ الكشف').disabled).toBe(false);
     });
 
+    it('drops the hint while the picked columns are being checked', async () => {
+        await checked(
+            json(twoColumns()),
+            new Promise<Response>(() => undefined),
+        );
+        fireEvent.click(button('تعديل'));
+        set('#sheet-column-name', '1');
+
+        fireEvent.click(button('افحص حسب اختياري'));
+
+        expect(screen.getByText(/يجري فحص الأسماء/)).toBeTruthy();
+        expect(screen.queryByText(/غيّرت الورقة أو الأعمدة/)).toBeNull();
+        expect(button('حفظ الكشف').disabled).toBe(true);
+    });
+
     it('frees the buttons when the panel is closed with a picked column', async () => {
         await checked(json(twoColumns()));
         fireEvent.click(button('تعديل'));
@@ -426,6 +441,28 @@ describe('SavedListCreate', () => {
 
         for (const text of ['2030-01-01', '5 - 2031-01-01']) {
             expect(screen.getByText(text).getAttribute('dir')).toBe('ltr');
+        }
+    });
+
+    it('leaves words that stand for a date or a row as they are', async () => {
+        await checked(
+            json(
+                preview({
+                    summary: {
+                        ...preview().summary,
+                        unread_dates: 1,
+                        ignored: 1,
+                    },
+                    unread: [
+                        { row: 2, name: 'اسم تجريبي', text: 'صيف 2024' },
+                    ],
+                    ignored: [{ row: 9, text: 'المجموع 12' }],
+                }),
+            ),
+        );
+
+        for (const text of [/صيف 2024/, /المجموع 12/]) {
+            expect(screen.getByText(text).closest('[dir="ltr"]')).toBeNull();
         }
     });
 

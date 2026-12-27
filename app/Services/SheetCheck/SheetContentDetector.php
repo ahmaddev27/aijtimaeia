@@ -18,19 +18,22 @@ final class SheetContentDetector
      * @param  array<int, list<mixed>>  $rows  the sampled rows below the header
      * @param  list<mixed>  $header  cells of the header row, empty without one
      * @param  list<int>  $free  columns that may still be taken
+     * @param  SheetNameColumns|null  $names  known for a saved list only: the ID nearest to the name wins there, not the fullest
      */
-    public function idColumn(array $rows, array $header, array $free, ?SheetProfileColumns $profile = null): ?int
+    public function idColumn(array $rows, array $header, array $free, ?SheetProfileColumns $profile = null, ?SheetNameColumns $names = null): ?int
     {
         $ranked = [];
         foreach ($free as $column) {
-            if ($this->headers->aboutOtherPerson($header[$column] ?? null)) {
+            if ($this->headers->aboutOtherPerson($header[$column] ?? null, $profile)) {
                 continue;
             }
             $stats = $this->profile($rows, $column);
-            $byHeader = $this->headers->matches('id', $header[$column] ?? null, $profile)
-                && $stats['filled'] > 0 && ! $this->readsAsPhones($stats, 0.8);
-            if ($byHeader || $this->looksLikeIds($stats)) {
-                $ranked[$column] = [(int) $byHeader, $stats['valid']];
+            $score = $stats['filled'] > 0 && ! $this->readsAsPhones($stats, 0.8)
+                ? $this->headers->idScore($header[$column] ?? null, $profile)
+                : 0;
+            $theirs = $score === 3 || $names === null || $names->standsWithListed($column);
+            if ($theirs && ($score > 0 || $this->looksLikeIds($stats))) {
+                $ranked[$column] = [$score, $names === null ? $stats['valid'] : -abs($column - $names->listed)];
             }
         }
 
@@ -47,10 +50,13 @@ final class SheetContentDetector
         $profile ??= SheetProfileColumns::payments();
         $pool = [];
         foreach ($free as $column) {
-            $score = $this->headers->nameScore($header[$column] ?? null);
+            $score = $this->headers->nameScore($header[$column] ?? null, $profile);
             $stats = $this->profile($rows, $column);
-            $listed = $score === 2 && $stats['filled'] > 0;
-            if ($score >= 0 && ($listed || ($this->looksLikeNames($stats) && ! $this->headedOtherwise($header[$column] ?? null, $profile)))) {
+            // «شهيد» may also head a column of yes and no.
+            $listed = ($score === 2 && $stats['filled'] > 0) || ($score === 3 && $stats['nameLike'] > 0);
+            // In a list «الاسم حسب الهوية» is a name although it says «الهوية».
+            $otherwise = ! ($profile->isList() && $score > 0) && $this->headedOtherwise($header[$column] ?? null, $profile);
+            if ($score >= 0 && ($listed || ($this->looksLikeNames($stats) && ! $otherwise))) {
                 $pool[$column] = [$score, $stats];
             }
         }
@@ -58,7 +64,37 @@ final class SheetContentDetector
             return null;
         }
 
-        return $this->best($this->rankNames($pool));
+        return $this->best($this->rankNames($pool, $profile->isList()));
+    }
+
+    /**
+     * The column of the listed names with those of others beside it. Others are told by their headers: a column of
+     * places may read like names too.
+     *
+     * @param  array<int, list<mixed>>  $rows
+     * @param  list<mixed>  $header
+     * @param  list<int>  $free
+     */
+    public function withOthers(int $listed, array $rows, array $header, array $free, SheetProfileColumns $profile): SheetNameColumns
+    {
+        $others = array_filter($free, fn (int $column): bool => $column !== $listed
+            && $this->headers->namesSomebody($header[$column] ?? null, $profile)
+            && ! $this->headedOtherwise($header[$column] ?? null, $profile)
+            && $this->holdsOthers($rows, $column, $header[$column] ?? null, $profile));
+
+        return new SheetNameColumns($listed, array_values($others));
+    }
+
+    /**
+     * One guardian may stand beside several children, so a header that says whose names they are needs no distinct ones.
+     *
+     * @param  array<int, list<mixed>>  $rows
+     */
+    private function holdsOthers(array $rows, int $column, mixed $header, SheetProfileColumns $profile): bool
+    {
+        $stats = $this->profile($rows, $column);
+
+        return $this->headers->aboutOtherPerson($header, $profile) ? $this->holdsNames($stats) : $this->looksLikeNames($stats);
     }
 
     /**
@@ -83,18 +119,22 @@ final class SheetContentDetector
     }
 
     /**
-     * A side table fills far fewer rows than the list itself, so it is dropped before the ranking.
+     * A side table fills far fewer rows than the list itself, so it is dropped before the ranking. A column that names
+     * whom the list is about stays however little it is filled: beside it there may be a row for each child. A list
+     * starts with its own people, so of two headers that say the same the first wins there, not the fuller one.
      *
      * @param  array<int, array{int, array{filled: int, nameLike: int, long: int}}>  $pool  column => header score and profile
      * @return array<int, list<int|float>>
      */
-    private function rankNames(array $pool): array
+    private function rankNames(array $pool, bool $list): array
     {
         $largest = max(array_map(fn (array $entry): int => $entry[1]['filled'], $pool));
         $ranked = [];
         foreach ($pool as $column => [$score, $profile]) {
-            if (2 * $profile['filled'] >= $largest) {
-                $ranked[$column] = [$score, $profile['nameLike'], $profile['long'] / max(1, $profile['nameLike'])];
+            if ($score === 3 || 2 * $profile['filled'] >= $largest) {
+                $ranked[$column] = $list && $score > 0
+                    ? [$score, -$column, 0]
+                    : [$score, $profile['nameLike'], $profile['long'] / max(1, $profile['nameLike'])];
             }
         }
 
@@ -201,9 +241,13 @@ final class SheetContentDetector
      */
     private function looksLikeNames(array $profile): bool
     {
-        return $profile['nameLike'] > 0
-            && $profile['nameLike'] >= 0.6 * $profile['filled']
-            && $profile['distinct'] >= 0.5 * $profile['nameLike'];
+        return $this->holdsNames($profile) && $profile['distinct'] >= 0.5 * $profile['nameLike'];
+    }
+
+    /** @param  array{filled: int, nameLike: int}  $profile */
+    private function holdsNames(array $profile): bool
+    {
+        return $profile['nameLike'] > 0 && $profile['nameLike'] >= 0.6 * $profile['filled'];
     }
 
     /**

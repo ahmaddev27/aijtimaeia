@@ -1,10 +1,12 @@
 <?php
 
+use App\Enums\SavedListKind;
 use App\Services\Import\CaseStudies\CaseImportLookups;
 use App\Services\SheetCheck\RawSheet;
 use App\Services\SheetCheck\SheetCheckException;
 use App\Services\SheetCheck\SheetColumns;
 use App\Services\SheetCheck\SheetFile;
+use App\Services\SheetCheck\SheetProfileColumns;
 use App\Services\SheetCheck\SheetRow;
 use App\Services\SheetCheck\SheetRowParser;
 use Mockery\MockInterface;
@@ -15,7 +17,7 @@ use Tests\Support\FakeNationalId;
  * @param  array<string, int>  $roles  role => column, plus 'header' for the header row
  * @return array{rows: list<SheetRow>, ignored: list<array{row: int, text: string}>, ignoredCount: int}
  */
-function parseSheetRows(array $rows, array $roles): array
+function parseSheetRows(array $rows, array $roles, ?SheetProfileColumns $profile = null): array
 {
     $columns = new SheetColumns(
         $roles['header'] ?? null,
@@ -29,7 +31,7 @@ function parseSheetRows(array $rows, array $roles): array
         [],
     );
 
-    return app(SheetRowParser::class)->parse(new RawSheet($rows, 10), $columns);
+    return app(SheetRowParser::class)->parse(new RawSheet($rows, 10), $columns, $profile);
 }
 
 beforeEach(function () {
@@ -178,3 +180,47 @@ it('refuses more people than one check takes', function () {
     expect(fn () => parseSheetRows($rows, ['name' => 0]))
         ->toThrow(SheetCheckException::class, __('sheet_check.errors.too_many_rows', ['max' => SheetFile::MAX_PEOPLE]));
 });
+
+it('does not take the title of a group in a saved list for a person', function (string $title) {
+    $rows = [
+        1 => ['الاسم', 'المهمة'],
+        2 => ['سامر خالد التجريبي', 'حارس'],
+        3 => [$title],
+        4 => ['أسماء سالم المثال'],
+    ];
+    $roles = ['header' => 1, 'name' => 0];
+
+    $list = parseSheetRows($rows, $roles, SheetProfileColumns::savedList(SavedListKind::Martyrs));
+
+    expect(array_column($list['rows'], 'row'))->toBe([2, 4])
+        ->and($list['ignored'])->toBe([['row' => 3, 'text' => $title]])
+        ->and(array_column(parseSheetRows($rows, $roles)['rows'], 'row'))->toBe([2, 3, 4]);
+})->with(['محافظة السهل الشرقي', 'المحافظة: السهل', 'شهداء عام 2025', 'كشف أسماء الشهداء', 'أسماء الشهداء']);
+
+it('keeps a person of a saved list whose ID stands beside a name that reads like a title', function () {
+    $rows = parseSheetRows(
+        [1 => ['حي سالم المثال', FakeNationalId::withChecksum()]],
+        ['name' => 0, 'id' => 1],
+        SheetProfileColumns::savedList(SavedListKind::General),
+    );
+
+    expect($rows['rows'])->toHaveCount(1);
+});
+
+it('leaves out what a saved list writes before a name', function (string $written) {
+    $rows = [1 => [$written]];
+    $list = parseSheetRows($rows, ['name' => 0], SheetProfileColumns::savedList(SavedListKind::Martyrs));
+
+    expect($list['rows'][0]->name)->toBe('سامر خالد التجريبي')
+        ->and($list['rows'][0]->key)->toBe('سامر خالد التجريبي')
+        ->and(parseSheetRows($rows, ['name' => 0])['rows'][0]->name)->toBe($written);
+})->with([
+    'الشهيد سامر خالد التجريبي', 'الشهيد القائد/ سامر خالد التجريبي', 'الشهيد بإذن الله: سامر خالد التجريبي',
+    'ش/ سامر خالد التجريبي', 'الأخ سامر خالد التجريبي',
+]);
+
+it('leaves the names of a saved list as they are written otherwise', function (string $name) {
+    $list = parseSheetRows([1 => [$name]], ['name' => 0], SheetProfileColumns::savedList(SavedListKind::Martyrs));
+
+    expect($list['rows'][0]->name)->toBe($name);
+})->with(['الشهيد', 'سامر خالد الشهيد', 'شادي سالم المثال']);

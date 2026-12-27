@@ -25,12 +25,13 @@ final class SheetRowParser
     {
         $header = $columns->headerRow === null ? [] : ($sheet->rows[$columns->headerRow] ?? []);
         $titlesEnd = $columns->headerRow ?? $this->firstTableRow($sheet);
+        $list = $profile !== null && $profile->isList();
         $rows = [];
         $ignored = [];
         $ignoredCount = 0;
 
         foreach ($sheet->rows as $number => $cells) {
-            $kind = $this->kinds->kind($number, $cells, $header, $columns, $titlesEnd);
+            $kind = $this->kinds->kind($number, $cells, $header, $columns, $titlesEnd, $list);
             if ($kind === SheetPersonRowDetector::PERSON) {
                 $rows[] = $this->row($number, $cells, $columns, $profile);
                 count($rows) > SheetFile::MAX_PEOPLE && throw SheetCheckException::tooManyRows();
@@ -61,7 +62,8 @@ final class SheetRowParser
     private function row(int $number, array $cells, SheetColumns $columns, ?SheetProfileColumns $profile): SheetRow
     {
         $at = fn (?int $column): mixed => $column === null ? null : ($cells[$column] ?? null);
-        $name = $this->cells->name($at($columns->name));
+        $list = $profile !== null && $profile->isList();
+        $name = $list ? $this->cells->listName($at($columns->name)) : $this->cells->name($at($columns->name));
         $id = $this->cells->id($at($columns->id));
         $amountCell = $at($columns->amount);
 
@@ -76,7 +78,7 @@ final class SheetRowParser
             governorateId: $this->governorateId($at($columns->governorate)),
             amount: $this->cells->amount($amountCell),
             currency: $this->cells->currency($at($columns->currency)) ?? $this->cells->currency($amountCell),
-            date: $profile?->isList() ? $this->cells->listDate($at($columns->date)) : $this->cells->date($at($columns->date)),
+            date: $list ? $this->cells->listDate($at($columns->date)) : $this->cells->date($at($columns->date)),
             phoneText: $this->cells->text($at($columns->column('phone'))),
             taskText: $this->cells->text($at($columns->column('task'))),
             dateText: $this->cells->text($at($columns->date)),

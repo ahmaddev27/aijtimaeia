@@ -17,6 +17,9 @@ final class SheetCellParser
     /** The earliest date a saved list can mean. */
     private const LIST_DATES_FROM = '1948-01-01';
 
+    /** How a list addresses somebody before the name, with or without a sign behind it: «الشهيد القائد/». */
+    private const ADDRESSES = '/^(?:(?:(?:الشهيد|المرحوم|القائد|المجاهد|البطل|ال[أا]سير|الجريح)[ةه]?|ال[أا]خت?|ب[إا]ذن الله|ش(?=\s*[\/.]))(?:\s*[\/:.\-]\s*|\s+))+(?=\p{L})/u';
+
     /** Words and signs that may stand beside a number without changing it. */
     private const CURRENCY_NOISE = '/\$|₪|دولار[اً]*|[أا]مريكي[اً]*|شيكل[اً]*|شيقل[اً]*|شواكل|usd|ils|nis/iu';
 
@@ -41,6 +44,14 @@ final class SheetCellParser
         $name = ArabicNormalizer::forDisplay($this->text($cell) ?? '');
 
         return preg_match('/\p{L}/u', $name) === 1 ? $name : null;
+    }
+
+    /** The name of a saved list goes to the registry, where «الشهيد» is no part of it. */
+    public function listName(mixed $cell): ?string
+    {
+        $name = $this->name($cell);
+
+        return $name === null ? null : (string) preg_replace(self::ADDRESSES, '', $name);
     }
 
     public function digitCount(mixed $cell): int

@@ -157,7 +157,7 @@ function ListActions({
                     <AppAlert tone="error">{errors.general}</AppAlert>
                 </div>
             )}
-            {columnsDirty && (
+            {columnsDirty && busy !== 'preview' && (
                 <p role="status" className="w-full text-sm font-medium">
                     غيّرت الورقة أو الأعمدة. اضغط «افحص حسب اختياري» أولاً.
                 </p>

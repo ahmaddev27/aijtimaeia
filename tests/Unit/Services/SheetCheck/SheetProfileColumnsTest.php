@@ -11,6 +11,7 @@ use App\Services\SheetCheck\SheetProfileColumns;
 use App\Services\SheetCheck\SheetRowParser;
 use App\Support\ArabicNormalizer;
 use Mockery\MockInterface;
+use Tests\Support\FakeNationalId;
 use Tests\Support\FakePhone;
 
 /** @param  array<int, list<mixed>>  $rows */
@@ -19,6 +20,29 @@ function detectListColumns(array $rows, SavedListKind $kind = SavedListKind::Mar
     $width = max(array_map(count(...), $rows));
 
     return app(SheetColumnDetector::class)->detect(new RawSheet($rows, $width), [], SheetProfileColumns::savedList($kind));
+}
+
+/**
+ * A header row and four rows below it: what a heading says decides what stands under it.
+ *
+ * @param  list<string>  $headings
+ * @param  array<int, int>  $filled  column => how many of its rows are filled, all of them when it is not named here
+ * @return array<int, list<string|null>>
+ */
+function listSheetRows(array $headings, array $filled = []): array
+{
+    $names = ['نادر بسام الطويل', 'وليد حمدان السنديان', 'سامر خالد التجريبي', 'رامي فادي الليموني'];
+    $rows = [1 => $headings];
+    foreach (range(0, 3) as $row) {
+        $rows[] = array_map(fn (string $heading, int $column): ?string => match (true) {
+            $row >= ($filled[$column] ?? 4) => null,
+            str_contains($heading, 'اسم') => $names[($row + $column) % 4],
+            str_contains($heading, 'هوية') => FakeNationalId::withChecksum(),
+            default => FakePhone::local(),
+        }, $headings, array_keys($headings));
+    }
+
+    return $rows;
 }
 
 it('gives a list its own roles and leaves those of the sheet check as they were', function () {
@@ -61,6 +85,11 @@ it('takes the date of martyrdom, never its place, cause or age', function (array
     'the place alone' => [['مكان الاستشهاد'], null],
     'the cause alone' => [['سبب الاستشهاد'], null],
     'the age alone' => [['العمر عند الاستشهاد'], null],
+    'the way it happened' => [['طريقة الاستشهاد'], null],
+    'how it happened' => [['كيفية الاستشهاد'], null],
+    'its circumstances' => [['ظروف الاستشهاد'], null],
+    'the day after the way' => [['طريقة الاستشهاد', 'يوم الاستشهاد'], 2],
+    'the year alone' => [['سنة الاستشهاد'], 1],
 ]);
 
 it('never takes a date of birth as the date of a general list', function () {
@@ -99,7 +128,10 @@ it('skips the phone of somebody else', function (string $heading) {
     $rows[1][2] = 'ملاحظات';
 
     expect(detectListColumns($rows)->column('phone'))->toBeNull();
-})->with(['جوال الزوجة', 'جوال ولي الأمر', 'رقم جوال الوالد', 'هاتف العائلة', 'جوال الأهل', 'جوال ذوي الشهيد']);
+})->with([
+    'جوال الزوجة', 'جوال ولي الأمر', 'رقم جوال الوالد', 'هاتف العائلة', 'جوال الأهل', 'جوال ذوي الشهيد', 'جوال الأرملة',
+    'جوال الأسرة', 'جوال زوجته', 'جوال شقيق الشهيد', 'جوال الأخت', 'جوال أبو الشهيد', 'جوال الجار',
+]);
 
 it('takes the phone of the member himself, however it is headed', function (string $heading) {
     $columns = detectListColumns([
@@ -108,7 +140,90 @@ it('takes the phone of the member himself, however it is headed', function (stri
     ]);
 
     expect($columns->column('phone'))->toBe(1);
-})->with(['الجوال', 'رقم جوال الشهيد', 'جوال الأخ']);
+})->with(['الجوال', 'رقم جوال الشهيد', 'جوال الأخ', 'رقم الجوال (واتساب)', 'جوال 1', 'رقم الجوال الأساسي']);
+
+it('takes the phone of a beneficiary in a general list only, where he is the one listed', function () {
+    $rows = listSheetRows(['الاسم', 'جوال المستفيد']);
+
+    expect(detectListColumns($rows, SavedListKind::General)->column('phone'))->toBe(1)
+        ->and(detectListColumns($rows)->column('phone'))->toBeNull();
+});
+
+it('reads the name, the ID and the phone of the martyr and not of somebody beside him', function (array $headings, array $filled, array $expected) {
+    $columns = detectListColumns(listSheetRows($headings, $filled));
+
+    expect([$columns->name, $columns->id, $columns->column('phone')])->toBe($expected);
+})->with([
+    'a guardian whose columns are fuller' => [['اسم الشهيد', 'رقم الهوية', 'اسم ولي الأمر', 'هوية ولي الأمر'], [0 => 1, 1 => 1], [0, 1, null]],
+    'two plain ID columns' => [['اسم الشهيد', 'رقم الهوية', 'اسم ولي الأمر', 'رقم الهوية'], [1 => 1], [0, 1, null]],
+    'the only ID behind the guardian' => [['اسم الشهيد', 'اسم ولي الأمر', 'رقم الهوية', 'رقم الجوال'], [], [0, null, null]],
+    'his own ID column left empty' => [['الاسم', 'رقم الهوية', 'اسم الزوجة', 'رقم الهوية'], [1 => 0], [0, null, null]],
+    'his ID before his name' => [['رقم الهوية', 'اسم الشهيد', 'اسم ولي الأمر', 'رقم الهوية'], [0 => 1], [1, 0, null]],
+    'two blocks with the same headings' => [['الاسم', 'رقم الهوية', 'الاسم', 'رقم الهوية', 'رقم الجوال'], [0 => 3, 1 => 1], [0, 1, null]],
+    'the recipient first' => [['الاسم', 'رقم الهوية', 'رقم الجوال', 'اسم الشهيد'], [], [3, null, null]],
+    'a beneficiary before the martyr' => [['اسم المستفيد', 'رقم الهوية', 'اسم الشهيد', 'هوية الشهيد'], [2 => 3, 3 => 1], [2, 3, null]],
+    'a row for each child' => [['اسم الشهيد', 'هوية الشهيد', 'اسم الطفل', 'هوية الطفل'], [0 => 1, 1 => 1], [0, 1, null]],
+    'a phone behind the widow' => [['اسم الشهيد', 'رقم الهوية', 'اسم الأرملة', 'رقم الجوال'], [], [0, 1, null]],
+    'his phone behind the widow' => [['اسم الشهيد', 'رقم الهوية', 'اسم الأرملة', 'جوال الشهيد'], [], [0, 1, 3]],
+    'the name of his mother' => [['اسم الشهيد', 'اسم الأم', 'رقم الهوية', 'رقم الجوال'], [], [0, 2, 3]],
+    'a name as the ID writes it' => [['الاسم حسب الهوية', 'رقم الهوية'], [], [0, 1, null]],
+]);
+
+it('lets the name heading of a general list tell whom it is about', function (array $headings, array $filled, array $expected) {
+    $columns = detectListColumns(listSheetRows($headings, $filled), SavedListKind::General);
+
+    expect([$columns->name, $columns->id, $columns->column('phone')])->toBe($expected);
+})->with([
+    'widows' => [['اسم الأرملة', 'هوية الأرملة', 'جوال الأرملة', 'اسم الشهيد', 'هوية الشهيد'], [1 => 1], [0, 1, 2]],
+    'orphans with a fuller guardian' => [['اسم اليتيم', 'رقم الهوية', 'اسم ولي الأمر', 'رقم الهوية', 'رقم الجوال'], [0 => 3, 1 => 1], [0, 1, 4]],
+    'members with their wives' => [['الاسم', 'رقم الهوية', 'اسم الزوجة', 'هوية الزوجة', 'رقم الجوال'], [], [0, 1, 4]],
+]);
+
+it('knows a guardian who stands beside several names', function () {
+    $rows = [1 => ['اسم الشهيد', 'اسم ولي الأمر', 'رقم الهوية']];
+    foreach (['نادر بسام الطويل', 'وليد بسام الطويل', 'رامي بسام الطويل'] as $name) {
+        $rows[] = [$name, 'بسام سالم الطويل', FakeNationalId::withChecksum()];
+    }
+
+    expect(detectListColumns($rows)->id)->toBeNull();
+});
+
+it('takes the first name and the ID beside it when nothing heads the columns', function () {
+    $rows = listSheetRows(['الاسم', 'رقم الهوية', 'الاسم', 'رقم الهوية']);
+    unset($rows[1]);
+
+    $columns = detectListColumns($rows);
+
+    expect([$columns->headerRow, $columns->name, $columns->id])->toBe([null, 0, 1]);
+});
+
+it('finds a header row that names the martyr without saying «اسم»', function () {
+    $columns = detectListColumns([
+        1 => ['كشف تجريبي'],
+        2 => ['الشهيد', 'تاريخ الاستشهاد'],
+        3 => ['نادر بسام الطويل', '01-03-2024'],
+    ]);
+
+    expect([$columns->headerRow, $columns->name, $columns->date])->toBe([2, 0, 1]);
+});
+
+it('does not take a column of yes and no for the name because it says «شهيد»', function () {
+    $columns = detectListColumns([
+        1 => ['شهيد', 'الاسم', 'رقم الهوية'],
+        2 => ['نعم', 'نادر بسام الطويل', FakeNationalId::withChecksum()],
+        3 => ['لا', 'سامر خالد التجريبي', FakeNationalId::withChecksum()],
+    ]);
+
+    expect([$columns->name, $columns->id])->toBe([1, 2]);
+});
+
+it('leaves the sheet check with its own order: there the fuller ID column wins', function () {
+    $rows = listSheetRows(['الاسم', 'رقم الهوية', 'اسم ولي الأمر', 'رقم الهوية'], [1 => 1]);
+
+    $columns = app(SheetColumnDetector::class)->detect(new RawSheet($rows, 4));
+
+    expect([$columns->name, $columns->id])->toBe([0, 3]);
+});
 
 it('reads the date of a list', function (mixed $cell, ?string $expected) {
     expect(app(SheetCellParser::class)->listDate($cell))->toBe($expected);
