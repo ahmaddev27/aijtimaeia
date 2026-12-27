@@ -89,6 +89,7 @@ class E2eSeeder extends Seeder
         $this->seedFieldCorrespondence($governorates, $admin);
         $this->seedGovernorateHome($governorates['a'], $admin);
         $this->seedSheetCheck($governorates['a'], $admin);
+        $this->seedSavedLists($governorates['a']);
         $this->writeState();
     }
 
@@ -685,6 +686,18 @@ class E2eSeeder extends Seeder
         ])->save();
 
         return $study;
+    }
+
+    /** Their own people: the spec marks them as martyrs, which no other spec may see. */
+    private function seedSavedLists(Governorate $governorate): void
+    {
+        $known = $this->createPerson('رامز وجيه البلوطي', $governorate);
+        $near = $this->createPerson('طارق سفيان الخروبي', $governorate);
+
+        $this->state['saved_lists'] = [
+            'known' => ['id' => $known->id, 'name' => $known->full_name, 'national_id' => $known->national_id],
+            'near' => ['id' => $near->id, 'name' => $near->full_name],
+        ];
     }
 
     private function writeState(): void

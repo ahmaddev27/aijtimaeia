@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
-import type { Locator, Page, TestInfo } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { stateFile } from '../support/accounts';
+import { capture } from '../support/capture';
 
 // The install / update widget (#424). The browser's install event and a newer build are both simulated: the first
 // with a synthetic event, the second with a routed Vite manifest. Workers are blocked so the route sees every request.
@@ -114,14 +115,6 @@ async function expectTouchTargets(targets: Locator) {
         expect(box?.width).toBeGreaterThanOrEqual(43.5);
         expect(box?.height).toBeGreaterThanOrEqual(43.5);
     }
-}
-
-/** Kept in the output folder, which the E2E workflow uploads so the look can be reviewed. */
-async function capture(page: Page, testInfo: TestInfo, name: string) {
-    const path = testInfo.outputPath(`${name}.png`);
-
-    await page.screenshot({ path, animations: 'disabled' });
-    await testInfo.attach(name, { path, contentType: 'image/png' });
 }
 
 for (const phone of [false, true]) {

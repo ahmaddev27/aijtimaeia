@@ -97,6 +97,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('sheet-check', fn (Request $request): Limit => Limit::perMinute(20)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response()->json(['message' => __('sheet_check.errors.throttled')], 429, $headers)));
+        // Checking and saving a list, and finding who a row means, read the file or the registry on every call.
+        RateLimiter::for('saved-lists', fn (Request $request): Limit => Limit::perMinute(20)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response()->json(['message' => __('saved_lists.errors.throttled')], 429, $headers)));
         // The wipe is irreversible and owner-approved for the super admin only: three a user an hour at most.
         RateLimiter::for('audit-wipe', fn (Request $request): Limit => Limit::perHour(3)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))

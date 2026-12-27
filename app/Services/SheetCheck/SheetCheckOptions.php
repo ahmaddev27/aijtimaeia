@@ -13,11 +13,13 @@ final readonly class SheetCheckOptions
      * @param  array<string, int>  $columns  role (SheetColumns::ROLES) => zero-based column, -1 for «none»; only what the user set
      * @param  array<int, array{ref: string, token: string}>  $choices  Excel row => the person the user chose, and the token of the list they chose from
      * @param  string|null  $fileHash  sha256 of the file the choices belong to
+     * @param  SheetProfileColumns|null  $profile  which columns to look for; null = those of the sheet check
      */
     public function __construct(
         public ?int $sheet = null,
         public array $columns = [],
         public array $choices = [],
         public ?string $fileHash = null,
+        public ?SheetProfileColumns $profile = null,
     ) {}
 }

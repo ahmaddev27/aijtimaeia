@@ -53,20 +53,23 @@ final class SheetRules
             $state['amount'] ?? null,
             $state['currency'] ?? null,
             $state['date'] ?? null,
+            phoneText: $state['phoneText'] ?? null,
+            taskText: $state['taskText'] ?? null,
+            dateText: $state['dateText'] ?? null,
+            governorateText: $state['governorateText'] ?? null,
         );
     }
 
     /**
-     * Every person is related to every name, so the rules alone decide who matters.
+     * Every person is related to every name of the rows and of each other, so the rules alone decide who matters.
      *
      * @param  list<SheetRow>  $rows
      * @param  list<SheetKnownEntity>  $known
      * @param  array<string, list<string>>  $holders  an ID => refs
      * @param  array<string, list<string>>  $frozenIds  an ID => refs
-     * @param  array<int, array{ref: string, token: string}>  $choices
-     * @return list<SheetRowResult>
+     * @param  array<string, int>  $more  a name => near people left out
      */
-    public static function resolve(array $rows, array $known, array $holders = [], array $frozenIds = [], array $choices = []): array
+    public static function people(array $rows, array $known, array $holders = [], array $frozenIds = [], array $more = []): SheetPeople
     {
         $byRef = [];
         foreach ($known as $person) {
@@ -79,7 +82,20 @@ final class SheetRules
         ];
         $related = array_fill_keys(array_filter($keys), array_keys($byRef));
 
-        return app(SheetRowResolver::class)->resolve($rows, new SheetPeople($byRef, $related, $holders, $frozenIds), $choices);
+        return new SheetPeople($byRef, $related, $holders, $frozenIds, $more);
+    }
+
+    /**
+     * @param  list<SheetRow>  $rows
+     * @param  list<SheetKnownEntity>  $known
+     * @param  array<string, list<string>>  $holders  an ID => refs
+     * @param  array<string, list<string>>  $frozenIds  an ID => refs
+     * @param  array<int, array{ref: string, token: string}>  $choices
+     * @return list<SheetRowResult>
+     */
+    public static function resolve(array $rows, array $known, array $holders = [], array $frozenIds = [], array $choices = []): array
+    {
+        return app(SheetRowResolver::class)->resolve($rows, self::people($rows, $known, $holders, $frozenIds), $choices);
     }
 
     /** @return list<SheetCheckNote> */

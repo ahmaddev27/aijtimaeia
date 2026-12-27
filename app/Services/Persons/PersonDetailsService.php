@@ -5,6 +5,7 @@ namespace App\Services\Persons;
 use App\Repositories\Contracts\PersonDetailsRepository;
 use App\Services\Audit\AuditRowPresenter;
 use App\Services\CaseStudyListService;
+use App\Services\SavedLists\MartyrLookup;
 use Illuminate\Contracts\Pagination\Paginator;
 
 class PersonDetailsService
@@ -19,10 +20,11 @@ class PersonDetailsService
         private readonly AuditRowPresenter $audit,
         private readonly CaseStudyListService $caseStudies,
         private readonly PersonViewService $views,
+        private readonly MartyrLookup $martyrs,
     ) {}
 
     /**
-     * What the details page shows at once: the person and the organisational roles (two queries).
+     * What the details page shows at once: the person, their martyrdom and the organisational roles (three queries).
      *
      * @return array{person: array<string, mixed>, roles: list<array<string, mixed>>}|null null when the person does not exist
      */
@@ -37,7 +39,7 @@ class PersonDetailsService
         $openReviews = $person->getAttribute('has_open_review') ? $this->details->openReviewCounts($personId) : [];
 
         return [
-            'person' => $this->presenter->person($person, $openReviews),
+            'person' => $this->presenter->person($person, $openReviews) + ['martyr' => $this->martyrs->of($personId)],
             'roles' => $this->details->rolesOf($personId)->map($this->presenter->role(...))->values()->all(),
         ];
     }

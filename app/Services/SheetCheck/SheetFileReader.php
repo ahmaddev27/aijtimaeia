@@ -113,9 +113,9 @@ final class SheetFileReader
         if ($raw->rows === []) {
             throw SheetCheckException::empty();
         }
-        $columns = $this->detector->detect($raw, $options->columns);
+        $columns = $this->detector->detect($raw, $options->columns, $options->profile);
         $parsed = $columns->usable()
-            ? $this->parser->parse($raw, $columns)
+            ? $this->parser->parse($raw, $columns, $options->profile)
             : ['rows' => [], 'ignored' => [], 'ignoredCount' => 0];
 
         return new SheetFile(

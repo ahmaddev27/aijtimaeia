@@ -121,16 +121,17 @@ class PersonService
      * `create()` alone refuses an invalid id, so the raw id and its status go in as stored columns of the same create.
      *
      * @param  array<string, mixed>  $attributes  the person's fields, without the id
+     * @param  array<string, mixed>  $stored  columns stored as given, as in create()
      *
      * @throws ValidationException with the Arabic message under the offending column
      * @throws DeletedPersonExistsException when the national id belongs to a soft-deleted person
      */
-    public function createFromEntry(array $attributes, NationalIdResult $id): Person
+    public function createFromEntry(array $attributes, NationalIdResult $id, array $stored = []): Person
     {
         return match ($id->status) {
-            IdStatus::Valid => $this->create([...$attributes, 'national_id' => $id->normalized]),
-            IdStatus::Missing => $this->create($attributes),
-            default => $this->create($attributes, ['national_id_raw' => $id->raw, 'id_status' => $id->status->value]),
+            IdStatus::Valid => $this->create([...$attributes, 'national_id' => $id->normalized], $stored),
+            IdStatus::Missing => $this->create($attributes, $stored),
+            default => $this->create($attributes, [...$stored, 'national_id_raw' => $id->raw, 'id_status' => $id->status->value]),
         };
     }
 

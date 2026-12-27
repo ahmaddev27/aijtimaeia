@@ -29,11 +29,34 @@ final class SheetPersonRowDetector
         'التوقيع', 'توقيع', 'رئيس اللجنة', 'أمين الصندوق', 'أمين السر', 'المدير المالي', 'المحاسب', 'المدقق', 'ملاحظة', 'ملاحظات',
     ];
 
+    /** How a title, a group or a note inside a list begins, with «ال» or without; nobody's name does. */
+    private const TITLE_WORDS = [
+        'كشف', 'كشوف', 'كشوفات', 'قائمة', 'سجل', 'جدول', 'بيانات', 'تابع', 'دفعة', 'صفحة', 'اسم', 'شهداء', 'شهيدات', 'جرحى',
+        'محافظة', 'قطاع', 'إقليم', 'منطقة', 'مدينة', 'بلدة', 'قرية', 'مخيم', 'مخيمات', 'حي', 'كتيبة', 'كتائب', 'شعبة', 'فرع', 'مكتب',
+        'مركز', 'مدرسة', 'دائرة', 'هيئة', 'لجنة', 'جمعية', 'مؤسسة', 'حركة', 'مجموعة', 'عائلة', 'ذوي', 'معركة', 'عام', 'سنة', 'شهر', 'تاريخ',
+        'قاطع', 'وحدة', 'فصيل', 'قيادة', 'ساحة', 'إدارة', 'مديرية', 'وزارة', 'شركة', 'جامعة', 'مستشفى', 'مسجد', 'شارع',
+        'ختم', 'إعداد', 'توقيع', 'ملاحظة', 'ملاحظات', 'أولاً', 'ثانياً', 'ثالثاً', 'رابعاً', 'خامساً',
+    ];
+
+    /** Titles and signatures whose first word alone may be a name: «أسماء» is one. */
+    private const TITLES = [
+        'أسماء الشهداء', 'أسماء شهداء', 'أسماء الجرحى', 'أسماء الأسرى', 'أسماء المستفيدين', 'أسماء الأيتام',
+        'أمين السر', 'أمين الصندوق', 'المدير المالي', 'المدير العام', 'رئيس', 'مدير', 'نائب', 'عضو', 'أعضاء', 'مسؤول', 'مسئول',
+        'بسم الله', 'إنا لله', 'رحم الله', 'رحمهم الله', 'المجد والخلود', 'المجد للشهداء', 'الفاتحة', 'والله ولي',
+        'مع الاحترام', 'مع التحية', 'مع فائق',
+    ];
+
     /** @var list<string> */
     private readonly array $totalWords;
 
     /** @var list<string> */
     private readonly array $signatures;
+
+    /** @var list<string> */
+    private readonly array $titleWords;
+
+    /** @var list<string> */
+    private readonly array $titles;
 
     public function __construct(
         private readonly SheetCellParser $cells,
@@ -41,15 +64,18 @@ final class SheetPersonRowDetector
     ) {
         $this->totalWords = array_map(ArabicNormalizer::forSearch(...), self::TOTAL_WORDS);
         $this->signatures = array_map(ArabicNormalizer::forSearch(...), self::SIGNATURES);
+        $this->titleWords = array_map(ArabicNormalizer::forSearch(...), self::TITLE_WORDS);
+        $this->titles = array_map(ArabicNormalizer::forSearch(...), self::TITLES);
     }
 
     /**
      * @param  list<mixed>  $row  the cells of the row
      * @param  list<mixed>  $header  the cells of the header row, empty without one
      * @param  int  $titlesEnd  the rows before this Excel row are titles
+     * @param  bool  $list  a saved list adds whom it does not know, so a title inside it must not pass for a person
      * @return self::PERSON|self::IGNORED|self::SKIP
      */
-    public function kind(int $number, array $row, array $header, SheetColumns $columns, int $titlesEnd): string
+    public function kind(int $number, array $row, array $header, SheetColumns $columns, int $titlesEnd, bool $list = false): string
     {
         if ($number === $columns->headerRow) {
             return self::SKIP;
@@ -58,7 +84,8 @@ final class SheetPersonRowDetector
             return self::IGNORED;
         }
 
-        $name = $this->cells->name($this->cell($row, $columns->name));
+        $nameCell = $this->cell($row, $columns->name);
+        $name = $this->cells->name($nameCell);
         $idCell = $this->cell($row, $columns->id);
         $usable = $this->cells->id($idCell)['id'] !== null;
         if (! $usable && $this->repeatsHeader($row, $header, $columns)) {
@@ -67,7 +94,8 @@ final class SheetPersonRowDetector
         if ($name === null && $this->cells->digitCount($idCell) < self::ID_DIGITS) {
             return $this->holdsAny($row, array_values($columns->chosen())) ? self::IGNORED : self::SKIP;
         }
-        if (! $usable && $name !== null && $this->isTotalOrSignature($name)) {
+        if (! $usable && $name !== null
+            && ($this->isTotalOrSignature($name) || ($list && $this->isTitle((string) $this->cells->listName($nameCell))))) {
             return self::IGNORED;
         }
 
@@ -101,6 +129,14 @@ final class SheetPersonRowDetector
         return in_array($first, $this->totalWords, true) || in_array($key, $this->signatures, true);
     }
 
+    private function isTitle(string $name): bool
+    {
+        $key = ArabicNormalizer::forSearch($name);
+
+        return in_array((string) preg_replace('/^ال/u', '', explode(' ', $key)[0]), $this->titleWords, true)
+            || array_any($this->titles, fn (string $title): bool => str_starts_with("{$key} ", "{$title} "));
+    }
+
     /**
      * In a numbered list, a short unnumbered text with no ID and no payment data beside it is a note, not a person.
      * Words in the amount column are not payment data: notes often run into it.
@@ -113,7 +149,7 @@ final class SheetPersonRowDetector
             && $this->cells->blank($this->cell($row, $columns->serial))
             && $this->cells->digitCount($this->cell($row, $columns->id)) < self::ID_DIGITS
             && count(explode(' ', (string) $name)) < 3
-            && ! $this->holdsAny($row, [$columns->governorate, $columns->date])
+            && ! $this->holdsAny($row, [$columns->governorate, $columns->date, ...array_values($columns->extra)])
             && ! $this->holdsAmount($this->cell($row, $columns->amount));
     }
 

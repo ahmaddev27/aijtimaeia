@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
     BarChart3,
+    BookUser,
     ClipboardCheck,
     ClipboardList,
     Database,
@@ -53,6 +54,7 @@ import {
     disbursements as reportsDisbursements,
 } from '@/routes/reports';
 import { index as rolesIndex } from '@/routes/roles';
+import { index as savedListsIndex } from '@/routes/saved-lists';
 import { index as sheetCheckIndex } from '@/routes/sheet-check';
 import type { NavItem } from '@/types';
 
@@ -130,6 +132,13 @@ export const navigationItems: PermissionNavItem[] = [
         href: sheetCheckIndex(),
         icon: FileSearch,
         permission: ['case_studies.view', 'persons.view'],
+    },
+    {
+        title: 'الكشوفات المحفوظة',
+        shortTitle: 'المحفوظة',
+        href: savedListsIndex(),
+        icon: BookUser,
+        permission: ['persons.view', 'saved_lists.view'],
     },
     {
         title: 'التقارير',

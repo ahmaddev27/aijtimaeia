@@ -31,9 +31,13 @@ test.describe('wiping the audit log (super admin)', () => {
         await reopened.getByLabel(/للتأكيد اكتب كلمة/).fill('تفريغ');
         await reopened.getByRole('button', { name: WIPE }).click();
 
-        await expect(page.getByText(/تم تفريغ سجل التدقيق: حُذف \d+ قيد/)).toBeVisible();
-        await expect(page.locator('tbody tr')).toHaveCount(1);
-        await expect(page.locator('tbody tr').first()).toContainText(WIPE);
+        await expect(
+            page.getByText(/تم تفريغ سجل التدقيق: حُذف [1-9]\d* قيد/),
+        ).toBeVisible();
+        // The specs of the other worker write entries of their own meanwhile; those newer than the wipe stay.
+        await expect(
+            page.locator('tbody tr').filter({ hasText: WIPE }),
+        ).toHaveCount(1);
     });
 });
 

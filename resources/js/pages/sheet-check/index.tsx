@@ -1,11 +1,11 @@
 import { Head } from '@inertiajs/react';
 import { AppAlert } from '@/components/app-alert';
-import { FormActions, FormField, FormSection } from '@/components/form-field';
+import { FormActions } from '@/components/form-field';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
+import { FileCard } from '@/components/sheet/file-card';
 import { CardSkeleton } from '@/components/skeletons';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { formatNumber } from '@/lib/format';
@@ -53,27 +53,13 @@ export default function SheetCheckPage({
 
                 {sheet.error && <AppAlert tone="error">{sheet.error}</AppAlert>}
 
-                <FormSection title="الملف">
-                    <FormField
-                        label="ملف Excel"
-                        htmlFor="sheet-file"
-                        error={sheet.fileError}
-                        hint={`حتى ${megabytes} ميغابايت و${formatNumber(maxRows)} اسم. لا نحتفظ بالملف.`}
-                        required
-                    >
-                        <Input
-                            key={sheet.inputKey}
-                            id="sheet-file"
-                            type="file"
-                            accept=".xlsx"
-                            className="min-h-11"
-                            disabled={busy !== null}
-                            onChange={(event) =>
-                                sheet.pick(event.target.files?.[0] ?? null)
-                            }
-                        />
-                    </FormField>
-                </FormSection>
+                <FileCard
+                    inputKey={sheet.inputKey}
+                    error={sheet.fileError}
+                    hint={`حتى ${megabytes} ميغابايت و${formatNumber(maxRows)} اسم. لا نحتفظ بالملف.`}
+                    disabled={busy !== null}
+                    onPick={sheet.pick}
+                />
 
                 <p role="status" className="sr-only">
                     {checked && busy !== 'check'

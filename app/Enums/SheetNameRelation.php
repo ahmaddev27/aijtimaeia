@@ -32,6 +32,12 @@ enum SheetNameRelation: string implements HasArabicLabel
         };
     }
 
+    /** Known only from what a paid case kept, or looked for among the paid only: the label alone tells of a payment. */
+    public function tellsOfPayment(): bool
+    {
+        return in_array($this, [self::OldName, self::OldId, self::Similar], true);
+    }
+
     /** The position in the list above: a smaller number is closer. */
     public function rank(): int
     {

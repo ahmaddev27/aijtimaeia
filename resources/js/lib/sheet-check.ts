@@ -30,10 +30,10 @@ export type SheetColumn = {
     samples: string[];
 };
 
-export type SheetColumns = {
+export type SheetColumns<R extends string = ColumnRole> = {
     header_row: number | null;
     list: SheetColumn[];
-    chosen: Record<ColumnRole, number | null>;
+    chosen: Record<R, number | null>;
 };
 
 export type SheetSummary = {
@@ -128,9 +128,9 @@ export type SheetChoice = { ref: string; token: string };
 export type SheetChoices = Record<number, SheetChoice>;
 
 /** The worksheet and the columns set by hand; what is absent is found by the server. */
-export type SheetSetup = {
+export type SheetSetup<R extends string = ColumnRole> = {
     sheet?: number;
-    columns: Partial<Record<ColumnRole, number>>;
+    columns: Partial<Record<R, number>>;
 };
 
 export type SheetRequest = {
@@ -140,6 +140,24 @@ export type SheetRequest = {
     fileSha256?: string;
 };
 
+export function appendSheetSetup<R extends string>(
+    data: FormData,
+    setup: SheetSetup<R>,
+    roles: readonly R[],
+): void {
+    if (setup.sheet !== undefined) {
+        data.append('sheet', String(setup.sheet));
+    }
+
+    roles.forEach((role) => {
+        const column = setup.columns[role];
+
+        if (column !== undefined) {
+            data.append(`${role}_column`, String(column));
+        }
+    });
+}
+
 export function buildSheetForm({
     file,
     setup,
@@ -148,18 +166,7 @@ export function buildSheetForm({
 }: SheetRequest): FormData {
     const data = new FormData();
     data.append('file', file);
-
-    if (setup.sheet !== undefined) {
-        data.append('sheet', String(setup.sheet));
-    }
-
-    COLUMN_ROLES.forEach((role) => {
-        const column = setup.columns[role];
-
-        if (column !== undefined) {
-            data.append(`${role}_column`, String(column));
-        }
-    });
+    appendSheetSetup(data, setup, COLUMN_ROLES);
 
     if (Object.keys(choices).length > 0) {
         data.append('choices', JSON.stringify(choices));
@@ -185,6 +192,11 @@ export async function checkSheet(form: FormData): Promise<SheetCheckResponse> {
         body: form,
     });
 
+    return readAnswer<SheetCheckResponse>(response);
+}
+
+/** The JSON of a request made outside Inertia; a refusal is thrown with its status and its field messages. */
+export async function readAnswer<T>(response: Response): Promise<T> {
     // A lost session is answered with a redirect to the login page, which fetch follows.
     if (response.redirected) {
         throw new PreviewError(401, {});
@@ -221,10 +233,14 @@ export function fileProblem(
     return file.size > maxBytes ? tooLargeMessage(maxBytes) : null;
 }
 
+/** A browser refuses to send a file that changed on disk, which looks the same as a lost connection. */
+export const UNSENT_FILE_MESSAGE =
+    'تعذّر الاتصال بالخادم أو قراءة الملف. اختر الملف من جديد ثم حاول مرة أخرى.';
+
 /** The message of a failed check that is not about one field. A thrown value without a status never reached the server. */
 export function sheetErrorMessage(error: unknown, maxBytes: number): string {
     if (!(error instanceof PreviewError)) {
-        return 'تعذّر الاتصال بالخادم أو قراءة الملف. اختر الملف من جديد ثم حاول مرة أخرى.';
+        return UNSENT_FILE_MESSAGE;
     }
 
     if ([401, 419, 423].includes(error.status)) {

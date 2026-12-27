@@ -157,6 +157,23 @@ ALTER TABLE persons DROP INDEX ft_persons_names, RENAME INDEX ft_persons_names_n
 ```
 لا تحذف الفهرس وتضف نفس الاسم في أمر ALTER واحد: لا يُعاد بناؤه ولا يتغيّر شيء. ولا يُنفَّذ هذا على الخادم إلا بموافقة صريحة.
 
+**الكشوفات المحفوظة (#432):** migration-ان إضافيان لا يلمسان جدولاً موجوداً، ولكل منهما وقته:
+1. `2026_12_26_100001_create_saved_lists_tables` يُنفَّذ **قبل الدمج**. صفحة الشخص ونموذج دراسة الحالة يقرآن `saved_list_rows`، والنشر تلقائي بعد الدمج، فبدون الجدول يردان 500 إلى أن يُنفَّذ. يُمرَّر ملفه وحده من نسخة الفرع إلى الحاوية العاملة، ويسجّله Laravel باسم الملف فلا يُعاد بعد النشر:
+```bash
+M=2026_12_26_100001_create_saved_lists_tables.php
+ssh <الخادم> "cd /opt/aijtimaeia && docker compose ... exec -T app sh -c 'cat > /tmp/$M && php artisan migrate --force --realpath --path=/tmp/$M --pretend && rm -f /tmp/$M'" < database/migrations/$M
+```
+تُراجع المعاينة، ثم يُعاد الأمر نفسه بلا `--pretend`. المفاتيح الأجنبية تقفل `users` و`persons` لحظة، ولا ينتظر هذا القفل أكثر من 5 ثوانٍ: إن كان استعلام طويل يعمل يفشل التنفيذ بدل أن يوقف الموقع. وإن توقف في منتصفه: بعد التأكد أن الجداول الجديدة فارغة تُحذف بالترتيب `saved_list_rows` ثم `saved_list_files` ثم `saved_lists`، ويُعاد التنفيذ.
+2. `2026_12_26_100002_add_saved_lists_permissions` بعد النشر بالطريقة المعتادة (`migrate.sh`)، لأن الكود القديم لا يعرف الصلاحيتين. إلى أن يُنفَّذ لا يدخل القسم إلا المدير الأعلى.
+
+للرجوع إلى نسخة أقدم من #432 تُزال الصلاحيتان أولاً والنسخة الجديدة ما زالت تعمل، وإلا فشلت صفحات من يحملهما. الجداول تبقى، فالكود القديم لا يقرؤها:
+```bash
+docker compose ... exec -T app php artisan migrate:rollback --path=database/migrations/2026_12_26_100002_add_saved_lists_permissions.php --force
+```
+يعمل هذا ما دام في آخر دفعة migrations، وإلا يُحذف سطرا الصلاحيتين من `permissions` ثم يُنفَّذ `permission:cache-reset`.
+
+ولا يُنفَّذ شيء من هذا على الخادم إلا بموافقة المالك.
+
 ترتيب النشر عند حذف أعمدة: يُنشر الكود الجديد أولاً (يعمل مع وجود الأعمدة ودونها)، ثم يُنفَّذ الـ migration؛ مثل `2026_12_24_100004_drop_two_factor_columns_from_users`.
 
 ## 4. الرجوع إلى نسخة سابقة

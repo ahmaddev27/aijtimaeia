@@ -54,7 +54,7 @@ function managerCells(string $xlsx): array
 }
 
 it('lists the registered tables', function () {
-    expect(app(ExportRegistry::class)->keys())->toBe(['activity_log', 'case_studies', 'case_study_contact_sheet', 'data_reviews', 'persons', 'persons_structure', 'persons_tasks', 'persons_lists', 'persons_quality', 'report_case_studies', 'report_disbursements', 'pending_case_studies', 'data_copy', 'case_study_import_template', 'governorate_case_import_template', 'external_case_batch', 'external_cases', 'intake_tickets', 'intake_ticket_log', 'budget_report', 'sheet_check']);
+    expect(app(ExportRegistry::class)->keys())->toBe(['activity_log', 'case_studies', 'case_study_contact_sheet', 'data_reviews', 'persons', 'persons_structure', 'persons_tasks', 'persons_lists', 'persons_quality', 'report_case_studies', 'report_disbursements', 'pending_case_studies', 'data_copy', 'case_study_import_template', 'governorate_case_import_template', 'external_case_batch', 'external_cases', 'intake_tickets', 'intake_ticket_log', 'budget_report', 'sheet_check', 'saved_list']);
 });
 
 it('releases the lock and the slot after the stream throws', function () {
@@ -227,7 +227,7 @@ it('keeps numbers and ordinary text untouched', function () {
 it('audits an export that breaks halfway with the rows that were written', function () {
     $broken = new class extends ExcelStreamWriter
     {
-        public function write(string $output, array $columns, array $columnKeys, iterable $rows, array $textColumns = [], ?TableStyle $style = null, int $totalRows = 0): int
+        public function write(string $output, array $columns, array $columnKeys, iterable $rows, array $textColumns = [], ?TableStyle $style = null, int $totalRows = 0, ?string $sheetName = null): int
         {
             foreach ($rows as $index => $row) {
                 if ($index === 2) {

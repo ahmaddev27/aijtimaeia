@@ -37,6 +37,7 @@ return [
             'studies' => 'medium', 'external' => 'medium', 'spent' => 'medium',
             'file_name' => 'text', 'registry_name' => 'text', 'notes' => 'text', 'reason' => 'text', 'review_reason' => 'text', 'candidates' => 'text',
             'dates' => 'medium', 'amounts' => 'medium', 'numbers' => 'medium', 'types' => 'medium',
+            'method' => 'text', 'registry_id' => 'medium', 'structure_governorate' => 'medium', 'structure_task' => 'text', 'aid_last' => 'medium',
         ],
     ],
 

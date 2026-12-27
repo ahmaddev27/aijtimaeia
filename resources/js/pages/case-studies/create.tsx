@@ -24,6 +24,7 @@ import type {
     LookupFailure,
     Lookups,
     LookupResult,
+    Martyr,
     Option,
     PersonFields,
 } from '@/lib/case-study';
@@ -134,6 +135,7 @@ export default function CreateCaseStudy({
         found?.previous_letters ?? [],
     );
     const [pending, setPending] = useState<AlertRow[]>(found?.pending ?? []);
+    const [martyr, setMartyr] = useState<Martyr | null>(found?.martyr ?? null);
     const [idInput, setIdInput] = useState(storedAtStart?.national_id ?? '');
     const [editOpen, setEditOpen] = useState(false);
     const [withUpdate, setWithUpdate] = useState(false);
@@ -197,6 +199,7 @@ export default function CreateCaseStudy({
         setMessage(result.message);
         setPrevious(result.previous_letters ?? []);
         setPending(result.pending ?? []);
+        setMartyr(result.martyr ?? null);
         setEditOpen(false);
 
         if (result.state === 'found' && result.person) {
@@ -258,6 +261,7 @@ export default function CreateCaseStudy({
         setStored(null);
         setPrevious([]);
         setPending([]);
+        setMartyr(null);
         setMessage(null);
         setEditOpen(false);
         setPhase('manual');
@@ -381,6 +385,7 @@ export default function CreateCaseStudy({
                             <CreateAlerts
                                 previous={previous}
                                 pending={pending}
+                                martyr={martyr}
                             />
                         </div>
                     )}

@@ -65,6 +65,21 @@ function expectedIndexes(): array
             'idx_data_reviews_source_record' => [['source_record_id'], false, BTREE],
             'idx_data_reviews_resolved_by' => [['resolved_by'], false, BTREE],
         ],
+        'saved_lists' => $pk + [
+            'uq_saved_lists_name' => [['name_key'], true, BTREE],
+            'idx_saved_lists_created_by' => [['created_by'], false, BTREE],
+        ],
+        'saved_list_files' => $pk + [
+            'uq_saved_list_files_sheet' => [['file_sha256', 'sheet_index'], true, BTREE],
+            'idx_saved_list_files_list' => [['saved_list_id'], false, BTREE],
+            'idx_saved_list_files_created_by' => [['created_by'], false, BTREE],
+        ],
+        'saved_list_rows' => $pk + [
+            'uq_saved_list_rows_row' => [['saved_list_file_id', 'row_number'], true, BTREE],
+            'idx_saved_list_rows_list' => [['saved_list_id'], false, BTREE],
+            'idx_saved_list_rows_waiting' => [['saved_list_id', 'wait_reason'], false, BTREE],
+            'idx_saved_list_rows_person' => [['person_id'], false, BTREE],
+        ],
     ];
 }
 
@@ -109,6 +124,12 @@ function expectedDeleteRules(): array
         'fk_data_reviews_run' => 'SET NULL',
         'fk_data_reviews_source_record' => 'SET NULL',
         'fk_data_reviews_resolved_by' => 'SET NULL',
+        'fk_saved_lists_created_by' => 'SET NULL',
+        'fk_saved_list_files_list' => 'CASCADE',
+        'fk_saved_list_files_created_by' => 'SET NULL',
+        'fk_saved_list_rows_list' => 'CASCADE',
+        'fk_saved_list_rows_file' => 'CASCADE',
+        'fk_saved_list_rows_person' => 'RESTRICT',
     ];
 }
 
@@ -173,6 +194,13 @@ it('uses the documented collations on exact-match columns', function (string $ta
     ['person_roles', 'title_normalized', 'utf8mb4_bin'],
     ['source_records', 'row_hash', 'ascii_bin'],
     ['data_reviews', 'review_key', 'ascii_bin'],
+    ['saved_lists', 'name_key', 'utf8mb4_bin'],
+    ['saved_lists', 'kind', 'ascii_bin'],
+    ['saved_list_files', 'file_sha256', 'ascii_bin'],
+    ['saved_list_rows', 'search_name', 'utf8mb4_0900_ai_ci'],
+    ['saved_list_rows', 'national_id', 'ascii_bin'],
+    ['saved_list_rows', 'link_source', 'ascii_bin'],
+    ['saved_list_rows', 'wait_reason', 'ascii_bin'],
 ]);
 
 it('keeps soft deletes on persons only among the new tables', function () {

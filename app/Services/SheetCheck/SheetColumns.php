@@ -14,6 +14,7 @@ final readonly class SheetColumns
     /**
      * @param  int|null  $headerRow  Excel row number of the header, null when the sheet has none
      * @param  list<array{index: int, letter: string, header: string|null, samples: list<string>}>  $list  every column that holds something, for the user to choose from
+     * @param  array<string, int|null>  $extra  role => column, for the roles only some profiles have (phone, task)
      */
     public function __construct(
         public ?int $headerRow,
@@ -25,6 +26,7 @@ final readonly class SheetColumns
         public ?int $currency,
         public ?int $date,
         public array $list,
+        public array $extra = [],
     ) {}
 
     /** Without a name and without an ID there is nobody to look for. */
@@ -33,7 +35,7 @@ final readonly class SheetColumns
         return $this->name !== null || $this->id !== null;
     }
 
-    /** @return array{name: int|null, id: int|null, governorate: int|null, amount: int|null, currency: int|null, date: int|null} */
+    /** @return array<string, int|null> role => column: the six of ROLES, then the extra ones */
     public function chosen(): array
     {
         return [
@@ -43,6 +45,11 @@ final readonly class SheetColumns
             'amount' => $this->amount,
             'currency' => $this->currency,
             'date' => $this->date,
-        ];
+        ] + $this->extra;
+    }
+
+    public function column(string $role): ?int
+    {
+        return $this->chosen()[$role] ?? null;
     }
 }

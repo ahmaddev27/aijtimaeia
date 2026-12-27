@@ -306,6 +306,18 @@ describe('humanitarian cases group', () => {
         expect(titlesOf('case-studies', ['persons.view'])).toBeUndefined();
     });
 
+    it('lists the saved lists after the sheet check, for both permissions only', () => {
+        expect(
+            titlesOf('case-studies', [
+                'case_studies.view',
+                'persons.view',
+                'saved_lists.view',
+            ]),
+        ).toEqual(['دراسات الحالة', 'فحص الكشوفات', 'الكشوفات المحفوظة']);
+        expect(titlesOf('case-studies', ['persons.view'])).toBeUndefined();
+        expect(titlesOf('case-studies', ['saved_lists.view'])).toBeUndefined();
+    });
+
     it('hides the group from a user without external_cases.view', () => {
         const ids = real(['case_studies.view']).map((group) => group.id);
 

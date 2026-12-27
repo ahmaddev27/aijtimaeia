@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\SheetCheck;
 
+use App\Http\Requests\Concerns\SheetUploadRules;
 use App\Services\SheetCheck\SheetCheckOptions;
 use App\Services\SheetCheck\SheetColumns;
 use App\Services\SheetCheck\SheetFile;
@@ -14,7 +15,7 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class CheckSheetRequest extends FormRequest
 {
-    private const SHEET_TYPES = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/zip';
+    use SheetUploadRules;
 
     /** Room for one choice on each of the rows a sheet may hold. */
     private const MAX_CHOICES_LENGTH = 600000;
@@ -26,16 +27,8 @@ class CheckSheetRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        $columns = [];
-
-        foreach (SheetColumns::ROLES as $role) {
-            $columns["{$role}_column"] = ['nullable', 'integer', 'between:-1,39'];
-        }
-
         return [
-            'file' => ['required', 'file', 'extensions:xlsx', 'mimetypes:'.self::SHEET_TYPES, 'max:'.SheetFile::MAX_KILOBYTES],
-            'sheet' => ['nullable', 'integer', 'between:0,49'],
-            ...$columns,
+            ...$this->uploadRules(SheetColumns::ROLES),
             'choices' => ['bail', 'nullable', 'string', 'max:'.self::MAX_CHOICES_LENGTH, $this->choicesRule()],
             'file_sha256' => [
                 $this->routeIs('sheet-check.export') ? 'required' : 'required_with:choices',
@@ -48,10 +41,7 @@ class CheckSheetRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'file.required' => (string) __('sheet_check.errors.file_required'),
-            'file.extensions' => (string) __('sheet_check.errors.file_type'),
-            'file.mimetypes' => (string) __('sheet_check.errors.file_type'),
-            'file.max' => (string) __('sheet_check.errors.file_size'),
+            ...$this->uploadMessages(),
             'file_sha256.required' => (string) __('sheet_check.errors.changed'),
             'file_sha256.required_with' => (string) __('sheet_check.errors.changed'),
             'file_sha256.regex' => (string) __('sheet_check.errors.changed'),

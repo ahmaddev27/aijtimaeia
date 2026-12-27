@@ -4,13 +4,8 @@ namespace App\Services\SheetCheck;
 
 use App\Enums\CaseStudyStatus;
 use App\Enums\ExternalCaseStatus;
-use App\Enums\Permission;
 use App\Models\User;
 use App\Repositories\Contracts\SheetCheckRepository;
-use App\Support\BusinessTime;
-use App\Support\GovernorateAccess;
-use App\Support\OutgoingNumber;
-use Carbon\CarbonImmutable;
 use stdClass;
 
 /**
@@ -19,7 +14,10 @@ use stdClass;
  */
 final class SheetEntityFinder
 {
-    public function __construct(private readonly SheetCheckRepository $repository) {}
+    public function __construct(
+        private readonly SheetCheckRepository $repository,
+        private readonly SheetReceiptReader $receipts,
+    ) {}
 
     /**
      * @param  list<string>  $refs
@@ -65,8 +63,8 @@ final class SheetEntityFinder
      */
     private function entity(string $ref, ?stdClass $person, array $twins, array $studies, array $cases, User $user): SheetEntity
     {
-        $visible = array_values(array_filter($cases, fn (stdClass $case): bool => $this->visible($case, $user)));
-        $hidden = count($this->paid($cases)) > count($this->paid($visible));
+        $visible = $this->receipts->visible($cases, $user);
+        ['receipts' => $receipts, 'hidden' => $hidden] = $this->receipts->of($studies, $cases, $user);
         if ($person === null && $visible === []) {
             return new SheetEntity($ref, '', null, null, null, hiddenReceipt: $hidden, offerable: false);
         }
@@ -83,7 +81,7 @@ final class SheetEntityFinder
             $source->governorate_id === null ? null : (int) $source->governorate_id,
             $person === null ? null : (int) $person->id,
             $source->deleted_at !== null,
-            $this->receipts($studies, $visible),
+            $receipts,
             array_intersect($statuses, [
                 CaseStudyStatus::Pending->value,
                 ExternalCaseStatus::GovernorateApproved->value,
@@ -91,51 +89,6 @@ final class SheetEntityFinder
             ]) !== [],
             array_intersect($statuses, [CaseStudyStatus::Rejected->value, ExternalCaseStatus::Rejected->value]) !== [],
             $hidden,
-        );
-    }
-
-    private function visible(stdClass $case, User $user): bool
-    {
-        return $user->can(Permission::ExternalCasesView->value)
-            && GovernorateAccess::permits($user, Permission::ExternalCasesAllGovernorates, (int) $case->governorate_id);
-    }
-
-    /**
-     * @param  list<stdClass>  $records  studies or cases: «disbursed» is the same word for both
-     * @return list<stdClass>
-     */
-    private function paid(array $records): array
-    {
-        return array_values(array_filter($records, fn (stdClass $record): bool => $record->status === CaseStudyStatus::Disbursed->value));
-    }
-
-    /**
-     * @param  list<stdClass>  $studies
-     * @param  list<stdClass>  $cases
-     * @return list<SheetReceipt> oldest first
-     */
-    private function receipts(array $studies, array $cases): array
-    {
-        $receipts = [
-            ...array_map(fn (stdClass $study): SheetReceipt => $this->receipt(SheetReceipt::STUDY, $study), $this->paid($studies)),
-            ...array_map(fn (stdClass $case): SheetReceipt => $this->receipt(SheetReceipt::EXTERNAL, $case), $this->paid($cases)),
-        ];
-        usort($receipts, fn (SheetReceipt $a, SheetReceipt $b): int => [$a->date, $a->id] <=> [$b->date, $b->id]);
-
-        return $receipts;
-    }
-
-    private function receipt(string $type, stdClass $record): SheetReceipt
-    {
-        $paidAt = $record->disbursed_at;
-
-        return new SheetReceipt(
-            $type,
-            (int) $record->id,
-            (new OutgoingNumber((int) $record->outgoing_number, (int) $record->outgoing_year))->display(),
-            $paidAt === null ? null : BusinessTime::fromUtc(CarbonImmutable::parse((string) $paidAt, 'UTC'))->toDateString(),
-            $record->amount === null ? null : (string) $record->amount,
-            $record->currency === null ? null : (string) $record->currency,
         );
     }
 

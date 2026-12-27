@@ -20,8 +20,11 @@ final class SheetPeopleFinder
         private readonly SheetEntityFinder $entities,
     ) {}
 
-    /** @param  list<SheetRow>  $rows */
-    public function find(array $rows, User $user): SheetPeople
+    /**
+     * @param  list<SheetRow>  $rows
+     * @param  bool  $nearForEveryName  also look for near names of a name that somebody has exactly
+     */
+    public function find(array $rows, User $user, bool $nearForEveryName = false): SheetPeople
     {
         if ($rows === []) {
             return new SheetPeople;
@@ -33,7 +36,7 @@ final class SheetPeopleFinder
         $pool = $this->pools->find($ids, array_values(array_unique(array_map(fn (stdClass $case): int => (int) $case->external_person_id, $cases))));
 
         [$paid, $frozen, $frozenIds] = $this->recipients($studies, $cases, $pool);
-        $found = $this->names->find($this->keys($rows, $pool), $pool->names, $frozen, $paid);
+        $found = $this->names->find($this->keys($rows, $pool), $pool->names, $frozen, $paid, $nearForEveryName);
         $related = $found->refs();
         $holders = array_intersect_key($pool->idHolders, array_flip($ids));
         $frozenHolders = array_intersect_key($frozenIds, array_flip($ids));

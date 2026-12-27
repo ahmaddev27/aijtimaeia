@@ -35,6 +35,7 @@ use App\Services\Export\Definitions\IntakeTicketLogExport;
 use App\Services\Export\Definitions\IntakeTicketsExport;
 use App\Services\Export\Definitions\PendingCaseStudiesExport;
 use App\Services\Export\Definitions\PersonsExport;
+use App\Services\Export\Definitions\SavedListExport;
 use App\Services\Export\ExportCriteria;
 use App\Services\Export\ExportRegistry;
 use App\Services\Export\WorkbookDefinition;
@@ -161,7 +162,7 @@ function fullCriteria(string $class): ExportCriteria
             new PersonSearchFilters(1, 1, 1, 1, 1, true, true, $first(IdStatus::class), true, $first(Gender::class), $first(PersonSource::class), $first(CaseStudyStatus::class)),
         ),
         BudgetReportExport::class => new BudgetPeriod(new BudgetMonth(2026, 1), $first(Currency::class)),
-        ExternalCaseBatchExport::class => 1,
+        ExternalCaseBatchExport::class, SavedListExport::class => 1,
         ExternalCasesExport::class => new ExternalCaseExportQuery(new ExternalCaseListFilters($first(ExternalCaseStatus::class), 1, '2026-01-01', '2026-01-02', 5, 2026, 'x'), new User),
         CaseStudyReportExport::class, DisbursementReportExport::class => new CaseStudyReportFilters('2026-01-01', '2026-01-02', 1, $first(CaseStudyStatus::class), $first(Currency::class)),
         default => new PersonReportFilters(1, 1, 1, PersonReportFilters::LIST_LEADERSHIP, $first(DataReviewType::class), $first(DataReviewStatus::class)),

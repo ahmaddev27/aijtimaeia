@@ -12,6 +12,7 @@ db_password="$(openssl rand -hex 16)"
 redis_password="$(openssl rand -hex 16)"
 app_key="base64:$(openssl rand -base64 32)"
 failures=0
+production_compose=()
 compose=()
 services=(caddy app horizon scheduler pulse pulse-check mysql redis)
 
@@ -40,7 +41,8 @@ DB_PASSWORD=${db_password}
 REDIS_PASSWORD=${redis_password}
 ENV
     printf 'APP_IMAGE_REPO=%s\nIMAGE_TAG=%s\n' "$image_repo" "$image_tag" > "$work/.deploy.env"
-    compose=(docker compose --env-file "$work/.env" --env-file "$work/.deploy.env" -f "$work/docker/compose.prod.yml")
+    production_compose=(docker compose --env-file "$work/.env" --env-file "$work/.deploy.env" -f "$work/docker/compose.prod.yml")
+    compose=("${production_compose[@]}" -f "$work/docker/server/ci-ports.yml")
 }
 
 cleanup() {
@@ -50,9 +52,12 @@ cleanup() {
     sudo rm -rf "$work"
 }
 
+# ci-ports.yml replaces the ports of caddy, so the production file is also asked on its own what it publishes.
 # shellcheck disable=SC2016  # the braces are a docker template, not shell expansions
 check_published_ports() {
-    local ports
+    local declared ports
+    declared="$("${production_compose[@]}" config --format json | jq -r '[.services[].ports[]?.published] | sort | join(" ")')"
+    [[ "$declared" == "443 80" ]] || fail "compose.prod.yml publishes '$declared', expected only '443 80'"
     ports="$(docker ps -q --filter label=com.docker.compose.project=aijtimaeia \
         | xargs docker inspect -f '{{range $p, $b := .NetworkSettings.Ports}}{{range $b}}{{.HostPort}}{{"\n"}}{{end}}{{end}}' \
         | sort -nu | grep -v '^$' | tr '\n' ' ')"
