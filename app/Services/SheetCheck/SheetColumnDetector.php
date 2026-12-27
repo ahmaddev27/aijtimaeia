@@ -19,14 +19,16 @@ final class SheetColumnDetector
     public function __construct(
         private readonly SheetCellParser $cells,
         private readonly SheetHeaderDetector $headers,
+        private readonly SheetHeaderRowDetector $headerRows,
         private readonly SheetContentDetector $content,
+        private readonly SheetOtherColumnsFinder $others,
     ) {}
 
     /** @param  array<string, int>  $forced  role => zero-based column, SheetColumns::NONE for «none» (SheetCheckOptions::$columns) */
     public function detect(RawSheet $sheet, array $forced = [], ?SheetProfileColumns $profile = null): SheetColumns
     {
         $profile ??= SheetProfileColumns::payments();
-        $headerRow = $this->headers->headerRow($sheet, $profile);
+        $headerRow = $this->headerRows->headerRow($sheet, $profile);
         $header = $headerRow === null ? [] : $sheet->rows[$headerRow];
         $body = array_filter($sheet->rows, fn (int $number): bool => $number > ($headerRow ?? 0), ARRAY_FILTER_USE_KEY);
         $sample = array_slice($body, 0, self::SAMPLE_ROWS, true);
@@ -76,7 +78,7 @@ final class SheetColumnDetector
             return [$name, $id, new SheetNameColumns($name ?? $id ?? 0), $profile];
         }
         $profile = $this->headers->about($header[$name] ?? null, $profile);
-        $names = $this->content->withOthers($name, $rows, $header, $free, $profile);
+        $names = $this->others->find($name, $rows, $header, $free, $profile);
 
         return [$name, $findId($this->without($free, $name), $profile, $names), $names, $profile];
     }
@@ -165,9 +167,12 @@ final class SheetColumnDetector
         $matching = array_filter($free, fn (int $column): bool => $this->headers->matches($role, $header[$column] ?? null, $profile)
             && (! $profile->isList() || $this->belongsToListed($role, $header[$column] ?? null, $column, $names, $profile))
             && $this->filledEnough($role, $rows, $column, $profile));
-        // A heading that says it is a date beats a nearer one that only shares a word with it.
+        // A heading that says it is a date beats a nearer one that only shares a word with it, and in a list one that
+        // names the listed person beats a plain one.
         $rank = fn (int $column): array => [
             $role === 'date' && ! $this->headers->saysDate($header[$column] ?? null),
+            $profile->isList() && ! $this->headers->namesListed($role, $header[$column] ?? null, $profile),
+            $profile->isList() && ! $names->standsWithListed($column),
             abs($column - $names->listed),
             $column,
         ];
@@ -178,8 +183,16 @@ final class SheetColumnDetector
 
     private function belongsToListed(string $role, mixed $header, int $column, SheetNameColumns $names, SheetProfileColumns $profile): bool
     {
-        return $this->headers->tellsOfListed($role, $header, $profile)
-            && (! $profile->goesByPlace($role) || $names->standsWithListed($column) || $this->headers->namesListed($role, $header, $profile));
+        if (! $this->headers->tellsOfListed($role, $header, $profile)) {
+            return false;
+        }
+
+        return match (true) {
+            $this->headers->namesListed($role, $header, $profile) => true,
+            $profile->goesByPlace($role) => $names->standsWithListed($column),
+            // Behind the name of a clerk stands the phone of the clerk, while that of a wife is still the family's.
+            default => $role !== 'phone' || ! $names->standsWithStranger($column),
+        };
     }
 
     /**

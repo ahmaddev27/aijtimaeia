@@ -17,8 +17,18 @@ final class SheetCellParser
     /** The earliest date a saved list can mean. */
     private const LIST_DATES_FROM = '1948-01-01';
 
-    /** How a list addresses somebody before the name, with or without a sign behind it: «الشهيد القائد/». */
-    private const ADDRESSES = '/^(?:(?:(?:الشهيد|المرحوم|القائد|المجاهد|البطل|ال[أا]سير|الجريح)[ةه]?|ال[أا]خت?|ب[إا]ذن الله|ش(?=\s*[\/.]))(?:\s*[\/:.\-]\s*|\s+))+(?=\p{L})/u';
+    /** «1- » or «(1)» before a name, where the list is numbered in the cell itself. */
+    private const NUMBERING = '/^[(\[]?\d{1,4}[)\]]?[\s\-–.\/):]*(?=\p{L})/u';
+
+    /**
+     * How a list addresses somebody before the name, with or without a sign behind it: «الشهيد القائد/», «الأخ/ت:». The
+     * last line may be a name as well, so it counts only before such a sign.
+     */
+    private const ADDRESSES = '/^(?:(?:'
+        .'(?:الشهيد|المرحوم|الفقيد|القائد|المجاهد|المناضل|البطل|ال[أا]سير|الجريح)(?:\/?[ةه])?(?:\s(?:المحرر|الميداني|الطفل|الرضيع|الشاب)[ةه]?)?'
+        .'|ال[أا]خ(?:\/?ت)?|المغفور\sلها?|\(?ب[إا]ذن\sالله(?:\sتعال[ىي])?\)?'
+        .'|(?:السيد(?:\/?[ةه])?|ش(?:هيد[ةه]?)?)(?=\s*[\/:.])'
+        .')(?:\s*[\/:.\-–]+\s*|\s+))+(?=\p{L})/u';
 
     /** Words and signs that may stand beside a number without changing it. */
     private const CURRENCY_NOISE = '/\$|₪|دولار[اً]*|[أا]مريكي[اً]*|شيكل[اً]*|شيقل[اً]*|شواكل|usd|ils|nis/iu';
@@ -46,12 +56,12 @@ final class SheetCellParser
         return preg_match('/\p{L}/u', $name) === 1 ? $name : null;
     }
 
-    /** The name of a saved list goes to the registry, where «الشهيد» is no part of it. */
+    /** The name of a saved list goes to the registry, where neither «الشهيد» nor a number before it is part of it. */
     public function listName(mixed $cell): ?string
     {
         $name = $this->name($cell);
 
-        return $name === null ? null : (string) preg_replace(self::ADDRESSES, '', $name);
+        return $name === null ? null : (string) preg_replace([self::NUMBERING, self::ADDRESSES], '', $name);
     }
 
     public function digitCount(mixed $cell): int

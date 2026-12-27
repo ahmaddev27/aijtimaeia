@@ -31,6 +31,7 @@ final class SavedListPlanner
         private readonly SavedListRepository $repository,
         private readonly SavedListNameRules $rules,
         private readonly SavedListRowMatcher $rows,
+        private readonly SavedListStrayRowMatcher $strays,
         private readonly SavedListRepeatMatcher $repeats,
         private readonly SheetCandidateMatcher $candidates,
         private readonly SheetCellParser $cells,
@@ -161,10 +162,12 @@ final class SavedListPlanner
         $keys = array_filter(array_map(fn (SheetRow $row): string => $row->key, $rows), fn (string $key): bool => $key !== '');
         $deleted = $this->repository->deletedSearchNames(array_values(array_unique($keys)));
 
-        return $this->repeats->apply(array_map(
+        $verdicts = array_map(
             fn (SheetRow $row): SavedListVerdict => $this->rows->match($row, $people, $phones, $deleted),
             $rows,
-        ));
+        );
+
+        return $this->repeats->apply($this->strays->apply($verdicts));
     }
 
     /**

@@ -516,6 +516,33 @@ describe('SavedListCreate', () => {
         expect(screen.queryByText(/لم نجد عمود التاريخ/)).toBeNull();
     });
 
+    it('warns that a second column of names was not read, by its letter', async () => {
+        const { columns } = twoColumns();
+        await checked(
+            json(
+                preview({
+                    columns: {
+                        ...columns,
+                        list: [
+                            columns.list[0],
+                            { ...columns.list[1], header: ' الاسم ' },
+                        ],
+                    },
+                }),
+            ),
+        );
+
+        expect(
+            screen.getByText(/العمود B عنوانه مثل عنوان عمود الاسم ولم يُقرأ/),
+        ).toBeTruthy();
+    });
+
+    it('does not warn about a column with another heading', async () => {
+        await checked(json(twoColumns()));
+
+        expect(screen.queryByText(/عنوانه مثل عنوان عمود الاسم/)).toBeNull();
+    });
+
     it('does not offer to save a sheet that is saved already', async () => {
         await checked(
             json(preview({ saved_in: { id: 3, name: 'كشف قديم' } })),

@@ -10,6 +10,7 @@ enum SavedListWaitReason: string implements HasArabicLabel
     case NoName = 'no_name';
     case NameCut = 'name_cut';
     case ShortName = 'short_name';
+    case NameOnly = 'name_only';
     case BadId = 'bad_id';
     case IdOtherName = 'id_other_name';
     case IdShared = 'id_shared';
@@ -28,6 +29,7 @@ enum SavedListWaitReason: string implements HasArabicLabel
             self::NoName => 'السطر بلا اسم',
             self::NameCut => 'الاسم طويل جداً وقُص',
             self::ShortName => 'الاسم أقل من ثلاثة أسماء',
+            self::NameOnly => 'اسم بلا بيانات، قد يكون توقيعاً أو ملاحظة',
             self::BadId => 'رقم الهوية غير صحيح',
             self::IdOtherName => 'رقم الهوية مسجل باسم مختلف',
             self::IdShared => 'أكثر من سجل بهذا الرقم',

@@ -2,17 +2,9 @@
 
 namespace App\Services\SheetCheck;
 
-use App\Services\Import\CaseStudies\CaseImportConverter;
-use App\Support\ArabicNormalizer;
-
-/**
- * Knows the words a header is written with and finds the header row. Every comparison is between whole words after
- * ArabicNormalizer::forSearch, so «ام» never matches inside «الكامل».
- */
+/** Tells from its heading what a column holds and, in a saved list, whether that is about the listed people. */
 final class SheetHeaderDetector
 {
-    private const SCAN_ROWS = 30;
-
     private const EXACT_NAMES = [
         'الاسم', 'اسم', 'الاسم رباعي', 'الاسم الرباعي', 'اسم المستفيد', 'المستفيد', 'الاسم الكامل', 'الاسم كاملا',
         'اسم المستفيد رباعي', 'الاسم الثلاثي', 'الاسم الخماسي', 'اسم المواطن', 'اسم الاخ',
@@ -20,24 +12,33 @@ final class SheetHeaderDetector
 
     private const NAME_WORDS = ['اسم', 'الاسم'];
 
-    /** A column headed like this is about somebody else: it never wins the name or the ID by itself. */
-    private const OTHER_PERSON = [
-        'الزوجة', 'زوجة', 'الزوج', 'زوج', 'المندوب', 'مندوب', 'المستلم', 'المستلم عن', 'الوكيل', 'وكيل', 'الام', 'ام',
-        'تم بواسطة', 'بواسطة',
+    /** A list that names them is about them, also when it writes their guardians first. */
+    private const WARDS = ['اليتيم', 'اليتيمة', 'الطالب', 'الطالبة'];
+
+    /** Who may head the names of a list without the word «اسم». */
+    private const LONE_PEOPLE = [
+        'الطالب', 'الطالبة', 'الطلاب', 'اليتيم', 'اليتيمة', 'الأيتام', 'الأرملة', 'الأرامل', 'المريض', 'المريضة', 'المرضى',
+        'الجريح', 'الجريحة', 'الجرحى', 'الأسير', 'الأسيرة', 'الأسرى', 'الطفل', 'الطفلة', 'الأطفال', 'الشهيد', 'الشهيدة', 'الشهداء',
     ];
 
-    /** Whom a list often names beside its people. They may be its people as well: «اسم الأرملة» in a list of widows. */
-    private const RELATIVES = [
-        'ولي', 'الولي', 'وليه', 'الوصي', 'وصي', 'ذوي', 'ذويه', 'الأهل', 'أهل', 'أهله', 'الأقارب', 'أقارب', 'القريب', 'قريب', 'قريبه',
-        'الوالد', 'والد', 'الوالدة', 'والدة', 'والدته', 'الأب', 'أب', 'أبو الشهيد', 'الابن', 'ابن', 'الابنة', 'ابنة', 'ابنته',
-        'الأبناء', 'أبناء', 'الأولاد', 'أولاد', 'الأرملة', 'أرملة', 'أرملته', 'زوجته', 'زوجها', 'الشقيق', 'شقيق', 'الشقيقة', 'شقيقة',
-        'شقيقته', 'الوريث', 'وريث', 'الورثة', 'ورثة', 'الكفيل', 'كفيل', 'الكافل', 'كافل', 'المعيل', 'معيل', 'رب', 'ربة',
+    /** The name of the sheet, and what people are called beside their name. */
+    private const NOT_A_PERSONS_NAME = [
+        'اسم الكشف', 'اسم الملف', 'اسم القائمة', 'اسم النموذج', 'الحركي', 'الشهرة', 'الكنية', 'اللقب', 'المستعار',
+        'بالإنجليزية', 'بالإنجليزي', 'الإنجليزية', 'الإنجليزي',
     ];
 
-    /** The name of the mother tells who somebody is, so what stands behind it is still theirs. */
-    private const MOTHER = ['الأم', 'أم', 'الوالدة', 'والدة', 'والدته'];
+    /** What has a name or a place without being anybody. */
+    private const THINGS = [
+        'المشروع', 'المؤسسة', 'الجمعية', 'الجهة', 'الشركة', 'المحل', 'المتجر', 'المركز', 'المدرسة', 'الروضة', 'الجامعة', 'الكلية',
+        'المعهد', 'المستشفى', 'المسجد', 'البنك', 'الفرع', 'المنطقة', 'الحي', 'المخيم', 'المدينة', 'البلدة', 'القرية', 'المحافظة',
+        'الشارع', 'الشعبة', 'الكتيبة', 'السرية', 'الفصيل', 'القاطع', 'الوحدة', 'اللجنة', 'القسم', 'الإقليم', 'الصف', 'النادي', 'الدولة',
+        'الوظيفة', 'المهنة', 'العنوان', 'السكن', 'المكان', 'النزوح', 'الإقامة',
+    ];
 
     private const EXACT_IDS = ['الهوية', 'رقم الهوية', 'هوية', 'الرقم الوطني', 'رقم الوطنية', 'ID'];
+
+    /** What «هوية» may say next without telling whose it is. */
+    private const ID_KINDS = ['الشخصية', 'شخصية', 'الوطنية', 'وطنية', 'المدنية', 'مدنية', 'إن', 'حسب', 'أو', 'من', 'المتوفى'];
 
     private const SERIALS = ['الرقم', 'م', 'رقم', 'مسلسل', 'التسلسل'];
 
@@ -48,21 +49,41 @@ final class SheetHeaderDetector
 
     private const NOT_A_PAYMENT_DATE = ['الميلاد', 'ميلاد'];
 
-    /** @var array<string, string> phrase => its search form: the same lists are compared with every row of the sheet */
-    private array $forms = [];
+    private const NOT_A_LIST_DATE = [...self::NOT_A_PAYMENT_DATE, 'الولادة', 'ولادة'];
+
+    public function __construct(
+        private readonly SheetHeadingParser $headings,
+        private readonly SheetOtherPersonDetector $others,
+    ) {}
 
     /** @param  string  $role  'serial' or a role of the profile other than 'name' */
     public function matches(string $role, mixed $cell, ?SheetProfileColumns $profile = null): bool
     {
-        $key = $this->key($cell);
+        $profile ??= SheetProfileColumns::payments();
+        $key = $this->headings->key($cell);
         if ($role === 'serial') {
-            return $this->isOneOf($key, self::SERIALS) || trim($this->shown($cell)) === self::SERIAL_SIGN;
+            return $this->headings->isOneOf($key, self::SERIALS) || $this->headings->shown($cell) === self::SERIAL_SIGN;
         }
-        if ($role === 'date' && $this->holds($key, self::NOT_A_PAYMENT_DATE)) {
+        if ($role === 'date' && $this->headings->holds($key, $profile->isList() ? self::NOT_A_LIST_DATE : self::NOT_A_PAYMENT_DATE)) {
             return false;
         }
 
-        return $this->holds($key, ($profile ?? SheetProfileColumns::payments())->words($role));
+        return $this->headings->holds($key, $profile->words($role));
+    }
+
+    /** Whether the heading belongs to something else than names, «رقم الهوية» or a serial. */
+    public function headsAnotherRole(mixed $cell, SheetProfileColumns $profile): bool
+    {
+        return array_any(
+            ['serial', ...array_diff($profile->roles(), ['name'])],
+            fn (string $role): bool => $this->matches($role, $cell, $profile),
+        );
+    }
+
+    /** Whether names or IDs are usually headed like this. */
+    public function isUsual(mixed $cell): bool
+    {
+        return $this->nameScore($cell) === 2 || $this->headings->isOneOf($this->headings->key($cell), self::EXACT_IDS);
     }
 
     /**
@@ -72,14 +93,14 @@ final class SheetHeaderDetector
     public function nameScore(mixed $cell, ?SheetProfileColumns $profile = null): int
     {
         $profile ??= SheetProfileColumns::payments();
-        $key = $this->key($cell);
+        $key = $this->headings->key($cell);
 
         return match (true) {
-            $this->aboutOtherPerson($cell, $profile) => -1,
+            $this->others->isAbout($key, $profile) => -1,
             $this->namesListed('name', $cell, $profile) => 3,
-            $this->isOneOf($key, self::EXACT_NAMES) => 2,
-            $this->holds($key, self::NAME_WORDS) => 1,
-            default => 0,
+            $this->headings->isOneOf($key, self::EXACT_NAMES) => 2,
+            $profile->isList() => $this->listNameScore($cell, $key, $profile),
+            default => (int) $this->headings->holds($key, self::NAME_WORDS),
         };
     }
 
@@ -90,54 +111,58 @@ final class SheetHeaderDetector
     public function idScore(mixed $cell, ?SheetProfileColumns $profile = null): int
     {
         $profile ??= SheetProfileColumns::payments();
-        $key = $this->key($cell);
+        $key = $this->headings->key($cell);
 
         return match (true) {
+            $this->others->isAbout($key, $profile) => -1,
             ! $this->matches('id', $cell, $profile) => 0,
+            ! $profile->isList() => 1,
             $this->namesListed('id', $cell, $profile) => 3,
-            $profile->isList() && $this->isOneOf($key, self::EXACT_IDS) => 2,
+            $this->saysWhoseId($key, $profile) => -1,
+            $this->headings->isOneOf($key, self::EXACT_IDS) => 2,
             default => 1,
         };
     }
 
-    /** A relative is somebody else only once it is known whom the list is about. */
-    public function aboutOtherPerson(mixed $cell, ?SheetProfileColumns $profile = null): bool
+    /** Whether a heading of a saved list tells that its column holds no names of people, however much it reads like them. */
+    public function namesNobody(mixed $cell, SheetProfileColumns $profile): bool
     {
-        $listed = $profile?->listed();
-        $others = $listed === null
-            ? self::OTHER_PERSON
-            : array_diff(array_map($this->form(...), [...self::OTHER_PERSON, ...self::RELATIVES]), array_map($this->form(...), $listed));
+        if (! $profile->isList()) {
+            return false;
+        }
+        $key = $this->headings->key($cell);
+        $thing = $this->headings->unknown($key, $this->ownNameWords($profile))[0] ?? '';
 
-        return $this->holds($this->key($cell), $others);
+        return $this->headings->holds($key, self::NOT_A_PERSONS_NAME)
+            || $this->headings->isOneOf($thing, $this->headings->bothForms(self::THINGS));
     }
 
     /** Whether the header names whom the list is about, and nobody else: one unknown word may be another person, as in «اسم قائد الشهيد». */
     public function namesListed(string $role, mixed $cell, SheetProfileColumns $profile): bool
     {
-        $key = $this->key($cell);
-        $listed = $profile->listed() ?? [];
+        $key = $this->headings->key($cell);
 
-        return $this->holds($key, $listed)
-            && $this->saysOnly($key, [...$profile->words($role), ...($profile->beside($role) ?? []), ...$listed]);
+        return $this->headings->holds($key, $profile->listed() ?? [])
+            && $this->headings->saysOnly($key, $this->ownWords($role, $key, $profile));
     }
 
-    /** Whether the column under this header, when it holds names, starts what the sheet tells of one more person. */
-    public function namesSomebody(mixed $cell, SheetProfileColumns $profile): bool
-    {
-        return $this->nameScore($cell, $profile) !== 0 && ! $this->holds($this->key($cell), self::MOTHER);
-    }
-
-    /** The columns of a list, told by the header of its names whom it is about. */
+    /**
+     * The columns of a list, told by the header of its names whom it is about: in «اسم أرملة الشهيد» the widow, whose
+     * header may also name him.
+     */
     public function about(mixed $nameHeader, SheetProfileColumns $profile): SheetProfileColumns
     {
-        $known = array_map($this->form(...), [...($profile->beside('name') ?? []), ...$profile->words('id')]);
+        $said = $this->headings->unknown($this->headings->key($nameHeader), $this->ownNameWords($profile));
 
-        return $profile->about(array_values(array_diff(explode(' ', $this->key($nameHeader)), $known, [''])));
+        return $profile->about(
+            $this->headings->bothForms(array_slice($said, 0, 1)),
+            $this->headings->bothForms(array_slice($said, 1)),
+        );
     }
 
     public function saysDate(mixed $cell): bool
     {
-        return $this->holds($this->key($cell), self::DATE_WORDS);
+        return $this->headings->holds($this->headings->key($cell), self::DATE_WORDS);
     }
 
     /**
@@ -146,116 +171,49 @@ final class SheetHeaderDetector
      */
     public function tellsOfListed(string $role, mixed $cell, SheetProfileColumns $profile): bool
     {
-        if ($this->aboutOtherPerson($cell, $profile)) {
-            return false;
-        }
-        $beside = $profile->beside($role);
+        $key = $this->headings->key($cell);
 
-        return $beside === null
-            || ($role === 'date' && $this->saysDate($cell))
-            || $this->saysOnly($this->key($cell), [...$profile->words($role), ...$beside, ...($profile->listed() ?? [])]);
+        return ! $this->others->isAbout($key, $profile)
+            && ($profile->beside($role) === null
+                || ($role === 'date' && $this->saysDate($cell))
+                || $this->headings->saysOnly($key, $this->ownWords($role, $key, $profile)));
     }
 
-    /** The Excel row number of the header, or null when the sheet has none. */
-    public function headerRow(RawSheet $sheet, ?SheetProfileColumns $profile = null): ?int
+    /** The heading of names in a saved list, once it is about nobody else and not written as usual. */
+    private function listNameScore(mixed $cell, string $key, SheetProfileColumns $profile): int
     {
-        $profile ??= SheetProfileColumns::payments();
-        $top = array_slice($sheet->rows, 0, self::SCAN_ROWS, true);
+        $own = $profile->beside('name') ?? [];
+        $saysName = $this->headings->saysName($key);
 
-        return $this->firstRow($top, fn (array $cells): bool => $this->hasListedHeader($cells))
-            ?? $this->firstRow($top, fn (array $cells): bool => $this->countHeaderWords($cells, $profile) >= 2);
+        return match (true) {
+            $this->namesNobody($cell, $profile) => 0,
+            $saysName && $this->headings->saysOnly($key, $own) => 2,
+            $profile->listed() === null && $this->headings->holds($key, self::WARDS)
+                && $this->headings->saysOnly($key, [...$own, ...self::WARDS]) => 2,
+            $saysName || $this->headings->isOneOf($key, self::LONE_PEOPLE) => 1,
+            default => 0,
+        };
     }
 
-    /**
-     * @param  array<int, list<mixed>>  $rows
-     * @param  callable(list<mixed>): bool  $accepts
-     */
-    private function firstRow(array $rows, callable $accepts): ?int
+    /** In «هوية الحاضنة» the word after «هوية» tells whose it is, unless it only says which kind of number. */
+    private function saysWhoseId(string $key, SheetProfileColumns $profile): bool
     {
-        foreach ($rows as $number => $cells) {
-            if ($accepts($cells)) {
-                return $number;
-            }
-        }
-
-        return null;
+        return preg_match('/(?:^| )هويه (\p{L}+)/u', $key, $found) === 1
+            && ! $this->headings->isOneOf($found[1], [...($profile->listed() ?? []), ...($profile->beside('id') ?? []), ...self::ID_KINDS]);
     }
 
-    /** @param  list<mixed>  $cells */
-    private function hasListedHeader(array $cells): bool
+    /** @return array<int, string> */
+    private function ownNameWords(SheetProfileColumns $profile): array
     {
-        foreach ($cells as $cell) {
-            if ($this->nameScore($cell) === 2 || $this->isOneOf($this->key($cell), self::EXACT_IDS)) {
-                return true;
-            }
-        }
-
-        return false;
+        return [...($profile->beside('name') ?? []), ...$profile->words('id')];
     }
 
-    /** @param  list<mixed>  $cells */
-    private function countHeaderWords(array $cells, SheetProfileColumns $profile): int
+    /** @return array<int, string> what this header may say while it tells of the listed person */
+    private function ownWords(string $role, string $key, SheetProfileColumns $profile): array
     {
-        return count(array_filter($cells, fn (mixed $cell): bool => $this->isHeaderWord($cell, $profile)));
-    }
+        $listed = $profile->listed() ?? [];
+        $around = $this->headings->holds($key, $listed) ? $profile->around() : [];
 
-    /** A cell with digits is data or a title with a date, never a header. */
-    private function isHeaderWord(mixed $cell, SheetProfileColumns $profile): bool
-    {
-        $key = $this->key($cell);
-        if (preg_match('/\d/', $key) === 1) {
-            return false;
-        }
-        // A martyrs list takes only its own date column, but any date heading still shows where the header is.
-        if ($this->holds($key, self::NAME_WORDS) || $this->isOneOf($key, $profile->listed() ?? [])
-            || ($profile->isList() && $this->holds($key, self::DATE_WORDS))) {
-            return true;
-        }
-        foreach (['serial', ...array_diff($profile->roles(), ['name'])] as $role) {
-            if ($this->matches($role, $cell, $profile)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function shown(mixed $cell): string
-    {
-        return CaseImportConverter::shown($cell) ?? '';
-    }
-
-    private function key(mixed $cell): string
-    {
-        return ArabicNormalizer::forSearch($this->shown($cell));
-    }
-
-    /** @param  list<string>  $phrases */
-    private function isOneOf(string $key, array $phrases): bool
-    {
-        return $key !== '' && in_array($key, array_map($this->form(...), $phrases), true);
-    }
-
-    /** @param  array<int, string>  $phrases */
-    private function holds(string $key, array $phrases): bool
-    {
-        foreach ($phrases as $phrase) {
-            if (str_contains(" {$key} ", " {$this->form($phrase)} ")) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /** @param  list<string>  $words */
-    private function saysOnly(string $key, array $words): bool
-    {
-        return array_diff(explode(' ', $key), array_map($this->form(...), $words)) === [];
-    }
-
-    private function form(string $phrase): string
-    {
-        return $this->forms[$phrase] ??= ArabicNormalizer::forSearch($phrase);
+        return [...$profile->words($role), ...($profile->beside($role) ?? []), ...$listed, ...$around];
     }
 }

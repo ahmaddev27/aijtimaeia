@@ -32,12 +32,18 @@ function detectListColumns(array $rows, SavedListKind $kind = SavedListKind::Mar
 function listSheetRows(array $headings, array $filled = []): array
 {
     $names = ['نادر بسام الطويل', 'وليد حمدان السنديان', 'سامر خالد التجريبي', 'رامي فادي الليموني'];
+    $places = ['حي السهل الشرقي', 'حي الجبل الغربي', 'شارع المثال الأول', 'قرية النموذج الجديدة'];
+    // These head a column of names without saying «اسم».
+    $unnamed = ['الطالب', 'مقدم الطلب', 'ولي الأمر'];
     $rows = [1 => $headings];
     foreach (range(0, 3) as $row) {
         $rows[] = array_map(fn (string $heading, int $column): ?string => match (true) {
             $row >= ($filled[$column] ?? 4) => null,
-            str_contains($heading, 'اسم') => $names[($row + $column) % 4],
+            str_contains($heading, 'اسم'), str_contains($heading, 'أسماء'),
+            in_array($heading, $unnamed, true) => $names[($row + $column) % 4],
             str_contains($heading, 'هوية') => FakeNationalId::withChecksum(),
+            str_contains($heading, 'تاريخ') => '0'.($row + 1).'-03-2024',
+            $heading === 'العنوان', $heading === 'مكان النزوح' => $places[$row],
             default => FakePhone::local(),
         }, $headings, array_keys($headings));
     }
@@ -167,6 +173,20 @@ it('reads the name, the ID and the phone of the martyr and not of somebody besid
     'his phone behind the widow' => [['اسم الشهيد', 'رقم الهوية', 'اسم الأرملة', 'جوال الشهيد'], [], [0, 1, 3]],
     'the name of his mother' => [['اسم الشهيد', 'اسم الأم', 'رقم الهوية', 'رقم الجوال'], [], [0, 2, 3]],
     'a name as the ID writes it' => [['الاسم حسب الهوية', 'رقم الهوية'], [], [0, 1, null]],
+    'a beneficiary behind the martyr' => [['اسم الشهيد/ة', 'رقم الهوية', 'اسم المستفيد', 'رقم الهوية', 'رقم الجوال'], [], [0, 1, null]],
+    'the applicant first' => [['اسم مقدم الطلب', 'رقم الهوية', 'رقم الجوال', 'اسم الشهيد/ة'], [], [3, null, null]],
+    'an applicant headed without «اسم»' => [['اسم الشهيد', 'مقدم الطلب', 'رقم الهوية', 'رقم الجوال'], [], [0, null, null]],
+    'the names of the family' => [['اسم الشهيد', 'أسماء أفراد الأسرة', 'رقم الهوية'], [], [0, null, null]],
+    'the mother of the martyr first' => [['اسم أم الشهيد', 'رقم الهوية', 'رقم الجوال', 'اسم الشهيد'], [], [3, null, null]],
+    'an ID for him and for his mother' => [['اسم الشهيد', 'رقم الهوية', 'اسم الأم', 'رقم الهوية', 'رقم الجوال'], [], [0, 1, null]],
+    'his own ID left empty before that of his mother' => [['اسم الشهيد', 'رقم الهوية', 'اسم الأم', 'رقم الهوية', 'رقم الجوال'], [1 => 0], [0, null, null]],
+    'his father' => [['اسم الشهيد', 'اسم والده', 'رقم الهوية', 'رقم الجوال'], [], [0, null, null]],
+    'a guardian as the ID writes him' => [['اسم الشهيد', 'اسم ولي الأمر حسب الهوية', 'رقم الهوية', 'رقم الجوال'], [], [0, null, null]],
+    'the plural heading' => [['الأسماء', 'رقم الهوية', 'اسم المستفيد', 'رقم الجوال'], [], [0, 1, null]],
+    'the ID and phone of the applicant' => [['اسم الشهيد', 'هوية مقدم الطلب', 'جوال مقدم الطلب'], [], [0, null, null]],
+    'his war name' => [['اسم الشهيد', 'الاسم الحركي', 'رقم الهوية', 'رقم الجوال'], [], [0, 2, 3]],
+    'a contact number' => [['اسم الشهيد', 'رقم الهوية', 'رقم التواصل'], [], [0, 1, 2]],
+    'a sparse first block' => [['الاسم', 'رقم الهوية', 'اسم الطفل', 'هوية الطفل'], [0 => 1, 1 => 1], [0, 1, null]],
 ]);
 
 it('lets the name heading of a general list tell whom it is about', function (array $headings, array $filled, array $expected) {
@@ -177,7 +197,181 @@ it('lets the name heading of a general list tell whom it is about', function (ar
     'widows' => [['اسم الأرملة', 'هوية الأرملة', 'جوال الأرملة', 'اسم الشهيد', 'هوية الشهيد'], [1 => 1], [0, 1, 2]],
     'orphans with a fuller guardian' => [['اسم اليتيم', 'رقم الهوية', 'اسم ولي الأمر', 'رقم الهوية', 'رقم الجوال'], [0 => 3, 1 => 1], [0, 1, 4]],
     'members with their wives' => [['الاسم', 'رقم الهوية', 'اسم الزوجة', 'هوية الزوجة', 'رقم الجوال'], [], [0, 1, 4]],
+    'a student behind his guardian' => [['اسم ولي الأمر', 'رقم الهوية', 'رقم الجوال', 'اسم الطالب', 'رقم الهوية'], [], [3, 4, 2]],
+    'a student headed without «اسم»' => [['الطالب', 'رقم الهوية', 'اسم ولي الأمر', 'رقم الجوال'], [], [0, 1, 3]],
+    'a project and its owner' => [['اسم المشروع', 'اسم صاحب المشروع', 'رقم الهوية', 'رقم الجوال'], [], [1, 2, 3]],
+    'husbands with their wives' => [['اسم الزوج رباعي', 'رقم هوية الزوج', 'اسم الزوجة رباعي', 'رقم هوية الزوجة', 'رقم الجوال', 'مكان النزوح'], [], [0, 1, 4]],
+    'recipients alone' => [['اسم المستلم', 'رقم الهوية', 'رقم الجوال', 'العنوان'], [], [0, 1, 2]],
+    'a delegate before the beneficiary' => [['اسم المندوب', 'رقم الجوال', 'اسم المستفيد', 'رقم الهوية', 'جوال المستفيد'], [], [2, 3, 4]],
+    'the phone behind a delegate' => [['اسم المستفيد', 'رقم الهوية', 'اسم المندوب', 'رقم الجوال'], [], [0, 1, null]],
+    'the phone of an employee' => [['اسم المستفيد', 'رقم الهوية', 'اسم الموظف', 'جوال الموظف'], [], [0, 1, null]],
+    'a bare name before an employee' => [['الاسم', 'رقم الهوية', 'اسم الموظف', 'جوال الموظف'], [], [0, 1, null]],
+    'widows of martyrs' => [['اسم أرملة الشهيد', 'رقم الهوية', 'رقم الجوال', 'اسم الشهيد', 'هوية الشهيد'], [], [0, 1, 2]],
+    'a widow with her own headings' => [['اسم أرملة الشهيد', 'رقم هوية الأرملة', 'جوال الأرملة'], [], [0, 1, 2]],
+    'a child and his custodian' => [['اسم الطفل', 'هوية الحاضنة', 'جوال الحاضنة'], [], [0, null, null]],
+    'a mother before her child' => [['اسم الأم', 'رقم الهوية', 'رقم الجوال', 'اسم الطفل'], [], [3, null, 2]],
 ]);
+
+it('never takes what stands behind somebody who is repeated in every row', function (string $heading, SavedListKind $kind) {
+    $rows = listSheetRows(['الاسم', $heading, 'رقم الهوية', 'رقم الجوال']);
+    foreach (range(2, 5) as $number) {
+        $rows[$number][1] = 'هدى سالم المثال';
+    }
+
+    $columns = detectListColumns($rows, $kind);
+
+    expect([$columns->name, $columns->id, $columns->column('phone')])->toBe([0, null, null]);
+})->with([
+    'a clerk of a martyrs list' => ['اسم الموظف', SavedListKind::Martyrs],
+    'a father in a martyrs list' => ['اسم والده', SavedListKind::Martyrs],
+    'a recipient of a martyrs list' => ['اسم المستلم', SavedListKind::Martyrs],
+    'a clerk of a general list' => ['اسم الموظف', SavedListKind::General],
+    'a recipient of a general list' => ['اسم المستلم', SavedListKind::General],
+]);
+
+it('reads names written with an address before them', function () {
+    $columns = detectListColumns([
+        1 => ['رقم الهوية', 'اسم الشهيد'],
+        2 => [FakeNationalId::withChecksum(), 'الشهيد/ سامر خالد التجريبي'],
+        3 => [FakeNationalId::withChecksum(), 'الشهيد/ نادر بسام الطويل'],
+    ]);
+
+    expect([$columns->name, $columns->id])->toBe([1, 0]);
+});
+
+it('never takes «تاريخ الولادة» as the date of a list', function (SavedListKind $kind) {
+    $columns = detectListColumns(listSheetRows(['الاسم', 'تاريخ الولادة']), $kind);
+
+    expect($columns->date)->toBeNull();
+})->with([
+    'a general list' => [SavedListKind::General],
+    'a martyrs list' => [SavedListKind::Martyrs],
+]);
+
+it('takes the short «ت. الاستشهاد» as the date of a martyrs list', function () {
+    $columns = detectListColumns([
+        1 => ['الاسم', 'ت. الاستشهاد'],
+        2 => ['نادر بسام الطويل', '01-03-2024'],
+    ]);
+
+    expect($columns->date)->toBe(1);
+});
+
+it('takes the row that heads the names, not a form line or a signature block', function (
+    array $rows,
+    SavedListKind $kind,
+    array $expected,
+) {
+    $rows = array_map(fn (array $cells): array => array_map(
+        fn (mixed $cell): mixed => $cell === '<id>' ? FakeNationalId::withChecksum() : $cell,
+        $cells,
+    ), $rows);
+
+    $columns = detectListColumns($rows, $kind);
+
+    expect([$columns->headerRow, $columns->name, $columns->id])->toBe($expected);
+})->with([
+    'form labels above a martyrs table' => [
+        [
+            1 => ['المحافظة:', 'السهل', null, 'التاريخ:', '01-03-2024'],
+            2 => ['م', 'اسم الشهيد', 'تاريخ الاستشهاد', 'اسم ولي الأمر', 'هوية ولي الأمر'],
+            3 => [1, 'نادر بسام الطويل', '01-03-2024', 'هدى سالم المثال', '<id>'],
+            4 => [2, 'سامر خالد التجريبي', '02-03-2024', 'ليلى ماهر العينة', '<id>'],
+        ],
+        SavedListKind::Martyrs,
+        [2, 1, null],
+    ],
+    'form labels above a general table' => [
+        [
+            1 => ['الرقم:', '125', null, 'التاريخ:', '01-03-2024'],
+            2 => ['م', 'اسم الطالب', 'الصف', 'اسم ولي الأمر', 'هوية ولي الأمر'],
+            3 => [1, 'نادر بسام الطويل', 'الأول', 'هدى سالم المثال', '<id>'],
+            4 => [2, 'سامر خالد التجريبي', 'الثاني', 'ليلى ماهر العينة', '<id>'],
+        ],
+        SavedListKind::General,
+        [2, 1, null],
+    ],
+    'a status that says «شهيد»' => [
+        [
+            1 => ['اسم الشهيد', 'الحالة', 'السكن'],
+            2 => ['نادر بسام الطويل', 'شهيد', 'محافظة السهل'],
+            3 => ['سامر خالد التجريبي', 'شهيد', 'محافظة السهل'],
+        ],
+        SavedListKind::Martyrs,
+        [1, 0, null],
+    ],
+    'the same rows without a header' => [
+        [
+            1 => ['نادر بسام الطويل', 'شهيد', 'محافظة السهل'],
+            2 => ['سامر خالد التجريبي', 'شهيد', 'محافظة السهل'],
+        ],
+        SavedListKind::Martyrs,
+        [null, 0, null],
+    ],
+    'a column that says what the document is' => [
+        [
+            1 => ['اسم الشهيد', 'نوع الوثيقة', 'رقم الوثيقة', 'تاريخ الاستشهاد'],
+            2 => ['نادر بسام الطويل', 'هوية', '<id>', '01-03-2024'],
+            3 => ['سامر خالد التجريبي', 'هوية', '<id>', '02-03-2024'],
+        ],
+        SavedListKind::Martyrs,
+        [1, 0, 2],
+    ],
+    'a signature block below' => [
+        [
+            1 => ['اسم الشهيد', 'تاريخ الاستشهاد', 'العنوان'],
+            2 => ['نادر بسام الطويل', '01-03-2024', 'حي السهل الشرقي'],
+            3 => ['سامر خالد التجريبي', '02-03-2024', 'حي الجبل الغربي'],
+            5 => ['الاسم', 'الصفة', 'التوقيع'],
+            6 => ['هدى سالم المثال', 'أمين السر', null],
+            7 => ['ليلى ماهر العينة', 'أمين الصندوق', null],
+        ],
+        SavedListKind::Martyrs,
+        [1, 0, null],
+    ],
+    'a title above' => [
+        [
+            1 => ['أسماء الشهداء'],
+            2 => ['م', 'اسم الشهيد', 'رقم الهوية', 'تاريخ الاستشهاد'],
+            3 => [1, 'نادر بسام الطويل', '<id>', '01-03-2024'],
+            4 => [2, 'سامر خالد التجريبي', '<id>', '02-03-2024'],
+        ],
+        SavedListKind::Martyrs,
+        [2, 1, 2],
+    ],
+    'the name of the sheet above' => [
+        [
+            1 => ['اسم الكشف: الدفعة الأولى'],
+            2 => ['م', 'اسم الشهيد', 'رقم الهوية', 'تاريخ الاستشهاد'],
+            3 => [1, 'نادر بسام الطويل', '<id>', '01-03-2024'],
+            4 => [2, 'سامر خالد التجريبي', '<id>', '02-03-2024'],
+        ],
+        SavedListKind::Martyrs,
+        [2, 1, 2],
+    ],
+    'a form line with a name label above' => [
+        [
+            1 => ['اسم الجمعية:', 'جمعية المثال', 'التاريخ:', '01-03-2024'],
+            2 => ['م', 'اسم الشهيد', 'رقم الهوية', 'تاريخ الاستشهاد'],
+            3 => [1, 'نادر بسام الطويل', '<id>', '01-03-2024'],
+            4 => [2, 'سامر خالد التجريبي', '<id>', '02-03-2024'],
+        ],
+        SavedListKind::Martyrs,
+        [2, 1, 2],
+    ],
+]);
+
+it('reads a header of two rows, the upper one naming the martyr', function () {
+    $columns = detectListColumns([
+        1 => ['م', 'اسم الشهيد', 'تاريخ الاستشهاد', 'بيانات ولي الأمر', null, null],
+        2 => [null, null, null, 'الاسم', 'رقم الهوية', 'رقم الجوال'],
+        3 => [1, 'نادر بسام الطويل', '01-03-2024', 'هدى سالم المثال', FakeNationalId::withChecksum(), FakePhone::local()],
+        4 => [2, 'سامر خالد التجريبي', '02-03-2024', 'ليلى ماهر العينة', FakeNationalId::withChecksum(), FakePhone::local()],
+    ]);
+
+    expect([$columns->headerRow, $columns->name, $columns->id, $columns->column('phone'), $columns->date])
+        ->toBe([1, 1, null, null, 2]);
+});
 
 it('knows a guardian who stands beside several names', function () {
     $rows = [1 => ['اسم الشهيد', 'اسم ولي الأمر', 'رقم الهوية']];

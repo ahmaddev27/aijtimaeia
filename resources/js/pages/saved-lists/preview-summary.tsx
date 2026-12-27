@@ -20,6 +20,23 @@ type Props = {
 
 type Line = { row: number; text: ReactNode };
 
+/** The letter of the first other column headed like the name column: it may hold names that were not read. */
+function secondNameColumn({ list, chosen }: Preview['columns']): string | null {
+    const name = list.find((column) => column.index === chosen.name);
+    const heading = name?.header?.trim();
+
+    if (!heading) {
+        return null;
+    }
+
+    const twin = list.find(
+        (column) =>
+            column.index !== chosen.name && column.header?.trim() === heading,
+    );
+
+    return twin?.letter ?? null;
+}
+
 /** A folded list of rows of the file, each with its Excel row number. */
 function Lines({
     title,
@@ -174,6 +191,7 @@ function Unread({ preview }: { preview: Preview }) {
 export function PreviewSummary({ preview, version, missingDate }: Props) {
     const heading = useRef<HTMLHeadingElement>(null);
     const { summary, saved_in: savedIn } = preview;
+    const unreadNames = secondNameColumn(preview.columns);
 
     useEffect(() => {
         heading.current?.focus();
@@ -206,6 +224,11 @@ export function PreviewSummary({ preview, version, missingDate }: Props) {
             {savedIn === null && summary.rows > 0 && missingDate !== null && (
                 <AppAlert tone="warning">
                     {`لم نجد عمود ${missingDate}، فسيُحفظ الكشف بلا تواريخ. إن كان التاريخ في الملف، اضغط «تعديل» واختر عموده.`}
+                </AppAlert>
+            )}
+            {savedIn === null && summary.rows > 0 && unreadNames !== null && (
+                <AppAlert tone="warning">
+                    {`العمود ${unreadNames} عنوانه مثل عنوان عمود الاسم ولم يُقرأ. إن كانت فيه أسماء أخرى من الكشف، فانقلها في الملف تحت الأسماء الأولى ثم افحصه من جديد.`}
                 </AppAlert>
             )}
             {savedIn === null && summary.waiting > 0 && (

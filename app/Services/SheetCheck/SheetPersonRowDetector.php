@@ -29,13 +29,21 @@ final class SheetPersonRowDetector
         'التوقيع', 'توقيع', 'رئيس اللجنة', 'أمين الصندوق', 'أمين السر', 'المدير المالي', 'المحاسب', 'المدقق', 'ملاحظة', 'ملاحظات',
     ];
 
-    /** How the title of a list or of a group in it begins, with «ال» or without; nobody's name does. */
+    /** How a title, a group or a note inside a list begins, with «ال» or without; nobody's name does. */
     private const TITLE_WORDS = [
-        'كشف', 'قائمة', 'اسم', 'شهداء', 'محافظة', 'قطاع', 'منطقة', 'مدينة', 'بلدة', 'قرية', 'مخيم', 'حي', 'كتيبة', 'شعبة', 'لجنة',
-        'مجموعة', 'عام', 'سنة',
+        'كشف', 'كشوف', 'كشوفات', 'قائمة', 'سجل', 'جدول', 'بيانات', 'تابع', 'دفعة', 'صفحة', 'اسم', 'شهداء', 'شهيدات', 'جرحى',
+        'محافظة', 'قطاع', 'إقليم', 'منطقة', 'مدينة', 'بلدة', 'قرية', 'مخيم', 'مخيمات', 'حي', 'كتيبة', 'كتائب', 'شعبة', 'فرع', 'مكتب',
+        'مركز', 'مدرسة', 'دائرة', 'هيئة', 'لجنة', 'جمعية', 'مؤسسة', 'حركة', 'مجموعة', 'عائلة', 'ذوي', 'معركة', 'عام', 'سنة', 'شهر', 'تاريخ',
+        'ختم', 'إعداد', 'توقيع', 'ملاحظة', 'ملاحظات', 'أولاً', 'ثانياً', 'ثالثاً', 'رابعاً', 'خامساً',
     ];
 
-    private const LIST_TITLE = 'أسماء الشهداء';
+    /** Titles and signatures whose first word alone may be a name: «أسماء» is one. */
+    private const TITLES = [
+        'أسماء الشهداء', 'أسماء شهداء', 'أسماء الجرحى', 'أسماء الأسرى', 'أسماء المستفيدين', 'أسماء الأيتام',
+        'أمين السر', 'أمين الصندوق', 'المدير المالي', 'المدير العام', 'رئيس', 'مدير', 'نائب', 'عضو', 'أعضاء', 'مسؤول', 'مسئول',
+        'بسم الله', 'إنا لله', 'رحم الله', 'رحمهم الله', 'المجد والخلود', 'المجد للشهداء', 'الفاتحة', 'والله ولي',
+        'مع الاحترام', 'مع التحية', 'مع فائق',
+    ];
 
     /** @var list<string> */
     private readonly array $totalWords;
@@ -46,6 +54,9 @@ final class SheetPersonRowDetector
     /** @var list<string> */
     private readonly array $titleWords;
 
+    /** @var list<string> */
+    private readonly array $titles;
+
     public function __construct(
         private readonly SheetCellParser $cells,
         private readonly SheetHeaderDetector $headers,
@@ -53,6 +64,7 @@ final class SheetPersonRowDetector
         $this->totalWords = array_map(ArabicNormalizer::forSearch(...), self::TOTAL_WORDS);
         $this->signatures = array_map(ArabicNormalizer::forSearch(...), self::SIGNATURES);
         $this->titleWords = array_map(ArabicNormalizer::forSearch(...), self::TITLE_WORDS);
+        $this->titles = array_map(ArabicNormalizer::forSearch(...), self::TITLES);
     }
 
     /**
@@ -71,7 +83,8 @@ final class SheetPersonRowDetector
             return self::IGNORED;
         }
 
-        $name = $this->cells->name($this->cell($row, $columns->name));
+        $nameCell = $this->cell($row, $columns->name);
+        $name = $this->cells->name($nameCell);
         $idCell = $this->cell($row, $columns->id);
         $usable = $this->cells->id($idCell)['id'] !== null;
         if (! $usable && $this->repeatsHeader($row, $header, $columns)) {
@@ -80,7 +93,8 @@ final class SheetPersonRowDetector
         if ($name === null && $this->cells->digitCount($idCell) < self::ID_DIGITS) {
             return $this->holdsAny($row, array_values($columns->chosen())) ? self::IGNORED : self::SKIP;
         }
-        if (! $usable && $name !== null && ($this->isTotalOrSignature($name) || ($list && $this->isTitle($name)))) {
+        if (! $usable && $name !== null
+            && ($this->isTotalOrSignature($name) || ($list && $this->isTitle((string) $this->cells->listName($nameCell))))) {
             return self::IGNORED;
         }
 
@@ -119,7 +133,7 @@ final class SheetPersonRowDetector
         $key = ArabicNormalizer::forSearch($name);
 
         return in_array((string) preg_replace('/^ال/u', '', explode(' ', $key)[0]), $this->titleWords, true)
-            || str_starts_with("{$key} ", ArabicNormalizer::forSearch(self::LIST_TITLE).' ');
+            || array_any($this->titles, fn (string $title): bool => str_starts_with("{$key} ", "{$title} "));
     }
 
     /**

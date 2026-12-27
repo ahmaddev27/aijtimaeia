@@ -1122,6 +1122,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | `repeated_in_file` | مكرر في الملف |
 | `add_failed` | تعذرت الإضافة إلى الهيكل |
 | `unlinked` | فُك الربط |
+| `name_only` | اسم بلا بيانات، قد يكون توقيعاً أو ملاحظة |
 
 ---
 

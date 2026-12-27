@@ -130,6 +130,22 @@ it('links, adds and leaves waiting, ties a repeated row to the added person and 
         ->and($known->fresh()->getAttributes())->toBe($before);
 });
 
+it('leaves the signers below a martyrs list waiting and adds only the people', function () {
+    $list = savedListSave($this->user, savedListFile([
+        [SAVED_NEW, FakeNationalId::withChecksum(), '', '2024-05-01'],
+        [SAVED_OTHER, FakeNationalId::withChecksum(), '', '2024-05-02'],
+        ['رامي فؤاد النموذج', '', '', ''],
+        ['ليلى حسن العينة', '', '', ''],
+    ]));
+
+    $rows = savedListRows($list);
+    expect($rows[4]->wait_reason)->toBe(SavedListWaitReason::NameOnly)
+        ->and($rows[4]->person_id)->toBeNull()
+        ->and($rows[5]->wait_reason)->toBe(SavedListWaitReason::NameOnly)
+        ->and($rows[5]->person_id)->toBeNull()
+        ->and(Person::query()->orderBy('id')->pluck('full_name')->all())->toBe([SAVED_NEW, SAVED_OTHER]);
+});
+
 it('audits a save once, with counts and no name of a person', function () {
     $list = savedListSave($this->user, savedListFile([[SAVED_NEW, '', '', ''], ['رامز العكر', '', '', '']]));
 

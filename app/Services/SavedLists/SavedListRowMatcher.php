@@ -186,6 +186,7 @@ final class SavedListRowMatcher
         }
 
         return match (true) {
+            $this->rules->namesNobody($row) => SavedListWaitReason::NeedsCheck,
             isset($deletedKeys[$row->key]) => SavedListWaitReason::DeletedSameName,
             count($this->names->words($row->key)) < 3 => SavedListWaitReason::ShortName,
             $people->more($row->key) > 0 => SavedListWaitReason::PossibleSame,

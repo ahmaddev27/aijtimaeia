@@ -221,7 +221,7 @@ export default function SavedListCreate({ maxBytes, maxRows, kinds }: Props) {
                 <FileCard
                     inputKey={upload.inputKey}
                     error={errors.file}
-                    hint={`حتى ${megabytes} ميغابايت و${formatNumber(maxRows)} اسم. لا نحتفظ بالملف.`}
+                    hint={`حتى ${megabytes} ميغابايت و${formatNumber(maxRows)} اسم. لا نحتفظ بالملف. الصفوف المخفية بالتصفية تُقرأ أيضاً.`}
                     disabled={busy !== null}
                     onPick={upload.pick}
                 />

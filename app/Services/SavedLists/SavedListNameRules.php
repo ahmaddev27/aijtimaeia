@@ -16,10 +16,24 @@ use App\Support\NationalId;
  */
 final class SavedListNameRules
 {
+    /** In the search form: «شهيد مجهول الهوية», «غير معروف». */
+    private const UNKNOWN = '/(?:^| )(?:مجهول|مجهوله|مجهولين|غير)(?: |$)/u';
+
+    /** In the search form: «زوجة سامر خالد» tells of somebody without giving a name. */
+    private const RELATIVE = '/^(?:طفل|طفله|اطفال|ابن|ابنه|بنت|ابنا|اولاد|زوجه|ارمله|والد|والده) /u';
+
     public function __construct(
         private readonly SheetNameMatcher $names,
         private readonly SheetCandidateMatcher $candidates,
     ) {}
+
+    /** Whether the text stands where a name should without being one: «شهر يناير 2024», «ملاحظة: …». */
+    public function namesNobody(SheetRow $row): bool
+    {
+        return preg_match('/[\d:]/u', (string) $row->name) === 1
+            || preg_match(self::UNKNOWN, $row->key) === 1
+            || preg_match(self::RELATIVE, $row->key) === 1;
+    }
 
     /** Whether the holder of the row's ID goes by the row's name, well enough to be tied to it. */
     public function fits(SheetRow $row, SheetKnownEntity $known): bool

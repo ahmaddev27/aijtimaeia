@@ -73,6 +73,8 @@ it('answers the examples of the rules', function (array $registry, array $row, s
     'a new name' => [[], ['name' => 'نادر بسام الطويل', 'id' => LIST_ID_A], 'new'],
     'a name that was cut' => [[], ['name' => str_repeat('نادر ', 40).'الطويل'], 'name_cut'],
     'a new name with a date that was not read' => [[], ['name' => 'نادر بسام الطويل', 'dateText' => '2024'], 'new'],
+    'a word that only holds «غير»' => [[], ['name' => 'نادر الصغير الطويل'], 'new'],
+    'an unknown name that the holder of the ID has' => [[['name' => 'شهيد مجهول الهوية', 'id' => LIST_ID_A]], ['name' => 'شهيد مجهول الهوية', 'id' => LIST_ID_A], 'link:id:1'],
 ]);
 
 it('says why a row waits', function (array $registry, array $row, string $expected) {
@@ -93,6 +95,12 @@ it('says why a row waits', function (array $registry, array $row, string $expect
     'a similar person who was not paid' => [[['name' => 'محمد احمد وليد الخطيب']], ['name' => LIST_FULL], 'new'],
     'same first and last with the second name' => [[['name' => 'محمد احمد وليد النجار']], ['name' => LIST_FULL], 'possible_same'],
     'same first and last with another second name' => [[['name' => 'محمد وليد نادر النجار']], ['name' => LIST_FULL], 'new'],
+    'a name with a digit' => [[], ['name' => 'شهر يناير 2024'], 'needs_check'],
+    'two words with a digit' => [[], ['name' => 'دفعة 2'], 'needs_check'],
+    'a name with a colon' => [[], ['name' => 'ملاحظة: يصرف بعد العيد'], 'needs_check'],
+    'an unknown martyr' => [[], ['name' => 'شهيد مجهول الهوية'], 'needs_check'],
+    'a name that says it is not known' => [[], ['name' => 'غير معروف الاسم الكامل'], 'needs_check'],
+    'a relative without a name' => [[], ['name' => 'زوجة سامر خالد التجريبي'], 'needs_check'],
 ]);
 
 it('ties an ID holder among namesakes only when nothing speaks against them', function (array $holder, array $row, string $expected) {

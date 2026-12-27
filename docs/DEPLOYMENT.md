@@ -161,7 +161,7 @@ ALTER TABLE persons DROP INDEX ft_persons_names, RENAME INDEX ft_persons_names_n
 1. `2026_12_26_100001_create_saved_lists_tables` يُنفَّذ **قبل الدمج**. صفحة الشخص ونموذج دراسة الحالة يقرآن `saved_list_rows`، والنشر تلقائي بعد الدمج، فبدون الجدول يردان 500 إلى أن يُنفَّذ. يُمرَّر ملفه وحده من نسخة الفرع إلى الحاوية العاملة، ويسجّله Laravel باسم الملف فلا يُعاد بعد النشر:
 ```bash
 M=2026_12_26_100001_create_saved_lists_tables.php
-ssh <الخادم> "cd /opt/aijtimaeia && docker compose ... exec -T app sh -c 'cat > /tmp/$M && php artisan migrate --force --realpath --path=/tmp/$M --pretend; rm -f /tmp/$M'" < database/migrations/$M
+ssh <الخادم> "cd /opt/aijtimaeia && docker compose ... exec -T app sh -c 'cat > /tmp/$M && php artisan migrate --force --realpath --path=/tmp/$M --pretend && rm -f /tmp/$M'" < database/migrations/$M
 ```
 تُراجع المعاينة، ثم يُعاد الأمر نفسه بلا `--pretend`. المفاتيح الأجنبية تقفل `users` و`persons` لحظة، ولا ينتظر هذا القفل أكثر من 5 ثوانٍ: إن كان استعلام طويل يعمل يفشل التنفيذ بدل أن يوقف الموقع. وإن توقف في منتصفه: بعد التأكد أن الجداول الجديدة فارغة تُحذف بالترتيب `saved_list_rows` ثم `saved_list_files` ثم `saved_lists`، ويُعاد التنفيذ.
 2. `2026_12_26_100002_add_saved_lists_permissions` بعد النشر بالطريقة المعتادة (`migrate.sh`)، لأن الكود القديم لا يعرف الصلاحيتين. إلى أن يُنفَّذ لا يدخل القسم إلا المدير الأعلى.
