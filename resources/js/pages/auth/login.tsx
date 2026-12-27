@@ -1,5 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import InputError from '@/components/input-error';
+import { LoginInstall } from '@/components/login-install';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -86,6 +87,8 @@ export default function Login({ status }: Props) {
                     </div>
                 )}
             </Form>
+
+            <LoginInstall />
 
             {status && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600">

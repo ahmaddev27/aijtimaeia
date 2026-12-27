@@ -2,8 +2,6 @@
 
 namespace App\Services\SavedLists;
 
-use App\Enums\SavedListLinkSource;
-use App\Enums\SavedListWaitReason;
 use App\Enums\SheetNameRelation;
 use App\Services\SheetCheck\SheetCandidateMatcher;
 use App\Services\SheetCheck\SheetNameIndex;
@@ -11,7 +9,7 @@ use App\Services\SheetCheck\SheetNameMatcher;
 use App\Services\SheetCheck\SheetRow;
 
 /**
- * A person written twice in one file must not be added twice: every row that would be added is compared with the
+ * A person written twice in one file must not be added twice: every row that is to be added is compared with the
  * earlier ones. The names are found through an index, never each row against every row.
  */
 final class SavedListRepeatMatcher
@@ -23,61 +21,73 @@ final class SavedListRepeatMatcher
     ) {}
 
     /**
-     * @param  list<SavedListVerdict>  $verdicts  in the order of the file
-     * @return list<SavedListVerdict> the same, but an added row that repeats an earlier one is tied to it or waits
+     * @param  array<int, SheetRow>  $rows  the rows to be added, in the order of the file
+     * @return array<int, int|null> the same keys => the key of the first row of that person, null when in doubt
      */
-    public function apply(array $verdicts): array
+    public function group(array $rows): array
     {
-        $added = array_filter($verdicts, fn (SavedListVerdict $verdict): bool => $verdict->outcome === SavedListVerdict::ADD);
-        $keys = array_map(fn (SavedListVerdict $verdict): string => $verdict->row->key, $added);
+        $keys = array_map(fn (SheetRow $row): string => $row->key, $rows);
         $index = new SheetNameIndex($this->names, array_values(array_unique($keys)));
         $byId = [];
         $byName = [];
+        $groups = [];
 
-        foreach ($added as $at => $verdict) {
-            $row = $verdict->row;
-            $repeat = $this->repeat($row, $index, $byId, $byName);
-            if ($repeat !== null) {
-                $verdicts[$at] = $repeat;
-
+        foreach ($rows as $at => $row) {
+            $groups[$at] = $this->firstOf($at, $rows, $index, $byId, $byName);
+            if ($groups[$at] !== $at) {
                 continue;
             }
-
-            $byName[$row->key][] = $row;
+            $byName[$row->key][] = $at;
             $id = $this->rules->soundId($row);
             if ($id !== null) {
-                $byId[$id] = $row;
+                $byId[$id] = $at;
             }
         }
 
-        return array_values($verdicts);
+        return $groups;
     }
 
     /**
-     * What the row becomes when an earlier added row is the same person, or may be.
-     *
-     * @param  array<array-key, SheetRow>  $byId  a sound ID => the added row that has it
-     * @param  array<array-key, list<SheetRow>>  $byName  a name => the added rows that have it
+     * @param  array<int, SheetRow>  $rows
+     * @param  array<array-key, int>  $byId  a sound ID => the first row that has it
+     * @param  array<array-key, list<int>>  $byName  a name => the first rows that have it
      */
-    private function repeat(SheetRow $row, SheetNameIndex $index, array $byId, array $byName): ?SavedListVerdict
+    private function firstOf(int $at, array $rows, SheetNameIndex $index, array $byId, array $byName): ?int
     {
+        $row = $rows[$at];
         $id = $this->rules->soundId($row);
-        $first = $id === null ? null : ($byId[$id] ?? null);
-        if ($first !== null && $this->candidates->sameName($row->key, $first->key)) {
-            return new SavedListVerdict($row, SavedListVerdict::SAME, source: SavedListLinkSource::Id, sameAsRow: $first->row);
+        $holder = $id === null ? null : ($byId[$id] ?? null);
+        if ($holder !== null) {
+            return $this->candidates->sameName($row->key, $rows[$holder]->key) ? $holder : null;
         }
 
-        return $first !== null || $this->namedBefore($row, $index, $byName)
-            ? new SavedListVerdict($row, SavedListVerdict::WAIT, reason: SavedListWaitReason::RepeatedInFile)
-            : null;
+        $twin = array_find($byName[$row->key] ?? [], fn (int $first): bool => $this->sameDetails($row, $rows[$first]));
+        if ($twin !== null) {
+            return $twin;
+        }
+
+        return $this->namedBefore($row, $rows, $index, $byName) ? null : $at;
     }
 
-    /** @param  array<array-key, list<SheetRow>>  $byName */
-    private function namedBefore(SheetRow $row, SheetNameIndex $index, array $byName): bool
+    /** Under one name, two IDs or two phones that have nothing in common may be two people. */
+    private function sameDetails(SheetRow $row, SheetRow $earlier): bool
+    {
+        $mine = $this->rules->phones($row);
+        $theirs = $this->rules->phones($earlier);
+
+        return ! $this->rules->idsDiffer($this->rules->soundId($row), $this->rules->soundId($earlier))
+            && ($mine === [] || $theirs === [] || array_intersect($mine, $theirs) !== []);
+    }
+
+    /**
+     * @param  array<int, SheetRow>  $rows
+     * @param  array<array-key, list<int>>  $byName
+     */
+    private function namedBefore(SheetRow $row, array $rows, SheetNameIndex $index, array $byName): bool
     {
         foreach ([...$index->exact($row->key), ...$index->proposals($index->words($row->key))] as $key) {
-            foreach ($byName[$key] ?? [] as $earlier) {
-                if ($this->mayRepeat($row, $earlier)) {
+            foreach ($byName[$key] ?? [] as $first) {
+                if ($this->mayRepeat($row, $rows[$first])) {
                     return true;
                 }
             }

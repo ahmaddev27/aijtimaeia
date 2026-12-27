@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\SavedListKind;
 use App\Enums\SavedListLinkSource;
 use App\Enums\SavedListWaitReason;
 use App\Models\CaseStudy;
@@ -34,7 +33,7 @@ function aidHumanitarianFor(Person $person): void
 /** @param  list<Person>  $people */
 function aidList(array $people): SavedList
 {
-    $list = SavedList::query()->create(['name' => 'كشف تجريبي', 'name_key' => 'كشف تجريبي', 'kind' => SavedListKind::General]);
+    $list = SavedList::query()->create(['name' => 'كشف تجريبي', 'name_key' => 'كشف تجريبي']);
     $file = $list->files()->create(['file_sha256' => hash('sha256', 'aid'), 'sheet_index' => 0, 'file_name' => 'list.xlsx']);
     foreach ($people as $index => $person) {
         $list->rows()->create([

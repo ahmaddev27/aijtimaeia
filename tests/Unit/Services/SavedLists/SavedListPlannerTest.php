@@ -12,7 +12,7 @@ beforeEach(function () {
 
 it('cuts every long text to its column and names the columns that lost something', function () {
     $long = str_repeat('ا', 300);
-    $row = new SheetRow(7, null, $long, $long, null, $long, SheetRow::ID_UNUSABLE, phoneText: $long, taskText: $long);
+    $row = new SheetRow(7, null, $long, $long, null, $long, SheetRow::ID_UNUSABLE, phoneText: $long, taskText: $long, sectorText: $long);
 
     $values = app(SavedListPlanner::class)->cut($row);
 
@@ -21,7 +21,9 @@ it('cuts every long text to its column and names the columns that lost something
         ->and(mb_strlen($values['national_id_text']))->toBe(40)
         ->and(mb_strlen($values['phone_text']))->toBe(60)
         ->and(mb_strlen($values['task_text']))->toBe(150)
-        ->and($values['cut_fields'])->toBe(['name', 'search_name', 'national_id_text', 'phone_text', 'task_text']);
+        ->and(mb_strlen($values['sector_text']))->toBe(100)
+        ->and($values['cut_fields'])->toContain('name', 'search_name', 'national_id_text', 'phone_text', 'task_text', 'sector_text')
+        ->and($values['cut_fields'])->toHaveCount(6);
 });
 
 it('keeps a short row as it is', function () {

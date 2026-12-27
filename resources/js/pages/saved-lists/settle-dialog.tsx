@@ -1,9 +1,8 @@
 import { router } from '@inertiajs/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import { useCallback, useState } from 'react';
+import type { FormEvent } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { LtrText } from '@/components/ltr-text';
-import { CardSkeleton } from '@/components/skeletons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,82 +24,32 @@ import {
 import type { Candidates, Card, ListRow, Search } from '@/lib/saved-lists';
 import { show as personShow } from '@/routes/persons';
 import { add, link } from '@/routes/saved-lists/rows';
-import { FileNumber } from './file-value';
+import {
+    Loading,
+    ROW_DIALOG_CLASS,
+    useLoaded,
+    useRowWrite,
+    WriteError,
+} from './dialog-parts';
+import { RowValues } from './file-value';
+
+/** Why the dialog was opened: it offers only what serves that. */
+export type SettleMode = 'choose' | 'add' | 'link';
+
+const TITLES: Record<SettleMode, string> = {
+    choose: 'من صاحب هذا الاسم؟',
+    add: 'إضافة إلى الهيكل',
+    link: 'ربط بشخص موجود',
+};
 
 type Props = {
     listId: number;
     row: ListRow;
-    dateLabel: string;
+    mode: SettleMode;
     onClose: () => void;
 };
 
 type Choice = { relation?: string | null; holds_id?: boolean };
-
-/** The one writing request of the dialog: it stays busy until the answer, so nothing is sent twice. */
-function useRowWrite(onDone: () => void) {
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    const options = {
-        preserveState: true,
-        preserveScroll: true,
-        onStart: () => {
-            setBusy(true);
-            setError(null);
-        },
-        onFinish: () => setBusy(false),
-        onSuccess: onDone,
-        onError: (errors: Record<string, string>) =>
-            setError(Object.values(errors)[0] ?? null),
-    };
-
-    return { busy, error, options };
-}
-
-/** The pressed button may be far below: a refusal brings itself into view. */
-function WriteError({ message }: { message: string }) {
-    const box = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        box.current?.scrollIntoView({ block: 'nearest' });
-    }, [message]);
-
-    return (
-        <div ref={box}>
-            <AppAlert tone="error">{message}</AppAlert>
-        </div>
-    );
-}
-
-function RowValue({ label, children }: { label: string; children: ReactNode }) {
-    return (
-        <div className="min-w-0">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="break-words">{children}</dd>
-        </div>
-    );
-}
-
-function RowValues({ row, dateLabel }: { row: ListRow; dateLabel: string }) {
-    return (
-        <dl className="grid grid-cols-2 gap-2 rounded-lg bg-muted/50 p-3 text-sm">
-            <RowValue label="الاسم في الملف">{row.name ?? '—'}</RowValue>
-            <RowValue label="الهوية">
-                <FileNumber value={row.national_id_text} />
-            </RowValue>
-            <RowValue label="الجوال">
-                <FileNumber value={row.phone_text} />
-            </RowValue>
-            <RowValue label={dateLabel}>
-                <FileNumber
-                    value={row.event_date_label ?? row.event_date_text}
-                />
-            </RowValue>
-            <RowValue label="المهمة">{row.task_text ?? '—'}</RowValue>
-            <RowValue label="المحافظة">{row.governorate_text ?? '—'}</RowValue>
-        </dl>
-    );
-}
 
 function PersonCard({
     card,
@@ -303,8 +252,8 @@ function NewPerson({
         const sure =
             !near ||
             (await confirm({
-                title: 'شخص جديد',
-                description: 'يوجد أسماء قريبة. هل أنت متأكد أنه ليس منهم؟',
+                title: 'إضافة إلى الهيكل',
+                description: 'يوجد أسماء قريبة. هل أنت متأكد أنه ليس منها؟',
                 confirmLabel: 'إضافة',
                 confirmIcon: actionIcons.addPerson,
                 tone: 'warning',
@@ -318,7 +267,7 @@ function NewPerson({
     const addWithoutId = async () => {
         const holder = data.add.holder ?? 'سجل لا تملك صلاحية رؤيته';
         const sure = await confirm({
-            title: 'شخص جديد بدون رقم الهوية',
+            title: 'إضافة بدون رقم الهوية',
             description: `رقم الهوية في الملف مسجل لـ «${holder}». سيضاف هذا الاسم بلا رقم هوية، ويبقى الرقم في سطر الكشف فقط.`,
             confirmLabel: 'إضافة',
             confirmIcon: actionIcons.addPerson,
@@ -345,7 +294,7 @@ function NewPerson({
                         disabled={disabled}
                         onClick={() => void addWithId()}
                     >
-                        شخص جديد
+                        إضافة إلى الهيكل
                     </Button>
                 )}
                 {data.add.without_id && (
@@ -357,7 +306,7 @@ function NewPerson({
                         disabled={disabled}
                         onClick={() => void addWithoutId()}
                     >
-                        شخص جديد بدون رقم الهوية
+                        إضافة بدون رقم الهوية
                     </Button>
                 )}
             </div>
@@ -365,35 +314,13 @@ function NewPerson({
     );
 }
 
-function useCandidates(listId: number, rowId: number) {
-    const [data, setData] = useState<Candidates | null>(null);
-    const [error, setError] = useState<string | null>(null);
-    const [attempt, setAttempt] = useState(0);
-
-    useEffect(() => {
-        let current = true;
-
-        fetchCandidates(listId, rowId).then(
-            (found) => current && setData(found),
-            (thrown: unknown) => current && setError(listErrorMessage(thrown)),
-        );
-
-        return () => {
-            current = false;
-        };
-    }, [listId, rowId, attempt]);
-
-    const retry = useCallback(() => {
-        setError(null);
-        setAttempt((before) => before + 1);
-    }, []);
-
-    return { data, error, retry };
-}
-
 /** Who a waiting row is: a record of the registry, or a new one. Mounted per row. */
-export function SettleDialog({ listId, row, dateLabel, onClose }: Props) {
-    const { data, error, retry } = useCandidates(listId, row.id);
+export function SettleDialog({ listId, row, mode, onClose }: Props) {
+    const load = useCallback(
+        () => fetchCandidates(listId, row.id),
+        [listId, row.id],
+    );
+    const { data, error, retry } = useLoaded(load);
     const write = useRowWrite(onClose);
     const target = { list: listId, row: row.id };
 
@@ -412,54 +339,45 @@ export function SettleDialog({ listId, row, dateLabel, onClose }: Props) {
             <DialogContent
                 data-sheet
                 lockWhileBusy={write.busy}
-                className="max-h-[calc(100dvh-2rem)] overflow-y-auto max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-2xl"
+                className={ROW_DIALOG_CLASS}
             >
                 <DialogHeader>
-                    <DialogTitle>من صاحب هذا الاسم؟</DialogTitle>
+                    <DialogTitle>{TITLES[mode]}</DialogTitle>
                     <DialogDescription>
                         السطر <LtrText>{row.row_number}</LtrText>:{' '}
                         {row.wait?.label}
                     </DialogDescription>
                 </DialogHeader>
-                <RowValues row={row} dateLabel={dateLabel} />
+                <RowValues
+                    row={row}
+                    withName
+                    className="rounded-lg bg-muted/50 p-3"
+                />
                 {write.error && <WriteError message={write.error} />}
                 {write.busy && (
                     <p role="status" className="text-sm">
                         يجري الحفظ، انتظر قليلاً.
                     </p>
                 )}
-                {error && (
-                    <div className="space-y-2">
-                        <AppAlert tone="error">{error}</AppAlert>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="min-h-11"
-                            icon={actionIcons.apply}
-                            onClick={retry}
-                        >
-                            حاول مرة أخرى
-                        </Button>
-                    </div>
-                )}
-                {!data && !error && (
-                    <div role="status">
-                        <span className="sr-only">
-                            يجري البحث عن أقرب الأسماء
-                        </span>
-                        <CardSkeleton />
-                    </div>
+                {!data && (
+                    <Loading
+                        label="يجري البحث عن أقرب الأسماء"
+                        error={error}
+                        onRetry={retry}
+                    />
                 )}
                 {data && (
                     <Nearest data={data} disabled={write.busy} onPick={pick} />
                 )}
-                <RegistrySearch
-                    listId={listId}
-                    rowId={row.id}
-                    disabled={write.busy}
-                    onPick={pick}
-                />
-                {data && (
+                {mode !== 'add' && (
+                    <RegistrySearch
+                        listId={listId}
+                        rowId={row.id}
+                        disabled={write.busy}
+                        onPick={pick}
+                    />
+                )}
+                {data && mode !== 'link' && (
                     <NewPerson
                         data={data}
                         disabled={write.busy}

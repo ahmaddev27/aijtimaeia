@@ -195,7 +195,6 @@ it('uses the documented collations on exact-match columns', function (string $ta
     ['source_records', 'row_hash', 'ascii_bin'],
     ['data_reviews', 'review_key', 'ascii_bin'],
     ['saved_lists', 'name_key', 'utf8mb4_bin'],
-    ['saved_lists', 'kind', 'ascii_bin'],
     ['saved_list_files', 'file_sha256', 'ascii_bin'],
     ['saved_list_rows', 'search_name', 'utf8mb4_0900_ai_ci'],
     ['saved_list_rows', 'national_id', 'ascii_bin'],

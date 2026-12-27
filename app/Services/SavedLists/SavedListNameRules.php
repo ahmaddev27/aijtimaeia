@@ -9,10 +9,11 @@ use App\Services\SheetCheck\SheetNameMatcher;
 use App\Services\SheetCheck\SheetPeople;
 use App\Services\SheetCheck\SheetRow;
 use App\Support\NationalId;
+use App\Support\PhoneNormalizer;
 
 /**
- * When the name of a row may be tied to a person, and when a person forbids adding the row as somebody new. A list
- * writes to the registry without anybody looking, so every doubt leaves the row waiting.
+ * When the name of a row may be tied to a person, and when a person forbids calling the row's person absent. Rows are
+ * added in one go without anybody reading them, so every doubt leaves a row waiting.
  */
 final class SavedListNameRules
 {
@@ -96,6 +97,12 @@ final class SavedListNameRules
 
         return $this->idsDiffer($this->soundId($row), $otherId)
             && array_all($otherNames, fn (string $name): bool => array_slice($this->names->words($name), 0, 1) !== $first);
+    }
+
+    /** @return list<string> the phones of both cells */
+    public function phones(SheetRow $row): array
+    {
+        return [...PhoneNormalizer::extract($row->phoneText), ...PhoneNormalizer::extract($row->phoneSecondaryText)];
     }
 
     /** The ID of the row when its check digit fits. */

@@ -40,7 +40,7 @@ type Props<R extends string> = {
     roles?: readonly R[];
     labels?: Record<string, string>;
     title?: string;
-    /** For a screen that stores what it reads: every column is named, not only the name and the ID. */
+    /** For a screen that stores what it reads: every column it found is named, not only the name and the ID. */
     namesEveryColumn?: boolean;
     /** Told whether what is picked here differs from what was read and is not applied yet. */
     onDraft?: (dirty: boolean) => void;
@@ -276,7 +276,11 @@ export function ColumnsPanel<R extends string>({
                 more={
                     namesEveryColumn
                         ? roles.filter(
-                              (role) => role !== 'name' && role !== 'id',
+                              (role) =>
+                                  role !== 'name' &&
+                                  role !== 'id' &&
+                                  (response.columns.chosen[role] ?? null) !==
+                                      null,
                           )
                         : []
                 }

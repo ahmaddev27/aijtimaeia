@@ -688,7 +688,7 @@ class E2eSeeder extends Seeder
         return $study;
     }
 
-    /** Their own people: the spec marks them as martyrs, which no other spec may see. */
+    /** Their own people: the spec changes their phones, which no other spec may see. */
     private function seedSavedLists(Governorate $governorate): void
     {
         $known = $this->createPerson('رامز وجيه البلوطي', $governorate);

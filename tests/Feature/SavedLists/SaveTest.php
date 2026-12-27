@@ -2,7 +2,6 @@
 
 use App\Enums\AuditEvent;
 use App\Enums\PersonSource;
-use App\Enums\SavedListKind;
 use App\Enums\SavedListLinkSource;
 use App\Enums\SavedListWaitReason;
 use App\Models\Person;
@@ -11,6 +10,7 @@ use App\Models\SavedListRow;
 use App\Models\User;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\SavedListImportService;
+use App\Services\SavedListMissingService;
 use App\Services\SheetCheck\SheetCheckOptions;
 use App\Support\ArabicNormalizer;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
@@ -47,7 +47,7 @@ function savedListFile(array $rows): string
     $path = tempnam(sys_get_temp_dir(), 'sl-save');
     $writer = new Writer;
     $writer->openToFile($path);
-    foreach ([['الاسم', 'رقم الهوية', 'الجوال', 'تاريخ الاستشهاد'], ...$rows] as $row) {
+    foreach ([['الاسم', 'رقم الهوية', 'الجوال', 'التاريخ'], ...$rows] as $row) {
         $writer->addRow(Row::fromValues($row));
     }
     $writer->close();
@@ -59,10 +59,10 @@ function savedListFile(array $rows): string
 function savedListSave(User $user, string $path, string $name = 'كشف تجريبي'): SavedList
 {
     $service = app(SavedListImportService::class);
-    $preview = $service->preview($path, SavedListKind::Martyrs, new SheetCheckOptions, $user);
+    $preview = $service->preview($path, new SheetCheckOptions, $user);
     $options = new SheetCheckOptions(fileHash: $preview['file_sha256']);
 
-    return $service->save($path, $name, SavedListKind::Martyrs, $options, $preview['token'], 'list.xlsx', $user);
+    return $service->save($path, $name, $options, $preview['token'], 'list.xlsx', $user);
 }
 
 function savedListPerson(string $name, array $attributes = []): Person
@@ -88,49 +88,86 @@ function savedListErrors(Closure $save): array
     return [];
 }
 
+/** @return array{added: int, linked: int, left: int} */
+function savedListAddMissing(SavedList $list, User $user): array
+{
+    return app(SavedListMissingService::class)->addMissing($list->id, $user);
+}
+
 it('writes nothing on a preview', function () {
     $path = savedListFile([[SAVED_NEW, FakeNationalId::withChecksum(), '', '2024-05-01']]);
 
-    $preview = app(SavedListImportService::class)->preview($path, SavedListKind::Martyrs, new SheetCheckOptions, $this->user);
+    $preview = app(SavedListImportService::class)->preview($path, new SheetCheckOptions, $this->user);
 
-    expect($preview['summary']['added'])->toBe(1)
-        ->and($preview['samples']['added'][0]['name'])->toBe(SAVED_NEW)
+    expect($preview['summary']['missing'])->toBe(1)
+        ->and($preview['samples']['missing'][0]['name'])->toBe(SAVED_NEW)
         ->and($preview['saved_in'])->toBeNull()
         ->and(SavedList::query()->count())->toBe(0)
         ->and(Person::query()->count())->toBe(0)
         ->and(Activity::query()->count())->toBe(0);
 });
 
-it('links, adds and leaves waiting, ties a repeated row to the added person and changes nobody', function () {
-    $id = FakeNationalId::withChecksum();
+it('finds everybody of a file that holds names only', function () {
+    $first = savedListPerson(SAVED_NEW);
+    $second = savedListPerson(SAVED_OTHER);
+
+    $rows = savedListRows(savedListSave($this->user, savedListFile([[SAVED_NEW, '', '', ''], [SAVED_OTHER, '', '', '']])));
+
+    expect($rows[2]->person_id)->toBe($first->id)
+        ->and($rows[2]->link_source)->toBe(SavedListLinkSource::Name)
+        ->and($rows[2]->diff_fields)->toBeNull()
+        ->and($rows[3]->person_id)->toBe($second->id)
+        ->and(Person::query()->count())->toBe(2);
+});
+
+it('saves without writing anything to the registry and notes what differs', function () {
     $known = savedListPerson('محمد احمد سالم النجار', ['national_id' => FakeNationalId::withChecksum(), 'phone_primary' => null]);
     $before = $known->fresh()->getAttributes();
-    $phone = FakePhone::local();
 
-    $list = savedListSave($this->user, savedListFile([
+    $rows = savedListRows(savedListSave($this->user, savedListFile([
         [$known->full_name, $known->national_id, FakePhone::local(), ''],
-        [SAVED_NEW, $id, $phone, '2024-05-01'],
-        [SAVED_NEW, $id, '', ''],
+        [SAVED_NEW, FakeNationalId::withChecksum(), '', '2024-05-01'],
         ['رامز العكر', '', '', ''],
-    ]));
+    ])));
 
-    $rows = savedListRows($list);
-    $added = Person::query()->where('national_id', $id)->sole();
-    expect($rows[2]->person_id)->toBe($known->id)
-        ->and($rows[2]->link_source)->toBe(SavedListLinkSource::Id)
-        ->and($rows[3]->person_id)->toBe($added->id)
-        ->and($rows[3]->link_source)->toBe(SavedListLinkSource::Added)
+    expect($rows[2]->link_source)->toBe(SavedListLinkSource::Id)
+        ->and($rows[2]->diff_fields)->toBe(['phone_primary'])
+        ->and($rows[3]->wait_reason)->toBe(SavedListWaitReason::NotInStructure)
         ->and($rows[3]->event_date?->format('Y-m-d'))->toBe('2024-05-01')
-        ->and($rows[4]->person_id)->toBe($added->id)
-        ->and($rows[4]->link_source)->toBe(SavedListLinkSource::Id)
-        ->and($rows[5]->wait_reason)->toBe(SavedListWaitReason::ShortName)
-        ->and($added->source)->toBe(PersonSource::Import)
-        ->and($added->phone_primary)->toBe($phone)
-        ->and(Person::query()->count())->toBe(2)
+        ->and($rows[4]->wait_reason)->toBe(SavedListWaitReason::ShortName)
+        ->and(Person::query()->count())->toBe(1)
         ->and($known->fresh()->getAttributes())->toBe($before);
 });
 
-it('leaves the signers below a martyrs list waiting and adds only the people', function () {
+it('adds the missing people once each, when asked', function () {
+    $id = FakeNationalId::withChecksum();
+    $phone = FakePhone::local();
+    $list = savedListSave($this->user, savedListFile([[SAVED_NEW, $id, $phone, ''], [SAVED_NEW, $id, '', '']]));
+
+    expect(savedListAddMissing($list, $this->user))->toBe(['added' => 1, 'linked' => 0, 'left' => 0]);
+
+    $added = Person::query()->sole();
+    $rows = savedListRows($list);
+    expect($added->national_id)->toBe($id)
+        ->and($added->source)->toBe(PersonSource::Import)
+        ->and($added->phone_primary)->toBe($phone)
+        ->and($rows[2]->person_id)->toBe($added->id)
+        ->and($rows[2]->link_source)->toBe(SavedListLinkSource::Added)
+        ->and($rows[3]->person_id)->toBe($added->id)
+        ->and($rows[3]->wait_reason)->toBeNull();
+});
+
+it('links instead of adding somebody who reached the registry since the save', function () {
+    $id = FakeNationalId::withChecksum();
+    $list = savedListSave($this->user, savedListFile([[SAVED_NEW, $id, '', '']]));
+    $person = savedListPerson(SAVED_NEW, ['national_id' => $id]);
+
+    expect(savedListAddMissing($list, $this->user))->toBe(['added' => 0, 'linked' => 1, 'left' => 0])
+        ->and(savedListRows($list)[2]->person_id)->toBe($person->id)
+        ->and(Person::query()->count())->toBe(1);
+});
+
+it('leaves the signers below a list waiting and adds only the people', function () {
     $list = savedListSave($this->user, savedListFile([
         [SAVED_NEW, FakeNationalId::withChecksum(), '', '2024-05-01'],
         [SAVED_OTHER, FakeNationalId::withChecksum(), '', '2024-05-02'],
@@ -138,11 +175,11 @@ it('leaves the signers below a martyrs list waiting and adds only the people', f
         ['ليلى حسن العينة', '', '', ''],
     ]));
 
+    savedListAddMissing($list, $this->user);
+
     $rows = savedListRows($list);
     expect($rows[4]->wait_reason)->toBe(SavedListWaitReason::NameOnly)
-        ->and($rows[4]->person_id)->toBeNull()
         ->and($rows[5]->wait_reason)->toBe(SavedListWaitReason::NameOnly)
-        ->and($rows[5]->person_id)->toBeNull()
         ->and(Person::query()->orderBy('id')->pluck('full_name')->all())->toBe([SAVED_NEW, SAVED_OTHER]);
 });
 
@@ -152,35 +189,47 @@ it('audits a save once, with counts and no name of a person', function () {
     $entry = Activity::query()->where('event', AuditEvent::Imported->value)->sole();
     expect($entry->subject_id)->toBe($list->id)
         ->and($entry->properties->toArray())->toEqual([
-            'kind' => SavedListKind::Martyrs->label(), 'rows' => 2, 'linked' => 0, 'added' => 1, 'waiting' => 1, 'ignored' => 0,
+            'rows' => 2, 'ok' => 0, 'differs' => 0, 'missing' => 1, 'choose' => 1, 'ignored' => 0,
         ]);
 });
 
 it('leaves only the row of a person who cannot be added waiting', function () {
+    $list = savedListSave($this->user, savedListFile([[SAVED_NEW, '', '', ''], [SAVED_OTHER, '', '', '']]));
     Person::created(function (Person $person): void {
         $person->full_name !== SAVED_NEW || throw ValidationException::withMessages(['full_name' => 'x']);
     });
 
-    $list = savedListSave($this->user, savedListFile([[SAVED_NEW, '', '', ''], [SAVED_OTHER, '', '', '']]));
+    expect(savedListAddMissing($list, $this->user))->toBe(['added' => 1, 'linked' => 0, 'left' => 1]);
 
     $rows = savedListRows($list);
     expect($rows[2]->wait_reason)->toBe(SavedListWaitReason::AddFailed)
-        ->and($rows[2]->person_id)->toBeNull()
         ->and($rows[3]->link_source)->toBe(SavedListLinkSource::Added)
         ->and(Person::query()->pluck('full_name')->all())->toBe([SAVED_OTHER]);
 });
 
-it('stores nothing when the save breaks half way', function () {
+it('keeps the people added before a failure linked, and audits them', function () {
+    $list = savedListSave($this->user, savedListFile([[SAVED_NEW, '', '', ''], [SAVED_OTHER, '', '', '']]));
     Person::created(function (Person $person): void {
-        $person->full_name !== SAVED_OTHER || throw new RuntimeException('broken');
+        $person->full_name !== SAVED_OTHER || throw new RuntimeException('x');
     });
-    $path = savedListFile([[SAVED_NEW, '', '', ''], [SAVED_OTHER, '', '', '']]);
+
+    expect(fn () => savedListAddMissing($list, $this->user))->toThrow(RuntimeException::class);
+
+    $rows = savedListRows($list);
+    $entry = Activity::query()->where('event', AuditEvent::Updated->value)->sole();
+    expect($rows[2]->link_source)->toBe(SavedListLinkSource::Added)
+        ->and($rows[3]->person_id)->toBeNull()
+        ->and(Person::query()->pluck('full_name')->all())->toBe([SAVED_NEW])
+        ->and($entry->properties->toArray())->toEqual(['action' => 'add_missing', 'added' => 1, 'linked' => 0, 'left' => 1]);
+});
+
+it('stores nothing when the save breaks half way', function () {
+    Activity::creating(fn () => throw new RuntimeException('broken'));
+    $path = savedListFile([[SAVED_NEW, '', '', '']]);
 
     expect(fn () => savedListSave($this->user, $path))->toThrow(RuntimeException::class)
         ->and(SavedList::query()->count())->toBe(0)
-        ->and(SavedListRow::query()->count())->toBe(0)
-        ->and(Person::query()->count())->toBe(0)
-        ->and(Activity::query()->count())->toBe(0);
+        ->and(SavedListRow::query()->count())->toBe(0);
 });
 
 it('tells a saved sheet and a taken name by their own messages', function () {
@@ -197,15 +246,15 @@ it('tells a saved sheet and a taken name by their own messages', function () {
 it('refuses a token that is not the one of the answer', function () {
     $path = savedListFile([[SAVED_NEW, '', '', '']]);
     $save = fn () => app(SavedListImportService::class)->save(
-        $path, 'كشف تجريبي', SavedListKind::Martyrs, new SheetCheckOptions, str_repeat('a', 64), 'list.xlsx', $this->user,
+        $path, 'كشف تجريبي', new SheetCheckOptions, str_repeat('a', 64), 'list.xlsx', $this->user,
     );
 
     expect(savedListErrors($save))->toBe(['token' => [__('saved_lists.errors.stale')]])
-        ->and(Person::query()->count())->toBe(0);
+        ->and(SavedList::query()->count())->toBe(0);
 });
 
 it('adds people the name search of the app finds', function () {
-    savedListSave($this->user, savedListFile([[SAVED_NEW, '', '', '']]));
+    savedListAddMissing(savedListSave($this->user, savedListFile([[SAVED_NEW, '', '', '']])), $this->user);
 
     expect(NameSearchProbe::idsFor($this, SAVED_NEW))->toContain(Person::query()->sole()->id);
 });

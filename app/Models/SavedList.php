@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\SavedListKind;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -15,23 +14,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property string $name
  * @property string $name_key
- * @property SavedListKind $kind
  * @property int|null $created_by
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at
  * @property int|null $rows_count
  * @property int|null $people_count
- * @property int|null $waiting_count
+ * @property int|null $differs_count
+ * @property int|null $missing_count
+ * @property int|null $choose_count
  */
-#[Fillable(['name', 'name_key', 'kind', 'created_by'])]
+#[Fillable(['name', 'name_key', 'created_by'])]
 class SavedList extends Model
 {
-    /** @return array<string, string> */
-    protected function casts(): array
-    {
-        return ['kind' => SavedListKind::class];
-    }
-
     /** @return HasMany<SavedListFile, $this> */
     public function files(): HasMany
     {

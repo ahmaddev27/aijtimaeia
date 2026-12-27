@@ -27,8 +27,14 @@ function strayRow(int $number, array $state = []): SheetRow
     ]);
 }
 
+/** @param  array<string, mixed>  $state */
+function strayMissing(int $number, array $state = []): SavedListVerdict
+{
+    return new SavedListVerdict(strayRow($number, $state), SavedListVerdict::WAIT, reason: SavedListWaitReason::NotInStructure);
+}
+
 /**
- * The verdicts of rows that would all be added, numbered from 2.
+ * The verdicts of rows the structure lacks, numbered from 2.
  *
  * @param  list<array<string, mixed>>  $states
  * @return list<SavedListVerdict>
@@ -36,7 +42,7 @@ function strayRow(int $number, array $state = []): SheetRow
 function strayAdds(array $states): array
 {
     return array_map(
-        fn (int $at, array $state): SavedListVerdict => new SavedListVerdict(strayRow($at + 2, $state), SavedListVerdict::ADD),
+        fn (int $at, array $state): SavedListVerdict => strayMissing($at + 2, $state),
         array_keys($states),
         $states,
     );
@@ -55,7 +61,7 @@ function strayAnswers(array $verdicts): array
 }
 
 it('leaves a list of names only as it is', function () {
-    expect(strayAnswers(strayAdds([[], [], []])))->toBe(['new', 'new', 'new']);
+    expect(strayAnswers(strayAdds([[], [], []])))->toBe(['not_in_structure', 'not_in_structure', 'not_in_structure']);
 });
 
 it('leaves the names behind the last fuller row waiting', function () {
@@ -63,7 +69,7 @@ it('leaves the names behind the last fuller row waiting', function () {
 
     $applied = app(SavedListStrayRowMatcher::class)->apply($verdicts);
 
-    expect(strayAnswers($verdicts))->toBe(['new', 'new', 'name_only', 'name_only'])
+    expect(strayAnswers($verdicts))->toBe(['not_in_structure', 'not_in_structure', 'name_only', 'name_only'])
         ->and($applied[2]->outcome)->toBe(SavedListVerdict::WAIT)
         ->and($applied[2]->reason)->toBe(SavedListWaitReason::NameOnly)
         ->and($applied[2]->row)->toBe($verdicts[2]->row);
@@ -72,13 +78,13 @@ it('leaves the names behind the last fuller row waiting', function () {
 it('keeps the names between fuller rows of a list without numbers that is mostly names', function () {
     $verdicts = strayAdds([[], ['date' => '2024-03-05'], [], [], ['date' => '2024-03-06']]);
 
-    expect(strayAnswers($verdicts))->toBe(['new', 'new', 'new', 'new', 'new']);
+    expect(strayAnswers($verdicts))->toBe(['not_in_structure', 'not_in_structure', 'not_in_structure', 'not_in_structure', 'not_in_structure']);
 });
 
 it('leaves a name waiting in the middle of a list that tells more of the others', function () {
     $verdicts = strayAdds([['date' => '2024-03-05'], [], ['date' => '2024-03-06']]);
 
-    expect(strayAnswers($verdicts))->toBe(['new', 'name_only', 'new']);
+    expect(strayAnswers($verdicts))->toBe(['not_in_structure', 'name_only', 'not_in_structure']);
 });
 
 it('leaves numbered signers waiting below rows with data', function () {
@@ -90,47 +96,47 @@ it('leaves numbered signers waiting below rows with data', function () {
         ['serial' => '2'],
     ]);
 
-    expect(strayAnswers($verdicts))->toBe(['new', 'new', 'new', 'name_only', 'name_only']);
+    expect(strayAnswers($verdicts))->toBe(['not_in_structure', 'not_in_structure', 'not_in_structure', 'name_only', 'name_only']);
 });
 
 it('adds the numbered names of a list that is mostly names', function () {
     $numbers = [['serial' => '2'], ['serial' => '3'], ['serial' => '4']];
     $verdicts = strayAdds([['serial' => '1', 'date' => '2024-03-05'], ...$numbers]);
 
-    expect(strayAnswers($verdicts))->toBe(['new', 'new', 'new', 'new']);
+    expect(strayAnswers($verdicts))->toBe(['not_in_structure', 'not_in_structure', 'not_in_structure', 'not_in_structure']);
 });
 
 it('follows the order of the rows when exactly half of them are names only', function () {
     $verdicts = strayAdds([[], ['date' => '2024-03-05'], [], ['date' => '2024-03-06']]);
 
-    expect(strayAnswers($verdicts))->toBe(['new', 'new', 'new', 'new']);
+    expect(strayAnswers($verdicts))->toBe(['not_in_structure', 'not_in_structure', 'not_in_structure', 'not_in_structure']);
 });
 
 it('leaves every name without data waiting in a numbered list', function () {
     $verdicts = strayAdds([['serial' => '1'], [], ['serial' => '2'], ['serial' => '3']]);
 
-    expect(strayAnswers($verdicts))->toBe(['new', 'name_only', 'new', 'new']);
+    expect(strayAnswers($verdicts))->toBe(['not_in_structure', 'name_only', 'not_in_structure', 'not_in_structure']);
 });
 
 it('does not count a list as numbered when only half of its rows are', function () {
     $verdicts = strayAdds([['serial' => '1'], [], ['serial' => '2'], []]);
 
-    expect(strayAnswers($verdicts))->toBe(['new', 'new', 'new', 'name_only']);
+    expect(strayAnswers($verdicts))->toBe(['not_in_structure', 'not_in_structure', 'not_in_structure', 'name_only']);
 });
 
 it('leaves at most twenty names at the end waiting', function (int $names, string $expected) {
     $verdicts = strayAdds([['date' => '2024-03-05'], ...array_fill(0, $names, [])]);
 
-    expect(strayAnswers($verdicts))->toBe(['new', ...array_fill(0, $names, $expected)]);
+    expect(strayAnswers($verdicts))->toBe(['not_in_structure', ...array_fill(0, $names, $expected)]);
 })->with([
     'twenty' => [20, 'name_only'],
-    'twenty one' => [21, 'new'],
+    'twenty one' => [21, 'not_in_structure'],
 ]);
 
 it('takes a row for a name only whatever stands in it without data', function (array $state) {
     $verdicts = strayAdds([['date' => '2024-03-05'], $state]);
 
-    expect(strayAnswers($verdicts))->toBe(['new', 'name_only']);
+    expect(strayAnswers($verdicts))->toBe(['not_in_structure', 'name_only']);
 })->with([
     'a role in the task column' => [['taskText' => 'رئيس اللجنة']],
     'a serial without a digit' => [['serial' => '-']],
@@ -141,28 +147,31 @@ it('takes a row for a name only whatever stands in it without data', function (a
 it('takes a row with data for more than a name', function (array $state) {
     $verdicts = strayAdds([['date' => '2024-03-05'], $state]);
 
-    expect(strayAnswers($verdicts))->toBe(['new', 'new']);
+    expect(strayAnswers($verdicts))->toBe(['not_in_structure', 'not_in_structure']);
 })->with([
     'a phone' => [['phoneText' => '0590000001']], // @fake-pii
+    'a second phone' => [['phoneSecondaryText' => '0590000002']], // @fake-pii
     'a date' => [['date' => '2024-03-06']],
     'a governorate' => [['governorateId' => 7]],
+    'a sector' => [['sectorText' => 'الربيع']],
+    'a region' => [['regionText' => 'الليمون']],
+    'a gender' => [['genderText' => 'ذكر']],
     'an ID text' => [['idText' => '123', 'idState' => SheetRow::ID_UNUSABLE]],
 ]);
 
-it('changes only the rows that would be added and keeps their order', function () {
+it('changes only the rows the structure lacks and keeps their order', function () {
     $verdicts = [
         ...strayAdds([['date' => '2024-03-05']]),
-        new SavedListVerdict(strayRow(3), SavedListVerdict::LINK, personId: 5, source: SavedListLinkSource::Phone),
-        new SavedListVerdict(strayRow(4), SavedListVerdict::SAME, sameAsRow: 2),
-        new SavedListVerdict(strayRow(5), SavedListVerdict::WAIT, reason: SavedListWaitReason::ShortName),
-        new SavedListVerdict(strayRow(6), SavedListVerdict::ADD),
+        new SavedListVerdict(strayRow(3), SavedListVerdict::LINK, personId: 5, source: SavedListLinkSource::Name),
+        new SavedListVerdict(strayRow(4), SavedListVerdict::WAIT, reason: SavedListWaitReason::ShortName),
+        strayMissing(5),
     ];
 
     $applied = app(SavedListStrayRowMatcher::class)->apply($verdicts);
 
-    expect(strayAnswers($verdicts))->toBe(['new', 'link', 'same', 'short_name', 'name_only'])
-        ->and(array_slice($applied, 0, 4))->toEqual(array_slice($verdicts, 0, 4))
-        ->and(array_map(fn (SavedListVerdict $verdict): int => $verdict->row->row, $applied))->toBe([2, 3, 4, 5, 6]);
+    expect(strayAnswers($verdicts))->toBe(['not_in_structure', 'link', 'short_name', 'name_only'])
+        ->and(array_slice($applied, 0, 3))->toEqual(array_slice($verdicts, 0, 3))
+        ->and(array_map(fn (SavedListVerdict $verdict): int => $verdict->row->row, $applied))->toBe([2, 3, 4, 5]);
 });
 
 it('takes a list without rows', function () {

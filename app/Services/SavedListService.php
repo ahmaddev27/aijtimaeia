@@ -47,7 +47,9 @@ class SavedListService
         return $this->shape($page, array_map(fn (SavedList $list): array => $this->presenter->listItem($list, [
             'rows' => (int) $list->rows_count,
             'people' => (int) $list->people_count,
-            'waiting' => (int) $list->waiting_count,
+            'differs' => (int) $list->differs_count,
+            'missing' => (int) $list->missing_count,
+            'choose' => (int) $list->choose_count,
         ]), $page->items()));
     }
 
@@ -63,7 +65,6 @@ class SavedListService
         return [
             'list' => [
                 ...$this->presenter->listItem($list, $counts),
-                'date_label' => $list->kind->dateLabel(),
                 'ignored_count' => (int) $list->files->sum('ignored_count'),
             ],
             'counts' => $counts,
@@ -108,7 +109,7 @@ class SavedListService
         return $key;
     }
 
-    /** The list and its rows go; the people it added stay, with their own audit entries. */
+    /** The list and its rows go; the people added from it stay, with their own audit entries. */
     public function delete(int $id): void
     {
         $list = $this->lists->find($id);

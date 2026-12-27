@@ -10,7 +10,6 @@ use App\Repositories\Contracts\CaseStudyRepository;
 use App\Services\Persons\PersonIndexService;
 use App\Services\Persons\PersonRoleTitleService;
 use App\Services\Persons\PersonViewService;
-use App\Services\SavedLists\MartyrLookup;
 use App\Support\NationalId;
 use Illuminate\Support\Collection;
 
@@ -29,7 +28,6 @@ class CasePersonLookupService
         private readonly PersonIndexService $index,
         private readonly CaseStudyPresenter $presenter,
         private readonly PersonViewService $views,
-        private readonly MartyrLookup $martyrs,
     ) {}
 
     /**
@@ -85,7 +83,6 @@ class CasePersonLookupService
             'message' => $this->idWarning($person->id_status),
             'id_status' => $this->statusPayload($person->id_status),
             'person' => $this->personFields($person),
-            'martyr' => $this->martyrs->of((int) $person->getKey()),
             'task_title' => $this->titles->titleOf($person),
             'previous_letters' => $this->rows($this->studies->previousForPerson((int) $person->getKey(), PHP_INT_MAX, $limit)->reverse()),
             'pending' => $this->rows($this->studies->ofPersonWithStatus((int) $person->getKey(), CaseStudyStatus::Pending, self::PENDING_LIMIT)),

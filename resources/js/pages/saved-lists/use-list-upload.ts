@@ -13,7 +13,7 @@ import {
     previewList,
     saveList,
 } from '@/lib/saved-lists';
-import type { ListKind, ListRole, Preview } from '@/lib/saved-lists';
+import type { ListRole, Preview } from '@/lib/saved-lists';
 import {
     fileProblem,
     tooLargeMessage,
@@ -23,7 +23,6 @@ import type { SheetSetup } from '@/lib/sheet-check';
 
 type Errors = {
     name?: string;
-    kind?: string;
     file?: string;
     general?: string;
 };
@@ -36,7 +35,6 @@ const NO_SETUP: SheetSetup<ListRole> = { columns: {} };
 /** The file and the preview live here only: nothing of them goes to the browser's storage. */
 export function useListUpload(maxBytes: number) {
     const [name, setName] = useState('');
-    const [kind, setKind] = useState<ListKind | ''>('');
     const [file, setFile] = useState<File | null>(null);
     const [inputKey, setInputKey] = useState(0);
     const [result, setResult] = useState<Result | null>(null);
@@ -77,13 +75,6 @@ export function useListUpload(maxBytes: number) {
         }
     };
 
-    /** The kind decides which column is the date, so an earlier preview no longer holds. */
-    const chooseKind = (next: ListKind | '') => {
-        setErrors({});
-        setKind(next);
-        forget();
-    };
-
     const rename = (next: string) => {
         setName(next);
         setErrors((before) => ({ ...before, name: undefined }));
@@ -115,11 +106,8 @@ export function useListUpload(maxBytes: number) {
 
         setErrors({});
 
-        if (kind === '' || file === null || problem !== null) {
-            showErrors({
-                kind: kind === '' ? 'اختر نوع الكشف.' : undefined,
-                file: problem ?? undefined,
-            });
+        if (file === null || problem !== null) {
+            showErrors({ file: problem ?? undefined });
 
             return;
         }
@@ -129,7 +117,6 @@ export function useListUpload(maxBytes: number) {
         try {
             const form = buildListForm({
                 file,
-                kind,
                 setup: next,
                 fileSha256: result?.preview.file_sha256,
             });
@@ -197,7 +184,7 @@ export function useListUpload(maxBytes: number) {
     };
 
     const save = async () => {
-        if (file === null || kind === '' || !result || saving.current) {
+        if (file === null || !result || saving.current) {
             return;
         }
 
@@ -207,7 +194,6 @@ export function useListUpload(maxBytes: number) {
 
         const form = buildListForm({
             file,
-            kind,
             setup,
             fileSha256: result.preview.file_sha256,
         });
@@ -233,13 +219,11 @@ export function useListUpload(maxBytes: number) {
 
     return {
         name,
-        kind,
         inputKey,
         result,
         busy,
         errors,
         rename,
-        chooseKind,
         pick,
         check: () => void run(setup),
         applyColumns,

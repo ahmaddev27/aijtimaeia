@@ -65,8 +65,7 @@ final class SheetHeaderRowDetector
     }
 
     /**
-     * The row of a saved list that heads its names. Forms, contacts and signatures may stand around it, so where the
-     * list knows whom it is about, «اسم الشهيد» heads it wherever it stands.
+     * The row of a saved list that heads its names. Forms, contacts and signatures may stand around it.
      *
      * @param  array<int, list<mixed>>  $rows  the whole sheet
      * @param  array<int, list<mixed>>  $top  the rows among which the header is looked for
@@ -78,26 +77,38 @@ final class SheetHeaderRowDetector
             $cells,
             fn (mixed $cell): bool => str_ends_with($this->headings->shown($cell), ':'),
         ));
-        $clear = $this->firstRow($tables, fn (array $cells): bool => $this->countFilled($cells) > 1 && $this->bestNameScore($cells, $profile) === 3);
-        if ($clear !== null) {
-            return $clear;
-        }
         $usual = $this->usualRow($tables) ?? $this->usualRow($top);
-        $named = $this->firstRow($tables, fn (array $cells): bool => $this->countHeaderWords($cells, $profile) >= 2 && $this->nameHeadings($cells, $profile) !== [])
-            ?? $this->firstRow($tables, fn (array $cells): bool => $this->headsNamesOnly($cells, $profile));
+        $named = $this->namedRow($tables, $profile);
 
         return $named !== null && ($usual === null || $this->headsBefore($named, $usual, $rows, $profile)) ? $named : $usual;
     }
 
     /**
-     * A header that says nothing else the list takes, such as «اسم الشهيد | الحالة | السكن». Alone in its row the
-     * heading must be a clear one, for a title says «اسم» too.
+     * «الأطفال | محافظة السهل» in the first row of data reads like a header too, so a row that heads names without
+     * saying «اسم» gives way to one above it that says it.
+     *
+     * @param  array<int, list<mixed>>  $tables
+     */
+    private function namedRow(array $tables, SheetProfileColumns $profile): ?int
+    {
+        $row = $this->firstRow($tables, fn (array $cells): bool => $this->countHeaderWords($cells, $profile) >= 2 && $this->nameHeadings($cells, $profile) !== []);
+        $namesOnly = $this->firstRow($tables, fn (array $cells): bool => $this->headsNamesOnly($cells, $profile));
+        if ($row === null || $namesOnly === null) {
+            return $row ?? $namesOnly;
+        }
+
+        return $namesOnly < $row && ! array_any($tables[$row], $this->saysName(...)) ? $namesOnly : $row;
+    }
+
+    /**
+     * A header that says nothing else the list takes, such as «اسم الشهيد | الحالة | السكن». Alone in its row it
+     * would be taken from a title, which says «اسم» too.
      *
      * @param  list<mixed>  $cells
      */
     private function headsNamesOnly(array $cells, SheetProfileColumns $profile): bool
     {
-        return $this->bestNameScore($cells, $profile) >= ($this->countFilled($cells) > 1 ? 1 : 3);
+        return $this->countFilled($cells) > 1 && $this->bestNameScore($cells, $profile) >= 1;
     }
 
     /**
@@ -112,7 +123,10 @@ final class SheetHeaderRowDetector
             return false;
         }
         if ($usual === $named + 1) {
-            $words = array_filter($rows[$named], fn (mixed $cell): bool => $this->isHeaderWord($cell, $profile));
+            // «ولي الأمر (الاسم والهوية)» is the common heading itself: what stands below it is his.
+            $listed = $this->headers->about($rows[$named][$this->nameHeadings($rows[$named], $profile)[0] ?? 0] ?? null, $profile);
+            $words = array_filter($rows[$named], fn (mixed $cell): bool => $this->isHeaderWord($cell, $profile)
+                && $this->headers->nameScore($cell, $listed) !== -1);
 
             return count($words) >= 2
                 && array_all(array_keys($words), fn (int $column): bool => $this->headings->shown($rows[$usual][$column] ?? null) === '');
@@ -180,7 +194,7 @@ final class SheetHeaderRowDetector
 
         return $this->saysName($cell)
             || $this->headers->headsAnotherRole($cell, $profile)
-            // A martyrs list takes only its own date column, but any date heading still shows where the header is.
+            // A date of birth is never the date of a list, but it still shows where the header is.
             || ($profile->isList() && ($this->headers->saysDate($cell) || $this->isNameHeading($cell, $profile)));
     }
 

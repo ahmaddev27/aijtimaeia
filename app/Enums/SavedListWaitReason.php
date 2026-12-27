@@ -7,6 +7,7 @@ use App\Enums\Contracts\HasArabicLabel;
 /** Why a row of a saved list is not tied to anybody yet. */
 enum SavedListWaitReason: string implements HasArabicLabel
 {
+    case NotInStructure = 'not_in_structure';
     case NoName = 'no_name';
     case NameCut = 'name_cut';
     case ShortName = 'short_name';
@@ -26,6 +27,7 @@ enum SavedListWaitReason: string implements HasArabicLabel
     public function label(): string
     {
         return match ($this) {
+            self::NotInStructure => 'غير موجود في الهيكل',
             self::NoName => 'السطر بلا اسم',
             self::NameCut => 'الاسم طويل جداً وقُص',
             self::ShortName => 'الاسم أقل من ثلاثة أسماء',

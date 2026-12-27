@@ -11,7 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** One row of a saved list: who it may mean, tying it to a person, its date and its removal. */
+/** One row of a saved list: who it may mean, tying it to a person, what the file wrote and its removal. */
 class SavedListRowController extends Controller
 {
     private const NO_STORE = ['Cache-Control' => 'no-store'];
@@ -51,9 +51,9 @@ class SavedListRowController extends Controller
 
     public function update(UpdateSavedListRowRequest $request, int $list, int $row): RedirectResponse
     {
-        $this->rows->changeDate($list, $row, $request->eventDate());
+        $this->rows->edit($list, $row, $request->values(), $request->user());
 
-        return $this->done('date');
+        return $this->done('edited');
     }
 
     public function destroy(int $list, int $row): RedirectResponse

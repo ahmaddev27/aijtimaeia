@@ -32,6 +32,12 @@ final class HeaderSynonyms
     /** @var array<string, string>|null */
     private static ?array $lookup = null;
 
+    /** @return list<string> the headers of a logical field as they are written */
+    public static function labels(string $field): array
+    {
+        return self::SYNONYMS[$field] ?? [];
+    }
+
     /** The logical field a header cell stands for, or null. */
     public static function fieldFor(mixed $header): ?string
     {

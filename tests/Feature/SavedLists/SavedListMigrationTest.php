@@ -17,6 +17,16 @@ function slTablesMigration(): object
     return require database_path('migrations/2026_12_26_100001_create_saved_lists_tables.php');
 }
 
+function slWidenMigration(): object
+{
+    return require database_path('migrations/2026_12_28_100001_widen_saved_list_tables.php');
+}
+
+function slDropKindMigration(): object
+{
+    return require database_path('migrations/2026_12_28_100002_drop_saved_list_kind.php');
+}
+
 function slGrantMigration(): object
 {
     return require database_path('migrations/2026_12_26_100002_add_saved_lists_permissions.php');
@@ -44,10 +54,28 @@ it('drops its three tables on down() and brings them back on up(), touching no o
         expect(array_filter(SL_TABLES, Schema::hasTable(...)))->toBe([])
             ->and(count(slTableNames()))->toBe(count($before) - count(SL_TABLES));
     } finally {
-        Schema::hasTable('saved_lists') || $migration->up();
+        if (! Schema::hasTable('saved_lists')) {
+            $migration->up();
+            slWidenMigration()->up();
+            slDropKindMigration()->up();
+        }
     }
 
     expect(slTableNames())->toBe($before);
+});
+
+it('widens the rows before the switch and drops the kind of a list after it', function () {
+    $added = ['phone_secondary_text', 'sector_text', 'region_text', 'gender_text', 'diff_fields'];
+
+    expect(Schema::hasColumns('saved_list_rows', $added))->toBeTrue()
+        ->and(Schema::hasColumn('saved_lists', 'kind'))->toBeFalse();
+
+    try {
+        slDropKindMigration()->down();
+        expect(Schema::hasColumn('saved_lists', 'kind'))->toBeTrue();
+    } finally {
+        Schema::hasColumn('saved_lists', 'kind') && slDropKindMigration()->up();
+    }
 });
 
 it('gives both permissions to the system manager and to nobody else, however often it runs', function () {

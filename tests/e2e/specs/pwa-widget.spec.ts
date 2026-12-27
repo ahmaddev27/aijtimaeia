@@ -359,3 +359,29 @@ test.describe('public request link', () => {
         );
     });
 });
+
+test.describe('install from the login page', () => {
+    test.use({
+        storageState: { cookies: [], origins: [] },
+        serviceWorkers: 'block',
+    });
+
+    test('offers install before anybody signs in', async ({
+        page,
+    }, testInfo) => {
+        await page.goto('/login');
+        await expect(page.getByLabel('اسم المستخدم')).toBeVisible();
+
+        const install = page.locator('[data-test="login-install"]');
+        await expect(install).toHaveCount(0);
+        await offerInstall(page);
+        await expect(install).toBeVisible();
+        await capture(page, testInfo, 'pwa-install-login');
+        await install.click();
+
+        await expect(install).toHaveCount(0);
+        expect(
+            await page.evaluate(() => (window as Probe).installPrompted),
+        ).toBe(true);
+    });
+});

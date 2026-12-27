@@ -3,8 +3,7 @@
 namespace App\Repositories\Eloquent;
 
 use App\Enums\LookupType;
-use App\Enums\SavedListKind;
-use App\Enums\SavedListLinkSource;
+use App\Enums\SavedListWaitReason;
 use App\Models\LookupAlias;
 use App\Models\OrgTask;
 use App\Models\Person;
@@ -16,6 +15,8 @@ use App\Services\Search\NameSearchTerms;
 use App\Support\ArabicNormalizer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use stdClass;
 
 final class EloquentSavedListRepository implements SavedListRepository
@@ -23,6 +24,12 @@ final class EloquentSavedListRepository implements SavedListRepository
     private const CHUNK = 500;
 
     private const ROWS_INDEX = 'idx_saved_list_rows_list';
+
+    /** What a row of a file is compared with. */
+    private const COMPARED_COLUMNS = [
+        'id', 'full_name', 'national_id', 'national_id_raw', 'phone_primary', 'phone_secondary', 'governorate_id',
+        'sector_id', 'region_id', 'org_task_id', 'gender',
+    ];
 
     private const CARD_COLUMNS = [
         'id', 'full_name', 'national_id', 'national_id_raw', 'birth_date', 'phone_primary', 'governorate_id', 'deleted_at',
@@ -71,7 +78,8 @@ final class EloquentSavedListRepository implements SavedListRepository
         foreach (array_chunk($rows, self::CHUNK) as $chunk) {
             SavedListRow::query()->insert(array_map(fn (array $row): array => [
                 ...$row,
-                'cut_fields' => $row['cut_fields'] === null ? null : json_encode($row['cut_fields'], JSON_THROW_ON_ERROR),
+                'cut_fields' => $this->encode($row['cut_fields']),
+                'diff_fields' => $this->encode($row['diff_fields']),
                 'created_at' => $now,
                 'updated_at' => $now,
             ], $chunk));
@@ -80,20 +88,14 @@ final class EloquentSavedListRepository implements SavedListRepository
 
     public function counts(int $listId): array
     {
-        $added = SavedListLinkSource::Added->value;
-        $counts = $this->rowsOf($listId)->toBase()
-            ->selectRaw('COUNT(*) as total')
-            ->selectRaw('SUM(person_id IS NOT NULL AND link_source <> ?) as linked', [$added])
-            ->selectRaw('SUM(link_source <=> ?) as added', [$added])
-            ->selectRaw('SUM(person_id IS NULL) as waiting')
-            ->selectRaw('COUNT(DISTINCT person_id) as people')
-            ->first();
+        $counts = $this->withStatusCounts($this->rowsOf($listId)->toBase())->first();
 
         return [
             'rows' => (int) ($counts->total ?? 0),
-            'linked' => (int) ($counts->linked ?? 0),
-            'added' => (int) ($counts->added ?? 0),
-            'waiting' => (int) ($counts->waiting ?? 0),
+            'ok' => (int) ($counts->ok ?? 0),
+            'differs' => (int) ($counts->differs ?? 0),
+            'missing' => (int) ($counts->missing ?? 0),
+            'choose' => (int) ($counts->choose ?? 0),
             'people' => (int) ($counts->people ?? 0),
         ];
     }
@@ -169,20 +171,61 @@ final class EloquentSavedListRepository implements SavedListRepository
         $list->delete();
     }
 
-    public function martyrdomRows(int $personId): array
+    public function rowsWaiting(int $listId, SavedListWaitReason $reason): Collection
     {
-        return array_values(SavedListRow::query()->toBase()
-            ->join('saved_lists', 'saved_lists.id', '=', 'saved_list_rows.saved_list_id')
-            ->where('saved_list_rows.person_id', $personId)
-            ->where('saved_lists.kind', SavedListKind::Martyrs->value)
-            ->orderBy('saved_list_rows.id')
-            ->get(['saved_list_rows.saved_list_id', 'saved_list_rows.id', 'saved_lists.name', 'saved_list_rows.event_date'])
-            ->map(fn (stdClass $row): array => [
-                'list_id' => (int) $row->saved_list_id,
-                'row_id' => (int) $row->id,
-                'name' => (string) $row->name,
-                'event_date' => $row->event_date === null ? null : (string) $row->event_date,
-            ])->all());
+        return $this->rowsOf($listId)->where('wait_reason', $reason->value)->orderBy('id')->get();
+    }
+
+    public function differingRows(int $listId): Collection
+    {
+        return $this->rowsOf($listId)->whereNotNull('diff_fields')->orderBy('id')->get();
+    }
+
+    public function tieRows(array $rowIds, array $values): void
+    {
+        if (array_key_exists('diff_fields', $values)) {
+            $values['diff_fields'] = $this->encode($values['diff_fields']);
+        }
+
+        foreach (array_chunk($rowIds, self::CHUNK) as $chunk) {
+            SavedListRow::query()->whereIn('id', $chunk)->whereNotNull('wait_reason')->update($values);
+        }
+    }
+
+    public function setDifferences(array $rowIds, ?array $fields): void
+    {
+        foreach (array_chunk($rowIds, self::CHUNK) as $chunk) {
+            // A row that another user settled or unlinked meanwhile stays as they left it.
+            SavedListRow::query()->whereIn('id', $chunk)->whereNotNull('person_id')->whereNotNull('diff_fields')
+                ->update(['diff_fields' => $this->encode($fields)]);
+        }
+    }
+
+    public function clearDifferences(int $listId): int
+    {
+        return $this->rowsOf($listId)->whereNotNull('diff_fields')->update(['diff_fields' => null]);
+    }
+
+    public function livePeople(array $ids): array
+    {
+        $people = [];
+        foreach (array_chunk($ids, self::CHUNK) as $chunk) {
+            foreach (Person::query()->whereIn('id', $chunk)->get(self::COMPARED_COLUMNS) as $person) {
+                $people[(int) $person->getKey()] = $person;
+            }
+        }
+
+        return $people;
+    }
+
+    public function nationalIdHolders(array $nationalIds): array
+    {
+        $holders = [];
+        foreach (array_chunk($nationalIds, self::CHUNK) as $chunk) {
+            $holders += Person::withTrashed()->toBase()->whereIn('national_id', $chunk)->pluck('id', 'national_id')->all();
+        }
+
+        return array_map(intval(...), $holders);
     }
 
     public function deletedSearchNames(array $keys): array
@@ -316,12 +359,33 @@ final class EloquentSavedListRepository implements SavedListRepository
     /** @param  Builder<SavedListRow>  $query */
     private function whereStatus(Builder $query, ?string $status): void
     {
+        $missing = SavedListWaitReason::NotInStructure->value;
+
         match ($status) {
-            'linked' => $query->whereNotNull('person_id')->where('link_source', '<>', SavedListLinkSource::Added->value),
-            'added' => $query->where('link_source', SavedListLinkSource::Added->value),
-            'waiting' => $query->whereNotNull('wait_reason'),
+            'ok' => $query->whereNotNull('person_id')->whereNull('diff_fields'),
+            'differs' => $query->whereNotNull('person_id')->whereNotNull('diff_fields'),
+            'missing' => $query->where('wait_reason', $missing),
+            'choose' => $query->whereNotNull('wait_reason')->where('wait_reason', '<>', $missing),
             default => null,
         };
+    }
+
+    /** The counts of the statuses, as whereStatus() filters them. */
+    private function withStatusCounts(QueryBuilder $query): QueryBuilder
+    {
+        $missing = SavedListWaitReason::NotInStructure->value;
+
+        return $query->selectRaw('COUNT(*) as total, COUNT(DISTINCT person_id) as people')
+            ->selectRaw('SUM(person_id IS NOT NULL AND diff_fields IS NULL) as ok')
+            ->selectRaw('SUM(person_id IS NOT NULL AND diff_fields IS NOT NULL) as differs')
+            ->selectRaw('SUM(wait_reason <=> ?) as missing', [$missing])
+            ->selectRaw('SUM(wait_reason IS NOT NULL AND wait_reason <> ?) as choose', [$missing]);
+    }
+
+    /** @param  list<string>|null  $value */
+    private function encode(?array $value): ?string
+    {
+        return $value === null || $value === [] ? null : json_encode($value, JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -331,9 +395,7 @@ final class EloquentSavedListRepository implements SavedListRepository
      */
     private function attachCounts(array $lists): void
     {
-        $counts = SavedListRow::query()->toBase()
-            ->select('saved_list_id')
-            ->selectRaw('COUNT(*) as total, SUM(wait_reason IS NOT NULL) as waiting, COUNT(DISTINCT person_id) as people')
+        $counts = $this->withStatusCounts(SavedListRow::query()->toBase()->select('saved_list_id'))
             ->whereIn('saved_list_id', array_map(fn (SavedList $list): int => (int) $list->getKey(), $lists))
             ->groupBy('saved_list_id')
             ->get()
@@ -342,7 +404,9 @@ final class EloquentSavedListRepository implements SavedListRepository
         foreach ($lists as $list) {
             $count = $counts->get($list->getKey());
             $list->rows_count = (int) ($count->total ?? 0);
-            $list->waiting_count = (int) ($count->waiting ?? 0);
+            $list->differs_count = (int) ($count->differs ?? 0);
+            $list->missing_count = (int) ($count->missing ?? 0);
+            $list->choose_count = (int) ($count->choose ?? 0);
             $list->people_count = (int) ($count->people ?? 0);
         }
     }

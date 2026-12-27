@@ -4,8 +4,9 @@ namespace App\Services\SavedLists;
 
 use App\Enums\PersonSource;
 use App\Models\Person;
-use App\Models\SavedListRow;
 use App\Repositories\Contracts\SavedListRepository;
+use App\Services\Import\CaseStudies\CaseImportConverter;
+use App\Services\Import\CaseStudies\CaseImportLookups;
 use App\Services\PersonService;
 use App\Services\SheetCheck\SheetRow;
 use App\Support\ArabicNormalizer;
@@ -15,10 +16,7 @@ use Closure;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
-/**
- * The one way a list adds to the registry: a new person through PersonService, one writer at a time. Nobody who is
- * already there is changed.
- */
+/** The one way a list adds to the registry: a new person through PersonService, one writer at a time. */
 class SavedListPersonWriter
 {
     private const LOCK = 'saved-lists:write';
@@ -29,6 +27,7 @@ class SavedListPersonWriter
     public function __construct(
         private readonly PersonService $people,
         private readonly SavedListRepository $lists,
+        private readonly CaseImportLookups $lookups,
     ) {}
 
     /**
@@ -54,24 +53,42 @@ class SavedListPersonWriter
     }
 
     /**
+     * The person of a row with everything the file says that the system knows; what it does not know stays empty and
+     * shows as a difference.
+     *
      * @param  bool  $withId  false: the ID of the file is somebody's, so the person is added without one
      *
      * @throws ValidationException when the person form would refuse the person
      */
-    public function add(SheetRow|SavedListRow $row, ?int $governorateId, ?int $orgTaskId, bool $withId): Person
+    public function add(SheetRow $row, ?int $orgTaskId, bool $withId): Person
     {
-        [$phone, $id] = $row instanceof SheetRow
-            ? [$row->phoneText, $row->id ?? $row->idText]
-            : [$row->phone_text, $row->national_id ?? $row->national_id_text];
-        [$primary, $secondary] = array_pad(PhoneNormalizer::extract($phone), 2, null);
+        $phones = PhoneNormalizer::extract($row->phoneText);
+        $second = PhoneNormalizer::extract($row->phoneSecondaryText)[0] ?? $phones[1] ?? null;
 
         return $this->people->createFromEntry([
             'full_name' => $row->name,
-            'phone_primary' => $primary,
-            'phone_secondary' => $secondary,
-            'governorate_id' => $governorateId,
+            'phone_primary' => $phones[0] ?? null,
+            'phone_secondary' => $second,
+            ...$this->units($row),
             'org_task_id' => $orgTaskId,
-        ], NationalId::inspect($withId ? $id : null), ['source' => PersonSource::Import->value]);
+            'gender' => CaseImportConverter::gender($row->genderText)->value,
+        ], NationalId::inspect($withId ? ($row->id ?? $row->idText) : null), ['source' => PersonSource::Import->value]);
+    }
+
+    /**
+     * A sector outside the governorate, or a region outside the sector, is left empty: it shows as a difference and
+     * must not keep the person out.
+     *
+     * @return array{governorate_id: int|null, sector_id: int|null, region_id: int|null}
+     */
+    private function units(SheetRow $row): array
+    {
+        $found = $this->lookups->resolve($row->governorateText, $row->sectorText, $row->regionText);
+        $governorate = $found['governorate_id'];
+        $sector = $this->lookups->consistent($governorate, $found['sector_id'], null) ? $found['sector_id'] : null;
+        $fits = $sector === $found['sector_id'] && $this->lookups->consistent(null, $sector, $found['region_id']);
+
+        return ['governorate_id' => $governorate, 'sector_id' => $sector, 'region_id' => $fits ? $found['region_id'] : null];
     }
 
     /**

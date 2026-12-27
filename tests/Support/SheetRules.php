@@ -57,6 +57,10 @@ final class SheetRules
             taskText: $state['taskText'] ?? null,
             dateText: $state['dateText'] ?? null,
             governorateText: $state['governorateText'] ?? null,
+            sectorText: $state['sectorText'] ?? null,
+            regionText: $state['regionText'] ?? null,
+            phoneSecondaryText: $state['phoneSecondaryText'] ?? null,
+            nameCut: $state['nameCut'] ?? false,
         );
     }
 

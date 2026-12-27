@@ -187,12 +187,10 @@ final class SheetColumnDetector
             return false;
         }
 
-        return match (true) {
-            $this->headers->namesListed($role, $header, $profile) => true,
-            $profile->goesByPlace($role) => $names->standsWithListed($column),
-            // Behind the name of a clerk stands the phone of the clerk, while that of a wife is still the family's.
-            default => $role !== 'phone' || ! $names->standsWithStranger($column),
-        };
+        // Behind the name of a clerk stands the phone of the clerk, while that of a wife is still the family's.
+        return $this->headers->namesListed($role, $header, $profile)
+            || ! in_array($role, ['phone', 'phone_secondary'], true)
+            || ! $names->standsWithStranger($column);
     }
 
     /**

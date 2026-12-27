@@ -16,7 +16,15 @@ vi.mock('@/routes/saved-lists', () => ({
     create: () => '/saved-lists/create',
     index: Object.assign(() => '/saved-lists', { url: () => '/saved-lists' }),
     show: { url: (id: number) => `/saved-lists/${id}` },
+    preview: {},
+    store: {},
 }));
+vi.mock('@/routes/saved-lists/rows', () => ({
+    candidates: {},
+    differences: {},
+    search: {},
+}));
+vi.mock('@/routes/case-studies', () => ({ lookupPerson: {} }));
 
 beforeEach(resetInertia);
 

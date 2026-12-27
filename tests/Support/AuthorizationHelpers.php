@@ -208,6 +208,10 @@ final class AuthorizationHelpers
             'saved-lists.rows.unlink',
             'saved-lists.rows.update',
             'saved-lists.rows.destroy',
+            'saved-lists.add-missing',
+            'saved-lists.settle-all',
+            'saved-lists.rows.differences',
+            'saved-lists.rows.differences.settle',
         ];
     }
 

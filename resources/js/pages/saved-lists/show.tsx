@@ -8,7 +8,6 @@ import { ListPager } from '@/components/list-pager';
 import { LtrText } from '@/components/ltr-text';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useLastPageRedirect } from '@/hooks/use-last-page-redirect';
@@ -18,14 +17,24 @@ import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { countActiveFilters } from '@/lib/filters';
 import { formatNumber } from '@/lib/format';
-import type { ListItem, ListRow, Paginated } from '@/lib/saved-lists';
+import type {
+    ListItem,
+    ListRow,
+    Paginated,
+    RowStatus,
+} from '@/lib/saved-lists';
 import { destroy, exportMethod, index, show } from '@/routes/saved-lists';
 import { destroy as destroyRow, unlink } from '@/routes/saved-lists/rows';
 import type { BreadcrumbItem } from '@/types';
 import type { PageErrors } from '@/types/ui';
-import { DateDialog, RenameDialog } from './list-dialogs';
+import { DifferencesDialog } from './differences-dialog';
+import { RenameDialog } from './list-dialogs';
+import { OpenItems } from './open-items';
+import { RowDialog } from './row-dialog';
 import { RowList } from './row-list';
 import { SettleDialog } from './settle-dialog';
+import type { SettleMode } from './settle-dialog';
+import { StatusFilters } from './status-filters';
 
 type Filters = {
     q: string | null;
@@ -35,62 +44,25 @@ type Filters = {
 };
 
 type Props = {
-    list: ListItem & { date_label: string; ignored_count: number };
-    counts: {
-        rows: number;
-        linked: number;
-        added: number;
-        waiting: number;
-        people: number;
-    };
+    list: ListItem & { ignored_count: number };
+    counts: Record<RowStatus, number> & { rows: number; people: number };
     filters: Filters;
     rows: Paginated<ListRow>;
     can: { manage: boolean; remove: boolean; export: boolean; aid: boolean };
 };
 
 type Open =
-    | { kind: 'settle' | 'date'; row: ListRow }
+    | { kind: 'settle'; row: ListRow; mode: SettleMode }
+    | { kind: 'differences' | 'edit'; row: ListRow }
     | { kind: 'rename' }
     | null;
 
 const PER_PAGE_OPTIONS = [25, 50, 100, 200];
 
-const STATUS_OPTIONS = [
-    { value: 'linked', label: 'مربوط' },
-    { value: 'waiting', label: 'بانتظار التأكيد' },
-    { value: 'added', label: 'أضافه الكشف' },
-];
-
 const AID_OPTIONS = [
     { value: 'received', label: 'استلم' },
     { value: 'none', label: 'لم يستلم' },
 ];
-
-function Counts({ counts }: { counts: Props['counts'] }) {
-    const items = [
-        ['الأسطر', counts.rows],
-        ['المربوطة', counts.linked],
-        ['أضافها الكشف', counts.added],
-        ['بانتظار التأكيد', counts.waiting],
-        ['أفراد مختلفون', counts.people],
-    ] as const;
-
-    return (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {items.map(([label, value]) => (
-                <div
-                    key={label}
-                    className="rounded-lg border bg-card p-3 text-card-foreground"
-                >
-                    <dt className="text-sm text-muted-foreground">{label}</dt>
-                    <dd className="text-xl font-bold tabular-nums">
-                        {formatNumber(value)}
-                    </dd>
-                </div>
-            ))}
-        </dl>
-    );
-}
 
 /** The URL is the state of the rows: the filters and the page. */
 function useRowFilters(listId: number, filters: Filters) {
@@ -163,7 +135,8 @@ export default function SavedListShow({
     );
     const removal = useConfirmedDelete();
     const { errors } = usePage<{ errors: PageErrors }>().props;
-    const failure = errors.row ?? errors.person_id;
+    // A dialog shows its own refusal; this one is for the actions of the page itself.
+    const failure = open === null ? Object.values(errors)[0] : undefined;
     const active = countActiveFilters({
         q: filters.q,
         status: filters.status,
@@ -180,7 +153,7 @@ export default function SavedListShow({
         void removal.ask(
             unlink.url(target(row)),
             'فك الربط؟',
-            'يبقى السجل في الهيكل، ويعود السطر بانتظار التأكيد.',
+            'يبقى السجل في الهيكل، ويعود السطر بلا ربط.',
             'فك الربط',
         );
     const removeRow = (row: ListRow) =>
@@ -194,7 +167,7 @@ export default function SavedListShow({
         void removal.ask(
             destroy.url(list.id),
             'حذف الكشف؟',
-            'يحذف الكشف وأسطره فقط. لا يحذف أي اسم من الهيكل، حتى الذين أضافهم هذا الكشف. وتزول علامة «شهيد» المأخوذة منه.',
+            'يحذف الكشف وأسطره فقط. لا يحذف أي اسم من الهيكل، حتى ما أضيف من هذا الكشف.',
             'حذف',
         );
 
@@ -211,13 +184,18 @@ export default function SavedListShow({
                     description={
                         <>
                             أنشأه {list.created_by ?? '—'} بتاريخ{' '}
-                            <LtrText>{list.created_at}</LtrText>. أسطر لم تُقرأ
-                            عند الحفظ: {formatNumber(list.ignored_count)}.
+                            <LtrText>{list.created_at}</LtrText>. أفراد
+                            مختلفون:{' '}
+                            <LtrText>{formatNumber(counts.people)}</LtrText>.
+                            أسطر لم تُقرأ عند الحفظ:{' '}
+                            <LtrText>
+                                {formatNumber(list.ignored_count)}
+                            </LtrText>
+                            .
                         </>
                     }
                     actions={
                         <>
-                            <Badge variant="neutral">{list.kind.label}</Badge>
                             {can.export && (
                                 <DownloadButton
                                     href={exportMethod.url(list.id)}
@@ -255,7 +233,13 @@ export default function SavedListShow({
                     }
                 />
 
-                <Counts counts={counts} />
+                <StatusFilters
+                    counts={counts}
+                    value={filters.status}
+                    onChange={(status) => view.filter({ status, page: null })}
+                />
+
+                {can.manage && <OpenItems listId={list.id} counts={counts} />}
 
                 {failure && <AppAlert tone="error">{failure}</AppAlert>}
 
@@ -271,14 +255,6 @@ export default function SavedListShow({
                         />
                     }
                 >
-                    <FilterSelect
-                        label="الحالة"
-                        value={filters.status ?? undefined}
-                        options={STATUS_OPTIONS}
-                        onChange={(status) =>
-                            view.filter({ status, page: null })
-                        }
-                    />
                     {can.aid && (
                         <FilterSelect
                             label="المساعدة"
@@ -301,11 +277,15 @@ export default function SavedListShow({
                 ) : (
                     <RowList
                         rows={rows.data}
-                        dateLabel={list.date_label}
                         canManage={can.manage}
                         disabled={removal.busy}
-                        onSettle={(row) => setOpen({ kind: 'settle', row })}
-                        onDate={(row) => setOpen({ kind: 'date', row })}
+                        onSettle={(row, mode) =>
+                            setOpen({ kind: 'settle', row, mode })
+                        }
+                        onDifferences={(row) =>
+                            setOpen({ kind: 'differences', row })
+                        }
+                        onEdit={(row) => setOpen({ kind: 'edit', row })}
                         onUnlink={unlinkRow}
                         onRemove={removeRow}
                     />
@@ -329,15 +309,22 @@ export default function SavedListShow({
                         key={open.row.id}
                         listId={list.id}
                         row={open.row}
-                        dateLabel={list.date_label}
+                        mode={open.mode}
                         onClose={close}
                     />
                 )}
-                {open?.kind === 'date' && (
-                    <DateDialog
+                {open?.kind === 'differences' && (
+                    <DifferencesDialog
+                        key={open.row.id}
                         listId={list.id}
                         row={open.row}
-                        dateLabel={list.date_label}
+                        onClose={close}
+                    />
+                )}
+                {open?.kind === 'edit' && (
+                    <RowDialog
+                        listId={list.id}
+                        row={open.row}
                         onClose={close}
                     />
                 )}

@@ -15,7 +15,7 @@ class ShowSavedListRequest extends FormRequest
     {
         return [
             'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'in:linked,waiting,added'],
+            'status' => ['nullable', 'in:ok,differs,missing,choose'],
             'aid' => ['nullable', 'in:received,none'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'in:25,50,100,200'],

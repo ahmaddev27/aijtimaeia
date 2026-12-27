@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\SavedListWaitReason;
 use App\Repositories\Contracts\SavedListRepository;
 use App\Support\ArabicNormalizer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,13 +16,14 @@ beforeEach(function () {
     foreach (array_chunk(range(1, 3000), 1000) as $chunk) {
         DB::table('persons')->insert(array_map(fn (int $i): array => [
             'full_name' => "اسم تجريبي {$i}", 'search_name' => $name($i), 'source' => 'import',
+            'national_id' => sprintf('71%07d', $i),
             'deleted_at' => $i % 100 === 0 ? $now : null, 'created_at' => $now, 'updated_at' => $now,
         ], $chunk));
     }
     $this->personIds = DB::table('persons')->orderBy('id')->pluck('id')->all();
 
     DB::table('saved_lists')->insert(array_map(fn (int $i): array => [
-        'name' => "كشف {$i}", 'name_key' => "كشف {$i}", 'kind' => $i % 2 === 0 ? 'martyrs' : 'general',
+        'name' => "كشف {$i}", 'name_key' => "كشف {$i}",
         'created_at' => $now, 'updated_at' => $now,
     ], range(1, 500)));
     $this->listIds = DB::table('saved_lists')->orderBy('id')->pluck('id')->all();
@@ -40,7 +42,8 @@ beforeEach(function () {
             return [
                 'saved_list_id' => $listId, 'saved_list_file_id' => $files[$listId], 'row_number' => $i % 20 + 2,
                 'search_name' => $name($i), 'person_id' => $waits ? null : $this->personIds[$i % 3000],
-                'link_source' => $waits ? null : 'id', 'wait_reason' => $waits ? 'short_name' : null,
+                'link_source' => $waits ? null : 'id', 'wait_reason' => $waits ? 'not_in_structure' : null,
+                'diff_fields' => ! $waits && $i % 10 === 1 ? '["phone_primary"]' : null,
                 'created_at' => $now, 'updated_at' => $now,
             ];
         }, $chunk));
@@ -82,19 +85,41 @@ it('reads the rows of a list through the index of the list', function () {
     expect((string) $this->explainRows($chunk['query'], $chunk['bindings'])[0]->Extra)->not->toContain('filesort');
 });
 
-it('finds the waiting rows of a list through their own index', function () {
-    $sent = $this->sentQueries(fn () => $this->repository->paginateRows($this->listIds[10], null, 'waiting', null, 50));
+it('finds the missing rows of a list through the index of the waiting ones', function () {
+    $sent = $this->sentQueries(fn () => $this->repository->paginateRows($this->listIds[10], null, 'missing', null, 50));
     $count = savedListStatement($sent, '/count\(\*\)/');
-
     $this->assertAccessPath($count['query'], 'saved_list_rows', 'idx_saved_list_rows_waiting', ['ref', 'range'], $count['bindings']);
+
+    $sent = $this->sentQueries(fn () => $this->repository->rowsWaiting($this->listIds[10], SavedListWaitReason::NotInStructure));
+    $this->assertAccessPath($sent[0]['query'], 'saved_list_rows', 'idx_saved_list_rows_waiting', ['ref'], $sent[0]['bindings']);
 });
 
-it('finds the martyr rows of a person by the person and joins their lists by key', function () {
-    $sent = $this->sentQueries(fn () => $this->repository->martyrdomRows($this->personIds[25]));
+it('reads and clears the differing rows of one list only', function (string $method) {
+    $sent = $this->sentQueries(fn () => $this->repository->{$method}($this->listIds[10]));
 
     expect($sent)->toHaveCount(1);
-    $this->assertAccessPath($sent[0]['query'], 'saved_list_rows', 'idx_saved_list_rows_person', ['ref'], $sent[0]['bindings']);
-    $this->assertAccessPath($sent[0]['query'], 'saved_lists', 'PRIMARY', ['eq_ref'], $sent[0]['bindings']);
+    $plan = $this->explainRows($sent[0]['query'], $sent[0]['bindings'])[0];
+    expect($plan->key)->toBeIn(['idx_saved_list_rows_list', 'idx_saved_list_rows_waiting'])
+        ->and($plan->type)->toBeIn(['ref', 'range']);
+})->with(['differingRows', 'clearDifferences']);
+
+it('writes a group of rows by their primary key', function () {
+    $ids = DB::table('saved_list_rows')->where('saved_list_id', $this->listIds[10])->limit(3)->pluck('id')->all();
+
+    foreach ([
+        $this->sentQueries(fn () => $this->repository->tieRows($ids, ['wait_reason' => 'add_failed'])),
+        $this->sentQueries(fn () => $this->repository->setDifferences($ids, ['gender'])),
+    ] as $sent) {
+        $this->assertAccessPath($sent[0]['query'], 'saved_list_rows', 'PRIMARY', ['range'], $sent[0]['bindings']);
+    }
+});
+
+it('reads the people a row is compared with by key, and the holders of its IDs by theirs', function () {
+    $sent = $this->sentQueries(fn () => $this->repository->livePeople(array_slice($this->personIds, 0, 3)));
+    $this->assertAccessPath($sent[0]['query'], 'persons', 'PRIMARY', ['range'], $sent[0]['bindings']);
+
+    $sent = $this->sentQueries(fn () => $this->repository->nationalIdHolders(['710000001', '710000002'])); // @fake-pii
+    $this->assertAccessPath($sent[0]['query'], 'persons', 'uq_persons_national_id', ['range'], $sent[0]['bindings']);
 });
 
 it('knows a saved sheet and a taken name by their unique keys', function () {

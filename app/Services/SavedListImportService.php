@@ -4,8 +4,6 @@ namespace App\Services;
 
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
-use App\Enums\SavedListKind;
-use App\Enums\SavedListLinkSource;
 use App\Enums\SavedListWaitReason;
 use App\Models\SavedList;
 use App\Models\User;
@@ -24,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * A file becomes a saved list in two steps: the preview writes nothing, and the save works the same plan out again and
- * refuses it when the answer is no longer the one the user saw.
+ * refuses it when the answer is no longer the one the user saw. Neither writes anything to the registry.
  */
 class SavedListImportService
 {
@@ -42,9 +40,9 @@ class SavedListImportService
      *
      * @throws ValidationException on `file` when it cannot be read
      */
-    public function preview(string $path, SavedListKind $kind, SheetCheckOptions $options, User $user): array
+    public function preview(string $path, SheetCheckOptions $options, User $user): array
     {
-        $plan = $this->plan($path, $kind, $options, $user);
+        $plan = $this->plan($path, $options, $user);
         $ids = array_filter(array_map(fn (SavedListVerdict $verdict): ?int => $verdict->personId, $this->presenter->linkedSample($plan)));
 
         return $this->presenter->preview(
@@ -55,30 +53,30 @@ class SavedListImportService
     }
 
     /**
-     * The list, its new people and its audit entry are stored together or not at all. A taken name or sheet is told
+     * The list and its audit entry are stored together or not at all. A taken name or sheet is told
      * before a stale token, because a list saved a moment ago changes both and only the first one explains it.
      *
      * @throws ValidationException when the file, the name or the token is refused, or another write is running
      */
-    public function save(string $path, string $name, SavedListKind $kind, SheetCheckOptions $options, string $token, string $fileName, User $user): SavedList
+    public function save(string $path, string $name, SheetCheckOptions $options, string $token, string $fileName, User $user): SavedList
     {
-        return $this->writer->exclusively('save', function () use ($path, $name, $kind, $options, $token, $fileName, $user): SavedList {
-            $plan = $this->plan($path, $kind, $options, $user);
+        return $this->writer->exclusively('save', function () use ($path, $name, $options, $token, $fileName, $user): SavedList {
+            $plan = $this->plan($path, $options, $user);
             $this->assertHasRows($plan);
             $key = $this->savedLists->freeNameKey($name);
             $this->assertSheetUnused($plan);
             hash_equals($plan->token, $token) || throw $this->refusal('token', 'stale');
 
-            $list = ['name' => trim($name), 'name_key' => $key, 'kind' => $kind, 'created_by' => $user->getKey()];
+            $list = ['name' => trim($name), 'name_key' => $key, 'created_by' => $user->getKey()];
 
             return $this->store($plan, $list, $fileName);
         });
     }
 
-    private function plan(string $path, SavedListKind $kind, SheetCheckOptions $options, User $user): SavedListPlan
+    private function plan(string $path, SheetCheckOptions $options, User $user): SavedListPlan
     {
         try {
-            return $this->planner->plan($path, $kind, $options, $user);
+            return $this->planner->plan($path, $options, $user);
         } catch (SheetCheckException $e) {
             throw ValidationException::withMessages(['file' => $e->getMessage()]);
         }
@@ -127,15 +125,10 @@ class SavedListImportService
         }
     }
 
-    /**
-     * Adds the new people first, so that every row is written once and already tied.
-     *
-     * @return list<array<string, mixed>>
-     */
+    /** @return list<array<string, mixed>> */
     private function rows(SavedListPlan $plan, int $listId, int $fileId): array
     {
-        $added = $this->addPeople($plan->verdicts);
-        $linked = array_filter(array_map(fn (SavedListVerdict $verdict): ?int => $verdict->outcome === SavedListVerdict::LINK ? $verdict->personId : null, $plan->verdicts));
+        $linked = array_filter(array_map(fn (SavedListVerdict $verdict): ?int => $verdict->personId, $plan->verdicts));
         // Somebody may have been deleted since the plan was worked out.
         $active = array_flip($this->lists->activePersonIds(array_values(array_unique($linked))));
 
@@ -143,56 +136,27 @@ class SavedListImportService
             ...$this->planner->cut($verdict->row),
             'saved_list_id' => $listId,
             'saved_list_file_id' => $fileId,
-            ...$this->tie($verdict, $added, $active),
+            ...$this->tie($verdict, $active),
         ], $plan->verdicts);
     }
 
     /**
-     * A person the registry refuses leaves only its own row waiting: PersonService::create() rolls back to its own
-     * savepoint, and the refusal of a deleted person's ID is a ValidationException too.
-     *
-     * @param  list<SavedListVerdict>  $verdicts
-     * @return array<int, int|null> Excel row => the new person, null when it could not be added
-     */
-    private function addPeople(array $verdicts): array
-    {
-        $new = array_filter($verdicts, fn (SavedListVerdict $verdict): bool => $verdict->outcome === SavedListVerdict::ADD);
-        $tasks = $this->writer->orgTaskIds(array_values(array_map(fn (SavedListVerdict $verdict): ?string => $verdict->row->taskText, $new)));
-
-        $added = [];
-        foreach ($new as $verdict) {
-            $row = $verdict->row;
-            try {
-                $added[$row->row] = (int) $this->writer->add($row, $row->governorateId, $tasks[(string) $row->taskText] ?? null, true)->getKey();
-            } catch (ValidationException) {
-                $added[$row->row] = null;
-            }
-        }
-
-        return $added;
-    }
-
-    /**
-     * @param  array<int, int|null>  $added
      * @param  array<int, int>  $active  the linked people who are still there, as keys
-     * @return array{person_id: int|null, link_source: string|null, wait_reason: string|null}
+     * @return array{person_id: int|null, link_source: string|null, wait_reason: string|null, diff_fields: list<string>|null}
      */
-    private function tie(SavedListVerdict $verdict, array $added, array $active): array
+    private function tie(SavedListVerdict $verdict, array $active): array
     {
-        [$personId, $source, $reason] = match ($verdict->outcome) {
-            SavedListVerdict::LINK => isset($active[$verdict->personId])
-                ? [$verdict->personId, $verdict->source, null]
-                : [null, null, SavedListWaitReason::IdDeleted],
-            SavedListVerdict::ADD => isset($added[$verdict->row->row])
-                ? [$added[$verdict->row->row], SavedListLinkSource::Added, null]
-                : [null, null, SavedListWaitReason::AddFailed],
-            SavedListVerdict::SAME => isset($added[$verdict->sameAsRow])
-                ? [$added[$verdict->sameAsRow], SavedListLinkSource::Id, null]
-                : [null, null, SavedListWaitReason::RepeatedInFile],
-            default => [null, null, $verdict->reason],
-        };
+        if ($verdict->outcome === SavedListVerdict::LINK && isset($active[$verdict->personId])) {
+            return [
+                'person_id' => $verdict->personId,
+                'link_source' => $verdict->source?->value,
+                'wait_reason' => null,
+                'diff_fields' => $verdict->diff === [] ? null : $verdict->diff,
+            ];
+        }
+        $reason = $verdict->outcome === SavedListVerdict::LINK ? SavedListWaitReason::IdDeleted : $verdict->reason;
 
-        return ['person_id' => $personId, 'link_source' => $source?->value, 'wait_reason' => $reason?->value];
+        return ['person_id' => null, 'link_source' => null, 'wait_reason' => $reason?->value, 'diff_fields' => null];
     }
 
     /** Counts only, as they were stored: the audit never holds the name of a person. */
@@ -202,7 +166,6 @@ class SavedListImportService
         unset($counts['people']);
 
         $this->audit->event(AuditLogName::Person, AuditEvent::Imported, $list, [
-            'kind' => $list->kind->label(),
             ...$counts,
             'ignored' => $ignored,
         ]);

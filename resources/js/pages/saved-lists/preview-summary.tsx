@@ -1,11 +1,17 @@
 import { Link } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, UserPlus } from 'lucide-react';
+import {
+    AlertTriangle,
+    CheckCircle2,
+    UserPlus,
+    UserSearch,
+} from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { LtrText } from '@/components/ltr-text';
 import { formatNumber } from '@/lib/format';
-import type { Preview, Ref } from '@/lib/saved-lists';
+import { STATUS_LABELS } from '@/lib/saved-lists';
+import type { Preview, Ref, RowStatus } from '@/lib/saved-lists';
 import { KpiTile } from '@/pages/reports/persons/quality-parts';
 import { show } from '@/routes/saved-lists';
 import { FileNumber } from './file-value';
@@ -14,8 +20,6 @@ type Props = {
     preview: Preview;
     /** Grows with every answer: each one moves the focus back here. */
     version: number;
-    /** What the date of this kind of list is called, when no column of the file was taken for it. */
-    missingDate: string | null;
 };
 
 type Line = { row: number; text: ReactNode };
@@ -72,68 +76,88 @@ function Lines({
     );
 }
 
-function Groups({ preview }: { preview: Preview }) {
-    const { summary, samples } = preview;
+type Group = {
+    status: RowStatus;
+    title: string;
+    tone: 'good' | 'neutral' | 'warning';
+    icon: typeof UserPlus;
+    lines: Line[];
+};
 
-    return (
-        <div className="grid items-start gap-3 lg:grid-cols-3">
-            <div className="space-y-2">
-                <KpiTile
-                    label="موجود في الهيكل"
-                    value={summary.linked}
-                    tone="good"
-                    icon={CheckCircle2}
-                />
-                <Lines
-                    title="أول الأسماء الموجودة"
-                    total={summary.linked}
-                    lines={samples.linked.map((item) => ({
-                        row: item.row,
-                        text: `${item.name ?? '—'}، في الهيكل: ${item.person}`,
-                    }))}
-                />
-            </div>
-            <div className="space-y-2">
-                <KpiTile
-                    label="سيضاف إلى الهيكل"
-                    value={summary.added}
-                    tone="neutral"
-                    icon={UserPlus}
-                />
-                <Lines
-                    title="أول الأسماء الجديدة"
-                    total={summary.added}
-                    lines={samples.added.map((item) => ({
-                        row: item.row,
-                        text: (
+const nameOf = (name: string | null) => name ?? '—';
+
+function groups({ samples }: Preview): Group[] {
+    return [
+        {
+            status: 'ok',
+            title: 'أول الأسماء الموجودة',
+            tone: 'good',
+            icon: CheckCircle2,
+            lines: samples.ok.map((item) => ({
+                row: item.row,
+                text: `${nameOf(item.name)}، في الهيكل: ${item.person}`,
+            })),
+        },
+        {
+            status: 'differs',
+            title: 'أول الأسماء المختلفة',
+            tone: 'warning',
+            icon: AlertTriangle,
+            lines: samples.differs.map((item) => ({
+                row: item.row,
+                text: `${nameOf(item.name)}، يختلف: ${item.fields.join('، ')}`,
+            })),
+        },
+        {
+            status: 'missing',
+            title: 'أول الأسماء غير الموجودة',
+            tone: 'neutral',
+            icon: UserPlus,
+            lines: samples.missing.map((item) => ({
+                row: item.row,
+                text: (
+                    <>
+                        {nameOf(item.name)}
+                        {item.national_id && (
                             <>
-                                {item.name}
-                                {item.national_id && (
-                                    <>
-                                        ، <LtrText>{item.national_id}</LtrText>
-                                    </>
-                                )}
+                                ، <LtrText>{item.national_id}</LtrText>
                             </>
-                        ),
-                    }))}
-                />
-            </div>
-            <div className="space-y-2">
-                <KpiTile
-                    label="يحتاج تأكيداً"
-                    value={summary.waiting}
-                    tone="warning"
-                    icon={AlertTriangle}
-                />
-                <Lines
-                    title="أول الأسماء المعلقة"
-                    total={summary.waiting}
-                    lines={samples.waiting.map((item) => ({
-                        row: item.row,
-                        text: `${item.name ?? '—'}: ${item.reason}`,
-                    }))}
-                />
-            </div>
+                        )}
+                    </>
+                ),
+            })),
+        },
+        {
+            status: 'choose',
+            title: 'أول الأسماء التي تحتاج اختياراً',
+            tone: 'warning',
+            icon: UserSearch,
+            lines: samples.choose.map((item) => ({
+                row: item.row,
+                text: `${nameOf(item.name)}: ${item.reason}`,
+            })),
+        },
+    ];
+}
+
+function Groups({ preview }: { preview: Preview }) {
+    return (
+        <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {groups(preview).map((group) => (
+                <div key={group.status} className="min-w-0 space-y-2">
+                    <KpiTile
+                        label={STATUS_LABELS[group.status]}
+                        value={preview.summary[group.status]}
+                        tone={group.tone}
+                        icon={group.icon}
+                    />
+                    <Lines
+                        title={group.title}
+                        total={preview.summary[group.status]}
+                        lines={group.lines}
+                    />
+                </div>
+            ))}
         </div>
     );
 }
@@ -188,7 +212,7 @@ function Unread({ preview }: { preview: Preview }) {
     );
 }
 
-export function PreviewSummary({ preview, version, missingDate }: Props) {
+export function PreviewSummary({ preview, version }: Props) {
     const heading = useRef<HTMLHeadingElement>(null);
     const { summary, saved_in: savedIn } = preview;
     const unreadNames = secondNameColumn(preview.columns);
@@ -216,25 +240,16 @@ export function PreviewSummary({ preview, version, missingDate }: Props) {
             {summary.rows === 0 && (
                 <AppAlert tone="error">لا يوجد في الملف أي اسم</AppAlert>
             )}
-            {savedIn === null && summary.rows > 0 && summary.added === 0 && (
-                <AppAlert tone="info">
-                    لا يوجد اسم جديد ليضاف إلى الهيكل. سيُحفظ الكشف فقط.
-                </AppAlert>
-            )}
-            {savedIn === null && summary.rows > 0 && missingDate !== null && (
-                <AppAlert tone="warning">
-                    {`لم نجد عمود ${missingDate}، فسيُحفظ الكشف بلا تواريخ. إن كان التاريخ في الملف، اضغط «تعديل» واختر عموده.`}
-                </AppAlert>
-            )}
             {savedIn === null && summary.rows > 0 && unreadNames !== null && (
                 <AppAlert tone="warning">
                     {`العمود ${unreadNames} عنوانه مثل عنوان عمود الاسم ولم يُقرأ. إن كانت فيه أسماء أخرى من الكشف، فانقلها في الملف تحت الأسماء الأولى ثم افحصه من جديد.`}
                 </AppAlert>
             )}
-            {savedIn === null && summary.waiting > 0 && (
-                <AppAlert tone="warning">
-                    يمكن تأكيد الأسماء المعلقة بعد الحفظ
-                </AppAlert>
+            {savedIn === null && summary.rows > summary.ok && (
+                <p className="text-sm text-muted-foreground">
+                    الحفظ لا يغير شيئاً في الهيكل، وتعالج الباقي من صفحة الكشف
+                    بعد الحفظ.
+                </p>
             )}
             <Unread preview={preview} />
         </section>

@@ -38,12 +38,6 @@ export type AlertRow = {
     status_label: string;
 };
 
-/** Set when a list of martyrs holds the person; dates are written as the server shows them. */
-export type Martyr = {
-    date: string | null;
-    lists: { id: number; row_id: number; name: string; date: string | null }[];
-};
-
 export type FoundPerson = { id: number } & {
     [K in keyof PersonFields]: PersonFields[K] | null;
 };
@@ -56,7 +50,6 @@ export type LookupResult = {
     task_title?: string | null;
     previous_letters?: AlertRow[];
     pending?: AlertRow[];
-    martyr?: Martyr | null;
 };
 
 export function xsrfToken(): string {

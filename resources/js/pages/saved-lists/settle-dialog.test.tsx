@@ -6,6 +6,7 @@ import '@/test/dom';
 import type { Candidates, ListRow, Search } from '@/lib/saved-lists';
 import { inertia, resetInertia } from '@/test/inertia';
 import { SettleDialog } from './settle-dialog';
+import type { SettleMode } from './settle-dialog';
 
 vi.mock('@inertiajs/react', async () =>
     (await import('@/test/inertia')).inertiaMock(),
@@ -13,6 +14,7 @@ vi.mock('@inertiajs/react', async () =>
 vi.mock('@/routes/saved-lists', () => ({ preview: {}, store: {} }));
 vi.mock('@/routes/saved-lists/rows', () => ({
     candidates: { url: () => '/candidates' },
+    differences: {},
     search: { url: () => '/search' },
     link: { url: () => '/link' },
     add: { url: () => '/add' },
@@ -35,12 +37,18 @@ const row: ListRow = {
     name: 'اسم تجريبي معلق',
     national_id_text: null,
     phone_text: null,
+    phone_secondary_text: null,
+    sector_text: null,
+    region_text: null,
+    gender_text: null,
     event_date: null,
     event_date_label: null,
     event_date_text: null,
     task_text: null,
     governorate_text: null,
     cut: [],
+    status: 'choose',
+    diff: [],
     wait: { value: 'possible_same', label: 'قد يكون مسجلاً في الهيكل' },
     link: null,
     person: null,
@@ -67,7 +75,11 @@ const candidates = (over: Partial<Candidates> = {}): Candidates => ({
     ...over,
 });
 
-async function open(answer: Candidates, shown: ListRow = row) {
+async function open(
+    answer: Candidates,
+    shown: ListRow = row,
+    mode: SettleMode = 'choose',
+) {
     const fetchSpy = vi
         .fn()
         .mockResolvedValueOnce(new Response(JSON.stringify(answer)));
@@ -77,7 +89,7 @@ async function open(answer: Candidates, shown: ListRow = row) {
             <SettleDialog
                 listId={1}
                 row={shown}
-                dateLabel="التاريخ"
+                mode={mode}
                 onClose={() => {}}
             />
         </ConfirmProvider>,
@@ -127,7 +139,7 @@ describe('SettleDialog', () => {
     it('asks again before a new record when a name is near', async () => {
         await open(candidates());
 
-        click('شخص جديد');
+        click('إضافة إلى الهيكل');
         expect(inertia.router.post).not.toHaveBeenCalled();
         fireEvent.click(await screen.findByRole('button', { name: 'إضافة' }));
 
@@ -152,8 +164,10 @@ describe('SettleDialog', () => {
             }),
         );
 
-        expect(screen.queryByRole('button', { name: 'شخص جديد' })).toBeNull();
-        click('شخص جديد بدون رقم الهوية');
+        expect(
+            screen.queryByRole('button', { name: 'إضافة إلى الهيكل' }),
+        ).toBeNull();
+        click('إضافة بدون رقم الهوية');
         expect(
             await screen.findByText(/مسجل لـ «صاحب الرقم التجريبي»/),
         ).toBeTruthy();
@@ -185,7 +199,21 @@ describe('SettleDialog', () => {
         expect(
             screen.getByText('لا يمكن إضافة هذا الاسم: الاسم ناقص'),
         ).toBeTruthy();
-        expect(screen.queryByRole('button', { name: /شخص جديد/ })).toBeNull();
+        expect(screen.queryByRole('button', { name: /إضافة/ })).toBeNull();
+    });
+
+    it('offers only what the button that opened it asked for', async () => {
+        await open(candidates(), row, 'add');
+
+        expect(screen.queryByLabelText('ابحث في الهيكل')).toBeNull();
+        cleanup();
+
+        await open(candidates(), row, 'link');
+
+        expect(screen.getByLabelText('ابحث في الهيكل')).toBeTruthy();
+        expect(
+            screen.queryByRole('button', { name: 'إضافة إلى الهيكل' }),
+        ).toBeNull();
     });
 
     it('searches the registry with the text in the body', async () => {

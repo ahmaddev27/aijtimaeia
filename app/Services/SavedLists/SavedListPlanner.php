@@ -3,7 +3,6 @@
 namespace App\Services\SavedLists;
 
 use App\Enums\Permission;
-use App\Enums\SavedListKind;
 use App\Enums\SheetNameRelation;
 use App\Models\SavedListRow;
 use App\Models\User;
@@ -32,29 +31,52 @@ final class SavedListPlanner
         private readonly SavedListNameRules $rules,
         private readonly SavedListRowMatcher $rows,
         private readonly SavedListStrayRowMatcher $strays,
-        private readonly SavedListRepeatMatcher $repeats,
+        private readonly SavedListDiffReader $differences,
         private readonly SheetCandidateMatcher $candidates,
         private readonly SheetCellParser $cells,
         private readonly CaseImportLookups $lookups,
     ) {}
 
     /**
-     * @param  SheetCheckOptions  $options  the worksheet and the columns set by hand; the profile is that of the kind
+     * @param  SheetCheckOptions  $options  the worksheet and the columns set by hand
      *
      * @throws SheetCheckException when the file cannot be read or is not the one the options name
      */
-    public function plan(string $path, SavedListKind $kind, SheetCheckOptions $options, User $user): SavedListPlan
+    public function plan(string $path, SheetCheckOptions $options, User $user): SavedListPlan
     {
         $hash = $this->hash($path, $options->fileHash);
         $file = $this->reader->read($path, new SheetCheckOptions(
             sheet: $options->sheet,
             columns: $options->columns,
             fileHash: $options->fileHash,
-            profile: SheetProfileColumns::savedList($kind),
+            profile: SheetProfileColumns::savedList(),
         ));
-        $verdicts = $this->verdicts($file->rows, $user);
+        $verdicts = $this->withDifferences($this->strays->apply($this->match($file->rows, $user)));
 
-        return new SavedListPlan($hash, $file, $verdicts, SavedListPlan::tokenFor($hash, $file, $kind, $verdicts));
+        return new SavedListPlan($hash, $file, $verdicts, SavedListPlan::tokenFor($hash, $file, $verdicts));
+    }
+
+    /**
+     * What each row is to the registry. All of them are looked for in one pass.
+     *
+     * @param  array<int, SheetRow>  $rows
+     * @return array<int, SavedListVerdict> under the keys of the rows
+     */
+    public function match(array $rows, User $user): array
+    {
+        if ($rows === []) {
+            return [];
+        }
+
+        $people = $this->finder->find(array_values($rows), $user);
+        $phones = $this->repository->phonesOf($this->personIds($rows, $people));
+        $keys = array_filter(array_map(fn (SheetRow $row): string => $row->key, $rows), fn (string $key): bool => $key !== '');
+        $deleted = $this->repository->deletedSearchNames(array_values(array_unique($keys)));
+
+        return array_map(
+            fn (SheetRow $row): SavedListVerdict => $this->rows->match($row, $people, $phones, $deleted),
+            $rows,
+        );
     }
 
     /** A saved row read again as the file wrote it. */
@@ -77,7 +99,31 @@ final class SavedListPlanner
             taskText: $row->task_text,
             dateText: $row->event_date_text,
             governorateText: $governorate,
+            phoneSecondaryText: $row->phone_secondary_text,
+            sectorText: $row->sector_text,
+            regionText: $row->region_text,
+            genderText: $row->gender_text,
+            nameCut: array_intersect(['name', 'search_name'], $row->cut_fields ?? []) !== [],
         );
+    }
+
+    /**
+     * @param  array<int, SavedListVerdict>  $verdicts
+     * @return list<SavedListVerdict> in the same order
+     */
+    private function withDifferences(array $verdicts): array
+    {
+        $linked = [];
+        foreach ($verdicts as $at => $verdict) {
+            if ($verdict->personId !== null) {
+                $linked[$at] = ['row' => $verdict->row, 'person' => $verdict->personId, 'source' => $verdict->source];
+            }
+        }
+        foreach ($this->differences->read($linked) as $at => $found) {
+            $verdicts[$at] = $verdicts[$at]->differing(array_column($found, 'field'));
+        }
+
+        return array_values($verdicts);
     }
 
     /**
@@ -121,6 +167,10 @@ final class SavedListPlanner
             'event_date_text' => $row->dateText,
             'task_text' => $row->taskText,
             'governorate_text' => $row->governorateText,
+            'phone_secondary_text' => $row->phoneSecondaryText,
+            'sector_text' => $row->sectorText,
+            'region_text' => $row->regionText,
+            'gender_text' => $row->genderText,
         ];
         $values = ['row_number' => $row->row, 'national_id' => $row->id, 'event_date' => $row->date];
         $cut = [];
@@ -148,32 +198,9 @@ final class SavedListPlanner
     }
 
     /**
-     * @param  list<SheetRow>  $rows
-     * @return list<SavedListVerdict>
-     */
-    private function verdicts(array $rows, User $user): array
-    {
-        if ($rows === []) {
-            return [];
-        }
-
-        $people = $this->finder->find($rows, $user);
-        $phones = $this->repository->phonesOf($this->personIds($rows, $people));
-        $keys = array_filter(array_map(fn (SheetRow $row): string => $row->key, $rows), fn (string $key): bool => $key !== '');
-        $deleted = $this->repository->deletedSearchNames(array_values(array_unique($keys)));
-
-        $verdicts = array_map(
-            fn (SheetRow $row): SavedListVerdict => $this->rows->match($row, $people, $phones, $deleted),
-            $rows,
-        );
-
-        return $this->repeats->apply($this->strays->apply($verdicts));
-    }
-
-    /**
      * The people whose phone may decide a row: those with its exact name and the holders of its ID.
      *
-     * @param  list<SheetRow>  $rows
+     * @param  array<int, SheetRow>  $rows
      * @return list<int>
      */
     private function personIds(array $rows, SheetPeople $people): array
