@@ -119,8 +119,12 @@ it('adds somebody whose ID is held only without it, and only once it is confirme
     expect($choices)->toBe(['with_id' => false, 'without_id' => true, 'holder' => $holder->full_name, 'blocked' => null])
         ->and($add(true, false))->toBe(['row' => [__('saved_lists.errors.id_held')]])
         ->and($add(false, false))->toBe(['row' => [__('saved_lists.errors.confirm')]])
-        ->and($add(false, true))->toBe([])
-        ->and($row->fresh()->person?->national_id)->toBeNull();
+        ->and($add(false, true))->toBe([]);
+
+    $added = $row->fresh();
+    expect($added->link_source)->toBe(SavedListLinkSource::Added)
+        ->and($added->person_id)->not->toBeNull()->not->toBe($holder->id)
+        ->and($added->person->national_id)->toBeNull();
 });
 
 it('adds nobody under a name of one word', function () {

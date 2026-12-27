@@ -200,7 +200,7 @@ class SavedListExport extends ExcelOnlyDefinition implements DedicatedRouteExpor
             $this->state($person),
             $row->link_source?->label() ?? $row->wait_reason?->label(),
             $person?->full_name,
-            $person?->national_id ?? $person?->national_id_raw,
+            $person->national_id ?? $person?->national_id_raw,
         ];
     }
 
