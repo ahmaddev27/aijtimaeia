@@ -114,6 +114,10 @@ export type SeedData = {
         unpaid: { name: string };
         twin: { name: string; national_id: string };
     };
+    /** The person of the structure-check spec, kept in governorate «a». */
+    structure_check: {
+        known: { name: string; national_id: string };
+    };
     /** The people of the saved-lists spec: one the file names with their ID, one it names without. */
     saved_lists: {
         known: { id: number; name: string; national_id: string };

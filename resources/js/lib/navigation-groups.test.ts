@@ -298,12 +298,18 @@ describe('humanitarian cases group', () => {
             'دراسات الحالة',
             'الاعتماد والصرف',
             'فحص الكشوفات',
+            'فحص الكشوفات على الهيكل',
             'قيد الانتظار',
         ]);
         expect(titlesOf('case-studies', ['case_studies.view'])).not.toContain(
             'فحص الكشوفات',
         );
-        expect(titlesOf('case-studies', ['persons.view'])).toBeUndefined();
+    });
+
+    it('lists the structure check for persons.view alone', () => {
+        expect(titlesOf('case-studies', ['persons.view'])).toEqual([
+            'فحص الكشوفات على الهيكل',
+        ]);
     });
 
     it('lists the saved lists after the sheet check, for both permissions only', () => {
@@ -313,8 +319,12 @@ describe('humanitarian cases group', () => {
                 'persons.view',
                 'saved_lists.view',
             ]),
-        ).toEqual(['دراسات الحالة', 'فحص الكشوفات', 'الكشوفات المحفوظة']);
-        expect(titlesOf('case-studies', ['persons.view'])).toBeUndefined();
+        ).toEqual([
+            'دراسات الحالة',
+            'فحص الكشوفات',
+            'فحص الكشوفات على الهيكل',
+            'الكشوفات المحفوظة',
+        ]);
         expect(titlesOf('case-studies', ['saved_lists.view'])).toBeUndefined();
     });
 

@@ -69,6 +69,7 @@ arch('services have a Service suffix')
         'App\Services\Search',
         'App\Services\Settings',
         'App\Services\SheetCheck',
+        'App\Services\StructureCheck',
     ]);
 
 /** The role words a helper class of each exempt sub-namespace may end in; a new role is a conscious addition here. */
@@ -93,6 +94,7 @@ const SERVICE_HELPER_ROLES = [
     'Search' => ['Terms', 'Result', 'Query', 'Presenter', 'Ids', 'Filters', 'Criteria', 'Columns', 'Classifier', 'Cache'],
     'Settings' => ['Validator', 'Settings', 'Service'],
     'SheetCheck' => ['Options', 'Exception', 'File', 'Sheet', 'Columns', 'Row', 'Receipt', 'Entity', 'People', 'Result', 'Reader', 'Detector', 'Parser', 'Matcher', 'Index', 'Finder', 'Resolver', 'Presenter'],
+    'StructureCheck' => ['Verdict', 'Result', 'Reader', 'Presenter'],
 ];
 
 it('keeps the helpers of each service sub-namespace to its known role names', function () {

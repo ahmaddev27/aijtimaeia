@@ -133,8 +133,26 @@ final class SavedListPlanner
      */
     public function lookAt(SheetRow $row, User $user): array
     {
-        $people = $this->finder->find([$row], $user, true);
+        return $this->lookAtAll([$row], $user)[0];
+    }
+
+    /**
+     * lookAt() for many rows with one pass over the registry.
+     *
+     * @param  array<int, SheetRow>  $rows
+     * @return array<int, array{candidates: list<array{person_id: int, relation: SheetNameRelation|null, holds_id: bool, deleted: bool}>, outside: list<array{name: string|null, relation: SheetNameRelation|null, holds_id: bool}>, more: int}> under the keys of the rows
+     */
+    public function lookAtAll(array $rows, User $user): array
+    {
+        $people = $this->finder->find(array_values($rows), $user, true);
         $seesAid = $user->can(Permission::CaseStudiesView->value);
+
+        return array_map(fn (SheetRow $row): array => $this->listed($row, $people, $seesAid), $rows);
+    }
+
+    /** @return array{candidates: list<array{person_id: int, relation: SheetNameRelation|null, holds_id: bool, deleted: bool}>, outside: list<array{name: string|null, relation: SheetNameRelation|null, holds_id: bool}>, more: int} */
+    private function listed(SheetRow $row, SheetPeople $people, bool $seesAid): array
+    {
         $candidates = [];
         $outside = [];
 

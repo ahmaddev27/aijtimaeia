@@ -22,6 +22,7 @@ use App\Services\Export\Definitions\PendingCaseStudiesExport;
 use App\Services\Export\Definitions\PersonsExport;
 use App\Services\Export\Definitions\SavedListExport;
 use App\Services\Export\Definitions\SheetCheckResultExport;
+use App\Services\Export\Definitions\StructureCheckExport;
 use App\Services\Export\Definitions\StructureReportExport;
 use App\Services\Export\Definitions\TaskReportExport;
 use App\Services\Export\ExportDefinition;
@@ -56,6 +57,7 @@ class ExportServiceProvider extends ServiceProvider
         BudgetReportExport::class,
         SheetCheckResultExport::class,
         SavedListExport::class,
+        StructureCheckExport::class,
     ];
 
     public function register(): void

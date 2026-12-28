@@ -6,6 +6,7 @@ import {
     ClipboardList,
     Database,
     DatabaseBackup,
+    FileCheck,
     FileSearch,
     FileText,
     HandCoins,
@@ -56,6 +57,7 @@ import {
 import { index as rolesIndex } from '@/routes/roles';
 import { index as savedListsIndex } from '@/routes/saved-lists';
 import { index as sheetCheckIndex } from '@/routes/sheet-check';
+import { index as structureCheckIndex } from '@/routes/structure-check';
 import type { NavItem } from '@/types';
 
 export type PermissionNavItem = Omit<NavItem, 'href' | 'icon'> & {
@@ -132,6 +134,13 @@ export const navigationItems: PermissionNavItem[] = [
         href: sheetCheckIndex(),
         icon: FileSearch,
         permission: ['case_studies.view', 'persons.view'],
+    },
+    {
+        title: 'فحص الكشوفات على الهيكل',
+        shortTitle: 'فحص الهيكل',
+        href: structureCheckIndex(),
+        icon: FileCheck,
+        permission: 'persons.view',
     },
     {
         title: 'الكشوفات المحفوظة',
