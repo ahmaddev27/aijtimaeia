@@ -20,26 +20,30 @@ type Props = {
 
 function Tiles({ summary }: { summary: SheetSummary }) {
     return (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <KpiTile
+                compact
                 label="استلم"
                 value={summary.received}
                 tone="good"
                 icon={CheckCircle2}
             />
             <KpiTile
+                compact
                 label="لم يستلم"
                 value={summary.not_received}
                 tone="neutral"
                 icon={CircleMinus}
             />
             <KpiTile
+                compact
                 label="يحتاج تأكيد"
                 value={summary.review}
                 tone="warning"
                 icon={AlertTriangle}
             />
             <KpiTile
+                compact
                 label="غير موجود"
                 value={summary.not_found}
                 tone="danger"

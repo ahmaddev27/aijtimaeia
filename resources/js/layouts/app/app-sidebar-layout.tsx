@@ -29,11 +29,12 @@ export default function AppSidebarLayout({
         <AppShell variant="sidebar">
             <SkipLink />
             <AppSidebar />
+            {/* clip, not hidden: hidden makes this element the scroller, and nothing inside sticks to the screen. */}
             <AppContent
                 variant="sidebar"
                 id="main"
                 tabIndex={-1}
-                className="overflow-x-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none md:pb-0"
+                className="min-w-0 overflow-x-clip pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none md:pb-0"
             >
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
                 {children}

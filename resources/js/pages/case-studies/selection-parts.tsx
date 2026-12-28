@@ -107,7 +107,7 @@ export function SelectionBar({
     return (
         <div
             data-slot="selection-bar"
-            className="sticky bottom-3 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 shadow-lg"
+            className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 shadow-lg md:bottom-3"
         >
             {canSend && (
                 <Button

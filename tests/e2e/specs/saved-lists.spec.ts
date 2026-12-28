@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { stateFile } from '../support/accounts';
+import { expectActionBarOnTabBar } from '../support/action-bar';
 import { capture } from '../support/capture';
 import { seed } from '../support/data';
 import { fakeNationalId } from '../support/fake-id';
@@ -73,6 +74,8 @@ test.describe('saved lists (system manager)', () => {
         // Said only when a row is not simply found.
         await expect(page.getByText('الحفظ لا يغير شيئاً')).toBeHidden();
         expect(await overflow(page)).toBeLessThanOrEqual(0);
+        await expectActionBarOnTabBar(page);
+        await capture(page, testInfo, 'saved-list-preview-phone-end');
         await capture(page, testInfo, 'saved-list-preview-phone', true);
     });
 
