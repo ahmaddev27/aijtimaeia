@@ -64,7 +64,10 @@ function ConfirmId({
     const full = paddedId(id);
 
     // The server refuses a number short of more than one digit, so it is not offered.
-    if (full.startsWith('00') || inspectNationalId(full) !== 'invalid_checksum') {
+    if (
+        full.startsWith('00') ||
+        inspectNationalId(full) !== 'invalid_checksum'
+    ) {
         return null;
     }
 
