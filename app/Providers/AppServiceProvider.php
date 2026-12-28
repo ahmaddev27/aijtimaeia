@@ -90,7 +90,8 @@ class AppServiceProvider extends ServiceProvider
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('data_copy.errors.throttled'), 429, $headers)));
         // A file is read and checked in full on every call, so the preview and the import share a tight limit.
-        RateLimiter::for('case-study-import', fn (Request $request): Limit => Limit::perMinute(20)
+        // Fixing a file on the page means checking it again and again, as in the governorate portal.
+        RateLimiter::for('case-study-import', fn (Request $request): Limit => Limit::perMinute(30)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response(__('case_study_import.errors.throttled'), 429, $headers)));
         // The sheet check reads the whole file and the registry on every call.

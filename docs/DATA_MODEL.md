@@ -625,17 +625,17 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 ### 3.8a `case_study_imports` (دفعات استيراد دراسات الحالة، #253)
 
-الغرض: سجل خفيف لكل ملف Excel مستورد: يمنع استيراد الملف نفسه مرتين ويربط دراساته. لا يُحفظ الملف ولا أي قيمة منه.
+الغرض: سجل خفيف لكل استيراد من Excel يربط دراساته. لا يُحفظ الملف ولا أي قيمة منه.
 
 | العمود | النوع | فارغ | الوصف |
 |---|---|---|---|
 | id | BIGINT UNSIGNED AI (PK) | لا | |
 | user_id | BIGINT UNSIGNED | نعم | FK → users، `SET NULL` |
-| file_sha256 | CHAR(64) | لا | بصمة الملف |
+| file_sha256 | CHAR(64) | لا | بصمة الملف؛ وعند إعادة استيراد الملف نفسه بصمة مشتقة فريدة (البصمة الأصلية في سجل التدقيق) |
 | rows_count | INT UNSIGNED | لا | عدد الدراسات |
 | created_at | TIMESTAMP | نعم | وقت الاستيراد |
 
-الفهارس: `uq_case_study_imports_file_sha256` UNIQUE (بحث «استُورد من قبل»، Q10j)، `idx_case_study_imports_user` (user_id، Q10k، ويغطي FK `fk_case_study_imports_user`).
+الفهارس: `uq_case_study_imports_file_sha256` UNIQUE (معرفة أن الملف مُستورد من قبل لاشتقاق بصمة جديدة، ولا يمنع الاستيراد، Q10j)، `idx_case_study_imports_user` (user_id، Q10k، ويغطي FK `fk_case_study_imports_user`).
 
 قيود التطبيق (CaseStudyService، وليست قيود DB):
 - `rent_amount` و`rent_currency` معاً أو لا شيء، وإلزاميان فقط عند `rented`.

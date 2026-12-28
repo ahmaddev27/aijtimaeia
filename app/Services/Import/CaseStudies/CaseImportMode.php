@@ -3,6 +3,7 @@
 namespace App\Services\Import\CaseStudies;
 
 use App\Enums\CaseImportType;
+use App\Services\Budgets\BudgetMonth;
 use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
 
@@ -24,6 +25,12 @@ final readonly class CaseImportMode
     public function disbursedAt(): CarbonImmutable
     {
         return BusinessTime::middayOrNow((string) $this->disbursedOn);
+    }
+
+    /** The month the studies of the file count in: the month of the payment day, or the current one for a pending file. */
+    public function month(): BudgetMonth
+    {
+        return $this->disbursed() ? BudgetMonth::ofDate((string) $this->disbursedOn) : BudgetMonth::current();
     }
 
     /** The corrections and the excluded rows are part of the token too: the import must run on exactly what the check showed. */

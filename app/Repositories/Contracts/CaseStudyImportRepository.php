@@ -5,6 +5,7 @@ namespace App\Repositories\Contracts;
 use App\Models\CaseStudy;
 use App\Models\CaseStudyImport;
 use App\Models\Person;
+use App\Services\Budgets\BudgetMonth;
 use Illuminate\Support\Collection;
 
 /** The queries of the case-study Excel import (issue #253): one query per kind for the whole file, never one per row. */
@@ -19,10 +20,26 @@ interface CaseStudyImportRepository
      * The people who hold these normalized national ids, a soft-deleted one included.
      *
      * @param  list<string>  $nationalIds
-     * @param  bool  $lock  take the row locks (inside the import transaction)
      * @return Collection<int, Person>
      */
-    public function personsByNationalIds(array $nationalIds, bool $lock = false): Collection;
+    public function personsByNationalIds(array $nationalIds): Collection;
+
+    /**
+     * The people added by hand with one of these ids, whose check digit is off: the id is kept only as it was typed.
+     * A soft-deleted one is included.
+     *
+     * @param  list<string>  $ids  nine digits each
+     * @return Collection<int, Person>
+     */
+    public function personsByUncheckedIds(array $ids): Collection;
+
+    /**
+     * The same people read again with a row lock, inside the import transaction; a soft-deleted one is included.
+     *
+     * @param  list<int>  $personIds
+     * @return Collection<int, Person>
+     */
+    public function lockPersons(array $personIds): Collection;
 
     /**
      * How many live studies each person has: those waiting for a decision, and all the others.
@@ -31,6 +48,16 @@ interface CaseStudyImportRepository
      * @return array<int, array{pending: int, previous: int}> by person id; a person without studies has no entry
      */
     public function studyCountsByPerson(array $personIds): array;
+
+    /**
+     * The people who already have a live study in the month: a disbursed one by its payment day, a pending one by its
+     * letter date. A deleted or a rejected study does not count.
+     *
+     * @param  list<int>  $personIds
+     * @param  bool  $lock  read the committed rows and lock them (inside the import transaction)
+     * @return list<int>
+     */
+    public function personsWithStudyIn(array $personIds, BudgetMonth $month, bool $lock = false): array;
 
     /**
      * Every alias of the lookup tables, read once for the whole file.

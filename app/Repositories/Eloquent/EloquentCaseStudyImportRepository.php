@@ -3,6 +3,7 @@
 namespace App\Repositories\Eloquent;
 
 use App\Enums\CaseStudyStatus;
+use App\Enums\IdStatus;
 use App\Models\BudgetFund;
 use App\Models\CaseStudy;
 use App\Models\CaseStudyImport;
@@ -10,6 +11,7 @@ use App\Models\Governorate;
 use App\Models\LookupAlias;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyImportRepository;
+use App\Services\Budgets\BudgetMonth;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Json;
 use Illuminate\Support\Collection;
@@ -41,9 +43,32 @@ class EloquentCaseStudyImportRepository implements CaseStudyImportRepository
         return CaseStudyImport::query()->create(['user_id' => $userId, 'file_sha256' => $sha256, 'rows_count' => $rowsCount]);
     }
 
-    public function personsByNationalIds(array $nationalIds, bool $lock = false): Collection
+    public function personsByNationalIds(array $nationalIds): Collection
     {
-        return $nationalIds === [] ? new Collection : $this->personsQuery($nationalIds)->when($lock, fn (Builder $query) => $query->orderBy('id')->lockForUpdate())->get();
+        return $nationalIds === [] ? new Collection : $this->personsQuery($nationalIds)->get();
+    }
+
+    public function personsByUncheckedIds(array $ids): Collection
+    {
+        return $ids === [] ? new Collection : $this->uncheckedIdsQuery($ids)->get()->whereNull('national_id')->values();
+    }
+
+    /**
+     * Read through the few people whose check digit is off, public so the EXPLAIN test runs exactly what the import runs.
+     *
+     * @param  list<string>  $ids
+     * @return Builder<Person>
+     */
+    public function uncheckedIdsQuery(array $ids): Builder
+    {
+        return Person::withTrashed()->select(self::PERSON_COLUMNS)
+            ->where('id_status', IdStatus::InvalidChecksum->value)
+            ->whereIn('national_id_raw', $ids);
+    }
+
+    public function lockPersons(array $personIds): Collection
+    {
+        return $personIds === [] ? new Collection : Person::withTrashed()->select(self::PERSON_COLUMNS)->whereIn('id', $personIds)->orderBy('id')->lockForUpdate()->get();
     }
 
     /**
@@ -89,6 +114,38 @@ class EloquentCaseStudyImportRepository implements CaseStudyImportRepository
             ->selectRaw('person_id, status, count(*) as total')
             ->whereIn('person_id', $personIds)
             ->groupBy('person_id', 'status');
+    }
+
+    public function personsWithStudyIn(array $personIds, BudgetMonth $month, bool $lock = false): array
+    {
+        if ($personIds === []) {
+            return [];
+        }
+
+        $ids = $this->studiesInMonthQuery($personIds, $month)->when($lock, fn (Builder $query) => $query->lockForUpdate())->pluck('person_id');
+
+        return array_values(array_unique(array_map(intval(...), $ids->all())));
+    }
+
+    /**
+     * One query for every person of the file, public so the EXPLAIN test runs exactly what the import runs.
+     *
+     * @param  list<int>  $personIds
+     * @return Builder<CaseStudy>
+     */
+    public function studiesInMonthQuery(array $personIds, BudgetMonth $month): Builder
+    {
+        return CaseStudy::query()
+            ->select('person_id')
+            ->whereIn('person_id', $personIds)
+            ->where(fn (Builder $query) => $query
+                ->where(fn (Builder $paid) => $paid
+                    ->where('status', CaseStudyStatus::Disbursed->value)
+                    ->where('disbursed_at', '>=', $month->startUtc())
+                    ->where('disbursed_at', '<', $month->endUtc()))
+                ->orWhere(fn (Builder $waiting) => $waiting
+                    ->where('status', CaseStudyStatus::Pending->value)
+                    ->whereBetween('letter_date', [$month->startDate(), $month->endDate()])));
     }
 
     public function lookupAliases(): array

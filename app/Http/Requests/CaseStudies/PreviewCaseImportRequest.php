@@ -8,6 +8,7 @@ use App\Http\Requests\Concerns\HasImportCorrections;
 use App\Services\CaseStudies\CaseStudyFieldRules;
 use App\Services\Import\CaseStudies\CaseImportColumns;
 use App\Services\Import\CaseStudies\CaseImportMode;
+use App\Services\Import\CaseStudies\ImportCorrections;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -48,7 +49,7 @@ class PreviewCaseImportRequest extends FormRequest
     /** @return list<string> */
     protected function correctableKeys(): array
     {
-        return CaseImportColumns::TEMPLATE;
+        return [...CaseImportColumns::TEMPLATE, ImportCorrections::CONFIRMED_ID];
     }
 
     /** @return array<string, string> */

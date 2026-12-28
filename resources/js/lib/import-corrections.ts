@@ -69,6 +69,18 @@ export function shownText(
     return corrections[row]?.[key] ?? seen ?? '';
 }
 
+/** Not a column: the id the user says is right although its check digit is not. The server reads the same key. */
+export const CONFIRMED_ID = 'id_confirmed';
+
+/** Whether the user confirmed the id the field shows now; typing another one takes the confirmation away. */
+export function idConfirmed(
+    corrections: Corrections,
+    row: number,
+    shown: string,
+): boolean {
+    return corrections[row]?.[CONFIRMED_ID] === shown;
+}
+
 /** Two sets of corrections that would make the server read the same cells. */
 export function sameCorrections(a: Corrections, b: Corrections): boolean {
     return JSON.stringify(a) === JSON.stringify(b);

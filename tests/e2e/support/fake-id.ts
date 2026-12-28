@@ -29,3 +29,10 @@ export function fakeNationalId(): string {
 
     return fakeNationalId();
 }
+
+/** A fresh fake id whose check digit is off, as an id copied from an old card can be. */
+export function fakeNationalIdWithWrongDigit(): string {
+    const id = fakeNationalId();
+
+    return `${id.slice(0, 8)}${(Number(id[8]) + 1) % 10}`;
+}

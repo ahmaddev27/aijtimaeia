@@ -22,13 +22,13 @@ Route::middleware(['auth', 'permission:case_studies.view'])->group(function () {
     Route::get('case-studies', [CaseStudyController::class, 'index'])->middleware('throttle:search')->name('case-studies.index');
 });
 
-// The Excel import (issue #253). Super admin only by default; every route
-// shares one limiter, since the preview and the import both read and check the whole file.
-Route::middleware(['auth', 'permission:case_studies.import', 'throttle:case-study-import'])->prefix('case-studies/import')->name('case-studies.import.')->group(function () {
-    Route::get('/', [CaseStudyImportController::class, 'create'])->name('create');
-    Route::get('template', [CaseStudyImportController::class, 'template'])->name('template');
-    Route::post('preview', [CaseStudyImportController::class, 'preview'])->name('preview');
-    Route::post('/', [CaseStudyImportController::class, 'store'])->name('store');
+// The Excel import (issue #253). Super admin only by default. The preview and the import share one tight limiter, since
+// both read and check the whole file. The page has its own: a save that used up the limit still has to show its result.
+Route::middleware(['auth', 'permission:case_studies.import'])->prefix('case-studies/import')->name('case-studies.import.')->group(function () {
+    Route::get('/', [CaseStudyImportController::class, 'create'])->middleware('throttle:details')->name('create');
+    Route::get('template', [CaseStudyImportController::class, 'template'])->middleware('throttle:details')->name('template');
+    Route::post('preview', [CaseStudyImportController::class, 'preview'])->middleware('throttle:case-study-import')->name('preview');
+    Route::post('/', [CaseStudyImportController::class, 'store'])->middleware('throttle:case-study-import')->name('store');
 });
 
 // Registered before any {caseStudy} route so "export" is never read as an id.
