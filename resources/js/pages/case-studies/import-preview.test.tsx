@@ -181,7 +181,7 @@ describe('ImportPreviewPanel fields to fix the failed cells', () => {
 describe('ImportPreviewPanel id the user confirms', () => {
     const WRONG_DIGIT = '123456789'; // @fake-pii
 
-    function withId(corrections = {}, confirmsId = true) {
+    function withId(corrections = {}, confirmsId = true, value = WRONG_DIGIT) {
         const onCorrect = vi.fn();
         const [first] = PREVIEW.errors;
 
@@ -189,7 +189,7 @@ describe('ImportPreviewPanel id the user confirms', () => {
             <ImportPreviewPanel
                 preview={{
                     ...PREVIEW,
-                    errors: [{ ...first, value: WRONG_DIGIT }],
+                    errors: [{ ...first, value }],
                     errors_total: 1,
                 }}
                 correcting={{
@@ -212,6 +212,16 @@ describe('ImportPreviewPanel id the user confirms', () => {
         );
 
         expect(onCorrect).toHaveBeenCalledWith(2, 'id_confirmed', WRONG_DIGIT);
+    });
+
+    it('offers it for an id that lost its leading zero in Excel', () => {
+        const onCorrect = withId({}, true, '12345678');
+
+        fireEvent.click(
+            screen.getAllByRole('button', { name: /^الهوية صحيحة/ })[0],
+        );
+
+        expect(onCorrect).toHaveBeenCalledWith(2, 'id_confirmed', '12345678');
     });
 
     it('says it is confirmed, and asks again for another number', () => {

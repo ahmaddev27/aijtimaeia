@@ -3,6 +3,7 @@
 namespace App\Repositories\Eloquent;
 
 use App\Enums\CaseStudyStatus;
+use App\Enums\IdStatus;
 use App\Models\BudgetFund;
 use App\Models\CaseStudy;
 use App\Models\CaseStudyImport;
@@ -42,9 +43,32 @@ class EloquentCaseStudyImportRepository implements CaseStudyImportRepository
         return CaseStudyImport::query()->create(['user_id' => $userId, 'file_sha256' => $sha256, 'rows_count' => $rowsCount]);
     }
 
-    public function personsByNationalIds(array $nationalIds, bool $lock = false): Collection
+    public function personsByNationalIds(array $nationalIds): Collection
     {
-        return $nationalIds === [] ? new Collection : $this->personsQuery($nationalIds)->when($lock, fn (Builder $query) => $query->orderBy('id')->lockForUpdate())->get();
+        return $nationalIds === [] ? new Collection : $this->personsQuery($nationalIds)->get();
+    }
+
+    public function personsByUncheckedIds(array $ids): Collection
+    {
+        return $ids === [] ? new Collection : $this->uncheckedIdsQuery($ids)->get()->whereNull('national_id')->values();
+    }
+
+    /**
+     * Read through the few people whose check digit is off, public so the EXPLAIN test runs exactly what the import runs.
+     *
+     * @param  list<string>  $ids
+     * @return Builder<Person>
+     */
+    public function uncheckedIdsQuery(array $ids): Builder
+    {
+        return Person::withTrashed()->select(self::PERSON_COLUMNS)
+            ->where('id_status', IdStatus::InvalidChecksum->value)
+            ->whereIn('national_id_raw', $ids);
+    }
+
+    public function lockPersons(array $personIds): Collection
+    {
+        return $personIds === [] ? new Collection : Person::withTrashed()->select(self::PERSON_COLUMNS)->whereIn('id', $personIds)->orderBy('id')->lockForUpdate()->get();
     }
 
     /**

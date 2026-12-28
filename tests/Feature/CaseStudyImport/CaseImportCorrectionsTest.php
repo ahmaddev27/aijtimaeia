@@ -282,6 +282,31 @@ it('adds a new person whose id the user confirmed, and finds them by it the next
     expect($again->pluck('column')->all())->toBe([null]);
 });
 
+it('finds a person added by hand with that id instead of adding a second one', function () {
+    $user = icUser();
+    $id = FakeNationalId::withChecksum(false);
+    $file = icFile([Book::newPerson(['national_id' => $id])]);
+    $byHand = Person::factory()->create(['national_id' => null, 'national_id_raw' => $id, 'id_status' => IdStatus::InvalidChecksum->value, 'full_name' => 'اسم تجريبي للاستيراد', 'gender' => 'male', 'marital_status' => 'married', 'governorate_id' => Book::governorate()->id]);
+
+    icCheck($user, $file)->assertOk()->assertJsonPath('ok', true);
+    icSave($user, $file)->assertSessionHasNoErrors();
+
+    expect(Person::query()->count())->toBe(1)
+        ->and(CaseStudy::query()->sole()->person_id)->toBe($byHand->id);
+
+    $again = collect(icCheck($user, $file, [2 => ['id_confirmed' => $id]])->assertOk()->assertJsonPath('ok', false)->json('errors'));
+    expect($again->pluck('column')->all())->toBe([null]);
+});
+
+it('refuses an id that several people were added with by hand', function () {
+    $id = FakeNationalId::withChecksum(false);
+    Person::factory()->count(2)->create(['national_id' => null, 'national_id_raw' => $id, 'id_status' => IdStatus::InvalidChecksum->value]);
+
+    $errors = collect(icCheck(icUser(), icFile([Book::newPerson(['national_id' => $id])]), [2 => ['id_confirmed' => $id]])->assertOk()->json('errors'));
+
+    expect($errors->pluck('message'))->toContain(__('case_study_import.errors.shared_id'));
+});
+
 it('does not take a confirmation given for another id, or for a number that is not an id', function () {
     $user = icUser();
     $file = icFile([Book::newPerson(['national_id' => FakeNationalId::withChecksum(false)])]);

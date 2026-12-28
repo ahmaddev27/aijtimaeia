@@ -635,7 +635,7 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | rows_count | INT UNSIGNED | لا | عدد الدراسات |
 | created_at | TIMESTAMP | نعم | وقت الاستيراد |
 
-الفهارس: `uq_case_study_imports_file_sha256` UNIQUE (بحث «استُورد من قبل»، Q10j)، `idx_case_study_imports_user` (user_id، Q10k، ويغطي FK `fk_case_study_imports_user`).
+الفهارس: `uq_case_study_imports_file_sha256` UNIQUE (معرفة أن الملف مُستورد من قبل لاشتقاق بصمة جديدة، ولا يمنع الاستيراد، Q10j)، `idx_case_study_imports_user` (user_id، Q10k، ويغطي FK `fk_case_study_imports_user`).
 
 قيود التطبيق (CaseStudyService، وليست قيود DB):
 - `rent_amount` و`rent_currency` معاً أو لا شيء، وإلزاميان فقط عند `rented`.

@@ -16,7 +16,7 @@ import type {
     Corrections,
 } from '@/lib/import-corrections';
 import { firstOfEachRow, withoutExcluded } from '@/lib/import-exclusions';
-import { inspectNationalId } from '@/lib/national-id';
+import { inspectNationalId, paddedId } from '@/lib/national-id';
 import { ImportCorrectionField } from './import-correction-field';
 import { ImportSenders } from './import-senders';
 
@@ -61,7 +61,7 @@ function ConfirmId({
     id: string;
     correcting: Correcting;
 }) {
-    if (inspectNationalId(id) !== 'invalid_checksum') {
+    if (inspectNationalId(paddedId(id)) !== 'invalid_checksum') {
         return null;
     }
 

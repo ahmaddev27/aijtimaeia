@@ -27,6 +27,13 @@ export function hasValidChecksum(nineDigits: string): boolean {
     return sum % 10 === 0;
 }
 
+/** An id that lost its leading zeros in Excel, padded back to nine digits as the server's import does. */
+export function paddedId(raw: string): string {
+    const digits = toWesternDigits(raw).replace(/\s/g, '');
+
+    return /^\d{1,8}$/.test(digits) ? digits.padStart(9, '0') : raw;
+}
+
 /** Computes the status of a typed id at once, so the form can warn before anything is saved. */
 export function inspectNationalId(raw: string): IdStatus {
     const digits = toWesternDigits(raw).replace(/\s/g, '');

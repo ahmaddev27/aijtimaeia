@@ -60,7 +60,7 @@ final readonly class ImportCorrections
 
     public function cellCount(): int
     {
-        return array_sum(array_map('count', $this->rows));
+        return count($this->cells());
     }
 
     /**

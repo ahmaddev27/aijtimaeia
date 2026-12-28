@@ -30,6 +30,12 @@ it('Q10h: the people of the file are read with one query on the national id key'
     $this->assertAccessPath($query, 'persons', 'uq_persons_national_id', ['range', 'const', 'ref']);
 });
 
+it('Q10h2: the people whose id is kept only as typed are read through the id status index', function () {
+    $query = app(EloquentCaseStudyImportRepository::class)->uncheckedIdsQuery(['x', 'y']);
+
+    $this->assertAccessPath($query, 'persons', 'idx_persons_id_status', ['ref']);
+});
+
 it('Q10i: the studies of those people are counted with one grouped query on the person and status index', function () {
     $query = app(EloquentCaseStudyImportRepository::class)->studyCountsQuery([$this->probe['case_study_person_id'], 1, 2]);
 

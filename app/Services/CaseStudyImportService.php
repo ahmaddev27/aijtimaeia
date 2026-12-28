@@ -119,9 +119,10 @@ class CaseStudyImportService
     private function write(CaseImportPlan $plan, string $hash, int $skipped, CaseImportMode $mode, ImportCorrections $corrections, ImportExclusions $exclusions): CaseImportResult
     {
         $people = $this->writePeople($plan);
-        $this->refuseSameMonth($people, $mode);
         $moment = CarbonImmutable::now();
+        // The numbers come first: their row lock puts imports in a queue, so the next check sees what the one before saved.
         $numbers = $this->numbers->nextBlock($moment, count($plan->rows));
+        $this->refuseSameMonth($people, $mode);
         $import = $this->createImport($hash, count($plan->rows));
 
         $this->imports->insertStudies($this->studyRows($plan, $people, $numbers, $import, $moment, $mode));
@@ -133,7 +134,7 @@ class CaseStudyImportService
     }
 
     /**
-     * Asked again once the people are locked: another import may have saved the same names since the check.
+     * Asked again once the numbers are taken: another import may have saved the same names since the check.
      *
      * @param  list<Person>  $people
      */
@@ -188,37 +189,43 @@ class CaseStudyImportService
      * The registry people of the file, read again with a row lock inside the write transaction: the analysis read
      * them without a lock, and someone may have filled a field since.
      *
-     * @return array<string, Person> by national id
+     * @return array<int, Person> by person id
      */
     private function lockedPeople(CaseImportPlan $plan): array
     {
         $ids = [];
         foreach ($plan->rows as $planned) {
-            $planned->person === null || $ids[] = (string) $planned->person->national_id;
+            $planned->person === null || $ids[] = (int) $planned->person->id;
         }
 
         $locked = [];
-        foreach ($this->imports->personsByNationalIds($ids, lock: true) as $person) {
-            $locked[(string) $person->national_id] = $person;
+        foreach ($this->imports->lockPersons($ids) as $person) {
+            $locked[(int) $person->id] = $person;
         }
 
         return $locked;
     }
 
-    /** @param  array<string, Person>  $locked */
+    /** @param  array<int, Person>  $locked */
     private function person(CaseImportPlanRow $planned, array $locked): Person
     {
         if ($planned->person === null) {
             return $this->people->createFromEntry($planned->personFields, $planned->row->id, $this->confirmedId($planned));
         }
 
-        $current = $locked[(string) $planned->person->national_id] ?? null;
-        ($current === null || $current->trashed()) && throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
+        $current = $locked[(int) $planned->person->id] ?? null;
+        ($current === null || $current->trashed() || ! $this->sameId($current, $planned->person)) && throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
         $fields = $this->guard->compare($current, $planned->row->person)['blanks'];
         $planned->useFile && $fields += $this->guard->overwrites($current, $planned->row->person);
         $fields = $planned->withoutPlaceWhenStudyOnly($fields);
 
         return $fields === [] ? $current : $this->people->update($current, $fields);
+    }
+
+    /** The row was matched by the person's id, so an id changed since the check no longer belongs to the row. */
+    private function sameId(Person $current, Person $checked): bool
+    {
+        return $current->national_id === $checked->national_id && $current->national_id_raw === $checked->national_id_raw;
     }
 
     /**

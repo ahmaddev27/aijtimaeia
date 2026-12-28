@@ -20,10 +20,26 @@ interface CaseStudyImportRepository
      * The people who hold these normalized national ids, a soft-deleted one included.
      *
      * @param  list<string>  $nationalIds
-     * @param  bool  $lock  take the row locks (inside the import transaction)
      * @return Collection<int, Person>
      */
-    public function personsByNationalIds(array $nationalIds, bool $lock = false): Collection;
+    public function personsByNationalIds(array $nationalIds): Collection;
+
+    /**
+     * The people added by hand with one of these ids, whose check digit is off: the id is kept only as it was typed.
+     * A soft-deleted one is included.
+     *
+     * @param  list<string>  $ids  nine digits each
+     * @return Collection<int, Person>
+     */
+    public function personsByUncheckedIds(array $ids): Collection;
+
+    /**
+     * The same people read again with a row lock, inside the import transaction; a soft-deleted one is included.
+     *
+     * @param  list<int>  $personIds
+     * @return Collection<int, Person>
+     */
+    public function lockPersons(array $personIds): Collection;
 
     /**
      * How many live studies each person has: those waiting for a decision, and all the others.
