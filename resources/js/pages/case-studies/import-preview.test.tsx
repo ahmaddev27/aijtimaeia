@@ -178,6 +178,84 @@ describe('ImportPreviewPanel fields to fix the failed cells', () => {
     });
 });
 
+describe('ImportPreviewPanel id the user confirms', () => {
+    const WRONG_DIGIT = '123456789'; // @fake-pii
+
+    function withId(corrections = {}, confirmsId = true, value = WRONG_DIGIT) {
+        const onCorrect = vi.fn();
+        const [first] = PREVIEW.errors;
+
+        render(
+            <ImportPreviewPanel
+                preview={{
+                    ...PREVIEW,
+                    errors: [{ ...first, value }],
+                    errors_total: 1,
+                }}
+                correcting={{
+                    allowed: ALLOWED,
+                    corrections,
+                    onCorrect,
+                    confirmsId,
+                }}
+            />,
+        );
+
+        return onCorrect;
+    }
+
+    it('sends the very id back as confirmed', () => {
+        const onCorrect = withId();
+
+        fireEvent.click(
+            screen.getAllByRole('button', { name: /^الهوية صحيحة/ })[0],
+        );
+
+        expect(onCorrect).toHaveBeenCalledWith(2, 'id_confirmed', WRONG_DIGIT);
+    });
+
+    it('offers it for an id that lost its leading zero in Excel', () => {
+        const onCorrect = withId({}, true, '12345678');
+
+        fireEvent.click(
+            screen.getAllByRole('button', { name: /^الهوية صحيحة/ })[0],
+        );
+
+        expect(onCorrect).toHaveBeenCalledWith(2, 'id_confirmed', '12345678');
+    });
+
+    it('says it is confirmed, and asks again for another number', () => {
+        withId({ 2: { id_confirmed: WRONG_DIGIT } });
+        expect(
+            screen.queryAllByRole('button', { name: /^الهوية صحيحة/ }),
+        ).toHaveLength(0);
+        cleanup();
+
+        withId({
+            2: { id_confirmed: WRONG_DIGIT, national_id: '123456788' }, // @fake-pii
+        });
+        expect(
+            screen.queryAllByRole('button', { name: /^الهوية صحيحة/ }),
+        ).not.toHaveLength(0);
+    });
+
+    it('offers nothing for a number too short to be an id', () => {
+        withId({}, true, '1234');
+
+        expect(
+            screen.queryAllByRole('button', { name: /^الهوية صحيحة/ }),
+        ).toHaveLength(0);
+    });
+
+    it('offers nothing where the page does not take it', () => {
+        withId({}, false);
+
+        expect(
+            screen.queryAllByRole('button', { name: /^الهوية صحيحة/ }),
+        ).toHaveLength(0);
+    });
+});
+
 describe('ImportPreviewPanel rows left out of the import', () => {
     function withExclusion(rows: number[] = []) {
         const onExclude = vi.fn();
@@ -225,6 +303,20 @@ describe('ImportPreviewPanel rows left out of the import', () => {
         );
 
         expect(onExclude).toHaveBeenCalledWith(3);
+    });
+
+    it('leaves every failing row out with one button, each row once', () => {
+        const { onExclude } = withExclusion([3]);
+
+        fireEvent.click(
+            screen.getByRole('button', { name: /^استثناء كل الصفوف الخاطئة/ }),
+        );
+
+        const rows = onExclude.mock.calls.map(([row]) => row);
+        expect(rows).toContain(2);
+        expect(rows).toContain(5);
+        expect(rows).not.toContain(3);
+        expect(new Set(rows).size).toBe(rows.length);
     });
 
     it('moves a row left out from the errors to its own list', () => {

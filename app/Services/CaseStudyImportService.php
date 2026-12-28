@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\CaseStudyStatus;
+use App\Enums\IdStatus;
 use App\Enums\Permission;
 use App\Exceptions\DeletedPersonExistsException;
 use App\Models\CaseStudy;
@@ -25,7 +26,6 @@ use App\Services\Import\CaseStudies\CaseImportResult;
 use App\Services\Import\CaseStudies\ImportCorrections;
 use App\Services\Import\CaseStudies\ImportExclusions;
 use App\Services\Import\Diff\ImportDiffChoices;
-use App\Support\ArabicDate;
 use App\Support\BusinessTime;
 use App\Support\DataVersion;
 use App\Support\OutgoingNumber;
@@ -35,6 +35,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -73,19 +74,18 @@ class CaseStudyImportService
     public function preview(string $path, CaseImportMode $mode, ImportCorrections $corrections, ImportExclusions $exclusions): array
     {
         $hash = $this->hash($path);
-        $before = $this->imports->findByHash($hash);
 
         return [
             'hash' => $hash,
             'token' => $mode->token($hash, $corrections, $exclusions),
-            'plan' => $before === null ? $this->analyze($path, $mode, $corrections, $exclusions) : CaseImportPlan::fileFailed($this->alreadyImported($before)),
+            'plan' => $this->analyze($path, $mode, $corrections, $exclusions),
         ];
     }
 
     /**
      * @param  array<int|string, mixed>  $choices  Excel row number => choice for each row that differs from the registry (#264)
      *
-     * @throws ValidationException when the file or the chosen type and date changed since the preview, the file was imported before, has an error, a differing row has no choice, or another import of the user is running
+     * @throws ValidationException when the file or the chosen type and date changed since the preview, the file has an error, a differing row has no choice, or another import of the user is running
      */
     public function import(string $path, string $expectedHash, array $choices, CaseImportMode $mode, string $token, ImportCorrections $corrections, ImportExclusions $exclusions): CaseImportResult
     {
@@ -107,8 +107,6 @@ class CaseStudyImportService
         hash_equals($mode->token($hash, $corrections, $exclusions), $token) || throw $this->fileError(__('case_study_import.errors.mode_mismatch'));
 
         return DB::transaction(function () use ($path, $hash, $choices, $mode, $corrections, $exclusions): CaseImportResult {
-            $before = $this->imports->findByHash($hash);
-            $before === null || throw $this->fileError($this->alreadyImported($before));
             $plan = $this->analyze($path, $mode, $corrections, $exclusions);
             $plan->ok() || throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
             $chosen = $this->choices->resolve($plan, $choices);
@@ -122,7 +120,9 @@ class CaseStudyImportService
     {
         $people = $this->writePeople($plan);
         $moment = CarbonImmutable::now();
+        // The numbers come first: their row lock puts imports in a queue, so the next check sees what the one before saved.
         $numbers = $this->numbers->nextBlock($moment, count($plan->rows));
+        $this->refuseSameMonth($people, $mode);
         $import = $this->createImport($hash, count($plan->rows));
 
         $this->imports->insertStudies($this->studyRows($plan, $people, $numbers, $import, $moment, $mode));
@@ -131,6 +131,17 @@ class CaseStudyImportService
         DataVersion::bumpAfterCommit();
 
         return new CaseImportResult($import->id, count($numbers), $numbers[0]->display(), $numbers[count($numbers) - 1]->display(), $exclusions->rows);
+    }
+
+    /**
+     * Asked again once the numbers are taken: another import may have saved the same names since the check.
+     *
+     * @param  list<Person>  $people
+     */
+    private function refuseSameMonth(array $people, CaseImportMode $mode): void
+    {
+        $ids = array_map(fn (Person $person): int => (int) $person->getKey(), $people);
+        $this->imports->personsWithStudyIn($ids, $mode->month(), lock: true) === [] || throw $this->fileError(__('case_study_import.errors.same_month_race'));
     }
 
     /**
@@ -178,37 +189,56 @@ class CaseStudyImportService
      * The registry people of the file, read again with a row lock inside the write transaction: the analysis read
      * them without a lock, and someone may have filled a field since.
      *
-     * @return array<string, Person> by national id
+     * @return array<int, Person> by person id
      */
     private function lockedPeople(CaseImportPlan $plan): array
     {
         $ids = [];
         foreach ($plan->rows as $planned) {
-            $planned->person === null || $ids[] = (string) $planned->person->national_id;
+            $planned->person === null || $ids[] = (int) $planned->person->id;
         }
 
         $locked = [];
-        foreach ($this->imports->personsByNationalIds($ids, lock: true) as $person) {
-            $locked[(string) $person->national_id] = $person;
+        foreach ($this->imports->lockPersons($ids) as $person) {
+            $locked[(int) $person->id] = $person;
         }
 
         return $locked;
     }
 
-    /** @param  array<string, Person>  $locked */
+    /** @param  array<int, Person>  $locked */
     private function person(CaseImportPlanRow $planned, array $locked): Person
     {
         if ($planned->person === null) {
-            return $this->people->createFromEntry($planned->personFields, $planned->row->id);
+            return $this->people->createFromEntry($planned->personFields, $planned->row->id, $this->confirmedId($planned));
         }
 
-        $current = $locked[(string) $planned->person->national_id] ?? null;
-        ($current === null || $current->trashed()) && throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
+        $current = $locked[(int) $planned->person->id] ?? null;
+        ($current === null || $current->trashed() || ! $this->sameId($current, $planned->person)) && throw $this->fileError(__('case_study_import.errors.not_valid_anymore'));
         $fields = $this->guard->compare($current, $planned->row->person)['blanks'];
         $planned->useFile && $fields += $this->guard->overwrites($current, $planned->row->person);
         $fields = $planned->withoutPlaceWhenStudyOnly($fields);
 
         return $fields === [] ? $current : $this->people->update($current, $fields);
+    }
+
+    /** The row was matched by the person's id, so an id changed since the check no longer belongs to the row. */
+    private function sameId(Person $current, Person $checked): bool
+    {
+        return $current->national_id === $checked->national_id && $current->national_id_raw === $checked->national_id_raw;
+    }
+
+    /**
+     * An id the user confirmed is stored as the national id too, with its status: the next file then finds the person
+     * by it instead of adding a second one.
+     *
+     * @return array{national_id?: string}
+     */
+    private function confirmedId(CaseImportPlanRow $planned): array
+    {
+        $id = $planned->row->id;
+
+        return $id->status === IdStatus::InvalidChecksum && $id->normalized !== null ? ['national_id' => $id->normalized] : [];
     }
 
     /** A person added or changed by someone else since the check shows as a file error, not on a field the page does not have. */
@@ -222,7 +252,7 @@ class CaseStudyImportService
     private function createImport(string $hash, int $rows): CaseStudyImport
     {
         try {
-            return $this->imports->create(auth()->id(), $hash, $rows);
+            return $this->imports->create(auth()->id(), $this->fingerprint($hash), $rows);
         } catch (UniqueConstraintViolationException) {
             throw $this->fileError(__('case_study_import.errors.already_imported_now'));
         }
@@ -317,7 +347,7 @@ class CaseStudyImportService
             return CaseImportPlan::fileFailed($e->getMessage());
         }
 
-        return $this->analyzer->analyze($sheet, $mode, (bool) auth()->user()?->can(Permission::PersonsCreate->value), (bool) auth()->user()?->can(Permission::PersonsUpdate->value));
+        return $this->analyzer->analyze($sheet, $mode, (bool) auth()->user()?->can(Permission::PersonsCreate->value), (bool) auth()->user()?->can(Permission::PersonsUpdate->value), $corrections);
     }
 
     private function hash(string $path): string
@@ -325,9 +355,13 @@ class CaseStudyImportService
         return hash_file('sha256', $path) ?: throw $this->fileError(__('case_study_import.errors.unreadable'));
     }
 
-    private function alreadyImported(CaseStudyImport $before): string
+    /**
+     * The same file may come back, for another month or after its studies were deleted (owner request 2026-12-28), and
+     * the column is unique: a repeat is stored under a fingerprint of its own. The audit entry keeps the real one.
+     */
+    private function fingerprint(string $hash): string
     {
-        return (string) __('case_study_import.errors.already_imported', ['date' => ArabicDate::date(BusinessTime::fromUtc($before->created_at))]);
+        return $this->imports->findByHash($hash) === null ? $hash : hash('sha256', $hash.'|'.Str::uuid()->toString());
     }
 
     private function fileError(string $message): ValidationException

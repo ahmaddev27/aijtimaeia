@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
-import { fakeNationalId } from '../support/fake-id';
+import {
+    fakeNationalId,
+    fakeNationalIdWithWrongDigit,
+} from '../support/fake-id';
 import { pickOption } from '../support/select';
 import { buildXlsx } from '../support/xlsx';
 
@@ -85,6 +88,45 @@ test.describe('committee import: fix failed cells on the page', () => {
         });
         await expect(importButton).toBeEnabled();
         await importButton.click();
+
+        await expect(page.getByText('تم الاستيراد')).toBeVisible();
+    });
+
+    test('adds a row whose id the user says is right', async ({ page }) => {
+        const header = [
+            'الاسم الرباعي',
+            'رقم الهوية',
+            'المحافظة',
+            'الجهة المرسلة',
+            'الجنس',
+            'الحالة الاجتماعية',
+        ];
+
+        await page.goto('/case-studies/import');
+        await page.locator('#import-type').click();
+        await pickOption(page, 'غير مصروفة');
+        await page.locator('#import-file').setInputFiles({
+            name: 'cases.xlsx',
+            mimeType: XLSX,
+            buffer: buildXlsx('دراسات الحالة', [
+                header,
+                [
+                    'مستورد تجريبي',
+                    fakeNationalIdWithWrongDigit(),
+                    data.governorates.a,
+                    data.committees.a,
+                    'ذكر',
+                    'أعزب',
+                ],
+            ]),
+        });
+        await page.getByRole('button', { name: 'فحص الملف' }).click();
+        await page
+            .getByRole('button', { name: /^الهوية صحيحة/ })
+            .filter({ visible: true })
+            .click();
+        await page.getByRole('button', { name: 'إعادة الفحص' }).click();
+        await page.getByRole('button', { name: 'استيراد 1 دراسة' }).click();
 
         await expect(page.getByText('تم الاستيراد')).toBeVisible();
     });

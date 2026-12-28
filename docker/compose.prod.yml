@@ -84,8 +84,10 @@ services:
       - NET_BIND_SERVICE
     # The only published ports of the whole stack. Docker bypasses UFW for published ports.
     ports:
-      - "80:80"
-      - "443:443"
+      # WEB_BIND_IP: one address of the server to listen on, or empty for every address. Needed when another program
+      # holds 443 on one address only (a VPN's own proxy): on every address Caddy could then not start at all.
+      - "${WEB_BIND_IP:+${WEB_BIND_IP}:}80:80"
+      - "${WEB_BIND_IP:+${WEB_BIND_IP}:}443:443"
     environment:
       # The Caddyfile reads these. A real host name turns on automatic HTTPS and the HTTP redirect;
       # an empty SITE_ADDRESS would silently fall back to plain :80.

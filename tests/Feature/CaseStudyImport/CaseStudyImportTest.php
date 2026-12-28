@@ -15,6 +15,7 @@ use App\Models\Person;
 use App\Models\User;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\OutgoingNumberService;
+use App\Support\BusinessTime;
 use App\Support\DataVersion;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -123,8 +124,8 @@ it('reports a duplicate id on the later row only', function () {
 
 it('warns about a pending study, previous letters and a new person, and lists a value that differs', function () {
     $person = filledPerson(['full_name' => 'اسم مسجل في السجل']);
-    CaseStudy::factory()->create(['person_id' => $person->id]);
-    CaseStudy::factory()->disbursed()->create(['person_id' => $person->id]);
+    CaseStudy::factory()->create(['person_id' => $person->id, 'letter_date' => '2020-01-15']);
+    CaseStudy::factory()->disbursed()->create(['person_id' => $person->id, 'letter_date' => '2020-01-15', 'disbursed_at' => '2020-01-15 10:00:00']);
     $file = importFile([
         Book::newPerson(['national_id' => $person->national_id, 'full_name' => 'اسم مختلف في الملف']),
         Book::newPerson(),
@@ -242,15 +243,65 @@ it('refuses a file that changed after the check', function () {
     expect(CaseStudy::query()->count())->toBe(0);
 });
 
-it('refuses a file imported before and tells the date', function () {
+it('refuses the same names twice in one month and names each row', function () {
+    $user = importer();
+    $file = importFile([Book::newPerson(), Book::newPerson()]);
+    sendFile($user, $file)->assertSessionHasNoErrors();
+
+    $preview = checkFile($user, $file)->assertOk()->assertJsonPath('ok', false)->assertJsonPath('file_errors', []);
+    $errors = collect($preview->json('errors'));
+    sendFile($user, $file)->assertInvalid(['file']);
+
+    expect($errors->pluck('row')->all())->toBe([2, 3])
+        ->and($errors->pluck('column')->unique()->all())->toBe([null])
+        ->and($errors->first()['message'])->toContain('ولا يتكرر الاسم في الشهر نفسه')
+        ->and(CaseStudy::query()->count())->toBe(2)
+        ->and(CaseStudyImport::query()->count())->toBe(1);
+});
+
+it('refuses a name already in the month from another file', function () {
+    $user = importer();
+    $row = Book::newPerson();
+    sendFile($user, importFile([$row]))->assertSessionHasNoErrors();
+
+    $errors = collect(checkFile($user, importFile([Book::newPerson(), $row]))->assertOk()->assertJsonPath('ok', false)->json('errors'));
+
+    expect($errors->pluck('row')->all())->toBe([3]);
+});
+
+it('takes the same file again once its studies were deleted', function () {
     $user = importer();
     $file = importFile([Book::newPerson()]);
     sendFile($user, $file)->assertSessionHasNoErrors();
+    CaseStudy::query()->sole()->delete();
 
-    $preview = checkFile($user, $file)->assertOk()->assertJsonPath('ok', false)->json('file_errors.0');
-    sendFile($user, $file)->assertInvalid(['file']);
+    checkFile($user, $file)->assertOk()->assertJsonPath('ok', true);
+    sendFile($user, $file)->assertSessionHasNoErrors();
 
-    expect($preview)->toContain('استُورد من قبل')->and(CaseStudy::query()->count())->toBe(1);
+    $logged = Activity::query()->where('event', AuditEvent::Imported->value)->get()->map(fn (Activity $entry): mixed => data_get($entry->properties, 'file_sha256'));
+    expect(CaseStudy::query()->count())->toBe(1)
+        ->and(CaseStudyImport::query()->count())->toBe(2)
+        ->and($logged->unique()->all())->toBe([importHash($file)]);
+});
+
+it('takes the same file again in the next month', function () {
+    $user = importer();
+    $file = importFile([Book::newPerson()]);
+    $this->travelTo(CarbonImmutable::parse('2026-03-15 10:00:00', 'UTC'));
+    sendFile($user, $file)->assertSessionHasNoErrors();
+
+    $this->travelTo(CarbonImmutable::parse('2026-04-15 10:00:00', 'UTC'));
+    sendFile($user, $file)->assertSessionHasNoErrors();
+
+    expect(CaseStudy::query()->count())->toBe(2);
+});
+
+it('does not count a rejected study of the month', function () {
+    $person = filledPerson();
+    CaseStudy::factory()->rejected()->create(['person_id' => $person->id, 'letter_date' => BusinessTime::today()->toDateString()]);
+
+    checkFile(importer(), importFile([Book::newPerson(['national_id' => $person->national_id, 'full_name' => $person->full_name])]))
+        ->assertOk()->assertJsonPath('ok', true);
 });
 
 it('continues the outgoing numbers of the same sequence', function () {

@@ -9,6 +9,9 @@ namespace App\Services\Import\CaseStudies;
  */
 final readonly class ImportCorrections
 {
+    /** Not a column: the id of the row, sent back by a user who says it is right although its check digit is not (owner request 2026-12-28). */
+    public const CONFIRMED_ID = 'id_confirmed';
+
     /** @param  array<int, array<string, string|null>>  $rows */
     public function __construct(public array $rows = []) {}
 
@@ -37,6 +40,17 @@ final readonly class ImportCorrections
         return new self(array_diff_key($this->rows, array_flip($exclusions->rows)));
     }
 
+    /**
+     * Whether the user confirmed this very id for the row: a confirmation does not carry over to an id typed later.
+     * Excel drops one leading zero of a real id; a number short of more digits is not an id, so it cannot be confirmed.
+     */
+    public function confirmsId(int $row, ?string $normalized): bool
+    {
+        $confirmed = $this->rows[$row][self::CONFIRMED_ID] ?? null;
+
+        return $normalized !== null && ! str_starts_with($normalized, '00') && $confirmed !== null && CaseImportConverter::nationalId($confirmed)->normalized === $normalized;
+    }
+
     public function isEmpty(): bool
     {
         return $this->rows === [];
@@ -49,7 +63,7 @@ final readonly class ImportCorrections
 
     public function cellCount(): int
     {
-        return array_sum(array_map('count', $this->rows));
+        return count($this->cells());
     }
 
     /**
@@ -65,7 +79,7 @@ final readonly class ImportCorrections
 
         foreach ($rows as $number => $values) {
             ksort($values);
-            foreach ($values as $key => $value) {
+            foreach (array_diff_key($values, [self::CONFIRMED_ID => true]) as $key => $value) {
                 $cells[] = ['row' => $number, 'key' => $key, 'column' => CaseImportColumns::HEADERS[$key] ?? null, 'value' => $value];
             }
         }
@@ -126,7 +140,7 @@ final readonly class ImportCorrections
      */
     private function overlay(array $row, array $cells, array $columns): array
     {
-        foreach ($cells as $key => $value) {
+        foreach (array_diff_key($cells, [self::CONFIRMED_ID => true]) as $key => $value) {
             $index = $columns[$key] ?? throw CaseImportFileException::correctionOutsideFile();
             $row = array_pad($row, $index + 1, null);
             $row[$index] = $value;

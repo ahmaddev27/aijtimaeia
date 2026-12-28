@@ -342,6 +342,7 @@ export default function ImportCaseStudies({
                         correcting={{
                             allowed,
                             corrections,
+                            confirmsId: true,
                             onCorrect: (row, key, text) =>
                                 setCorrections((before) =>
                                     withCorrection(before, row, key, text),
