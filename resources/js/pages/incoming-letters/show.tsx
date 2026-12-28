@@ -11,11 +11,12 @@ import { LetterNames, ProposedTotalsLine } from '@/components/letter-names';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { WordDownloadButton } from '@/components/word-download-button';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { show as studyShow } from '@/routes/case-studies';
-import { index, pdf, show } from '@/routes/incoming-letters';
+import { index, pdf, show, word } from '@/routes/incoming-letters';
 import { show as requestShow } from '@/routes/incoming-letters/requests';
 import type { BreadcrumbItem } from '@/types';
 import { LetterStatusBadge } from './letter-status-badge';
@@ -41,15 +42,20 @@ export default function IncomingLetterShow({ letter }: Props) {
                     actions={
                         <>
                             {canPrint && (
-                                <DownloadButton
-                                    href={pdf.url(letter.id)}
-                                    newTab
-                                    variant="outline"
-                                    icon={actionIcons.print}
-                                    className="min-h-11"
-                                >
-                                    طباعة PDF
-                                </DownloadButton>
+                                <>
+                                    <DownloadButton
+                                        href={pdf.url(letter.id)}
+                                        newTab
+                                        variant="outline"
+                                        icon={actionIcons.print}
+                                        className="min-h-11"
+                                    >
+                                        طباعة PDF
+                                    </DownloadButton>
+                                    <WordDownloadButton
+                                        href={word.url(letter.id)}
+                                    />
+                                </>
                             )}
                             <Button
                                 asChild

@@ -9,6 +9,7 @@ use App\Services\SettingsService;
 use App\Services\Word\CorrespondenceWordRenderer;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\WordFile;
 
 uses(RefreshDatabase::class);
 
@@ -33,54 +34,21 @@ function wordLetter(CorrespondenceKind $kind, string $reason = 'سبب تجري�
     );
 }
 
-/** @return array<string, string> the parts of the Word file by name */
+/** @return array<string, string> */
 function wordParts(CorrespondenceData $data): array
 {
-    $path = tempnam(sys_get_temp_dir(), 'word-test');
-    file_put_contents($path, app(CorrespondenceWordRenderer::class)->render($data));
-    $zip = new ZipArchive;
-    expect($zip->open($path))->toBeTrue();
-    $parts = [];
-
-    for ($index = 0; $index < $zip->numFiles; $index++) {
-        $parts[(string) $zip->getNameIndex($index)] = (string) $zip->getFromIndex($index);
-    }
-
-    $zip->close();
-    unlink($path);
-
-    return $parts;
-}
-
-function wordXml(string $part): DOMDocument
-{
-    $xml = new DOMDocument;
-    expect($xml->loadXML($part))->toBeTrue();
-
-    return $xml;
-}
-
-/** @return list<string> the text of every paragraph that has one */
-function wordTexts(string $document): array
-{
-    $texts = [];
-
-    foreach (wordXml($document)->getElementsByTagName('p') as $paragraph) {
-        $texts[] = trim($paragraph->textContent);
-    }
-
-    return array_values(array_filter($texts, fn (string $text): bool => $text !== ''));
+    return WordFile::parts(app(CorrespondenceWordRenderer::class)->render($data));
 }
 
 it('packs well-formed parts that name each other', function (CorrespondenceKind $kind) {
     $parts = wordParts(wordLetter($kind));
 
     expect(array_keys($parts))->toBe(['[Content_Types].xml', '_rels/.rels', 'word/document.xml', 'word/styles.xml', 'word/_rels/document.xml.rels']);
-    array_map(wordXml(...), $parts);
+    array_map(WordFile::xml(...), $parts);
 })->with([CorrespondenceKind::Individual, CorrespondenceKind::Group]);
 
 it('writes the individual letter in the order of the form of the office', function () {
-    expect(wordTexts(wordParts(wordLetter(CorrespondenceKind::Individual))['word/document.xml']))->toBe([
+    expect(WordFile::texts(wordParts(wordLetter(CorrespondenceKind::Individual))['word/document.xml']))->toBe([
         'اليوم : الاثنين',
         'التاريخ : 2030-03-04',
         'الأخ المناضل / مستلم تجريبي',
@@ -98,7 +66,7 @@ it('writes the individual letter in the order of the form of the office', functi
 
 it('writes the table of a group letter from right to left with a repeated heading', function () {
     $document = wordParts(wordLetter(CorrespondenceKind::Group))['word/document.xml'];
-    $texts = wordTexts($document);
+    $texts = WordFile::texts($document);
 
     expect($texts)->toContain('الصفة')->toContain('مهمة تجريبية')->toContain('الإجمالي')->toContain('201 شيكل')
         ->and(implode("\n", $texts))->toContain('الواردة أسماؤهم من لجنة تجريبية في الكشف المرفق')
@@ -110,13 +78,13 @@ it('leaves three dotted lines when the letter has no reason', function () {
     $document = wordParts(wordLetter(CorrespondenceKind::Individual, reason: ''))['word/document.xml'];
 
     expect(substr_count($document, '<w:bottom w:val="dotted"'))->toBe(3)
-        ->and(implode("\n", wordTexts($document)))->toContain('حيث أنه يمر بالوضع التالي:');
+        ->and(implode("\n", WordFile::texts($document)))->toContain('حيث أنه يمر بالوضع التالي:');
 });
 
 it('keeps a text with markup or control characters readable', function () {
     $document = wordParts(wordLetter(CorrespondenceKind::Individual, "أ & ب <b>\u{1}", 'اسم "تجريبي" <i>'))['word/document.xml'];
 
-    expect(implode("\n", wordTexts($document)))->toContain('بأ & ب <b>.')->toContain('للأخ / اسم "تجريبي" <i> صاحب');
+    expect(implode("\n", WordFile::texts($document)))->toContain('بأ & ب <b>.')->toContain('للأخ / اسم "تجريبي" <i> صاحب');
 });
 
 it('carries the uploaded letterhead, else leaves its space', function () {

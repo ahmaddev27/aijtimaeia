@@ -28,4 +28,10 @@ final readonly class GovernorateLetterDocument
     {
         return $this->proposedTotals !== [];
     }
+
+    /** «40 دولار - 300 شيكل»: one total per currency; null when the letter has no proposals. */
+    public function totalLine(): ?string
+    {
+        return $this->hasProposals() ? implode(' - ', $this->proposedTotals) : null;
+    }
 }

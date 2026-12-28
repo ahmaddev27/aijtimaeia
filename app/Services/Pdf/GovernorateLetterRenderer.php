@@ -19,6 +19,7 @@ final class GovernorateLetterRenderer
         private readonly Config $config,
         private readonly LetterPhraseBuilder $phrases,
         private readonly CaseStudyLetterRenderer $letter,
+        private readonly GovernorateLetterPhraseBuilder $sentences,
     ) {}
 
     /** The document HTML before conversion (also what the tests inspect). */
@@ -27,6 +28,7 @@ final class GovernorateLetterRenderer
         return $this->views->make('pdf.governorate-letter', [
             'document' => $document,
             'phrases' => $this->phrases,
+            'request' => $this->sentences->request($document),
             'date' => ArabicDate::date($document->letterDate),
             'fontFamily' => self::FONT_FAMILY,
             'fontSize' => (int) $this->config->get('letter.font_size_pt'),

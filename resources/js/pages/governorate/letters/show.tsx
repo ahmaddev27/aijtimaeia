@@ -11,10 +11,11 @@ import { LetterNames, ProposedTotalsLine } from '@/components/letter-names';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { WordDownloadButton } from '@/components/word-download-button';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { formatDate, formatDateTime } from '@/lib/format';
-import { index, pdf, show } from '@/routes/governorate/letters';
+import { index, pdf, show, word } from '@/routes/governorate/letters';
 import type { BreadcrumbItem } from '@/types';
 import type { LetterDetail } from './types';
 
@@ -44,6 +45,7 @@ export default function GovernorateLetterShow({ letter }: Props) {
                             >
                                 طباعة PDF
                             </DownloadButton>
+                            <WordDownloadButton href={word.url(letter.id)} />
                             <Button asChild variant="outline" className="min-h-11">
                                 <Link href={index()}>
                                     <ActionIcon name="back" />

@@ -14,6 +14,7 @@
         .parties { font-weight: bold; margin: 6px 0; }
         .parties div { margin: 2px 0; }
         .subject { font-weight: bold; font-size: {{ $fontSize + 2 }}pt; text-align: center; margin: 10px 0; }
+        .request { margin: 8px 0; text-align: justify; }
         .note { margin: 8px 0; }
         table.names { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: {{ $fontSize - 3 }}pt; border: 2px solid #000; }
         table.names th, table.names td { border: 1px solid #000; padding: 6px 5px; text-align: center; font-weight: bold; color: #000; background-color: #FFFFFF; }
@@ -46,6 +47,8 @@
 
 <div class="subject">{{ __('governorate_letters.pdf.subject') }}</div>
 
+<div class="request">{{ $request }}</div>
+
 @if ($document->note)
 <div class="note">{{ __('governorate_letters.pdf.note') }} : {{ $document->note }}</div>
 @endif
@@ -76,7 +79,7 @@
 </table>
 
 @if ($document->hasProposals())
-<div class="totals">{{ __('governorate_letters.proposal.total') }} : {{ implode(' - ', $document->proposedTotals) }}</div>
+<div class="totals">{{ __('governorate_letters.proposal.total') }} : {{ $document->totalLine() }}</div>
 @endif
 
 <div class="signature">

@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\IncomingLetterController;
-use App\Http\Controllers\IncomingLetterPdfController;
+use App\Http\Controllers\IncomingLetterFileController;
 use Illuminate\Support\Facades\Route;
 
 // The letters the governorates sent to the committee (#255). They hold names and id numbers. Opening a letter records
@@ -14,6 +14,8 @@ Route::middleware(['auth', 'throttle:incoming-letters'])->prefix('incoming-lette
             ->whereNumber(['letter', 'memberRequest'])->name('requests.show');
     });
 
-    Route::get('{letter}/pdf', IncomingLetterPdfController::class)
-        ->middleware('permission:governorate_letters.print')->whereNumber('letter')->name('pdf');
+    Route::middleware('permission:governorate_letters.print')->group(function () {
+        Route::get('{letter}/pdf', [IncomingLetterFileController::class, 'pdf'])->whereNumber('letter')->name('pdf');
+        Route::get('{letter}/word', [IncomingLetterFileController::class, 'word'])->whereNumber('letter')->name('word');
+    });
 });

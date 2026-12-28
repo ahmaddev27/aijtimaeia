@@ -1,0 +1,1 @@
+<w:sectPr><w:pgSz w:w="{{ $pageWidth }}" w:h="{{ $pageHeight }}"/><w:pgMar w:top="850" w:right="{{ $sideMargin }}" w:bottom="850" w:left="{{ $sideMargin }}" w:header="425" w:footer="425" w:gutter="0"/><w:bidi/></w:sectPr>

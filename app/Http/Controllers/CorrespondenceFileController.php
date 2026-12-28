@@ -8,6 +8,7 @@ use App\Models\Correspondence;
 use App\Services\Audit\AuditLogger;
 use App\Services\Correspondences\CorrespondenceDocumentService;
 use App\Services\Export\ExportConcurrencyGuard;
+use App\Services\Word\WordPackageBuilder;
 use Closure;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -18,8 +19,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class CorrespondenceFileController extends Controller
 {
     private const AUDIT_TABLE = 'correspondence';
-
-    private const WORD_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
     public function __construct(
         private readonly CorrespondenceDocumentService $documents,
@@ -34,7 +33,7 @@ class CorrespondenceFileController extends Controller
 
     public function word(PrintCorrespondenceRequest $request): StreamedResponse
     {
-        return $this->stream($request, 'docx', self::WORD_TYPE, 'attachment', $this->documents->word(...));
+        return $this->stream($request, 'docx', WordPackageBuilder::CONTENT_TYPE, 'attachment', $this->documents->word(...));
     }
 
     /** @param  Closure(Correspondence): string  $build */
