@@ -35,7 +35,7 @@ final class MemberRequestPresenter
 
         return [
             ...$this->row($request),
-            'national_id' => $request->person?->national_id,
+            'national_id' => $request->person->national_id ?? $request->person?->national_id_raw,
             'region' => $regionId === null ? null : ($this->lookups->regions()[$regionId][0] ?? null),
             'gender_label' => $request->gender->label(),
             'birth_date' => $request->birth_date?->format('Y-m-d'),

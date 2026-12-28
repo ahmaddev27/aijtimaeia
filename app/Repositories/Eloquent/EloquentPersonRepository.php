@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\IdStatus;
 use App\Models\Governorate;
 use App\Models\MemberRequest;
 use App\Models\Person;
@@ -43,6 +44,17 @@ class EloquentPersonRepository implements PersonRepository
         return Person::withTrashed()->where('national_id', $nationalId)->first();
     }
 
+    public function findByUncheckedId(string $nationalId): ?Person
+    {
+        // The raw id has no index of its own; the status index narrows the read to the few failed ids.
+        return Person::withTrashed()
+            ->where('id_status', IdStatus::InvalidChecksum->value)
+            ->where('national_id_raw', $nationalId)
+            ->orderBy('deleted_at')
+            ->orderBy('id')
+            ->first();
+    }
+
     public function activeIdInGovernorateByNationalId(string $nationalId, int $governorateId): ?int
     {
         $id = Person::query()
@@ -59,6 +71,17 @@ class EloquentPersonRepository implements PersonRepository
             ->select(['id', 'national_id', 'full_name', 'gender', 'birth_date', 'marital_status', 'address', 'phone_primary', 'governorate_id', 'sector_id', 'region_id', 'org_task_id'])
             ->whereIn('national_id', $nationalIds)
             ->where('governorate_id', $governorateId)
+            ->get();
+    }
+
+    public function uncheckedInGovernorateByNationalIds(array $nationalIds, int $governorateId): Collection
+    {
+        return Person::query()
+            ->select(['id', 'national_id', 'national_id_raw', 'full_name', 'gender', 'birth_date', 'marital_status', 'address', 'phone_primary', 'governorate_id', 'sector_id', 'region_id', 'org_task_id'])
+            ->where('id_status', IdStatus::InvalidChecksum->value)
+            ->whereIn('national_id_raw', $nationalIds)
+            ->where('governorate_id', $governorateId)
+            ->orderBy('id')
             ->get();
     }
 

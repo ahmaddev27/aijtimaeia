@@ -16,6 +16,9 @@ interface PersonRepository
     /** The person with this national id, a soft-deleted one included. */
     public function findByNationalId(string $nationalId): ?Person;
 
+    /** The person stored with this id although it fails the check digit, a live one first, a soft-deleted one included. */
+    public function findByUncheckedId(string $nationalId): ?Person;
+
     /** The id of the person with this national id when not soft-deleted and in the governorate; one indexed read. */
     public function activeIdInGovernorateByNationalId(string $nationalId, int $governorateId): ?int;
 
@@ -28,6 +31,14 @@ interface PersonRepository
      * @return Collection<int, Person>
      */
     public function activeInGovernorateByNationalIds(array $nationalIds, int $governorateId): Collection;
+
+    /**
+     * The same people by an id stored as typed because it fails the check digit, the oldest record first.
+     *
+     * @param  list<string>  $nationalIds
+     * @return Collection<int, Person>
+     */
+    public function uncheckedInGovernorateByNationalIds(array $nationalIds, int $governorateId): Collection;
 
     /** Whether the person is not soft-deleted and sits in the governorate. */
     public function isActiveInGovernorate(int $personId, int $governorateId): bool;

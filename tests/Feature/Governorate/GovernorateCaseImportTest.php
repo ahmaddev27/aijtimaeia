@@ -6,6 +6,7 @@ use App\Enums\DataReviewStatus;
 use App\Enums\DataReviewType;
 use App\Enums\Gender;
 use App\Enums\HousingType;
+use App\Enums\IdStatus;
 use App\Enums\MaritalStatus;
 use App\Enums\MemberRequestSource;
 use App\Enums\MemberRequestStatus;
@@ -328,6 +329,16 @@ it('skips an id outside the governorate, by default and by choice, and never let
 
     expect(MemberRequest::query()->sole()->person_id)->toBe($good->id)
         ->and($other->fresh()->full_name)->toBe($other->full_name);
+});
+
+it('imports a case of its own person whose id is kept as typed', function () {
+    $account = Kit::account();
+    $id = FakeNationalId::withChecksum(false);
+    $person = gcPerson($account, ['national_id' => null, 'national_id_raw' => $id, 'id_status' => IdStatus::InvalidChecksum]);
+
+    gcSend($account, gcFile([gcRow($person, ['national_id' => $id])]))->assertSessionHasNoErrors();
+
+    expect(MemberRequest::query()->sole()->person_id)->toBe($person->id);
 });
 
 it('refuses the save while a differing row has no choice, and writes nothing', function () {

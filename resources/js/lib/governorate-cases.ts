@@ -9,7 +9,8 @@ import { lookup } from '@/routes/governorate/cases';
 import { preview as previewRoute } from '@/routes/governorate/cases/import';
 
 /** What the registry holds of the person, shown read-only on the add-case form. */
-export type CaseLookup = {
+export type RegistryCasePerson = {
+    outside: false;
     full_name: string;
     gender: string | null;
     birth_date: string | null;
@@ -20,6 +21,15 @@ export type CaseLookup = {
     /** The registry lacks these, so the form asks for them. */
     missing: ('gender' | 'marital_status')[];
 };
+
+/** Nobody in the registry holds the id: the form asks for the person's data. */
+export type OutsideCasePerson = {
+    outside: true;
+    /** The id does not pass the check digit. */
+    unchecked_id: boolean;
+};
+
+export type CaseLookup = RegistryCasePerson | OutsideCasePerson;
 
 export type CaseImportResult = {
     count: number;

@@ -2,9 +2,11 @@
 
 use App\Enums\Gender;
 use App\Enums\HousingType;
+use App\Enums\IdStatus;
 use App\Enums\MaritalStatus;
 use App\Enums\MemberRequestSource;
 use App\Enums\MemberRequestStatus;
+use App\Enums\PersonSource;
 use App\Models\Governorate;
 use App\Models\GovernorateLetter;
 use App\Models\MemberRequest;
@@ -15,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
+use Tests\Support\FakeNationalId;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\GovernorateTestKit as Kit;
 use Tests\Support\IntakeTestKit;
@@ -53,6 +56,26 @@ function caseForm(Person $person, array $extra = []): array
     ];
 }
 
+/**
+ * What the form posts for someone the registry does not hold.
+ *
+ * @param  array<string, mixed>  $extra
+ * @return array<string, mixed>
+ */
+function outsideCaseForm(string $nationalId, array $extra = []): array
+{
+    return [
+        'national_id' => $nationalId,
+        'full_name' => 'فلان الفلاني',
+        'gender' => Gender::Female->value,
+        'marital_status' => MaritalStatus::Widowed->value,
+        'family_size' => 3,
+        'housing_type' => HousingType::Owned->value,
+        'case_description' => 'وصف حالة تجريبي',
+        ...$extra,
+    ];
+}
+
 it('shows the registry data of a person of the own governorate', function () {
     $account = Kit::account();
     $person = structurePerson($account, ['address' => 'عنوان تجريبي']);
@@ -66,17 +89,109 @@ it('shows the registry data of a person of the own governorate', function () {
     expect($response->headers->get('Cache-Control'))->toContain('no-store');
 });
 
-it('answers an unknown id and an id of another governorate with the same clear message', function () {
+it('refuses an id held outside the governorate without a name, and a text that is not an id', function () {
     $account = Kit::account();
     $other = Person::factory()->create(['governorate_id' => Governorate::factory()]);
-    $message = __('governorate_cases.errors.not_in_governorate');
+    $unplaced = Person::factory()->create(['governorate_id' => null]);
+    $deleted = structurePerson($account);
+    $deleted->delete();
+    $this->actingAs($account);
 
-    $this->actingAs($account)->postJson(route('governorate.cases.lookup'), ['national_id' => $other->national_id])
-        ->assertStatus(422)->assertJsonPath('errors.national_id.0', $message);
-    $this->postJson(route('governorate.cases.lookup'), ['national_id' => Person::factory()->make()->national_id])
-        ->assertStatus(422)->assertJsonPath('errors.national_id.0', $message);
+    foreach ([$other, $unplaced, $deleted] as $holder) {
+        $response = $this->postJson(route('governorate.cases.lookup'), ['national_id' => $holder->national_id])
+            ->assertStatus(422)->assertJsonPath('errors.national_id.0', __('governorate_cases.errors.held_elsewhere'));
+        expect($response->getContent())->not->toContain((string) json_encode($holder->full_name));
+        $this->post(route('governorate.cases.store'), outsideCaseForm((string) $holder->national_id))->assertSessionHasErrors('national_id');
+    }
     $this->postJson(route('governorate.cases.lookup'), ['national_id' => 'abc'])
-        ->assertStatus(422)->assertJsonPath('errors.national_id.0', $message);
+        ->assertStatus(422)->assertJsonPath('errors.national_id.0', __('governorate_cases.errors.invalid_id'));
+
+    expect(MemberRequest::query()->count())->toBe(0)
+        ->and(Person::withTrashed()->count())->toBe(3);
+});
+
+it('tells the form that nobody in the structure holds the id, and stores nothing', function () {
+    $this->actingAs(Kit::account());
+
+    $this->postJson(route('governorate.cases.lookup'), ['national_id' => FakeNationalId::withChecksum()])
+        ->assertOk()->assertExactJson(['outside' => true, 'unchecked_id' => false]);
+    $this->postJson(route('governorate.cases.lookup'), ['national_id' => FakeNationalId::withChecksum(false)])
+        ->assertOk()->assertExactJson(['outside' => true, 'unchecked_id' => true]);
+
+    expect(Person::query()->count())->toBe(0);
+});
+
+it('adds someone from outside the structure to the governorate of the account together with the case', function () {
+    $account = Kit::account();
+    $id = FakeNationalId::withChecksum();
+
+    $this->actingAs($account)->post(route('governorate.cases.store'), outsideCaseForm($id, [
+        'birth_date' => '1980-05-01', 'address' => 'عنوان تجريبي', 'governorate_id' => 999, 'is_leadership' => true,
+    ]))->assertSessionHasNoErrors()->assertRedirect();
+
+    $person = Person::query()->where('national_id', $id)->sole();
+    $case = MemberRequest::query()->sole();
+    expect($person->source)->toBe(PersonSource::Manual)
+        ->and($person->governorate_id)->toBe($account->governorate_id)
+        ->and($person->full_name)->toBe('فلان الفلاني')
+        ->and($person->gender)->toBe(Gender::Female)
+        ->and($person->is_leadership)->toBeFalse()
+        ->and($person->created_by)->toBe($account->id)
+        ->and($case->person_id)->toBe($person->id)
+        ->and($case->status)->toBe(MemberRequestStatus::Approved)
+        ->and($case->source)->toBe(MemberRequestSource::Manual)
+        ->and($case->full_name)->toBe('فلان الفلاني')
+        ->and($case->gender)->toBe(Gender::Female)
+        ->and($case->marital_status)->toBe(MaritalStatus::Widowed)
+        ->and($case->birth_date?->format('Y-m-d'))->toBe('1980-05-01')
+        ->and($case->address)->toBe('عنوان تجريبي')
+        ->and(Activity::query()->where('subject_type', Person::class)->where('subject_id', $person->id)->where('event', 'created')->count())->toBe(1);
+});
+
+it('takes its own person when another governorate holds the same failed id', function () {
+    $account = Kit::account();
+    $id = FakeNationalId::withChecksum(false);
+    $failed = ['national_id' => null, 'national_id_raw' => $id, 'id_status' => IdStatus::InvalidChecksum];
+    Person::factory()->create(['governorate_id' => Governorate::factory(), ...$failed]);
+    $own = structurePerson($account, $failed);
+
+    $this->actingAs($account)->post(route('governorate.cases.store'), outsideCaseForm($id))->assertSessionHasNoErrors();
+
+    expect(MemberRequest::query()->sole()->person_id)->toBe($own->id)->and(Person::query()->count())->toBe(2);
+});
+
+it('asks for the name, gender and marital status of someone from outside the structure', function () {
+    $this->actingAs(Kit::account())->post(route('governorate.cases.store'), outsideCaseForm(FakeNationalId::withChecksum(), [
+        'full_name' => ' ', 'gender' => '', 'marital_status' => null,
+    ]))->assertSessionHasErrors(['full_name', 'gender', 'marital_status']);
+
+    expect(Person::query()->count())->toBe(0)->and(MemberRequest::query()->count())->toBe(0);
+});
+
+it('leaves no person behind when the typed phone is refused', function () {
+    $this->actingAs(Kit::account())->post(route('governorate.cases.store'), outsideCaseForm(FakeNationalId::withChecksum(), ['phone_primary' => '12']))
+        ->assertSessionHasErrors('phone_primary');
+
+    expect(Person::query()->count())->toBe(0)->and(MemberRequest::query()->count())->toBe(0);
+});
+
+it('keeps an id that fails the check digit as typed, finds it the next time and shows it on the case', function () {
+    $account = Kit::account();
+    $id = FakeNationalId::withChecksum(false);
+
+    $this->actingAs($account)->post(route('governorate.cases.store'), outsideCaseForm($id))->assertSessionHasNoErrors();
+    $person = Person::query()->sole();
+    expect($person->id_status)->toBe(IdStatus::InvalidChecksum)->and($person->national_id_raw)->toBe($id);
+
+    $this->get(route('governorate.member-requests.show', MemberRequest::query()->sole()))
+        ->assertInertia(fn (Assert $page) => $page->where('memberRequest.national_id', $id));
+    $this->post(route('governorate.cases.store'), outsideCaseForm($id))
+        ->assertSessionHasErrors(['national_id' => __('governorate_cases.errors.open_request')]);
+
+    $this->flushSession();
+    $this->actingAs(Kit::account())->postJson(route('governorate.cases.lookup'), ['national_id' => $id])
+        ->assertStatus(422)->assertJsonPath('errors.national_id.0', __('governorate_cases.errors.held_elsewhere'));
+    expect(Person::query()->count())->toBe(1);
 });
 
 it('asks only for the gender and marital status the registry lacks', function () {

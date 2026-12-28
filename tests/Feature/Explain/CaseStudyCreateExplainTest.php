@@ -22,3 +22,17 @@ it('reads the pending studies of a person through the person and status index', 
     $this->assertNoFullScan($sql, $bindings);
     $this->assertUsesIndex($sql, 'idx_case_studies_person_status', $bindings);
 });
+
+it('finds an id kept as typed through the id status index', function () {
+    $sql = 'select * from persons where id_status = ? and national_id_raw = ? order by deleted_at, id limit 1';
+    $bindings = ['invalid_checksum', 'x'];
+
+    $this->assertNoFullScan($sql, $bindings);
+    $this->assertUsesIndex($sql, 'idx_persons_id_status', $bindings);
+});
+
+it('finds the ids of one governorate kept as typed without a full scan', function () {
+    $sql = 'select id from persons where id_status = ? and national_id_raw in (?, ?) and governorate_id = ? and deleted_at is null order by id';
+
+    $this->assertNoFullScan($sql, ['invalid_checksum', 'x', 'y', 1]);
+});
