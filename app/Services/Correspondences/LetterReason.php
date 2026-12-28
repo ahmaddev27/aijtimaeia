@@ -11,6 +11,8 @@ use App\Services\Pdf\CorrespondencePhraseBuilder;
  */
 final class LetterReason
 {
+    private const INTRODUCTION = 'الوضع التالي: ';
+
     /** «يعاني من» or «يمر بـ» at the start of a typed text; only the first is followed by a space or by nothing. */
     private const TYPED_LEAD = '/^(?:[يت]عاني\s+من(?:\s+|$)|[يت]مر\s+ب(?:ـ+\s*)?)/u';
 
@@ -27,7 +29,20 @@ final class LetterReason
 
         $rest = self::afterSuffering($text);
 
-        return $rest === null ? 'الوضع التالي: '.$text : $rest;
+        return $rest === null ? self::INTRODUCTION.$text : $rest;
+    }
+
+    /**
+     * The reason of a stored letter as from() makes it now. Letters made before 2026-12-28 hold «الوضع التالي: يمر بـ ...»,
+     * which would repeat the «يمر» of the sentence.
+     */
+    public static function stored(?string $reason): ?string
+    {
+        if ($reason === null || ! str_starts_with($reason, self::INTRODUCTION)) {
+            return $reason;
+        }
+
+        return self::afterSuffering(substr($reason, strlen(self::INTRODUCTION))) ?? $reason;
     }
 
     /**

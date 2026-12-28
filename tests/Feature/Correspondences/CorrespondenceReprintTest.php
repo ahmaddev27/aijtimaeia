@@ -249,6 +249,17 @@ it('names the sending parties of a group letter, each once', function (array $se
     'a committee alone' => [['لجنة تجريبية', 'لجنة تجريبية'], 'لجنة تجريبية'],
 ]);
 
+it('names the sender between brackets on an individual letter, or the governorate of the study', function (?string $sender, string $expected) {
+    $study = Corr::study(Governorate::factory()->create(['name' => 'السهل']));
+    DB::table('case_studies')->where('id', $study->id)->update(['sender_name' => $sender]);
+    test()->actingAs(Corr::user())->post(route('correspondences.store'), ['kind' => 'individual', 'study_ids' => [$study->id]])->assertSessionHasNoErrors();
+
+    expect(letterHtml(Correspondence::query()->sole()))->toContain("( {$expected} )");
+})->with([
+    'a committee' => ['لجنة تجريبية', 'لجنة تجريبية'],
+    'nobody' => [null, 'محافظة السهل'],
+]);
+
 it('fills the role of a line that was stored without one from the registry, and keeps one emptied by hand', function () {
     $letter = groupLetter();
     $lines = DB::table('correspondence_case_studies')->where('correspondence_id', $letter->id)->orderBy('id')->get();

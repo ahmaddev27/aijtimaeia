@@ -28,6 +28,15 @@ it('turns a case description into the reason of the letter', function (?string $
     'only punctuation' => ['...', CorrespondencePhraseBuilder::DEFAULT_REASON],
 ]);
 
+it('drops the introduction an old letter holds before «يمر بـ»', function (?string $stored, ?string $printed) {
+    expect(LetterReason::stored($stored))->toBe($printed);
+})->with([
+    'an old reason' => ['الوضع التالي: يمر بظروف صعبة', 'ظروف صعبة'],
+    'an introduced description' => ['الوضع التالي: أسرة بلا دخل', 'الوضع التالي: أسرة بلا دخل'],
+    'a plain reason' => ['مرض مزمن', 'مرض مزمن'],
+    'nothing' => [null, null],
+]);
+
 it('keeps a description of 5000 characters whole', function () {
     $text = str_repeat('أ', 5000);
 

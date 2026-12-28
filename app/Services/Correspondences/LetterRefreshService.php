@@ -121,7 +121,7 @@ class LetterRefreshService
         $columns = $this->letterChanges($letter, $line, $study, $before);
 
         // The letter reads the sender from the study when it is printed, so a new one leaves nothing to write here.
-        $sentByAnother = trim((string) $study->sender_name) !== trim((string) $before->sender_name);
+        $sentByAnother = self::sentBy($study) !== self::sentBy($before);
 
         if ($line === [] && $columns === [] && $letter->covers($study->disbursed_at)) {
             return $sentByAnother ? $letter->number : null;
@@ -136,6 +136,14 @@ class LetterRefreshService
         $this->record($letter, $study, $line, $columns);
 
         return $sentByAnother || $this->printsDifferently($letter, $line, $columns) ? $letter->number : null;
+    }
+
+    /** What a letter names as the sending party: the sender, or without one the governorate of the study. */
+    private static function sentBy(CaseStudy $study): string|int|null
+    {
+        $sender = trim((string) $study->sender_name);
+
+        return $sender === '' ? $study->governorate_id : $sender;
     }
 
     /** @return array{task?: string|null} the role to write, when the one on the letter is still the system's */
@@ -178,7 +186,7 @@ class LetterRefreshService
         $reason = LetterReason::from($study->case_description);
 
         // A reason that is not the text made from the old description was written by hand, and stays.
-        if ($reason !== $letter->reason && $letter->reason === LetterReason::from($before->case_description)) {
+        if ($reason !== $letter->reason && LetterReason::stored($letter->reason) === LetterReason::from($before->case_description)) {
             $changes['reason'] = $reason;
         }
 

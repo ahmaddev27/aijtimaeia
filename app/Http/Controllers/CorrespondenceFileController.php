@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\ExportLimitReached;
 use App\Http\Requests\Correspondences\PrintCorrespondenceRequest;
-use App\Models\Correspondence;
 use App\Services\Audit\AuditLogger;
 use App\Services\Correspondences\CorrespondenceDocumentService;
 use App\Services\Export\ExportConcurrencyGuard;
@@ -37,7 +36,6 @@ class CorrespondenceFileController extends Controller
         return $this->stream($request, 'docx', self::WORD_TYPE, 'attachment', $this->documents->word(...));
     }
 
-    /** @param  Closure(Correspondence): string  $build */
     private function stream(PrintCorrespondenceRequest $request, string $format, string $type, string $disposition, Closure $build): StreamedResponse
     {
         $letter = $this->documents->find($request->correspondenceId());

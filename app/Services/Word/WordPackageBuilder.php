@@ -87,7 +87,9 @@ final class WordPackageBuilder
                 $zip->addFromString($name, $content);
             }
 
-            $zip->close();
+            if (! $zip->close()) {
+                throw new RuntimeException('Cannot write the temporary Word file.');
+            }
 
             return (string) file_get_contents($path);
         } finally {

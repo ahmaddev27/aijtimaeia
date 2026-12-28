@@ -61,7 +61,7 @@ class CorrespondenceDocumentService
             currency: $letter->currency,
             totalAmount: $letter->total_amount,
             governorateName: $letter->governorate_name,
-            reason: $letter->reason,
+            reason: LetterReason::stored($letter->reason),
             lines: $this->lines($letter, $rows),
             showGovernorate: self::mixesGovernorates($letter, $rows),
             originGovernorates: $governorates,
@@ -142,6 +142,25 @@ class CorrespondenceDocumentService
         return [array_values(array_unique($governorates)), array_values(array_unique($senders))];
     }
 
+    /**
+     * The party an individual letter names between brackets; like in a group letter, a study without a sender counts for
+     * its own governorate.
+     *
+     * @param  array{governorate_id: int|null, sender_name: string|null}  $row
+     */
+    private function sender(Correspondence $letter, array $row): string
+    {
+        $sender = trim((string) $row['sender_name']);
+
+        if ($sender !== '' || $letter->kind !== CorrespondenceKind::Individual) {
+            return $sender;
+        }
+
+        $governorate = $this->lookups->governorates()[(int) $row['governorate_id']] ?? '';
+
+        return $governorate === '' ? '' : 'محافظة '.self::withoutNoun($governorate);
+    }
+
     /** A name may be written «محافظة س»; the letter says the noun once for all of them. */
     private static function withoutNoun(string $sender): string
     {
@@ -183,7 +202,7 @@ class CorrespondenceDocumentService
             amount: $row['amount'],
             currency: Currency::from($row['currency']),
             governorate: $row['governorate_id'] === null ? null : ($names[$row['governorate_id']] ?? null),
-            sender: $row['sender_name'],
+            sender: $this->sender($letter, $row),
         ), $rows);
     }
 }
