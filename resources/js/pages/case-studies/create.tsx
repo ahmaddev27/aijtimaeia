@@ -123,6 +123,9 @@ function initialPhase(prefill: LookupResult | null): Phase {
     return prefill?.state === 'found' ? 'found' : 'idle';
 }
 
+const CHOICE_DROPPED =
+    'تغيّرت بيانات الشخص أثناء جلب الاسم. اختره من القائمة من جديد.';
+
 const PERSON_FIELD = 'input:not([disabled]), [role="combobox"]:not([disabled])';
 
 export default function CreateCaseStudy({
@@ -163,6 +166,12 @@ export default function CreateCaseStudy({
         form.data.person.full_name,
         phase === 'manual',
     );
+
+    // A chosen person arrives later: what is on the form then counts, not what was there at the click.
+    const latest = useRef({ data: form.data, idInput });
+    useEffect(() => {
+        latest.current = { data: form.data, idInput };
+    });
 
     const searching = useRef<AbortController | null>(null);
     const personRef = useRef<HTMLDivElement>(null);
@@ -285,27 +294,36 @@ export default function CreateCaseStudy({
         setMessage(LOOKUP_MESSAGES[failure]);
     };
 
-    const applyChoice = (result: LookupResult) => {
+    const applyChoice = (result: LookupResult, asked: PersonFields) => {
         if (result.state !== 'found' || !result.person) {
             setMessage(result.message);
 
             return;
         }
 
+        const { data, idInput } = latest.current;
+        const typed = data.person;
+
+        // Another name may be on the form by now; it must not be attached to the clicked person.
+        if (typed !== asked) {
+            setMessage(CHOICE_DROPPED);
+
+            return;
+        }
+
         const stored = personFields(result.person);
-        const typed = form.data.person;
         const merged = mergeTyped(stored, typed);
 
         setDraft({
             person: typed,
             idInput,
-            taskTitle: form.data.task_title,
+            taskTitle: data.task_title,
             differences: merged.differences,
         });
         setIdInput(stored.national_id);
         applyResult(result, idInput, {
             person: merged.person,
-            task_title: form.data.task_title || (result.task_title ?? ''),
+            task_title: data.task_title || (result.task_title ?? ''),
         });
     };
 
@@ -313,10 +331,12 @@ export default function CreateCaseStudy({
         searching.current?.abort();
         const request = new AbortController();
         searching.current = request;
+        const asked = form.data.person;
         setChoosing(row.id);
 
         try {
-            applyChoice(await lookupPersonById(row.id, request.signal));
+            const result = await lookupPersonById(row.id, request.signal);
+            applyChoice(result, asked);
         } catch (error) {
             const failure = classifyLookupError(error);
 
@@ -363,6 +383,15 @@ export default function CreateCaseStudy({
         }));
     };
 
+    const takeName = () => {
+        if (draft === null) {
+            return;
+        }
+
+        setEditOpen(true);
+        setPerson('full_name', draft.person.full_name);
+    };
+
     const enterByHand = () => {
         setStored(null);
         setPrevious([]);
@@ -395,11 +424,13 @@ export default function CreateCaseStudy({
         nameAside = (
             <ChosenNameNotice
                 typed={draft.person}
+                storedName={stored?.full_name ?? ''}
                 differences={draft.differences}
                 lookups={lookups}
                 options={options}
                 onBack={backToTyped}
                 onTakeTyped={canEditPerson ? takeTyped : undefined}
+                onTakeName={canEditPerson ? takeName : undefined}
             />
         );
     } else if (phase === 'manual') {
@@ -565,7 +596,9 @@ export default function CreateCaseStudy({
                                         errors={form.errors}
                                         locked={locked}
                                         existing={existing}
-                                        nameEditable={editOpen && draft !== null}
+                                        nameEditable={
+                                            editOpen && draft !== null
+                                        }
                                         nameAside={wide ? null : nameAside}
                                         lookups={lookups}
                                         genders={options.genders}

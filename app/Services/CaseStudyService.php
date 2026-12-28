@@ -62,7 +62,10 @@ class CaseStudyService
         $this->assertAllowed(Permission::PersonsUpdate, 'update_forbidden');
         $input->personId === null && throw ValidationException::withMessages(['person_id' => __('case_study_create.errors.person_required')]);
 
-        return $this->create($input, fn (Person $person): Person => $this->apply($person, $this->guard->submitted($input->person)));
+        return $this->create($input, fn (Person $person): Person => $this->apply(
+            $person,
+            $this->guard->submitted($input->person) + $this->guard->orphanedPlaces($person, $input->person),
+        ));
     }
 
     /** @param  callable(Person): Person  $changePerson  applies the button's rule to a person who is already stored */

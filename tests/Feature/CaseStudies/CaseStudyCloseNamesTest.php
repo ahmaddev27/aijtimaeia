@@ -2,6 +2,9 @@
 
 use App\Models\Person;
 use App\Models\User;
+use App\Repositories\Contracts\PersonSearchRepository;
+use App\Services\Search\CloseNameQuery;
+use App\Support\ArabicNormalizer;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Tests\Support\CaseStudyFormInput;
 use Tests\Support\CommittedData;
@@ -44,6 +47,18 @@ it('finds the person although one word is misspelt', function (string $typed) {
     'last word, two words typed' => ['أسامة التمثلي'],
     'middle word' => ['أسامة عبدالاله التمثيلي'],
 ]);
+
+it('keeps the typed name, then the names it starts, when the candidates are cut', function () {
+    Person::factory()->create(['full_name' => 'محمود سالم فارس التجريبي']);
+    $longer = Person::factory()->create(['full_name' => 'محمود سالم التجريبي الثاني']);
+    $exact = Person::factory()->create(['full_name' => 'محمود سالم التجريبي']);
+
+    $typed = ArabicNormalizer::forSearch($exact->full_name);
+    $expression = app(CloseNameQuery::class)->tiers($typed)[0];
+    $found = app(PersonSearchRepository::class)->closeNameCandidates($expression, $typed, 2);
+
+    expect(array_map(fn (Person $person): int => $person->id, $found))->toBe([$exact->id, $longer->id]);
+});
 
 it('leaves out deleted people and answers nothing for a single word', function () {
     Person::factory()->create(['full_name' => 'محمود سالم التجريبي'])->delete();

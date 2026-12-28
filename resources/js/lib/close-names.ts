@@ -74,13 +74,21 @@ export function mergeTyped(
     return { person, differences };
 }
 
-/** Puts the differing typed values into the form. The national id is never changed from this form. */
+/**
+ * The national id is never changed from this form, and a short or half typed name must not replace the full one along
+ * with the rest: the name is taken only by its own action.
+ */
+const NOT_IN_BULK: TypedDifference[] = ['national_id', 'full_name'];
+
+export const takenInBulk = (key: TypedDifference) => !NOT_IN_BULK.includes(key);
+
+/** Puts the differing typed values into the form. */
 export function applyTyped(
     current: PersonFields,
     typed: PersonFields,
     differences: TypedDifference[],
 ): PersonFields {
-    const keys = new Set(differences.filter((key) => key !== 'national_id'));
+    const keys = new Set(differences.filter(takenInBulk));
 
     if (keys.has('governorate_id')) {
         keys.add('sector_id');

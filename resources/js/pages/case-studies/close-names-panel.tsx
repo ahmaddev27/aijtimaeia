@@ -43,11 +43,14 @@ function Row({
     row,
     governorate,
     choosing,
+    stale,
     onChoose,
 }: {
     row: CloseName;
     governorate: string;
     choosing: number | null;
+    /** The row answers an earlier text than the one in the name field. */
+    stale: boolean;
     onChoose: (row: CloseName) => void;
 }) {
     return (
@@ -76,7 +79,7 @@ function Row({
                 icon={actionIcons.confirm}
                 aria-label={`اختيار ${row.full_name}`}
                 loading={choosing === row.id}
-                disabled={choosing !== null}
+                disabled={stale || choosing !== null}
                 onClick={() => onChoose(row)}
             >
                 اختيار
@@ -114,6 +117,7 @@ export function CloseNamesPanel({
                                 row.governorate_id,
                             )}
                             choosing={choosing}
+                            stale={status !== 'done'}
                             onChoose={onChoose}
                         />
                     ))}

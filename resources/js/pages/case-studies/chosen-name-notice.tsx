@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { actionIcons } from '@/lib/action-icons';
 import type { Lookups, Option, PersonFields } from '@/lib/case-study';
 import type { TypedDifference } from '@/lib/close-names';
-import { nameOfItem } from '@/lib/close-names';
+import { nameOfItem, takenInBulk } from '@/lib/close-names';
 import { formatIsoDate } from '@/lib/date-input';
 
 const LABELS: Record<TypedDifference, string> = {
@@ -23,17 +23,19 @@ const LABELS: Record<TypedDifference, string> = {
 
 type Props = {
     typed: PersonFields;
+    storedName: string;
     differences: TypedDifference[];
     lookups: Lookups;
     options: { genders: Option[]; marital_statuses: Option[] };
     onBack: () => void;
     /** Missing without the permission to change a stored person. */
     onTakeTyped?: () => void;
+    onTakeName?: () => void;
 };
 
 function typedText(
     key: TypedDifference,
-    { typed, lookups, options }: Omit<Props, 'onBack' | 'onTakeTyped'>,
+    { typed, lookups, options }: Pick<Props, 'typed' | 'lookups' | 'options'>,
 ) {
     const label = (list: Option[], value: string) =>
         list.find((option) => option.value === value)?.label ?? value;
@@ -63,8 +65,9 @@ function typedText(
 
 /** After «اختيار»: the way back to a new name, and what was typed that the registry holds differently. */
 export function ChosenNameNotice(props: Props) {
-    const { differences, onBack, onTakeTyped } = props;
-    const applicable = differences.some((key) => key !== 'national_id');
+    const { differences, onBack, onTakeTyped, onTakeName } = props;
+    const applicable = differences.some(takenInBulk);
+    const otherName = differences.includes('full_name');
 
     return (
         <AppAlert tone="info" title="اخترت اسماً من الهيكل">
@@ -74,7 +77,17 @@ export function ChosenNameNotice(props: Props) {
                     <ul className="mt-1 grid gap-1">
                         {differences.map((key) => (
                             <li key={key} className="break-words">
-                                {LABELS[key]}: {typedText(key, props)}
+                                {key === 'full_name' ? (
+                                    <>
+                                        الاسم المحفوظ: {props.storedName}
+                                        <br />
+                                        الاسم المكتوب: {props.typed.full_name}
+                                    </>
+                                ) : (
+                                    <>
+                                        {LABELS[key]}: {typedText(key, props)}
+                                    </>
+                                )}
                             </li>
                         ))}
                     </ul>
@@ -99,6 +112,17 @@ export function ChosenNameNotice(props: Props) {
                         onClick={onTakeTyped}
                     >
                         استخدم ما كتبته
+                    </Button>
+                )}
+                {onTakeName && otherName && (
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        className="min-h-11"
+                        icon={actionIcons.edit}
+                        onClick={onTakeName}
+                    >
+                        استبدل الاسم بالمكتوب
                     </Button>
                 )}
             </div>

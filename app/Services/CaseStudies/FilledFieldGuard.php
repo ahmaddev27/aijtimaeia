@@ -28,6 +28,28 @@ class FilledFieldGuard
     }
 
     /**
+     * A person moved to another governorate or sector cannot keep what stood under the old one. The form sends those
+     * blank, and this is the only blank that is ever written.
+     *
+     * @param  array<string, mixed>  $submitted
+     * @return array<string, null>
+     */
+    public function orphanedPlaces(Person $person, array $submitted): array
+    {
+        $children = match (true) {
+            $this->replaced($person, $submitted, 'governorate_id') => ['sector_id', 'region_id'],
+            $this->replaced($person, $submitted, 'sector_id') => ['region_id'],
+            default => [],
+        };
+        $blank = array_filter(
+            $children,
+            fn (string $field): bool => array_key_exists($field, $submitted) && $this->isEmpty($submitted[$field]),
+        );
+
+        return array_fill_keys($blank, null);
+    }
+
+    /**
      * @param  array<string, mixed>  $submitted
      * @return array<string, mixed> the fields to write: those the person has no value for
      *
@@ -81,6 +103,15 @@ class FilledFieldGuard
     public function overwrites(Person $person, array $submitted): array
     {
         return array_intersect_key($this->submitted($submitted), array_flip($this->compare($person, $submitted)['differing']));
+    }
+
+    /** @param  array<string, mixed>  $submitted */
+    private function replaced(Person $person, array $submitted, string $field): bool
+    {
+        $stored = $this->stored($person, $field);
+        $value = $submitted[$field] ?? null;
+
+        return ! $this->isEmpty($stored) && ! $this->isEmpty($value) && ! $this->same($field, $stored, $value);
     }
 
     private function stored(Person $person, string $field): mixed

@@ -53,7 +53,7 @@ final class CloseNameQuery
     private function oneWordLoosened(array $words): string
     {
         $options = array_map(
-            fn (int $at): string => '('.$this->required(array_replace($words, [$at => $this->start($words[$at])])).')',
+            fn (int $at): string => '('.$this->required(array_values(array_replace($words, [$at => $this->start($words[$at])]))).')',
             array_keys($words),
         );
 
