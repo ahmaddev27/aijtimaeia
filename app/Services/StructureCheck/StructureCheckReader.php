@@ -9,7 +9,6 @@ use App\Models\Person;
 use App\Models\User;
 use App\Repositories\Contracts\SavedListRepository;
 use App\Services\SavedLists\SavedListDiffReader;
-use App\Services\SavedLists\SavedListDiffVerdict;
 use App\Services\SavedLists\SavedListPlan;
 use App\Services\SavedLists\SavedListPlanner;
 use App\Services\SavedLists\SavedListVerdict;
