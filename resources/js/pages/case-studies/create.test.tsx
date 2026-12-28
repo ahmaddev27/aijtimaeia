@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+} from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { storeWithUpdate } from '@/routes/case-studies';
@@ -18,8 +24,7 @@ vi.mock('@inertiajs/react', async () => {
 
             return {
                 data,
-                setData: (next: T | ((current: T) => T)) =>
-                    setData(typeof next === 'function' ? next(data) : next),
+                setData,
                 errors: {},
                 processing: false,
                 isDirty: false,
@@ -122,5 +127,164 @@ describe('create case study: edit person button', () => {
         expect(
             screen.queryByRole('button', { name: 'تعديل بيانات الشخص' }),
         ).toBeNull();
+    });
+});
+
+const closeName = {
+    id: 1,
+    full_name: 'شخص تجريبي',
+    national_id: null,
+    phone_primary: null,
+    governorate_id: null,
+    relation: 'close',
+    relation_label: 'اسم قريب',
+};
+
+const json = (body: unknown) =>
+    Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
+
+const nameInput = () =>
+    document.querySelector<HTMLInputElement>('#person-full-name');
+
+describe('create case study: close names', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('takes a chosen name and goes back to what was typed', async () => {
+        const fetch = vi
+            .fn()
+            .mockImplementationOnce(() => json({ names: [closeName] }))
+            .mockImplementationOnce(() => json(prefill));
+        vi.stubGlobal('fetch', fetch);
+        render(
+            <CreateCaseStudy
+                prefill={null}
+                source={null}
+                lookups={lookups}
+                options={options}
+                can_update_person
+                can_create_person
+            />,
+        );
+        fireEvent.click(
+            screen.getByRole('button', { name: 'شخص بلا هوية: إدخال يدوي' }),
+        );
+        fireEvent.change(nameInput() as HTMLInputElement, {
+            target: { value: 'شخص تجريبى' },
+        });
+
+        fireEvent.click(
+            await screen.findByRole(
+                'button',
+                { name: `اختيار ${closeName.full_name}` },
+                { timeout: 3000 },
+            ),
+        );
+        const back = await screen.findByRole('button', {
+            name: 'ليس هو، اسم جديد',
+        });
+
+        expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({
+            person_id: 1,
+        });
+        fireEvent.click(back);
+        expect(nameInput()?.value).toBe('شخص تجريبى');
+    });
+});
+
+const answerTo = (body: unknown) => ({
+    ok: true,
+    json: () => Promise.resolve(body),
+});
+
+const choose = { name: `اختيار ${closeName.full_name}` };
+
+const type = (field: string, value: string) =>
+    fireEvent.change(document.querySelector(field) as HTMLElement, {
+        target: { value },
+    });
+
+/** Types a name by hand and clicks «اختيار»; the person arrives when `arrive` is called. */
+async function chooseSlowly(typed: string) {
+    let arrive = () => {};
+    const person = new Promise((resolve) => {
+        arrive = () => resolve(answerTo(prefill));
+    });
+    vi.stubGlobal(
+        'fetch',
+        vi
+            .fn()
+            .mockImplementationOnce(() => json({ names: [closeName] }))
+            .mockImplementationOnce(() => person)
+            .mockImplementation(() => json({ names: [] })),
+    );
+    render(
+        <CreateCaseStudy
+            prefill={null}
+            source={null}
+            lookups={lookups}
+            options={options}
+            can_update_person
+            can_create_person
+        />,
+    );
+    fireEvent.click(
+        screen.getByRole('button', { name: 'شخص بلا هوية: إدخال يدوي' }),
+    );
+    type('#person-full-name', typed);
+    fireEvent.click(
+        await screen.findByRole('button', choose, { timeout: 3000 }),
+    );
+
+    return () => act(async () => arrive());
+}
+
+describe('create case study: choosing a close name', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('takes the typed name only by its own action', async () => {
+        const arrive = await chooseSlowly('شخص تجريبى');
+        await arrive();
+
+        expect(
+            screen.queryByRole('button', { name: 'استخدم ما كتبته' }),
+        ).toBeNull();
+        expect(screen.getByText(/الاسم المحفوظ: شخص تجريبي/)).toBeTruthy();
+        expect(screen.getByText(/الاسم المكتوب: شخص تجريبى/)).toBeTruthy();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'استبدل الاسم بالمكتوب' }),
+        );
+        expect(nameInput()?.value).toBe('شخص تجريبى');
+    });
+
+    it('drops the choice when the name changed on the way', async () => {
+        const arrive = await chooseSlowly('شخص تجريبى');
+        type('#person-full-name', 'آخر تمثيلي');
+        await arrive();
+
+        expect(nameInput()?.value).toBe('آخر تمثيلي');
+        expect(screen.getByText(/تغيّرت بيانات الشخص/)).toBeTruthy();
+        expect(
+            screen.queryByRole('button', { name: 'ليس هو، اسم جديد' }),
+        ).toBeNull();
+    });
+
+    it('keeps the study typed while the person was on the way', async () => {
+        const arrive = await chooseSlowly('شخص تجريبى');
+        type('#task-title', 'مهمة تجريبية');
+        await arrive();
+
+        expect(
+            document.querySelector<HTMLInputElement>('#task-title')?.value,
+        ).toBe('مهمة تجريبية');
+    });
+
+    it('cannot choose an earlier row while a new name is searched', async () => {
+        const arrive = await chooseSlowly('شخص تجريبى');
+        type('#person-full-name', 'آخر تمثيلي');
+        await arrive();
+
+        expect(
+            screen.getByRole<HTMLButtonElement>('button', choose).disabled,
+        ).toBe(true);
     });
 });

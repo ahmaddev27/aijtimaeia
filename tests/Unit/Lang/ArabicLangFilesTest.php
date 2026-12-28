@@ -71,6 +71,12 @@ it('resolves every dynamically built translation key', function (string $prefix,
         'serial', 'row', 'file_name', 'registry_name', 'national_id', 'file_id', 'governorate', 'sector', 'region', 'task',
         'count', 'dates', 'amounts', 'numbers', 'types', 'reason', 'review_reason', 'candidates', 'notes',
     ]],
+    'structure check sheets' => ['structure_check.export.sheets', ['summary', 'all', 'differences', 'missing', 'choose', 'repeated']],
+    'structure check columns' => ['structure_check.export.columns', [
+        'item', 'count', 'row', 'file_name', 'registry_name', 'file_id', 'registry_id', 'id_check', 'name_check', 'status',
+        'field', 'file_value', 'registry_value', 'governorate', 'sector', 'region', 'org_task', 'phone_primary', 'reason',
+        'candidates', 'repeated_rows',
+    ]],
     'external case delete errors' => ['external_cases.errors', ['delete_needs_revert']],
     'case study edit errors' => ['case_studies.errors', [
         'not_pending_update', 'delete_needs_revert', 'disbursement_changed', 'money_not_disbursed',

@@ -39,7 +39,7 @@ final readonly class NameSearchTerms
      * The stored names join «ابو X» and «عبد الX» into one word, so a plain word also matches those joined forms.
      * Kept on the query side: the stored name columns (and their FULLTEXT index) are not rewritten.
      */
-    private static function group(string $word): string
+    public static function group(string $word): string
     {
         if (str_starts_with($word, 'ابو') || str_starts_with($word, 'عبد')) {
             return '+'.$word.'*';

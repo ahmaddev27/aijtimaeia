@@ -40,3 +40,5 @@ require __DIR__.'/budgets.php';
 require __DIR__.'/sheet-check.php';
 
 require __DIR__.'/saved-lists.php';
+
+require __DIR__.'/structure-check.php';

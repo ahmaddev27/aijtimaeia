@@ -4,7 +4,7 @@ use App\Http\Controllers\Governorate\CaseController;
 use App\Http\Controllers\Governorate\CaseImportController;
 use App\Http\Controllers\Governorate\HomeController;
 use App\Http\Controllers\Governorate\LetterController;
-use App\Http\Controllers\Governorate\LetterPdfController;
+use App\Http\Controllers\Governorate\LetterFileController;
 use App\Http\Controllers\Governorate\MemberRequestController;
 use App\Http\Controllers\Governorate\MemberRequestReviewController;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +51,7 @@ Route::middleware(['auth', 'governorate.portal', 'throttle:governorate-portal'])
             Route::get('letters/create', [LetterController::class, 'create'])->name('letters.create');
             Route::post('letters', [LetterController::class, 'store'])->name('letters.store');
             Route::get('letters/{letter}', [LetterController::class, 'show'])->whereNumber('letter')->name('letters.show');
-            Route::get('letters/{letter}/pdf', LetterPdfController::class)->whereNumber('letter')->name('letters.pdf');
+            Route::get('letters/{letter}/pdf', [LetterFileController::class, 'pdf'])->whereNumber('letter')->name('letters.pdf');
+            Route::get('letters/{letter}/word', [LetterFileController::class, 'word'])->whereNumber('letter')->name('letters.word');
         });
     });

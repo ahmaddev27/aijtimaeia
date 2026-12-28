@@ -9,9 +9,7 @@ const letter: LetterHead = {
     kind: 'individual',
     kind_label: 'فردية',
     total_text: '300 شيكل',
-    amount_words: 'ثلاثمائة شيكل',
     reason: 'ظرف تجريبي',
-    has_roles: true,
 };
 
 const line = (id: number, role: string): LetterLine => ({

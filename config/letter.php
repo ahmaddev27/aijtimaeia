@@ -44,6 +44,11 @@ return [
 
     'font_size_pt' => (int) env('LETTER_FONT_SIZE_PT', 17),
 
+    /** The Word file names its font instead of carrying it, so it is one that every office computer has. */
+    'word_font' => 'Times New Roman',
+
+    'word_font_size_pt' => 14,
+
     /** How many previous letters the table lists at most. */
     'previous_letters_limit' => 50,
 ];

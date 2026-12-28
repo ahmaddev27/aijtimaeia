@@ -54,7 +54,13 @@ function Tiles({ summary }: { summary: SheetSummary }) {
 }
 
 /** What the parser did not count as a person, so that nobody disappears silently. */
-function Ignored({ rows, total }: { rows: IgnoredRow[]; total: number }) {
+export function Ignored({
+    rows,
+    total,
+}: {
+    rows: IgnoredRow[];
+    total: number;
+}) {
     if (total === 0) {
         return null;
     }

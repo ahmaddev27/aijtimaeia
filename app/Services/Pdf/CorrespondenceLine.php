@@ -17,5 +17,7 @@ final readonly class CorrespondenceLine
         public string $amount,
         public Currency $currency,
         public ?string $governorate = null,
+        /** Who sent the study («الجهة المرسلة»); a humanitarian case has none. */
+        public ?string $sender = null,
     ) {}
 }

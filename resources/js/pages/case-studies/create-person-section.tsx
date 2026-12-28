@@ -1,4 +1,5 @@
 import { Lock } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { DatePicker } from '@/components/date-picker';
 import { FormField, FormGrid } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
@@ -23,6 +24,10 @@ type Props = {
     locked: Set<keyof PersonFields>;
     /** The person is already in the registry: the name is shown, not typed. */
     existing: boolean;
+    /** A person chosen from the close names may have the stored spelling corrected. */
+    nameEditable?: boolean;
+    /** Shown right under the name on screens with no room beside the form. */
+    nameAside?: ReactNode;
     lookups: Lookups;
     genders: Option[];
     maritalStatuses: Option[];
@@ -74,6 +79,8 @@ export function CreatePersonSection({
     errors,
     locked,
     existing,
+    nameEditable = false,
+    nameAside,
     lookups,
     genders,
     maritalStatuses,
@@ -95,7 +102,7 @@ export function CreatePersonSection({
                 error={errors['person.full_name']}
                 required
             >
-                {fixed('full_name') || existing ? (
+                {fixed('full_name') || (existing && !nameEditable) ? (
                     <LockedValue
                         id="person-full-name"
                         label="الاسم"
@@ -112,6 +119,9 @@ export function CreatePersonSection({
                     />
                 )}
             </FormField>
+            {nameAside && (
+                <div className="min-w-0 md:col-span-2">{nameAside}</div>
+            )}
             <FormField
                 label="الجنس"
                 htmlFor="person-gender"

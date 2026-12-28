@@ -15,6 +15,8 @@ it('turns a case description into the reason of the letter', function (?string $
     'after «حيث أنه»' => ['حيث أنه يعاني من البطالة', 'البطالة'],
     'first person, as on the public form' => ['أعاني من مرض في القلب', 'مرض في القلب'],
     'first person plural' => ['نعاني من انقطاع الدخل', 'انقطاع الدخل'],
+    'after «يمر بـ»' => ['يمر بظروف صعبة', 'ظروف صعبة'],
+    'after «حيث أنها تمر بـ»' => ['حيث أنها تمر بـ ظروف صعبة', 'ظروف صعبة'],
     'collapses lines and spaces' => ["يعاني   من\nمرض\r\n  مزمن  ", 'مرض مزمن'],
     'drops several closing marks' => ['يعاني من مرض ... ،؛:', 'مرض'],
     'introduces any other text' => ['أسرة من ستة أفراد بلا دخل.', 'الوضع التالي: أسرة من ستة أفراد بلا دخل'],
@@ -24,6 +26,15 @@ it('turns a case description into the reason of the letter', function (?string $
     'blank' => ["  \n ", CorrespondencePhraseBuilder::DEFAULT_REASON],
     'null' => [null, CorrespondencePhraseBuilder::DEFAULT_REASON],
     'only punctuation' => ['...', CorrespondencePhraseBuilder::DEFAULT_REASON],
+]);
+
+it('drops the introduction an old letter holds before «يمر بـ»', function (?string $stored, ?string $printed) {
+    expect(LetterReason::stored($stored))->toBe($printed);
+})->with([
+    'an old reason' => ['الوضع التالي: يمر بظروف صعبة', 'ظروف صعبة'],
+    'an introduced description' => ['الوضع التالي: أسرة بلا دخل', 'الوضع التالي: أسرة بلا دخل'],
+    'a plain reason' => ['مرض مزمن', 'مرض مزمن'],
+    'nothing' => [null, null],
 ]);
 
 it('keeps a description of 5000 characters whole', function () {
@@ -39,6 +50,8 @@ it('keeps a typed text as it is, without an introduction', function (?string $ty
     'its own introduction' => ['الوضع التالي: مرض مزمن', 'الوضع التالي: مرض مزمن'],
     'starts with يعاني من' => ['يعاني من مرض مزمن،', 'مرض مزمن'],
     'starts with تعاني من' => ['تعاني من ظروف صعبة', 'ظروف صعبة'],
+    'starts with يمر بـ' => ['يمر بظروف صعبة', 'ظروف صعبة'],
+    'starts with تمر بـ' => ['تمر بـ ظروف صعبة', 'ظروف صعبة'],
     'nothing' => [null, ''],
     'blank' => ["  \n ", ''],
     'only the introduction' => ['الوضع التالي:', ''],

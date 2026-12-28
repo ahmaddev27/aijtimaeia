@@ -42,12 +42,8 @@ export type LetterHead = {
     kind: 'individual' | 'group';
     kind_label: string;
     total_text: string;
-    /** The individual letter only. */
-    amount_words: string | null;
     /** Null for a group letter; '' prints dotted lines. */
     reason: string | null;
-    /** False for a humanitarian letter. */
-    has_roles: boolean;
 };
 
 export type LetterLine = {
@@ -63,8 +59,8 @@ export type LetterLine = {
     role: string;
 };
 
-/** The printed words around what is typed; a group letter has none. */
-export type LetterSentence = { before: string; after: string };
+/** The printed words before what is typed; a group letter has none. */
+export type LetterSentence = { before: string };
 
 export type LetterEditProps = {
     letter: LetterHead;

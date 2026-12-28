@@ -5,7 +5,7 @@ namespace App\Services\Pdf;
 use Carbon\CarbonImmutable;
 
 /**
- * What the governorate letter PDF prints: only what the saved letter holds (its snapshot), never the live requests.
+ * What the governorate letter prints: only what the saved letter holds (its snapshot), never the live requests.
  */
 final readonly class GovernorateLetterDocument
 {
@@ -27,5 +27,11 @@ final readonly class GovernorateLetterDocument
     public function hasProposals(): bool
     {
         return $this->proposedTotals !== [];
+    }
+
+    /** «40 دولار - 300 شيكل»: one total per currency; null when the letter has no proposals. */
+    public function totalLine(): ?string
+    {
+        return $this->hasProposals() ? implode(' - ', $this->proposedTotals) : null;
     }
 }

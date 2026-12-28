@@ -12,6 +12,7 @@ import {
     Eye,
     EyeOff,
     FileDown,
+    FileType,
     FilePlus2,
     FileSpreadsheet,
     FilterX,
@@ -56,6 +57,7 @@ export const actionIcons = {
     search: Search,
     exportExcel: FileSpreadsheet,
     downloadPdf: FileDown,
+    downloadWord: FileType,
     print: Printer,
     // The same envelope as the «مراسلات الساحة» menu entry.
     sendCorrespondence: Mail,

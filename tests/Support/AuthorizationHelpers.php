@@ -66,6 +66,7 @@ final class AuthorizationHelpers
             'incoming letter show' => ['incoming-letters.show', 'governorate_letters.view', ['letter' => 999999]],
             'incoming letter request' => ['incoming-letters.requests.show', 'governorate_letters.view', ['letter' => 999999, 'memberRequest' => 999999]],
             'incoming letter pdf' => ['incoming-letters.pdf', 'governorate_letters.print', ['letter' => 999999]],
+            'incoming letter word' => ['incoming-letters.word', 'governorate_letters.print', ['letter' => 999999]],
             'intake tickets page' => ['admin.intake-tickets.index', 'intake_tickets.manage', []],
             'intake generate' => ['admin.intake-tickets.generate', 'intake_tickets.manage', []],
             'intake revoke all' => ['admin.intake-tickets.revoke-all', 'intake_tickets.manage', []],
@@ -133,6 +134,7 @@ final class AuthorizationHelpers
             'correspondences list' => ['correspondences.index', 'correspondences.view', []],
             'correspondence create form' => ['correspondences.create', 'correspondences.create', []],
             'correspondence pdf' => ['correspondences.pdf', 'correspondences.view', ['correspondence' => 999999]],
+            'correspondence word' => ['correspondences.word', 'correspondences.view', ['correspondence' => 999999]],
             'correspondence edit' => ['correspondences.edit', 'correspondences.create', ['correspondence' => 999999]],
             'correspondence update' => ['correspondences.update', 'correspondences.create', ['correspondence' => 999999]],
         ];
@@ -174,6 +176,7 @@ final class AuthorizationHelpers
             'governorate.letters.store',
             'governorate.letters.show',
             'governorate.letters.pdf',
+            'governorate.letters.word',
             'admin.data-reviews.resolve',
             'exports.download',
             'admin.data-copy.excel',
@@ -181,6 +184,7 @@ final class AuthorizationHelpers
             'reports.quality',
             'case-studies.store',
             'case-studies.lookup-person',
+            'case-studies.close-names',
             'case-studies.store-with-update',
             'case-studies.repeat',
             'external-cases.store',
@@ -192,6 +196,10 @@ final class AuthorizationHelpers
             'sheet-check.index',
             'sheet-check.check',
             'sheet-check.export',
+            // One and two permissions: tests/Feature/StructureCheck/StructureCheckTest.php.
+            'structure-check.index',
+            'structure-check.check',
+            'structure-check.export',
             // Two to five permissions: tests/Feature/SavedLists/SavedListRoutesTest.php.
             'saved-lists.index',
             'saved-lists.create',

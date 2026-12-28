@@ -14,7 +14,9 @@ final readonly class CorrespondenceData
 {
     /**
      * @param  list<CorrespondenceLine>  $lines
-     * @param  bool  $showGovernorate  a group letter of several governorates: its table gets a «المحافظة» column and its text names none
+     * @param  bool  $showGovernorate  a group letter of several governorates: its table gets a «المحافظة» column
+     * @param  list<string>  $originGovernorates  the governorates that sent the studies of a group letter
+     * @param  list<string>  $originSenders  the committees and the others that sent them
      */
     public function __construct(
         public CorrespondenceKind $kind,
@@ -30,5 +32,7 @@ final readonly class CorrespondenceData
         public ?string $reason,
         public array $lines,
         public bool $showGovernorate = false,
+        public array $originGovernorates = [],
+        public array $originSenders = [],
     ) {}
 }

@@ -488,3 +488,15 @@ it('asks for a new print when only the id or the phone of an individual letter c
 
     expect(Edit::line($letter, $study)->phone)->toBe($phone);
 });
+
+it('asks for a new print when only the sender changed, without writing on the letter', function () {
+    $study = paidOnTheFifth(state: ['sender_type' => 'other', 'sender_name' => 'جهة تجريبية']);
+    Edit::save($this->clerk, $study)->assertSessionHasNoErrors();
+    $letter = letterAt($this, '2026-12-05 09:20:00', $study);
+    $row = Edit::row($letter);
+
+    Edit::save($this->clerk, $study, data: ['sender_type' => 'other', 'sender_name' => 'جهة أخرى'])
+        ->assertSessionHas('status', __('case_studies.updated_letter', ['letter' => Edit::number($letter)]));
+
+    expect($study->fresh()->sender_name)->toBe('جهة أخرى')->and(Edit::row($letter))->toBe($row);
+});

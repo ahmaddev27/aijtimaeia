@@ -28,7 +28,7 @@ class LetterRefreshService
 {
     /** What each kind of letter prints of a study's row. Anything else is stored without asking for a new print. */
     private const PRINTED = [
-        CorrespondenceKind::Individual->value => ['amount', 'currency', 'full_name', 'national_id', 'phone', 'gender', 'task'],
+        CorrespondenceKind::Individual->value => ['amount', 'currency', 'full_name', 'national_id', 'phone', 'gender'],
         CorrespondenceKind::Group->value => ['amount', 'currency', 'full_name', 'national_id', 'phone', 'task'],
     ];
 
@@ -120,8 +120,11 @@ class LetterRefreshService
         $line = [...StudyLetterLine::of($study)->changesFrom($letter->line), ...$this->roleChange($letter, $study, $before)];
         $columns = $this->letterChanges($letter, $line, $study, $before);
 
+        // The letter reads the sender from the study when it is printed, so a new one leaves nothing to write here.
+        $sentByAnother = self::sentBy($study) !== self::sentBy($before);
+
         if ($line === [] && $columns === [] && $letter->covers($study->disbursed_at)) {
-            return null;
+            return $sentByAnother ? $letter->number : null;
         }
 
         if ($line !== []) {
@@ -132,7 +135,15 @@ class LetterRefreshService
         $this->letters->updateLetter($letter->id, $columns);
         $this->record($letter, $study, $line, $columns);
 
-        return $this->printsDifferently($letter, $line, $columns) ? $letter->number : null;
+        return $sentByAnother || $this->printsDifferently($letter, $line, $columns) ? $letter->number : null;
+    }
+
+    /** What a letter names as the sending party: the sender, or without one the governorate of the study. */
+    private static function sentBy(CaseStudy $study): string|int|null
+    {
+        $sender = trim((string) $study->sender_name);
+
+        return $sender === '' ? $study->governorate_id : $sender;
     }
 
     /** @return array{task?: string|null} the role to write, when the one on the letter is still the system's */
@@ -175,7 +186,7 @@ class LetterRefreshService
         $reason = LetterReason::from($study->case_description);
 
         // A reason that is not the text made from the old description was written by hand, and stays.
-        if ($reason !== $letter->reason && $letter->reason === LetterReason::from($before->case_description)) {
+        if ($reason !== $letter->reason && LetterReason::stored($letter->reason) === LetterReason::from($before->case_description)) {
             $changes['reason'] = $reason;
         }
 

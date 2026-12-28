@@ -45,8 +45,9 @@ export function useLetterForm({ letter, lines, can }: LetterEditProps) {
     const print = useLetterPrint(letter.id, can.print);
     const changes = buildChanges(shown, values);
     const busy = saving || print.downloading;
+    const changed = Object.keys(changes).length > 0;
 
-    useUnsavedChanges(Object.keys(changes).length > 0 && !busy);
+    useUnsavedChanges(changed && !busy);
 
     const change = (next: (all: LetterValues) => LetterValues) => {
         print.reset();
@@ -87,6 +88,7 @@ export function useLetterForm({ letter, lines, can }: LetterEditProps) {
     return {
         values,
         busy,
+        changed,
         ready: print.ready,
         save,
         setReason: (reason: string) => change((all) => ({ ...all, reason })),

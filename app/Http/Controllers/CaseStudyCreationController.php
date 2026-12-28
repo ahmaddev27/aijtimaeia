@@ -7,11 +7,13 @@ use App\Enums\Gender;
 use App\Enums\HousingType;
 use App\Enums\MaritalStatus;
 use App\Enums\Permission;
+use App\Http\Requests\CaseStudies\CloseNamesRequest;
 use App\Http\Requests\CaseStudies\LookupCasePersonRequest;
 use App\Http\Requests\CaseStudies\StoreCaseStudyRequest;
 use App\Services\CaseStudies\CasePersonLookupService;
 use App\Services\CaseStudies\CaseStudyRepeatFormService;
 use App\Services\CaseStudies\CaseStudySenderService;
+use App\Services\CaseStudies\CloseNameService;
 use App\Services\CaseStudyService;
 use App\Support\OutgoingNumber;
 use Illuminate\Http\JsonResponse;
@@ -54,7 +56,17 @@ class CaseStudyCreationController extends Controller
 
     public function lookupPerson(LookupCasePersonRequest $request, CasePersonLookupService $lookup): JsonResponse
     {
-        return response()->json($lookup->byNationalId((string) $request->validated('national_id'), $request->user()?->getAuthIdentifier()));
+        $viewerId = $request->user()?->getAuthIdentifier();
+        $personId = $request->validated('person_id');
+
+        return response()->json($personId === null
+            ? $lookup->byNationalId((string) $request->validated('national_id'), $viewerId)
+            : $lookup->choose((int) $personId, $viewerId) ?? abort(404));
+    }
+
+    public function closeNames(CloseNamesRequest $request, CloseNameService $names): JsonResponse
+    {
+        return response()->json(['names' => $names->find((string) $request->validated('name'))]);
     }
 
     /** Button 1: locks the person's filled fields and saves the empty ones. */

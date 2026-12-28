@@ -44,13 +44,19 @@ class CasePersonLookupService
             return $this->notFound($id->status);
         }
 
-        $result = $this->forPerson($person);
+        return $this->viewed($person, $viewerId);
+    }
 
-        if ($result['state'] === 'found') {
-            $this->views->record((int) $person->getKey(), $viewerId);
-        }
+    /**
+     * A name chosen from the close names: the same answer and the same audit as finding the person by national id.
+     *
+     * @return array<string, mixed>|null null when the person does not exist
+     */
+    public function choose(int $personId, ?int $viewerId = null): ?array
+    {
+        $person = $this->studies->personById($personId);
 
-        return $result;
+        return $person === null ? null : $this->viewed($person, $viewerId);
     }
 
     /**
@@ -67,6 +73,18 @@ class CasePersonLookupService
     public function formLookups(): array
     {
         return $this->index->lookups();
+    }
+
+    /** @return array<string, mixed> */
+    private function viewed(Person $person, ?int $viewerId): array
+    {
+        $result = $this->forPerson($person);
+
+        if ($result['state'] === 'found') {
+            $this->views->record((int) $person->getKey(), $viewerId);
+        }
+
+        return $result;
     }
 
     /** @return array<string, mixed> */

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
-import type { Download } from '@playwright/test';
+import type { Download, Page } from '@playwright/test';
 import { stateFile } from '../support/accounts';
 import { seed } from '../support/data';
 import {
@@ -28,6 +28,25 @@ async function expectPdf(download: Download, keepAs?: string) {
     }
 }
 
+/** «تحميل Word» of the open page: a .docx is a zip, so its first bytes are PK. */
+async function expectWord(page: Page, keepAs: string) {
+    const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('button', { name: 'تحميل Word' }).first().click(),
+    ]);
+
+    expect(download.suggestedFilename()).toMatch(
+        /^correspondence-\d+-\d+\.docx$/,
+    );
+    expect(
+        fs
+            .readFileSync(await download.path())
+            .subarray(0, 2)
+            .toString('latin1'),
+    ).toBe('PK');
+    await download.saveAs(test.info().outputPath(`letter-${keepAs}.docx`));
+}
+
 test.describe('correspondences (researcher)', () => {
     test.describe.configure({ mode: 'serial' });
     test.use({ storageState: stateFile('researcher') });
@@ -53,6 +72,7 @@ test.describe('correspondences (researcher)', () => {
         await expectPdf(await saveAndPrint(page), 'individual');
         await expect(text).toHaveValue('وضع تجريبي أول');
         await expect(page.getByText(/محفوظة/).first()).toBeVisible();
+        await expectWord(page, 'individual');
 
         await text.fill('وضع تجريبي ثان');
         await expectPdf(await saveAndPrint(page));
@@ -138,6 +158,7 @@ test.describe('correspondences (researcher)', () => {
             page.getByRole('button', { name: 'إعادة طباعة' }).first().click(),
         ]);
         await expectPdf(again);
+        await expectWord(page, 'group');
     });
 });
 

@@ -12,6 +12,7 @@ import {
     RECIPIENT_UNSET_MESSAGE,
     RecipientHint,
 } from '../correspondences/recipient-hint';
+import { WordButton } from '../correspondences/word-button';
 import { ApproveDialog } from '../disbursements/approve-dialog';
 import type { ProposedAmount } from '../disbursements/approve-dialog';
 import type { CardBudget } from '../disbursements/budget-warning';
@@ -81,6 +82,7 @@ export function PrintLetter({
                     طباعة المراسلة
                 </Button>
             )}
+            {viewable && <WordButton letterId={letter.id} />}
             <Button asChild variant="outline" className="min-h-11">
                 <Link href={edit(letter.id)}>
                     <ActionIcon name="edit" />

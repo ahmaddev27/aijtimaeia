@@ -36,4 +36,13 @@ interface PersonSearchRepository
      * @return Builder<Person>
      */
     public function personIdsQuery(SearchQuery $search, bool $withTrashed = false): Builder;
+
+    /**
+     * The living people whose names match a boolean FULLTEXT expression, with the columns the close names need. The
+     * typed name itself comes first, then the names it starts, then by match score and id, so a limit cuts the weakest.
+     *
+     * @param  string  $typed  already through ArabicNormalizer::forSearch
+     * @return list<Person>
+     */
+    public function closeNameCandidates(string $expression, string $typed, int $limit): array;
 }

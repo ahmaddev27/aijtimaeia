@@ -26,4 +26,10 @@ final class ArabicDate
     {
         return BusinessTime::fromUtc($moment)->format('d-m-Y');
     }
+
+    /** Year first, as the office writes it on the individual correspondence. */
+    public static function yearFirst(CarbonInterface $moment): string
+    {
+        return BusinessTime::fromUtc($moment)->format('Y-m-d');
+    }
 }

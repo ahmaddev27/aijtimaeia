@@ -104,11 +104,9 @@ it('shows an individual letter with the words around its text', function () {
         ->where('letter.kind', 'individual')
         ->where('letter.kind_label', $letter->kind->label())
         ->has('letter.total_text')
-        ->has('letter.amount_words')
+        ->missing('letter.amount_words')
         ->where('letter.reason', 'مرض')
-        ->where('letter.has_roles', true)
-        ->has('sentence.before')
-        ->has('sentence.after')
+        ->where('sentence.before', 'حيث أن الأخ المذكور بحاجة إلى مساعدة مالية حيث أنه يمر بـ')
         ->has('lines', 1)
         ->where('lines.0.id', $line->id)
         ->where('lines.0.name', $line->full_name)
@@ -144,7 +142,7 @@ it('shows a group letter with a role per line and no sentence or text', function
     $letter = editableLetter($this, Corr::study($governorate), Corr::study($governorate));
 
     $this->actingAs($this->user)->get(route('correspondences.edit', $letter->id))->assertInertia(fn (Assert $page) => $page
-        ->where('letter.kind', 'group')->where('letter.reason', null)->where('letter.amount_words', null)->where('letter.has_roles', true)
+        ->where('letter.kind', 'group')->where('letter.reason', null)
         ->where('sentence', null)->where('source', null)->where('person', null)
         ->has('lines', 2)->where('lines.0.governorate', $governorate->name)->where('lines.0.role', ''));
 });
@@ -310,7 +308,7 @@ it('edits the text of a humanitarian letter only with the right to view its case
     $line = DB::table('correspondence_external_cases')->where('correspondence_id', $letter->id)->sole();
 
     $this->actingAs($holder)->get(route('correspondences.edit', $letter->id))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('letter.has_roles', false)->where('person', null)
+        ->assertInertia(fn (Assert $page) => $page->where('person', null)
             ->where('source.label', __('correspondences.open_case'))
             ->where('lines.0.role', '')->where('lines.0.phone', ''));
     saveLetter($this, $letter, ['roles' => [$line->id => 'صفة']], $holder)->assertSessionHasErrors('roles');

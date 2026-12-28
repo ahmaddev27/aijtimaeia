@@ -87,12 +87,13 @@ export function classifyLookupError(error: unknown): LookupFailure {
     return status === 429 ? 'throttled' : 'failed';
 }
 
-/** Looks a person up by national id; the id travels in the body so it never reaches a URL or an access log. */
-export async function lookupPerson(
-    nationalId: string,
+/** POSTs JSON; names and ids travel in the body so they never reach a URL or an access log. */
+export async function postLookup<T>(
+    url: string,
+    body: Record<string, string | number>,
     signal?: AbortSignal,
-): Promise<LookupResult> {
-    const response = await fetch(lookupPersonRoute.url(), {
+): Promise<T> {
+    const response = await fetch(url, {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
@@ -101,7 +102,7 @@ export async function lookupPerson(
             'X-Requested-With': 'XMLHttpRequest',
             'X-XSRF-TOKEN': xsrfToken(),
         },
-        body: JSON.stringify({ national_id: nationalId }),
+        body: JSON.stringify(body),
         signal,
     });
 
@@ -110,6 +111,30 @@ export async function lookupPerson(
     }
 
     return response.json();
+}
+
+/** Looks a person up by national id. */
+export function lookupPerson(
+    nationalId: string,
+    signal?: AbortSignal,
+): Promise<LookupResult> {
+    return postLookup(
+        lookupPersonRoute.url(),
+        { national_id: nationalId },
+        signal,
+    );
+}
+
+/** The same answer for a name chosen from the list: that person may have no usable national id. */
+export function lookupPersonById(
+    personId: number,
+    signal?: AbortSignal,
+): Promise<LookupResult> {
+    return postLookup(
+        lookupPersonRoute.url(),
+        { person_id: personId },
+        signal,
+    );
 }
 
 export const EMPTY_PERSON: PersonFields = {

@@ -3,7 +3,7 @@
 use App\Http\Controllers\Admin\GovernorateAccountController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CaseStudyLetterController;
-use App\Http\Controllers\Concerns\StreamsGovernorateLetterPdf;
+use App\Http\Controllers\Concerns\StreamsGovernorateLetterFiles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -13,7 +13,7 @@ arch('controllers do not touch the database directly')
     ->expect('App\Http\Controllers')
     ->not->toUse([DB::class, Builder::class, QueryBuilder::class, Model::class, 'App\Models', 'App\Repositories'])
     // These take the model only as a route-model-binding type hint or a policy class name (no query is built in the controller).
-    ->ignoring([UserController::class, CaseStudyLetterController::class, GovernorateAccountController::class, StreamsGovernorateLetterPdf::class]);
+    ->ignoring([UserController::class, CaseStudyLetterController::class, GovernorateAccountController::class, StreamsGovernorateLetterFiles::class]);
 
 arch('models hold no business logic')
     ->expect('App\Models')
@@ -69,6 +69,8 @@ arch('services have a Service suffix')
         'App\Services\Search',
         'App\Services\Settings',
         'App\Services\SheetCheck',
+        'App\Services\Word',
+        'App\Services\StructureCheck',
     ]);
 
 /** The role words a helper class of each exempt sub-namespace may end in; a new role is a conscious addition here. */
@@ -93,6 +95,8 @@ const SERVICE_HELPER_ROLES = [
     'Search' => ['Terms', 'Result', 'Query', 'Presenter', 'Ids', 'Filters', 'Criteria', 'Columns', 'Classifier', 'Cache'],
     'Settings' => ['Validator', 'Settings', 'Service'],
     'SheetCheck' => ['Options', 'Exception', 'File', 'Sheet', 'Columns', 'Row', 'Receipt', 'Entity', 'People', 'Result', 'Reader', 'Detector', 'Parser', 'Matcher', 'Index', 'Finder', 'Resolver', 'Presenter'],
+    'Word' => ['Renderer', 'Builder'],
+    'StructureCheck' => ['Verdict', 'Result', 'Reader', 'Presenter'],
 ];
 
 it('keeps the helpers of each service sub-namespace to its known role names', function () {

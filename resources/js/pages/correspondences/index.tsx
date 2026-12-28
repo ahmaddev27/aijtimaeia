@@ -15,6 +15,7 @@ import { create, edit, index, pdf } from '@/routes/correspondences';
 import type { BreadcrumbItem } from '@/types';
 import { RecipientHint } from './recipient-hint';
 import type { CorrespondenceRow, Paging } from './types';
+import { WordButton } from './word-button';
 
 type Props = {
     correspondences: Paging & { data: CorrespondenceRow[] };
@@ -49,6 +50,7 @@ function LetterActions({
     return (
         <div className="flex flex-wrap gap-2">
             <Reprint row={row} />
+            <WordButton letterId={row.id} />
             {canCreate && row.can_edit && (
                 <Button asChild variant="outline" className="min-h-11">
                     <Link href={edit(row.id)}>

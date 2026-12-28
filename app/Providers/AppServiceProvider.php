@@ -150,6 +150,11 @@ class AppServiceProvider extends ServiceProvider
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $headers) => response()->json(['message' => __('case_study_create.lookup.throttled')], 429, $headers)));
 
+        // The close names are asked for while a name is typed: wider than the lookup, still too narrow to walk the registry.
+        RateLimiter::for('case-study-names', fn (Request $request): Limit => Limit::perMinute(90)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers) => response()->json(['message' => __('case_study_create.lookup.throttled')], 429, $headers)));
+
         // The entry form looks a person up by national id: 60 a minute per user keeps the id list from being walked.
         RateLimiter::for('external-case-lookup', fn (Request $request): Limit => Limit::perMinute(60)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))

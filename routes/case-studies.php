@@ -51,6 +51,9 @@ Route::middleware(['auth', 'permission:case_studies.create'])->group(function ()
     // The national id travels in the body, never in the URL, and has its own limiter.
     Route::post('case-studies/lookup-person', [CaseStudyCreationController::class, 'lookupPerson'])
         ->middleware('throttle:case-study-lookup')->name('case-studies.lookup-person');
+    // Asked while a name is typed, so it has a wider limiter of its own; the name stays in the body too.
+    Route::post('case-studies/close-names', [CaseStudyCreationController::class, 'closeNames'])
+        ->middleware('throttle:case-study-names')->name('case-studies.close-names');
 
     // Needs two permissions: separate entries mean AND, so a missing persons.update is a route-level 403.
     Route::post('case-studies/with-person-update', [CaseStudyCreationController::class, 'storeWithPersonUpdate'])

@@ -5,12 +5,17 @@ namespace App\Services\Correspondences;
 use App\Services\Pdf\CorrespondencePhraseBuilder;
 
 /**
- * Turns a case description into the reason an individual letter prints after «حيث يعاني من». The sentence template
- * is fixed (old letters reprint unchanged), so a description that does not already start with «يعاني من» is
+ * Turns a case description into the reason an individual letter prints after «حيث أنه يمر بـ». The sentence template
+ * is fixed, so a description that does not already start with «يعاني من» or «يمر بـ» is
  * introduced with «الوضع التالي:» to keep the official sentence correct Arabic whatever the employee wrote.
  */
 final class LetterReason
 {
+    private const INTRODUCTION = 'الوضع التالي: ';
+
+    /** «يعاني من» or «يمر بـ» at the start of a typed text; only the first is followed by a space or by nothing. */
+    private const TYPED_LEAD = '/^(?:[يت]عاني\s+من(?:\s+|$)|[يت]مر\s+ب(?:ـ+\s*)?)/u';
+
     /** Words that may stand before «يعاني من» in a description («حيث أن الأخ المذكور يعاني من ...», «حيث أنه يعاني من ...»). */
     private const LEAD_WORDS = '(?:حيث(?:\s+(?:أن|إن|ان))?|(?:أنه|إنه|انه|أنها|إنها|انها)|المذكور(?:ة)?(?:\s+أعلاه)?|الأخ|الأخت)';
 
@@ -24,7 +29,20 @@ final class LetterReason
 
         $rest = self::afterSuffering($text);
 
-        return $rest === null ? 'الوضع التالي: '.$text : $rest;
+        return $rest === null ? self::INTRODUCTION.$text : $rest;
+    }
+
+    /**
+     * The reason of a stored letter as from() makes it now. Letters made before 2026-12-28 hold «الوضع التالي: يمر بـ ...»,
+     * which would repeat the «يمر» of the sentence.
+     */
+    public static function stored(?string $reason): ?string
+    {
+        if ($reason === null || ! str_starts_with($reason, self::INTRODUCTION)) {
+            return $reason;
+        }
+
+        return self::afterSuffering(substr($reason, strlen(self::INTRODUCTION))) ?? $reason;
     }
 
     /**
@@ -33,7 +51,7 @@ final class LetterReason
      */
     public static function typed(?string $text): string
     {
-        $rest = (string) preg_replace('/^[يت]عاني\s+من(?:\s+|$)/u', '', self::tidy((string) $text));
+        $rest = (string) preg_replace(self::TYPED_LEAD, '', self::tidy((string) $text));
 
         return $rest === 'الوضع التالي' ? '' : $rest;
     }
@@ -47,10 +65,10 @@ final class LetterReason
         return trim((string) preg_replace('/[.\x{060C}\x{061B},;:\s]+$/u', '', $text));
     }
 
-    /** What follows «يعاني من», «تعاني من» or the first person «أعاني من» / «نعاني من» when the description starts with it, else null. */
+    /** What follows «يعاني من», «تعاني من» or the first person «أعاني من» / «نعاني من» when the description starts with it, or «يمر بـ» in the same forms, else null. */
     private static function afterSuffering(string $text): ?string
     {
-        $pattern = '/^(?:'.self::LEAD_WORDS.'\s+)*[يتأان]عاني\s+من\s+(.+)$/u';
+        $pattern = '/^(?:'.self::LEAD_WORDS.'\s+)*(?:[يتأان]عاني\s+من\s+|[يتأان]مر\s+ب(?:ـ+\s*)?)(.+)$/u';
 
         if (preg_match($pattern, $text, $matches) !== 1) {
             return null;

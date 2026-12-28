@@ -19,6 +19,7 @@ import { NOT_VIEWABLE } from './not-viewable';
 import { RoleList } from './role-list';
 import type { LetterEditProps, LetterHead } from './types';
 import { useLetterForm } from './use-letter-form';
+import { WordButton } from './word-button';
 
 const TITLE = 'تعديل المراسلة وطباعتها';
 
@@ -59,7 +60,6 @@ function LetterFields({
 
     return (
         <IndividualFields
-            letter={page.letter}
             sentence={page.sentence}
             source={page.source}
             person={page.person}
@@ -67,7 +67,6 @@ function LetterFields({
             values={form.values}
             errors={errors}
             onReason={form.setReason}
-            onRole={form.setRole}
         />
     );
 }
@@ -77,12 +76,15 @@ function LetterActions({
     backTo,
     canPrint,
     busy,
+    changed,
     ready,
 }: {
     letterId: number;
     backTo: string;
     canPrint: boolean;
     busy: boolean;
+    /** Holds text that is not saved yet, which a file of the stored letter would miss. */
+    changed: boolean;
     ready: boolean;
 }) {
     return (
@@ -103,6 +105,7 @@ function LetterActions({
                     تحميل المراسلة
                 </DownloadButton>
             )}
+            {canPrint && !changed && <WordButton letterId={letterId} />}
             <Button
                 type="submit"
                 className="min-h-11"
@@ -149,6 +152,7 @@ function LetterForm({
                 backTo={backTo}
                 canPrint={page.can.print}
                 busy={form.busy}
+                changed={form.changed}
                 ready={form.ready}
             />
         </form>
