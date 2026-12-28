@@ -239,6 +239,14 @@ describe('ImportPreviewPanel id the user confirms', () => {
         ).not.toHaveLength(0);
     });
 
+    it('offers nothing for a number too short to be an id', () => {
+        withId({}, true, '1234');
+
+        expect(
+            screen.queryAllByRole('button', { name: /^الهوية صحيحة/ }),
+        ).toHaveLength(0);
+    });
+
     it('offers nothing where the page does not take it', () => {
         withId({}, false);
 

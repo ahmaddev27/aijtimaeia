@@ -40,12 +40,15 @@ final readonly class ImportCorrections
         return new self(array_diff_key($this->rows, array_flip($exclusions->rows)));
     }
 
-    /** Whether the user confirmed this very id for the row: a confirmation does not carry over to an id typed later. */
+    /**
+     * Whether the user confirmed this very id for the row: a confirmation does not carry over to an id typed later.
+     * Excel drops one leading zero of a real id; a number short of more digits is not an id, so it cannot be confirmed.
+     */
     public function confirmsId(int $row, ?string $normalized): bool
     {
         $confirmed = $this->rows[$row][self::CONFIRMED_ID] ?? null;
 
-        return $normalized !== null && $confirmed !== null && CaseImportConverter::nationalId($confirmed)->normalized === $normalized;
+        return $normalized !== null && ! str_starts_with($normalized, '00') && $confirmed !== null && CaseImportConverter::nationalId($confirmed)->normalized === $normalized;
     }
 
     public function isEmpty(): bool
