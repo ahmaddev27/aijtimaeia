@@ -226,7 +226,7 @@ export default function CreateGovernorateCase(props: Props) {
                             currencies={props.currencies}
                             taskHint={
                                 person.outside
-                                    ? undefined
+                                    ? 'اختياري: عمل الشخص أو مهمته.'
                                     : 'تُعبَّأ من مهمة الشخص في الهيكل ويمكن تعديلها.'
                             }
                             onChange={(key, value) => change(key, value)}
