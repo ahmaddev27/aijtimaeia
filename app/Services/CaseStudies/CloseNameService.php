@@ -41,7 +41,7 @@ class CloseNameService
     {
         $found = [];
         foreach ($this->query->tiers($typed) as $expression) {
-            foreach ($this->persons->closeNameCandidates($expression, self::CANDIDATE_LIMIT) as $person) {
+            foreach ($this->persons->closeNameCandidates($expression, $typed, self::CANDIDATE_LIMIT) as $person) {
                 $found[$person->getKey()] ??= $person;
             }
 

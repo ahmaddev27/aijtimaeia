@@ -44,6 +44,16 @@ describe('close names panel', () => {
         expect(onChoose).toHaveBeenCalledWith(row);
     });
 
+    it('does not choose from the rows of an earlier text', () => {
+        const onChoose = setup('loading');
+
+        fireEvent.click(
+            screen.getByRole('button', { name: `اختيار ${row.full_name}` }),
+        );
+
+        expect(onChoose).not.toHaveBeenCalled();
+    });
+
     it('says when nothing is close', () => {
         setup('done', []);
 

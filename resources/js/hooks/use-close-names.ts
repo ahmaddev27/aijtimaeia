@@ -69,6 +69,10 @@ export function useCloseNames(typed: string, enabled: boolean) {
         return scheduler.cancel;
     }, [scheduler, searchable, name]);
 
+    if (!searchable && answer !== NO_ANSWER) {
+        setAnswer(NO_ANSWER);
+    }
+
     let status: CloseNamesStatus = 'idle';
 
     if (searchable) {
@@ -77,7 +81,7 @@ export function useCloseNames(typed: string, enabled: boolean) {
 
     return {
         status,
-        /** The previous rows stay while the next answer is on its way, so the list does not flicker. */
+        /** The previous rows stay, unclickable, until the next answer, so the list does not flicker. */
         rows: searchable ? answer.rows : [],
         error: status === 'done' ? answer.error : null,
     };

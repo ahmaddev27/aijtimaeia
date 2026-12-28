@@ -39,6 +39,29 @@ describe('typed data on a chosen name', () => {
         expect(person.sector_id).toBeNull();
     });
 
+    it('never takes the name or the id together with the rest', () => {
+        const typed = { ...EMPTY_PERSON, full_name: 'محمد', address: 'عنوان' };
+
+        const person = applyTyped(stored, typed, [
+            'national_id',
+            'full_name',
+            'address',
+        ]);
+
+        expect(person.full_name).toBe(stored.full_name);
+        expect(person.address).toBe('عنوان');
+    });
+
+    it('clears the sector and region under another governorate', () => {
+        const person = applyTyped(
+            { ...stored, sector_id: 3, region_id: 4 },
+            { ...EMPTY_PERSON, governorate_id: 2 },
+            ['governorate_id'],
+        );
+
+        expect([person.sector_id, person.region_id]).toEqual([null, null]);
+    });
+
     it('searches from two words of two letters', () => {
         expect(searchableName('محمود')).toBe(false);
         expect(searchableName('محمود س')).toBe(false);

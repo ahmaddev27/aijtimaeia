@@ -26,7 +26,7 @@ it('gathers every tier of close name candidates through the names FULLTEXT index
     expect($tiers)->not->toBeEmpty();
 
     foreach ($tiers as $expression) {
-        $sent = $this->sentQueries(fn () => app(PersonSearchRepository::class)->closeNameCandidates($expression, 200));
+        $sent = $this->sentQueries(fn () => app(PersonSearchRepository::class)->closeNameCandidates($expression, $name, 200));
 
         expect($sent)->toHaveCount(1);
         $this->assertAccessPath($sent[0]['query'], 'persons', 'ft_persons_names', ['fulltext'], $sent[0]['bindings']);
