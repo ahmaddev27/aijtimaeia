@@ -132,6 +132,41 @@ test.describe('case studies (researcher)', () => {
         await expect(page.getByText(other.name).first()).toBeVisible();
     });
 
+    test('a typed name lists the close one in the registry, which can be taken and left again', async ({
+        page,
+    }) => {
+        const person = data.persons.create;
+        const typed = 'سلما نور المثالية';
+        await page.setViewportSize({ width: 360, height: 800 });
+        await page.goto('/case-studies/create');
+        await page
+            .getByRole('button', { name: 'شخص بلا هوية: إدخال يدوي' })
+            .click();
+        await page.locator('#person-full-name').fill(typed);
+
+        const panel = page.getByRole('region', {
+            name: 'أسماء قريبة في الهيكل',
+        });
+        await expect(panel.getByText(person.name)).toBeVisible();
+        expect(
+            await page.evaluate(
+                () =>
+                    document.documentElement.scrollWidth <=
+                    document.documentElement.clientWidth,
+            ),
+        ).toBe(true);
+
+        await panel
+            .getByRole('button', { name: `اختيار ${person.name}` })
+            .click();
+        await expect(page.locator('#national-id')).toHaveValue(
+            person.national_id,
+        );
+
+        await page.getByRole('button', { name: 'ليس هو، اسم جديد' }).click();
+        await expect(page.locator('#person-full-name')).toHaveValue(typed);
+    });
+
     test('an unknown national id offers manual entry instead of a study', async ({
         page,
     }) => {

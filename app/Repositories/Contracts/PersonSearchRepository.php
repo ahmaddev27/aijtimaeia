@@ -36,4 +36,11 @@ interface PersonSearchRepository
      * @return Builder<Person>
      */
     public function personIdsQuery(SearchQuery $search, bool $withTrashed = false): Builder;
+
+    /**
+     * The living people whose names match a boolean FULLTEXT expression, with the columns the close names need.
+     *
+     * @return list<Person>
+     */
+    public function closeNameCandidates(string $expression, int $limit): array;
 }
