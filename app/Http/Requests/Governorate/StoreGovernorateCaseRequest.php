@@ -7,11 +7,12 @@ use App\Enums\MaritalStatus;
 use App\Services\CaseStudies\CaseStudyFieldRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 /**
- * The manual add (#263): the national id and the case fields. Gender and marital status are asked only when the
- * registry lacks them. The person's other data is never read from the request.
+ * The manual add (#263): the national id, the case fields, and the person's fields. For a person of the registry the
+ * service reads only the gender and marital status it lacks; the rest is used only for an id outside the registry.
  */
 class StoreGovernorateCaseRequest extends FormRequest
 {
@@ -29,6 +30,7 @@ class StoreGovernorateCaseRequest extends FormRequest
             'national_id' => ['required', 'string', 'max:30'],
             'gender' => ['nullable', Rule::enum(Gender::class)],
             'marital_status' => ['nullable', Rule::enum(MaritalStatus::class)],
+            ...Arr::only(CaseStudyFieldRules::personFieldRules(), ['full_name', 'birth_date', 'address', 'phone_primary']),
             ...CaseStudyFieldRules::studyRules(),
         ];
     }

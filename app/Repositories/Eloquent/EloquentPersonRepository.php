@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\IdStatus;
 use App\Models\Governorate;
 use App\Models\MemberRequest;
 use App\Models\Person;
@@ -41,6 +42,17 @@ class EloquentPersonRepository implements PersonRepository
     public function findByNationalId(string $nationalId): ?Person
     {
         return Person::withTrashed()->where('national_id', $nationalId)->first();
+    }
+
+    public function findByUncheckedId(string $nationalId): ?Person
+    {
+        // The raw id has no index of its own; the status index narrows the read to the few failed ids.
+        return Person::withTrashed()
+            ->where('id_status', IdStatus::InvalidChecksum->value)
+            ->where('national_id_raw', $nationalId)
+            ->orderBy('deleted_at')
+            ->orderBy('id')
+            ->first();
     }
 
     public function activeIdInGovernorateByNationalId(string $nationalId, int $governorateId): ?int

@@ -48,7 +48,7 @@ it('writes one entry for the same hit repeated within the window', function () {
     expect(lookupViews())->toBe(1);
 });
 
-it('writes nothing for a miss, another governorate or an id with an open request', function () {
+it('writes nothing for an id outside the registry, another governorate or an id with an open request', function () {
     $account = Kit::account();
     $other = Person::factory()->create(['governorate_id' => Governorate::factory()]);
     $open = Person::factory()->create(['governorate_id' => $account->governorate_id]);
@@ -56,7 +56,7 @@ it('writes nothing for a miss, another governorate or an id with an open request
 
     $this->actingAs($account);
     $this->postJson(route('governorate.cases.lookup'), ['national_id' => $other->national_id])->assertStatus(422);
-    $this->postJson(route('governorate.cases.lookup'), ['national_id' => Person::factory()->make()->national_id])->assertStatus(422);
+    $this->postJson(route('governorate.cases.lookup'), ['national_id' => Person::factory()->make()->national_id])->assertOk();
     $this->postJson(route('governorate.cases.lookup'), ['national_id' => $open->national_id])->assertStatus(422);
 
     expect(lookupViews())->toBe(0);

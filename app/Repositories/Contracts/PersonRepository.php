@@ -16,6 +16,9 @@ interface PersonRepository
     /** The person with this national id, a soft-deleted one included. */
     public function findByNationalId(string $nationalId): ?Person;
 
+    /** The person stored with this id although it fails the check digit, a live one first, a soft-deleted one included. */
+    public function findByUncheckedId(string $nationalId): ?Person;
+
     /** The id of the person with this national id when not soft-deleted and in the governorate; one indexed read. */
     public function activeIdInGovernorateByNationalId(string $nationalId, int $governorateId): ?int;
 

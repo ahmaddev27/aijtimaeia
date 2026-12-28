@@ -12,9 +12,11 @@ import { actionIcons } from '@/lib/action-icons';
 import type { Option } from '@/lib/case-study';
 import { PreviewError, previewFailureMessage } from '@/lib/case-study-import';
 import { lookupCase } from '@/lib/governorate-cases';
-import type { CaseLookup } from '@/lib/governorate-cases';
+import type { CaseLookup, RegistryCasePerson } from '@/lib/governorate-cases';
 import { CreateStudySection } from '@/pages/case-studies/create-study-section';
 import type { StudyFields } from '@/pages/case-studies/create-study-section';
+import { OutsidePersonSection } from '@/pages/governorate/cases/outside-person-section';
+import type { OutsidePersonFields } from '@/pages/governorate/cases/outside-person-section';
 import { create, store } from '@/routes/governorate/cases';
 import type { BreadcrumbItem } from '@/types';
 
@@ -25,11 +27,7 @@ type Props = {
     currencies: Option[];
 };
 
-type FormValues = StudyFields & {
-    national_id: string;
-    gender: string;
-    marital_status: string;
-};
+type FormValues = StudyFields & OutsidePersonFields & { national_id: string };
 
 const TITLE = 'إضافة حالة';
 
@@ -37,8 +35,12 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: TITLE, href: create() }];
 
 const EMPTY: FormValues = {
     national_id: '',
+    full_name: '',
     gender: '',
+    birth_date: '',
     marital_status: '',
+    phone_primary: '',
+    address: '',
     task_title: '',
     family_size: '',
     housing_type: '',
@@ -48,7 +50,7 @@ const EMPTY: FormValues = {
     case_description: '',
 };
 
-function RegistryPerson({ person }: { person: CaseLookup }) {
+function RegistryPerson({ person }: { person: RegistryCasePerson }) {
     const rows: [string, string | null][] = [
         ['الاسم', person.full_name],
         ['الجنس', person.gender],
@@ -74,7 +76,7 @@ function RegistryPerson({ person }: { person: CaseLookup }) {
     );
 }
 
-/** The governorate adds a case by national id: the registry fills the person, the account completes the case. */
+/** The governorate adds a case by national id: the registry fills the person, or the account types someone it lacks. */
 export default function CreateGovernorateCase(props: Props) {
     const form = useForm<FormValues>(EMPTY);
     const [person, setPerson] = useState<CaseLookup | null>(null);
@@ -101,7 +103,10 @@ export default function CreateGovernorateCase(props: Props) {
             const found = await lookupCase(form.data.national_id);
 
             setPerson(found);
-            form.setData('task_title', found.task_title ?? '');
+            form.setData(
+                'task_title',
+                found.outside ? '' : (found.task_title ?? ''),
+            );
         } catch (error) {
             const refused = error instanceof PreviewError ? error : null;
 
@@ -119,7 +124,7 @@ export default function CreateGovernorateCase(props: Props) {
 
     const submit = () => form.post(store.url());
     const errors = form.errors as Record<string, string | undefined>;
-    const missing = person?.missing ?? [];
+    const missing = person && !person.outside ? person.missing : [];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -127,7 +132,7 @@ export default function CreateGovernorateCase(props: Props) {
             <PageContainer>
                 <PageHeader
                     title={TITLE}
-                    description="اكتب رقم الهوية لتُعبَّأ بيانات الشخص من الهيكل، ثم أكمل بيانات الحالة. تُحفظ الحالة مقبولة مباشرة ويمكن اختيارها في كتاب جديد."
+                    description="اكتب رقم الهوية لتُعبَّأ بيانات الشخص من الهيكل، أو اكتبها إن كان من خارجه، ثم أكمل بيانات الحالة. تُحفظ الحالة مقبولة مباشرة ويمكن اختيارها في كتاب جديد."
                 />
                 {problem && <AppAlert tone="error">{problem}</AppAlert>}
 
@@ -136,7 +141,7 @@ export default function CreateGovernorateCase(props: Props) {
                         label="رقم الهوية"
                         htmlFor="case-national-id"
                         error={idError ?? errors.national_id}
-                        hint="رقم من 9 خانات لفرد من هيكل محافظتك."
+                        hint="رقم من 9 خانات، لفرد من هيكل محافظتك أو من خارج الهيكل."
                         required
                     >
                         <NumericInput
@@ -164,7 +169,18 @@ export default function CreateGovernorateCase(props: Props) {
 
                 {person && (
                     <>
-                        <RegistryPerson person={person} />
+                        {person.outside ? (
+                            <OutsidePersonSection
+                                values={form.data}
+                                errors={errors}
+                                uncheckedId={person.unchecked_id}
+                                genders={props.genders}
+                                maritalStatuses={props.marital_statuses}
+                                onChange={(key, value) => change(key, value)}
+                            />
+                        ) : (
+                            <RegistryPerson person={person} />
+                        )}
                         {missing.length > 0 && (
                             <FormSection title="بيانات ناقصة في الهيكل">
                                 {missing.includes('gender') && (
@@ -208,7 +224,11 @@ export default function CreateGovernorateCase(props: Props) {
                             errors={errors}
                             housingTypes={props.housing_types}
                             currencies={props.currencies}
-                            taskHint="تُعبَّأ من مهمة الشخص في الهيكل ويمكن تعديلها."
+                            taskHint={
+                                person.outside
+                                    ? undefined
+                                    : 'تُعبَّأ من مهمة الشخص في الهيكل ويمكن تعديلها.'
+                            }
                             onChange={(key, value) => change(key, value)}
                         />
                     </>

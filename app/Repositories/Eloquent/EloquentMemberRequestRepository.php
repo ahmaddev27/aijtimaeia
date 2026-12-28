@@ -78,7 +78,7 @@ class EloquentMemberRequestRepository implements MemberRequestRepository
     public function findForGovernorate(int $id, int $governorateId): ?MemberRequest
     {
         return MemberRequest::query()
-            ->with('person:id,national_id,region_id')
+            ->with('person:id,national_id,national_id_raw,region_id')
             ->where('governorate_id', $governorateId)
             ->find($id);
     }
@@ -114,7 +114,7 @@ class EloquentMemberRequestRepository implements MemberRequestRepository
             ->lockForUpdate()
             ->get();
 
-        return $locked->load('person:id,national_id,region_id');
+        return $locked->load('person:id,national_id,national_id_raw,region_id');
     }
 
     public function assignToLetter(array $ids, int $letterId): int
@@ -155,6 +155,6 @@ class EloquentMemberRequestRepository implements MemberRequestRepository
 
     public function findInLetter(int $id, int $letterId): ?MemberRequest
     {
-        return MemberRequest::query()->with('person:id,national_id,region_id')->where('letter_id', $letterId)->find($id);
+        return MemberRequest::query()->with('person:id,national_id,national_id_raw,region_id')->where('letter_id', $letterId)->find($id);
     }
 }
