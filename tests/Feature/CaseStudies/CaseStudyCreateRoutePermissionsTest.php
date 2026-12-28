@@ -14,7 +14,7 @@ it('answers 403 to every create route without case_studies.create', function (st
     $this->actingAs($user)
         ->postJson(route($route), [...Form::body($person->id, ['full_name' => $person->full_name]), 'national_id' => $person->national_id])
         ->assertForbidden();
-})->with(['case-studies.store', 'case-studies.lookup-person', 'case-studies.store-with-update']);
+})->with(['case-studies.store', 'case-studies.lookup-person', 'case-studies.close-names', 'case-studies.store-with-update']);
 
 it('needs persons.update on the update route even with case_studies.create', function () {
     $person = Person::factory()->create();

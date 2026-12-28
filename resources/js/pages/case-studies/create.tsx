@@ -1,5 +1,6 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import {
     FormActions,
@@ -13,6 +14,8 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { useCloseNames } from '@/hooks/use-close-names';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import {
     leaveWithoutWarning,
     useUnsavedChanges,
@@ -33,13 +36,18 @@ import {
     lockedFields,
     LOOKUP_MESSAGES,
     lookupPerson,
+    lookupPersonById,
     personFields,
 } from '@/lib/case-study';
+import type { CloseName, TypedDifference } from '@/lib/close-names';
+import { applyTyped, mergeTyped } from '@/lib/close-names';
 import type { IdStatus } from '@/lib/national-id';
 import { ID_STATUS_LABELS, inspectNationalId } from '@/lib/national-id';
 import { dashboard, login } from '@/routes';
 import { create, store, storeWithUpdate } from '@/routes/case-studies';
 import type { BreadcrumbItem } from '@/types';
+import { ChosenNameNotice } from './chosen-name-notice';
+import { CloseNamesPanel } from './close-names-panel';
 import { CreateAlerts } from './create-alerts';
 import { CreatePersonSection } from './create-person-section';
 import type { CommitteeOption, SenderFields } from './create-sender-field';
@@ -78,6 +86,17 @@ type CaseStudyFormData = StudyFields &
         person_id: number | null;
         person: PersonFields;
     };
+
+/** What the user had typed before choosing a close name, so «ليس هو» can put it back. */
+type Draft = {
+    person: PersonFields;
+    idInput: string;
+    taskTitle: string;
+    differences: TypedDifference[];
+};
+
+/** Tailwind's `xl`: from here the close names have a column beside the person's fields. */
+const WIDE_SCREEN = '(min-width: 1280px)';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'الرئيسية', href: dashboard() },
@@ -137,6 +156,13 @@ export default function CreateCaseStudy({
     const [idInput, setIdInput] = useState(storedAtStart?.national_id ?? '');
     const [editOpen, setEditOpen] = useState(false);
     const [withUpdate, setWithUpdate] = useState(false);
+    const [draft, setDraft] = useState<Draft | null>(null);
+    const [choosing, setChoosing] = useState<number | null>(null);
+    const wide = useMediaQuery(WIDE_SCREEN);
+    const closeNames = useCloseNames(
+        form.data.person.full_name,
+        phase === 'manual',
+    );
 
     const searching = useRef<AbortController | null>(null);
     const personRef = useRef<HTMLDivElement>(null);
@@ -193,7 +219,11 @@ export default function CreateCaseStudy({
                 : {}),
         }));
 
-    const applyResult = (result: LookupResult, typedId: string) => {
+    const applyResult = (
+        result: LookupResult,
+        typedId: string,
+        overrides: Partial<CaseStudyFormData> = {},
+    ) => {
         setMessage(result.message);
         setPrevious(result.previous_letters ?? []);
         setPending(result.pending ?? []);
@@ -208,6 +238,7 @@ export default function CreateCaseStudy({
                 person_id: result.person?.id ?? null,
                 person: fields,
                 task_title: result.task_title ?? '',
+                ...overrides,
             }));
 
             return;
@@ -254,6 +285,84 @@ export default function CreateCaseStudy({
         setMessage(LOOKUP_MESSAGES[failure]);
     };
 
+    const applyChoice = (result: LookupResult) => {
+        if (result.state !== 'found' || !result.person) {
+            setMessage(result.message);
+
+            return;
+        }
+
+        const stored = personFields(result.person);
+        const typed = form.data.person;
+        const merged = mergeTyped(stored, typed);
+
+        setDraft({
+            person: typed,
+            idInput,
+            taskTitle: form.data.task_title,
+            differences: merged.differences,
+        });
+        setIdInput(stored.national_id);
+        applyResult(result, idInput, {
+            person: merged.person,
+            task_title: form.data.task_title || (result.task_title ?? ''),
+        });
+    };
+
+    const choose = async (row: CloseName) => {
+        searching.current?.abort();
+        const request = new AbortController();
+        searching.current = request;
+        setChoosing(row.id);
+
+        try {
+            applyChoice(await lookupPersonById(row.id, request.signal));
+        } catch (error) {
+            const failure = classifyLookupError(error);
+
+            if (failure === 'throttled' || failure === 'failed') {
+                setMessage(LOOKUP_MESSAGES[failure]);
+            } else {
+                reportLookupFailure(failure);
+            }
+        } finally {
+            setChoosing(null);
+        }
+    };
+
+    const backToTyped = () => {
+        if (draft === null) {
+            return;
+        }
+
+        setDraft(null);
+        setStored(null);
+        setPrevious([]);
+        setPending([]);
+        setMessage(null);
+        setEditOpen(false);
+        setPhase('manual');
+        setIdInput(draft.idInput);
+        form.setData((data) => ({
+            ...data,
+            person_id: null,
+            person: draft.person,
+            task_title: draft.taskTitle,
+        }));
+    };
+
+    const takeTyped = () => {
+        if (draft === null) {
+            return;
+        }
+
+        setEditOpen(true);
+        form.setData((data) => ({
+            ...data,
+            person: applyTyped(data.person, draft.person, draft.differences),
+        }));
+    };
+
     const enterByHand = () => {
         setStored(null);
         setPrevious([]);
@@ -279,6 +388,30 @@ export default function CreateCaseStudy({
     const governorateName = lookups.governorates.find(
         (item) => item.id === form.data.person.governorate_id,
     )?.name;
+
+    let nameAside: ReactNode = null;
+
+    if (draft !== null) {
+        nameAside = (
+            <ChosenNameNotice
+                typed={draft.person}
+                differences={draft.differences}
+                lookups={lookups}
+                options={options}
+                onBack={backToTyped}
+                onTakeTyped={canEditPerson ? takeTyped : undefined}
+            />
+        );
+    } else if (phase === 'manual') {
+        nameAside = (
+            <CloseNamesPanel
+                {...closeNames}
+                governorates={lookups.governorates}
+                choosing={choosing}
+                onChoose={(row) => void choose(row)}
+            />
+        );
+    }
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -432,6 +565,8 @@ export default function CreateCaseStudy({
                                         errors={form.errors}
                                         locked={locked}
                                         existing={existing}
+                                        nameEditable={editOpen && draft !== null}
+                                        nameAside={wide ? null : nameAside}
                                         lookups={lookups}
                                         genders={options.genders}
                                         maritalStatuses={
@@ -442,17 +577,20 @@ export default function CreateCaseStudy({
                                 </FormSection>
                             </div>
 
-                            <CreateSenderField
-                                values={form.data}
-                                errors={form.errors}
-                                committees={options.committees}
-                                onChange={(sender) =>
-                                    form.setData((data) => ({
-                                        ...data,
-                                        ...sender,
-                                    }))
-                                }
-                            />
+                            <div className="grid min-w-0 gap-6">
+                                {wide && nameAside}
+                                <CreateSenderField
+                                    values={form.data}
+                                    errors={form.errors}
+                                    committees={options.committees}
+                                    onChange={(sender) =>
+                                        form.setData((data) => ({
+                                            ...data,
+                                            ...sender,
+                                        }))
+                                    }
+                                />
+                            </div>
 
                             <CreateStudySection
                                 values={form.data}

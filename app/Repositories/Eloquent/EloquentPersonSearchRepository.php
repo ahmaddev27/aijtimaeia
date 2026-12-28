@@ -104,6 +104,16 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
         return array_values(array_filter(array_map(fn (int $id): ?Person => $byId->get($id), $ids)));
     }
 
+    public function closeNameCandidates(string $expression, int $limit): array
+    {
+        return Person::query()
+            ->select(['id', 'national_id', 'national_id_raw', 'full_name', 'search_name', 'other_names', 'phone_primary', 'governorate_id'])
+            ->whereRaw('MATCH(persons.search_name, persons.other_search_names) AGAINST (? IN BOOLEAN MODE)', [$expression])
+            ->limit($limit)
+            ->get()
+            ->all();
+    }
+
     public function exportBatch(PersonSearchCriteria $criteria, int $afterId, int $limit): array
     {
         return $this->matching($criteria)

@@ -124,3 +124,64 @@ describe('create case study: edit person button', () => {
         ).toBeNull();
     });
 });
+
+const closeName = {
+    id: 1,
+    full_name: 'شخص تجريبي',
+    national_id: null,
+    phone_primary: null,
+    governorate_id: null,
+    relation: 'close',
+    relation_label: 'اسم قريب',
+};
+
+const json = (body: unknown) =>
+    Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
+
+const nameInput = () =>
+    document.querySelector<HTMLInputElement>('#person-full-name');
+
+describe('create case study: close names', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('takes a chosen name and goes back to what was typed', async () => {
+        const fetch = vi
+            .fn()
+            .mockImplementationOnce(() => json({ names: [closeName] }))
+            .mockImplementationOnce(() => json(prefill));
+        vi.stubGlobal('fetch', fetch);
+        render(
+            <CreateCaseStudy
+                prefill={null}
+                source={null}
+                lookups={lookups}
+                options={options}
+                can_update_person
+                can_create_person
+            />,
+        );
+        fireEvent.click(
+            screen.getByRole('button', { name: 'شخص بلا هوية: إدخال يدوي' }),
+        );
+        fireEvent.change(nameInput() as HTMLInputElement, {
+            target: { value: 'شخص تجريبى' },
+        });
+
+        fireEvent.click(
+            await screen.findByRole(
+                'button',
+                { name: `اختيار ${closeName.full_name}` },
+                { timeout: 3000 },
+            ),
+        );
+        const back = await screen.findByRole('button', {
+            name: 'ليس هو، اسم جديد',
+        });
+
+        expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({
+            person_id: 1,
+        });
+        fireEvent.click(back);
+        expect(nameInput()?.value).toBe('شخص تجريبى');
+    });
+});
