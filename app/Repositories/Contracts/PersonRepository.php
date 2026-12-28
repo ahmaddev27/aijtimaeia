@@ -32,6 +32,14 @@ interface PersonRepository
      */
     public function activeInGovernorateByNationalIds(array $nationalIds, int $governorateId): Collection;
 
+    /**
+     * The same people by an id stored as typed because it fails the check digit, the oldest record first.
+     *
+     * @param  list<string>  $nationalIds
+     * @return Collection<int, Person>
+     */
+    public function uncheckedInGovernorateByNationalIds(array $nationalIds, int $governorateId): Collection;
+
     /** Whether the person is not soft-deleted and sits in the governorate. */
     public function isActiveInGovernorate(int $personId, int $governorateId): bool;
 

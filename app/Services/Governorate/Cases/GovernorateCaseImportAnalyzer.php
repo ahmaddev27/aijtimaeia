@@ -91,6 +91,12 @@ class GovernorateCaseImportAnalyzer
             $people[(string) $person->national_id] = $person;
         }
 
+        $unmatched = array_values(array_filter($ids, fn (string $id): bool => ! isset($people[$id])));
+        $unchecked = $unmatched === [] ? [] : $this->persons->uncheckedInGovernorateByNationalIds($unmatched, $governorateId);
+        foreach ($unchecked as $person) {
+            $people[(string) $person->national_id_raw] ??= $person;
+        }
+
         return $people;
     }
 

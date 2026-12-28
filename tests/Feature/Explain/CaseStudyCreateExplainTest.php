@@ -30,3 +30,9 @@ it('finds an id kept as typed through the id status index', function () {
     $this->assertNoFullScan($sql, $bindings);
     $this->assertUsesIndex($sql, 'idx_persons_id_status', $bindings);
 });
+
+it('finds the ids of one governorate kept as typed without a full scan', function () {
+    $sql = 'select id from persons where id_status = ? and national_id_raw in (?, ?) and governorate_id = ? and deleted_at is null order by id';
+
+    $this->assertNoFullScan($sql, ['invalid_checksum', 'x', 'y', 1]);
+});

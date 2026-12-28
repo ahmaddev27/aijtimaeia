@@ -74,6 +74,17 @@ class EloquentPersonRepository implements PersonRepository
             ->get();
     }
 
+    public function uncheckedInGovernorateByNationalIds(array $nationalIds, int $governorateId): Collection
+    {
+        return Person::query()
+            ->select(['id', 'national_id', 'national_id_raw', 'full_name', 'gender', 'birth_date', 'marital_status', 'address', 'phone_primary', 'governorate_id', 'sector_id', 'region_id', 'org_task_id'])
+            ->where('id_status', IdStatus::InvalidChecksum->value)
+            ->whereIn('national_id_raw', $nationalIds)
+            ->where('governorate_id', $governorateId)
+            ->orderBy('id')
+            ->get();
+    }
+
     public function isActiveInGovernorate(int $personId, int $governorateId): bool
     {
         return Person::query()->whereKey($personId)->where('governorate_id', $governorateId)->exists();

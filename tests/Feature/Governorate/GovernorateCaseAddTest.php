@@ -148,6 +148,18 @@ it('adds someone from outside the structure to the governorate of the account to
         ->and(Activity::query()->where('subject_type', Person::class)->where('subject_id', $person->id)->where('event', 'created')->count())->toBe(1);
 });
 
+it('takes its own person when another governorate holds the same failed id', function () {
+    $account = Kit::account();
+    $id = FakeNationalId::withChecksum(false);
+    $failed = ['national_id' => null, 'national_id_raw' => $id, 'id_status' => IdStatus::InvalidChecksum];
+    Person::factory()->create(['governorate_id' => Governorate::factory(), ...$failed]);
+    $own = structurePerson($account, $failed);
+
+    $this->actingAs($account)->post(route('governorate.cases.store'), outsideCaseForm($id))->assertSessionHasNoErrors();
+
+    expect(MemberRequest::query()->sole()->person_id)->toBe($own->id)->and(Person::query()->count())->toBe(2);
+});
+
 it('asks for the name, gender and marital status of someone from outside the structure', function () {
     $this->actingAs(Kit::account())->post(route('governorate.cases.store'), outsideCaseForm(FakeNationalId::withChecksum(), [
         'full_name' => ' ', 'gender' => '', 'marital_status' => null,

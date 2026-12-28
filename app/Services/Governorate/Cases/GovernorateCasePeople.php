@@ -39,18 +39,16 @@ class GovernorateCasePeople
 
     private function holder(string $nationalId, int $governorateId): ?Person
     {
-        $own = $this->persons->activeInGovernorateByNationalIds([$nationalId], $governorateId)->first();
+        // An id that fails the check digit is kept as typed, outside the unique column, so both columns are asked.
+        $own = $this->persons->activeInGovernorateByNationalIds([$nationalId], $governorateId)->first()
+            ?? $this->persons->uncheckedInGovernorateByNationalIds([$nationalId], $governorateId)->first();
         if ($own !== null) {
             return $own;
         }
 
-        // An id that fails the check digit is kept as typed, outside the unique column, so both columns are asked.
-        $holder = $this->persons->findByNationalId($nationalId) ?? $this->persons->findByUncheckedId($nationalId);
-        if ($holder !== null && ($holder->trashed() || (int) $holder->governorate_id !== $governorateId)) {
-            throw $this->refused('held_elsewhere');
-        }
+        $elsewhere = $this->persons->findByNationalId($nationalId) ?? $this->persons->findByUncheckedId($nationalId);
 
-        return $holder;
+        return $elsewhere === null ? null : throw $this->refused('held_elsewhere');
     }
 
     private function refused(string $error): ValidationException
