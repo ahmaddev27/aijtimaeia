@@ -9,11 +9,12 @@ import { MobileList } from '@/components/mobile-list';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { WordDownloadButton } from '@/components/word-download-button';
 import { useListVisit } from '@/hooks/use-list-visit';
 import AppLayout from '@/layouts/app-layout';
 import { actionIcons } from '@/lib/action-icons';
 import { formatDate } from '@/lib/format';
-import { create, index, pdf, show } from '@/routes/governorate/letters';
+import { create, index, pdf, show, word } from '@/routes/governorate/letters';
 import type { BreadcrumbItem } from '@/types';
 import type { LetterRow, Paged } from './types';
 
@@ -42,6 +43,7 @@ function LetterActions({ row }: { row: LetterRow }) {
             >
                 طباعة PDF
             </DownloadButton>
+            <WordDownloadButton href={word.url(row.id)} size="sm" />
         </div>
     );
 }

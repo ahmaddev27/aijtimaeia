@@ -17,12 +17,14 @@ vi.mock('@/routes/governorate/letters', () => {
     const route = (url: string) => Object.assign(() => url, { url: () => url });
     const show = (id: number) => `/governorate/letters/${id}`;
     const pdf = (id: number) => `/governorate/letters/${id}/pdf`;
+    const word = (id: number) => `/governorate/letters/${id}/word`;
 
     return {
         index: route('/governorate/letters'),
         create: route('/governorate/letters/create'),
         show: Object.assign(show, { url: show }),
         pdf: Object.assign(pdf, { url: pdf }),
+        word: Object.assign(word, { url: word }),
     };
 });
 
@@ -80,6 +82,16 @@ describe('GovernorateLettersIndex', () => {
         renderPage([row]);
 
         expect(screen.queryByRole('link', { name: 'كتاب جديد' })).toBeNull();
+    });
+
+    it('offers the Word file next to every PDF button', () => {
+        renderPage([row]);
+
+        const pdfs = screen.getAllByRole('button', { name: 'طباعة PDF' });
+
+        expect(
+            screen.getAllByRole('button', { name: 'تحميل Word' }),
+        ).toHaveLength(pdfs.length);
     });
 
     it('shows the empty state when no letter was sent', () => {

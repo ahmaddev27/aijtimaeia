@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { stateFile } from '../support/accounts';
@@ -21,6 +22,25 @@ async function expectPdf(page: Page, url: string) {
 
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('application/pdf');
+
+    // Kept for CI to upload, to review the look.
+    fs.writeFileSync(
+        test.info().outputPath('letter-governorate.pdf'),
+        await response.body(),
+    );
+}
+
+/** «تحميل Word» of the open page: a .docx is a zip, so its first bytes are PK. */
+async function expectWord(page: Page) {
+    const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('button', { name: 'تحميل Word' }).click(),
+    ]);
+    const path = test.info().outputPath('letter-governorate.docx');
+
+    expect(download.suggestedFilename()).toMatch(/^\d+-\d+\.docx$/);
+    await download.saveAs(path);
+    expect(fs.readFileSync(path).subarray(0, 2).toString('latin1')).toBe('PK');
 }
 
 /** Gives every chosen request the same proposal, the way the «تطبيق على الكل» helper does. */
@@ -141,6 +161,7 @@ test.describe('governorate letters (governorate A account)', () => {
         await expect(page.getByText('مجموع المبلغ المقترح').first()).toBeVisible();
         await expect(page.getByText('بانتظار اللجنة').first()).toBeVisible();
         await expectPdf(page, `/governorate/letters/${letter.id}/pdf`);
+        await expectWord(page);
     });
 
     test('a sent request cannot be chosen again', async ({ page }) => {

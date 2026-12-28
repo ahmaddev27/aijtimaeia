@@ -8,6 +8,8 @@ use ZipArchive;
 /** Packs the parts of a Word file (.docx is a zip of XML parts). */
 final class WordPackageBuilder
 {
+    public const CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
     private const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'."\n";
 
     private const RELATIONS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';

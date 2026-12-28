@@ -10,12 +10,15 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Export\ExportConcurrencyGuard;
 use App\Services\Pdf\GovernorateLetterDocument;
 use App\Services\Pdf\GovernorateLetterRenderer;
+use App\Services\Word\GovernorateLetterWordRenderer;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
+use Closure;
 
 /**
- * Prints a saved letter (#255). The PDF is built in memory from the letter's own snapshot and never stored. It holds the
- * same per-user lock and system slot as an export, and every print that was built is written to the audit trail with ids only.
+ * Prints a saved letter (#255) as a PDF or a Word file, built in memory from the letter's own snapshot and never stored;
+ * the number is the one given at sending. A print holds the same per-user lock and system slot as an export, and every
+ * file that was built is written to the audit trail with ids only.
  */
 class GovernorateLetterPrinter
 {
@@ -23,6 +26,7 @@ class GovernorateLetterPrinter
 
     public function __construct(
         private readonly GovernorateLetterRenderer $renderer,
+        private readonly GovernorateLetterWordRenderer $wordRenderer,
         private readonly ExportConcurrencyGuard $guard,
         private readonly AuditLogger $audit,
         private readonly ProposedTotals $totals,
@@ -31,10 +35,22 @@ class GovernorateLetterPrinter
     /** @throws ExportLimitReached another export or print holds the slot */
     public function pdf(User $user, GovernorateLetter $letter): string
     {
-        $details = ['type' => self::AUDIT_TABLE, 'format' => 'pdf'];
+        return $this->produce($user, $letter, 'pdf', fn (): string => $this->renderer->render($this->document($letter)));
+    }
+
+    /** @throws ExportLimitReached another export or print holds the slot */
+    public function word(User $user, GovernorateLetter $letter): string
+    {
+        return $this->produce($user, $letter, 'docx', fn (): string => $this->wordRenderer->render($this->document($letter)));
+    }
+
+    /** @param  Closure(): string  $build */
+    private function produce(User $user, GovernorateLetter $letter, string $format, Closure $build): string
+    {
+        $details = ['type' => self::AUDIT_TABLE, 'format' => $format];
 
         try {
-            $pdf = $this->guard->run((int) $user->getAuthIdentifier(), fn (): string => $this->renderer->render($this->document($letter)));
+            $file = $this->guard->run((int) $user->getAuthIdentifier(), $build);
         } catch (ExportLimitReached $refused) {
             $this->audit->exportRefused(self::AUDIT_TABLE, [], $refused->reason, $details);
 
@@ -43,7 +59,7 @@ class GovernorateLetterPrinter
 
         $this->audit->exported(self::AUDIT_TABLE, [], 1, [...$details, 'governorate_letter_id' => $letter->getKey()]);
 
-        return $pdf;
+        return $file;
     }
 
     /** `15-2026`: the number and year only, never a name. */
