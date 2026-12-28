@@ -625,13 +625,13 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 ### 3.8a `case_study_imports` (دفعات استيراد دراسات الحالة، #253)
 
-الغرض: سجل خفيف لكل ملف Excel مستورد: يمنع استيراد الملف نفسه مرتين ويربط دراساته. لا يُحفظ الملف ولا أي قيمة منه.
+الغرض: سجل خفيف لكل استيراد من Excel يربط دراساته. لا يُحفظ الملف ولا أي قيمة منه.
 
 | العمود | النوع | فارغ | الوصف |
 |---|---|---|---|
 | id | BIGINT UNSIGNED AI (PK) | لا | |
 | user_id | BIGINT UNSIGNED | نعم | FK → users، `SET NULL` |
-| file_sha256 | CHAR(64) | لا | بصمة الملف |
+| file_sha256 | CHAR(64) | لا | بصمة الملف؛ وعند إعادة استيراد الملف نفسه بصمة مشتقة فريدة (البصمة الأصلية في سجل التدقيق) |
 | rows_count | INT UNSIGNED | لا | عدد الدراسات |
 | created_at | TIMESTAMP | نعم | وقت الاستيراد |
 

@@ -61,4 +61,11 @@ it('walks an import from the template to the printed letter and the audit trail'
         ->and(Activity::query()->where('event', AuditEvent::Imported->value)->count())->toBe(1)
         ->and(Activity::query()->where('log_name', AuditLogName::Export->value)->count())->toBe(2)
         ->and(StorageSnapshot::files())->toBe($storage);
+
+    // The same file again: nothing is added in the same month, and it passes once its studies are deleted.
+    $this->withHeader('Accept', 'application/json')->post(route('case-studies.import.preview'), Book::checkFields($file))
+        ->assertOk()->assertJsonPath('ok', false)->assertJsonCount(2, 'errors');
+    CaseStudy::query()->where('import_id', $import->id)->get()->each->delete();
+    $this->withHeader('Accept', 'application/json')->post(route('case-studies.import.preview'), Book::checkFields($file))
+        ->assertOk()->assertJsonPath('ok', true);
 });

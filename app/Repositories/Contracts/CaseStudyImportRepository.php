@@ -5,6 +5,7 @@ namespace App\Repositories\Contracts;
 use App\Models\CaseStudy;
 use App\Models\CaseStudyImport;
 use App\Models\Person;
+use App\Services\Budgets\BudgetMonth;
 use Illuminate\Support\Collection;
 
 /** The queries of the case-study Excel import (issue #253): one query per kind for the whole file, never one per row. */
@@ -31,6 +32,16 @@ interface CaseStudyImportRepository
      * @return array<int, array{pending: int, previous: int}> by person id; a person without studies has no entry
      */
     public function studyCountsByPerson(array $personIds): array;
+
+    /**
+     * The people who already have a live study in the month: a disbursed one by its payment day, a pending one by its
+     * letter date. A deleted or a rejected study does not count.
+     *
+     * @param  list<int>  $personIds
+     * @param  bool  $lock  read the committed rows and lock them (inside the import transaction)
+     * @return list<int>
+     */
+    public function personsWithStudyIn(array $personIds, BudgetMonth $month, bool $lock = false): array;
 
     /**
      * Every alias of the lookup tables, read once for the whole file.

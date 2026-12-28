@@ -154,6 +154,21 @@ function IssueList({
                 {total > issues.length &&
                     `يظهر أول ${issues.length} فقط، أصلح ما ظهر ثم أعد الفحص.`}
             </AppAlert>
+            {exclusion && firsts.size > 1 && (
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11"
+                    icon={actionIcons.revoke}
+                    onClick={() =>
+                        firsts.forEach((issue) =>
+                            exclusion.onExclude(issue.row),
+                        )
+                    }
+                >
+                    استثناء كل الصفوف الخاطئة ({firsts.size})
+                </Button>
+            )}
             <ListTable>
                 <thead>
                     <tr>

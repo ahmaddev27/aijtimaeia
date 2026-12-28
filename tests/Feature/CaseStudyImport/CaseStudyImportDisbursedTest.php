@@ -259,6 +259,19 @@ it('refuses to replay the token of a file that was already imported', function (
     expect(CaseStudy::query()->count())->toBe(1);
 });
 
+it('counts a disbursed study in the month of its payment day', function () {
+    $user = disbursingImporter();
+    $file = disbursedFile([Book::disbursedPerson()]);
+    $this->travelTo('2026-04-15 10:00:00');
+    saveDisbursed($user, $file, '2026-03-31')->assertSessionHasNoErrors();
+
+    previewDisbursed($user, $file, '2026-03-01')->assertOk()->assertJsonPath('ok', false)->assertJsonPath('errors.0.row', 2);
+    previewDisbursed($user, $file, '2026-04-01')->assertOk()->assertJsonPath('ok', true);
+    saveDisbursed($user, $file, '2026-04-01')->assertSessionHasNoErrors();
+
+    expect(CaseStudy::query()->count())->toBe(2);
+});
+
 it('records the created entry as pending and sets updated_by for a disbursed import', function () {
     $user = disbursingImporter();
     saveDisbursed($user, disbursedFile([Book::disbursedPerson()]))->assertSessionHasNoErrors();

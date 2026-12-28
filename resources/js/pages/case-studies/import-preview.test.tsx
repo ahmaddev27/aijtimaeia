@@ -227,6 +227,20 @@ describe('ImportPreviewPanel rows left out of the import', () => {
         expect(onExclude).toHaveBeenCalledWith(3);
     });
 
+    it('leaves every failing row out with one button, each row once', () => {
+        const { onExclude } = withExclusion([3]);
+
+        fireEvent.click(
+            screen.getByRole('button', { name: /^استثناء كل الصفوف الخاطئة/ }),
+        );
+
+        const rows = onExclude.mock.calls.map(([row]) => row);
+        expect(rows).toContain(2);
+        expect(rows).toContain(5);
+        expect(rows).not.toContain(3);
+        expect(new Set(rows).size).toBe(rows.length);
+    });
+
     it('moves a row left out from the errors to its own list', () => {
         withExclusion([3]);
 

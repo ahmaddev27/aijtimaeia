@@ -5,6 +5,7 @@ namespace App\Services\Import\CaseStudies;
 use App\Enums\IdStatus;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyImportRepository;
+use App\Services\Budgets\BudgetMonth;
 use App\Services\CaseStudies\FilledFieldGuard;
 use App\Services\Import\Diff\ImportDiffDescriber;
 use App\Services\Import\Diff\ImportDiffRow;
@@ -34,7 +35,7 @@ class CaseImportAnalyzer
 
         $cells = $sheet->keyed($columns['map']);
         $rows = $this->parseRows($cells, $mode);
-        [$people, $counts] = $this->registry($rows);
+        [$people, $counts, $inMonth] = $this->registry($rows, $mode->month());
         $errors = [];
         $warnings = [];
         $planned = [];
@@ -45,6 +46,7 @@ class CaseImportAnalyzer
             $rowErrors = [...$row->issues, ...$this->duplicate($row, $key, $seen)];
             $person = $row->id->normalized === null ? null : ($people[$row->id->normalized] ?? null);
             $plan = $person === null ? $this->newPerson($row, $canCreatePeople) : $this->knownPerson($row, $person, $counts, $canUpdatePeople);
+            $rowErrors = [...$rowErrors, ...$this->sameMonth($row, $person, $inMonth, $mode->month())];
 
             $errors = [...$errors, ...$rowErrors, ...$plan['errors']];
             $warnings = [...$warnings, ...$plan['warnings']];
@@ -72,9 +74,9 @@ class CaseImportAnalyzer
 
     /**
      * @param  list<CaseImportRow>  $rows
-     * @return array{0: array<string, Person>, 1: array<int, array{pending: int, previous: int}>}
+     * @return array{0: array<string, Person>, 1: array<int, array{pending: int, previous: int}>, 2: array<int, int>} the third holds, as keys, the people who already have a study in the month
      */
-    private function registry(array $rows): array
+    private function registry(array $rows, BudgetMonth $month): array
     {
         $ids = array_values(array_unique(array_filter(array_map(fn (CaseImportRow $row): ?string => $row->id->normalized, $rows))));
         $people = [];
@@ -82,7 +84,9 @@ class CaseImportAnalyzer
             $people[(string) $person->national_id] = $person;
         }
 
-        return [$people, $this->repository->studyCountsByPerson(array_values(array_map(fn (Person $person): int => (int) $person->id, $people)))];
+        $personIds = array_values(array_map(fn (Person $person): int => (int) $person->id, $people));
+
+        return [$people, $this->repository->studyCountsByPerson($personIds), array_flip($this->repository->personsWithStudyIn($personIds, $month))];
     }
 
     /**
@@ -93,6 +97,20 @@ class CaseImportAnalyzer
     {
         return $key !== null && isset($seen[$key])
             ? [CaseImportIssue::forColumn($row->number, 'national_id', (string) __('case_study_import.errors.duplicate_id', ['row' => $seen[$key]]))]
+            : [];
+    }
+
+    /**
+     * Nobody gets a second study in one month through a file (owner request 2026-12-28), whichever file the first one
+     * came from. It is an error of the whole row: the way out is to leave the row out.
+     *
+     * @param  array<int, int>  $inMonth  person id => index
+     * @return list<CaseImportIssue>
+     */
+    private function sameMonth(CaseImportRow $row, ?Person $person, array $inMonth, BudgetMonth $month): array
+    {
+        return $person !== null && isset($inMonth[(int) $person->id])
+            ? [new CaseImportIssue($row->number, null, (string) __('case_study_import.errors.same_month', ['month' => $month->name().' '.$month->year]))]
             : [];
     }
 

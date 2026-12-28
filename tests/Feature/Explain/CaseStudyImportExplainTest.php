@@ -2,6 +2,7 @@
 
 use App\Repositories\Eloquent\EloquentCaseStudyImportRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyListRepository;
+use App\Services\Budgets\BudgetMonth;
 use App\Services\CaseStudies\CaseStudyListFilters;
 use Tests\Support\Explain\ExplainDataset;
 use Tests\Support\ExplainAssertions;
@@ -31,6 +32,12 @@ it('Q10h: the people of the file are read with one query on the national id key'
 
 it('Q10i: the studies of those people are counted with one grouped query on the person and status index', function () {
     $query = app(EloquentCaseStudyImportRepository::class)->studyCountsQuery([$this->probe['case_study_person_id'], 1, 2]);
+
+    $this->assertAccessPath($query, 'case_studies', 'idx_case_studies_person_status', ['range', 'ref']);
+});
+
+it('Q10i2: the people who already have a study in the month are found with one query through their own studies', function () {
+    $query = app(EloquentCaseStudyImportRepository::class)->studiesInMonthQuery([$this->probe['case_study_person_id'], 1, 2], BudgetMonth::current());
 
     $this->assertAccessPath($query, 'case_studies', 'idx_case_studies_person_status', ['range', 'ref']);
 });

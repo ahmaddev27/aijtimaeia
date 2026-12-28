@@ -139,6 +139,36 @@ test.describe('case study import (super admin)', () => {
         await expect(page.getByText('تم الاستيراد')).toBeVisible();
     });
 
+    test('refuses the same names twice in one month and leaves them out together', async ({
+        page,
+    }) => {
+        const row = () =>
+            fakeRow(fakeNationalId(), data.governorates.a, data.committees.a);
+        const repeated = [row(), row()];
+        const check = async (rows: string[][]) => {
+            await page.goto('/case-studies/import');
+            await chooseType(page, 'غير مصروفة');
+            await page.locator('#import-file').setInputFiles(workbook(rows));
+            await page.getByRole('button', { name: 'فحص الملف' }).click();
+        };
+
+        await check(repeated);
+        await page.getByRole('button', { name: 'استيراد 2 دراسة' }).click();
+        await expect(page.getByText('تم الاستيراد')).toBeVisible();
+
+        await check([...repeated, row()]);
+        await expect(
+            page.getByText('ولا يتكرر الاسم في الشهر نفسه').first(),
+        ).toBeVisible();
+        await page
+            .getByRole('button', { name: 'استثناء كل الصفوف الخاطئة (2)' })
+            .click();
+        await page.getByRole('button', { name: 'إعادة الفحص' }).click();
+        await expect(
+            page.getByRole('button', { name: 'استيراد 1 دراسة' }),
+        ).toBeEnabled();
+    });
+
     test('shows a per-row error and keeps the import button away', async ({
         page,
     }) => {
