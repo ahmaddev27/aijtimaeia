@@ -81,7 +81,7 @@ export function appendExclusions(data: FormData, excluded: Exclusions): void {
 export function excludedNote(rows: number[] | undefined): string | null {
     return rows === undefined || rows.length === 0
         ? null
-        : `استُثني ${rows.length} صف: ${rows.join('، ')}. لا تُستورد هذه الصفوف من هذا الملف مرة ثانية، فضعها في ملف جديد.`;
+        : `استُثني ${rows.length} صف: ${rows.join('، ')}. بعد إصلاحها يمكنك استيرادها من الملف نفسه.`;
 }
 
 /** The message of a check the server refused over the corrections or the excluded rows sent with it, if it is one. */

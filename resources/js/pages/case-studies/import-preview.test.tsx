@@ -178,6 +178,66 @@ describe('ImportPreviewPanel fields to fix the failed cells', () => {
     });
 });
 
+describe('ImportPreviewPanel id the user confirms', () => {
+    const WRONG_DIGIT = '123456789'; // @fake-pii
+
+    function withId(corrections = {}, confirmsId = true) {
+        const onCorrect = vi.fn();
+        const [first] = PREVIEW.errors;
+
+        render(
+            <ImportPreviewPanel
+                preview={{
+                    ...PREVIEW,
+                    errors: [{ ...first, value: WRONG_DIGIT }],
+                    errors_total: 1,
+                }}
+                correcting={{
+                    allowed: ALLOWED,
+                    corrections,
+                    onCorrect,
+                    confirmsId,
+                }}
+            />,
+        );
+
+        return onCorrect;
+    }
+
+    it('sends the very id back as confirmed', () => {
+        const onCorrect = withId();
+
+        fireEvent.click(
+            screen.getAllByRole('button', { name: /^الهوية صحيحة/ })[0],
+        );
+
+        expect(onCorrect).toHaveBeenCalledWith(2, 'id_confirmed', WRONG_DIGIT);
+    });
+
+    it('says it is confirmed, and asks again for another number', () => {
+        withId({ 2: { id_confirmed: WRONG_DIGIT } });
+        expect(
+            screen.queryAllByRole('button', { name: /^الهوية صحيحة/ }),
+        ).toHaveLength(0);
+        cleanup();
+
+        withId({
+            2: { id_confirmed: WRONG_DIGIT, national_id: '123456788' }, // @fake-pii
+        });
+        expect(
+            screen.queryAllByRole('button', { name: /^الهوية صحيحة/ }),
+        ).not.toHaveLength(0);
+    });
+
+    it('offers nothing where the page does not take it', () => {
+        withId({}, false);
+
+        expect(
+            screen.queryAllByRole('button', { name: /^الهوية صحيحة/ }),
+        ).toHaveLength(0);
+    });
+});
+
 describe('ImportPreviewPanel rows left out of the import', () => {
     function withExclusion(rows: number[] = []) {
         const onExclude = vi.fn();

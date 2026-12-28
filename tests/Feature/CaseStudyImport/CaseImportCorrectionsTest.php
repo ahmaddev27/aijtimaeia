@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AuditEvent;
+use App\Enums\IdStatus;
 use App\Models\CaseStudy;
 use App\Models\CaseStudyImport;
 use App\Models\Person;
@@ -261,4 +262,31 @@ it('receives every cell of a large correction next to the row choices', function
     // Row 2 exists; the others lie outside the file, which the check reports only if it received them.
     test()->actingAs(icUser())->withHeader('Accept', 'application/json')->post(route('case-studies.import.preview'), $fields)
         ->assertOk()->assertJsonPath('file_errors.0', __('case_study_import.errors.correction_outside_file'));
+});
+
+it('adds a new person whose id the user confirmed, and finds them by it the next time', function () {
+    $user = icUser();
+    $id = FakeNationalId::withChecksum(false);
+    $file = icFile([Book::newPerson(['national_id' => $id]), Book::newPerson()]);
+    $confirmed = [2 => ['id_confirmed' => $id]];
+
+    icCheck($user, $file)->assertOk()->assertJsonPath('ok', false);
+    icCheck($user, $file, $confirmed)->assertOk()->assertJsonPath('ok', true)->assertJsonPath('corrected', []);
+    icSave($user, $file, $confirmed)->assertSessionHasNoErrors();
+
+    $person = Person::query()->where('national_id', $id)->sole();
+    expect($person->id_status)->toBe(IdStatus::InvalidChecksum)
+        ->and(CaseStudy::query()->count())->toBe(2);
+
+    $again = collect(icCheck($user, icFile([Book::newPerson(['national_id' => $id])]))->assertOk()->json('errors'));
+    expect($again->pluck('column')->all())->toBe([null]);
+});
+
+it('does not take a confirmation given for another id, or for a number that is not an id', function () {
+    $user = icUser();
+    $file = icFile([Book::newPerson(['national_id' => FakeNationalId::withChecksum(false)])]);
+    $short = icFile([Book::newPerson(['national_id' => '1234'])]);
+
+    icCheck($user, $file, [2 => ['id_confirmed' => FakeNationalId::withChecksum(false)]])->assertOk()->assertJsonPath('ok', false);
+    icCheck($user, $short, [2 => ['id_confirmed' => '1234']])->assertOk()->assertJsonPath('ok', false);
 });

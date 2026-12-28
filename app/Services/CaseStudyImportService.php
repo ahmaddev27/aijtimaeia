@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
 use App\Enums\CaseStudyStatus;
+use App\Enums\IdStatus;
 use App\Enums\Permission;
 use App\Exceptions\DeletedPersonExistsException;
 use App\Models\CaseStudy;
@@ -208,7 +209,7 @@ class CaseStudyImportService
     private function person(CaseImportPlanRow $planned, array $locked): Person
     {
         if ($planned->person === null) {
-            return $this->people->createFromEntry($planned->personFields, $planned->row->id);
+            return $this->people->createFromEntry($planned->personFields, $planned->row->id, $this->confirmedId($planned));
         }
 
         $current = $locked[(string) $planned->person->national_id] ?? null;
@@ -218,6 +219,19 @@ class CaseStudyImportService
         $fields = $planned->withoutPlaceWhenStudyOnly($fields);
 
         return $fields === [] ? $current : $this->people->update($current, $fields);
+    }
+
+    /**
+     * An id the user confirmed is stored as the national id too, with its status: the next file then finds the person
+     * by it instead of adding a second one.
+     *
+     * @return array{national_id?: string}
+     */
+    private function confirmedId(CaseImportPlanRow $planned): array
+    {
+        $id = $planned->row->id;
+
+        return $id->status === IdStatus::InvalidChecksum && $id->normalized !== null ? ['national_id' => $id->normalized] : [];
     }
 
     /** A person added or changed by someone else since the check shows as a file error, not on a field the page does not have. */
@@ -326,7 +340,7 @@ class CaseStudyImportService
             return CaseImportPlan::fileFailed($e->getMessage());
         }
 
-        return $this->analyzer->analyze($sheet, $mode, (bool) auth()->user()?->can(Permission::PersonsCreate->value), (bool) auth()->user()?->can(Permission::PersonsUpdate->value));
+        return $this->analyzer->analyze($sheet, $mode, (bool) auth()->user()?->can(Permission::PersonsCreate->value), (bool) auth()->user()?->can(Permission::PersonsUpdate->value), $corrections);
     }
 
     private function hash(string $path): string

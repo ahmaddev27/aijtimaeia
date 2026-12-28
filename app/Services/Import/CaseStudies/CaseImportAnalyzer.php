@@ -26,7 +26,7 @@ class CaseImportAnalyzer
         private readonly ImportDiffDescriber $differences,
     ) {}
 
-    public function analyze(CaseImportSheet $sheet, CaseImportMode $mode, bool $canCreatePeople, bool $canUpdatePeople = false): CaseImportPlan
+    public function analyze(CaseImportSheet $sheet, CaseImportMode $mode, bool $canCreatePeople, bool $canUpdatePeople = false, ImportCorrections $corrections = new ImportCorrections): CaseImportPlan
     {
         $columns = CaseImportColumns::resolve($sheet->header, null, CaseImportColumns::requiredFor($mode));
         if ($columns['errors'] !== []) {
@@ -45,7 +45,7 @@ class CaseImportAnalyzer
             $key = $row->id->normalized ?? $row->id->raw;
             $rowErrors = [...$row->issues, ...$this->duplicate($row, $key, $seen)];
             $person = $row->id->normalized === null ? null : ($people[$row->id->normalized] ?? null);
-            $plan = $person === null ? $this->newPerson($row, $canCreatePeople) : $this->knownPerson($row, $person, $counts, $canUpdatePeople);
+            $plan = $person === null ? $this->newPerson($row, $canCreatePeople, $corrections) : $this->knownPerson($row, $person, $counts, $canUpdatePeople);
             $rowErrors = [...$rowErrors, ...$this->sameMonth($row, $person, $inMonth, $mode->month())];
 
             $errors = [...$errors, ...$rowErrors, ...$plan['errors']];
@@ -115,7 +115,7 @@ class CaseImportAnalyzer
     }
 
     /** @return array{errors: list<CaseImportIssue>, warnings: list<CaseImportIssue>, planned: CaseImportPlanRow|null} */
-    private function newPerson(CaseImportRow $row, bool $canCreate): array
+    private function newPerson(CaseImportRow $row, bool $canCreate, ImportCorrections $corrections): array
     {
         if (! $canCreate) {
             // Without the permission the row can only be skipped, so it never blocks the save (#264).
@@ -126,8 +126,8 @@ class CaseImportAnalyzer
         foreach (['full_name', 'gender', 'marital_status'] as $key) {
             isset($row->person[$key]) || $this->hasIssue($row, $key) || $errors[] = CaseImportIssue::forColumn($row->number, $key, (string) __('case_study_import.errors.required_new_person'));
         }
-        $errors = [...$errors, ...$this->hierarchy($row, $row->person), ...$this->newPersonIdErrors($row)];
-        $warnings = [new CaseImportIssue($row->number, null, (string) __('case_study_import.warnings.new_person'))];
+        $errors = [...$errors, ...$this->hierarchy($row, $row->person), ...$this->newPersonIdErrors($row, $corrections)];
+        $warnings = [new CaseImportIssue($row->number, null, (string) __('case_study_import.warnings.new_person')), ...$this->idWarnings($row)];
 
         return ['errors' => $errors, 'warnings' => $warnings, 'planned' => new CaseImportPlanRow($row, null, $this->guard->submitted($row->person), $this->differences->missing($row, $canCreate))];
     }
@@ -254,13 +254,17 @@ class CaseImportAnalyzer
     }
 
     /**
-     * A new person is never added with a number that fails the check (owner request 2026-12-22): the registry would
-     * keep a wrong id. A person already in the registry under that number keeps the warning of idWarnings().
+     * A new person is not added with a number that fails the check (owner request 2026-12-22): the registry would
+     * keep a wrong id. The user may confirm a full id whose check digit alone is off (owner request 2026-12-28). A person already in the registry under that number keeps the warning of idWarnings().
      *
      * @return list<CaseImportIssue>
      */
-    private function newPersonIdErrors(CaseImportRow $row): array
+    private function newPersonIdErrors(CaseImportRow $row, ImportCorrections $corrections): array
     {
+        if ($row->id->status === IdStatus::InvalidChecksum && $corrections->confirmsId($row->number, $row->id->normalized)) {
+            return [];
+        }
+
         return $this->idWarnings($row) === [] || $this->hasIssue($row, 'national_id')
             ? []
             : [CaseImportIssue::forColumn($row->number, 'national_id', (string) __('case_study_import.errors.id_not_valid_new_person'))];

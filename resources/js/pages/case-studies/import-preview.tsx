@@ -4,13 +4,19 @@ import { MobileList } from '@/components/mobile-list';
 import { Button } from '@/components/ui/button';
 import { actionIcons } from '@/lib/action-icons';
 import type { ImportIssue, ImportPreview } from '@/lib/case-study-import';
-import { correctedWithoutError, shownText } from '@/lib/import-corrections';
+import {
+    CONFIRMED_ID,
+    correctedWithoutError,
+    idConfirmed,
+    shownText,
+} from '@/lib/import-corrections';
 import type {
     AllowedLists,
     CorrectedCell,
     Corrections,
 } from '@/lib/import-corrections';
 import { firstOfEachRow, withoutExcluded } from '@/lib/import-exclusions';
+import { inspectNationalId } from '@/lib/national-id';
 import { ImportCorrectionField } from './import-correction-field';
 import { ImportSenders } from './import-senders';
 
@@ -19,6 +25,8 @@ export type Correcting = {
     allowed: AllowedLists;
     corrections: Corrections;
     onCorrect: (row: number, key: string, text: string) => void;
+    /** The page lets the user confirm an id whose check digit is off. */
+    confirmsId?: boolean;
     /** Leaving a failing row out of the import; leave out where the page does not offer it. */
     exclusion?: Exclusion;
 };
@@ -43,6 +51,38 @@ function issueId(issue: ImportIssue): string {
     return `${issue.row}-${issue.key ?? issue.column}-${issue.message}`;
 }
 
+/** Confirms an id that is copied right from the card although its check digit is off; only for that very number. */
+function ConfirmId({
+    row,
+    id,
+    correcting,
+}: {
+    row: number;
+    id: string;
+    correcting: Correcting;
+}) {
+    if (inspectNationalId(id) !== 'invalid_checksum') {
+        return null;
+    }
+
+    if (idConfirmed(correcting.corrections, row, id)) {
+        return <p role="status">أكّدت الهوية. اضغط «إعادة الفحص».</p>;
+    }
+
+    return (
+        <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            icon={actionIcons.confirm}
+            aria-label={`الهوية صحيحة في الصف ${row}، أضفها`}
+            onClick={() => correcting.onCorrect(row, CONFIRMED_ID, id)}
+        >
+            الهوية صحيحة، أضفها
+        </Button>
+    );
+}
+
 /** The field of an error tied to a cell of the file; nothing for a row as a whole. */
 function IssueFix({
     issue,
@@ -57,20 +97,27 @@ function IssueFix({
         return <span className="text-muted-foreground">-</span>;
     }
 
+    const shown = shownText(
+        correcting.corrections,
+        issue.row,
+        key,
+        issue.value,
+    );
+
     return (
-        <ImportCorrectionField
-            row={issue.row}
-            fieldKey={key}
-            column={issue.column}
-            value={shownText(
-                correcting.corrections,
-                issue.row,
-                key,
-                issue.value,
+        <div className="flex flex-col gap-2">
+            <ImportCorrectionField
+                row={issue.row}
+                fieldKey={key}
+                column={issue.column}
+                value={shown}
+                allowed={correcting.allowed}
+                onChange={(text) => correcting.onCorrect(issue.row, key, text)}
+            />
+            {correcting.confirmsId && key === 'national_id' && (
+                <ConfirmId row={issue.row} id={shown} correcting={correcting} />
             )}
-            allowed={correcting.allowed}
-            onChange={(text) => correcting.onCorrect(issue.row, key, text)}
-        />
+        </div>
     );
 }
 

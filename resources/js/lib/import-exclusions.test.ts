@@ -111,7 +111,7 @@ describe('exclusionsField and appendExclusions', () => {
 describe('excludedNote', () => {
     it('says how many rows were left out and which', () => {
         expect(excludedNote([3, 5])).toBe(
-            'استُثني 2 صف: 3، 5. لا تُستورد هذه الصفوف من هذا الملف مرة ثانية، فضعها في ملف جديد.',
+            'استُثني 2 صف: 3، 5. بعد إصلاحها يمكنك استيرادها من الملف نفسه.',
         );
     });
 
