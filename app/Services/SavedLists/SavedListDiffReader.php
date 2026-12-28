@@ -35,15 +35,16 @@ final class SavedListDiffReader
      * A name is compared only where something else than the name tied the row.
      *
      * @param  array<int, array{row: SheetRow, person: int, source: SavedListLinkSource|null}>  $linked
+     * @param  array<int, Person>|null  $people  the living people of the links, when the caller has loaded them
      * @return array<int, list<SavedListDiffVerdict>> under the same keys; none for a deleted person
      */
-    public function read(array $linked): array
+    public function read(array $linked, ?array $people = null): array
     {
         if ($linked === []) {
             return [];
         }
 
-        $people = $this->lists->livePeople(array_values(array_unique(array_column($linked, 'person'))));
+        $people ??= $this->lists->livePeople(array_values(array_unique(array_column($linked, 'person'))));
         $rows = array_column($linked, 'row');
         $holders = $this->lists->nationalIdHolders($this->ids($rows));
         $tasks = $this->writer->orgTaskIds(array_map(fn (SheetRow $row): ?string => $row->taskText, $rows));

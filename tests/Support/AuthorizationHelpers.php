@@ -194,6 +194,10 @@ final class AuthorizationHelpers
             'sheet-check.index',
             'sheet-check.check',
             'sheet-check.export',
+            // One and two permissions: tests/Feature/StructureCheck/StructureCheckTest.php.
+            'structure-check.index',
+            'structure-check.check',
+            'structure-check.export',
             // Two to five permissions: tests/Feature/SavedLists/SavedListRoutesTest.php.
             'saved-lists.index',
             'saved-lists.create',

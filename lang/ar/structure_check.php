@@ -1,0 +1,53 @@
+<?php
+
+return [
+    'export' => [
+        'title' => 'فحص الكشف على الهيكل',
+        'sheets' => [
+            'summary' => 'الملخص',
+            'all' => 'كل الأسطر',
+            'differences' => 'الاختلافات',
+            'missing' => 'غير موجود في الهيكل',
+            'choose' => 'يحتاج اختيار',
+            'repeated' => 'المكرر',
+        ],
+        'columns' => [
+            'item' => 'البند',
+            'count' => 'العدد',
+            'row' => 'سطر الملف',
+            'file_name' => 'الاسم في الملف',
+            'registry_name' => 'الاسم في الهيكل',
+            'file_id' => 'الهوية في الملف',
+            'registry_id' => 'الهوية في الهيكل',
+            'id_check' => 'فحص الهوية',
+            'name_check' => 'فحص الاسم',
+            'status' => 'النتيجة',
+            'field' => 'البيان',
+            'file_value' => 'في الملف',
+            'registry_value' => 'في الهيكل',
+            'governorate' => 'المحافظة',
+            'sector' => 'القاطع',
+            'region' => 'المنطقة',
+            'org_task' => 'المهمة',
+            'phone_primary' => 'الجوال',
+            'reason' => 'سبب الحاجة إلى الاختيار',
+            'candidates' => 'الأسماء القريبة',
+            'repeated_rows' => 'مكرر في الأسطر',
+        ],
+        'sides' => [
+            'file' => ':field في الملف',
+            'registry' => ':field في الهيكل',
+            'result' => 'نتيجة :field',
+        ],
+        'summary' => [
+            'rows' => 'عدد الأسطر المفحوصة',
+            'ok' => 'مطابق',
+            'differs' => 'فيه اختلاف',
+            'missing' => 'غير موجود في الهيكل',
+            'choose' => 'يحتاج اختيار',
+            'repeated' => 'أسطر مكررة',
+            'ignored' => 'سطور لم تُحسب',
+            'field' => ':field مختلف',
+        ],
+    ],
+];

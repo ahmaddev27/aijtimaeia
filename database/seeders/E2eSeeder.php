@@ -90,6 +90,7 @@ class E2eSeeder extends Seeder
         $this->seedGovernorateHome($governorates['a'], $admin);
         $this->seedSheetCheck($governorates['a'], $admin);
         $this->seedSavedLists($governorates['a']);
+        $this->seedStructureCheck($governorates['a']);
         $this->writeState();
     }
 
@@ -697,6 +698,16 @@ class E2eSeeder extends Seeder
         $this->state['saved_lists'] = [
             'known' => ['id' => $known->id, 'name' => $known->full_name, 'national_id' => $known->national_id],
             'near' => ['id' => $near->id, 'name' => $near->full_name],
+        ];
+    }
+
+    /** One person whom the spec's file places in the other governorate. */
+    private function seedStructureCheck(Governorate $governorate): void
+    {
+        $known = $this->createPerson('سليم نادر الصنوبري', $governorate);
+
+        $this->state['structure_check'] = [
+            'known' => ['name' => $known->full_name, 'national_id' => $known->national_id],
         ];
     }
 
