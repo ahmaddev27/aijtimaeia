@@ -94,9 +94,9 @@ export default function SheetCheckPage({
                     </>
                 )}
 
-                <FormActions sticky>
+                <FormActions sticky flush>
                     {pending > 0 && canExport && (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm text-muted-foreground max-md:w-full">
                             حدّث النتيجة قبل التنزيل ليطابق الملف ما تراه.
                         </p>
                     )}

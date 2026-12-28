@@ -134,7 +134,7 @@ describe('FormActions', () => {
         );
 
         expect(html).toContain('sticky');
-        expect(html).toContain('4rem+env(safe-area-inset-bottom)');
+        expect(html).toContain('3.5rem+1px+env(safe-area-inset-bottom)');
         expect(html.indexOf('أول')).toBeLessThan(html.indexOf('ثان'));
     });
 });

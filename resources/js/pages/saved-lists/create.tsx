@@ -73,7 +73,7 @@ function ListActions({
     const preview = upload.result?.preview;
 
     return (
-        <FormActions sticky>
+        <FormActions sticky flush>
             {errors.general && (
                 <div className="w-full">
                     <AppAlert tone="error">{errors.general}</AppAlert>

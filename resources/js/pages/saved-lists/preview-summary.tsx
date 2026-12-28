@@ -12,6 +12,7 @@ import { LtrText } from '@/components/ltr-text';
 import { formatNumber } from '@/lib/format';
 import { STATUS_LABELS } from '@/lib/saved-lists';
 import type { Preview, Ref, RowStatus } from '@/lib/saved-lists';
+import { cn } from '@/lib/utils';
 import { KpiTile } from '@/pages/reports/persons/quality-parts';
 import { show } from '@/routes/saved-lists';
 import { FileNumber } from './file-value';
@@ -46,17 +47,19 @@ function Lines({
     title,
     lines,
     total,
+    className,
 }: {
     title: string;
     lines: Line[];
     total: number;
+    className?: string;
 }) {
     if (total === 0) {
         return null;
     }
 
     return (
-        <details className="rounded-lg border px-4">
+        <details className={cn('rounded-lg border px-4', className)}>
             <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
                 {title}
             </summary>
@@ -140,12 +143,17 @@ function groups({ samples }: Preview): Group[] {
     ];
 }
 
+/** Below lg the four counts stay together and the folded names follow them, each on a full row. */
 function Groups({ preview }: { preview: Preview }) {
     return (
-        <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:items-start">
             {groups(preview).map((group) => (
-                <div key={group.status} className="min-w-0 space-y-2">
+                <div
+                    key={group.status}
+                    className="contents lg:block lg:min-w-0 lg:space-y-2"
+                >
                     <KpiTile
+                        compact
                         label={STATUS_LABELS[group.status]}
                         value={preview.summary[group.status]}
                         tone={group.tone}
@@ -155,6 +163,7 @@ function Groups({ preview }: { preview: Preview }) {
                         title={group.title}
                         total={preview.summary[group.status]}
                         lines={group.lines}
+                        className="order-1 col-span-2"
                     />
                 </div>
             ))}

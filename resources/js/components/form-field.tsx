@@ -121,15 +121,19 @@ export function FormGrid({
 /**
  * Actions sit at the end side (the left in RTL). Put cancel first in the DOM and the primary
  * action last, so the primary lands at the far end and focus order matches the visual order.
- * The sticky bar sits above the fixed mobile tab bar (4rem plus the safe area) so it never covers inputs.
+ * The sticky bar sits above the fixed mobile tab bar (3.5rem, its border and the safe area) so it never covers inputs.
  * Its marker moves the toasts of a phone to the top, or they would lie over the buttons.
+ * `flush` is for a bar that ends a PageContainer: on a phone it cancels the page padding, so the bar
+ * spans the screen and rests on the tab bar.
  */
 export function FormActions({
     sticky = false,
+    flush = false,
     className,
     children,
 }: {
     sticky?: boolean;
+    flush?: boolean;
     className?: string;
     children: ReactNode;
 }) {
@@ -140,7 +144,9 @@ export function FormActions({
                 'flex flex-wrap items-center justify-end gap-3',
                 className,
                 sticky &&
-                    'sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t bg-background/95 py-3 backdrop-blur md:bottom-0',
+                    'sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-10 border-t bg-background/95 py-3 backdrop-blur md:bottom-0',
+                flush &&
+                    'max-md:-mx-4 max-md:mt-auto max-md:-mb-4 max-md:px-4 max-md:[&>button]:flex-1',
             )}
         >
             {children}

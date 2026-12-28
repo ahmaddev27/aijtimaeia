@@ -56,13 +56,32 @@ type KpiProps = {
     value: number;
     tone: Tone;
     icon: LucideIcon;
+    /** Smaller and without its icon on a phone, where two tiles share a row. */
+    compact?: boolean;
 };
 
 /** One number of the summary row: an icon, the figure and a tone. */
-export function KpiTile({ label, value, tone, icon: Icon }: KpiProps) {
+export function KpiTile({
+    label,
+    value,
+    tone,
+    icon: Icon,
+    compact = false,
+}: KpiProps) {
     return (
-        <div className="flex items-center gap-3 rounded-lg border bg-card p-4 text-card-foreground shadow">
-            <span className={cn('rounded-lg p-2.5', TONE_SOFT[tone])}>
+        <div
+            className={cn(
+                'flex items-center gap-3 rounded-lg border bg-card p-4 text-card-foreground shadow',
+                compact && 'max-sm:p-3',
+            )}
+        >
+            <span
+                className={cn(
+                    'rounded-lg p-2.5',
+                    TONE_SOFT[tone],
+                    compact && 'max-sm:hidden',
+                )}
+            >
                 <Icon className="size-5" aria-hidden />
             </span>
             <div className="min-w-0">

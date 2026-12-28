@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { stateFile } from '../support/accounts';
+import { expectActionBarOnTabBar } from '../support/action-bar';
+import { capture } from '../support/capture';
 import { seed } from '../support/data';
 import { buildXlsx, readXlsx } from '../support/xlsx';
 
@@ -74,7 +76,9 @@ test.describe('sheet check (researcher)', () => {
         expect(unpaidSheet).not.toContain(paid.name);
     });
 
-    test('fits a 360px phone without scrolling sideways', async ({ page }) => {
+    test('fits a 360px phone without scrolling sideways', async ({
+        page,
+    }, testInfo) => {
         await page.setViewportSize({ width: 360, height: 740 });
         await checkNames(page);
         await expect(status(page)).toContainText('استلم 1');
@@ -87,6 +91,9 @@ test.describe('sheet check (researcher)', () => {
                 document.documentElement.clientWidth,
         );
         expect(overflow).toBeLessThanOrEqual(0);
+        await expectActionBarOnTabBar(page);
+        await capture(page, testInfo, 'sheet-check-phone-end');
+        await capture(page, testInfo, 'sheet-check-phone', true);
     });
 });
 
