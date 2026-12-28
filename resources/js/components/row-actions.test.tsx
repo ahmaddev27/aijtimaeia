@@ -30,6 +30,7 @@ vi.mock('@/routes/case-studies', () => {
 });
 vi.mock('@/routes/correspondences', () => ({
     pdf: (id: number) => ({ url: `/correspondences/${id}/pdf` }),
+    word: (id: number) => ({ url: `/correspondences/${id}/word` }),
 }));
 vi.mock('@/routes/admin/letter-settings', () => ({
     edit: () => ({ url: '/admin/letter-settings' }),

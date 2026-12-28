@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\CorrespondenceController;
-use App\Http\Controllers\CorrespondencePdfController;
+use App\Http\Controllers\CorrespondenceFileController;
 use Illuminate\Support\Facades\Route;
 
 // A correspondence is a letter that asks to disburse one study or a group of studies (#247). The list and the
@@ -19,5 +19,6 @@ Route::middleware(['auth', 'permission:correspondences.create'])->group(function
 });
 
 Route::middleware(['auth', 'permission:correspondences.view', 'throttle:letter'])->group(function () {
-    Route::get('correspondences/{correspondence}/pdf', CorrespondencePdfController::class)->whereNumber('correspondence')->name('correspondences.pdf');
+    Route::get('correspondences/{correspondence}/pdf', [CorrespondenceFileController::class, 'pdf'])->whereNumber('correspondence')->name('correspondences.pdf');
+    Route::get('correspondences/{correspondence}/word', [CorrespondenceFileController::class, 'word'])->whereNumber('correspondence')->name('correspondences.word');
 });

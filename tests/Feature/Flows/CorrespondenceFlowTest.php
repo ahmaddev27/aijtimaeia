@@ -44,7 +44,10 @@ it('walks a group and an individual letter from the picker to the reprint with a
         ->assertInertia(fn ($page) => $page->has('correspondences.data', 2));
     $pdf = $this->actingAs($user)->get(route('correspondences.pdf', $group->id))->assertOk();
     expect(substr($pdf->streamedContent(), 0, 5))->toBe('%PDF-')
-        ->and(Activity::query()->where('log_name', 'export')->count())->toBe(1)
+        ->and(Activity::query()->where('log_name', 'export')->count())->toBe(1);
+    $word = $this->actingAs($user)->get(route('correspondences.word', $group->id))->assertOk();
+    expect(substr($word->streamedContent(), 0, 2))->toBe('PK')
+        ->and(Activity::query()->where('log_name', 'export')->count())->toBe(2)
         ->and(Activity::query()->where('subject_type', $group->getMorphClass())->count())->toBeGreaterThanOrEqual(2);
 });
 

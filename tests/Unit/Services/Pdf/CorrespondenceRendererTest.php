@@ -16,7 +16,7 @@ uses(RefreshDatabase::class);
 function correspondenceData(CorrespondenceKind $kind, int $lines = 1): CorrespondenceData
 {
     $rows = array_map(
-        fn (int $n): CorrespondenceLine => new CorrespondenceLine("اسم تجريبي {$n}", "10000000{$n}", "05900000{$n}", Gender::Male, 'مهمة تجريبية', '100.50', Currency::Ils), // @fake-pii
+        fn (int $n): CorrespondenceLine => new CorrespondenceLine("اسم تجريبي {$n}", "10000000{$n}", "05900000{$n}", Gender::Male, 'مهمة تجريبية', '100.50', Currency::Ils, null, 'لجنة تجريبية'), // @fake-pii
         range(1, $lines),
     );
 
@@ -33,22 +33,23 @@ function correspondenceData(CorrespondenceKind $kind, int $lines = 1): Correspon
         governorateName: 'محافظة تجريبية',
         reason: 'سبب تجريبي',
         lines: $rows,
+        originGovernorates: ['السهل'],
     );
 }
 
-it('prints the individual wording in order', function () {
+it('prints the lines of the individual letter in the order of the form of the office', function () {
     $html = app(CorrespondenceRenderer::class)->html(correspondenceData(CorrespondenceKind::Individual));
+    $parts = [
+        'اليوم : ', 'التاريخ : <span dir="ltr">2030-03-04</span>', 'الأخ المناضل / مستلم تجريبي', '>حفظه الله<', 'منصب المستلم التجريبي',
+        'تحية الوطن وبعد ،،،،', 'الموضوع/ مساعدة مالية', 'نأمل منكم الموافقة', '<u><strong><span dir="ltr">100.50</span> شيكل</strong></u>',
+        'للأخ / <strong>اسم تجريبي 1</strong>', '100000001', '059000001', '( لجنة تجريبية )', 'سبب تجريبي.', 'وتفضلوا بقبول فائق الاحترام .', 'موقع تجريبي', // @fake-pii
+    ];
+    $places = array_map(fn (string $part): int|false => mb_strpos($html, $part), $parts);
+    $sorted = $places;
+    sort($sorted);
 
-    expect($html)->toContain('الأخ المناضل /')
-        ->toContain('مستلم تجريبي حفظه الله')
-        ->toContain('منصب المستلم التجريبي')
-        ->toContain('تحية الوطن وبعد،،')
-        ->toContain('الموضوع: مساعدة عاجلة.')
-        ->toContain('سبب تجريبي')
-        ->toContain('وتفضلوا بقبول فائق الاحترام')
-        ->not->toContain('<thead>')
-        ->and(mb_strpos($html, 'تحية الوطن'))->toBeLessThan(mb_strpos($html, 'الموضوع'))
-        ->and(mb_strpos($html, 'الموضوع'))->toBeLessThan(mb_strpos($html, 'وتفضلوا'));
+    expect($places)->not->toContain(false)->toBe($sorted)
+        ->and($html)->not->toContain('<thead>')->not->toContain('15/2030')->not->toContain('مهمة تجريبية')->not->toContain('<table class="blank">');
 });
 
 it('prints the group table with a repeating header and the total row', function () {
@@ -62,7 +63,7 @@ it('prints the group table with a repeating header and the total row', function 
         ->toContain('اسم تجريبي 1')
         ->toContain('اسم تجريبي 2')
         ->toContain('الإجمالي')
-        ->toContain('من محافظة محافظة تجريبية')
+        ->toContain('الواردة أسماؤهم من محافظة السهل في الكشف المرفق')
         ->toContain('100.50')
         ->toContain('201');
 });
@@ -80,17 +81,6 @@ it('counts the governorate column in the total row, and leaves the cell of a mis
         ->toContain('<td colspan="6">الإجمالي</td>');
 });
 
-it('prints the name, the ID and the phone under the request of the individual letter', function () {
-    $html = app(CorrespondenceRenderer::class)->html(correspondenceData(CorrespondenceKind::Individual));
-
-    expect($html)->toContain('الاسم: <strong>اسم تجريبي 1</strong>')
-        ->toContain('رقم الهوية: <span dir="ltr">100000001</span>') // @fake-pii
-        ->toContain('رقم الجوال: <span dir="ltr">059000001</span>') // @fake-pii
-        ->not->toContain('<table class="blank">')
-        ->and(mb_strpos($html, 'والحياتية.'))->toBeLessThan(mb_strpos($html, 'الاسم: <strong>'))
-        ->and(mb_strpos($html, 'الاسم: <strong>'))->toBeLessThan(mb_strpos($html, 'وتفضلوا'));
-});
-
 it('leaves dotted lines and dots to be filled by pen when the reason and the numbers are missing', function () {
     $data = new CorrespondenceData(...[
         ...get_object_vars(correspondenceData(CorrespondenceKind::Individual)),
@@ -100,11 +90,10 @@ it('leaves dotted lines and dots to be filled by pen when the reason and the num
     $renderer = app(CorrespondenceRenderer::class);
     $html = $renderer->html($data);
 
-    expect($html)->toContain('حيث تعاني من الوضع التالي:</div>')
+    expect($html)->toContain('حيث أنها تمر بالوضع التالي:</div>')
         ->and(substr_count($html, '<tr><td>&nbsp;</td></tr>'))->toBe(3)
-        ->and($html)->toContain('<div class="body">وتقدمت بطلب مساعدة مالية')
-        ->toContain('رقم الهوية: ......')
-        ->toContain('رقم الجوال: ......')
+        ->and($html)->toContain('هوية رقم / ......')
+        ->toContain('رقم الجوال / ......')
         ->and($renderer->render($data))->toStartWith('%PDF');
 });
 
@@ -115,7 +104,7 @@ it('prints the uploaded letterhead in both kinds, with nothing else to choose in
     expect(app(CorrespondenceRenderer::class)->html(correspondenceData($kind, 2)))->toContain($png);
 })->with([CorrespondenceKind::Individual, CorrespondenceKind::Group]);
 
-it('centres the greeting and the subject line', function (CorrespondenceKind $kind) {
+it('centres the greeting of a group letter and the subject line', function (CorrespondenceKind $kind) {
     $html = app(CorrespondenceRenderer::class)->html(correspondenceData($kind));
 
     expect($html)->toMatch('/\.greeting \{[^}]*text-align: center;[^}]*\}/')
@@ -130,15 +119,15 @@ it('prints one signature with the secretary title, at the left margin', function
         ->toContain('أمين سر لجنة الشؤون الاجتماعية');
 });
 
-it('prints the headings, the name and the amount in real bold', function (CorrespondenceKind $kind) {
+it('prints the headings, the name and the amount in real bold', function (CorrespondenceKind $kind, int $least) {
     // Every text run but the plain words of the request: without a bold style all of them come out plain.
-    expect(PdfTextLines::boldRuns(app(CorrespondenceRenderer::class)->render(correspondenceData($kind))))->toBeGreaterThan(10);
-})->with([CorrespondenceKind::Individual, CorrespondenceKind::Group]);
+    expect(PdfTextLines::boldRuns(app(CorrespondenceRenderer::class)->render(correspondenceData($kind))))->toBeGreaterThan($least);
+})->with([[CorrespondenceKind::Individual, 7], [CorrespondenceKind::Group, 10]]);
 
 it('starts the title of the recipient under the first letter of the name', function () {
     // The title repeats the words of the name line, so both lines have one width and must start at one position.
     $data = new CorrespondenceData(...[
-        ...get_object_vars(correspondenceData(CorrespondenceKind::Individual)),
+        ...get_object_vars(correspondenceData(CorrespondenceKind::Group)),
         'recipientTitle' => 'مستلم تجريبي حفظه الله',
     ]);
 
@@ -151,7 +140,7 @@ it('starts the title of the recipient under the first letter of the name', funct
 
 it('prints no empty line when the recipient has no title', function () {
     $data = new CorrespondenceData(...[
-        ...get_object_vars(correspondenceData(CorrespondenceKind::Individual)),
+        ...get_object_vars(correspondenceData(CorrespondenceKind::Group)),
         'recipientTitle' => ' ',
     ]);
 

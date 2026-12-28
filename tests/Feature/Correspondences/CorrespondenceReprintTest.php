@@ -2,6 +2,7 @@
 
 use App\Models\Correspondence;
 use App\Models\Governorate;
+use App\Models\PersonRole;
 use App\Services\Correspondences\CorrespondenceDocumentService;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\Pdf\CorrespondenceRenderer;
@@ -38,6 +39,17 @@ it('streams the pdf with no-store and writes an export audit entry', function ()
     expect(substr($response->streamedContent(), 0, 5))->toBe('%PDF-')
         ->and($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and(Activity::query()->where('log_name', 'export')->count())->toBe(1);
+});
+
+it('streams the letter as a Word file with no-store and writes its own export entry', function () {
+    $letter = groupLetter();
+
+    $response = $this->actingAs(Corr::user())->get(route('correspondences.word', $letter->id))->assertOk()
+        ->assertDownload("correspondence-{$letter->outgoing_number}-{$letter->outgoing_year}.docx");
+
+    expect(substr($response->streamedContent(), 0, 2))->toBe('PK')
+        ->and($response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and(Activity::query()->where('log_name', 'export')->sole()->properties['format'])->toBe('docx');
 });
 
 it('answers 404 for a letter that does not exist', function () {
@@ -109,19 +121,19 @@ function letterHtml(Correspondence $letter): string
     return app(CorrespondenceRenderer::class)->html(app(CorrespondenceDocumentService::class)->data($letter->fresh()));
 }
 
-it('prints a mixed letter with no governorate in the sentence and a governorate column', function () {
+it('prints a mixed letter with its governorates in the sentence and a governorate column', function () {
     $html = letterHtml(mixedGroupLetter());
 
     expect($html)->toContain('<th>المحافظة</th>')
-        ->and($html)->toContain('محافظة السهل')
-        ->and($html)->toContain('محافظة الجبل')
-        ->and($html)->not->toContain(' من محافظة ')
+        ->and($html)->toContain('<td>محافظة السهل</td>')
+        ->and($html)->toContain('<td>محافظة الجبل</td>')
+        ->and($html)->toMatch('/أسماؤهم من محافظتي (السهل والجبل|الجبل والسهل) في الكشف/u')
         ->and($html)->toContain('colspan="6"');
 });
 
 it('prints a single-governorate letter with the governorate in the sentence and no governorate column', function () {
     $letter = groupLetter();
-    $name = (string) $letter->governorate_name;
+    $name = (string) preg_replace('/^محافظة\s+/u', '', (string) $letter->governorate_name);
     $html = letterHtml($letter);
 
     expect($html)->toContain(' من محافظة '.$name)
@@ -186,7 +198,7 @@ it('does not call one governorate beside a study with none a mix', function () {
     $html = letterHtml($letter);
 
     expect($letter->governorate_name)->toBe('محافظة السهل')
-        ->and($html)->toContain(' من محافظة محافظة السهل')
+        ->and($html)->toContain('أسماؤهم من محافظة السهل في الكشف')
         ->and($html)->not->toContain('<th>المحافظة</th>');
 });
 
@@ -206,4 +218,45 @@ it('prints a dash in the governorate cell of a study with none when the column s
     ]);
 
     expect(letterHtml($letter))->toContain('<th>المحافظة</th>')->and(letterHtml($letter))->toContain('<td>—</td>');
+});
+
+/**
+ * A group letter of two studies of one governorate, each with its own columns.
+ *
+ * @param  array<string, mixed>  $first
+ * @param  array<string, mixed>  $second
+ */
+function sentGroupLetter(array $first, array $second): Correspondence
+{
+    $plain = Governorate::factory()->create(['name' => 'السهل']);
+    Governorate::factory()->create(['name' => 'الجبل']);
+    $ids = [Corr::study($plain, state: $first)->id, Corr::study($plain, state: $second)->id];
+    app(LookupMapCache::class)->forgetAll();
+    test()->actingAs(Corr::user())->post(route('correspondences.store'), ['kind' => 'group', 'study_ids' => $ids])->assertSessionHasNoErrors();
+    test()->flushSession();
+
+    return Correspondence::query()->latest('id')->firstOrFail();
+}
+
+it('names the sending parties of a group letter, each once', function (array $senders, string $expected) {
+    [$first, $second] = array_map(fn (string $name): array => ['sender_type' => 'other', 'sender_name' => $name], $senders);
+
+    expect(letterHtml(sentGroupLetter($first, $second)))->toContain("أسماؤهم من {$expected} في الكشف المرفق");
+})->with([
+    'one governorate twice' => [['الجبل', 'محافظة الجبل'], 'محافظة الجبل'],
+    'two governorates' => [['السهل', 'الجبل'], 'محافظتي السهل والجبل'],
+    'a governorate and a committee' => [['لجنة تجريبية', 'السهل'], 'محافظة السهل ولجنة تجريبية'],
+    'a committee alone' => [['لجنة تجريبية', 'لجنة تجريبية'], 'لجنة تجريبية'],
+]);
+
+it('fills the role of a line that was stored without one from the registry, and keeps one emptied by hand', function () {
+    $letter = groupLetter();
+    $lines = DB::table('correspondence_case_studies')->where('correspondence_id', $letter->id)->orderBy('id')->get();
+    $people = DB::table('case_studies')->whereIn('id', $lines->pluck('case_study_id'))->pluck('person_id');
+    DB::table('case_studies')->update(['task_title' => null]);
+    $people->each(fn (int $person) => PersonRole::factory()->create(['person_id' => $person, 'title' => 'صفة السجل']));
+    DB::table('correspondence_case_studies')->where('id', $lines[0]->id)->update(['task' => null]);
+    DB::table('correspondence_case_studies')->where('id', $lines[1]->id)->update(['task' => '']);
+
+    expect(array_column(app(CorrespondenceDocumentService::class)->data($letter)->lines, 'task'))->toBe(['صفة السجل', '']);
 });

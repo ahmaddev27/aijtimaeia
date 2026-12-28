@@ -47,7 +47,7 @@ class CorrespondenceFormService
         $single = $letter->kind === CorrespondenceKind::Individual ? $lines[0] : null;
 
         return [
-            'letter' => $this->letter($letter, $lines),
+            'letter' => $this->letter($letter),
             'sentence' => $single === null ? null : $this->sentence($single),
             'lines' => $this->lines($lines),
             'source' => $single === null ? null : $this->source($single, $actor),
@@ -67,11 +67,8 @@ class CorrespondenceFormService
         Gate::forUser($actor)->authorize('view', $case);
     }
 
-    /**
-     * @param  list<EditableLetterLine>  $lines
-     * @return array<string, mixed>
-     */
-    private function letter(Correspondence $letter, array $lines): array
+    /** @return array<string, mixed> */
+    private function letter(Correspondence $letter): array
     {
         $single = $letter->kind === CorrespondenceKind::Individual;
 
@@ -82,19 +79,17 @@ class CorrespondenceFormService
             'kind' => $letter->kind->value,
             'kind_label' => $letter->kind->label(),
             'total_text' => Money::exact($letter->total_amount, $letter->currency),
-            'amount_words' => $single ? $this->phrases->amountInWords($lines[0]->amount, Currency::from($lines[0]->currency)) : null,
             'reason' => $single ? (string) $letter->reason : null,
-            'has_roles' => $lines[0]->studyId !== null,
         ];
     }
 
-    /** @return array{before: string, after: string} */
+    /** @return array{before: string} */
     private function sentence(EditableLetterLine $line): array
     {
         // The letter is printed the same way when no gender is stored.
         $gender = Gender::tryFrom((string) $line->gender) ?? Gender::Male;
 
-        return ['before' => $this->phrases->situationIntro($gender), 'after' => $this->phrases->situationOutro($gender)];
+        return ['before' => $this->phrases->situationIntro($gender).' بـ'];
     }
 
     /**

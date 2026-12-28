@@ -13,6 +13,7 @@ vi.mock('@inertiajs/react', async () =>
 );
 vi.mock('@/routes/correspondences', () => ({
     pdf: (id: number) => ({ url: `/correspondences/${id}/pdf` }),
+    word: (id: number) => ({ url: `/correspondences/${id}/word` }),
 }));
 vi.mock('@/routes/external-cases', () => ({
     edit: (id: number) => ({ url: `/external-cases/${id}/edit` }),

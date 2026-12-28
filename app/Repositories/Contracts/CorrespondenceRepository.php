@@ -46,7 +46,7 @@ interface CorrespondenceRepository
      * row anew (`updateStudyLine()`). A letter of a humanitarian case has no study rows and is read from its own pivot,
      * only then, so a study letter never touches the newer table.
      *
-     * @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string, governorate_id: int|null}> the governorate is the study's own, read for a letter that mixes governorates
+     * @return list<array{amount: string, currency: string, full_name: string, national_id: string, phone: string, gender: string|null, task: string|null, governorate_id: int|null, sender_name: string|null, person_id: int|null, study_task: string|null}> the governorate and the sender are the study's own
      */
     public function lines(int $correspondenceId): array;
 

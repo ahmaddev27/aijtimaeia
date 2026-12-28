@@ -42,6 +42,7 @@ vi.mock('@/routes/correspondences', () => ({
     edit: (id: number) => ({ url: `/correspondences/${id}/edit` }),
     index: () => ({ url: '/correspondences' }),
     pdf: (id: number) => ({ url: `/correspondences/${id}/pdf` }),
+    word: (id: number) => ({ url: `/correspondences/${id}/word` }),
     update: { url: (id: number) => `/correspondences/${id}` },
 }));
 
@@ -71,11 +72,9 @@ const individual = (
         kind: 'individual',
         kind_label: 'فردية',
         total_text: '300 شيكل',
-        amount_words: 'ثلاثمائة شيكل',
         reason: 'ظرف تجريبي',
-        has_roles: true,
     },
-    sentence: { before: 'حيث يعاني من', after: 'وتقدم بطلب.' },
+    sentence: { before: 'حيث أنه يمر بـ' },
     lines: [line(11)],
     source: null,
     person: null,
@@ -92,7 +91,6 @@ const group = (): LetterEditProps => {
         letter: {
             ...page.letter,
             kind: 'group',
-            amount_words: null,
             reason: null,
         },
         sentence: null,
@@ -204,6 +202,20 @@ describe('saving a letter', () => {
         expect(
             screen.queryByRole('button', { name: 'تحميل المراسلة' }),
         ).toBeNull();
+    });
+
+    it('gives the stored letter as a Word file, until a field changes', async () => {
+        render(<EditCorrespondence {...individual()} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'تحميل Word' }));
+
+        await waitFor(() =>
+            expect(mocks.fetchDownload).toHaveBeenCalledWith(
+                '/correspondences/7/word',
+            ),
+        );
+        fireEvent.change(reasonBox(), { target: { value: 'نص آخر' } });
+        expect(screen.queryByRole('button', { name: 'تحميل Word' })).toBeNull();
     });
 
     it('only saves for someone who may not view letters', () => {

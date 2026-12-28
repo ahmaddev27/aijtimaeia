@@ -1,118 +1,53 @@
 <?php
 
+use App\Enums\CorrespondenceKind;
 use App\Enums\Currency;
 use App\Enums\Gender;
+use App\Services\Pdf\CorrespondenceData;
 use App\Services\Pdf\CorrespondenceLine;
 use App\Services\Pdf\CorrespondencePhraseBuilder;
 use App\Services\Pdf\LetterPhraseBuilder;
+use Carbon\CarbonImmutable;
 
 function correspondencePhrases(): CorrespondencePhraseBuilder
 {
     return new CorrespondencePhraseBuilder(new LetterPhraseBuilder);
 }
 
-function correspondenceLine(?Gender $gender, string $amount = '300.00', Currency $currency = Currency::Ils, string $task = ''): CorrespondenceLine
+function correspondenceLine(?Gender $gender, string $amount = '300.00', Currency $currency = Currency::Ils, ?string $sender = null): CorrespondenceLine
 {
-    return new CorrespondenceLine('اسم تجريبي', '000000000', '0000000000', $gender, $task, $amount, $currency); // @fake-pii
+    return new CorrespondenceLine('اسم تجريبي', '000000000', '0000000000', $gender, '', $amount, $currency, null, $sender); // @fake-pii
 }
 
-it('picks the gendered words of the request', function (Gender $gender, array $expected) {
-    $phrases = correspondencePhrases();
-
-    expect([
-        $phrases->toBrother($gender),
-        $phrases->suffers($gender),
-        $phrases->applied($gender),
-        $phrases->toBeAbleTo($gender),
-    ])->toBe($expected);
-})->with([
-    'male' => [Gender::Male, ['للأخ', 'يعاني', 'تقدم', 'ليتمكن']],
-    'female' => [Gender::Female, ['للأخت', 'تعاني', 'تقدمت', 'لتتمكن']],
-]);
+/**
+ * The sentence of a group letter of two studies.
+ *
+ * @param  list<string>  $governorates
+ * @param  list<string>  $senders
+ */
+function groupSentence(array $governorates = [], array $senders = []): string
+{
+    return (string) correspondencePhrases()->groupRequest(new CorrespondenceData(
+        kind: CorrespondenceKind::Group,
+        outgoingNumber: '1/2030',
+        issuedAt: CarbonImmutable::parse('2030-03-04', 'UTC'),
+        recipientName: '',
+        recipientTitle: '',
+        signatoryName: '',
+        signatoryTitle: '',
+        currency: Currency::Usd,
+        totalAmount: '900.50',
+        governorateName: null,
+        reason: null,
+        lines: [correspondenceLine(Gender::Male), correspondenceLine(Gender::Female)],
+        originGovernorates: $governorates,
+        originSenders: $senders,
+    ));
+}
 
 it('writes the addressee line', function () {
     expect(correspondencePhrases()->addresseeSalutation())->toBe('الأخ المناضل /')
         ->and(correspondencePhrases()->addresseeName('اسم المستلم'))->toBe('اسم المستلم حفظه الله');
-});
-
-it('writes the amount in words with the currency word', function (string $amount, Currency $currency, ?string $words) {
-    expect(correspondencePhrases()->amountInWords($amount, $currency))->toBe($words);
-})->with([
-    ['0.50', Currency::Ils, 'خمسون من مئة شيكل'],
-    ['1', Currency::Ils, 'شيكل واحد'],
-    ['1', Currency::Usd, 'دولار واحد'],
-    ['2', Currency::Ils, 'شيكلان'],
-    ['2', Currency::Usd, 'دولاران'],
-    ['3', Currency::Ils, 'ثلاثة شواكل'],
-    ['3', Currency::Usd, 'ثلاثة دولارات'],
-    ['10', Currency::Ils, 'عشرة شواكل'],
-    ['11', Currency::Ils, 'أحد عشر شيكلاً'],
-    ['11', Currency::Usd, 'أحد عشر دولاراً'],
-    ['25', Currency::Ils, 'خمسة وعشرون شيكلاً'],
-    ['100', Currency::Ils, 'مائة شيكل'],
-    ['101', Currency::Ils, 'مائة شيكل وشيكل واحد'],
-    ['102', Currency::Usd, 'مائة دولار ودولاران'],
-    ['103', Currency::Ils, 'مائة وثلاثة شواكل'],
-    ['200', Currency::Ils, 'مائتا شيكل'],
-    ['1001.50', Currency::Ils, 'ألف شيكل وشيكل واحد وخمسون من مئة'],
-    ['250', Currency::Ils, 'مائتان وخمسون شيكلاً'],
-    ['1000', Currency::Usd, 'ألف دولار'],
-    ['2000', Currency::Usd, 'ألفا دولار'],
-    ['1250.00', Currency::Usd, 'ألف ومائتان وخمسون دولاراً'],
-    ['11000', Currency::Usd, 'أحد عشر ألف دولار'],
-    ['20000', Currency::Ils, 'عشرون ألف شيكل'],
-    ['20500', Currency::Ils, 'عشرون ألفاً وخمسمائة شيكل'],
-    ['200000', Currency::Ils, 'مائتا ألف شيكل'],
-    ['101000', Currency::Ils, 'مائة ألف وألف شيكل'],
-    ['102000', Currency::Usd, 'مائة ألف وألفا دولار'],
-    ['1500.50', Currency::Ils, 'ألف وخمسمائة شيكل وخمسون من مئة'],
-    ['300.50', Currency::Ils, 'ثلاثمائة شيكل وخمسون من مئة'],
-    ['1000000000', Currency::Ils, null],
-]);
-
-it('prints the amount of the individual letter in bold figures and in words, and the total of a group in figures', function () {
-    $individual = (string) correspondencePhrases()->individualRequest(correspondenceLine(Gender::Male), 'سبب تجريبي');
-    $group = (string) correspondencePhrases()->groupRequest(2, null, '900.50', Currency::Usd);
-
-    expect($individual)->toContain('مالية بقيمة <strong><span dir="ltr">300</span> شيكل</strong> (ثلاثمائة شيكل) للأخ/')
-        ->and($group)->toContain('<strong><span dir="ltr">900.50</span> دولار</strong>')
-        ->not->toContain('(');
-});
-
-it('leaves the words out when the amount is too large to write', function () {
-    $text = (string) correspondencePhrases()->individualRequest(correspondenceLine(Gender::Male, '1000000000.00'), 'سبب تجريبي');
-
-    expect($text)->toContain('شيكل</strong> للأخ/')->not->toContain('(');
-});
-
-it('builds the individual request with the gendered words, the reason and the task', function () {
-    $male = (string) correspondencePhrases()->individualRequest(correspondenceLine(Gender::Male, task: 'مهمة تجريبية'), 'سبب تجريبي');
-    $female = (string) correspondencePhrases()->individualRequest(correspondenceLine(Gender::Female), 'سبب تجريبي');
-
-    expect($male)->toContain('للأخ/ <strong>اسم تجريبي</strong> مهمة تجريبية، حيث')
-        ->and($male)->toContain('يعاني من سبب تجريبي')
-        ->and($male)->toContain('ليتمكن')
-        ->and($female)->toContain('للأخت/ <strong>اسم تجريبي</strong>، حيث')
-        ->and($female)->toContain('تعاني من سبب تجريبي')
-        ->and($female)->toContain('لتتمكن');
-});
-
-it('gives the words around the reason as they are printed', function (Gender $gender, string $before, string $after) {
-    $phrases = correspondencePhrases();
-
-    expect($phrases->situationIntro($gender))->toBe($before)
-        ->and($phrases->situationOutro($gender))->toBe($after)
-        ->and((string) $phrases->individualRequest(correspondenceLine($gender), 'سبب تجريبي'))->toEndWith("، {$before} سبب تجريبي {$after}");
-})->with([
-    'male' => [Gender::Male, 'حيث يعاني من', 'وتقدم بطلب مساعدة مالية ليتمكن من سد احتياجات أسرته المعيشية والحياتية.'],
-    'female' => [Gender::Female, 'حيث تعاني من', 'وتقدمت بطلب مساعدة مالية لتتمكن من سد احتياجات أسرتها المعيشية والحياتية.'],
-]);
-
-it('stops the request at the colon when there is no reason, and gives its end apart', function () {
-    $line = correspondenceLine(null);
-
-    expect((string) correspondencePhrases()->individualRequest($line, ''))->toEndWith('، حيث يعاني من الوضع التالي:')
-        ->and(correspondencePhrases()->closingOf($line))->toStartWith('وتقدم بطلب')->toEndWith('والحياتية.');
 });
 
 it('prints dots for a number that is missing', function () {
@@ -120,20 +55,46 @@ it('prints dots for a number that is missing', function () {
         ->and((string) correspondencePhrases()->numberOrDots(''))->toMatch('/^\.{20,}$/');
 });
 
-it('escapes the reason and the name of the individual request', function () {
-    $line = new CorrespondenceLine('<i>اسم</i>', '000000000', '0000000000', Gender::Male, '', '300.00', Currency::Ils); // @fake-pii
-    $text = (string) correspondencePhrases()->individualRequest($line, '<b>x</b>');
-
-    expect($text)->not->toContain('<b>')->not->toContain('<i>');
+it('asks for the amount in bold and underlined, with no words after it', function () {
+    expect((string) correspondencePhrases()->amountRequest(correspondenceLine(Gender::Male)))
+        ->toBe('نأمل منكم الموافقة على صرف مساعدة مالية بقيمة <u><strong><span dir="ltr">300</span> شيكل</strong></u>');
 });
 
-it('builds the group request with the count, the governorate and the total', function () {
-    $text = (string) correspondencePhrases()->groupRequest(3, 'محافظة تجريبية', '900.00', Currency::Usd);
+it('writes who the request is for, the sender between brackets and the situation', function (Gender $gender, string $start, string $end) {
+    $text = (string) correspondencePhrases()->personRequest(correspondenceLine($gender, sender: 'لجنة تجريبية'), 'ظروف اقتصادية صعبة');
 
-    expect($text)->toContain('من محافظة محافظة تجريبية')
-        ->and($text)->toContain('الكشف المرفق');
+    expect($text)->toStartWith($start)->toContain(' ، ( لجنة تجريبية ) حيث أن ')->toEndWith($end)
+        ->and(mb_strpos($text, 'هوية رقم'))->toBeLessThan(mb_strpos($text, 'رقم الجوال'));
+})->with([
+    'male' => [Gender::Male, 'للأخ / <strong>اسم تجريبي</strong> صاحب هوية رقم / ', 'الأخ المذكور بحاجة إلى مساعدة مالية حيث أنه يمر بظروف اقتصادية صعبة.'],
+    'female' => [Gender::Female, 'للأخت / <strong>اسم تجريبي</strong> صاحبة هوية رقم / ', 'الأخت المذكورة بحاجة إلى مساعدة مالية حيث أنها تمر بظروف اقتصادية صعبة.'],
+]);
+
+it('leaves the brackets out when nobody sent the study, and stops at the colon without a reason', function () {
+    expect((string) correspondencePhrases()->personRequest(correspondenceLine(null), ''))
+        ->not->toContain('(')
+        ->toEndWith('حيث أنه يمر بالوضع التالي:');
 });
 
-it('leaves the governorate out of the group request when there is none', function () {
-    expect((string) correspondencePhrases()->groupRequest(2, null, '10.00', Currency::Ils))->not->toContain('من محافظة');
+it('escapes the name, the sender and the reason', function () {
+    $line = new CorrespondenceLine('<i>اسم</i>', '', '', Gender::Male, '', '300.00', Currency::Ils, null, '<i>جهة</i>');
+
+    expect((string) correspondencePhrases()->personRequest($line, '<b>x</b>'))->not->toContain('<b>')->not->toContain('<i>')
+        ->and(groupSentence(senders: ['<i>جهة</i>']))->not->toContain('<i>');
+});
+
+it('names who sent the studies right after the names of the group letter', function (array $governorates, array $senders, string $origin) {
+    expect(groupSentence($governorates, $senders))->toContain("أخ/وأخت الواردة أسماؤهم{$origin} في الكشف المرفق");
+})->with([
+    'nobody' => [[], [], ''],
+    'one governorate' => [['السهل'], [], ' من محافظة السهل'],
+    'two governorates' => [['السهل', 'الجبل'], [], ' من محافظتي السهل والجبل'],
+    'three governorates' => [['السهل', 'الجبل', 'الوادي'], [], ' من محافظات السهل والجبل والوادي'],
+    'a committee' => [[], ['اللجنة التجريبية'], ' من اللجنة التجريبية'],
+    'a governorate and a committee' => [['السهل'], ['اللجنة التجريبية'], ' من محافظة السهل واللجنة التجريبية'],
+]);
+
+it('prints the count and the total of a group in figures', function () {
+    expect(groupSentence())->toContain('لعدد <span dir="ltr">2</span> ')
+        ->toContain('<strong><span dir="ltr">900.50</span> دولار</strong>');
 });

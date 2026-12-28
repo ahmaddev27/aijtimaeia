@@ -30,15 +30,29 @@ final class CorrespondenceRenderer
             'data' => $data,
             'phrases' => $this->phrases,
             'ltr' => $this->letterPhrases,
-            'date' => ArabicDate::date($data->issuedAt),
-            'day' => ArabicDate::dayName($data->issuedAt),
-            'isGroup' => $data->kind === CorrespondenceKind::Group,
-            'person' => $data->lines[0] ?? null,
-            'reason' => trim((string) $data->reason),
+            ...self::facts($data),
             'fontFamily' => self::FONT_FAMILY,
             'fontSize' => (int) $this->config->get('letter.font_size_pt'),
             'letterhead' => $this->letters->letterhead(),
         ])->render();
+    }
+
+    /**
+     * What both files of a letter, the PDF and the Word one, read from its data the same way.
+     *
+     * @return array{date: string, day: string, isGroup: bool, person: CorrespondenceLine|null, reason: string}
+     */
+    public static function facts(CorrespondenceData $data): array
+    {
+        $isGroup = $data->kind === CorrespondenceKind::Group;
+
+        return [
+            'date' => $isGroup ? ArabicDate::date($data->issuedAt) : ArabicDate::yearFirst($data->issuedAt),
+            'day' => ArabicDate::dayName($data->issuedAt),
+            'isGroup' => $isGroup,
+            'person' => $data->lines[0] ?? null,
+            'reason' => trim((string) $data->reason),
+        ];
     }
 
     /** The PDF as a binary string; never written to disk. */

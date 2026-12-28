@@ -49,6 +49,6 @@ it('walks a study from its letter through its text, two prints and a later edit 
     expect($letter->fresh()->reason)->toBe('ظروف صحية صعبة')
         ->and(Edit::line($letter, $study)->task)->toBe('صفة مكتوبة')
         ->and(Edit::line($letter, $study)->amount)->toBe('150.00')
-        ->and($html)->toContain('ظروف صحية صعبة')->toContain('صفة مكتوبة')
+        ->and($html)->toContain('حيث أنه يمر بظروف صحية صعبة.')->not->toContain('صفة مكتوبة')
         ->and(Correspondence::query()->count())->toBe(1);
 });

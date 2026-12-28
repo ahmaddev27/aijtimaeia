@@ -4,7 +4,6 @@ import { ActionIcon } from '@/components/action-icon';
 import { FormField } from '@/components/form-field';
 import { LtrText } from '@/components/ltr-text';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { FIELD_LIMITS } from '@/lib/field-limits';
 import type { LetterValues } from './edit-payload';
@@ -22,13 +21,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** What the letter takes from the record and the study: shown, never typed here. */
-function PersonFacts({
-    line,
-    amountWords,
-}: {
-    line: LetterLine;
-    amountWords: string | null;
-}) {
+function PersonFacts({ line }: { line: LetterLine }) {
     return (
         <dl className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2">
             <Fact label="الاسم">{line.name}</Fact>
@@ -38,10 +31,7 @@ function PersonFacts({
             <Fact label="رقم الجوال">
                 <LtrText>{line.phone || MISSING}</LtrText>
             </Fact>
-            <Fact label="المبلغ">
-                {line.amount_text}
-                {amountWords && ` (${amountWords})`}
-            </Fact>
+            <Fact label="المبلغ">{line.amount_text}</Fact>
         </dl>
     );
 }
@@ -83,7 +73,7 @@ function RecordLinks({
     );
 }
 
-/** The text of the letter between the printed words around it. */
+/** The text of the letter after the printed words before it. */
 function ReasonField({
     sentence,
     value,
@@ -106,32 +96,26 @@ function ReasonField({
             >
                 <Textarea
                     id="letter-reason"
-                    aria-describedby="letter-before letter-after"
+                    aria-describedby="letter-before"
                     className="min-h-32"
                     maxLength={FIELD_LIMITS.letterReason}
                     value={value}
                     onChange={(event) => onChange(event.target.value)}
                 />
             </FormField>
-            <p id="letter-after">{sentence.after}</p>
         </div>
     );
 }
 
-type Props = Pick<
-    LetterEditProps,
-    'letter' | 'sentence' | 'source' | 'person'
-> & {
+type Props = Pick<LetterEditProps, 'sentence' | 'source' | 'person'> & {
     line: LetterLine;
     values: LetterValues;
     errors: Record<string, string>;
     onReason: (reason: string) => void;
-    onRole: (lineId: number, role: string) => void;
 };
 
-/** The one person of an individual letter: the facts, the printed text and, for a study, the role. */
+/** The one person of an individual letter: the facts and the printed text. */
 export function IndividualFields({
-    letter,
     sentence,
     source,
     person,
@@ -139,11 +123,10 @@ export function IndividualFields({
     values,
     errors,
     onReason,
-    onRole,
 }: Props) {
     return (
         <>
-            <PersonFacts line={line} amountWords={letter.amount_words} />
+            <PersonFacts line={line} />
             <RecordLinks source={source} person={person} />
             {sentence && (
                 <ReasonField
@@ -152,23 +135,6 @@ export function IndividualFields({
                     error={errors.reason}
                     onChange={onReason}
                 />
-            )}
-            {letter.has_roles && (
-                <FormField
-                    label="الصفة"
-                    htmlFor={`letter-role-${line.id}`}
-                    error={errors[`roles.${line.id}`]}
-                >
-                    <Input
-                        id={`letter-role-${line.id}`}
-                        className="min-h-11"
-                        maxLength={FIELD_LIMITS.taskTitle}
-                        value={values.roles[line.id] ?? line.role}
-                        onChange={(event) =>
-                            onRole(line.id, event.target.value)
-                        }
-                    />
-                </FormField>
             )}
         </>
     );
