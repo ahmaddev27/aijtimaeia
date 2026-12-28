@@ -10,6 +10,7 @@ use App\Services\SavedLists\SavedListDiffVerdict;
 use App\Services\SheetCheck\SheetCellParser;
 use App\Services\SheetCheck\SheetRow;
 use App\Support\PhoneNormalizer;
+use Closure;
 
 /**
  * Lays the values of a row beside those of its person. Whether two values differ is decided by SavedListDiffReader
@@ -27,13 +28,31 @@ final class StructureCheckFieldReader
     ) {}
 
     /**
-     * @param  list<SavedListDiffVerdict>  $differences
-     * @return list<StructureCheckFieldVerdict> one per entry of FIELDS
+     * The lookup maps are read once, here, not for every row.
+     *
+     * @return Closure(SheetRow, Person|null, list<SavedListDiffVerdict>): list<StructureCheckFieldVerdict> one verdict per entry of FIELDS
      */
-    public function read(SheetRow $row, ?Person $person, array $differences): array
+    public function reader(): Closure
+    {
+        $maps = [
+            'governorates' => $this->lookups->governorates(),
+            'sectors' => $this->lookups->sectors(),
+            'regions' => $this->lookups->regions(),
+            'tasks' => $this->lookups->orgTasks(),
+        ];
+
+        return fn (SheetRow $row, ?Person $person, array $differences): array => $this->read($row, $person, $differences, $maps);
+    }
+
+    /**
+     * @param  list<SavedListDiffVerdict>  $differences
+     * @param  array{governorates: array<int, string>, sectors: array<int, array{0: string, 1: int}>, regions: array<int, array{0: string, 1: int}>, tasks: array<int, string>}  $maps
+     * @return list<StructureCheckFieldVerdict>
+     */
+    private function read(SheetRow $row, ?Person $person, array $differences, array $maps): array
     {
         $file = $this->fileValues($row);
-        $held = $person === null ? [] : $this->registryValues($person, $file);
+        $held = $person === null ? [] : $this->registryValues($person, $file, $maps);
         $found = array_column($differences, null, 'field');
 
         return array_map(function (string $field) use ($row, $person, $file, $held, $found): StructureCheckFieldVerdict {
@@ -90,19 +109,20 @@ final class StructureCheckFieldReader
 
     /**
      * @param  array<string, string|null>  $file
+     * @param  array{governorates: array<int, string>, sectors: array<int, array{0: string, 1: int}>, regions: array<int, array{0: string, 1: int}>, tasks: array<int, string>}  $maps
      * @return array<string, string|null>
      */
-    private function registryValues(Person $person, array $file): array
+    private function registryValues(Person $person, array $file, array $maps): array
     {
         $unit = fn (?int $id, array $map): ?string => $id === null ? null : ($map[$id][0] ?? null);
 
         return [
             'name' => $person->full_name,
             'national_id' => $person->national_id ?? $person->national_id_raw,
-            'governorate' => $person->governorate_id === null ? null : ($this->lookups->governorates()[$person->governorate_id] ?? null),
-            'sector' => $unit($person->sector_id, $this->lookups->sectors()),
-            'region' => $unit($person->region_id, $this->lookups->regions()),
-            'org_task' => $person->org_task_id === null ? null : ($this->lookups->orgTasks()[$person->org_task_id] ?? null),
+            'governorate' => $person->governorate_id === null ? null : ($maps['governorates'][$person->governorate_id] ?? null),
+            'sector' => $unit($person->sector_id, $maps['sectors']),
+            'region' => $unit($person->region_id, $maps['regions']),
+            'org_task' => $person->org_task_id === null ? null : ($maps['tasks'][$person->org_task_id] ?? null),
             'phone_primary' => $this->heldPhone($file['phone_primary'], $person, $person->phone_primary),
             'phone_secondary' => $this->heldPhone($file['phone_secondary'], $person, $person->phone_secondary),
             'gender' => $person->gender?->label(),

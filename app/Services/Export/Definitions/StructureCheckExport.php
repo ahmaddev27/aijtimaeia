@@ -25,6 +25,9 @@ class StructureCheckExport extends ExcelOnlyDefinition implements DedicatedRoute
 {
     public const KEY = 'structure_check';
 
+    /** The audit counts rows, while the sheet of differences has one line per differing value. */
+    private int $differingRows = 0;
+
     /** The values that get three columns on the sheet of all rows: file, structure, result. */
     private const COMPARED = ['governorate', 'sector', 'region', 'org_task', 'phone_primary', 'phone_secondary', 'gender'];
 
@@ -113,6 +116,7 @@ class StructureCheckExport extends ExcelOnlyDefinition implements DedicatedRoute
     public function sheets(ExportCriteria $criteria): array
     {
         $result = $this->result($criteria);
+        $this->differingRows = $result->summary()['differs'];
         $missing = $this->withStatus($result, StructureCheckStatus::NotInStructure);
         $choice = $this->withStatus($result, StructureCheckStatus::NeedsChoice);
         $repeated = array_values(array_filter($result->rows, fn (StructureCheckRowVerdict $row): bool => $row->repeatedCount > 0));
@@ -138,7 +142,7 @@ class StructureCheckExport extends ExcelOnlyDefinition implements DedicatedRoute
         return [
             'type' => self::KEY,
             'format' => 'xlsx',
-            'differs' => $counts['differences'] ?? 0,
+            'differs' => $this->differingRows,
             'missing' => $counts['missing'] ?? 0,
             'choose' => $counts['choose'] ?? 0,
             'repeated' => $counts['repeated'] ?? 0,

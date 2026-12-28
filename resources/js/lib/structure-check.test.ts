@@ -92,8 +92,8 @@ describe('filterStructureRows', () => {
         expect(numbers(filterStructureRows(indexed, 'all', '204'))).toEqual([
             2,
         ]);
-        expect(numbers(filterStructureRows(indexed, 'all', 'تجريبي 4'))).toEqual(
-            [4],
-        );
+        expect(
+            numbers(filterStructureRows(indexed, 'all', 'تجريبي 4')),
+        ).toEqual([4]);
     });
 });

@@ -4,18 +4,27 @@ namespace App\Services\StructureCheck;
 
 use App\Enums\Contracts\HasArabicLabel;
 use App\Enums\StructureCheckFieldState;
+use App\Services\Lookups\LookupMapCache;
 use App\Services\SavedLists\SavedListPresenter;
 use BackedEnum;
 
-/** The JSON answer of one check. */
+/**
+ * The JSON answer of one check.
+ *
+ * @phpstan-import-type StructureCard from StructureCheckRowVerdict
+ */
 final class StructureCheckPresenter
 {
-    public function __construct(private readonly SavedListPresenter $lists) {}
+    public function __construct(
+        private readonly SavedListPresenter $lists,
+        private readonly LookupMapCache $lookups,
+    ) {}
 
     /** @return array<string, mixed> */
     public function present(StructureCheckResult $result): array
     {
         $file = $result->file;
+        $governorates = $this->lookups->governorates();
 
         return [
             'file_sha256' => $result->fileHash,
@@ -31,7 +40,7 @@ final class StructureCheckPresenter
             'summary' => $result->summary(),
             'field_differences' => $this->fieldDifferences($result),
             'ignored' => $file->ignored,
-            'rows' => array_map(fn (StructureCheckRowVerdict $row): array => $this->row($row, $result->cards), $result->rows),
+            'rows' => array_map(fn (StructureCheckRowVerdict $row): array => $this->row($row, $result->cards, $governorates), $result->rows),
         ];
     }
 
@@ -50,13 +59,14 @@ final class StructureCheckPresenter
     }
 
     /**
-     * @param  array<int, array<string, mixed>>  $cards
+     * @param  array<int, StructureCard>  $cards
+     * @param  array<int, string>  $governorates
      * @return array<string, mixed>
      */
-    private function row(StructureCheckRowVerdict $row, array $cards): array
+    private function row(StructureCheckRowVerdict $row, array $cards, array $governorates): array
     {
         $said = fn (BackedEnum&HasArabicLabel $value): array => ['value' => $value->value, 'label' => $value->label()];
-        $look = $row->look === null ? null : $this->lists->candidates($row->look, $cards);
+        $look = $row->look === null ? null : $this->lists->candidates($row->look, $cards, $governorates);
 
         return [
             'row' => $row->row->row,

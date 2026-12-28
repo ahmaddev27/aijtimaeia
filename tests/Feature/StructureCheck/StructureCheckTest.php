@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\AuditEvent;
+use App\Enums\Gender;
+use App\Models\CaseStudy;
 use App\Models\Governorate;
 use App\Models\Person;
 use App\Models\User;
@@ -14,6 +16,7 @@ use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\CaseStudyFormInput as Form;
+use Tests\Support\FakeNationalId;
 use Tests\Support\FakeViteManifest;
 use Tests\Support\StorageSnapshot;
 
@@ -25,14 +28,17 @@ beforeEach(function () {
 });
 afterEach(fn () => FakeViteManifest::remove());
 
-/** @param  list<list<string>>  $rows */
-function stcFile(array $rows): UploadedFile
+/**
+ * @param  list<list<string>>  $rows
+ * @param  list<string>  $header
+ */
+function stcFile(array $rows, array $header = ['الاسم', 'الهوية', 'المحافظة']): UploadedFile
 {
     $path = tempnam(sys_get_temp_dir(), 'stc');
     $writer = new Writer;
     $writer->openToFile($path);
 
-    foreach ([['الاسم', 'الهوية', 'المحافظة'], ...$rows] as $row) {
+    foreach ([$header, ...$rows] as $row) {
         $writer->addRow(Row::fromValues($row));
     }
 
@@ -144,4 +150,50 @@ it('refuses a file that is not a workbook on the file field', function () {
     stcSend(Form::user(['persons.view']), 'structure-check.check', UploadedFile::fake()->createWithContent('list.xlsx', 'not a workbook'))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('file');
+});
+
+it('does not say an ID is registered when only a frozen paid record has it', function () {
+    $mine = stcGovernorate('محافظة الفحص الأولى');
+    $person = stcPerson('رامي فادي الليموني', $mine);
+    $old = FakeNationalId::withChecksum();
+    CaseStudy::factory()->disbursed()->create([
+        'person_id' => $person->id,
+        'person_snapshot' => ['full_name' => $person->full_name, 'national_id' => $old],
+    ]);
+
+    $response = stcSend(Form::user(['persons.view']), 'structure-check.check', stcFile([
+        ['وسيم كنعان الزنبقي', $old, $mine->name],
+    ]))->assertOk();
+
+    $status = $response->json('rows.0.candidates') === [] ? 'missing' : 'choose';
+    $response->assertJsonPath('rows.0.id_check.value', 'not_found')
+        ->assertJsonPath('rows.0.reason', null)
+        ->assertJsonPath('rows.0.status.value', $status)
+        ->assertJsonPath("summary.{$status}", 1);
+});
+
+it('does not count a deleted person as found or compare with their name', function () {
+    $mine = stcGovernorate('محافظة الفحص الأولى');
+    $person = stcPerson('رامي فادي الليموني', $mine);
+    $person->delete();
+
+    stcSend(Form::user(['persons.view']), 'structure-check.check', stcFile([
+        [$person->full_name, $person->national_id, $mine->name],
+    ]))->assertOk()
+        ->assertJsonPath('rows.0.id_check.value', 'not_found')
+        ->assertJsonPath('rows.0.name_check.value', 'not_compared')
+        ->assertJsonPath('rows.0.registry_name', null);
+});
+
+it('audits the download with the number of differing rows, not of differing values', function () {
+    $mine = stcGovernorate('محافظة الفحص الأولى');
+    $other = stcGovernorate('محافظة الفحص الثانية');
+    $person = stcPerson('رامي فادي الليموني', $mine);
+    $person->update(['gender' => Gender::Male]);
+    $file = stcFile([[$person->full_name, $person->national_id, $other->name, 'أنثى']], ['الاسم', 'الهوية', 'المحافظة', 'الجنس']);
+
+    stcSend(Form::user(['persons.view', 'persons.export']), 'structure-check.export', $file)->assertOk()->streamedContent();
+
+    $entry = Activity::query()->where('event', AuditEvent::Exported->value)->sole();
+    expect($entry->properties['differs'])->toBe(1);
 });

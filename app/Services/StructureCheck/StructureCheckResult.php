@@ -5,12 +5,16 @@ namespace App\Services\StructureCheck;
 use App\Enums\StructureCheckStatus;
 use App\Services\SheetCheck\SheetFile;
 
-/** One check of one worksheet. Nothing of it is stored. */
+/**
+ * One check of one worksheet. Nothing of it is stored.
+ *
+ * @phpstan-import-type StructureCard from StructureCheckRowVerdict
+ */
 final readonly class StructureCheckResult
 {
     /**
      * @param  list<StructureCheckRowVerdict>  $rows  one per row of the file, in its order; empty when columns are needed
-     * @param  array<int, array<string, mixed>>  $cards  the candidates of the rows that need a choice, by person id
+     * @param  array<int, StructureCard>  $cards  the candidates of the rows that need a choice, by person id
      */
     public function __construct(
         public string $fileHash,

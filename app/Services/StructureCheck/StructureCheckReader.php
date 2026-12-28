@@ -3,6 +3,7 @@
 namespace App\Services\StructureCheck;
 
 use App\Enums\SavedListLinkSource;
+use App\Enums\SavedListWaitReason;
 use App\Enums\StructureCheckStatus;
 use App\Models\Person;
 use App\Models\User;
@@ -12,11 +13,15 @@ use App\Services\SavedLists\SavedListDiffVerdict;
 use App\Services\SavedLists\SavedListPlan;
 use App\Services\SavedLists\SavedListPlanner;
 use App\Services\SavedLists\SavedListVerdict;
+use App\Services\SheetCheck\SheetCandidateMatcher;
 use App\Services\SheetCheck\SheetRow;
 
 /**
  * Turns the plan of a saved list, which decides who each row is and where it differs, into the report of the check.
  * Everything is read for all rows at once and nothing is written.
+ *
+ * @phpstan-import-type StructureLook from StructureCheckRowVerdict
+ * @phpstan-import-type StructureCard from StructureCheckRowVerdict
  */
 final class StructureCheckReader
 {
@@ -33,41 +38,53 @@ final class StructureCheckReader
     {
         $linked = $this->linked($plan->verdicts);
         $people = $this->lists->livePeople(array_values(array_unique(array_column($linked, 'person'))));
-        $found = $this->differences->read($linked);
+        $found = $this->differences->read($linked, $people);
         $looks = $this->looks($plan->verdicts, $user);
         $cards = $this->cards($looks);
+
+        $reading = $this->fields->reader();
 
         $rows = [];
         foreach ($plan->verdicts as $at => $verdict) {
             $person = $verdict->personId === null ? null : ($people[$verdict->personId] ?? null);
-            $rows[] = $this->row($verdict, $person, $found[$at] ?? [], $looks[$at] ?? null, $cards);
+            $fields = $reading($verdict->row, $person, $found[$at] ?? []);
+            $rows[] = $this->row($verdict, $person, $fields, $looks[$at] ?? null, $cards);
         }
 
         return new StructureCheckResult($plan->fileHash, $plan->file, $this->repeats->mark($rows), $cards);
     }
 
     /**
-     * @param  list<SavedListDiffVerdict>  $differences
-     * @param  array<string, mixed>|null  $look
-     * @param  array<int, array<string, mixed>>  $cards
+     * @param  list<StructureCheckFieldVerdict>  $fields
+     * @param  StructureLook|null  $look
+     * @param  array<int, StructureCard>  $cards
      */
-    private function row(SavedListVerdict $verdict, ?Person $person, array $differences, ?array $look, array $cards): StructureCheckRowVerdict
+    private function row(SavedListVerdict $verdict, ?Person $person, array $fields, ?array $look, array $cards): StructureCheckRowVerdict
     {
         $row = $verdict->row;
         $holder = $this->holder($look);
-        $registryName = $person?->full_name ?? ($holder === null ? null : (string) $cards[$holder]['full_name']);
+        $status = StructureCheckStatus::from(SavedListPlan::status($verdict));
+        $reason = $verdict->reason;
+        // Only a frozen paid record has the ID: saying «registered under another name» would tell of that record.
+        if ($reason === SavedListWaitReason::IdOtherName && $holder === null) {
+            $reason = null;
+            if (($look['candidates'] ?? []) === []) {
+                [$status, $look] = [StructureCheckStatus::NotInStructure, null];
+            }
+        }
+        $registryName = $person?->full_name ?? ($holder === null ? null : $cards[$holder]['full_name']);
         $registryId = $person === null ? null : ($person->national_id ?? $person->national_id_raw);
 
         return new StructureCheckRowVerdict(
             row: $row,
-            status: StructureCheckStatus::from(SavedListPlan::status($verdict)),
-            idState: $this->identity->idState($row, $person !== null, $registryId, $verdict->reason, $holder !== null),
+            status: $status,
+            idState: $this->identity->idState($row, $person !== null, $registryId, $reason, $holder !== null),
             nameState: $this->identity->nameState($row->name, $registryName),
-            fields: $this->fields->read($row, $person, $differences),
+            fields: $fields,
             personId: $verdict->personId,
             registryName: $registryName,
             registryId: $registryId,
-            reason: $verdict->reason,
+            reason: $reason,
             look: $look,
         );
     }
@@ -90,7 +107,7 @@ final class StructureCheckReader
 
     /**
      * @param  list<SavedListVerdict>  $verdicts
-     * @return array<int, array<string, mixed>> by the position of the rows that need a choice
+     * @return array<int, StructureLook> by the position of the rows that need a choice
      */
     private function looks(array $verdicts, User $user): array
     {
@@ -101,12 +118,31 @@ final class StructureCheckReader
             }
         }
 
-        return $this->planner->lookAtAll($rows, $user);
+        return array_map($this->capped(...), $this->planner->lookAtAll($rows, $user));
     }
 
     /**
-     * @param  array<int, array<string, mixed>>  $looks
-     * @return array<int, array<string, mixed>>
+     * Every paid relative and every namesake is listed by the planner, which thousands of rows cannot carry. The
+     * holders of the ID come first there, so they are never the ones left out.
+     *
+     * @param  StructureLook  $look
+     * @return StructureLook
+     */
+    private function capped(array $look): array
+    {
+        $limit = SheetCandidateMatcher::UNPAID_LIMIT;
+        $left = max(0, count($look['candidates']) - $limit) + max(0, count($look['outside']) - $limit);
+
+        return [
+            'candidates' => array_slice($look['candidates'], 0, $limit),
+            'outside' => array_slice($look['outside'], 0, $limit),
+            'more' => $look['more'] + $left,
+        ];
+    }
+
+    /**
+     * @param  array<int, StructureLook>  $looks
+     * @return array<int, StructureCard>
      */
     private function cards(array $looks): array
     {
@@ -120,10 +156,14 @@ final class StructureCheckReader
         return $this->lists->personCards(array_keys($ids));
     }
 
-    /** @param  array<string, mixed>|null  $look */
+    /**
+     * A deleted person is not in the structure, so never the holder a row is compared with.
+     *
+     * @param  StructureLook|null  $look
+     */
     private function holder(?array $look): ?int
     {
-        $holder = array_find($look['candidates'] ?? [], fn (array $candidate): bool => $candidate['holds_id']);
+        $holder = array_find($look['candidates'] ?? [], fn (array $candidate): bool => $candidate['holds_id'] && ! $candidate['deleted']);
 
         return $holder['person_id'] ?? null;
     }

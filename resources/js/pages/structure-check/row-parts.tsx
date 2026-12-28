@@ -94,9 +94,9 @@ export function IdCell({ row }: { row: StructureRow }) {
     const recorded = row.person?.national_id ?? null;
 
     return (
-        <div>
+        <div className="break-all">
             {row.national_id ? <LtrText>{row.national_id}</LtrText> : '—'}
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs break-normal text-muted-foreground">
                 {row.id_check.label}
             </p>
             {recorded !== null && recorded !== row.national_id && (

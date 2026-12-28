@@ -139,9 +139,10 @@ class SavedListPresenter
 
     /**
      * @param  array{id: int, full_name: string, national_id: string|null, national_id_raw: string|null, birth_date: string|null, phone_primary: string|null, governorate_id: int|null, deleted_at: string|null}  $card
+     * @param  array<int, string>|null  $governorates  the lookup map, when the caller has read it
      * @return array{person_id: int, name: string, national_id: string|null, birth_date: string|null, phone: string|null, governorate: string|null, deleted: bool}
      */
-    public function card(array $card): array
+    public function card(array $card, ?array $governorates = null): array
     {
         $governorate = $card['governorate_id'];
 
@@ -151,7 +152,7 @@ class SavedListPresenter
             'national_id' => $card['national_id'] ?? $card['national_id_raw'],
             'birth_date' => SheetCheckPresenter::day($card['birth_date']),
             'phone' => $card['phone_primary'],
-            'governorate' => $governorate === null ? null : ($this->lookups->governorates()[$governorate] ?? null),
+            'governorate' => $governorate === null ? null : (($governorates ?? $this->lookups->governorates())[$governorate] ?? null),
             'deleted' => $card['deleted_at'] !== null,
         ];
     }
@@ -159,13 +160,14 @@ class SavedListPresenter
     /**
      * @param  array{candidates: list<array{person_id: int, relation: SheetNameRelation|null, holds_id: bool, deleted: bool}>, outside: list<array{name: string|null, relation: SheetNameRelation|null, holds_id: bool}>, more: int}  $look
      * @param  array<int, array{id: int, full_name: string, national_id: string|null, national_id_raw: string|null, birth_date: string|null, phone_primary: string|null, governorate_id: int|null, deleted_at: string|null}>  $cards
+     * @param  array<int, string>|null  $governorates  as in card()
      * @return array{candidates: list<array<string, mixed>>, outside: list<array{name: string|null, relation: string|null}>, more: int}
      */
-    public function candidates(array $look, array $cards): array
+    public function candidates(array $look, array $cards, ?array $governorates = null): array
     {
         return [
             'candidates' => array_map(fn (array $candidate): array => [
-                ...$this->card($cards[$candidate['person_id']]),
+                ...$this->card($cards[$candidate['person_id']], $governorates),
                 'relation' => $candidate['relation']?->label(),
                 'holds_id' => $candidate['holds_id'],
             ], $look['candidates']),

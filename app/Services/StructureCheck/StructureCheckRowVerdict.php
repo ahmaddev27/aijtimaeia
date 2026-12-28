@@ -3,17 +3,23 @@
 namespace App\Services\StructureCheck;
 
 use App\Enums\SavedListWaitReason;
+use App\Enums\SheetNameRelation;
 use App\Enums\StructureCheckIdState;
 use App\Enums\StructureCheckNameState;
 use App\Enums\StructureCheckStatus;
 use App\Services\SheetCheck\SheetRow;
 
-/** The whole answer of one row. */
+/**
+ * The whole answer of one row.
+ *
+ * @phpstan-type StructureLook array{candidates: list<array{person_id: int, relation: SheetNameRelation|null, holds_id: bool, deleted: bool}>, outside: list<array{name: string|null, relation: SheetNameRelation|null, holds_id: bool}>, more: int}
+ * @phpstan-type StructureCard array{id: int, full_name: string, national_id: string|null, national_id_raw: string|null, birth_date: string|null, phone_primary: string|null, governorate_id: int|null, deleted_at: string|null}
+ */
 final readonly class StructureCheckRowVerdict
 {
     /**
      * @param  list<StructureCheckFieldVerdict>  $fields  every compared value, in the order of StructureCheckFieldReader
-     * @param  array<string, mixed>|null  $look  who the row may mean (SavedListPlanner::lookAt()), only when it needs a choice
+     * @param  StructureLook|null  $look  who the row may mean (SavedListPlanner::lookAt()), only when it needs a choice
      * @param  list<int>  $repeatedRows  the first other rows of the same person or ID
      */
     public function __construct(
