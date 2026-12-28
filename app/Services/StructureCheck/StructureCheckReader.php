@@ -71,7 +71,7 @@ final class StructureCheckReader
                 [$status, $look] = [StructureCheckStatus::NotInStructure, null];
             }
         }
-        $registryName = $person?->full_name ?? ($holder === null ? null : $cards[$holder]['full_name']);
+        $registryName = $person->full_name ?? ($holder === null ? null : $cards[$holder]['full_name']);
         $registryId = $person === null ? null : ($person->national_id ?? $person->national_id_raw);
 
         return new StructureCheckRowVerdict(

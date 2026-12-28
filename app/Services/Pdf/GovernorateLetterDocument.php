@@ -5,7 +5,7 @@ namespace App\Services\Pdf;
 use Carbon\CarbonImmutable;
 
 /**
- * What the governorate letter PDF prints: only what the saved letter holds (its snapshot), never the live requests.
+ * What the governorate letter prints: only what the saved letter holds (its snapshot), never the live requests.
  */
 final readonly class GovernorateLetterDocument
 {
