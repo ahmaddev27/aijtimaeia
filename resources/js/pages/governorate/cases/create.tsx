@@ -84,9 +84,12 @@ function payload(data: FormValues, person: CaseLookup | null) {
         .filter(([key, value]) => data[key as keyof FormValues] === value)
         .map(([key]) => key);
 
-    return Object.fromEntries(
-        Object.entries(data).filter(([key]) => !unchanged.includes(key)),
-    );
+    return {
+        ...Object.fromEntries(
+            Object.entries(data).filter(([key]) => !unchanged.includes(key)),
+        ),
+        outside: false,
+    };
 }
 
 /** The governorate adds a case by national id: the registry fills the person, or the account types someone it lacks. */

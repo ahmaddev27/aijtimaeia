@@ -252,6 +252,18 @@ it('does not overwrite someone who was added while the form was typing them as n
     expect($person->fresh()->full_name)->toBe($person->full_name)->and(MemberRequest::query()->count())->toBe(0);
 });
 
+it('does not add a person again when their id was corrected while the form was open', function () {
+    $account = Kit::account();
+    $person = structurePerson($account);
+    $form = outsideCaseForm((string) $person->national_id, ['outside' => false]);
+    $person->update(['national_id' => FakeNationalId::withChecksum()]);
+
+    $this->actingAs($account)->post(route('governorate.cases.store'), $form)
+        ->assertSessionHasErrors(['national_id' => __('governorate_cases.errors.changed_meanwhile')]);
+
+    expect(Person::query()->count())->toBe(1)->and(MemberRequest::query()->count())->toBe(0);
+});
+
 it('leaves the record alone when a correction is refused', function () {
     $account = Kit::account();
     $person = structurePerson($account, ['address' => 'عنوان قديم']);

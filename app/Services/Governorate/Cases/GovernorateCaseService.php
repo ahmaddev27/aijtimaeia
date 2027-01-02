@@ -61,7 +61,7 @@ class GovernorateCaseService
     private function save(User $account, int $governorateId, array $input): MemberRequest
     {
         $known = $this->people->find($governorateId, (string) ($input['national_id'] ?? ''));
-        $this->assertSeenAsKnown($known, $input);
+        $this->assertStillAsShown($known, $input);
         $person = $known ?? $this->addOutsidePerson($governorateId, $input);
         $this->assertNothingMissing($this->attributes->missing($person, $input), 'required_person_blank');
         $known === null || $person = $this->correct($known, $governorateId, $input);
@@ -88,14 +88,17 @@ class GovernorateCaseService
     }
 
     /**
-     * The form typed a new person, and someone added them since: what it holds must not overwrite the new record.
+     * The form says whether it showed a new person or one of the registry. If that changed while it was open, saving
+     * would overwrite a record the account never saw, or add the same person again under the old id.
      *
      * @param  array<string, mixed>  $input
      */
-    private function assertSeenAsKnown(?Person $known, array $input): void
+    private function assertStillAsShown(?Person $known, array $input): void
     {
-        if ($known !== null && ($input['outside'] ?? false)) {
-            throw ValidationException::withMessages(['national_id' => (string) __('governorate_cases.errors.added_meanwhile')]);
+        if (isset($input['outside']) && (bool) $input['outside'] !== ($known === null)) {
+            $error = $known === null ? 'changed_meanwhile' : 'added_meanwhile';
+
+            throw ValidationException::withMessages(['national_id' => (string) __("governorate_cases.errors.{$error}")]);
         }
     }
 
