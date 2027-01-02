@@ -15,6 +15,7 @@ use App\Services\Lookups\LookupMapCache;
 use App\Services\Persons\PersonRoleTitleService;
 use App\Support\DataVersion;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -75,11 +76,10 @@ class StudyPersonReplacementService
             $person = $this->lockPerson($personId);
 
             $before = clone $study;
-            $disbursed = $study->status === CaseStudyStatus::Disbursed;
-            $letters = $disbursed ? $this->letters->lock($study) : [];
+            $letters = $this->letters->lock($study);
 
             $this->write($study, $before, $person, $actor);
-            $letter = $disbursed ? $this->letters->refresh($study, $before, $letters) : null;
+            $letter = $this->letters->replacePerson($study, $before, $letters);
             DataVersion::bumpAfterCommit();
 
             return $letter;
@@ -156,7 +156,7 @@ class StudyPersonReplacementService
         return ValidationException::withMessages([$field => __("case_study_person.errors.$reason")]);
     }
 
-    /** @return ModelNotFoundException<CaseStudy> */
+    /** @return ModelNotFoundException<Model> */
     private function missing(int $id): ModelNotFoundException
     {
         return (new ModelNotFoundException)->setModel(CaseStudy::class, [$id]);

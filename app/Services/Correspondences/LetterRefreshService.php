@@ -3,7 +3,9 @@
 namespace App\Services\Correspondences;
 
 use App\Enums\AuditLogName;
+use App\Enums\CaseStudyStatus;
 use App\Enums\CorrespondenceKind;
+use App\Enums\Gender;
 use App\Models\CaseStudy;
 use App\Repositories\Contracts\CorrespondenceRepository;
 use App\Services\Audit\AuditLogger;
@@ -82,6 +84,52 @@ class LetterRefreshService
         $letter = $new ?? $old;
 
         return $letter === null ? null : $this->write($letter, $study, $before);
+    }
+
+    /**
+     * The study went to another person. Every letter it is in names the new one, also those that are not current now: a
+     * study that was reverted makes its old letter current again when it is paid on a day before that letter, and it
+     * would then mix the two people. Called as refresh() is.
+     *
+     * @param  list<StudyCorrespondence>  $letters  what lock() returned
+     * @return string|null the number of the letter to print again
+     *
+     * @throws ValidationException an individual letter cannot be worded for a person with no recorded gender
+     */
+    public function replacePerson(CaseStudy $study, CaseStudy $before, array $letters): ?string
+    {
+        $this->assertGenderForSentence($study, $letters);
+        $current = $study->status === CaseStudyStatus::Disbursed ? $this->currentAt($letters, $study->disbursed_at) : null;
+
+        foreach ($letters as $letter) {
+            if ($letter->id !== $current?->id) {
+                $this->renameOn($letter, $study, $before);
+            }
+        }
+
+        return $current === null ? null : $this->refresh($study, $before, $letters);
+    }
+
+    /** @param  list<StudyCorrespondence>  $letters */
+    private function assertGenderForSentence(CaseStudy $study, array $letters): void
+    {
+        $individual = Arr::first($letters, fn (StudyCorrespondence $letter): bool => ! $letter->isShared());
+
+        if ($individual !== null && Gender::tryFrom((string) StudyLetterLine::of($study)->gender) === null) {
+            throw ValidationException::withMessages(['person_id' => __('case_study_person.errors.gender', ['letter' => $individual->number])]);
+        }
+    }
+
+    /** Writes the person alone and leaves the letter unstamped: the stamp would make an old letter current again. */
+    private function renameOn(StudyCorrespondence $letter, CaseStudy $study, CaseStudy $before): void
+    {
+        $person = array_diff_key(StudyLetterLine::of($study)->replacing($letter->line), ['amount' => true, 'currency' => true]);
+        $line = [...$person, ...$this->roleChange($letter, $study, $before)];
+
+        if ($line !== []) {
+            $this->letters->updateStudyLine($letter->lineId, $line);
+            $this->record($letter, $study, $line, []);
+        }
     }
 
     /** @param  list<StudyCorrespondence>  $letters  newest first */

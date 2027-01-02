@@ -76,13 +76,13 @@ it('moves a pending study to the governorate of the new person', function () {
         ->and($study->fresh()->person_id)->toBe($new->id);
 });
 
-it('writes the new person on the letter under the same number', function (bool $group) {
+it('writes the new person on the letter under the same number', function (bool $group, ?string $gender) {
     $governorate = Governorate::factory()->create();
     $old = replacementPerson('اسم تجريبي أول', 'مهمة أولى');
     $study = Edit::paid('2026-12-20 10:00:00', governorate: $governorate, state: ['person_id' => $old->id]);
     $others = $group ? [Edit::paid('2026-12-20 10:00:00', governorate: $governorate)] : [];
     $letter = Edit::letter(Edit::clerk(), $study, ...$others);
-    $new = replacementPerson('اسم تجريبي بديل', 'مهمة بديلة', ['phone_primary' => FakePhone::local()]);
+    $new = replacementPerson('اسم تجريبي بديل', 'مهمة بديلة', ['phone_primary' => FakePhone::local(), 'gender' => $gender]);
 
     replaceStudyPerson($study, $new)
         ->assertSessionHas('status', __('case_study_person.saved_letter', ['letter' => Edit::number($letter)]));
@@ -91,19 +91,57 @@ it('writes the new person on the letter under the same number', function (bool $
     expect($line->full_name)->toBe('اسم تجريبي بديل')
         ->and($line->national_id)->toBe($new->national_id)
         ->and($line->phone)->toBe($new->phone_primary)
-        ->and($line->gender)->toBeNull()
+        ->and($line->gender)->toBe($gender)
         ->and($line->task)->toBe('مهمة بديلة')
         ->and(Edit::row($letter)['outgoing_number'])->toBe($letter->outgoing_number);
-})->with(['individual' => [false], 'group' => [true]]);
+})->with(['individual' => [false, 'female'], 'group' => [true, null]]);
 
 it('keeps a role somebody typed on the letter', function () {
     $study = Edit::paid('2026-12-20 10:00:00', state: ['person_id' => replacementPerson('اسم تجريبي أول', 'مهمة أولى')->id]);
     $letter = Edit::letter(Edit::clerk(), $study);
     DB::table('correspondence_case_studies')->where('correspondence_id', $letter->id)->update(['task' => 'صفة مكتوبة']);
 
-    replaceStudyPerson($study, replacementPerson('اسم تجريبي بديل', 'مهمة بديلة'))->assertSessionHasNoErrors();
+    replaceStudyPerson($study, replacementPerson('اسم تجريبي بديل', 'مهمة بديلة', ['gender' => 'male']))->assertSessionHasNoErrors();
 
     expect(Edit::line($letter, $study)->task)->toBe('صفة مكتوبة');
+});
+
+it('leaves nothing of the previous person on a letter that becomes current again', function () {
+    $clerk = Edit::clerk();
+    $study = Edit::paid('2026-12-20 10:00:00', state: ['person_id' => replacementPerson('اسم تجريبي أول', 'مهمة أولى')->id]);
+    $letter = Edit::letter($clerk, $study);
+    $stamp = Edit::row($letter)['updated_at'];
+    $this->post(route('disbursements.revert', $study->id), ['reason' => 'سبب التراجع'])->assertSessionHasNoErrors();
+    $new = replacementPerson('اسم تجريبي بديل', 'مهمة بديلة', ['phone_primary' => null, 'gender' => 'female']);
+
+    replaceStudyPerson($study, $new)->assertSessionHas('status', __('case_study_person.saved'));
+
+    expect(Edit::row($letter)['updated_at'])->toBe($stamp)
+        ->and(Edit::line($letter, $study)->amount)->toBe('100.00');
+
+    $this->actingAs($clerk)
+        ->post(route('disbursements.approve', $study->id), ['amount' => '120', 'currency' => 'ILS', 'disbursed_on' => '2026-12-21'])
+        ->assertSessionHasNoErrors();
+
+    $line = Edit::line($letter, $study);
+    expect($line->full_name)->toBe('اسم تجريبي بديل')
+        ->and($line->national_id)->toBe($new->national_id)
+        ->and($line->phone)->toBeNull()
+        ->and($line->gender)->toBe('female')
+        ->and($line->task)->toBe('مهمة بديلة')
+        ->and($line->amount)->toBe('120.00');
+});
+
+it('refuses a person with no gender for a study with an individual letter', function () {
+    $study = Edit::paid('2026-12-20 10:00:00');
+    $letter = Edit::letter(Edit::clerk(), $study);
+    $before = (array) Edit::line($letter, $study);
+
+    replaceStudyPerson($study, replacementPerson('اسم تجريبي بديل', state: ['gender' => null]))
+        ->assertSessionHasErrors(['person_id' => __('case_study_person.errors.gender', ['letter' => Edit::number($letter)])]);
+
+    expect($study->fresh()->person_id)->toBe($study->person_id)
+        ->and((array) Edit::line($letter, $study))->toBe($before);
 });
 
 it('logs the two person ids and no names, and shows the names on the history screen', function () {
