@@ -21,6 +21,7 @@ enum AuditLogName: string implements HasArabicLabel
     case Import = 'import';
     case Intake = 'intake';
     case Budget = 'budget';
+    case Martyr = 'martyr';
     case AuditLog = 'audit_log';
 
     public function label(): string
@@ -40,6 +41,7 @@ enum AuditLogName: string implements HasArabicLabel
             self::Import => 'الاستيراد',
             self::Intake => 'استقبال الطلبات',
             self::Budget => 'موازنات المحافظات',
+            self::Martyr => 'بيانات الشهداء',
             self::AuditLog => 'سجل التدقيق',
         };
     }

@@ -946,6 +946,34 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 
 ---
 
+### 3.20 بيانات الشهداء (`martyrs` و`martyr_relatives` و`martyr_updates`)
+
+وحدة مستقلة (FR-MAR) لا تقرأ `persons` ولا تكتب فيه. الـ migrations بأسماء `2027_01_02_1000NN_*`، إضافية فقط.
+
+**`martyrs`** (بلا soft delete)
+
+| العمود | النوع | ملاحظات |
+|---|---|---|
+| `national_id` | `string(20)` null، فريد | كما كُتب في الملف، ويُقبل رقم تحقق خاطئ |
+| `full_name`, `search_name` | `string(150)` | `search_name` بعد `ArabicNormalizer::forSearch`، مفهرس |
+| `birth_date`, `martyrdom_date` | `date` null | |
+| `gender`, `marital_status` | null | |
+| `is_employed`, `employer`, `job_title`, `salary`, `salary_currency` | null | `salary` بنوع `decimal(12,2)` |
+| `governorate_id` | FK null، مفهرس | |
+| `rank`, `rank_other`, `org_area` | null | `rank_other` المسمى الحر عند «أخرى» |
+| `agent_name`, `agent_relation`, `agent_national_id`, `agent_phone`, `agent_phone_alt` | null | |
+| `housing_status`, `address` | null | |
+| `before_governorate_id`, `before_area`, `family_governorate_id`, `family_area`, `info_source` | null | |
+| `import_note` | `string(500)` null | ما في الملف وليس له حقل: الحالة، الملاحظات، القاطع، جوال الشهيد |
+| `link_status` | `string(20)` افتراضه `open`، مفهرس | `MartyrLinkStatus`؛ الرابط العام يفتح عند `open` فقط |
+| `created_by`, `updated_by` | FK `users` null | |
+
+**`martyr_relatives`:** `martyr_id` (FK `CASCADE`)، و`kind` (`spouse`/`child`)، و`position`، و`full_name`، و`national_id`، و`gender`، و`birth_date`، و`health_status`، و`is_alive`. فهرس (`martyr_id`, `kind`, `position`).
+
+**`martyr_updates`:** `martyr_id` (FK `RESTRICT`، **فريد**: تحديث واحد لكل شهيد للأبد، وهو حارس السباق بين إرسالين)، و`status`، و`data` (JSON للنموذج المدقَّق)، و`review_note`، و`reviewed_by`، و`reviewed_at`. فهرس (`status`, `id`).
+
+**الاستيراد (`martyrs:import`):** ورقة واحدة فيها بيانات، وصف العناوين ضمن أول ثمانية صفوف يحوي الاسم ورقم الهوية. عمود «رقم الهوية» أو «رقم الجوال» الواقع بعد اسم الوكيل يخص الوكيل، والعمود بلا عنوان الذي يحوي تواريخ هو تاريخ الاستشهاد. المسمى المطابق لإحدى الرتب الخمس يصبح رتبة، وغيره «أخرى» مع نصه. متزوج/ة متزوج، وأعزب وآنسة أعزب، ومطلق/ة ومنفصلة مطلق، وأرمل/ة أرمل. الجنس من صيغ المؤنث، أو صلة وكيل منتهية بـ«ها» (أنثى) أو «زوجته» (ذكر)، وإلا فارغ. مكان النزوح يصبح `family_area` و`housing_status = displaced`. الجوال ذو 9 أرقام يبدأ بـ5 يأخذ صفراً، وجوالان في خانة واحدة يصبحان الأساسي والبديل. يُتخطى: رقم هوية مخزن أو مكرر في الملف، وصف بلا هوية واسمه موجود في المحافظة نفسها. كل سجل جديد `link_status = open`.
+
 ## 4. الـ Enums
 
 كلها `string` backed enums تحت `App\Enums`، وفي كل واحد `label(): string` يعيد النص العربي. الأعمدة المقابلة `VARCHAR` (القسم 2.5). كل enum له اختبار وحدة يتأكد أن لكل case تسمية غير فارغة.
@@ -1124,6 +1152,23 @@ FKs: `fk_case_studies_person` RESTRICT؛ `fk_case_studies_import` RESTRICT؛ ا�
 | `add_failed` | تعذرت الإضافة إلى الهيكل |
 | `unlinked` | فُك الربط |
 | `name_only` | اسم بلا بيانات، قد يكون توقيعاً أو ملاحظة |
+
+---
+
+### 4.16 Enums بيانات الشهداء
+
+| Enum | القيم |
+|---|---|
+| `MartyrRank` | `section_secretary` أمين سر شعبة، `region_member` عضو منطقة، `sector_member` عضو قاطع، `council_member` عضو مجلس تنظيمي، `arena_member` عضو ساحة، `other` أخرى |
+| `MartyrLinkStatus` | `open` بانتظار التحديث، `pending` قيد المراجعة، `closed` محدّث، `rejected` تحديث مرفوض |
+| `MartyrUpdateStatus` | `pending` قيد المراجعة، `approved` معتمد، `rejected` مرفوض |
+| `HealthStatus` | `healthy` معافى، `motor` إعاقة حركية، `visual` إعاقة بصرية، `hearing` إعاقة سمعية، `mental` إعاقة ذهنية |
+| `HousingStatus` | `resident` إقامة، `displaced` نزوح |
+| `InfoSource` | `family` أحد أفراد الأسرة، `relative` قريب، `official` مسؤول تنظيمي، `other` مصدر آخر |
+| `MartyrRelativeKind` | `spouse` زوج/ة، `child` ابن/ة |
+| `SalaryCurrency` | `ILS` شيكل، `JOD` دينار، `USD` دولار (مستقل عن `Currency` الذي يقود الموازنات) |
+
+ويُعاد استعمال `Gender` و`MaritalStatus`.
 
 ---
 
@@ -1845,6 +1890,7 @@ php artisan persons:import --path=<مجلد الملفات> [--dry-run] [--memor
 | `data_review` | حل مراجعة |
 | `import` | بداية ونهاية تشغيلة (الأعداد فقط) |
 | `audit_log` | `wiped`: تفريغ سجل التدقيق (FR-AUD-05)، المنفّذ والوقت و`rows` (عدد المحذوف) فقط؛ يُكتب دائماً حتى لو عُطّل `activitylog.enabled` |
+| `martyr` | إنشاء وتعديل وعرض، وإرسال التحديث واعتماده ورفضه، و`imported` لكل استيراد بالأعداد فقط؛ بلا قيم شخصية |
 | `budget` | `created`: حركة موازنة (مبلغ شهري أو رصيد إضافي أو تصحيح): البند والعملة ونوع الحركة وشهر الموازنة والمبلغ والتاريخ والملاحظة؛ وإنشاء صندوق وتعطيله وتفعيله (FR-BUD-02) |
 
 - التعديل والتغيير الحالة وسجلها **داخل نفس الـ transaction** (لا طابور).

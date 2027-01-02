@@ -26,6 +26,8 @@ it('Q8: finds a study by outgoing number and year with a const access', function
 });
 
 it('Q8: an outgoing number alone is bound to one year, so it still uses the unique key', function () {
+    // The year bound by default is the current one; the probe study is of 2026.
+    $this->travelTo(CarbonImmutable::parse('2026-06-15'));
     $filters = new CaseStudyListFilters(outgoingNumber: $this->probe['case_study_number']);
 
     $this->assertAccessPath($this->repository->matching($filters)->select('id'), 'case_studies', 'uq_case_studies_outgoing', ['const', 'ref']);

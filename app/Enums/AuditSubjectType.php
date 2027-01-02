@@ -17,6 +17,7 @@ use App\Models\GovernorateBudgetEntry;
 use App\Models\GovernorateIntakeQuota;
 use App\Models\ImportRun;
 use App\Models\IntakeTicket;
+use App\Models\Martyr;
 use App\Models\MemberRequest;
 use App\Models\OrgTask;
 use App\Models\Person;
@@ -54,6 +55,7 @@ enum AuditSubjectType: string implements HasArabicLabel
     case BudgetEntry = 'budget_entry';
     case BudgetFund = 'budget_fund';
     case SavedList = 'saved_list';
+    case Martyr = 'martyr';
 
     public function label(): string
     {
@@ -82,6 +84,7 @@ enum AuditSubjectType: string implements HasArabicLabel
             self::BudgetEntry => 'حركة موازنة',
             self::BudgetFund => 'صندوق موازنة',
             self::SavedList => 'كشف محفوظ',
+            self::Martyr => 'سجل شهيد',
         };
     }
 
@@ -113,6 +116,7 @@ enum AuditSubjectType: string implements HasArabicLabel
             self::BudgetEntry => GovernorateBudgetEntry::class,
             self::BudgetFund => BudgetFund::class,
             self::SavedList => SavedList::class,
+            self::Martyr => Martyr::class,
         };
     }
 

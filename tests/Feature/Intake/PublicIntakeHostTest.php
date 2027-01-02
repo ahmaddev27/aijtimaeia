@@ -59,11 +59,11 @@ describe('host separation', function () {
         expect(IntakeRoutes::register($router, $domain))->toBeFalse()->and($router->getRoutes()->count())->toBe(0);
     })->with([[null], [''], ['   ']]);
 
-    it('registers the six routes on the named host only', function () {
+    it('registers the routes of both links on the named host only', function () {
         $router = new Router(app(Dispatcher::class), app());
 
         expect(IntakeRoutes::register($router, 'intake.test'))->toBeTrue()
-            ->and($router->getRoutes()->count())->toBe(6)
+            ->and($router->getRoutes()->count())->toBe(11)
             ->and(collect($router->getRoutes()->getRoutes())->map->getDomain()->unique()->all())->toBe(['intake.test']);
     });
 

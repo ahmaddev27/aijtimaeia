@@ -4,9 +4,9 @@ use App\Enums\Permission;
 use App\Enums\PermissionGroup;
 use App\Enums\RoleName;
 
-it('holds the 50 permissions of the SRS catalog with unique keys', function () {
-    expect(Permission::cases())->toHaveCount(50)
-        ->and(array_unique(Permission::values()))->toHaveCount(50);
+it('holds the 53 permissions of the SRS catalog with unique keys', function () {
+    expect(Permission::cases())->toHaveCount(53)
+        ->and(array_unique(Permission::values()))->toHaveCount(53);
 });
 
 it('gives every permission an Arabic label and a group', function () {
@@ -24,6 +24,7 @@ it('groups the catalog as the SRS does', function (PermissionGroup $group, int $
     [PermissionGroup::Disbursements, 4],
     [PermissionGroup::ExternalCases, 8],
     [PermissionGroup::MemberRequests, 10],
+    [PermissionGroup::Martyrs, 3],
     [PermissionGroup::Reports, 2],
     [PermissionGroup::Administration, 9],
 ]);
@@ -100,5 +101,13 @@ it('holds the member-requests permissions in their own group and gives them to t
         $held = array_filter($role->defaultPermissions(), fn (string $key): bool => str_starts_with($key, 'member_requests.') || str_starts_with($key, 'intake_tickets.') || str_starts_with($key, 'governorate_letters.'));
 
         expect($held === [])->toBe(! in_array($role, [RoleName::SystemManager, RoleName::GovernorateStaff], true));
+    }
+});
+
+it('gives the martyr permissions to the system manager only', function () {
+    foreach (RoleName::templates() as $role) {
+        $held = array_values(array_filter($role->defaultPermissions(), fn (string $key): bool => str_starts_with($key, 'martyrs.')));
+
+        expect($held)->toBe($role === RoleName::SystemManager ? ['martyrs.view', 'martyrs.manage', 'martyrs.export'] : []);
     }
 });

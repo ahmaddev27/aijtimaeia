@@ -1,0 +1,55 @@
+<?php
+
+return [
+    'errors' => [
+        'national_id' => 'رقم الهوية يجب أن يكون 9 أرقام صحيحة.',
+        'national_id_taken' => 'رقم الهوية مسجل لشهيد آخر.',
+        'already_decided' => 'سبق اتخاذ قرار في هذا التحديث.',
+        'update_pending' => 'يوجد تحديث بانتظار المراجعة. اعتمدوه أو ارفضوه أولاً، ثم عدّلوا السجل.',
+    ],
+    'attributes' => [
+        'national_id' => 'رقم هوية الشهيد',
+        'full_name' => 'اسم الشهيد رباعياً',
+        'birth_date' => 'تاريخ الميلاد',
+        'martyrdom_date' => 'تاريخ الاستشهاد',
+        'gender' => 'الجنس',
+        'marital_status' => 'الحالة الاجتماعية',
+        'is_employed' => 'موظف',
+        'employer' => 'جهة العمل',
+        'job_title' => 'طبيعة الوظيفة',
+        'salary' => 'قيمة الراتب الشهري',
+        'salary_currency' => 'العملة',
+        'governorate_id' => 'المحافظة',
+        'rank' => 'المرتبة التنظيمية',
+        'rank_other' => 'اذكر المرتبة',
+        'org_area' => 'اسم المنطقة التنظيمية أو الشعبة',
+        'agent_name' => 'اسم الوكيل',
+        'agent_relation' => 'صلة القرابة بالشهيد',
+        'agent_national_id' => 'رقم هوية الوكيل',
+        'agent_phone' => 'رقم التواصل',
+        'agent_phone_alt' => 'رقم جوال بديل',
+        'housing_status' => 'السكن الحالي',
+        'address' => 'العنوان كاملاً',
+        'before_governorate_id' => 'محافظة إقامة الشهيد قبل الاستشهاد',
+        'before_area' => 'منطقة إقامة الشهيد قبل الاستشهاد',
+        'family_governorate_id' => 'محافظة إقامة الأسرة حالياً',
+        'family_area' => 'منطقة إقامة الأسرة حالياً',
+        'info_source' => 'مصدر المعلومات',
+        'spouses' => 'الأزواج',
+        'children' => 'الأبناء',
+    ],
+    // One row of each family list.
+    'relative_attributes' => [
+        'spouses' => [
+            'full_name' => 'اسم الزوج/ة',
+            'national_id' => 'رقم هوية الزوج/ة',
+            'is_alive' => 'على قيد الحياة',
+        ],
+        'children' => [
+            'full_name' => 'اسم الابن/ة',
+            'gender' => 'جنس الابن/ة',
+            'birth_date' => 'تاريخ ميلاد الابن/ة',
+            'health_status' => 'الحالة الصحية للابن/ة',
+        ],
+    ],
+];

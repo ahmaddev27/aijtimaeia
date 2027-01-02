@@ -59,3 +59,29 @@ describe('data quality report item', () => {
         expect(quality(['reports.view', 'data_review.manage'])).toBe(true);
     });
 });
+
+describe('martyr records item', () => {
+    const titles = (permissions: string[]) =>
+        visibleNavItems(navigationItems, permissions).map((item) => item.title);
+
+    it('needs martyrs.view', () => {
+        expect(titles(['martyrs.manage'])).not.toContain('بيانات الشهداء');
+        expect(titles(['martyrs.view'])).toContain('بيانات الشهداء');
+    });
+
+    it('keeps the first four tabs of a role as they were', () => {
+        const before = titles([
+            'persons.view',
+            'case_studies.view',
+            'correspondences.view',
+        ]);
+        const after = titles([
+            'persons.view',
+            'case_studies.view',
+            'correspondences.view',
+            'martyrs.view',
+        ]);
+
+        expect(after.slice(0, 4)).toEqual(before.slice(0, 4));
+    });
+});

@@ -11,6 +11,7 @@ use App\Enums\ExternalCaseStatus;
 use App\Enums\Gender;
 use App\Enums\IdStatus;
 use App\Enums\IntakeTicketDisplayStatus;
+use App\Enums\MartyrLinkStatus;
 use App\Enums\PersonSource;
 use App\Enums\SearchType;
 use App\Models\User;
@@ -33,6 +34,7 @@ use App\Services\Export\Definitions\ExternalCaseBatchExport;
 use App\Services\Export\Definitions\ExternalCasesExport;
 use App\Services\Export\Definitions\IntakeTicketLogExport;
 use App\Services\Export\Definitions\IntakeTicketsExport;
+use App\Services\Export\Definitions\MartyrsExport;
 use App\Services\Export\Definitions\PendingCaseStudiesExport;
 use App\Services\Export\Definitions\PersonsExport;
 use App\Services\Export\Definitions\SavedListExport;
@@ -43,6 +45,7 @@ use App\Services\ExternalCases\ExternalCaseExportQuery;
 use App\Services\ExternalCases\ExternalCaseListFilters;
 use App\Services\Intake\IntakeTicketExportFilters;
 use App\Services\Intake\IntakeTicketFilters;
+use App\Services\Martyrs\MartyrFilters;
 use App\Services\Reports\CaseStudyReportFilters;
 use App\Services\Reports\PersonReportFilters;
 use App\Services\Search\PersonSearchCriteria;
@@ -163,6 +166,7 @@ function fullCriteria(string $class): ExportCriteria
         ),
         BudgetReportExport::class => new BudgetPeriod(new BudgetMonth(2026, 1), $first(Currency::class)),
         ExternalCaseBatchExport::class, SavedListExport::class => 1,
+        MartyrsExport::class => new MartyrFilters('x', 1, MartyrLinkStatus::Open),
         ExternalCasesExport::class => new ExternalCaseExportQuery(new ExternalCaseListFilters($first(ExternalCaseStatus::class), 1, '2026-01-01', '2026-01-02', 5, 2026, 'x'), new User),
         CaseStudyReportExport::class, DisbursementReportExport::class => new CaseStudyReportFilters('2026-01-01', '2026-01-02', 1, $first(CaseStudyStatus::class), $first(Currency::class)),
         default => new PersonReportFilters(1, 1, 1, PersonReportFilters::LIST_LEADERSHIP, $first(DataReviewType::class), $first(DataReviewStatus::class)),

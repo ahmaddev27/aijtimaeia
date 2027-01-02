@@ -62,6 +62,7 @@ arch('services have a Service suffix')
         'App\Services\Import',
         'App\Services\Intake',
         'App\Services\Lookups',
+        'App\Services\Martyrs',
         'App\Services\Pdf',
         'App\Services\Persons',
         'App\Services\Reports',
@@ -88,6 +89,7 @@ const SERVICE_HELPER_ROLES = [
     'Intake' => ['Service', 'Codec', 'Filters', 'Access', 'Result', 'Data', 'Input', 'People', 'Loader'],
     'ExternalCases' => ['Service', 'Presenter', 'Filters', 'Rules', 'Builder', 'Case', 'Summary', 'Rows', 'Query'],
     'Lookups' => ['Service', 'Notifier', 'Cache', 'Applier'],
+    'Martyrs' => ['Service', 'Filters', 'Data', 'Rules', 'Result', 'Builder', 'Presenter'],
     'Pdf' => ['Renderer', 'Row', 'Data', 'Builder', 'Factory', 'Client', 'Document', 'Line', 'Mpdf'],
     'Persons' => ['Service', 'Presenter', 'Normalizer'],
     'Reports' => ['Service', 'Options', 'Filters', 'Totals', 'Shortcuts', 'Shaper', 'Nodes', 'Links', 'Definition', 'Calculator', 'Cache'],
@@ -114,6 +116,16 @@ it('keeps the helpers of each service sub-namespace to its known role names', fu
     }
 
     expect($bad)->toBe([]);
+});
+
+it('keeps the helpers of the martyr import to its known role names', function () {
+    $roles = ['Service', 'Columns', 'Detector', 'Exception', 'Options', 'Planner', 'Report', 'Row', 'Mapper', 'Reader', 'Parser'];
+    $bad = array_filter(
+        array_map(fn (string $file): string => basename($file, '.php'), glob(base_path('app/Services/Martyrs/Import/*.php'))),
+        fn (string $class): bool => array_filter($roles, fn (string $role): bool => str_ends_with($class, $role)) === [],
+    );
+
+    expect(array_values($bad))->toBe([]);
 });
 
 it('knows every sub-namespace of App\Services', function () {

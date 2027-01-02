@@ -52,6 +52,7 @@ export const navigationGroups: NavigationGroup[] = [
         label: 'الحالات الإنسانية',
         titles: ['حالات إنسانية', 'كشوف الحالات الإنسانية'],
     },
+    { id: 'martyrs', label: 'الشهداء', titles: ['بيانات الشهداء'] },
     {
         id: 'member-requests',
         label: 'طلبات الأعضاء',
