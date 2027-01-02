@@ -37,6 +37,9 @@ interface MartyrRepository
     /** @return array<string, int> the number of records of every link status, zero included */
     public function countsByLinkStatus(): array;
 
+    /** The records whose national id is missing, is not nine digits or fails its check digit. */
+    public function countBadIds(): int;
+
     /** @return LazyCollection<int, Martyr> the filtered records read in chunks, with relatives and governorates */
     public function lazy(MartyrFilters $filters): LazyCollection;
 

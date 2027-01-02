@@ -13,6 +13,11 @@ return [
         'q' => 'بحث',
         'governorate_id' => 'المحافظة',
         'link_status' => 'حالة التحديث',
+        'bad_id' => 'هوية فيها مشكلة',
+    ],
+    'id_problems' => [
+        'missing' => 'بلا رقم هوية',
+        'wrong' => 'رقم الهوية فيه خطأ',
     ],
     'sections' => [
         'personal' => 'بيانات الشهيد',

@@ -16,6 +16,19 @@ class EloquentMartyrRepository implements MartyrRepository
 {
     private const CHUNK = 500;
 
+    /**
+     * The rule of NationalId::hasValidChecksum in SQL: every second digit is doubled, and 9 is taken off a result
+     * above 9. No index can serve it, which this table of a few thousand rows does not need.
+     */
+    private const BAD_ID = "(national_id is null or national_id not regexp '^[0-9]{9}$' or mod("
+        .'substring(national_id, 1, 1) + substring(national_id, 3, 1) + substring(national_id, 5, 1)'
+        .' + substring(national_id, 7, 1) + substring(national_id, 9, 1)'
+        .' + 2 * substring(national_id, 2, 1) - 9 * (substring(national_id, 2, 1) > 4)'
+        .' + 2 * substring(national_id, 4, 1) - 9 * (substring(national_id, 4, 1) > 4)'
+        .' + 2 * substring(national_id, 6, 1) - 9 * (substring(national_id, 6, 1) > 4)'
+        .' + 2 * substring(national_id, 8, 1) - 9 * (substring(national_id, 8, 1) > 4)'
+        .', 10) <> 0)';
+
     public function find(int $id): ?Martyr
     {
         return Martyr::query()->find($id);
@@ -73,6 +86,11 @@ class EloquentMartyrRepository implements MartyrRepository
         );
     }
 
+    public function countBadIds(): int
+    {
+        return Martyr::query()->whereRaw(self::BAD_ID)->count();
+    }
+
     public function lazy(MartyrFilters $filters): LazyCollection
     {
         return $this->filtered($filters)
@@ -103,6 +121,7 @@ class EloquentMartyrRepository implements MartyrRepository
         return Martyr::query()
             ->when($filters->linkStatus, fn (Builder $query, MartyrLinkStatus $status) => $query->where('link_status', $status))
             ->when($filters->governorateId, fn (Builder $query, int $id) => $query->where('governorate_id', $id))
+            ->when($filters->badId, fn (Builder $query) => $query->whereRaw(self::BAD_ID))
             ->when($filters->q !== null, fn (Builder $query) => $this->search($query, (string) $filters->q));
     }
 

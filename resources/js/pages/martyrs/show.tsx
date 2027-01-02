@@ -65,6 +65,12 @@ export default function MartyrShow({
                         </>
                     }
                 />
+                {martyr.id_problem && (
+                    <AppAlert tone="warning" title={martyr.id_problem}>
+                        لا تستطيع الأسرة فتح الرابط بالهوية الصحيحة قبل تصحيح
+                        الرقم هنا.
+                    </AppAlert>
+                )}
                 {martyr.import_note && (
                     <AppAlert title="من ملف الاستيراد">
                         {martyr.import_note}

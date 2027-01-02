@@ -3,6 +3,7 @@ import { ClickableRow, ListTable, Td, Th } from '@/components/list-table';
 import { LtrText } from '@/components/ltr-text';
 import { MobileList } from '@/components/mobile-list';
 import { show } from '@/routes/martyrs';
+import { IdProblemBadge } from './id-problem';
 import { LinkStatusBadge } from './link-status-badge';
 import type { MartyrRow } from './types';
 
@@ -23,6 +24,7 @@ function Card({ row }: { row: MartyrRow }) {
                 {' · '}
                 {row.governorate ?? '—'}
             </p>
+            <IdProblemBadge problem={row.id_problem} />
             <p className="text-sm">
                 {row.agent_name ?? '—'}{' '}
                 <LtrText>{row.agent_phone ?? ''}</LtrText>
@@ -41,6 +43,7 @@ function Row({ row }: { row: MartyrRow }) {
             </Td>
             <Td>
                 <LtrText>{row.national_id ?? '—'}</LtrText>
+                <IdProblemBadge problem={row.id_problem} />
             </Td>
             <Td>{row.governorate ?? '—'}</Td>
             <Td>{row.rank ?? '—'}</Td>

@@ -53,6 +53,7 @@ final class MartyrsExport extends ExcelOnlyDefinition
             'q' => ['nullable', 'string', 'max:100'],
             'governorate_id' => ['nullable', 'integer', 'min:1'],
             'link_status' => ['nullable', Rule::enum(MartyrLinkStatus::class)],
+            'bad_id' => ['nullable', 'boolean'],
         ];
     }
 

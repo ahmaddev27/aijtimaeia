@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { AlertTriangle } from 'lucide-react';
 import { ActionIcon } from '@/components/action-icon';
 import { AppAlert } from '@/components/app-alert';
 import { DownloadButton } from '@/components/download-button';
@@ -40,6 +41,7 @@ type Props = {
     filters: Filters;
     options: { governorates: Option[]; link_statuses: Option[] };
     counts: Counts;
+    bad_id_count: number;
     can: { manage: boolean; export: boolean };
     public_url: string | null;
     status?: string | null;
@@ -98,6 +100,7 @@ export default function MartyrsIndex({
     filters,
     options,
     counts,
+    bad_id_count: badIdCount,
     can,
     public_url: publicUrl,
     status,
@@ -105,6 +108,7 @@ export default function MartyrsIndex({
     const { busy, typed, go } = useListVisit(index.url());
     const [search, setSearch] = useSyncedState(String(filters.q ?? ''));
     const active = countActiveFilters(filters);
+    const onlyBadIds = Boolean(filters.bad_id);
     const query = (patch: Filters = {}) =>
         compact({
             ...filters,
@@ -142,6 +146,21 @@ export default function MartyrsIndex({
                     selected={String(filters.link_status ?? '')}
                     onPick={set('link_status')}
                 />
+                {(badIdCount > 0 || onlyBadIds) && (
+                    <Button
+                        type="button"
+                        variant={onlyBadIds ? 'default' : 'outline'}
+                        icon={AlertTriangle}
+                        aria-pressed={onlyBadIds}
+                        className="min-h-11 self-start"
+                        onClick={() => set('bad_id')(onlyBadIds ? null : '1')}
+                    >
+                        هوية فيها مشكلة{' '}
+                        <bdi dir="ltr" className="tabular-nums">
+                            {badIdCount}
+                        </bdi>
+                    </Button>
+                )}
                 <FilterBar compact activeCount={active} onClear={clear}>
                     <FilterText
                         label="بحث بالاسم أو رقم الهوية أو الجوال"

@@ -47,6 +47,7 @@ const props = {
         ],
     },
     counts: { open: 4, pending: 3, closed: 2, rejected: 1 },
+    bad_id_count: 2,
     can: { manage: true, export: true },
     public_url: 'https://public.example/martyrs',
 };
@@ -73,6 +74,20 @@ describe('the martyr records list', () => {
         expect(inertia.router.get).toHaveBeenCalledWith(
             '/martyrs',
             expect.objectContaining({ link_status: 'pending' }),
+            expect.anything(),
+        );
+    });
+
+    it('narrows the list to the records with a wrong id', () => {
+        render(<MartyrsIndex {...props} />);
+
+        fireEvent.click(
+            screen.getByRole('button', { name: /هوية فيها مشكلة/ }),
+        );
+
+        expect(inertia.router.get).toHaveBeenCalledWith(
+            '/martyrs',
+            expect.objectContaining({ bad_id: '1' }),
             expect.anything(),
         );
     });

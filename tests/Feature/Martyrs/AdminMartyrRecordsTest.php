@@ -43,6 +43,22 @@ it('lists the records with their counts, filters and permissions', function () {
             ->where('filters.governorate_id', (string) $this->governorate->id));
 });
 
+it('marks and lists the records whose national id is wrong or missing', function () {
+    collect(range(1, 40))->each(fn () => Kit::martyr());
+    $wrong = collect(range(1, 40))->map(fn () => Kit::martyr(['national_id' => FakeNationalId::withChecksum(false)])->id);
+    $bad = [Kit::martyr(['national_id' => null])->id, Kit::martyr(['national_id' => '1234'])->id, ...$wrong]; // @fake-pii
+
+    $this->get(route('martyrs.index', ['bad_id' => 1, 'per_page' => 100]))->assertOk()->assertInertia(fn ($page) => $page
+        ->where('bad_id_count', 42)
+        ->where('filters.bad_id', '1')
+        ->where('martyrs.data', fn ($rows) => collect($rows)->pluck('id')->sort()->values()->all() === collect($bad)->sort()->values()->all()
+            && collect($rows)->every(fn ($row) => $row['id_problem'] !== null)));
+
+    $this->get(route('martyrs.show', $wrong->first()))
+        ->assertInertia(fn ($page) => $page->where('martyr.id_problem', __('martyrs_admin.id_problems.wrong')));
+    $this->get(route('martyrs.show', Kit::martyr()))->assertInertia(fn ($page) => $page->where('martyr.id_problem', null));
+});
+
 it('searches by name, by national id and by the phone of the agent', function () {
     $wanted = Kit::martyr(['full_name' => 'أحمد تجريبي الأول', 'agent_phone' => '0591111111']); // @fake-pii
     Kit::martyr(['full_name' => 'سعيد تجريبي الثاني', 'agent_phone' => '0562222222']); // @fake-pii
