@@ -222,7 +222,7 @@ it('saves every row accepted at once, in one go, with no ticket', function () {
         ->and($cases[1]->rent_amount)->toBe('300.00')
         ->and($cases[1]->search_name)->not->toBe('')
         ->and($cases[0]->reviewed_by)->toBe($account->id);
-    expect($second->fresh()->gender)->toBeNull();
+    expect($second->fresh()->gender)->toBe(Gender::Female);
 });
 
 it('shows the imported cases with the accepted requests and lets the governorate pick them for a letter', function () {
@@ -301,21 +301,21 @@ it('records a difference in the name, phone or gender for review and keeps the r
         ->and(MemberRequest::query()->sole()->full_name)->toBe($person->full_name);
 });
 
-it('never offers the file data to the portal, refuses a forged choice and leaves the registry unchanged', function () {
+it('writes the file data to the person of the governorate when chosen, audited, with no review item', function () {
     $account = Kit::account();
     $person = gcPerson($account, ['phone_primary' => FakePhone::local()]);
     $file = gcFile([gcRow($person, ['full_name' => 'اسم محدث من الملف'])]);
     $version = DataVersion::current();
 
-    expect(gcCheck($account, $file)->assertOk()->json('diffs.rows.0.allowed'))->toBe(['ours', 'skip']);
+    expect(gcCheck($account, $file)->assertOk()->json('diffs.rows.0.allowed'))->toBe(['ours', 'file', 'skip']);
 
-    gcSend($account, $file, choices: [2 => 'file'])->assertInvalid(['file']);
+    gcSend($account, $file, choices: [2 => 'file'])->assertSessionHasNoErrors();
 
-    expect($person->fresh()->full_name)->toBe($person->full_name)
-        ->and(MemberRequest::query()->count())->toBe(0)
+    expect($person->fresh()->full_name)->toBe('اسم محدث من الملف')
+        ->and(MemberRequest::query()->sole()->full_name)->toBe('اسم محدث من الملف')
         ->and(DataReview::query()->count())->toBe(0)
-        ->and(Activity::query()->where('log_name', AuditLogName::Person->value)->count())->toBe(0)
-        ->and(DataVersion::current())->toBe($version);
+        ->and(Activity::query()->where('log_name', AuditLogName::Person->value)->where('event', 'updated')->count())->toBe(1)
+        ->and(DataVersion::current())->not->toBe($version);
 });
 
 it('opens each review item once and adds none when the same differences come in a second import', function () {

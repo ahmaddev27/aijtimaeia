@@ -22,17 +22,16 @@ use Illuminate\Validation\ValidationException;
  * Adds one case by national id (#263). The person is read from the registry, inside the governorate of the account,
  * and the case is saved accepted with no ticket and no review step. An id nobody in the registry holds is added to
  * that governorate with the typed data, in the same save. A person is kept once: what the account changed in the data
- * of someone the registry holds is written to that record (owner, 2027-01-02), except the name and the id. The audit
- * entry of the case holds internal ids only.
+ * of someone the registry holds is written to that record (owner, 2027-01-02). The form sends only the fields the
+ * account changed, so a newer value of the committee is not overwritten. The audit entry of the case holds internal
+ * ids only.
  */
 class GovernorateCaseService
 {
     private const OUTSIDE_REQUIRED = ['full_name', 'gender', 'marital_status'];
 
-    private const OUTSIDE_FIELDS = [...self::OUTSIDE_REQUIRED, 'birth_date', 'address', 'phone_primary'];
-
-    /** What the account may correct for a person of its governorate. The name and the id stay with the committee. */
-    private const CORRECTABLE = ['gender', 'marital_status', 'birth_date', 'address', 'phone_primary'];
+    /** What is typed for a new person, and what may be corrected for one of the governorate. */
+    private const PERSON_FIELDS = [...self::OUTSIDE_REQUIRED, 'birth_date', 'address', 'phone_primary'];
 
     public function __construct(
         private readonly GovernorateCasePeople $people,
@@ -62,9 +61,10 @@ class GovernorateCaseService
     private function save(User $account, int $governorateId, array $input): MemberRequest
     {
         $known = $this->people->find($governorateId, (string) ($input['national_id'] ?? ''));
+        $this->assertSeenAsKnown($known, $input);
         $person = $known ?? $this->addOutsidePerson($governorateId, $input);
         $this->assertNothingMissing($this->attributes->missing($person, $input), 'required_person_blank');
-        $known === null || $person = $this->correct($known, Arr::only($input, self::CORRECTABLE));
+        $known === null || $person = $this->correct($known, $governorateId, $input);
 
         $request = $this->requests->create($this->attributes->row($person, $input, $input, $governorateId, (int) $account->getKey(), MemberRequestSource::Manual));
         $this->audit->event(AuditLogName::Intake, AuditEvent::Created, $request, [
@@ -81,18 +81,47 @@ class GovernorateCaseService
         $this->assertNothingMissing(array_values($missing), 'required_outside_person');
 
         return $this->persons->createFromEntry(
-            [...Arr::only($input, self::OUTSIDE_FIELDS), 'governorate_id' => $governorateId],
+            [...Arr::only($input, self::PERSON_FIELDS), 'governorate_id' => $governorateId],
             NationalId::inspect($input['national_id']),
             ['source' => PersonSource::Social->value],
         );
     }
 
-    /** @param  array<string, mixed>  $typed  an empty value never clears a field */
-    private function correct(Person $person, array $typed): Person
+    /**
+     * The form typed a new person, and someone added them since: what it holds must not overwrite the new record.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    private function assertSeenAsKnown(?Person $known, array $input): void
     {
-        $changes = $this->fields->compare($person, $typed)['blanks'] + $this->fields->overwrites($person, $typed);
+        if ($known !== null && ($input['outside'] ?? false)) {
+            throw ValidationException::withMessages(['national_id' => (string) __('governorate_cases.errors.added_meanwhile')]);
+        }
+    }
 
-        return $changes === [] ? $person : $this->persons->update($person, $changes);
+    /** @param  array<string, mixed>  $input  an empty value never clears a field */
+    private function correct(Person $known, int $governorateId, array $input): Person
+    {
+        $person = $this->people->lockOwn($known, $governorateId);
+        $typed = Arr::only($input, self::PERSON_FIELDS);
+        $changes = $this->fields->compare($person, $typed)['blanks'] + $this->fields->overwrites($person, $typed);
+        filled($input['corrected_national_id'] ?? null) && $changes['national_id'] = $input['corrected_national_id'];
+
+        return $changes === [] ? $person : $this->update($person, $changes);
+    }
+
+    /** @param  array<string, mixed>  $changes */
+    private function update(Person $person, array $changes): Person
+    {
+        try {
+            return $this->persons->update($person, $changes);
+        } catch (ValidationException $e) {
+            // The form keeps the id it searched with apart from the corrected one.
+            $errors = $e->errors();
+            isset($errors['national_id']) && $errors = ['corrected_national_id' => $errors['national_id']];
+
+            throw ValidationException::withMessages($errors);
+        }
     }
 
     /** @param  list<string>  $missing */

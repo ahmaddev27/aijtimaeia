@@ -40,6 +40,18 @@ class GovernorateCasePeople
         return $person;
     }
 
+    /**
+     * The person read again under a row lock, so a correction never reaches someone who left the governorate meanwhile.
+     *
+     * @throws ValidationException the person was deleted or moved since the check
+     */
+    public function lockOwn(Person $person, int $governorateId): Person
+    {
+        $locked = $this->persons->lockById((int) $person->getKey());
+
+        return $locked->trashed() || (int) $locked->governorate_id !== $governorateId ? throw $this->refused('held_elsewhere') : $locked;
+    }
+
     private function assertFree(int $personId): void
     {
         if ($this->requests->personIdsWithOpenRequest([$personId]) !== []) {

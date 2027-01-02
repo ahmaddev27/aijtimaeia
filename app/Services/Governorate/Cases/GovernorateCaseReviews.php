@@ -9,9 +9,10 @@ use App\Services\Import\CaseStudies\CaseImportPlanRow;
 use App\Services\Import\ReviewDraft;
 
 /**
- * The differences between a governorate's Excel file and the registry (#263). The registry value always stays; a
- * difference in the name, the phone or the gender opens (once per person, field and value, so a second import adds nothing) an item in «مراجعة البيانات», the same place the registry
- * import sends its conflicts, for a person of the committee to decide. Other differences are shown as warnings only.
+ * The differences between a governorate's Excel file and the registry (#263), for the rows that keep the registry's
+ * data. A difference in the name, the phone or the gender opens an item in «مراجعة البيانات» (once per person, field
+ * and value, so a second import adds nothing), the same place the registry import sends its conflicts, for a person of
+ * the committee to decide. Other differences are shown as warnings only.
  */
 class GovernorateCaseReviews
 {

@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { FormActions, FormField, FormSection } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
-import { OptionSelect } from '@/components/option-select';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -41,6 +40,7 @@ const EMPTY: FormValues = {
     marital_status: '',
     phone_primary: '',
     address: '',
+    corrected_national_id: '',
     task_title: '',
     family_size: '',
     housing_type: '',
@@ -63,8 +63,30 @@ function personFields(
         marital_status: known?.marital_status ?? '',
         phone_primary: known?.phone_primary ?? '',
         address: known?.address ?? '',
+        corrected_national_id: '',
         task_title: known?.task_title ?? '',
     };
+}
+
+/**
+ * For someone of the registry only what the account changed is sent, so a value the committee corrected while the form
+ * was open is not put back to the old one.
+ */
+function payload(data: FormValues, person: CaseLookup | null) {
+    if (person === null || person.outside) {
+        return { ...data, outside: true };
+    }
+
+    const shown = Object.entries(personFields(person)).filter(
+        ([key]) => key !== 'task_title',
+    );
+    const unchanged = shown
+        .filter(([key, value]) => data[key as keyof FormValues] === value)
+        .map(([key]) => key);
+
+    return Object.fromEntries(
+        Object.entries(data).filter(([key]) => !unchanged.includes(key)),
+    );
 }
 
 /** The governorate adds a case by national id: the registry fills the person, or the account types someone it lacks. */
@@ -110,7 +132,10 @@ export default function CreateGovernorateCase(props: Props) {
         }
     };
 
-    const submit = () => form.post(store.url());
+    const submit = () => {
+        form.transform((data) => payload(data, person));
+        form.post(store.url());
+    };
     const errors = form.errors as Record<string, string | undefined>;
 
     return (

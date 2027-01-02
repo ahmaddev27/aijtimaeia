@@ -36,6 +36,9 @@ class GovernorateLetterService
 
     public const MAX_NOTE = 1000;
 
+    /** Two saves may wait for each other on the month check and the number series; the loser runs once more. */
+    private const DEADLOCK_ATTEMPTS = 2;
+
     public function __construct(
         private readonly MemberRequestRepository $requests,
         private readonly GovernorateLetterRepository $letters,
@@ -92,7 +95,7 @@ class GovernorateLetterService
             DataVersion::bumpAfterCommit();
 
             return $letter;
-        });
+        }, self::DEADLOCK_ATTEMPTS);
     }
 
     /**

@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * The manual add (#263): the national id, the case fields, and the person's fields. For a person of the registry the
- * name is ignored and the other fields correct the record; for an id outside the registry they all make the new person.
+ * fields that were changed correct the record; for an id outside the registry they all make the new person.
  */
 class StoreGovernorateCaseRequest extends FormRequest
 {
@@ -28,6 +28,8 @@ class StoreGovernorateCaseRequest extends FormRequest
     {
         return [
             'national_id' => ['required', 'string', 'max:30'],
+            'corrected_national_id' => ['nullable', 'string', 'max:30'],
+            'outside' => ['nullable', 'boolean'],
             'gender' => ['nullable', Rule::enum(Gender::class)],
             'marital_status' => ['nullable', Rule::enum(MaritalStatus::class)],
             ...Arr::only(CaseStudyFieldRules::personFieldRules(), ['full_name', 'birth_date', 'address', 'phone_primary']),

@@ -158,7 +158,7 @@ class GovernorateCaseImportAnalyzer
     {
         $differing = $this->guard->compare($person, $row->person)['differing'];
 
-        return $differing === [] ? null : $this->differences->differing($row, $person, $differing, false);
+        return $differing === [] ? null : $this->differences->differing($row, $person, $differing, true);
     }
 
     /**

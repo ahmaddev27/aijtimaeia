@@ -32,6 +32,9 @@ use Illuminate\Validation\ValidationException;
  */
 class CaseStudyService
 {
+    /** Two saves may wait for each other on the month check and the number series; the loser runs once more. */
+    private const DEADLOCK_ATTEMPTS = 2;
+
     public function __construct(
         private readonly PersonService $people,
         private readonly PersonRepository $persons,
@@ -101,7 +104,7 @@ class CaseStudyService
             DataVersion::bumpAfterCommit();
 
             return $study;
-        });
+        }, self::DEADLOCK_ATTEMPTS);
     }
 
     /** @param  callable(Person): Person  $changePerson */

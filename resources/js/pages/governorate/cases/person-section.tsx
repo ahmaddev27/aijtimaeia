@@ -14,6 +14,8 @@ export type CasePersonFields = {
     marital_status: string;
     phone_primary: string;
     address: string;
+    /** Filled only to correct the id of someone the registry holds. */
+    corrected_national_id: string;
 };
 
 type Props = {
@@ -45,7 +47,7 @@ export function PersonSection({
             <AppAlert tone="info">
                 {outside
                     ? 'الهوية غير موجودة في الهيكل. اكتب بيانات الشخص مرة واحدة، وعند حفظ الحالة يُضاف إلى هيكل محافظتك باسم «حالة اجتماعية».'
-                    : 'أي تعديل هنا يُحفظ على بيانات الشخص في الهيكل. لتصحيح الاسم أو الهوية راجع اللجنة.'}
+                    : 'أي تعديل هنا يُحفظ على بيانات الشخص في الهيكل. الخانة الفارغة لا تمسح القيمة المحفوظة.'}
             </AppAlert>
             {uncheckedId && (
                 <AppAlert tone="warning">
@@ -63,13 +65,29 @@ export function PersonSection({
                     <Input
                         id="case-full-name"
                         maxLength={FIELD_LIMITS.fullName}
-                        readOnly={!outside}
                         value={values.full_name}
                         onChange={(event) =>
                             onChange('full_name', event.target.value)
                         }
                     />
                 </FormField>
+                {!outside && (
+                    <FormField
+                        label="رقم الهوية الصحيح"
+                        htmlFor="case-corrected-id"
+                        error={errors.corrected_national_id}
+                        hint="اكتبه فقط إذا كان رقم الهوية المسجَّل خطأ."
+                    >
+                        <NumericInput
+                            id="case-corrected-id"
+                            maxLength={9}
+                            value={values.corrected_national_id}
+                            onValueChange={(value) =>
+                                onChange('corrected_national_id', value)
+                            }
+                        />
+                    </FormField>
+                )}
                 <FormField
                     label="الجنس"
                     htmlFor="case-gender"

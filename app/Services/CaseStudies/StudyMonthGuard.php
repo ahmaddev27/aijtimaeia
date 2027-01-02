@@ -56,6 +56,6 @@ class StudyMonthGuard
     {
         return $study->status === CaseStudyStatus::Disbursed && $study->disbursed_at !== null
             ? BusinessTime::fromUtc($study->disbursed_at)->toDateString()
-            : $study->letter_date->toDateString();
+            : substr((string) $study->letter_date, 0, 10);
     }
 }
