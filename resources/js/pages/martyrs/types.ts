@@ -3,6 +3,7 @@ export type LinkStatus = { value: string; label: string };
 export type MartyrRow = {
     id: number;
     national_id: string | null;
+    id_problem: string | null;
     full_name: string;
     governorate: string | null;
     rank: string | null;
@@ -36,6 +37,7 @@ export type Family = { spouses: Spouse[]; children: Child[] };
 export type MartyrDetail = Family & {
     id: number;
     national_id: string | null;
+    id_problem: string | null;
     link_status: LinkStatus;
     import_note: string | null;
     sections: DetailRows[];

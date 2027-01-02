@@ -28,6 +28,7 @@ class IndexMartyrsRequest extends FormRequest
             'q' => ['nullable', 'string', 'max:100'],
             'governorate_id' => ['nullable', 'integer', 'min:1'],
             'link_status' => ['nullable', Rule::enum(MartyrLinkStatus::class)],
+            'bad_id' => ['nullable', 'boolean'],
             'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'per_page' => ['nullable', 'integer', Rule::in(MartyrPageService::PER_PAGE_OPTIONS)],
         ];

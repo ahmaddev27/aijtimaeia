@@ -45,6 +45,7 @@ class MartyrPageService
             'filters' => (object) [...array_map(strval(...), $filters->used()), 'per_page' => $perPage],
             'options' => $this->listOptions(),
             'counts' => $this->martyrs->countsByLinkStatus(),
+            'bad_id_count' => $this->martyrs->countBadIds(),
         ];
     }
 

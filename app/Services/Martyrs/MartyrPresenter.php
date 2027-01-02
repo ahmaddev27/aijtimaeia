@@ -6,6 +6,7 @@ use App\Enums\MartyrLinkStatus;
 use App\Enums\MartyrRank;
 use App\Models\Martyr;
 use App\Models\MartyrUpdate;
+use App\Support\NationalId;
 
 /** Shapes a martyr record, its pending update and its history for the staff pages. */
 class MartyrPresenter
@@ -29,6 +30,7 @@ class MartyrPresenter
         return [
             'id' => $martyr->id,
             'national_id' => $martyr->national_id,
+            'id_problem' => $this->idProblem($martyr->national_id),
             'full_name' => $martyr->full_name,
             'governorate' => $this->display->governorate($martyr->governorate_id),
             'rank' => $martyr->rank === MartyrRank::Other ? ($martyr->rank_other ?? $martyr->rank->label()) : $martyr->rank?->label(),
@@ -48,12 +50,23 @@ class MartyrPresenter
         return [
             'id' => $martyr->id,
             'national_id' => $martyr->national_id,
+            'id_problem' => $this->idProblem($martyr->national_id),
             'link_status' => $this->status($martyr->link_status),
             'import_note' => $martyr->import_note,
             'sections' => $this->sections($data),
             'spouses' => $this->display->relatives($data->spouses),
             'children' => $this->display->relatives($data->children),
         ];
+    }
+
+    /** The family cannot open the public form with an id that is missing or wrong, so staff must see it. */
+    private function idProblem(?string $nationalId): ?string
+    {
+        return match (true) {
+            $nationalId === null => (string) __('martyrs_admin.id_problems.missing'),
+            ! NationalId::hasValidChecksum($nationalId) => (string) __('martyrs_admin.id_problems.wrong'),
+            default => null,
+        };
     }
 
     /** @return array<string, mixed> what the sent update would change in the stored record */

@@ -11,6 +11,7 @@ final readonly class MartyrFilters
         public ?string $q = null,
         public ?int $governorateId = null,
         public ?MartyrLinkStatus $linkStatus = null,
+        public bool $badId = false,
     ) {}
 
     /** @param array<string, mixed> $input validated request input */
@@ -20,6 +21,7 @@ final readonly class MartyrFilters
             q: filled($input['q'] ?? null) ? trim((string) $input['q']) : null,
             governorateId: filled($input['governorate_id'] ?? null) ? (int) $input['governorate_id'] : null,
             linkStatus: MartyrLinkStatus::tryFrom((string) ($input['link_status'] ?? '')),
+            badId: (bool) ($input['bad_id'] ?? false),
         );
     }
 
@@ -34,6 +36,7 @@ final readonly class MartyrFilters
             'q' => $this->q,
             'governorate_id' => $this->governorateId,
             'link_status' => $this->linkStatus?->value,
+            'bad_id' => $this->badId ? 1 : null,
         ], fn (mixed $value): bool => $value !== null);
     }
 }

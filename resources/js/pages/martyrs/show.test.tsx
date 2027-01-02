@@ -64,6 +64,7 @@ const pending = {
 const martyr = {
     id: 3,
     national_id: '1'.repeat(9),
+    id_problem: 'رقم الهوية فيه خطأ',
     link_status: { value: 'pending', label: 'قيد المراجعة' },
     import_note: null,
     sections: [
@@ -100,6 +101,12 @@ describe('a martyr record with a pending update', () => {
         expect(screen.getAllByText('عنوان جديد').length).toBeGreaterThan(0);
         expect(screen.getByText('لم تتغير بيانات الأسرة.')).toBeTruthy();
         expect(screen.queryByText(/إعادة فتح/)).toBeNull();
+    });
+
+    it('warns about a wrong national id', () => {
+        page();
+
+        expect(screen.getByText('رقم الهوية فيه خطأ')).toBeTruthy();
     });
 
     it('hides the edit button while the update waits', () => {
