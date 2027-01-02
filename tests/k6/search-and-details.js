@@ -3,6 +3,7 @@
 // Inputs: BASE_URL, LOAD_TEST_PASSWORD, SAMPLE_FILE (JSON written by the workflow from the seeded database).
 import http from 'k6/http';
 import { check, sleep } from 'k6';
+import exec from 'k6/execution';
 import { Counter, Rate } from 'k6/metrics';
 import { SharedArray } from 'k6/data';
 
@@ -59,6 +60,12 @@ export const options = {
 // A person reads a result before the next action: 1 to 2 s, so 20 users are 20 people and not 20 scripts hammering one runner.
 const think = () => sleep(1 + Math.random());
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
+// A person gets one study a month, so every save takes its own person. The warm-up shares the database of the measured
+// run and takes from the other end of the list.
+const nextToSave = () => {
+    const turn = exec.scenario.iterationInTest;
+    return sample.save_persons[__ENV.WARMUP ? sample.save_persons.length - 1 - turn : turn];
+};
 const username = (vu) => `loadtest${String(vu).padStart(2, '0')}`;
 const xsrfToken = () => decodeURIComponent(http.cookieJar().cookiesForURL(`${BASE_URL}/`)['XSRF-TOKEN'][0]);
 
@@ -169,7 +176,7 @@ export default function () {
     think();
     page('outgoing_number', `/disbursements?number=${study.outgoing_number}/${study.outgoing_year}`);
     think();
-    const studyId = saveStudy(pick(sample.persons));
+    const studyId = saveStudy(nextToSave());
     if (studyId !== null) {
         think();
         downloadLetter(studyId);
