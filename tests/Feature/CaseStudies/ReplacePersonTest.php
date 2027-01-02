@@ -182,6 +182,17 @@ it('refuses and changes nothing', function (Closure $arrange, string $field, str
     'a deleted person' => [fn () => [tap(replacementPerson('اسم تجريبي بديل'))->delete(), null], 'person_id', 'deleted'],
 ]);
 
+it('refuses a person who already has a study in the month of this one', function () {
+    $study = Edit::paid('2026-11-20 10:00:00');
+    $new = replacementPerson('اسم تجريبي بديل');
+    Edit::paid('2026-11-05 10:00:00', state: ['person_id' => $new->id]);
+
+    replaceStudyPerson($study, $new)
+        ->assertSessionHasErrors(['person_id' => __('case_study_create.errors.same_month', ['month' => 'نوفمبر 2026'])]);
+
+    expect($study->fresh()->person_id)->toBe($study->person_id);
+});
+
 it('refuses a rejected study', function () {
     $study = CaseStudy::factory()->rejected()->create();
 

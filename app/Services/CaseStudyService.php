@@ -14,6 +14,7 @@ use App\Services\CaseStudies\CaseStudySenderService;
 use App\Services\CaseStudies\FilledFieldGuard;
 use App\Services\CaseStudies\NewCaseStudy;
 use App\Services\CaseStudies\PersonSnapshotBuilder;
+use App\Services\CaseStudies\StudyMonthGuard;
 use App\Support\BusinessTime;
 use App\Support\DataVersion;
 use App\Support\NationalId;
@@ -38,6 +39,7 @@ class CaseStudyService
         private readonly PersonSnapshotBuilder $snapshots,
         private readonly FilledFieldGuard $guard,
         private readonly CaseStudySenderService $sender,
+        private readonly StudyMonthGuard $months,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -73,6 +75,9 @@ class CaseStudyService
         return DB::transaction(function () use ($input, $changePerson): CaseStudy {
             $person = $this->personForSave($input, $changePerson);
             $moment = BusinessTime::momentOf($input->studyDate);
+            $day = BusinessTime::fromUtc($moment)->toDateString();
+            $this->months->assertFree((int) $person->getKey(), $day, 'study_date');
+
             $snapshot = $this->snapshots->build($person, $input->study['task_title'] ?? null, (array) $input->repeatOf?->getAttribute('person_snapshot'));
             $number = $this->numbers->next($moment);
 
@@ -82,7 +87,7 @@ class CaseStudyService
                 'person_id' => $person->getKey(),
                 'outgoing_number' => $number->number,
                 'outgoing_year' => $number->year,
-                'letter_date' => BusinessTime::fromUtc($moment)->toDateString(),
+                'letter_date' => $day,
                 'person_snapshot' => $snapshot,
                 'governorate_id' => $person->governorate_id,
                 'status' => CaseStudyStatus::Pending->value,

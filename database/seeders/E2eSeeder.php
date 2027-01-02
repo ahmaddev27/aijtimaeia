@@ -288,6 +288,8 @@ class E2eSeeder extends Seeder
             // A pending study that goes to another person.
             'replace' => $this->study($persons['replace_old'], 89),
         ];
+        // A person is entered once a month, so the study to repeat was paid in an earlier one.
+        $studies['repeat']->forceFill(['disbursed_at' => now()->subMonthsNoOverflow(2)])->save();
         $this->state['case_studies'] = array_map(fn (CaseStudy $study): array => [
             'id' => $study->id, 'number' => $study->outgoing_number,
         ], $studies);

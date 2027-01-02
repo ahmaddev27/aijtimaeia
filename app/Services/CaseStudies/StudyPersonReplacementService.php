@@ -37,6 +37,7 @@ class StudyPersonReplacementService
         private readonly PersonRoleTitleService $titles,
         private readonly LetterRefreshService $letters,
         private readonly CloseNameService $names,
+        private readonly StudyMonthGuard $months,
         private readonly LookupMapCache $lookups,
         private readonly AuditLogger $audit,
     ) {}
@@ -74,6 +75,7 @@ class StudyPersonReplacementService
             $study = $this->lockStudy($studyId, $actor);
             $this->assertOtherPerson($study, $personId, $seenPersonId);
             $person = $this->lockPerson($personId);
+            $this->months->assertFree($personId, $this->months->dayOf($study), 'person_id');
 
             $before = clone $study;
             $letters = $this->letters->lock($study);
