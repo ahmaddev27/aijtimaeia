@@ -76,6 +76,9 @@ interface CaseStudyRepository
      */
     public function countDisbursedOfPerson(int $personId, bool $lock = false): int;
 
+    /** Whether the person has a live study, in any status: such a person cannot apply through the public link. */
+    public function existsForPerson(int $personId): bool;
+
     /** The person who holds this normalized national id, a soft-deleted one included (the form must tell them apart). */
     public function personByNationalId(string $nationalId): ?Person;
 

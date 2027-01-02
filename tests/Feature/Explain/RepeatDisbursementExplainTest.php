@@ -17,3 +17,12 @@ it('counts the disbursed studies of a person through the person and status index
     $this->assertNoFullScan($sql, $bindings);
     $this->assertUsesIndex($sql, 'idx_case_studies_person_status', $bindings);
 })->with(['plain' => '', 'locked' => ' for update']);
+
+// The public link refuses a person who already has a study: one read per check of a ticket.
+it('checks whether a person has a case study through the person and status index', function () {
+    $sql = 'select exists(select * from case_studies where person_id = ? and deleted_at is null) as `exists`';
+    $bindings = [$this->probe['case_study_person_id']];
+
+    $this->assertNoFullScan($sql, $bindings);
+    $this->assertUsesIndex($sql, 'idx_case_studies_person_status', $bindings);
+});
