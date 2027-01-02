@@ -21,7 +21,7 @@ vi.mock('@/routes/case-studies/person', () => ({
     update: { url: (id: number) => `/case-studies/${id}/person` },
 }));
 vi.mock('@/lib/case-study', async (original) => ({
-    ...(await original<typeof import('@/lib/case-study')>()),
+    ...(await original<object>()),
     postLookup: server.post,
 }));
 
