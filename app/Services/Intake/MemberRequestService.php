@@ -9,6 +9,7 @@ use App\Enums\MemberRequestStatus;
 use App\Exceptions\IntakeSubmissionRefused;
 use App\Models\IntakeTicket;
 use App\Models\MemberRequest;
+use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Contracts\GovernorateIntakeRepository;
 use App\Repositories\Contracts\IntakeTicketRepository;
 use App\Repositories\Contracts\MemberRequestRepository;
@@ -26,12 +27,14 @@ use Illuminate\Support\Facades\DB;
  *
  * One request per member, forever (#265): any earlier request of the person, in any status, refuses the submit
  * (`person_id` check). `active_person_id` is never cleared, so the unique key stays the guard against a race.
+ * A person who already has a live case study cannot apply either: the staff entered the case before the link did.
  */
 class MemberRequestService
 {
     public function __construct(
         private readonly IntakeTicketRepository $tickets,
         private readonly MemberRequestRepository $requests,
+        private readonly CaseStudyRepository $studies,
         private readonly PersonRepository $persons,
         private readonly GovernorateIntakeRepository $governorates,
         private readonly AuditLogger $audit,
@@ -87,7 +90,8 @@ class MemberRequestService
             && $ticket->expires_at->greaterThan(CarbonImmutable::now())
             && ($ticket->verified_person_id === null || $ticket->verified_person_id === $personId)
             && $this->persons->isActiveInGovernorate($personId, $ticket->governorate_id)
-            && ! $this->requests->existsForPerson($personId);
+            && ! $this->requests->existsForPerson($personId)
+            && ! $this->studies->existsForPerson($personId);
 
         $spendable || throw IntakeSubmissionRefused::invalid();
         $this->governorates->isOpen($ticket->governorate_id) || throw IntakeSubmissionRefused::closed();

@@ -5,7 +5,9 @@ use App\Jobs\RefreshDashboardStatsJob;
 use App\Models\CaseStudy;
 use App\Models\User;
 use App\Repositories\Contracts\DisbursementRepository;
+use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
+use App\Services\Correspondences\LetterRefreshService;
 use App\Services\DisbursementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -293,7 +295,7 @@ it('rolls the status change back when the audit entry fails', function () {
     $study = CaseStudy::factory()->create();
     $audit = Mockery::mock(AuditLogger::class);
     $audit->shouldReceive('statusTransition')->andThrow(new RuntimeException('audit failed'));
-    $service = new DisbursementService(app(DisbursementRepository::class), $audit);
+    $service = new DisbursementService(app(DisbursementRepository::class), $audit, app(PersonRepository::class), app(LetterRefreshService::class));
 
     expect(fn () => $service->approve($study->id, AuthorizationHelpers::superAdmin(), '100.00', 'USD'))->toThrow(RuntimeException::class);
 

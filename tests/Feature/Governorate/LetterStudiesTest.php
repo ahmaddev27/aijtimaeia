@@ -200,6 +200,26 @@ it('saves nothing when a person of the letter is gone, and points at that reques
         ->and(seriesLast())->toBe($last);
 });
 
+it('sends one case of a person in a month, whether the other is a study or a request of the same letter', function () {
+    $this->travelTo('2026-11-15 09:00:00');
+    $account = Kit::account();
+    $good = sameAsRegistry($account->governorate_id);
+    $busy = sameAsRegistry($account->governorate_id);
+    $twin = MemberRequest::factory()->added()->create(['governorate_id' => $account->governorate_id, 'person_id' => $good->person_id]);
+    CaseStudy::factory()->create(['person_id' => $busy->person_id, 'letter_date' => '2026-11-01']);
+    $this->actingAs($account);
+
+    foreach ([$busy, $twin] as $second) {
+        $this->post(route('governorate.letters.store'), Kit::letterInput([$good->id, $second->id]))
+            ->assertSessionHasErrors(['request_ids' => __('governorate_letters.send.same_month', ['position' => 2])]);
+    }
+    expect(GovernorateLetter::query()->count())->toBe(0)->and(CaseStudy::query()->count())->toBe(1);
+
+    $this->travelTo('2026-12-02 09:00:00');
+    $this->actingAs($account)->post(route('governorate.letters.store'), Kit::letterInput([$good->id, $busy->id]))->assertSessionHasNoErrors();
+    expect(CaseStudy::query()->count())->toBe(3);
+});
+
 it('rolls everything back when the send fails after the numbers were reserved', function () {
     $account = Kit::account();
     $request = sameAsRegistry($account->governorate_id);

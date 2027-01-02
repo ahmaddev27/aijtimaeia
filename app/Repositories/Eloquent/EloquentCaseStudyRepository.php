@@ -157,6 +157,11 @@ class EloquentCaseStudyRepository implements CaseStudyRepository
         return ($lock ? $query->lockForUpdate() : $query)->count();
     }
 
+    public function existsForPerson(int $personId): bool
+    {
+        return CaseStudy::query()->where('person_id', $personId)->exists();
+    }
+
     public function personByNationalId(string $nationalId): ?Person
     {
         return Person::withTrashed()->select(self::PERSON_COLUMNS)->where('national_id', $nationalId)->first();

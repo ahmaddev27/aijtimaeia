@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\IntakeTicketStatus;
+use App\Models\CaseStudy;
 use App\Models\Governorate;
 use App\Models\IntakeTicket;
 use App\Models\MemberRequest;
@@ -66,6 +67,7 @@ describe('every failing condition gives the same answer', function () {
             'a malformed id' => $id = '123',
             'an id of another governorate' => $id = Person::factory()->create(['governorate_id' => $other->id])->national_id,
             'an id that already made a request' => MemberRequest::factory()->create(['person_id' => $this->person->id, 'governorate_id' => $this->governorate->id]),
+            'an id that already has a case study' => CaseStudy::factory()->create(['person_id' => $this->person->id]),
             'a used ticket' => $this->ticket->forceFill(['status' => IntakeTicketStatus::Used, 'active_code_hmac' => null])->save(),
             'a revoked ticket' => $this->ticket->forceFill(['status' => IntakeTicketStatus::Revoked, 'active_code_hmac' => null])->save(),
             'an expired ticket that was not released yet' => $this->ticket->forceFill(['expires_at' => now()->subMinute()])->save(),
@@ -76,7 +78,7 @@ describe('every failing condition gives the same answer', function () {
         expect(session('intake.verified'))->toBeNull();
     })->with([
         'an unknown number', 'a malformed number', 'an unknown id', 'a malformed id', 'an id of another governorate',
-        'an id that already made a request', 'a used ticket', 'a revoked ticket', 'an expired ticket that was not released yet', 'a deleted person',
+        'an id that already made a request', 'an id that already has a case study', 'a used ticket', 'a revoked ticket', 'an expired ticket that was not released yet', 'a deleted person',
     ]);
 });
 
@@ -106,6 +108,40 @@ describe('wrong ids on one ticket', function () {
         ($this->check)('99999900', FakeNationalId::withChecksum());
 
         expect($this->ticket->fresh()->failed_attempts)->toBe(0);
+    });
+});
+
+describe('a person who already has a case study', function () {
+    it('is refused whatever the status of the study, and the try counts on the ticket', function (string $state) {
+        $study = CaseStudy::factory();
+        ($state === 'pending' ? $study : $study->{$state}())->create(['person_id' => $this->person->id]);
+
+        ($this->check)()->assertSessionHasErrors(['verification' => Kit::FAILED]);
+
+        expect($this->ticket->fresh())->failed_attempts->toBe(1)->verified_person_id->toBeNull();
+    })->with(['pending', 'disbursed', 'rejected']);
+
+    it('verifies again once the study is deleted', function () {
+        CaseStudy::factory()->create(['person_id' => $this->person->id])->delete();
+
+        ($this->check)()->assertRedirect(Kit::url('request'))->assertSessionHasNoErrors();
+    });
+
+    it('does not stop another person', function () {
+        CaseStudy::factory()->create();
+
+        ($this->check)()->assertRedirect(Kit::url('request'))->assertSessionHasNoErrors();
+    });
+
+    it('reads the case studies on a miss too, so the answer does not take a different path', function () {
+        $reads = 0;
+        DB::listen(function ($query) use (&$reads) {
+            $reads += str_contains($query->sql, 'from `case_studies`') ? 1 : 0;
+        });
+
+        ($this->check)('99999900', FakeNationalId::withChecksum())->assertSessionHasErrors(['verification' => Kit::FAILED]);
+
+        expect($reads)->toBe(1);
     });
 });
 

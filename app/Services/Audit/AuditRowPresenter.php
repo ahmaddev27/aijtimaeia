@@ -20,6 +20,27 @@ class AuditRowPresenter
     ) {}
 
     /**
+     * Call with the entries of a page before presenting them, so the names they show are read in one query.
+     *
+     * @param  iterable<Activity>  $entries
+     */
+    public function prime(iterable $entries): void
+    {
+        $ids = [];
+
+        foreach ($entries as $entry) {
+            if (AuditSubjectType::fromModelClass($entry->subject_type) !== AuditSubjectType::CaseStudy) {
+                continue;
+            }
+
+            $changes = $entry->attribute_changes?->toArray() ?? [];
+            array_push($ids, (int) data_get($changes, 'old.person_id'), (int) data_get($changes, 'attributes.person_id'));
+        }
+
+        $this->generic->primePersonNames(array_values(array_filter($ids)));
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function forScreen(Activity $entry): array
@@ -95,7 +116,7 @@ class AuditRowPresenter
                     'new' => $this->person->value($field, $new[$field] ?? null),
                 ]
                 : [
-                    'field' => $this->generic->label($field),
+                    'field' => $this->generic->label($field, $subject),
                     'old' => $this->generic->value($field, $old[$field] ?? null, $subject),
                     'new' => $this->generic->value($field, $new[$field] ?? null, $subject),
                 ];

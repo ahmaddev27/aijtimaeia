@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { AppAlert } from '@/components/app-alert';
 import { FormActions, FormField, FormSection } from '@/components/form-field';
 import { NumericInput } from '@/components/numeric-input';
-import { OptionSelect } from '@/components/option-select';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -12,11 +11,11 @@ import { actionIcons } from '@/lib/action-icons';
 import type { Option } from '@/lib/case-study';
 import { PreviewError, previewFailureMessage } from '@/lib/case-study-import';
 import { lookupCase } from '@/lib/governorate-cases';
-import type { CaseLookup, RegistryCasePerson } from '@/lib/governorate-cases';
+import type { CaseLookup } from '@/lib/governorate-cases';
 import { CreateStudySection } from '@/pages/case-studies/create-study-section';
 import type { StudyFields } from '@/pages/case-studies/create-study-section';
-import { OutsidePersonSection } from '@/pages/governorate/cases/outside-person-section';
-import type { OutsidePersonFields } from '@/pages/governorate/cases/outside-person-section';
+import { PersonSection } from '@/pages/governorate/cases/person-section';
+import type { CasePersonFields } from '@/pages/governorate/cases/person-section';
 import { create, store } from '@/routes/governorate/cases';
 import type { BreadcrumbItem } from '@/types';
 
@@ -27,7 +26,7 @@ type Props = {
     currencies: Option[];
 };
 
-type FormValues = StudyFields & OutsidePersonFields & { national_id: string };
+type FormValues = StudyFields & CasePersonFields & { national_id: string };
 
 const TITLE = 'إضافة حالة';
 
@@ -41,6 +40,7 @@ const EMPTY: FormValues = {
     marital_status: '',
     phone_primary: '',
     address: '',
+    corrected_national_id: '',
     task_title: '',
     family_size: '',
     housing_type: '',
@@ -50,30 +50,46 @@ const EMPTY: FormValues = {
     case_description: '',
 };
 
-function RegistryPerson({ person }: { person: RegistryCasePerson }) {
-    const rows: [string, string | null][] = [
-        ['الاسم', person.full_name],
-        ['الجنس', person.gender],
-        ['تاريخ الميلاد', person.birth_date],
-        ['الحالة الاجتماعية', person.marital_status],
-        ['العنوان', person.address],
-        ['الجوال', person.phone_primary],
-    ];
+/** What the lookup puts in the form; empty for someone outside the registry, so nothing stays from an earlier id. */
+function personFields(
+    found: CaseLookup,
+): CasePersonFields & Pick<StudyFields, 'task_title'> {
+    const known = found.outside ? null : found;
 
-    return (
-        <FormSection title="بيانات الشخص من الهيكل">
-            <dl className="grid gap-3 sm:grid-cols-2">
-                {rows.map(([label, value]) => (
-                    <div key={label} className="rounded-md border p-3">
-                        <dt className="text-xs text-muted-foreground">
-                            {label}
-                        </dt>
-                        <dd className="break-words">{value || '—'}</dd>
-                    </div>
-                ))}
-            </dl>
-        </FormSection>
+    return {
+        full_name: known?.full_name ?? '',
+        gender: known?.gender ?? '',
+        birth_date: known?.birth_date ?? '',
+        marital_status: known?.marital_status ?? '',
+        phone_primary: known?.phone_primary ?? '',
+        address: known?.address ?? '',
+        corrected_national_id: '',
+        task_title: known?.task_title ?? '',
+    };
+}
+
+/**
+ * For someone of the registry only what the account changed is sent, so a value the committee corrected while the form
+ * was open is not put back to the old one.
+ */
+function payload(data: FormValues, person: CaseLookup | null) {
+    if (person === null || person.outside) {
+        return { ...data, outside: true };
+    }
+
+    const shown = Object.entries(personFields(person)).filter(
+        ([key]) => key !== 'task_title',
     );
+    const unchanged = shown
+        .filter(([key, value]) => data[key as keyof FormValues] === value)
+        .map(([key]) => key);
+
+    return {
+        ...Object.fromEntries(
+            Object.entries(data).filter(([key]) => !unchanged.includes(key)),
+        ),
+        outside: false,
+    };
 }
 
 /** The governorate adds a case by national id: the registry fills the person, or the account types someone it lacks. */
@@ -103,10 +119,7 @@ export default function CreateGovernorateCase(props: Props) {
             const found = await lookupCase(form.data.national_id);
 
             setPerson(found);
-            form.setData(
-                'task_title',
-                found.outside ? '' : (found.task_title ?? ''),
-            );
+            form.setData((data) => ({ ...data, ...personFields(found) }));
         } catch (error) {
             const refused = error instanceof PreviewError ? error : null;
 
@@ -122,9 +135,11 @@ export default function CreateGovernorateCase(props: Props) {
         }
     };
 
-    const submit = () => form.post(store.url());
+    const submit = () => {
+        form.transform((data) => payload(data, person));
+        form.post(store.url());
+    };
     const errors = form.errors as Record<string, string | undefined>;
-    const missing = person && !person.outside ? person.missing : [];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -169,56 +184,15 @@ export default function CreateGovernorateCase(props: Props) {
 
                 {person && (
                     <>
-                        {person.outside ? (
-                            <OutsidePersonSection
-                                values={form.data}
-                                errors={errors}
-                                uncheckedId={person.unchecked_id}
-                                genders={props.genders}
-                                maritalStatuses={props.marital_statuses}
-                                onChange={(key, value) => change(key, value)}
-                            />
-                        ) : (
-                            <RegistryPerson person={person} />
-                        )}
-                        {missing.length > 0 && (
-                            <FormSection title="بيانات ناقصة في الهيكل">
-                                {missing.includes('gender') && (
-                                    <FormField
-                                        label="الجنس"
-                                        htmlFor="case-gender"
-                                        error={errors.gender}
-                                        required
-                                    >
-                                        <OptionSelect
-                                            id="case-gender"
-                                            value={form.data.gender}
-                                            options={props.genders}
-                                            onValueChange={(value) =>
-                                                change('gender', value)
-                                            }
-                                        />
-                                    </FormField>
-                                )}
-                                {missing.includes('marital_status') && (
-                                    <FormField
-                                        label="الحالة الاجتماعية"
-                                        htmlFor="case-marital-status"
-                                        error={errors.marital_status}
-                                        required
-                                    >
-                                        <OptionSelect
-                                            id="case-marital-status"
-                                            value={form.data.marital_status}
-                                            options={props.marital_statuses}
-                                            onValueChange={(value) =>
-                                                change('marital_status', value)
-                                            }
-                                        />
-                                    </FormField>
-                                )}
-                            </FormSection>
-                        )}
+                        <PersonSection
+                            values={form.data}
+                            errors={errors}
+                            outside={person.outside}
+                            uncheckedId={person.outside && person.unchecked_id}
+                            genders={props.genders}
+                            maritalStatuses={props.marital_statuses}
+                            onChange={(key, value) => change(key, value)}
+                        />
                         <CreateStudySection
                             values={form.data}
                             errors={errors}

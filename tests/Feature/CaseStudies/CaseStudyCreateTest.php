@@ -11,6 +11,7 @@ use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyRepository;
 use App\Support\BusinessTime;
 use App\Support\DataVersion;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -67,15 +68,45 @@ it('ignores an amount and a currency sent at creation', function () {
 });
 
 it('numbers the studies one after the other', function () {
-    $person = Person::factory()->create();
     $user = saver();
 
-    foreach ([1, 2] as $_) {
+    foreach (Person::factory()->count(2)->create() as $person) {
         $this->actingAs($user)->post(route('case-studies.store'), Form::body($person->id, ['full_name' => $person->full_name]));
     }
 
     expect(CaseStudy::query()->orderBy('id')->pluck('outgoing_number')->all())->toBe([1, 2]);
 });
+
+it('enters a person once a month and again in another month', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-20 10:00:00', BusinessTime::zone()));
+    $person = Person::factory()->create();
+    $user = saver();
+    $enter = fn (string $day) => $this->actingAs($user)
+        ->post(route('case-studies.store'), Form::body($person->id, ['full_name' => $person->full_name], ['study_date' => $day]));
+
+    $enter('2026-12-01')->assertSessionHasNoErrors();
+    $enter('2026-12-20')->assertSessionHasErrors(['study_date' => __('case_study_create.errors.same_month', ['month' => 'ديسمبر 2026'])]);
+    expect(CaseStudy::query()->count())->toBe(1);
+
+    $enter('2026-11-30')->assertSessionHasNoErrors();
+    $this->travelTo(CarbonImmutable::parse('2027-01-01 10:00:00', BusinessTime::zone()));
+    $enter('2027-01-01')->assertSessionHasNoErrors();
+    expect(CaseStudy::query()->count())->toBe(3);
+});
+
+it('enters a person again in the month when the earlier study does not count in it', function (Closure $earlier) {
+    $this->travelTo(CarbonImmutable::parse('2026-12-20 10:00:00', BusinessTime::zone()));
+    $person = Person::factory()->create();
+    $earlier($person);
+
+    $this->actingAs(saver())
+        ->post(route('case-studies.store'), Form::body($person->id, ['full_name' => $person->full_name]))
+        ->assertSessionHasNoErrors();
+})->with([
+    'rejected' => [fn (Person $person) => CaseStudy::factory()->rejected()->create(['person_id' => $person->id])],
+    'deleted' => [fn (Person $person) => CaseStudy::factory()->create(['person_id' => $person->id])->delete()],
+    'paid in another month' => [fn (Person $person) => CaseStudy::factory()->disbursed()->create(['person_id' => $person->id, 'disbursed_at' => '2026-11-10 09:00:00'])],
+]);
 
 it('refuses with 422 a change to a field that already has a value', function () {
     $person = Person::factory()->create(['gender' => Gender::Male, 'marital_status' => 'married']);
@@ -129,7 +160,7 @@ it('adds a manual person with the study and needs persons.create', function () {
     $this->actingAs(saver(['persons.create']))->post(route('case-studies.store'), $body)->assertSessionHasNoErrors();
 
     $person = Person::query()->where('national_id', $id)->firstOrFail();
-    expect($person->source)->toBe(PersonSource::Manual)
+    expect($person->source)->toBe(PersonSource::Social)
         ->and(CaseStudy::query()->firstOrFail()->person_id)->toBe($person->id);
 });
 

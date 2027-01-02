@@ -7,6 +7,7 @@ use App\Enums\MaritalStatus;
 use App\Enums\MemberRequestSource;
 use App\Enums\MemberRequestStatus;
 use App\Enums\PersonSource;
+use App\Models\CaseStudy;
 use App\Models\Governorate;
 use App\Models\GovernorateLetter;
 use App\Models\MemberRequest;
@@ -84,7 +85,8 @@ it('shows the registry data of a person of the own governorate', function () {
         ->assertOk()
         ->assertJsonPath('full_name', $person->full_name)
         ->assertJsonPath('address', 'عنوان تجريبي')
-        ->assertJsonPath('missing', []);
+        ->assertJsonPath('gender', Gender::Male->value)
+        ->assertJsonPath('marital_status', MaritalStatus::Married->value);
 
     expect($response->headers->get('Cache-Control'))->toContain('no-store');
 });
@@ -131,7 +133,7 @@ it('adds someone from outside the structure to the governorate of the account to
 
     $person = Person::query()->where('national_id', $id)->sole();
     $case = MemberRequest::query()->sole();
-    expect($person->source)->toBe(PersonSource::Manual)
+    expect($person->source)->toBe(PersonSource::Social)
         ->and($person->governorate_id)->toBe($account->governorate_id)
         ->and($person->full_name)->toBe('فلان الفلاني')
         ->and($person->gender)->toBe(Gender::Female)
@@ -194,12 +196,108 @@ it('keeps an id that fails the check digit as typed, finds it the next time and 
     expect(Person::query()->count())->toBe(1);
 });
 
-it('asks only for the gender and marital status the registry lacks', function () {
+it('leaves empty in the form what the registry lacks', function () {
     $account = Kit::account();
     $person = structurePerson($account, ['gender' => null]);
 
     $this->actingAs($account)->postJson(route('governorate.cases.lookup'), ['national_id' => $person->national_id])
-        ->assertOk()->assertJsonPath('missing', ['gender']);
+        ->assertOk()->assertJsonPath('gender', null);
+});
+
+it('writes what the account corrected to the one record of the person, with an audit entry', function () {
+    $account = Kit::account();
+    $person = structurePerson($account, ['address' => 'عنوان قديم', 'birth_date' => '1980-05-01']);
+    $corrected = FakeNationalId::withChecksum();
+
+    $this->actingAs($account)->post(route('governorate.cases.store'), caseForm($person, [
+        'full_name' => 'اسم جديد مصحح', 'corrected_national_id' => $corrected, 'gender' => 'male', 'marital_status' => 'widowed', 'address' => 'عنوان جديد', 'birth_date' => '',
+    ]))->assertSessionHasNoErrors();
+
+    $stored = $person->fresh();
+    $case = MemberRequest::query()->sole();
+    expect(Person::query()->count())->toBe(1)
+        ->and($stored->marital_status)->toBe(MaritalStatus::Widowed)
+        ->and($stored->address)->toBe('عنوان جديد')
+        ->and($stored->full_name)->toBe('اسم جديد مصحح')
+        ->and($stored->national_id)->toBe($corrected)
+        ->and($case->full_name)->toBe('اسم جديد مصحح')
+        ->and($stored->birth_date?->format('Y-m-d'))->toBe('1980-05-01')
+        ->and($stored->source)->toBe($person->source)
+        ->and($case->marital_status)->toBe(MaritalStatus::Widowed)
+        ->and($case->address)->toBe('عنوان جديد')
+        ->and(Activity::query()->where('subject_type', Person::class)->where('subject_id', $person->id)->where('event', 'updated')->count())->toBe(1);
+});
+
+it('refuses a corrected id that is wrong or held by someone else, and points at its own field', function () {
+    $account = Kit::account();
+    $person = structurePerson($account);
+    $holder = Person::factory()->create(['governorate_id' => Governorate::factory()]);
+    $this->actingAs($account);
+
+    foreach ([FakeNationalId::withChecksum(false), $holder->national_id] as $id) {
+        $this->post(route('governorate.cases.store'), caseForm($person, ['corrected_national_id' => $id]))
+            ->assertSessionHasErrors('corrected_national_id')->assertSessionDoesntHaveErrors('national_id');
+    }
+
+    expect($person->fresh()->national_id)->toBe($person->national_id)->and(MemberRequest::query()->count())->toBe(0);
+});
+
+it('does not overwrite someone who was added while the form was typing them as new', function () {
+    $account = Kit::account();
+    $person = structurePerson($account);
+
+    $this->actingAs($account)->post(route('governorate.cases.store'), outsideCaseForm((string) $person->national_id, ['outside' => true]))
+        ->assertSessionHasErrors(['national_id' => __('governorate_cases.errors.added_meanwhile')]);
+
+    expect($person->fresh()->full_name)->toBe($person->full_name)->and(MemberRequest::query()->count())->toBe(0);
+});
+
+it('does not add a person again when their id was corrected while the form was open', function () {
+    $account = Kit::account();
+    $person = structurePerson($account);
+    $form = outsideCaseForm((string) $person->national_id, ['outside' => false]);
+    $person->update(['national_id' => FakeNationalId::withChecksum()]);
+
+    $this->actingAs($account)->post(route('governorate.cases.store'), $form)
+        ->assertSessionHasErrors(['national_id' => __('governorate_cases.errors.changed_meanwhile')]);
+
+    expect(Person::query()->count())->toBe(1)->and(MemberRequest::query()->count())->toBe(0);
+});
+
+it('leaves the record alone when a correction is refused', function () {
+    $account = Kit::account();
+    $person = structurePerson($account, ['address' => 'عنوان قديم']);
+
+    $this->actingAs($account)->post(route('governorate.cases.store'), caseForm($person, ['address' => 'عنوان جديد', 'phone_primary' => '12']))
+        ->assertSessionHasErrors('phone_primary');
+
+    expect($person->fresh()->address)->toBe('عنوان قديم')->and(MemberRequest::query()->count())->toBe(0);
+});
+
+it('adds a person once a month: refused while a study of this month exists, allowed with one of last month', function () {
+    $this->travelTo('2026-11-15 09:00:00');
+    $account = Kit::account();
+    $busy = structurePerson($account);
+    $paid = structurePerson($account);
+    $free = structurePerson($account);
+    $rejected = structurePerson($account);
+    CaseStudy::factory()->create(['person_id' => $busy->id, 'letter_date' => '2026-11-01']);
+    CaseStudy::factory()->disbursed()->create(['person_id' => $paid->id, 'letter_date' => '2026-10-20']);
+    CaseStudy::factory()->create(['person_id' => $free->id, 'letter_date' => '2026-10-31']);
+    CaseStudy::factory()->rejected()->create(['person_id' => $rejected->id, 'letter_date' => '2026-11-01']);
+    $message = __('case_study_create.errors.same_month', ['month' => 'نوفمبر 2026']);
+    $this->actingAs($account);
+
+    foreach ([$busy, $paid] as $person) {
+        $this->postJson(route('governorate.cases.lookup'), ['national_id' => $person->national_id])
+            ->assertStatus(422)->assertJsonPath('errors.national_id.0', $message);
+        $this->post(route('governorate.cases.store'), caseForm($person))->assertSessionHasErrors(['national_id' => $message]);
+    }
+    foreach ([$free, $rejected] as $person) {
+        $this->post(route('governorate.cases.store'), caseForm($person))->assertSessionHasNoErrors();
+    }
+
+    expect(MemberRequest::query()->count())->toBe(2);
 });
 
 it('saves a case accepted at once with no ticket, from the registry data, and audits it without personal data', function () {
@@ -230,11 +328,11 @@ it('saves a case accepted at once with no ticket, from the registry data, and au
         ->and($dump)->not->toContain($person->national_id)->not->toContain($person->full_name);
 });
 
-it('takes the person from the registry and never from the request', function () {
+it('takes the person, the governorate and the status from the server and never from the request', function () {
     $account = Kit::account();
     $person = structurePerson($account);
 
-    $this->actingAs($account)->post(route('governorate.cases.store'), caseForm($person, ['full_name' => 'اسم آخر', 'person_id' => 1, 'governorate_id' => 999, 'status' => 'pending']))
+    $this->actingAs($account)->post(route('governorate.cases.store'), caseForm($person, ['person_id' => 1, 'governorate_id' => 999, 'status' => 'pending']))
         ->assertSessionHasNoErrors();
 
     $case = MemberRequest::query()->sole();
@@ -290,17 +388,15 @@ it('adds a person whose earlier request was rejected or already sent in a letter
     expect(MemberRequest::query()->where('source', 'manual')->count())->toBe(2);
 });
 
-it('asks for the gender the registry lacks and keeps the registry value when it has one', function () {
+it('asks for the gender the registry lacks and keeps it on the record', function () {
     $account = Kit::account();
     $lacking = structurePerson($account, ['gender' => null]);
-    $having = structurePerson($account);
 
     $this->actingAs($account)->post(route('governorate.cases.store'), caseForm($lacking))->assertSessionHasErrors('gender');
     $this->post(route('governorate.cases.store'), caseForm($lacking, ['gender' => 'female']))->assertSessionHasNoErrors();
-    $this->post(route('governorate.cases.store'), caseForm($having, ['gender' => 'female']))->assertSessionHasNoErrors();
 
     expect(MemberRequest::query()->where('person_id', $lacking->id)->value('gender'))->toBe(Gender::Female)
-        ->and(MemberRequest::query()->where('person_id', $having->id)->value('gender'))->toBe(Gender::Male);
+        ->and($lacking->fresh()->gender)->toBe(Gender::Female);
 });
 
 it('validates the case fields like the public form', function () {

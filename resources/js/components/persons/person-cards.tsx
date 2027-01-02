@@ -8,9 +8,10 @@ const FIELDS: [key: string, label: string][] = [
     ['national_id', 'الهوية'],
     ['phone_primary', 'الجوال'],
     ['governorate', 'المحافظة'],
+    ['org_task', 'المهمة'],
 ];
 
-/** Mobile layout, under 768px: name, ID, phone and governorate; a field the user hid is not sent, so it is not shown. */
+/** Mobile layout, under 768px: name, ID, phone, governorate and task; a field the user hid is not sent, so it is not shown. */
 export function PersonCards({
     rows,
     columns,

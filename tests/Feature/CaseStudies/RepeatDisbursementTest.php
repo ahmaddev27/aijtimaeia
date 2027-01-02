@@ -40,6 +40,8 @@ function disbursedSource(array $state = [], ?Person $person = null): CaseStudy
         'sender_name' => 'جهة تجريبية',
         'amount' => '100.00',
         'currency' => Currency::Usd,
+        // A person is entered once a month, so the repeated payment is of an earlier one.
+        'disbursed_at' => now()->subMonthsNoOverflow(2),
         ...$state,
     ]);
 }
@@ -133,6 +135,15 @@ it('rolls the new study and its number back when the disbursement fails', functi
     expect(fn () => $this->post(route('case-studies.repeat', $source), repeatBody($source)))->toThrow(RuntimeException::class);
 
     expect(CaseStudy::withTrashed()->count())->toBe(1);
+});
+
+it('refuses to repeat in a month the person already has a study in', function () {
+    $source = disbursedSource(['disbursed_at' => now()]);
+
+    $response = $this->actingAs(Form::user(REPEAT_PERMISSIONS))->postJson(route('case-studies.repeat', $source), repeatBody($source));
+
+    $response->assertUnprocessable()->assertJsonValidationErrors('repeat');
+    expect($response->json('errors.repeat.0'))->toContain('مرة واحدة في الشهر')->and(CaseStudy::query()->count())->toBe(1);
 });
 
 it('refuses a study that is not disbursed, with nothing created', function (CaseStudyStatus $status) {

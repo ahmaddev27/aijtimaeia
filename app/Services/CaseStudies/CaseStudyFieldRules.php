@@ -132,6 +132,26 @@ final class CaseStudyFieldRules
         return ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before_or_equal:'.BusinessTime::today()->toDateString()];
     }
 
+    /**
+     * The day of a new study, today when none is sent: not in the future of the business zone.
+     *
+     * @return array<int, mixed>
+     */
+    public static function studyDateRules(): array
+    {
+        return ['nullable', 'date_format:Y-m-d', 'after:2000-01-01', 'before_or_equal:'.BusinessTime::today()->toDateString()];
+    }
+
+    /** @return array<string, string> */
+    public static function studyDateMessages(): array
+    {
+        return [
+            'study_date.date_format' => (string) __('case_study_create.errors.study_date_invalid'),
+            'study_date.after' => (string) __('case_study_create.errors.study_date_invalid'),
+            'study_date.before_or_equal' => (string) __('case_study_create.errors.study_date_future'),
+        ];
+    }
+
     /** @return array<string, string> */
     public static function disbursedOnMessages(): array
     {
@@ -191,6 +211,6 @@ final class CaseStudyFieldRules
     /** @return array<string, string> the Arabic field names of both lists */
     public static function attributes(): array
     {
-        return (array) __('case_study_create.attributes') + ['budget_fund_id' => 'البند', 'budget_governorate_id' => 'البند', 'disbursed_on' => 'تاريخ الصرف'];
+        return (array) __('case_study_create.attributes') + ['budget_fund_id' => 'البند', 'budget_governorate_id' => 'البند', 'disbursed_on' => 'تاريخ الصرف', 'study_date' => 'تاريخ الدراسة'];
     }
 }

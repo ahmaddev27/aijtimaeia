@@ -33,6 +33,7 @@ import type { StudyCorrespondence } from './correspondence-button';
 import { DeleteStudyDialog } from './delete-study-dialog';
 import { RepeatButton } from './repeat-button';
 import type { StudyRepeat } from './repeat-button';
+import { ReplacePersonButton } from './replace-person-button';
 
 type Money = {
     amount: string | null;
@@ -95,6 +96,7 @@ type Props = {
     repeat: StudyRepeat | null;
     repeat_budget?: CardBudget | null;
     can_update: boolean;
+    can_replace_disbursed: boolean;
     can_delete: boolean;
     can_delete_disbursed: boolean;
     status: string | null;
@@ -302,6 +304,7 @@ export default function CaseStudyShow({
     repeat,
     repeat_budget,
     can_update,
+    can_replace_disbursed,
     can_delete,
     can_delete_disbursed,
     status,
@@ -363,6 +366,18 @@ export default function CaseStudyShow({
                                 repeat={repeat}
                                 budget={repeat_budget}
                             />}
+                        {editable &&
+                            can_update &&
+                            (study.status !== 'disbursed' ||
+                                can_replace_disbursed) && (
+                                <ReplacePersonButton
+                                    studyId={study.id}
+                                    person={{
+                                        id: study.person_id,
+                                        name: study.person.full_name ?? '—',
+                                    }}
+                                />
+                            )}
                         {editable && can_update && (
                             <Button
                                 asChild

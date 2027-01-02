@@ -15,12 +15,22 @@ type Props = {
     /** The id being fetched after «اختيار». */
     choosing: number | null;
     onChoose: (row: CloseName) => void;
+    /** For a page where the typed name cannot be saved as a new one. */
+    texts?: Texts;
+};
+
+type Texts = { empty: string; found: string };
+
+const CREATE_TEXTS: Texts = {
+    empty: 'لا يوجد اسم قريب. تابع الإدخال كاسم جديد.',
+    found: 'إن كان أحدها هو المطلوب فاختره، وإلا تابع كاسم جديد.',
 };
 
 function statusText(
     status: CloseNamesStatus,
     found: number,
     error: string | null,
+    texts: Texts,
 ): string {
     if (status === 'idle') {
         return 'اكتب الاسم الأول والثاني على الأقل لعرض الأسماء القريبة.';
@@ -34,9 +44,7 @@ function statusText(
         return error;
     }
 
-    return found === 0
-        ? 'لا يوجد اسم قريب. تابع الإدخال كاسم جديد.'
-        : 'إن كان أحدها هو المطلوب فاختره، وإلا تابع كاسم جديد.';
+    return found === 0 ? texts.empty : texts.found;
 }
 
 function Row({
@@ -96,6 +104,7 @@ export function CloseNamesPanel({
     governorates,
     choosing,
     onChoose,
+    texts = CREATE_TEXTS,
 }: Props) {
     return (
         <section
@@ -104,7 +113,7 @@ export function CloseNamesPanel({
         >
             <h2 className="font-bold">أسماء قريبة في الهيكل</h2>
             <p aria-live="polite" className="text-sm text-muted-foreground">
-                {statusText(status, rows.length, error)}
+                {statusText(status, rows.length, error, texts)}
             </p>
             {rows.length > 0 && (
                 <ul className="grid max-h-96 gap-2 overflow-y-auto">
@@ -112,10 +121,10 @@ export function CloseNamesPanel({
                         <Row
                             key={row.id}
                             row={row}
-                            governorate={nameOfItem(
-                                governorates,
-                                row.governorate_id,
-                            )}
+                            governorate={
+                                row.governorate ??
+                                nameOfItem(governorates, row.governorate_id)
+                            }
                             choosing={choosing}
                             stale={status !== 'done'}
                             onChoose={onChoose}

@@ -54,6 +54,9 @@ return [
         'sender_committee_required' => 'اختر اللجنة المرسلة.',
         'sender_name_invalid' => 'اسم الجهة يجب أن يكون نصاً في سطر واحد بلا الرمزين < >.',
         'sender_name_required' => 'اكتب اسم الجهة المرسلة.',
+        'study_date_invalid' => 'تاريخ الدراسة غير صالح.',
+        'same_month' => 'لهذا الاسم دراسة حالة في شهر :month، ولا يُدخل الاسم إلا مرة واحدة في الشهر.',
+        'study_date_future' => 'تاريخ الدراسة لا يكون بعد اليوم.',
     ],
 
     'repeat' => [

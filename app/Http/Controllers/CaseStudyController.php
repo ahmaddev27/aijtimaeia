@@ -84,6 +84,7 @@ class CaseStudyController extends Controller
             'options' => $editor->formOptions((int) $data['values']['sender_committee_id'] ?: null),
             // The payment that was made, with its own permission; null while the study is pending.
             'disbursement' => $disbursements->forForm($caseStudy, $request->user() ?? abort(401)),
+            'status' => $request->session()->get('status'),
         ]);
     }
 

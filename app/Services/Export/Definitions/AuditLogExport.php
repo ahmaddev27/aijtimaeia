@@ -102,7 +102,12 @@ final class AuditLogExport extends ExcelOnlyDefinition
 
     public function rows(ExportCriteria $criteria): iterable
     {
-        return $this->entries->stream($this->filters($criteria))->map($this->presenter->forExport(...));
+        return $this->entries->stream($this->filters($criteria))->chunk(1000)->flatMap(function (iterable $chunk): array {
+            $entries = collect($chunk)->values()->all();
+            $this->presenter->prime($entries);
+
+            return array_map($this->presenter->forExport(...), $entries);
+        });
     }
 
     private function filters(ExportCriteria $criteria): AuditFilters

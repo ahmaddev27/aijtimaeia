@@ -14,6 +14,7 @@ use App\Repositories\Contracts\DataReviewRepository;
 use App\Repositories\Contracts\MemberRequestRepository;
 use App\Repositories\Contracts\PersonRepository;
 use App\Services\CaseStudies\PersonSnapshotBuilder;
+use App\Services\CaseStudies\StudyMonthGuard;
 use App\Services\CaseStudyService;
 use App\Services\OutgoingNumberService;
 use App\Support\BusinessTime;
@@ -47,6 +48,7 @@ class LetterStudyService
         private readonly PersonSnapshotBuilder $snapshots,
         private readonly LetterReviewBuilder $differences,
         private readonly CaseStudyService $audited,
+        private readonly StudyMonthGuard $month,
     ) {}
 
     /**
@@ -55,13 +57,14 @@ class LetterStudyService
      * @param  array<int, array{amount: string, currency: string}>  $proposals  request id => the proposed amount (#373)
      * @return array<int, int> request id => study id
      *
-     * @throws ValidationException a person of the letter is no longer in the registry
+     * @throws ValidationException a person of the letter is no longer in the registry, or already has a study this month
      */
     public function create(GovernorateLetter $letter, Collection $locked, array $requestIds, User $account, CarbonImmutable $moment, array $proposals): array
     {
         $requests = $locked->values();
         $people = $this->people->lockActiveByIds(array_values(array_unique($requests->map(fn (MemberRequest $request): int => (int) $request->person_id)->all())));
         $this->assertPeopleExist($requests, $people, $requestIds);
+        $this->assertOncePerMonth($requests, $requestIds, BusinessTime::fromUtc($moment)->toDateString());
         $this->dataReviews->insertOpen($this->differences->rows($letter, $requests, $people));
 
         $numbers = $this->numbers->nextBlock($moment, $requests->count());
@@ -88,16 +91,38 @@ class LetterStudyService
     {
         $gone = $requests->first(fn (MemberRequest $request): bool => ! $people->has($request->person_id));
 
-        if ($gone === null) {
-            return;
+        if ($gone !== null) {
+            throw $this->refusedAt($gone, $requestIds, 'person_missing');
         }
+    }
 
-        $index = (int) array_search((int) $gone->getKey(), $requestIds, true);
+    /**
+     * One study per person per month (owner, 2027-01-02): a study may have been entered since the request was accepted,
+     * and one letter may hold two requests of the same person. The people are locked by now.
+     *
+     * @param  Collection<int, MemberRequest>  $requests
+     * @param  list<int>  $requestIds
+     */
+    private function assertOncePerMonth(Collection $requests, array $requestIds, string $day): void
+    {
+        $ids = array_values($requests->map(fn (MemberRequest $request): int => (int) $request->person_id)->unique()->all());
+        $taken = array_fill_keys($this->month->taken($ids, $day, lock: true), true);
 
-        throw ValidationException::withMessages([
-            'request_ids' => __('governorate_letters.send.person_missing', ['position' => $index + 1]),
-            'request_ids.'.$index => __('governorate_letters.send.person_missing', ['position' => $index + 1]),
-        ]);
+        foreach ($requests as $request) {
+            if (isset($taken[(int) $request->person_id])) {
+                throw $this->refusedAt($request, $requestIds, 'same_month');
+            }
+            $taken[(int) $request->person_id] = true;
+        }
+    }
+
+    /** @param  list<int>  $requestIds */
+    private function refusedAt(MemberRequest $request, array $requestIds, string $error): ValidationException
+    {
+        $index = (int) array_search((int) $request->getKey(), $requestIds, true);
+        $message = __('governorate_letters.send.'.$error, ['position' => $index + 1]);
+
+        return ValidationException::withMessages(['request_ids' => $message, 'request_ids.'.$index => $message]);
     }
 
     /**

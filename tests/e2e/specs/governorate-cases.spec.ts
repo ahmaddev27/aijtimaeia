@@ -49,7 +49,10 @@ test.describe('governorate adds cases (governorate A account)', () => {
             .fill(data.addable_case.national_id);
         await page.getByRole('button', { name: 'عرض بيانات الشخص' }).click();
 
-        await expect(page.getByText(data.addable_case.name)).toBeVisible();
+        await expect(page.locator('#case-full-name')).toHaveValue(
+            data.addable_case.name,
+        );
+        await page.locator('#case-address').fill('عنوان تجريبي جديد');
 
         await page.getByLabel(/عدد أفراد الأسرة/).fill('4');
         // The section heading carries the same name as the field, so the field goes by its id.
@@ -61,6 +64,9 @@ test.describe('governorate adds cases (governorate A account)', () => {
         await expect(page).toHaveURL(/\/governorate\/member-requests\/\d+/);
         await expect(page.getByText('معتمد').first()).toBeVisible();
         await expect(page.getByText('إضافة يدوية').first()).toBeVisible();
+        await expect(
+            page.getByText('عنوان تجريبي جديد').first(),
+        ).toBeVisible();
     });
 
     test('adds a case for someone outside the structure, ready for a letter', async ({

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\AuditLogName;
 use App\Enums\CaseStudyStatus;
 use App\Enums\Permission;
+use App\Enums\PersonSource;
 use App\Models\CaseStudy;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyRepository;
@@ -14,10 +15,10 @@ use App\Services\CaseStudies\CaseStudySenderService;
 use App\Services\CaseStudies\FilledFieldGuard;
 use App\Services\CaseStudies\NewCaseStudy;
 use App\Services\CaseStudies\PersonSnapshotBuilder;
+use App\Services\CaseStudies\StudyMonthGuard;
 use App\Support\BusinessTime;
 use App\Support\DataVersion;
 use App\Support\NationalId;
-use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,9 @@ use Illuminate\Validation\ValidationException;
  */
 class CaseStudyService
 {
+    /** Two saves may wait for each other on the month check and the number series; the loser runs once more. */
+    private const DEADLOCK_ATTEMPTS = 2;
+
     public function __construct(
         private readonly PersonService $people,
         private readonly PersonRepository $persons,
@@ -39,6 +43,7 @@ class CaseStudyService
         private readonly PersonSnapshotBuilder $snapshots,
         private readonly FilledFieldGuard $guard,
         private readonly CaseStudySenderService $sender,
+        private readonly StudyMonthGuard $months,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -73,7 +78,10 @@ class CaseStudyService
     {
         return DB::transaction(function () use ($input, $changePerson): CaseStudy {
             $person = $this->personForSave($input, $changePerson);
-            $moment = CarbonImmutable::now();
+            $moment = BusinessTime::momentOf($input->studyDate);
+            $day = BusinessTime::fromUtc($moment)->toDateString();
+            $this->months->assertFree((int) $person->getKey(), $day, 'study_date');
+
             $snapshot = $this->snapshots->build($person, $input->study['task_title'] ?? null, (array) $input->repeatOf?->getAttribute('person_snapshot'));
             $number = $this->numbers->next($moment);
 
@@ -83,18 +91,20 @@ class CaseStudyService
                 'person_id' => $person->getKey(),
                 'outgoing_number' => $number->number,
                 'outgoing_year' => $number->year,
-                'letter_date' => BusinessTime::fromUtc($moment)->toDateString(),
+                'letter_date' => $day,
                 'person_snapshot' => $snapshot,
                 'governorate_id' => $person->governorate_id,
                 'status' => CaseStudyStatus::Pending->value,
                 'created_by' => auth()->id(),
+                // The study's own day; `updated_at` and the audit entry keep the real time.
+                'created_at' => $moment,
             ]);
 
             $this->recordCreated($study, $input->repeatOf === null ? [] : ['repeats_case_study_id' => $input->repeatOf->getKey()]);
             DataVersion::bumpAfterCommit();
 
             return $study;
-        });
+        }, self::DEADLOCK_ATTEMPTS);
     }
 
     /** @param  callable(Person): Person  $changePerson */
@@ -136,7 +146,7 @@ class CaseStudyService
     {
         $this->assertAllowed(Permission::PersonsCreate, 'create_person_forbidden');
 
-        return $this->people->createFromEntry($this->guard->submitted($fields), NationalId::inspect($fields['national_id'] ?? null));
+        return $this->people->createFromEntry($this->guard->submitted($fields), NationalId::inspect($fields['national_id'] ?? null), ['source' => PersonSource::Social->value]);
     }
 
     /** The person service names the column; the form names it `person.<column>`. */

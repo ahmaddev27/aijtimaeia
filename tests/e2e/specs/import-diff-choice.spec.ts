@@ -113,18 +113,19 @@ test.describe('governorate import: a choice for every differing row', () => {
         await expect(page.getByText('اسم مختلف: 1')).toBeVisible();
         await expect(
             page.getByRole('button', { name: 'حفظ 1 حالة' }),
-        ).toBeDisabled();
-
-        await page.getByRole('button', { name: 'بياناتنا للصفوف المختلفة' }).click();
-        await expect(
-            page.getByRole('button', { name: 'حفظ 1 حالة' }),
         ).toBeEnabled();
 
         const card = page.getByTestId('diff-row-2');
 
         await expect(
             card.getByRole('radio', { name: 'بيانات الملف' }),
-        ).toHaveCount(0);
+        ).toBeChecked();
+
+        await page.getByRole('button', { name: 'بياناتنا للصفوف المختلفة' }).click();
+        await expect(
+            page.getByRole('button', { name: 'حفظ 1 حالة' }),
+        ).toBeEnabled();
+
         await card.getByRole('radio', { name: 'بياناتنا' }).check();
         await page.getByRole('button', { name: 'حفظ 1 حالة' }).click();
 

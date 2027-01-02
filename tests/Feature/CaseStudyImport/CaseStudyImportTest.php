@@ -206,7 +206,7 @@ it('imports every row in one go with consecutive numbers, the sender of each row
         ->and($studies[0]->person_snapshot['full_name'])->toBe('اسم مسجل سابقا')
         ->and($existing->fresh()->gender)->toBe(Gender::Female)
         ->and($existing->fresh()->full_name)->toBe('اسم مسجل سابقا')
-        ->and(Person::query()->where('national_id', $newId)->firstOrFail()->source)->toBe(PersonSource::Manual)
+        ->and(Person::query()->where('national_id', $newId)->firstOrFail()->source)->toBe(PersonSource::Social)
         ->and(DataVersion::current())->toBeGreaterThan($version);
 });
 

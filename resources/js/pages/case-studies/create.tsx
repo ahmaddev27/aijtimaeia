@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppAlert } from '@/components/app-alert';
+import { DatePicker } from '@/components/date-picker';
 import {
     FormActions,
     FormField,
@@ -41,6 +42,7 @@ import {
 } from '@/lib/case-study';
 import type { CloseName, TypedDifference } from '@/lib/close-names';
 import { applyTyped, mergeTyped } from '@/lib/close-names';
+import { todayIso } from '@/lib/date-input';
 import type { IdStatus } from '@/lib/national-id';
 import { ID_STATUS_LABELS, inspectNationalId } from '@/lib/national-id';
 import { dashboard, login } from '@/routes';
@@ -85,6 +87,7 @@ type CaseStudyFormData = StudyFields &
     SenderFields & {
         person_id: number | null;
         person: PersonFields;
+        study_date: string;
     };
 
 /** What the user had typed before choosing a close name, so «ليس هو» can put it back. */
@@ -144,6 +147,7 @@ export default function CreateCaseStudy({
         person: storedAtStart ?? EMPTY_PERSON,
         ...EMPTY_STUDY,
         ...EMPTY_SENDER,
+        study_date: todayIso(),
         task_title: found?.task_title ?? '',
         ...(source ? { ...source.study, ...source.sender } : {}),
     });
@@ -175,6 +179,7 @@ export default function CreateCaseStudy({
 
     const searching = useRef<AbortController | null>(null);
     const personRef = useRef<HTMLDivElement>(null);
+    const formRef = useRef<HTMLFormElement>(null);
     const focusPerson = useRef(false);
 
     // After the fields unlock by the button, bring the person section into view and focus its first field.
@@ -408,6 +413,14 @@ export default function CreateCaseStudy({
 
     const submit = (update: boolean) => {
         setWithUpdate(update);
+        // The typed text, not the state: a half-typed day is refused by the server, never replaced by an earlier one.
+        const typedDay = formRef.current
+            ? new FormData(formRef.current).get('study_date')
+            : null;
+        form.transform((data) => ({
+            ...data,
+            study_date: String(typedDay ?? data.study_date),
+        }));
         form.post((update ? storeWithUpdate() : store()).url, {
             preserveScroll: true,
         });
@@ -553,6 +566,7 @@ export default function CreateCaseStudy({
                 {ready && (
                     <>
                         <form
+                            ref={formRef}
                             className="grid items-start gap-6 xl:grid-cols-2"
                             onSubmit={(event) => {
                                 event.preventDefault();
@@ -612,6 +626,27 @@ export default function CreateCaseStudy({
 
                             <div className="grid min-w-0 gap-6">
                                 {wide && nameAside}
+                                <FormSection title="التاريخ">
+                                    <FormField
+                                        label="تاريخ الدراسة"
+                                        htmlFor="study-date"
+                                        error={form.errors.study_date}
+                                        hint="تاريخ اليوم ما لم تختر يوماً سابقاً."
+                                    >
+                                        <DatePicker
+                                            id="study-date"
+                                            name="study_date"
+                                            notAfterToday
+                                            value={form.data.study_date}
+                                            onValueChange={(study_date) =>
+                                                form.setData((data) => ({
+                                                    ...data,
+                                                    study_date,
+                                                }))
+                                            }
+                                        />
+                                    </FormField>
+                                </FormSection>
                                 <CreateSenderField
                                     values={form.data}
                                     errors={form.errors}

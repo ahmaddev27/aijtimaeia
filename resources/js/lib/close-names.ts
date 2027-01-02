@@ -8,6 +8,8 @@ export type CloseName = {
     national_id: string | null;
     phone_primary: string | null;
     governorate_id: number | null;
+    /** Sent by searches of pages that do not hold the governorate list. */
+    governorate?: string | null;
     relation: 'same' | 'close';
     relation_label: string;
 };

@@ -3,6 +3,7 @@
 use App\Enums\IntakeTicketStatus;
 use App\Enums\MemberRequestStatus;
 use App\Exceptions\IntakeSubmissionRefused;
+use App\Models\CaseStudy;
 use App\Models\Governorate;
 use App\Models\GovernorateLetter;
 use App\Models\MemberRequest;
@@ -224,6 +225,14 @@ describe('one request per id', function () {
         ($this->submit)()->assertSessionHasErrors(['verification' => Kit::FAILED]);
 
         expect(MemberRequest::query()->where('person_id', $this->person->id)->count())->toBe(1);
+    });
+
+    it('refuses a person whose case study was entered after the form was opened', function () {
+        CaseStudy::factory()->create(['person_id' => $this->person->id]);
+
+        ($this->submit)()->assertSessionHasErrors(['verification' => Kit::FAILED]);
+
+        expect(MemberRequest::query()->count())->toBe(0)->and($this->ticket->fresh()->status)->toBe(IntakeTicketStatus::Active);
     });
 
     it('refuses a ticket bound to one person when another person submits', function () {

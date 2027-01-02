@@ -2,10 +2,14 @@
 
 namespace App\Services\Persons;
 
+use App\Enums\RoleSource;
+use App\Models\PersonRole;
 use App\Repositories\Contracts\PersonDetailsRepository;
 use App\Services\Audit\AuditRowPresenter;
 use App\Services\CaseStudyListService;
+use App\Support\CouncilMembership;
 use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Support\Collection;
 
 class PersonDetailsService
 {
@@ -36,10 +40,24 @@ class PersonDetailsService
 
         $openReviews = $person->getAttribute('has_open_review') ? $this->details->openReviewCounts($personId) : [];
 
+        $roles = $this->details->rolesOf($personId);
+
         return [
-            'person' => $this->presenter->person($person, $openReviews),
-            'roles' => $this->details->rolesOf($personId)->map($this->presenter->role(...))->values()->all(),
+            'person' => $this->withCouncil($this->presenter->person($person, $openReviews), $roles),
+            'roles' => $roles->map($this->presenter->role(...))->values()->all(),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $person
+     * @param  Collection<array-key, PersonRole>  $roles
+     * @return array<string, mixed>
+     */
+    private function withCouncil(array $person, Collection $roles): array
+    {
+        $titles = $roles->where('source', RoleSource::Councils)->pluck('title')->all();
+
+        return [...$person, 'org_task' => CouncilMembership::label($person['org_task'], $titles)];
     }
 
     /** @return array{data: list<array<string, mixed>>, page: int, has_more: bool} */

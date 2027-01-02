@@ -6,6 +6,7 @@ use App\Models\Person;
 use App\Repositories\Contracts\MemberRequestRepository;
 use App\Repositories\Contracts\PersonRepository;
 use App\Services\CaseStudies\FilledFieldGuard;
+use App\Services\CaseStudies\StudyMonthGuard;
 use App\Services\Import\CaseStudies\CaseImportColumns;
 use App\Services\Import\CaseStudies\CaseImportIssue;
 use App\Services\Import\CaseStudies\CaseImportPlan;
@@ -15,10 +16,11 @@ use App\Services\Import\CaseStudies\CaseImportRowParser;
 use App\Services\Import\CaseStudies\CaseImportSheet;
 use App\Services\Import\Diff\ImportDiffDescriber;
 use App\Services\Import\Diff\ImportDiffRow;
+use App\Support\BusinessTime;
 
 /**
- * Checks every row of the governorate's file against the registry (#263). The people and their open requests are read
- * once for the whole file, in the governorate of the account only; the checks of a row never query.
+ * Checks every row of the governorate's file against the registry (#263). The people, their open requests and who has
+ * a study this month are read once for the whole file, in the governorate of the account only; the checks of a row never query.
  */
 class GovernorateCaseImportAnalyzer
 {
@@ -29,6 +31,7 @@ class GovernorateCaseImportAnalyzer
         private readonly FilledFieldGuard $guard,
         private readonly GovernorateCaseAttributes $attributes,
         private readonly ImportDiffDescriber $differences,
+        private readonly StudyMonthGuard $month,
     ) {}
 
     public function analyze(CaseImportSheet $sheet, int $governorateId): CaseImportPlan
@@ -41,7 +44,7 @@ class GovernorateCaseImportAnalyzer
         $cells = $sheet->keyed($columns['map']);
         $rows = $this->parseRows($cells);
         $people = $this->peopleOf($rows, $governorateId);
-        $open = array_flip($this->requests->personIdsWithOpenRequest(array_values(array_map(fn (Person $person): int => (int) $person->getKey(), $people))));
+        $refusals = $this->refusals($people);
         $errors = [];
         $warnings = [];
         $planned = [];
@@ -50,7 +53,7 @@ class GovernorateCaseImportAnalyzer
         foreach ($rows as $row) {
             $key = $row->id->normalized ?? $row->id->raw;
             $person = $row->id->normalized === null ? null : ($people[$row->id->normalized] ?? null);
-            $checked = $this->check($row, $person, $open);
+            $checked = $this->check($row, $person, $refusals);
 
             $errors = [...$errors, ...$row->issues, ...$this->duplicate($row, $key, $seen), ...$checked['errors']];
             $warnings = [...$warnings, ...$checked['warnings']];
@@ -101,10 +104,23 @@ class GovernorateCaseImportAnalyzer
     }
 
     /**
-     * @param  array<int, int>  $open  person id => index, the people with an open request
+     * @param  array<string, Person>  $people
+     * @return array<int, string> person id => the message, for those with an open request or a study this month
+     */
+    private function refusals(array $people): array
+    {
+        $ids = array_values(array_map(fn (Person $person): int => (int) $person->getKey(), $people));
+        $today = BusinessTime::today()->toDateString();
+
+        return array_fill_keys($this->requests->personIdsWithOpenRequest($ids), (string) __('governorate_cases.errors.open_request'))
+            + array_fill_keys($this->month->taken($ids, $today), $this->month->message($today));
+    }
+
+    /**
+     * @param  array<int, string>  $refusals  person id => why no case may be added for them now
      * @return array{errors: list<CaseImportIssue>, warnings: list<CaseImportIssue>, planned: CaseImportPlanRow|null}
      */
-    private function check(CaseImportRow $row, ?Person $person, array $open): array
+    private function check(CaseImportRow $row, ?Person $person, array $refusals): array
     {
         if ($row->id->normalized === null && $row->id->raw === null) {
             return ['errors' => [], 'warnings' => [], 'planned' => null];
@@ -113,8 +129,9 @@ class GovernorateCaseImportAnalyzer
             // An id outside the governorate's people is shown for a skip: the case stays with the committee.
             return ['errors' => [], 'warnings' => [], 'planned' => new CaseImportPlanRow($row, null, [], $this->differences->missing($row, false))];
         }
-        if (isset($open[(int) $person->getKey()])) {
-            return $this->refused(CaseImportIssue::forColumn($row->number, 'national_id', (string) __('governorate_cases.errors.open_request')));
+        $refusal = $refusals[(int) $person->getKey()] ?? null;
+        if ($refusal !== null) {
+            return $this->refused(CaseImportIssue::forColumn($row->number, 'national_id', $refusal));
         }
 
         $errors = $this->missing($row, $person);
@@ -141,7 +158,7 @@ class GovernorateCaseImportAnalyzer
     {
         $differing = $this->guard->compare($person, $row->person)['differing'];
 
-        return $differing === [] ? null : $this->differences->differing($row, $person, $differing, false);
+        return $differing === [] ? null : $this->differences->differing($row, $person, $differing, true);
     }
 
     /**

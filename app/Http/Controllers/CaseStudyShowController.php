@@ -24,6 +24,7 @@ class CaseStudyShowController extends Controller
             // Loaded when the «صرف جديد» dialog opens, never on a plain view of the page.
             'repeat_budget' => Inertia::optional(fn () => $repeat->budget($caseStudy, $user)),
             'can_update' => $request->canUpdate(),
+            'can_replace_disbursed' => $request->canReplaceDisbursed(),
             'can_delete' => $request->canDelete(),
             'can_delete_disbursed' => $request->canDeleteDisbursed(),
             'status' => $request->session()->get('status'),

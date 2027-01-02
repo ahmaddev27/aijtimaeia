@@ -8,7 +8,7 @@ import type { Exclusions } from '@/lib/import-exclusions';
 import { lookup } from '@/routes/governorate/cases';
 import { preview as previewRoute } from '@/routes/governorate/cases/import';
 
-/** What the registry holds of the person, shown read-only on the add-case form. */
+/** What the registry holds of the person, as stored values the add-case form can correct. */
 export type RegistryCasePerson = {
     outside: false;
     full_name: string;
@@ -18,8 +18,6 @@ export type RegistryCasePerson = {
     address: string | null;
     phone_primary: string | null;
     task_title: string | null;
-    /** The registry lacks these, so the form asks for them. */
-    missing: ('gender' | 'marital_status')[];
 };
 
 /** Nobody in the registry holds the id: the form asks for the person's data. */

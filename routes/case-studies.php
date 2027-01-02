@@ -4,6 +4,7 @@ use App\Http\Controllers\CaseStudyController;
 use App\Http\Controllers\CaseStudyCreationController;
 use App\Http\Controllers\CaseStudyImportController;
 use App\Http\Controllers\CaseStudyLetterController;
+use App\Http\Controllers\CaseStudyPersonController;
 use App\Http\Controllers\CaseStudyRepeatController;
 use App\Http\Controllers\CaseStudyShowController;
 use Illuminate\Support\Facades\Route;
@@ -69,4 +70,12 @@ Route::middleware(['auth', 'permission:case_studies.view'])->group(function () {
 Route::middleware(['auth', 'permission:case_studies.update'])->group(function () {
     Route::get('case-studies/{caseStudy}/edit', [CaseStudyController::class, 'edit'])->middleware('throttle:details')->whereNumber('caseStudy')->name('case-studies.edit');
     Route::put('case-studies/{caseStudy}', [CaseStudyController::class, 'update'])->middleware('throttle:disbursement-write')->whereNumber('caseStudy')->name('case-studies.update');
+});
+
+// «استبدال الاسم»: the typed name travels in the body. A disbursed study also needs editDisbursement (the request).
+Route::middleware(['auth', 'permission:case_studies.update'])->group(function () {
+    Route::post('case-studies/{caseStudy}/person-search', [CaseStudyPersonController::class, 'search'])
+        ->middleware('throttle:case-study-names')->whereNumber('caseStudy')->name('case-studies.person.search');
+    Route::put('case-studies/{caseStudy}/person', [CaseStudyPersonController::class, 'update'])
+        ->middleware('throttle:disbursement-write')->whereNumber('caseStudy')->name('case-studies.person.update');
 });

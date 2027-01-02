@@ -11,6 +11,7 @@ use App\Repositories\Contracts\CaseStudyReportRepository;
 use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Contracts\CorrespondenceRepository;
 use App\Repositories\Contracts\CorrespondenceStudyRepository;
+use App\Repositories\Contracts\CouncilMemberRepository;
 use App\Repositories\Contracts\DashboardStatsRepository;
 use App\Repositories\Contracts\DataCopyRepository;
 use App\Repositories\Contracts\DataReviewRepository;
@@ -53,6 +54,7 @@ use App\Repositories\Eloquent\EloquentCaseStudyReportRepository;
 use App\Repositories\Eloquent\EloquentCaseStudyRepository;
 use App\Repositories\Eloquent\EloquentCorrespondenceRepository;
 use App\Repositories\Eloquent\EloquentCorrespondenceStudyRepository;
+use App\Repositories\Eloquent\EloquentCouncilMemberRepository;
 use App\Repositories\Eloquent\EloquentDashboardStatsRepository;
 use App\Repositories\Eloquent\EloquentDataCopyRepository;
 use App\Repositories\Eloquent\EloquentDataReviewRepository;
@@ -140,6 +142,7 @@ class RepositoryServiceProvider extends ServiceProvider
         CorrespondenceStudyRepository::class => EloquentCorrespondenceStudyRepository::class,
         SheetCheckRepository::class => EloquentSheetCheckRepository::class,
         SavedListRepository::class => EloquentSavedListRepository::class,
+        CouncilMemberRepository::class => EloquentCouncilMemberRepository::class,
         MartyrRepository::class => EloquentMartyrRepository::class,
         MartyrUpdateRepository::class => EloquentMartyrUpdateRepository::class,
     ];

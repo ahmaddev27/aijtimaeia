@@ -179,12 +179,16 @@ jobs:
           }
           persons="$(query "SELECT id, national_id, phone_primary, full_name, SUBSTRING_INDEX(full_name, CHAR(32), 2), governorate_id, gender, marital_status FROM persons WHERE deleted_at IS NULL AND national_id IS NOT NULL AND phone_primary IS NOT NULL AND governorate_id IS NOT NULL AND gender IS NOT NULL AND marital_status IS NOT NULL AND id % 500 = 0")"
           studies="$(query "SELECT outgoing_number, outgoing_year FROM case_studies WHERE deleted_at IS NULL AND id % 200 = 0")"
-          jq -n --arg persons "$persons" --arg studies "$studies" '{
+          # People with no study yet, because a second one in the same month is refused. Too long for an argument, so a file.
+          query "SELECT id, full_name, gender, marital_status FROM persons WHERE deleted_at IS NULL AND national_id IS NOT NULL AND gender IS NOT NULL AND marital_status IS NOT NULL AND id % 50 = 7 AND NOT EXISTS (SELECT 1 FROM case_studies WHERE case_studies.person_id = persons.id)" > "$RUNNER_TEMP/save-persons.tsv"
+          jq -n --rawfile save "$RUNNER_TEMP/save-persons.tsv" --arg persons "$persons" --arg studies "$studies" '{
             persons: [$persons | split("\n")[] | select(length > 0) | split("\t") | {id: (.[0] | tonumber), national_id: .[1], phone_primary: .[2], full_name: .[3], name_query: .[4], governorate_id: (.[5] | tonumber), gender: .[6], marital_status: .[7]}],
+            save_persons: [$save | split("\n")[] | select(length > 0) | split("\t") | {id: (.[0] | tonumber), full_name: .[1], gender: .[2], marital_status: .[3]}],
             studies: [$studies | split("\n")[] | select(length > 0) | split("\t") | {outgoing_number: (.[0] | tonumber), outgoing_year: (.[1] | tonumber)}]
           }' > "$WORK/out/sample.json"
-          jq '{persons: (.persons | length), studies: (.studies | length)}' "$WORK/out/sample.json"
+          jq '{persons: (.persons | length), save_persons: (.save_persons | length), studies: (.studies | length)}' "$WORK/out/sample.json"
           test "$(jq '.persons | length' "$WORK/out/sample.json")" -ge 50
+          test "$(jq '.save_persons | length' "$WORK/out/sample.json")" -ge 1000
           test "$(jq '.studies | length' "$WORK/out/sample.json")" -ge 50
 
       # Every measured run starts from this snapshot: the runs write studies, activity_log and pulse rows, and the one that

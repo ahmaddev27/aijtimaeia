@@ -23,6 +23,8 @@ class EloquentDisbursementRepository implements DisbursementRepository
     private const TRANSITION_COLUMNS = [
         'id', 'outgoing_number', 'outgoing_year', 'status', 'amount', 'currency', 'disbursed_at', 'disbursed_by',
         'budget_fund_id', 'budget_governorate_id', 'rejected_at', 'rejected_by', 'rejection_reason',
+        // What a letter made before a revert takes from the study when a new payment makes it current again.
+        'person_id', 'person_snapshot', 'governorate_id', 'task_title', 'sender_name', 'case_description',
     ];
 
     private const RESULT_COLUMNS = [

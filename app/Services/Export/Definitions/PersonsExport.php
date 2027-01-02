@@ -8,7 +8,9 @@ use App\Enums\IdStatus;
 use App\Enums\Permission;
 use App\Enums\PersonSource;
 use App\Enums\SearchType;
+use App\Models\Person;
 use App\Models\User;
+use App\Repositories\Contracts\CouncilMemberRepository;
 use App\Repositories\Contracts\PersonSearchRepository;
 use App\Services\Export\ExcelOnlyDefinition;
 use App\Services\Export\ExportCriteria;
@@ -39,6 +41,7 @@ final class PersonsExport extends ExcelOnlyDefinition
         private readonly LookupMapCache $lookups,
         private readonly SearchQueryClassifier $classifier,
         private readonly ColumnPreferenceService $preferences,
+        private readonly CouncilMemberRepository $councils,
     ) {}
 
     public function key(): string
@@ -149,8 +152,10 @@ final class PersonsExport extends ExcelOnlyDefinition
         do {
             $batch = $this->people->exportBatch($search, $afterId, self::BATCH_SIZE);
 
+            $titles = $this->councils->titlesOf(array_map(fn (Person $person): int => $person->id, $batch));
+
             foreach ($batch as $person) {
-                yield $columns->row($person);
+                yield $columns->row($person, $titles[$person->id] ?? []);
                 $afterId = $person->id;
             }
         } while (count($batch) === self::BATCH_SIZE);

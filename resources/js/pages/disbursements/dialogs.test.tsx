@@ -7,6 +7,7 @@ import {
     screen,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { formatIsoDate, todayIso } from '@/lib/date-input';
 import { inertia, resetInertia } from '@/test/inertia';
 import '@/test/dom';
 import { ApproveDialog } from './approve-dialog';
@@ -265,6 +266,7 @@ describe('ApproveDialog', () => {
                 currency: 'USD',
                 budget_fund_id: null,
                 budget_governorate_id: null,
+                disbursed_on: todayIso(),
             },
             expect.objectContaining({ preserveScroll: true }),
         );
@@ -282,6 +284,7 @@ describe('ApproveDialog', () => {
             currency: 'ILS',
             budget_fund_id: null,
             budget_governorate_id: null,
+            disbursed_on: todayIso(),
         });
     });
 
@@ -327,6 +330,7 @@ describe('ApproveDialog', () => {
                 currency: 'ILS',
                 budget_fund_id: null,
                 budget_governorate_id: null,
+                disbursed_on: todayIso(),
             });
         });
     });
@@ -348,6 +352,7 @@ describe('ApproveDialog', () => {
                     currency: 'USD',
                     budget_fund_id: null,
                     budget_governorate_id: null,
+                    disbursed_on: todayIso(),
                 },
                 expect.objectContaining({ preserveScroll: true }),
             );
@@ -377,6 +382,7 @@ describe('ApproveDialog', () => {
                 currency: 'USD',
                 budget_fund_id: null,
                 budget_governorate_id: null,
+                disbursed_on: todayIso(),
             });
         });
 
@@ -392,6 +398,7 @@ describe('ApproveDialog', () => {
                 currency: 'USD',
                 budget_fund_id: 3,
                 budget_governorate_id: null,
+                disbursed_on: todayIso(),
             });
         });
 
@@ -417,6 +424,7 @@ describe('ApproveDialog', () => {
                 currency: 'USD',
                 budget_fund_id: null,
                 budget_governorate_id: 5,
+                disbursed_on: todayIso(),
             });
         });
 
@@ -543,6 +551,19 @@ describe('ApproveDialog', () => {
         fireEvent.click(screen.getByRole('button', { name: 'إلغاء' }));
 
         expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('posts the picked day of the payment', () => {
+        open({ amount: '150.00', currency: 'ILS' });
+
+        const day = screen.getByLabelText<HTMLInputElement>('تاريخ الصرف');
+        expect(day.value).toBe(formatIsoDate(todayIso()));
+        fireEvent.change(day, { target: { value: '05032026' } });
+        submit();
+
+        expect(inertia.router.post.mock.calls[0][1]).toMatchObject({
+            disbursed_on: '2026-03-05',
+        });
     });
 });
 

@@ -5,6 +5,7 @@ namespace App\Services\Intake;
 use App\Enums\AuditLogName;
 use App\Enums\IntakeTicketStatus;
 use App\Models\IntakeTicket;
+use App\Repositories\Contracts\CaseStudyRepository;
 use App\Repositories\Contracts\GovernorateIntakeRepository;
 use App\Repositories\Contracts\IntakeTicketRepository;
 use App\Repositories\Contracts\MemberRequestRepository;
@@ -21,8 +22,8 @@ use Illuminate\Support\Facades\RateLimiter;
  * The check behind the public link (FR-INT-10): a ticket number and a national id. The first id that verifies binds the
  * ticket (`verified_person_id`); any other id on it is a wrong id. Every wrong input ends in the same failed result,
  * with no waiting. The reads are the same on every path: the hash, the ticket, the person by the unique national id
- * index, the request and the switch are read with stand-in values where the input was unusable, and every outcome ends
- * in one locked ticket read. The writes differ by outcome (a first success binds, a failure counts, a miss writes
+ * index, the request, the case study and the switch are read with stand-in values where the input was unusable, and
+ * every outcome ends in one locked ticket read. The writes differ by outcome (a first success binds, a failure counts, a miss writes
  * nothing). The typed number and id are never logged, cached or audited: a failed id is counted on the ticket row and,
  * as an HMAC, in the limiter of that id (only when the ticket exists) and by source address in the limiter of the source.
  */
@@ -39,6 +40,7 @@ class IntakeVerificationService
         private readonly IntakeTicketRepository $tickets,
         private readonly PersonRepository $persons,
         private readonly MemberRequestRepository $requests,
+        private readonly CaseStudyRepository $studies,
         private readonly GovernorateIntakeRepository $governorates,
         private readonly TicketCodeCodec $codec,
         private readonly AuditLogger $audit,
@@ -67,7 +69,8 @@ class IntakeVerificationService
     {
         $governorateId = $ticket->governorate_id ?? 0;
         $personId = $this->persons->activeIdInGovernorateByNationalId($normalized, $governorateId);
-        $taken = $this->requests->existsForPerson($personId ?? 0);
+        $requested = $this->requests->existsForPerson($personId ?? 0);
+        $studied = $this->studies->existsForPerson($personId ?? 0);
         $open = $this->governorates->isOpen($governorateId);
 
         // The binding comes from the ticket row already read: no extra read on any path.
@@ -75,7 +78,7 @@ class IntakeVerificationService
 
         return match (true) {
             $ticket === null || $braked => $this->miss(),
-            $personId === null || $taken || ($bound !== null && $bound !== $personId) => $this->rejectIdentity($ticket),
+            $personId === null || $requested || $studied || ($bound !== null && $bound !== $personId) => $this->rejectIdentity($ticket),
             ! $open => IntakeVerificationResult::closed(),
             default => $this->bind($ticket, $personId),
         };

@@ -85,6 +85,37 @@ describe('PersonResults', () => {
         ).toHaveLength(2);
     });
 
+    it('shows the task, with the council membership, in the table and in the cards', () => {
+        const task = 'مهمة تجريبية، عضو مجلس تنظيمي';
+
+        render(
+            <PersonResults
+                loading={false}
+                rejected={false}
+                results={{
+                    ...RESULTS,
+                    data: [
+                        { id: 1, full_name: 'اسم تجريبي', org_task: task },
+                    ],
+                }}
+                columns={['full_name', 'org_task']}
+                columnOptions={[
+                    { key: 'full_name', label: 'الاسم', required: true },
+                    { key: 'org_task', label: 'المهمة', required: false },
+                ]}
+                sortable={[]}
+                sort="full_name"
+                dir="asc"
+                hasCriteria
+                activeFilters={0}
+                onSort={() => {}}
+                onClearFilters={() => {}}
+            />,
+        );
+
+        expect(screen.getAllByText(task)).toHaveLength(2);
+    });
+
     it('drops the previous results once the query is rejected', () => {
         const { rerender } = render(show());
 

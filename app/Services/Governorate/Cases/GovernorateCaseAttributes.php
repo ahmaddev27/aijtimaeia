@@ -8,8 +8,8 @@ use App\Models\Person;
 use App\Services\Lookups\LookupMapCache;
 
 /**
- * Builds the row of a case a governorate adds (#263). The person's data comes from the registry and never from the
- * form, except gender and marital status, which the request needs and the registry may lack. The case is accepted at
+ * Builds the row of a case a governorate adds (#263). The person's data comes from the registry record,
+ * which the manual form may have just corrected; only the gender and marital status it lacks come from the form or the file. The case is accepted at
  * once: the governorate itself decided, so it is also the reviewer.
  */
 class GovernorateCaseAttributes

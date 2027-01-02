@@ -46,6 +46,7 @@ function expectedIndexes(): array
             'uq_person_roles_unique' => [['person_id', 'source', 'title_normalized', 'committee_key'], true, BTREE],
             'idx_person_roles_committee' => [['committee_id'], false, BTREE],
             'idx_person_roles_org_task' => [['org_task_id'], false, BTREE],
+            'idx_person_roles_source_title' => [['source', 'title_normalized', 'person_id'], false, BTREE],
         ],
         'import_runs' => $pk + [
             'idx_import_runs_status' => [['status', 'started_at'], false, BTREE],
