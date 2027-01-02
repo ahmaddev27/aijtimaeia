@@ -5,6 +5,7 @@ use App\Enums\Gender;
 use App\Enums\MaritalStatus;
 use App\Enums\MemberRequestSource;
 use App\Enums\MemberRequestStatus;
+use App\Enums\PersonSource;
 use App\Models\CaseStudy;
 use App\Models\GovernorateLetter;
 use App\Models\MemberRequest;
@@ -71,3 +72,32 @@ it('walks someone from outside the structure from the form through the letter to
         ->and($study->person_snapshot['national_id'])->toBe($id);
     $this->get(route('governorate.letters.show', GovernorateLetter::query()->sole()))->assertOk()->assertSee($id);
 })->with(['a sound id' => true, 'an id that fails the check digit' => false]);
+
+it('enters the same person every month, once, on one record that keeps the latest data', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+    $this->travelTo('2026-11-10 09:00:00');
+    $account = User::factory()->governorateAccount()->create()->assignRole('governorate_staff');
+    $form = [
+        'national_id' => FakeNationalId::withChecksum(), 'full_name' => 'فلان الفلاني', 'gender' => 'male', 'marital_status' => 'single',
+        'address' => 'عنوان أول', 'family_size' => 4, 'housing_type' => 'owned', 'case_description' => 'وصف حالة تجريبي',
+    ];
+    $this->actingAs($account)->post(route('governorate.cases.store'), $form)->assertSessionHasNoErrors();
+    $this->post(route('governorate.letters.store'), Kit::letterInput([MemberRequest::query()->sole()->id]))->assertSessionHasNoErrors();
+
+    // Sent already, and still this month: no second case.
+    $this->post(route('governorate.cases.store'), $form)->assertSessionHasErrors('national_id');
+
+    // Next month the form comes filled from the record, and the corrections go back to it.
+    $this->travelTo('2026-12-01 09:00:00');
+    $this->actingAs($account)->postJson(route('governorate.cases.lookup'), ['national_id' => $form['national_id']])
+        ->assertOk()->assertJsonPath('outside', false)->assertJsonPath('address', 'عنوان أول');
+    $this->post(route('governorate.cases.store'), [...$form, 'marital_status' => 'married', 'address' => 'عنوان ثانٍ'])->assertSessionHasNoErrors();
+    $second = MemberRequest::query()->latest('id')->firstOrFail();
+    $this->post(route('governorate.letters.store'), Kit::letterInput([$second->id]))->assertSessionHasNoErrors();
+
+    $person = Person::query()->sole();
+    expect($person->source)->toBe(PersonSource::Social)
+        ->and($person->marital_status)->toBe(MaritalStatus::Married)
+        ->and($person->address)->toBe('عنوان ثانٍ')
+        ->and(CaseStudy::query()->where('person_id', $person->id)->count())->toBe(2);
+});

@@ -11,6 +11,7 @@ use App\Enums\MaritalStatus;
 use App\Enums\MemberRequestSource;
 use App\Enums\MemberRequestStatus;
 use App\Enums\RoleSource;
+use App\Models\CaseStudy;
 use App\Models\DataReview;
 use App\Models\Governorate;
 use App\Models\MemberRequest;
@@ -175,6 +176,21 @@ it('names the row of a duplicate and an open request, and lists an id outside th
         ->and($messages[6])->toBe(__('case_study_import.errors.duplicate_id', ['row' => 2]))
         ->and($response->json('diffs.counts'))->toBe(['missing' => 2, 'name' => 0, 'other' => 0])
         ->and($response->json('diffs.rows.0'))->toBe(['row' => 3, 'kind' => 'missing', 'allowed' => ['skip'], 'fields' => [], 'study_governorate_only' => false]);
+});
+
+it('refuses the row of a person who already has a study this month', function () {
+    $this->travelTo('2026-11-15 09:00:00');
+    $account = Kit::account();
+    $busy = gcPerson($account);
+    $free = gcPerson($account);
+    CaseStudy::factory()->create(['person_id' => $busy->id, 'letter_date' => '2026-11-01']);
+    CaseStudy::factory()->create(['person_id' => $free->id, 'letter_date' => '2026-10-31']);
+
+    $response = gcCheck($account, gcFile([gcRow($free), gcRow($busy)]))->assertOk()->assertJsonPath('ok', false);
+
+    expect($response->json('errors'))->toHaveCount(1)
+        ->and($response->json('errors.0.row'))->toBe(3)
+        ->and($response->json('errors.0.message'))->toBe(__('case_study_create.errors.same_month', ['month' => 'نوفمبر 2026']));
 });
 
 it('asks for the gender the registry lacks, from the file', function () {

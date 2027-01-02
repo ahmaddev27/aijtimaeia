@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * The manual add (#263): the national id, the case fields, and the person's fields. For a person of the registry the
- * service reads only the gender and marital status it lacks; the rest is used only for an id outside the registry.
+ * name is ignored and the other fields correct the record; for an id outside the registry they all make the new person.
  */
 class StoreGovernorateCaseRequest extends FormRequest
 {

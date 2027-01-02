@@ -14,7 +14,7 @@ use App\Enums\RoleSource;
 
 dataset('enums', [
     IdStatus::class => [IdStatus::class, ['valid', 'invalid_checksum', 'invalid_format', 'missing']],
-    PersonSource::class => [PersonSource::class, ['import', 'manual']],
+    PersonSource::class => [PersonSource::class, ['import', 'manual', 'social']],
     Gender::class => [Gender::class, ['male', 'female']],
     MaritalStatus::class => [MaritalStatus::class, ['married', 'single', 'widowed', 'divorced']],
     DataReviewStatus::class => [DataReviewStatus::class, ['open', 'resolved', 'dismissed']],

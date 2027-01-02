@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import type { Option } from '@/lib/case-study';
 import { FIELD_LIMITS } from '@/lib/field-limits';
 
-export type OutsidePersonFields = {
+export type CasePersonFields = {
     full_name: string;
     gender: string;
     birth_date: string;
@@ -17,29 +17,35 @@ export type OutsidePersonFields = {
 };
 
 type Props = {
-    values: OutsidePersonFields;
+    values: CasePersonFields;
     errors: Record<string, string | undefined>;
+    /** Nobody in the registry holds the id: the person is added with the case. */
+    outside: boolean;
     /** The id does not pass the check digit: it is accepted, after a look at the card. */
     uncheckedId: boolean;
     genders: Option[];
     maritalStatuses: Option[];
-    onChange: (key: keyof OutsidePersonFields, value: string) => void;
+    onChange: (key: keyof CasePersonFields, value: string) => void;
 };
 
-/** The data of someone the registry does not hold: typed here and added to the governorate with the case. */
-export function OutsidePersonSection({
+/** The person of the case: added to the governorate when outside the registry, otherwise corrected on the same record. */
+export function PersonSection({
     values,
     errors,
+    outside,
     uncheckedId,
     genders,
     maritalStatuses,
     onChange,
 }: Props) {
     return (
-        <FormSection title="بيانات شخص من خارج الهيكل">
+        <FormSection
+            title={outside ? 'شخص من خارج الهيكل' : 'بيانات الشخص من الهيكل'}
+        >
             <AppAlert tone="info">
-                الهوية غير موجودة في الهيكل. اكتب بيانات الشخص، وعند حفظ الحالة
-                يُضاف إلى هيكل محافظتك.
+                {outside
+                    ? 'الهوية غير موجودة في الهيكل. اكتب بيانات الشخص مرة واحدة، وعند حفظ الحالة يُضاف إلى هيكل محافظتك باسم «حالة اجتماعية».'
+                    : 'أي تعديل هنا يُحفظ على بيانات الشخص في الهيكل. لتصحيح الاسم أو الهوية راجع اللجنة.'}
             </AppAlert>
             {uncheckedId && (
                 <AppAlert tone="warning">
@@ -57,6 +63,7 @@ export function OutsidePersonSection({
                     <Input
                         id="case-full-name"
                         maxLength={FIELD_LIMITS.fullName}
+                        readOnly={!outside}
                         value={values.full_name}
                         onChange={(event) =>
                             onChange('full_name', event.target.value)

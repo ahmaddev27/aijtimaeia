@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\AuditLogName;
 use App\Enums\CaseStudyStatus;
 use App\Enums\Permission;
+use App\Enums\PersonSource;
 use App\Models\CaseStudy;
 use App\Models\Person;
 use App\Repositories\Contracts\CaseStudyRepository;
@@ -142,7 +143,7 @@ class CaseStudyService
     {
         $this->assertAllowed(Permission::PersonsCreate, 'create_person_forbidden');
 
-        return $this->people->createFromEntry($this->guard->submitted($fields), NationalId::inspect($fields['national_id'] ?? null));
+        return $this->people->createFromEntry($this->guard->submitted($fields), NationalId::inspect($fields['national_id'] ?? null), ['source' => PersonSource::Social->value]);
     }
 
     /** The person service names the column; the form names it `person.<column>`. */

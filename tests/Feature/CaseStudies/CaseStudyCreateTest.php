@@ -160,7 +160,7 @@ it('adds a manual person with the study and needs persons.create', function () {
     $this->actingAs(saver(['persons.create']))->post(route('case-studies.store'), $body)->assertSessionHasNoErrors();
 
     $person = Person::query()->where('national_id', $id)->firstOrFail();
-    expect($person->source)->toBe(PersonSource::Manual)
+    expect($person->source)->toBe(PersonSource::Social)
         ->and(CaseStudy::query()->firstOrFail()->person_id)->toBe($person->id);
 });
 

@@ -7,6 +7,7 @@ use App\Enums\AuditLogName;
 use App\Enums\CaseStudyStatus;
 use App\Enums\IdStatus;
 use App\Enums\Permission;
+use App\Enums\PersonSource;
 use App\Exceptions\DeletedPersonExistsException;
 use App\Models\CaseStudy;
 use App\Models\CaseStudyImport;
@@ -210,7 +211,7 @@ class CaseStudyImportService
     private function person(CaseImportPlanRow $planned, array $locked): Person
     {
         if ($planned->person === null) {
-            return $this->people->createFromEntry($planned->personFields, $planned->row->id, $this->confirmedId($planned));
+            return $this->people->createFromEntry($planned->personFields, $planned->row->id, [...$this->confirmedId($planned), 'source' => PersonSource::Social->value]);
         }
 
         $current = $locked[(int) $planned->person->id] ?? null;

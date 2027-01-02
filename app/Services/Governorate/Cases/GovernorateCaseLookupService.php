@@ -10,8 +10,8 @@ use App\Support\NationalId;
 use Illuminate\Validation\ValidationException;
 
 /**
- * What the manual form shows after the national id is typed (#263): the person's data from the registry, read-only,
- * and which of gender and marital status the registry lacks, so the form asks only for those. For an id nobody in the
+ * What the manual form shows after the national id is typed (#263): the person's data from the registry, as
+ * stored values the form can correct. For an id nobody in the
  * registry holds it says so, and the form asks for the person's data. Nothing is stored, except the person-view audit
  * entry of a hit.
  */
@@ -19,15 +19,14 @@ class GovernorateCaseLookupService
 {
     public function __construct(
         private readonly GovernorateCasePeople $people,
-        private readonly GovernorateCaseAttributes $attributes,
         private readonly LookupMapCache $lookups,
         private readonly PersonViewService $views,
     ) {}
 
     /**
-     * @return array{outside: true, unchecked_id: bool}|array{outside: false, full_name: string, gender: string|null, birth_date: string|null, marital_status: string|null, address: string|null, phone_primary: string|null, task_title: string|null, missing: list<string>}
+     * @return array{outside: true, unchecked_id: bool}|array{outside: false, full_name: string, gender: string|null, birth_date: string|null, marital_status: string|null, address: string|null, phone_primary: string|null, task_title: string|null}
      *
-     * @throws ValidationException the id may not be added, or the person has an open request
+     * @throws ValidationException the id may not be added, the person has an open request, or has a study this month
      */
     public function find(User $account, string $typed): array
     {
@@ -43,13 +42,12 @@ class GovernorateCaseLookupService
         return [
             'outside' => false,
             'full_name' => (string) $person->full_name,
-            'gender' => $person->gender?->label(),
+            'gender' => $person->gender?->value,
             'birth_date' => $person->birth_date?->format('Y-m-d'),
-            'marital_status' => $person->marital_status?->label($person->gender),
+            'marital_status' => $person->marital_status?->value,
             'address' => $person->address,
             'phone_primary' => $person->phone_primary,
             'task_title' => $taskId === null ? null : ($this->lookups->orgTasks()[(int) $taskId] ?? null),
-            'missing' => $this->attributes->missing($person, []),
         ];
     }
 }
