@@ -36,13 +36,20 @@ return [
         'family_area' => 'منطقة إقامة الأسرة حالياً',
         'info_source' => 'مصدر المعلومات',
         'spouses' => 'الأزواج',
-        'spouses.*.full_name' => 'اسم الزوج/ة',
-        'spouses.*.national_id' => 'رقم هوية الزوج/ة',
-        'spouses.*.is_alive' => 'على قيد الحياة',
         'children' => 'الأبناء',
-        'children.*.full_name' => 'اسم الابن/ة',
-        'children.*.gender' => 'جنس الابن/ة',
-        'children.*.birth_date' => 'تاريخ ميلاد الابن/ة',
-        'children.*.health_status' => 'الحالة الصحية للابن/ة',
+    ],
+    // One row of each family list.
+    'relative_attributes' => [
+        'spouses' => [
+            'full_name' => 'اسم الزوج/ة',
+            'national_id' => 'رقم هوية الزوج/ة',
+            'is_alive' => 'على قيد الحياة',
+        ],
+        'children' => [
+            'full_name' => 'اسم الابن/ة',
+            'gender' => 'جنس الابن/ة',
+            'birth_date' => 'تاريخ ميلاد الابن/ة',
+            'health_status' => 'الحالة الصحية للابن/ة',
+        ],
     ],
 ];

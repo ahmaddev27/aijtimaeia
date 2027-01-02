@@ -21,7 +21,15 @@ abstract class MartyrFormRequest extends FormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return (array) __('martyrs.attributes');
+        $attributes = (array) __('martyrs.attributes');
+
+        foreach ((array) __('martyrs.relative_attributes') as $list => $labels) {
+            foreach ($labels as $field => $label) {
+                $attributes["{$list}.*.{$field}"] = $label;
+            }
+        }
+
+        return $attributes;
     }
 
     public function toData(): MartyrFormData
