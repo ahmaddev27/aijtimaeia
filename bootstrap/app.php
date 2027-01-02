@@ -100,12 +100,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'person.national_id', 'person.full_name', 'person.name', 'person.phone', 'person.phone_primary', 'person.phone_secondary',
             // The sheet check: which person each row of an uploaded list means.
             'choices',
+            // The martyr forms: the agent, the family and the salary.
+            'spouses', 'children', 'agent_name', 'agent_national_id', 'agent_phone', 'agent_phone_alt', 'address', 'salary',
         ]);
 
         // Laravel turns TokenMismatchException into an HTTP 419 before render callbacks run.
         // The public link has no sign-in: an expired page returns to its own start with a plain notice.
         $exceptions->render(fn (HttpExceptionInterface $e, Request $request) => match (true) {
             $e->getStatusCode() !== 419 => null,
+            $request->routeIs('intake.public.martyrs.*') => redirect()->route('intake.public.martyrs.start')->withErrors(['verification' => __('martyrs_public.errors.session_expired')]),
             $request->routeIs('intake.public.*') => redirect()->route('intake.public.start')->withErrors(['verification' => __('intake_public.errors.session_expired')]),
             default => redirect()->route('login')->with('status', trans('auth.session_expired')),
         });

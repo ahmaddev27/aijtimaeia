@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { FormFieldContext } from '@/components/form-field-context';
 import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
@@ -12,6 +13,8 @@ type Props = {
     error?: string;
     hint?: string;
     required?: boolean;
+    /** Marks an empty box that is still asked for with «ناقص». */
+    missing?: boolean;
     /** Spans both columns of a FormGrid (long text, address, notes). */
     wide?: boolean;
     children: ReactNode | ((id: string) => ReactNode);
@@ -28,6 +31,7 @@ export function FormField({
     error,
     hint,
     required,
+    missing,
     wide,
     children,
 }: Props) {
@@ -44,14 +48,17 @@ export function FormField({
                     wide && 'md:col-span-2',
                 )}
             >
-                <Label htmlFor={controlId}>
-                    {label}
-                    {required && (
-                        <span className="text-destructive" aria-hidden="true">
-                            {' *'}
-                        </span>
-                    )}
-                </Label>
+                <div className="flex flex-wrap items-center gap-2">
+                    <Label htmlFor={controlId}>
+                        {label}
+                        {required && (
+                            <span className="text-destructive" aria-hidden="true">
+                                {' *'}
+                            </span>
+                        )}
+                    </Label>
+                    {missing && <Badge variant="warning">ناقص</Badge>}
+                </div>
                 {typeof children === 'function'
                     ? children(controlId)
                     : children}

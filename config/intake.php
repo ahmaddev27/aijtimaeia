@@ -28,6 +28,9 @@ return [
     /** Minutes a verified member may take to fill and send the form. */
     'verified_minutes' => (int) env('INTAKE_VERIFIED_MINUTES', 30),
 
+    /** Minutes a family may take to fill and send the martyr form. */
+    'martyr_verified_minutes' => (int) env('INTAKE_MARTYR_VERIFIED_MINUTES', 60),
+
     'limits' => [
         /** Failed verifications per national id per hour, whatever the address; over it every check of that id fails. */
         'failed_per_id_hour' => (int) env('INTAKE_FAILED_PER_ID_HOUR', 5),
@@ -45,5 +48,11 @@ return [
         'requests_global' => (int) env('INTAKE_REQUESTS_GLOBAL', 300),
         /** Verification attempts of the whole link per minute. */
         'verify_global' => (int) env('INTAKE_VERIFY_GLOBAL', 60),
+        /** The martyr link has its own limits, so it never uses up the ticket link's budget. */
+        'martyr_verify_per_ip' => (int) env('INTAKE_MARTYR_VERIFY_PER_IP', 10),
+        'martyr_verify_global' => (int) env('INTAKE_MARTYR_VERIFY_GLOBAL', 120),
+        'martyr_submit_per_ip' => (int) env('INTAKE_MARTYR_SUBMIT_PER_IP', 10),
+        /** Unknown national ids per client source per hour; over it every check from that source fails. */
+        'martyr_failed_per_source_hour' => (int) env('INTAKE_MARTYR_FAILED_PER_SOURCE_HOUR', 20),
     ],
 ];

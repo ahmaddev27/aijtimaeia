@@ -4,6 +4,7 @@ namespace App\Http\Routing;
 
 use App\Http\Controllers\Intake\PublicIntakeController;
 use App\Http\Controllers\Intake\PublicLetterheadController;
+use App\Http\Controllers\Intake\PublicMartyrController;
 use Illuminate\Routing\Router;
 
 /**
@@ -34,5 +35,15 @@ final class IntakeRoutes
         $router->get('request', [PublicIntakeController::class, 'form'])->name('form');
         $router->post('request', [PublicIntakeController::class, 'submit'])->name('submit');
         $router->get('done', [PublicIntakeController::class, 'done'])->name('done');
+        self::martyrRoutes($router);
+    }
+
+    private static function martyrRoutes(Router $router): void
+    {
+        $router->get('martyrs', [PublicMartyrController::class, 'start'])->name('martyrs.start');
+        $router->post('martyrs/verify', [PublicMartyrController::class, 'verify'])->name('martyrs.verify');
+        $router->get('martyrs/form', [PublicMartyrController::class, 'form'])->name('martyrs.form');
+        $router->post('martyrs/form', [PublicMartyrController::class, 'submit'])->name('martyrs.submit');
+        $router->get('martyrs/done', [PublicMartyrController::class, 'done'])->name('martyrs.done');
     }
 }

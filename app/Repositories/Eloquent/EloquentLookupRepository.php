@@ -28,7 +28,11 @@ class EloquentLookupRepository implements LookupRepository
         'external_case_batches',
         'correspondences',
         'intake_ticket_batches',
+        'martyrs',
     ];
+
+    /** The columns besides `governorate_id` that point at a governorate. */
+    private const OTHER_GOVERNORATE_COLUMNS = [['martyrs', 'before_governorate_id'], ['martyrs', 'family_governorate_id']];
 
     public function paginate(LookupType $type, ?string $search, int $perPage): LengthAwarePaginator
     {
@@ -111,10 +115,11 @@ class EloquentLookupRepository implements LookupRepository
             return false;
         }
 
-        $checks = array_map(
-            fn (string $table): string => "EXISTS (SELECT 1 FROM `{$table}` WHERE governorate_id = ?)",
-            self::GOVERNORATE_REFERENCES,
-        );
+        $columns = [
+            ...array_map(fn (string $table): array => [$table, 'governorate_id'], self::GOVERNORATE_REFERENCES),
+            ...self::OTHER_GOVERNORATE_COLUMNS,
+        ];
+        $checks = array_map(fn (array $pair): string => "EXISTS (SELECT 1 FROM `{$pair[0]}` WHERE `{$pair[1]}` = ?)", $columns);
         $row = DB::selectOne('SELECT ('.implode(' OR ', $checks).') AS used', array_fill(0, count($checks), $id));
 
         return (bool) ($row->used ?? false);

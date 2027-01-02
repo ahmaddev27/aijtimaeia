@@ -55,6 +55,10 @@ enum Permission: string implements HasArabicLabel
     case IntakeTicketsManage = 'intake_tickets.manage';
     case IntakeTicketsSetQuota = 'intake_tickets.set_quota';
 
+    case MartyrsView = 'martyrs.view';
+    case MartyrsManage = 'martyrs.manage';
+    case MartyrsExport = 'martyrs.export';
+
     case ReportsView = 'reports.view';
     case ReportsExport = 'reports.export';
 
@@ -111,6 +115,9 @@ enum Permission: string implements HasArabicLabel
             self::GovernorateLettersPrint => 'طباعة الكتب الواردة من المحافظات',
             self::IntakeTicketsManage => 'إدارة تذاكر الطلبات',
             self::IntakeTicketsSetQuota => 'توليد التذاكر دون سقف',
+            self::MartyrsView => 'عرض بيانات الشهداء',
+            self::MartyrsManage => 'إدارة بيانات الشهداء ومراجعة تحديثاتها',
+            self::MartyrsExport => 'تصدير بيانات الشهداء',
             self::ReportsView => 'عرض التقارير',
             self::ReportsExport => 'تصدير التقارير',
             self::DataReviewManage => 'إدارة مراجعة البيانات',
@@ -133,6 +140,7 @@ enum Permission: string implements HasArabicLabel
             str_starts_with($this->value, 'disbursements.') => PermissionGroup::Disbursements,
             str_starts_with($this->value, 'external_cases.') => PermissionGroup::ExternalCases,
             str_starts_with($this->value, 'member_requests.'), str_starts_with($this->value, 'intake_tickets.'), str_starts_with($this->value, 'governorate_letters.') => PermissionGroup::MemberRequests,
+            str_starts_with($this->value, 'martyrs.') => PermissionGroup::Martyrs,
             str_starts_with($this->value, 'reports.') => PermissionGroup::Reports,
             default => PermissionGroup::Administration,
         };

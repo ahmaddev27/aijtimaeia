@@ -18,6 +18,7 @@ use App\Services\Export\Definitions\GovernorateCaseImportTemplateExport;
 use App\Services\Export\Definitions\IntakeTicketLogExport;
 use App\Services\Export\Definitions\IntakeTicketsExport;
 use App\Services\Export\Definitions\ListReportExport;
+use App\Services\Export\Definitions\MartyrsExport;
 use App\Services\Export\Definitions\PendingCaseStudiesExport;
 use App\Services\Export\Definitions\PersonsExport;
 use App\Services\Export\Definitions\SavedListExport;
@@ -58,6 +59,7 @@ class ExportServiceProvider extends ServiceProvider
         SheetCheckResultExport::class,
         SavedListExport::class,
         StructureCheckExport::class,
+        MartyrsExport::class,
     ];
 
     public function register(): void

@@ -42,6 +42,14 @@ it('puts the right limiter on each route that had none', function (string $route
     'saved list unlink' => ['saved-lists.rows.unlink', 'details'],
     'saved list row date' => ['saved-lists.rows.update', 'details'],
     'saved list row removal' => ['saved-lists.rows.destroy', 'details'],
+    'martyrs list' => ['martyrs.index', 'search'],
+    'martyr page' => ['martyrs.show', 'details'],
+    'martyr create page' => ['martyrs.create', 'details'],
+    'martyr save' => ['martyrs.store', 'details'],
+    'martyr edit page' => ['martyrs.edit', 'details'],
+    'martyr edit save' => ['martyrs.update', 'details'],
+    'martyr update approve' => ['martyrs.updates.approve', 'details'],
+    'martyr update reject' => ['martyrs.updates.reject', 'details'],
 ]);
 
 it('no longer gives the data review export its own 10 a minute limit', function () {

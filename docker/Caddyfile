@@ -108,7 +108,7 @@
 		}
 	}
 
-	@pages expression `(method('GET') && path('/', '/letterhead', '/request', '/done')) || (method('POST') && path('/verify', '/request'))`
+	@pages expression `(method('GET') && path('/', '/letterhead', '/request', '/done', '/martyrs', '/martyrs/form', '/martyrs/done')) || (method('POST') && path('/verify', '/request', '/martyrs/verify', '/martyrs/form'))`
 	handle @pages {
 		php_fastcgi {$INTAKE_PHP_UPSTREAM:app:9001} {
 			dial_timeout 5s

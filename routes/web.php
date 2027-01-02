@@ -27,6 +27,7 @@ require __DIR__.'/admin/lookups.php';
 require __DIR__.'/admin/letter-settings.php';
 require __DIR__.'/admin/data-copy.php';
 require __DIR__.'/admin/intake.php';
+require __DIR__.'/admin/martyrs.php';
 require __DIR__.'/dashboard.php';
 require __DIR__.'/disbursements.php';
 

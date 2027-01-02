@@ -12,6 +12,7 @@ use App\Enums\ExternalCaseStatus;
 use App\Enums\HousingType;
 use App\Enums\ImportRunStatus;
 use App\Enums\LookupType;
+use App\Enums\MartyrLinkStatus;
 use App\Enums\Permission;
 use App\Enums\RoleName;
 use App\Models\BudgetFund;
@@ -134,6 +135,7 @@ class AuditChangeTranslator
             AuditSubjectType::DataReview => DataReviewStatus::tryFrom($value)?->label(),
             AuditSubjectType::ImportRun => ImportRunStatus::tryFrom($value)?->label(),
             AuditSubjectType::ExternalCase => ExternalCaseStatus::tryFrom($value)?->label() ?? $this->legacy('external_case_statuses', $value, null),
+            AuditSubjectType::Martyr => MartyrLinkStatus::tryFrom($value)?->label(),
             default => CaseStudyStatus::tryFrom($value)?->label(),
         };
     }

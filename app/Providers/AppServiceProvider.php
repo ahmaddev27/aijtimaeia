@@ -12,6 +12,7 @@ use App\Support\ClientSource;
 use App\Support\PasswordPolicy;
 use App\Support\SlowQueryLogger;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -191,6 +192,18 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('intake-verify-ip', fn (Request $request): Limit => Limit::perMinute($limits('verify_per_ip'))->by(ClientSource::key($request))->response($answer));
         RateLimiter::for('intake-submit-ip', fn (Request $request): Limit => Limit::perMinute($limits('submit_per_ip'))->by(ClientSource::key($request))->response($answer));
         RateLimiter::for('intake-verify-global', fn (Request $request): Limit => Limit::perMinute($limits('verify_global'))->by('all')->response($answer));
+        $this->registerMartyrLimiters($answer, $limits);
+    }
+
+    private function registerMartyrLimiters(Closure $answer, Closure $limits): void
+    {
+        $perSource = ['martyr-ip' => 'requests_per_ip', 'martyr-verify-ip' => 'martyr_verify_per_ip', 'martyr-submit-ip' => 'martyr_submit_per_ip'];
+        foreach ($perSource as $name => $key) {
+            RateLimiter::for($name, fn (Request $request): Limit => Limit::perMinute($limits($key))->by(ClientSource::key($request))->response($answer));
+        }
+        foreach (['martyr-global' => 'requests_global', 'martyr-verify-global' => 'martyr_verify_global'] as $name => $key) {
+            RateLimiter::for($name, fn (Request $request): Limit => Limit::perMinute($limits($key))->by('all')->response($answer));
+        }
     }
 
     /**

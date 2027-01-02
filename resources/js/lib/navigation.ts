@@ -9,6 +9,7 @@ import {
     FileCheck,
     FileSearch,
     FileText,
+    Flower2,
     HandCoins,
     Hourglass,
     Mailbox,
@@ -45,6 +46,7 @@ import {
 import { index as externalCaseBatchesIndex } from '@/routes/external-case-batches';
 import { index as externalCasesIndex } from '@/routes/external-cases';
 import { index as incomingLettersIndex } from '@/routes/incoming-letters';
+import { index as martyrsIndex } from '@/routes/martyrs';
 import { index as personsIndex } from '@/routes/persons';
 import {
     lists as reportsLists,
@@ -148,6 +150,13 @@ export const navigationItems: PermissionNavItem[] = [
         href: savedListsIndex(),
         icon: BookUser,
         permission: ['persons.view', 'saved_lists.view'],
+    },
+    {
+        title: 'بيانات الشهداء',
+        shortTitle: 'الشهداء',
+        href: martyrsIndex(),
+        icon: Flower2,
+        permission: 'martyrs.view',
     },
     {
         title: 'التقارير',

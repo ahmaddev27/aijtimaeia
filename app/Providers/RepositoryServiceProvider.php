@@ -30,6 +30,8 @@ use App\Repositories\Contracts\IntakeTicketAuditRepository;
 use App\Repositories\Contracts\IntakeTicketBatchRepository;
 use App\Repositories\Contracts\IntakeTicketRepository;
 use App\Repositories\Contracts\LookupRepository;
+use App\Repositories\Contracts\MartyrRepository;
+use App\Repositories\Contracts\MartyrUpdateRepository;
 use App\Repositories\Contracts\MemberRequestRepository;
 use App\Repositories\Contracts\PendingCaseStudyRepository;
 use App\Repositories\Contracts\PersonDetailsRepository;
@@ -70,6 +72,8 @@ use App\Repositories\Eloquent\EloquentIntakeTicketAuditRepository;
 use App\Repositories\Eloquent\EloquentIntakeTicketBatchRepository;
 use App\Repositories\Eloquent\EloquentIntakeTicketRepository;
 use App\Repositories\Eloquent\EloquentLookupRepository;
+use App\Repositories\Eloquent\EloquentMartyrRepository;
+use App\Repositories\Eloquent\EloquentMartyrUpdateRepository;
 use App\Repositories\Eloquent\EloquentMemberRequestRepository;
 use App\Repositories\Eloquent\EloquentPendingCaseStudyRepository;
 use App\Repositories\Eloquent\EloquentPersonDetailsRepository;
@@ -136,6 +140,8 @@ class RepositoryServiceProvider extends ServiceProvider
         CorrespondenceStudyRepository::class => EloquentCorrespondenceStudyRepository::class,
         SheetCheckRepository::class => EloquentSheetCheckRepository::class,
         SavedListRepository::class => EloquentSavedListRepository::class,
+        MartyrRepository::class => EloquentMartyrRepository::class,
+        MartyrUpdateRepository::class => EloquentMartyrUpdateRepository::class,
     ];
 
     /** Contracts that remember an answer for one request, so every service of the request shares one instance. */

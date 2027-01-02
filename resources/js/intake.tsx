@@ -10,7 +10,7 @@ import { focusFirstErrorSoon } from '@/lib/form-errors';
 import { NETWORK_ERROR_MESSAGE, THROTTLED_MESSAGE } from '@/lib/request-errors';
 import { resolvePage } from '@/lib/resolve-page';
 
-// The public request link: its own entry, so it carries no navigation, no sign-in code, no service worker and no
+// The public links (help request, martyr update): their own entry, so it carries no navigation, no sign-in code, no service worker and no
 // internal route list. Only the pages of pages/intake can be resolved.
 const FAILED_MESSAGE = 'حدث خطأ غير متوقع. حاول مرة أخرى.';
 
@@ -23,7 +23,7 @@ if (cspNonce) {
 }
 
 createInertiaApp({
-    title: (title) => title || 'طلب مساعدة',
+    title: (title) => title || 'لجنة الشؤون الاجتماعية',
     nonce: cspNonce || undefined,
     resolve: (name) =>
         resolvePage(
