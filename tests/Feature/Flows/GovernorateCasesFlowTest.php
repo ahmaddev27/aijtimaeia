@@ -91,13 +91,13 @@ it('enters the same person every month, once, on one record that keeps the lates
     $this->travelTo('2026-12-01 09:00:00');
     $this->actingAs($account)->postJson(route('governorate.cases.lookup'), ['national_id' => $form['national_id']])
         ->assertOk()->assertJsonPath('outside', false)->assertJsonPath('address', 'عنوان أول');
-    $this->post(route('governorate.cases.store'), [...$form, 'marital_status' => 'married', 'address' => 'عنوان ثانٍ'])->assertSessionHasNoErrors();
+    $this->post(route('governorate.cases.store'), [...$form, 'marital_status' => 'married', 'address' => 'عنوان جديد'])->assertSessionHasNoErrors();
     $second = MemberRequest::query()->latest('id')->firstOrFail();
     $this->post(route('governorate.letters.store'), Kit::letterInput([$second->id]))->assertSessionHasNoErrors();
 
     $person = Person::query()->sole();
     expect($person->source)->toBe(PersonSource::Social)
         ->and($person->marital_status)->toBe(MaritalStatus::Married)
-        ->and($person->address)->toBe('عنوان ثانٍ')
+        ->and($person->address)->toBe('عنوان جديد')
         ->and(CaseStudy::query()->where('person_id', $person->id)->count())->toBe(2);
 });

@@ -210,7 +210,7 @@ it('writes what the account corrected to the one record of the person, with an a
     $corrected = FakeNationalId::withChecksum();
 
     $this->actingAs($account)->post(route('governorate.cases.store'), caseForm($person, [
-        'full_name' => 'الاسم المصحَّح', 'corrected_national_id' => $corrected, 'gender' => 'male', 'marital_status' => 'widowed', 'address' => 'عنوان جديد', 'birth_date' => '',
+        'full_name' => 'اسم جديد مصحح', 'corrected_national_id' => $corrected, 'gender' => 'male', 'marital_status' => 'widowed', 'address' => 'عنوان جديد', 'birth_date' => '',
     ]))->assertSessionHasNoErrors();
 
     $stored = $person->fresh();
@@ -218,9 +218,9 @@ it('writes what the account corrected to the one record of the person, with an a
     expect(Person::query()->count())->toBe(1)
         ->and($stored->marital_status)->toBe(MaritalStatus::Widowed)
         ->and($stored->address)->toBe('عنوان جديد')
-        ->and($stored->full_name)->toBe('الاسم المصحَّح')
+        ->and($stored->full_name)->toBe('اسم جديد مصحح')
         ->and($stored->national_id)->toBe($corrected)
-        ->and($case->full_name)->toBe('الاسم المصحَّح')
+        ->and($case->full_name)->toBe('اسم جديد مصحح')
         ->and($stored->birth_date?->format('Y-m-d'))->toBe('1980-05-01')
         ->and($stored->source)->toBe($person->source)
         ->and($case->marital_status)->toBe(MaritalStatus::Widowed)
