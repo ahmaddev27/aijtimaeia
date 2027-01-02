@@ -3,15 +3,20 @@
 namespace App\Repositories\Eloquent;
 
 use App\Enums\DataReviewStatus;
+use App\Enums\RoleSource;
 use App\Enums\SearchType;
 use App\Models\Person;
 use App\Repositories\Contracts\PersonSearchRepository;
+use App\Services\Import\RoleBuilder;
+use App\Services\Lookups\LookupMapCache;
 use App\Services\Search\NameSearchTerms;
 use App\Services\Search\PersonSearchCriteria;
 use App\Services\Search\PersonSearchFilters;
 use App\Services\Search\PersonSearchIds;
 use App\Services\Search\SearchQuery;
+use App\Support\CouncilMembership;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class EloquentPersonSearchRepository implements PersonSearchRepository
 {
@@ -31,6 +36,8 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
         'national_id' => 'persons.national_id',
         'id' => 'persons.id',
     ];
+
+    public function __construct(private readonly LookupMapCache $lookups) {}
 
     public function matchingIds(PersonSearchCriteria $criteria): PersonSearchIds
     {
@@ -211,7 +218,6 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
             'persons.governorate_id' => $filters->governorateId,
             'persons.sector_id' => $filters->sectorId,
             'persons.region_id' => $filters->regionId,
-            'persons.org_task_id' => $filters->orgTaskId,
             'persons.id_status' => $filters->idStatus?->value,
             'persons.is_verified' => $filters->isVerified,
             'persons.gender' => $filters->gender?->value,
@@ -219,6 +225,10 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
             'persons.is_leadership' => $filters->isLeadership ?: null,
             'persons.in_allowance_list' => $filters->inAllowanceList ?: null,
         ]);
+
+        if ($filters->orgTaskId !== null) {
+            $this->whereTask($query, $filters->orgTaskId);
+        }
 
         if ($filters->committeeId !== null) {
             $this->whereInCommittee($query, $filters->committeeId);
@@ -236,6 +246,28 @@ class EloquentPersonSearchRepository implements PersonSearchRepository
                 ->where('status', $filters->caseStudyStatus->value)
                 ->whereNull('deleted_at'));
         }
+    }
+
+    /**
+     * The council task also matches the council members who keep another task. The two sets are read as one derived
+     * table that drives the read of persons by primary key: an OR over both would scan the registry.
+     *
+     * @param  Builder<Person>  $query
+     */
+    private function whereTask(Builder $query, int $taskId): void
+    {
+        if ($taskId !== CouncilMembership::taskIdIn($this->lookups->orgTasks())) {
+            $query->where('persons.org_task_id', $taskId);
+
+            return;
+        }
+
+        $members = DB::table('person_roles')->select('person_id as id')
+            ->where('source', RoleSource::Councils->value)
+            ->where('title_normalized', RoleBuilder::normalizeTitle(CouncilMembership::TITLE));
+        $holders = DB::table('persons')->select('id')->where('org_task_id', $taskId)->union($members);
+
+        $query->joinSub($holders, 'council_task', 'council_task.id', '=', 'persons.id');
     }
 
     /**

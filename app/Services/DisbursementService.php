@@ -8,7 +8,11 @@ use App\Exceptions\InvalidStatusTransition;
 use App\Models\CaseStudy;
 use App\Models\User;
 use App\Repositories\Contracts\DisbursementRepository;
+use App\Repositories\Contracts\PersonRepository;
 use App\Services\Audit\AuditLogger;
+use App\Services\Correspondences\LetterRefreshService;
+use App\Services\Correspondences\StudyCorrespondence;
+use App\Support\BusinessTime;
 use App\Support\DataVersion;
 use App\Support\OutgoingNumberInput;
 use Carbon\CarbonInterface;
@@ -20,7 +24,8 @@ use Illuminate\Support\Facades\Gate;
 /**
  * Finds a study by its outgoing number and moves it between statuses (SRS section 7). Each move is one transaction
  * that locks the row, checks the transition, writes the fields and the audit entry, and bumps the data version after
- * the commit. Nothing is queued.
+ * the commit. Nothing is queued. A payment that makes a letter from before a revert current again brings that letter
+ * in line in the same transaction; locks go from the study to its person to its letters, as an edit takes them.
  */
 class DisbursementService
 {
@@ -30,6 +35,8 @@ class DisbursementService
     public function __construct(
         private readonly DisbursementRepository $studies,
         private readonly AuditLogger $audit,
+        private readonly PersonRepository $persons,
+        private readonly LetterRefreshService $letters,
     ) {}
 
     /** «15» or «15/2026» (Hindi digits too). Anything else, and a soft-deleted study, is simply not found. */
@@ -45,11 +52,16 @@ class DisbursementService
         return $this->studies->findForCard($id);
     }
 
-    /** The amount, its currency and the budget line («البند»: a fund, another governorate, or neither for the study's own governorate) are entered here, together with the status change. */
-    public function approve(int $id, User $actor, string $amount, string $currency, ?int $budgetFundId = null, ?int $budgetGovernorateId = null): CaseStudy
+    /**
+     * The amount, its currency, the budget line («البند»: a fund, another governorate, or neither for the study's own
+     * governorate) and the day are entered here, together with the status change.
+     *
+     * @param  string|null  $disbursedOn  the `Y-m-d` day of the payment, null for today
+     */
+    public function approve(int $id, User $actor, string $amount, string $currency, ?int $budgetFundId = null, ?int $budgetGovernorateId = null, ?string $disbursedOn = null): CaseStudy
     {
         return $this->transition($id, $actor, 'approve', CaseStudyStatus::Disbursed, null, self::disbursedFields(
-            (int) $actor->getKey(), $amount, $currency, $budgetFundId, $budgetGovernorateId, now(),
+            (int) $actor->getKey(), $amount, $currency, $budgetFundId, $budgetGovernorateId, BusinessTime::momentOf($disbursedOn),
         ));
     }
 
@@ -110,6 +122,13 @@ class DisbursementService
                 throw InvalidStatusTransition::currently($from);
             }
 
+            $letters = [];
+            if ($to === CaseStudyStatus::Disbursed) {
+                $this->persons->lockById($study->person_id);
+                $letters = $this->letters->lock($study);
+                $fields['disbursed_at'] = $this->notAfterLetterOfDay($fields['disbursed_at'], $letters);
+            }
+
             $previous = $this->previousState($study);
             $money = Arr::only($fields, self::MONEY_FIELDS);
             $this->studies->applyTransition($study, ['status' => $to, 'updated_by' => $actor->getKey()] + $fields);
@@ -117,10 +136,31 @@ class DisbursementService
                 AuditLogName::CaseStudy, $study, $from->value, $to->value, $reason, $previous,
                 Arr::only($previous, array_keys($money)), $money,
             );
+            // The study did not change besides the payment, so it is its own «before»: only a current letter is written.
+            $letters === [] || $this->letters->refresh($study, clone $study, $letters);
             DataVersion::bumpAfterCommit();
 
             return $study;
         });
+    }
+
+    /**
+     * A day other than today is stored at its midday, but not after a letter made that day: the letter would count as
+     * older than the payment, and a second one be offered.
+     *
+     * @param  list<StudyCorrespondence>  $letters
+     */
+    private function notAfterLetterOfDay(CarbonInterface $paidAt, array $letters): CarbonInterface
+    {
+        $day = BusinessTime::fromUtc($paidAt)->toDateString();
+
+        if ($day === BusinessTime::today()->toDateString()) {
+            return $paidAt;
+        }
+
+        $letter = Arr::first($letters, fn (StudyCorrespondence $each): bool => BusinessTime::fromUtc($each->createdAt)->toDateString() === $day);
+
+        return $letter === null ? $paidAt : $paidAt->min($letter->createdAt);
     }
 
     /**

@@ -452,6 +452,7 @@ FKs: `fk_persons_governorate`، `fk_persons_sector`، `fk_persons_region`، `fk_
 | uq_person_roles_unique | (person_id, source, title_normalized, committee_key) | UNIQUE | منع تكرار الدور، وإعادة تشغيل الاستيراد، وعرض أدوار شخص (بادئة `person_id`). **توسعة** لفهرس الخطة `(person_id, source, title_normalized)` بإضافة اللجنة (القسم 10 و11) |
 | idx_person_roles_committee | committee_id | INDEX | فلتر اللجنة (قائمة أعضاء لجنة) |
 | idx_person_roles_org_task | org_task_id | INDEX | FK |
+| idx_person_roles_source_title | (source, title_normalized, person_id) | INDEX | فلتر مهمة «عضو مجلس تنظيمي» وأمر تعبئتها: حاملو دور محدد من مصدر محدد |
 
 FKs: `fk_person_roles_person` CASCADE، `fk_person_roles_committee` SET NULL، `fk_person_roles_org_task` SET NULL.
 
@@ -568,7 +569,7 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | العمود | النوع | فارغ | افتراضي | الوصف |
 |---|---|---|---|---|
 | id | BIGINT UNSIGNED AI (PK) | لا | | |
-| person_id | BIGINT UNSIGNED | لا | | FK → persons |
+| person_id | BIGINT UNSIGNED | لا | | FK → persons. يتغيّر عبر «استبدال الاسم» وحده (FR-CS-12)، ومعه `person_snapshot` و`task_title`، و`governorate_id` لدراسة قيد الانتظار |
 | outgoing_number | INT UNSIGNED | لا | | رقم الصادر (تسلسلي سنوي). يُعرض دائماً بالشكل `رقم/سنة` (مثل `15/2026`) في الواجهة والكتاب والتصدير |
 | outgoing_year | SMALLINT UNSIGNED | لا | | سنة الصادر (ميلادية) = سنة `letter_date` بتوقيت العمل |
 | letter_date | DATE | لا | | تاريخ الكتاب = تاريخ إنشاء الدراسة بتوقيت العمل، ولا يُعدَّل يدوياً (افتراض 25 في SRS) |
@@ -590,14 +591,14 @@ FKs: `fk_source_records_run` CASCADE، `fk_source_records_person` SET NULL.
 | proposed_amount | DECIMAL(12,2) | نعم | NULL | المبلغ الذي اقترحته المحافظة لهذا الطلب في كتابها (#373). يُكتب مرة عند الإرسال ولا يُعدَّل، ولا يدخل أي تقرير أو موازنة (المصروف يُحسب من `amount` وحده) |
 | proposed_currency | VARCHAR(3) | نعم | NULL | `Currency`، مع المبلغ المقترح. الدراسات القديمة وغير القادمة من كتاب محافظة NULL |
 | status | VARCHAR(12) | لا | `pending` | `CaseStudyStatus` |
-| disbursed_at | DATETIME | نعم | NULL | |
+| disbursed_at | DATETIME | نعم | NULL | من «تاريخ الصرف» المختار عند الاعتماد: اللحظة نفسها لليوم، وظهر اليوم بتوقيت العمل لغيره |
 | disbursed_by | BIGINT UNSIGNED | نعم | NULL | FK → users |
 | rejected_at | DATETIME | نعم | NULL | |
 | rejected_by | BIGINT UNSIGNED | نعم | NULL | FK → users |
 | rejection_reason | VARCHAR(500) | نعم | NULL | إجباري عند الرفض، ويُصفَّر مع `rejected_*` عند التراجع |
 | created_by | BIGINT UNSIGNED | نعم | NULL | FK → users |
 | updated_by | BIGINT UNSIGNED | نعم | NULL | FK → users |
-| created_at / updated_at | TIMESTAMP | نعم | NULL | |
+| created_at / updated_at | TIMESTAMP | نعم | NULL | `created_at` هو «تاريخ الدراسة» الذي اختاره المستخدم (ظهر اليوم بتوقيت العمل إن لم يكن اليوم)، ويطابقه `letter_date` و`outgoing_year`؛ و`updated_at` بالوقت الفعلي |
 | deleted_at | TIMESTAMP | نعم | NULL | soft delete |
 
 | الاسم | الأعمدة | النوع | يخدم |

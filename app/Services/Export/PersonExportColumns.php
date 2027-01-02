@@ -5,6 +5,7 @@ namespace App\Services\Export;
 use App\Models\Person;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\Search\PersonColumns;
+use App\Support\CouncilMembership;
 
 /**
  * The columns the person export can carry. The keys and labels are those of the results table (PersonColumns), so the
@@ -46,10 +47,15 @@ final class PersonExportColumns
         return array_keys(array_filter($this->keys, fn (string $key): bool => in_array($key, self::TEXT, true)));
     }
 
-    /** @return list<scalar|null> */
-    public function row(Person $person): array
+    /**
+     * @param  list<string>  $councilTitles  the person's council role titles, read per batch by the caller
+     * @return list<scalar|null>
+     */
+    public function row(Person $person, array $councilTitles = []): array
     {
-        return array_map(fn (string $key): string|int|null => $this->value($person, $key), $this->keys);
+        return array_map(fn (string $key): string|int|null => $key === 'org_task'
+            ? CouncilMembership::label($this->maps['org_task'][$person->org_task_id] ?? null, $councilTitles)
+            : $this->value($person, $key), $this->keys);
     }
 
     private function value(Person $person, string $key): string|int|null
@@ -61,7 +67,6 @@ final class PersonExportColumns
             'governorate' => $this->maps['governorate'][$person->governorate_id] ?? null,
             'sector' => $this->maps['sector'][$person->sector_id][0] ?? null,
             'region' => $this->maps['region'][$person->region_id][0] ?? null,
-            'org_task' => $this->maps['org_task'][$person->org_task_id] ?? null,
             'is_verified', 'is_leadership', 'in_allowance_list' => $this->yesNo((bool) $person->{$key}),
             default => $person->{$key},
         };

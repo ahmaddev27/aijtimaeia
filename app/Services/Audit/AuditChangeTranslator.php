@@ -17,6 +17,7 @@ use App\Enums\Permission;
 use App\Enums\RoleName;
 use App\Models\BudgetFund;
 use App\Repositories\Contracts\BudgetFundRepository;
+use App\Repositories\Contracts\CaseStudyListRepository;
 use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Lang;
@@ -33,13 +34,36 @@ class AuditChangeTranslator
     /** @var array<int, string>|null the names of the funds by id, read once and only for an entry that holds one */
     private ?array $fundNames = null;
 
+    /** @var array<int, string> names by person id, read for display only: an entry keeps the id */
+    private array $personNames = [];
+
     public function __construct(
         private readonly PersonChangeTranslator $person,
         private readonly BudgetFundRepository $funds,
+        private readonly CaseStudyListRepository $people,
     ) {}
 
-    public function label(string $field): string
+    /**
+     * Reads the names a page of entries needs in one query.
+     *
+     * @param  list<int>  $ids
+     */
+    public function primePersonNames(array $ids): void
     {
+        $missing = array_values(array_diff(array_unique($ids), array_keys($this->personNames)));
+
+        foreach ($this->people->personContacts($missing) as $id => $person) {
+            $this->personNames[(int) $id] = (string) $person->full_name;
+        }
+    }
+
+    public function label(string $field, ?AuditSubjectType $subject = null): string
+    {
+        // A study has one person, so the field reads as whose name it is.
+        if ($field === 'person_id' && $subject === AuditSubjectType::CaseStudy) {
+            return (string) trans('case_study_person.audit_field');
+        }
+
         $key = 'audit.fields.'.str_replace('.', '_', $field);
 
         return Lang::has($key) ? (string) trans($key) : $this->person->label($field);
@@ -110,9 +134,18 @@ class AuditChangeTranslator
             'currency', 'rent_currency' => Currency::tryFrom($raw)?->label(),
             'disbursed_at' => $this->businessDay($raw),
             'budget_fund_id' => $this->fundName((int) $raw),
+            'person_id' => $subject === AuditSubjectType::CaseStudy ? $this->personName((int) $raw) : null,
             'letter.header_mode' => Lang::has("audit.header_modes.$raw") ? (string) trans("audit.header_modes.$raw") : null,
             default => null,
         };
+    }
+
+    /** A soft-deleted person keeps their name; one that no longer exists shows the id alone. */
+    private function personName(int $id): string
+    {
+        $this->primePersonNames([$id]);
+
+        return isset($this->personNames[$id]) ? "{$this->personNames[$id]} (#$id)" : "#$id";
     }
 
     /** A fund that was switched off since keeps its name here: the payment was charged to it. */

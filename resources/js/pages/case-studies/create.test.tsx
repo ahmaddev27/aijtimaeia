@@ -8,11 +8,14 @@ import {
 } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { formatIsoDate, todayIso } from '@/lib/date-input';
 import { storeWithUpdate } from '@/routes/case-studies';
 import '@/test/dom';
 import CreateCaseStudy from './create';
 
 const post = vi.hoisted(() => vi.fn());
+/** What the form's last `transform` would send. */
+const sent = vi.hoisted(() => ({ data: {} as Record<string, unknown> }));
 
 vi.mock('@inertiajs/react', async () => {
     const base = (await import('@/test/inertia')).inertiaMock();
@@ -29,6 +32,9 @@ vi.mock('@inertiajs/react', async () => {
                 processing: false,
                 isDirty: false,
                 post,
+                transform: (change: (value: T) => object) => {
+                    sent.data = change(data) as Record<string, unknown>;
+                },
             };
         },
     };
@@ -88,6 +94,41 @@ function setup(canUpdate: boolean) {
 }
 
 afterEach(cleanup);
+
+describe('create case study: study date', () => {
+    const field = () =>
+        screen.getByLabelText<HTMLInputElement>('تاريخ الدراسة');
+    const save = () =>
+        fireEvent.click(
+            screen.getByRole('button', { name: 'إنشاء دراسة حالة' }),
+        );
+
+    it('starts on today and sends it', () => {
+        setup(false);
+
+        expect(field().value).toBe(formatIsoDate(todayIso()));
+        save();
+
+        expect(post).toHaveBeenCalledTimes(1);
+        expect(sent.data.study_date).toBe(todayIso());
+    });
+
+    it('sends the typed day', () => {
+        setup(false);
+        fireEvent.change(field(), { target: { value: '05032026' } });
+        save();
+
+        expect(sent.data.study_date).toBe('2026-03-05');
+    });
+
+    it('sends a half-typed day as typed, so the server refuses it', () => {
+        setup(false);
+        fireEvent.change(field(), { target: { value: '0503' } });
+        save();
+
+        expect(sent.data.study_date).toBe('05-03');
+    });
+});
 
 describe('create case study: edit person button', () => {
     it('unlocks the person fields on the first click without posting', () => {

@@ -114,6 +114,8 @@ final class AuthorizationHelpers
             'case study create form' => ['case-studies.create', 'case_studies.create', []],
             'case study edit' => ['case-studies.edit', 'case_studies.update', ['caseStudy' => 999999]],
             'case study update' => ['case-studies.update', 'case_studies.update', ['caseStudy' => 999999]],
+            'case study person search' => ['case-studies.person.search', 'case_studies.update', ['caseStudy' => 999999]],
+            'case study person replace' => ['case-studies.person.update', 'case_studies.update', ['caseStudy' => 999999]],
             'case study import page' => ['case-studies.import.create', 'case_studies.import', []],
             'case study import template' => ['case-studies.import.template', 'case_studies.import', []],
             'case study import preview' => ['case-studies.import.preview', 'case_studies.import', []],

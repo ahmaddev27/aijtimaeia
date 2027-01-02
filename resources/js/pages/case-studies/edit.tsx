@@ -42,9 +42,15 @@ type Props = {
         committees: CommitteeOption[];
     };
     disbursement: EditDisbursement | null;
+    status?: string | null;
 };
 
-export default function EditCaseStudy({ study, options, disbursement }: Props) {
+export default function EditCaseStudy({
+    study,
+    options,
+    disbursement,
+    status,
+}: Props) {
     // The money as the page opened with it: a refused save brings newer props, and comparing with those would send
     // money nobody touched.
     const [read] = useState(disbursement);
@@ -109,6 +115,8 @@ export default function EditCaseStudy({ study, options, disbursement }: Props) {
                     title={`تعديل دراسة الحالة ${study.number}`}
                     description={`الشخص: ${study.person_name ?? '—'}. عند الحفظ تُحدَّث بيانات الشخص في الكتاب من سجله الحالي.`}
                 />
+
+                {status && <AppAlert tone="success">{status}</AppAlert>}
 
                 <form className="grid gap-6" onSubmit={submit}>
                     {refusal && (

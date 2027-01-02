@@ -17,7 +17,6 @@ use App\Services\CaseStudies\PersonSnapshotBuilder;
 use App\Support\BusinessTime;
 use App\Support\DataVersion;
 use App\Support\NationalId;
-use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -73,7 +72,7 @@ class CaseStudyService
     {
         return DB::transaction(function () use ($input, $changePerson): CaseStudy {
             $person = $this->personForSave($input, $changePerson);
-            $moment = CarbonImmutable::now();
+            $moment = BusinessTime::momentOf($input->studyDate);
             $snapshot = $this->snapshots->build($person, $input->study['task_title'] ?? null, (array) $input->repeatOf?->getAttribute('person_snapshot'));
             $number = $this->numbers->next($moment);
 
@@ -88,6 +87,8 @@ class CaseStudyService
                 'governorate_id' => $person->governorate_id,
                 'status' => CaseStudyStatus::Pending->value,
                 'created_by' => auth()->id(),
+                // The study's own day; `updated_at` and the audit entry keep the real time.
+                'created_at' => $moment,
             ]);
 
             $this->recordCreated($study, $input->repeatOf === null ? [] : ['repeats_case_study_id' => $input->repeatOf->getKey()]);

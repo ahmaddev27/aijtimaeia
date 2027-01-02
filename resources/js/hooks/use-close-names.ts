@@ -16,7 +16,12 @@ type Answer = { name: string; rows: CloseName[]; error: string | null };
 const NO_ANSWER: Answer = { name: '', rows: [], error: null };
 
 /** The close names of what is being typed: debounced, and only the answer to the newest text is kept. */
-export function useCloseNames(typed: string, enabled: boolean) {
+export function useCloseNames(
+    typed: string,
+    enabled: boolean,
+    /** Where the names come from; must keep its identity between renders. */
+    fetchNames: typeof fetchCloseNames = fetchCloseNames,
+) {
     const [answer, setAnswer] = useState<Answer>(NO_ANSWER);
     const name = typed.trim();
     const searchable = enabled && searchableName(name);
@@ -27,7 +32,7 @@ export function useCloseNames(typed: string, enabled: boolean) {
                 (value, ticket) => {
                     const request = new AbortController();
 
-                    fetchCloseNames(value, request.signal)
+                    fetchNames(value, request.signal)
                         .then((rows) => {
                             if (ticket.isCurrent()) {
                                 setAnswer({ name: value, rows, error: null });
@@ -58,7 +63,7 @@ export function useCloseNames(typed: string, enabled: boolean) {
                     return () => request.abort();
                 },
             ),
-        [],
+        [fetchNames],
     );
 
     useEffect(() => {

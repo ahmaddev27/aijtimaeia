@@ -74,6 +74,17 @@ final readonly class StudyLetterLine
         return array_diff_key(array_diff_assoc($this->columns(), $old->columns()), $unknown);
     }
 
+    /**
+     * The same columns when the study now belongs to somebody else: a field the new person lacks is emptied, since what
+     * the letter holds is the previous person's. The role is left to LetterRefreshService, as in changesFrom().
+     *
+     * @return array<string, string|null>
+     */
+    public function replacing(self $old): array
+    {
+        return array_diff_key(array_diff_assoc($this->columns(), $old->columns()), ['task' => true]);
+    }
+
     private static function nullable(mixed $value): ?string
     {
         return $value === null || $value === '' ? null : (string) $value;

@@ -83,6 +83,12 @@ final class BusinessTime
         return self::day($date)->setTime(12, 0)->utc()->min(CarbonImmutable::now('UTC')->startOfSecond());
     }
 
+    /** The moment of a picked day: today (or none) keeps the present moment, another day gets its midday. */
+    public static function momentOf(?string $date): CarbonImmutable
+    {
+        return $date === null || $date === self::today()->toDateString() ? CarbonImmutable::now() : self::middayOrNow($date);
+    }
+
     /** @throws InvalidArgumentException when the text is not a `Y-m-d` day: callers validate it first */
     private static function day(string $date): CarbonImmutable
     {

@@ -21,8 +21,8 @@ use Illuminate\Validation\ValidationException;
  * What to write comes from comparing the study's row on the letter with the study, never from the fields this edit
  * touched: a day that is put back can make a letter current again that still holds the amount of an earlier payment.
  *
- * What a letter holds because somebody typed it stays: its role changes only when this edit changed the study's role and
- * the letter still has the one the system put there.
+ * What a letter holds because somebody typed it stays: its role changes only when this edit changed the study's role or
+ * person and the letter still has the one the system put there.
  */
 class LetterRefreshService
 {
@@ -117,7 +117,9 @@ class LetterRefreshService
 
     private function write(StudyCorrespondence $letter, CaseStudy $study, CaseStudy $before): ?string
     {
-        $line = [...StudyLetterLine::of($study)->changesFrom($letter->line), ...$this->roleChange($letter, $study, $before)];
+        $mine = StudyLetterLine::of($study);
+        $changed = self::replaced($study, $before) ? $mine->replacing($letter->line) : $mine->changesFrom($letter->line);
+        $line = [...$changed, ...$this->roleChange($letter, $study, $before)];
         $columns = $this->letterChanges($letter, $line, $study, $before);
 
         // The letter reads the sender from the study when it is printed, so a new one leaves nothing to write here.
@@ -138,6 +140,12 @@ class LetterRefreshService
         return $sentByAnother || $this->printsDifferently($letter, $line, $columns) ? $letter->number : null;
     }
 
+    /** Whether this edit gave the study to another person. */
+    private static function replaced(CaseStudy $study, CaseStudy $before): bool
+    {
+        return (int) $study->person_id !== (int) $before->person_id;
+    }
+
     /** What a letter names as the sending party: the sender, or without one the governorate of the study. */
     private static function sentBy(CaseStudy $study): string|int|null
     {
@@ -153,15 +161,22 @@ class LetterRefreshService
         $now = StudyLetterLine::of($study)->task;
         $held = $letter->line->task;
 
-        if ($own === $now) {
+        // Two people without a role of their own in the study may still differ in the registry.
+        if ($own === $now && ! self::replaced($study, $before)) {
             return [];
         }
 
-        $registry = $this->titles->titlesOf([(int) $study->person_id])[(int) $study->person_id] ?? null;
-        $systems = $held === null || $held === $own || ($own === null && $held === $registry);
-        $task = $now ?? $registry;
+        $systems = $held === null || $held === $own || ($own === null && $held === $this->registryRole($before));
+        $task = $now ?? $this->registryRole($study);
 
         return $systems && $task !== $held ? ['task' => $task] : [];
+    }
+
+    private function registryRole(CaseStudy $study): ?string
+    {
+        $id = (int) $study->person_id;
+
+        return $this->titles->titlesOf([$id])[$id] ?? null;
     }
 
     /**

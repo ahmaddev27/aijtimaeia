@@ -34,6 +34,7 @@ class StoreCaseStudyRequest extends FormRequest
             ...CaseStudyFieldRules::personRules(),
             ...CaseStudyFieldRules::studyRules(),
             ...CaseStudyFieldRules::senderRules(),
+            'study_date' => CaseStudyFieldRules::studyDateRules(),
         ];
         $rules['person.full_name'] = ['required_without:person_id', 'nullable', 'string', 'max:190'];
 
@@ -43,7 +44,7 @@ class StoreCaseStudyRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return CaseStudyFieldRules::senderMessages();
+        return CaseStudyFieldRules::senderMessages() + CaseStudyFieldRules::studyDateMessages();
     }
 
     /** @return array<string, string> */
@@ -60,6 +61,7 @@ class StoreCaseStudyRequest extends FormRequest
             isset($data['person_id']) ? (int) $data['person_id'] : null,
             Arr::only($data['person'], [...CaseStudyFieldRules::PERSON_FIELDS, 'national_id']),
             Arr::only($data, [...array_keys(CaseStudyFieldRules::studyRules()), ...CaseStudySenderService::COLUMNS]),
+            studyDate: $data['study_date'] ?? null,
         );
     }
 

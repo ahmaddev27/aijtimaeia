@@ -3,12 +3,14 @@
 namespace App\Services\Persons;
 
 use App\Models\User;
+use App\Repositories\Contracts\CouncilMemberRepository;
 use App\Services\Lookups\LookupMapCache;
 use App\Services\PersonSearchService;
 use App\Services\Search\PersonColumns;
 use App\Services\Search\PersonRowPresenter;
 use App\Services\Search\PersonSearchCriteria;
 use App\Services\Search\PersonSearchResult;
+use App\Support\CouncilMembership;
 
 /** What the results page needs besides the search itself: visible columns, lookups and shaped rows. */
 class PersonIndexService
@@ -18,6 +20,7 @@ class PersonIndexService
         private readonly ColumnPreferenceService $preferences,
         private readonly PersonRowPresenter $presenter,
         private readonly LookupMapCache $lookups,
+        private readonly CouncilMemberRepository $councils,
     ) {}
 
     /** @return list<string> */
@@ -45,9 +48,26 @@ class PersonIndexService
     public function results(PersonSearchCriteria $criteria, array $columns): array
     {
         $result = $this->search->search($criteria)->toArray();
-        $result['data'] = $this->presenter->only($result['data'], $columns);
+        $rows = in_array('org_task', $columns, true) ? $this->withCouncil($result['data']) : $result['data'];
+        $result['data'] = $this->presenter->only($rows, $columns);
 
         return $result;
+    }
+
+    /**
+     * One query for the whole page.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function withCouncil(array $rows): array
+    {
+        $titles = $this->councils->titlesOf(array_column($rows, 'id'));
+
+        return array_map(fn (array $row): array => [
+            ...$row,
+            'org_task' => CouncilMembership::label($row['org_task'], $titles[$row['id']] ?? []),
+        ], $rows);
     }
 
     /** @return array<string, mixed> The shape of a search that found nothing, for a query that was not searched. */

@@ -1,11 +1,14 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { DatePicker } from '@/components/date-picker';
+import { FormField } from '@/components/form-field';
 import { FormDialog } from '@/components/form-dialog';
 import { LtrText } from '@/components/ltr-text';
 import { useDialogExit } from '@/hooks/use-dialog-exit';
 import { actionIcons } from '@/lib/action-icons';
 import type { ComboboxOption } from '@/lib/combobox';
+import { todayIso } from '@/lib/date-input';
 import { approve } from '@/routes/disbursements';
 import { approve as approveExternal } from '@/routes/external-disbursements';
 import { lineFields } from './budget-line';
@@ -87,6 +90,7 @@ function ApproveForm({
         storedCurrency ?? prefill?.currency ?? '',
     );
     const [line, setLine] = useState('');
+    const [day, setDay] = useState(todayIso);
     const [errors, setErrors] = useState<Errors>({});
     const [processing, setProcessing] = useState(false);
 
@@ -101,6 +105,10 @@ function ApproveForm({
         }
 
         const fields = lineFields(line);
+        // The typed text, not the state: a half-typed day is refused by the server, never replaced by an earlier one.
+        const typedDay = String(
+            new FormData(event.currentTarget).get('disbursed_on') ?? '',
+        );
 
         router.post(
             external ? approveExternal.url(studyId) : approve.url(studyId),
@@ -110,6 +118,7 @@ function ApproveForm({
                       amount,
                       currency,
                       ...fields,
+                      disbursed_on: typedDay,
                       ...(returnTo ? { from: returnTo } : {}),
                   },
             {
@@ -155,6 +164,20 @@ function ApproveForm({
                         onAmountChange={setAmount}
                         onCurrencyChange={setCurrency}
                     />
+                    <FormField
+                        label="تاريخ الصرف"
+                        htmlFor="disburse-day"
+                        error={errors.disbursed_on}
+                        hint="يُحتسب المبلغ من موازنة شهر هذا التاريخ."
+                    >
+                        <DatePicker
+                            id="disburse-day"
+                            name="disbursed_on"
+                            notAfterToday
+                            value={day}
+                            onValueChange={setDay}
+                        />
+                    </FormField>
                 </>
             )}
             <BudgetLineField

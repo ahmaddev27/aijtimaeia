@@ -31,6 +31,7 @@ class AuditLogService
     public function screen(AuditFilters $filters, bool $withWipe = false): array
     {
         $page = $this->entries->paginate($filters, self::PER_PAGE);
+        $this->presenter->prime($page->items());
 
         return [
             'entries' => $page->through($this->presenter->forScreen(...)),

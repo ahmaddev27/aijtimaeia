@@ -226,6 +226,8 @@ class E2eSeeder extends Seeder
             'list_delete' => ['فادي هشام العابر', $governorates['a']],
             'paid_delete' => ['وسيم عادل المنصرف', $governorates['a']],
             'paid_edit' => ['باسم هاني المصحَّح', $governorates['a']],
+            'replace_old' => ['طارق منذر المستبدَل', $governorates['a']],
+            'replace_new' => ['غسان رائد البديل', $governorates['a']],
             'abu' => ['جميل نبيل ابو ظريف', $governorates['a']],
         ];
         $persons = [];
@@ -283,6 +285,8 @@ class E2eSeeder extends Seeder
             'list_delete' => $this->study($persons['list_delete'], 92),
             // A disbursed study whose delete asks for a reason and gives its amount back to the budget.
             'paid_delete' => $this->study($persons['paid_delete'], 94, 'disbursed', $admin),
+            // A pending study that goes to another person.
+            'replace' => $this->study($persons['replace_old'], 89),
         ];
         $this->state['case_studies'] = array_map(fn (CaseStudy $study): array => [
             'id' => $study->id, 'number' => $study->outgoing_number,

@@ -16,6 +16,8 @@ it('puts the right limiter on each route that had none', function (string $route
     'person edit form' => ['persons.edit', 'details'],
     'case studies list' => ['case-studies.index', 'search'],
     'case study show' => ['case-studies.show', 'details'],
+    'case study person search' => ['case-studies.person.search', 'case-study-names'],
+    'case study person replace' => ['case-studies.person.update', 'disbursement-write'],
     'data review export' => ['admin.data-reviews.export', 'export'],
     'case study import page' => ['case-studies.import.create', 'details'],
     'case study import template' => ['case-studies.import.template', 'details'],

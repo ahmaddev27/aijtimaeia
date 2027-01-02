@@ -24,7 +24,22 @@ class ApproveCaseStudyRequest extends FormRequest
     public function rules(): array
     {
         // `from` lets the study page (#280) stay on its own page after the approval.
-        return CaseStudyFieldRules::disbursementRules() + ['from' => ['nullable', Rule::in([self::FROM_STUDY])]];
+        return CaseStudyFieldRules::disbursementRules() + [
+            // A request without a day is a payment made today.
+            'disbursed_on' => ['nullable', ...array_diff(CaseStudyFieldRules::disbursedOnRules(), ['required'])],
+            'from' => ['nullable', Rule::in([self::FROM_STUDY])],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return CaseStudyFieldRules::budgetLineMessages() + CaseStudyFieldRules::disbursedOnMessages();
+    }
+
+    public function disbursedOn(): ?string
+    {
+        return $this->validated('disbursed_on');
     }
 
     /** The study page is the way back only for a user who may open it; the approval is already saved, so no 403 here. */
