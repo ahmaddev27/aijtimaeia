@@ -4,6 +4,7 @@ namespace App\Services\Martyrs;
 
 use App\Enums\AuditEvent;
 use App\Enums\AuditLogName;
+use App\Enums\MartyrLinkStatus;
 use App\Models\Martyr;
 use App\Repositories\Contracts\MartyrRepository;
 use App\Services\Audit\AuditLogger;
@@ -37,12 +38,21 @@ class MartyrRecordService
     {
         return $this->guarded(function () use ($martyrId, $data, $nationalId, $userId): Martyr {
             $martyr = $this->martyrs->lockById($martyrId) ?? throw (new ModelNotFoundException)->setModel(Martyr::class, [$martyrId]);
+            $this->ensureNoPendingUpdate($martyr);
             $this->martyrs->update($martyr, [...$data->fields, 'national_id' => $nationalId, 'updated_by' => $userId]);
             $this->martyrs->replaceRelatives($martyr, $data->relativeRows());
             $this->audit->event(AuditLogName::Martyr, AuditEvent::Updated, $martyr);
 
             return $martyr;
         });
+    }
+
+    /** An approval writes every field, so an edit made while an update waits would be lost without notice. */
+    private function ensureNoPendingUpdate(Martyr $martyr): void
+    {
+        if ($martyr->link_status === MartyrLinkStatus::Pending) {
+            throw ValidationException::withMessages(['full_name' => (string) __('martyrs.errors.update_pending')]);
+        }
     }
 
     /**

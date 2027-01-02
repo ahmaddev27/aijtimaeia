@@ -77,7 +77,7 @@ it('accepts a wrong check digit only when the record already holds that id', fun
 it('audits the submit without any typed value', function () {
     ($this->submit)();
 
-    expect(Activity::query()->get()->toJson())
+    expect(Activity::query()->get()->toJson(JSON_UNESCAPED_UNICODE))
         ->not->toContain($this->martyr->national_id)
         ->not->toContain('وكيل تجريبي');
 });

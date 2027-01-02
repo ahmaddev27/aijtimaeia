@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { ActionIcon } from '@/components/action-icon';
 import { AppAlert } from '@/components/app-alert';
 import { LtrText } from '@/components/ltr-text';
@@ -28,6 +28,8 @@ export default function MartyrShow({
     can,
     status,
 }: Props) {
+    // A second decision on the same update comes back to a page where its buttons are already gone.
+    const decisionError = usePage().props.errors?.update;
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'بيانات الشهداء', href: index() },
         { title: 'سجل شهيد', href: show(martyr.id) },
@@ -38,6 +40,9 @@ export default function MartyrShow({
             <Head title="سجل شهيد" />
             <PageContainer>
                 {status && <AppAlert tone="success">{status}</AppAlert>}
+                {decisionError && (
+                    <AppAlert tone="error">{decisionError}</AppAlert>
+                )}
                 <PageHeader
                     title="سجل شهيد"
                     description={
@@ -49,7 +54,7 @@ export default function MartyrShow({
                     actions={
                         <>
                             <LinkStatusBadge status={martyr.link_status} />
-                            {can.manage && (
+                            {can.manage && !pending && (
                                 <Button asChild className="min-h-11">
                                     <Link href={edit(martyr.id)}>
                                         <ActionIcon name="edit" />

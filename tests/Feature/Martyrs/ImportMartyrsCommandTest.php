@@ -180,6 +180,15 @@ it('keeps a wrong check digit and imports a repeated id once', function () {
         ->and($report['rows']['skipped_repeated_id'])->toBe(['2']);
 });
 
+it('imports every row whose id is a zero placeholder', function () {
+    $path = martyrImportFile([MARTYR_IMPORT_LIST_B, martyrImportListBRow(1, 'سامي خالد منير الحداد', '0'), martyrImportListBRow(2, 'ليلى حسن أحمد النجار', '0')]);
+
+    [, $report] = martyrImportRun($path);
+
+    expect($report['counters'])->toMatchArray(['created' => 2, 'unreadable_id' => 2])
+        ->and(DB::table('martyrs')->whereNull('national_id')->count())->toBe(2);
+});
+
 it('keeps only the serials up to the limit', function () {
     $path = martyrImportFile([MARTYR_IMPORT_LIST_B, ...array_map(
         fn (int $serial): array => martyrImportListBRow($serial, FakeWorkbookFactory::fakeName($serial), FakeNationalId::withChecksum()),

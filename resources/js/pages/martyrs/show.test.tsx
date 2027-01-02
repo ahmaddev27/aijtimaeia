@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmProvider } from '@/components/confirm-provider';
 import '@/test/dom';
+import { resetInertia, setPageProps } from '@/test/inertia';
 import MartyrShow from './show';
 
 const post = vi.hoisted(() => vi.fn());
@@ -89,6 +90,7 @@ const page = (manage = true) =>
 afterEach(() => {
     cleanup();
     post.mockReset();
+    resetInertia();
 });
 
 describe('a martyr record with a pending update', () => {
@@ -98,6 +100,21 @@ describe('a martyr record with a pending update', () => {
         expect(screen.getAllByText('عنوان جديد').length).toBeGreaterThan(0);
         expect(screen.getByText('لم تتغير بيانات الأسرة.')).toBeTruthy();
         expect(screen.queryByText(/إعادة فتح/)).toBeNull();
+    });
+
+    it('hides the edit button while the update waits', () => {
+        page();
+
+        expect(screen.queryByRole('link', { name: /تعديل/ })).toBeNull();
+    });
+
+    it('says when someone else already decided the update', () => {
+        setPageProps({ errors: { update: 'سبق اتخاذ قرار في هذا التحديث.' } });
+        page();
+
+        expect(
+            screen.getByText('سبق اتخاذ قرار في هذا التحديث.'),
+        ).toBeTruthy();
     });
 
     it('approves only after a confirmation', async () => {

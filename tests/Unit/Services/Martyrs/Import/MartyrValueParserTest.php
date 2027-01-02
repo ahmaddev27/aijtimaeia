@@ -41,6 +41,8 @@ it('keeps an id as typed even when it is wrong', function () {
     expect(MartyrValueParser::nationalId($wrong))->toBe([$wrong, IdStatus::InvalidChecksum])
         ->and(MartyrValueParser::nationalId('1234'))->toBe(['1234', IdStatus::InvalidFormat]) // @fake-pii
         ->and(MartyrValueParser::nationalId('بدون'))->toBe([null, IdStatus::InvalidFormat])
+        ->and(MartyrValueParser::nationalId(0))->toBe([null, IdStatus::InvalidFormat])
+        ->and(MartyrValueParser::nationalId(str_repeat('0', 9)))->toBe([null, IdStatus::InvalidFormat])
         ->and(MartyrValueParser::nationalId(''))->toBe([null, IdStatus::Missing]);
 });
 

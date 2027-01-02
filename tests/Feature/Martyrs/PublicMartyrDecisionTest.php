@@ -51,8 +51,18 @@ it('decides an update once', function () {
         ->toThrow(ValidationException::class);
 });
 
+it('refuses a staff edit while an update waits, so the approval cannot undo it', function () {
+    $before = $this->martyr->fresh()->full_name;
+
+    expect(fn () => app(MartyrRecordService::class)->update($this->martyr->id, $this->data, $this->martyr->national_id, $this->reviewer->id))
+        ->toThrow(ValidationException::class)
+        ->and($this->martyr->fresh()->full_name)->toBe($before);
+});
+
 it('never changes the link status when staff edit the record', function () {
+    app(MartyrUpdateService::class)->reject($this->update->id, $this->reviewer->id, 'سبب تجريبي');
+
     app(MartyrRecordService::class)->update($this->martyr->id, $this->data, $this->martyr->national_id, $this->reviewer->id);
 
-    expect($this->martyr->fresh()->link_status)->toBe(MartyrLinkStatus::Pending);
+    expect($this->martyr->fresh()->link_status)->toBe(MartyrLinkStatus::Rejected);
 });

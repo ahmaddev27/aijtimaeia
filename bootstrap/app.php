@@ -102,6 +102,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'choices',
             // The martyr forms: the agent, the family and the salary.
             'spouses', 'children', 'agent_name', 'agent_national_id', 'agent_phone', 'agent_phone_alt', 'address', 'salary',
+            'birth_date', 'martyrdom_date', 'employer', 'job_title', 'rank_other', 'org_area', 'agent_relation', 'before_area', 'family_area',
         ]);
 
         // Laravel turns TokenMismatchException into an HTTP 419 before render callbacks run.

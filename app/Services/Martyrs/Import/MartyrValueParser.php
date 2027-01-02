@@ -66,6 +66,7 @@ final class MartyrValueParser
 
     /**
      * An id is kept as typed even when it is wrong, so staff can see and correct it; text without digits is no id.
+     * One digit repeated (0, 000000000) is a placeholder: stored, it would make the next such row look like a repeat.
      *
      * @return array{0: ?string, 1: IdStatus}
      */
@@ -78,7 +79,9 @@ final class MartyrValueParser
 
         $digits = $result->raw === null ? null : NumericText::toDigits($result->raw);
 
-        return [$digits === null ? null : mb_substr($digits, 0, self::ID_MAX), $result->status];
+        $isPlaceholder = $digits === null || count_chars($digits, 3) === $digits[0];
+
+        return [$isPlaceholder ? null : mb_substr($digits, 0, self::ID_MAX), $result->status];
     }
 
     /**
